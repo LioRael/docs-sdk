@@ -1,0 +1,45 @@
+apps/web/content/pages/sdk/sources.md
+  s_3e0ea40769da90::t_c43f4ae50c8540 37-54
+docs/official-documentation-audit.md
+  s_3e0ea40769da90::t_8a7d9ec39d457a 3-24,26-50,59-60
+  s_3e0ea40769da90::t_3c7b0ab63b9b33 25
+  s_3e0ea40769da90::t_dc85ba17d2ed1a 51-58
+tests/agent-evals/run.py
+  s_3e0ea40769da90::t_8a7d9ec39d457a 15,23,25-26,33-34,45,54-55,57-61,63,67-72,79-80,98-100,107,116-120,123-125,265-269,317-320
+docs/official-documentation-capabilities.json
+  s_3e0ea40769da90::t_8b2c6f6575d263 440-446,451-457,718-724,744-754,759,764-772
+apps/web/content/pages/sdk/@locale=zh-CN/sources.md
+  s_3e0ea40769da90::t_2d4ec1ad6ae3fa 36-53
+apps/web/docs.derivations.json
+  s_3e0ea40769da90::t_bfbc330fbfc1a5 293
+packages/cli/docs/sdk/sources.md
+  s_3e0ea40769da90::t_14beb0bc27e6f4 32-49
+packages/cli/docs/zh-CN/sdk/sources.md
+  s_3e0ea40769da90::t_7e79c68642d411 32-49
+packages/node/docs/sdk/sources.md
+  s_3e0ea40769da90::t_d6a051a8856f8c 32-49
+packages/node/docs/zh-CN/sdk/sources.md
+  s_3e0ea40769da90::t_7168149991a0f5 32-49
+tests/agent-evals/README.md
+  s_3e0ea40769da90::t_41ef75d462ff8c 3,5,12-13,16
+tests/agent-evals/prepare.sh
+  s_3e0ea40769da90::t_e40bae221c9299 7-18
+tests/agent-evals/tasks.py
+  s_3e0ea40769da90::t_eeb6416fe6b589 4,32-47,73-93,132-139,159-185,188-235,259-288,492
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "49ca6d487849ce59d8c581d79836ef4e49a746c8",
+  "prompts": {},
+  "sessions": {
+    "s_3e0ea40769da90": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24025-1b37-7db3-9752-e2f20a9203b8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
