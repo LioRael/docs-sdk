@@ -27,6 +27,8 @@ ignorePatterns = [
   # Preserve imported fixtures, source locations and digest-bearing snapshots
   "/tests/fixtures/",
   "/examples/runtime/content/snapshots/",
+  # The Code module diagnostics suite edits the literal source fixture.
+  "/examples/code-modules/content/sources/lenso.modules.toml",
   # The upstream MDX contains expressions outside the formatter grammar.
   "/examples/fumadocs/content/support/terms.mdx",
   # The migration report records the upstream inventories verbatim.
