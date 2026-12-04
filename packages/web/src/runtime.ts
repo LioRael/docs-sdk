@@ -1,3 +1,4 @@
+import { productSearchOptions } from "./product-search.js"
 import { localeDimension } from "@docs-sdk-dev/core/reader"
 import type { Context, EntityVariant, Identity } from "@docs-sdk-dev/core"
 import {
@@ -60,7 +61,7 @@ export function createPublishedDocumentPresenter(manifest: Manifest, options?: N
 
 export type RuntimeSearchOptions = NonNullable<
   Parameters<ReturnType<typeof createSearch>["query"]>[1]
-> & { signal?: AbortSignal }
+> & { signal?: AbortSignal; product?: string }
 
 export interface DocsRuntime {
   reader: ReturnType<typeof createReader>
@@ -154,7 +155,7 @@ export function createDocsRuntime<R>(
       // An abandoned query does not cancel a shared index load used by other consumers.
       const loaded = await index
       queryOptions?.signal?.throwIfAborted()
-      return loaded.query(text, queryOptions).results
+      return loaded.query(text, productSearchOptions(manifest, queryOptions)).results
     },
   }
 }

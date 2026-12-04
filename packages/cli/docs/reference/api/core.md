@@ -146,6 +146,10 @@ A declarative reference to a build-time semantic resource.
 
 Author-side selection uses literal values where declared and strings for derived choices.
 
+### DimensionValueResources
+
+The resource projections available within one publication or authorized view.
+
 ### DiscoveredPage
 
 Pages from files use one identity and navigation contract for Markdown, structured content and author modules. The
@@ -1263,6 +1267,10 @@ Attach a portable wire contract to an existing Standard Schema validator.
 ### publicAccessView
 
 Derive the build-safe view without invoking a context resolver or a policy.
+
+### publishedDimensionValueIds
+
+Stable resource choices represented in a published view.
 
 ### queryTerms
 

@@ -9,6 +9,7 @@ import {
   type Resolution,
   type SearchIndex,
 } from "@docs-sdk-dev/core/reader"
+import { productSearchOptions } from "./product-search.js"
 import type { RuntimeSearchOptions } from "./runtime.js"
 
 export interface CompiledPublication {
@@ -71,7 +72,10 @@ export function createCompiledPublication({
     }),
     readMarkdown: (page: { key: string }) => documentMarkdown(readDocument(page)),
     search: (text: string, options?: RuntimeSearchOptions) =>
-      search ? (searcher ??= createSearch(search)).query(text, options).results : [],
+      search
+        ? (searcher ??= createSearch(search)).query(text, productSearchOptions(manifest, options))
+            .results
+        : [],
     resolve: (id: string, context?: Context): Resolution<EntityVariant> =>
       semantic
         ? (facts ??= createSemanticReader(semantic)).resolve(id, context)

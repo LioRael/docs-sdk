@@ -57,6 +57,8 @@ For a custom search surface, use `Search.Root`, `Search.Input`, `Search.Item` an
 
 Use the published page and Context contract as the input for edition links, bound tabs and previews. Let the host router handle document links, keeping their `href` available in server-rendered HTML. Test the host's keyboard flow and narrow layout with the same document before adding custom controls. The host sets response headers and cache policy.
 
+A [published `products` view](../site/navigation.md#group-a-site-by-product) drives the default React and Next.js page shell. It scopes the sidebar, adjacent page links and initial search to the active product or section. The starters forward the optional `product` value from the search dialog. A custom search endpoint can pass that value to `publication.search(query, { product })` using the request’s authorized publication.
+
 ## Reuse a host session
 
 Use the same [access definition](../site/access.md) that a Docs Site uses. Compile the public and server-only inputs before building the application.

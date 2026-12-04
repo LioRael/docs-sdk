@@ -2,13 +2,37 @@ import {
   defineDimensions as defineResolvedDimensions,
   type Dimension,
   type DimensionDefinitions,
+  type PublishedNavigation,
 } from "@docs-sdk-dev/reader"
+import { navigationChoiceIds } from "./navigation-builder.js"
 
-/** A declarative reference to a build-time semantic resource. */
-export interface DerivedDimensionValues {
+interface NavigationDimensionValues {
   readonly from: "navigation"
   readonly id: string
   readonly role: string
+}
+
+/** A declarative reference to a build-time semantic resource. */
+export type DerivedDimensionValues = NavigationDimensionValues
+
+/** The resource projections available within one publication or authorized view. */
+export interface DimensionValueResources {
+  navigationViews?: readonly PublishedNavigation[]
+}
+
+/** Stable resource choices represented in a published view. */
+export function publishedDimensionValueIds(
+  reference: DerivedDimensionValues,
+  resources: DimensionValueResources,
+): ReadonlySet<string> {
+  switch (reference.from) {
+    case "navigation":
+      return navigationChoiceIds(resources.navigationViews, {
+        view: reference.id,
+        role: reference.role,
+      })
+  }
+  return new Set()
 }
 
 export type AuthorDimensionDefinitions = Readonly<
@@ -26,7 +50,10 @@ export type DimensionSelection<D extends AuthorDimensionDefinitions> = {
 }
 
 /** Use the stable placement IDs of unconditional groups with the given role in a Navigation View. */
-export function fromNavigation(id: string, { role }: { role: string }): DerivedDimensionValues {
+export function fromNavigation(
+  id: string,
+  { role }: { role: string },
+): Extract<DerivedDimensionValues, { from: "navigation" }> {
   return { from: "navigation", id, role }
 }
 

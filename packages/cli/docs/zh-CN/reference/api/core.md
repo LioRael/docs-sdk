@@ -144,6 +144,10 @@ A declarative reference to a build-time semantic resource.
 
 Author-side selection uses literal values where declared and strings for derived choices.
 
+### DimensionValueResources
+
+The resource projections available within one publication or authorized view.
+
 ### DiscoveredPage
 
 文件页面中的 Markdown、结构化内容和编写模块共用同一标识与导航契约。目录路径为作用域，文件名为 ID，例如 `guide/configuration.md` 对应 `guide` 和 `configuration`。标题取首个 `# heading`，也可由 YAML frontmatter 的 `title` 指定。frontmatter 还可设置 `description`、`order`、`id`、`slug`、`scope`、`dimensionDefinitions`、`dimensions`、`translatedFrom` 和 `references`，其余字段保存为页面的 `meta`。目录的 `_meta.json` 可设置 `title` 和按顺序排列的 `pages`（文件 ID 及子目录名），其余按 `order` 再按标题排序。以 Lenso Docs 为例，`@name=value` 目录给页面添加版本，如 `cli/@version=v2/@locale=fr/install.md` 是 `cli/install` 的 v2 法语版，均无需手动注册。
@@ -1172,6 +1176,10 @@ Docs SDK 读取的 frontmatter 字段。其他字段保留在页面的 `meta` �
 ### publicAccessView
 
 无需调用上下文解析器或策略即可派生可安全构建的视图。
+
+### publishedDimensionValueIds
+
+Stable resource choices represented in a published view.
 
 ### queryTerms
 

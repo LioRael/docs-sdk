@@ -13,7 +13,6 @@ import {
 } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
 import { hasPackageIslands, isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
-import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"
@@ -31,7 +30,7 @@ async function openRuntime() {
     await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"),
   )
   const { manifest, documents, search, contexts, metadata, resources, og } = publication
-  const { readLabels } = createCompiledPublication(publication)
+  const { readLabels, search: searchPublished } = createCompiledPublication(publication)
   const readOg = og && createOgResourceHandler(og)
   const base = manifest.basePath ?? ""
   const pages = new Map(documents.map((page) => [page.route, page]))
@@ -94,7 +93,6 @@ async function openRuntime() {
       gzip: type.startsWith("text/") ? gzipSync(body) : undefined,
     })
   }
-  let searcher
 
   async function handle(request, response) {
     if (request.method !== "GET" && request.method !== "HEAD")
@@ -158,9 +156,10 @@ async function openRuntime() {
     if (pathname === "/_docs/search") {
       const query = searchParams.get("q")?.slice(0, 200) ?? ""
       const locale = searchParams.get("locale")?.slice(0, 64)
+      const product = searchParams.get("product") ?? undefined
       const context = locale ? { [localeKey]: locale } : undefined
       const hits = query.trim()
-        ? (searcher ??= createSearch(search)).query(query, { locale, context, limit: 12 }).results
+        ? searchPublished(query, { locale, context, product, limit: 12 })
         : []
       return response
         .writeHead(200, { "content-type": "application/json; charset=utf-8" })

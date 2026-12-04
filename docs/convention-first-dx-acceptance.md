@@ -25,11 +25,19 @@ This view can mix directories, document references, section links, queries and c
 
 `fromNavigation("products", { role: "product" })` resolves stable placement IDs for a reading preference, in declaration order. Set IDs on the matched groups and their ancestors. A placement must be unconditional and appear in at least one published edition. A navigation transform that removes or relocates a derived placement produces a build error. Requests with access filtering receive only the choices represented in their visible navigation. If a saved value disappears, the existing dimension runtime resumes at the available default. The published Reader consumes plain values and keeps zero runtime dependencies.
 
+## Cross-host product navigation
+
+The default Site, React and Next.js documentation shells can consume a discovered `products` view. Product and section links are server-rendered. React and Next.js retain navigable disclosures with JavaScript disabled and load UI SDK's keyboard-enabled menu on product pages. Their default search starts in the active product. Clearing that scope includes all products in the current locale. Applications with their own search handlers can pass the optional `product` ID to the compiled publication's search method. The search scope is resolved from the authorized manifest, including for server-side private views.
+
+Where a project declares the `product` preference with local persistence, choosing a product restores its entry in the brand link. React and Next.js use the open page's locale for that entry. Solid Site also applies its stored locale when computing the resume destination.
+
 ## Official site
 
 The product definition is now `apps/web/content/navigation/products.navigation.ts`. Its three product groups preserve the IDs that existing local storage uses. The eight component subgroups take their titles and order from directory metadata. The components section needs no navigation edit when a new document is added to one of those folders. Primitives and Behaviors still place intentionally curated cross-directory links and groups while including otherwise unplaced directory pages automatically.
 
 The English and Simplified Chinese getting-started pages now live under `content/pages`. Retrieval fixtures point to those source paths. The migration retains their document identities and URLs. The project's duplicate Simplified Chinese theme dictionary and explicit named-view registration are gone. Its explicit sidebar policy keeps the existing fallback behavior for pages outside the product view.
+
+The [repository-wide authoring audit](convention-dx-audit.md) records the decisions for all seven areas of the design brief. The official component catalog now reuses discovered page titles, descriptions, locale editions and folder names. The before-and-after catalog comparison preserved both complete Markdown outputs byte for byte.
 
 ## Performance and DX evidence
 
@@ -58,4 +66,4 @@ The official Site runs its sealed request-time output with the existing Twoslash
 
 Reproduce the official build with `bun run build` or `bun run docs build --ssr --root apps/web`. Serve the request-time revision with `bun run docs start --root apps/web`. For independent installs, use `bun run test:pack` and `DOCS_FRAMEWORK_BROWSER=1 bun run test:framework-pack`. Run `bun run eval:authoring dx` for the single-file authoring budgets and `bun run docs eval --root apps/web` for published search.
 
-The current derived-value selector reads declared Navigation View groups during the build. Software-package exports carry their selected documents and facts. Navigation-derived presentation choices are included in the corresponding Site or Web publication.
+The build resolves derived choices through a resource reference, validates the published representation and seals the reference into access-controlled publication plans. Plans generated before the reference change remain readable. Navigation is the implemented source kind and contributes reading preferences. Collection and Source are future resource kinds. Reader continues to receive ordinary finite values. Software-package exports carry their selected documents and facts, and Site and Web presentations include the navigation-derived choices.

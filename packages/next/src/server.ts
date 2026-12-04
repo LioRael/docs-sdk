@@ -259,6 +259,7 @@ export function createDocs(settings: {
       document,
       ...presentation,
       themeLabels: publication.readLabels?.(presentation.locale ?? "en"),
+      basePath: basePath(publication),
       ...(native?.default && { native }),
       ...pageContext,
       ...(restricted && { private: true }),

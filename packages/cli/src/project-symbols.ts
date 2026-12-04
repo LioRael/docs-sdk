@@ -104,7 +104,7 @@ export function projectSymbols(
   const access =
     publicOnly && !visibility ? planPublicationAccess(definition, documents, snapshot) : undefined
   if (access) {
-    if (definition.derivedDimensionViews) {
+    if (definition.derivedDimensionSources) {
       const full =
         index ??
         buildSemanticIndex(documents, {

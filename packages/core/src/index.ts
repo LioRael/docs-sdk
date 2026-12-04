@@ -56,8 +56,10 @@ export {
 export {
   defineDimensions,
   fromNavigation,
+  publishedDimensionValueIds,
   type AuthorDimensionDefinitions,
   type DerivedDimensionValues,
+  type DimensionValueResources,
   type DimensionSelection,
 } from "./dimension-values.js"
 export * from "./context.js"

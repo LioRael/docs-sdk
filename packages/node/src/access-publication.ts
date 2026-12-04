@@ -17,7 +17,7 @@ import { isPublicationPath } from "@docs-sdk-dev/reader"
 import type { ProjectDefinition } from "./load-config.js"
 import type { Snapshot } from "./project.js"
 import { pageTitles, projectRedirects } from "./project.js"
-import { validateDerivedDimensionPlacements } from "./dimension-values.js"
+import { validatePublishedDimensionValues } from "./dimension-values.js"
 import { digest } from "./digest.js"
 import {
   metadataDocumentSidecars,
@@ -239,8 +239,8 @@ export function populateAccessPresentation(
     ...documents.flatMap((document) => document.dimensionDeclarations ?? []),
   ]
   plan.editions = definition.editions
-  if (definition.derivedDimensionViews) {
-    plan.derivedDimensionViews = definition.derivedDimensionViews
+  if (definition.derivedDimensionSources) {
+    plan.derivedDimensionSources = definition.derivedDimensionSources
     plan.preferences = definition.preferences
   }
   const titles = { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
@@ -256,22 +256,20 @@ export function compileProjectNavigation(
   titles?: ReturnType<typeof pageTitles>,
 ) {
   const navigation = definition.site?.navigation
-  if (
-    !navigation?.views &&
-    !definition.registry?.ordered.some((item) => item.navigation?.transform)
-  )
-    return
-  const views = compileNavigationViews(
-    navigation?.views,
-    documents,
-    index,
-    definition.registry?.ordered,
-    titles ?? { ...pageTitles(snapshot), ...navigation?.titles },
-    definition.editions?.defaultLocale,
-    localeDimension(definition.editions),
-    navigation?.viewSources,
-  )
-  validateDerivedDimensionPlacements(definition, views, "docs.config.ts")
+  const views =
+    navigation?.views || definition.registry?.ordered.some((item) => item.navigation?.transform)
+      ? compileNavigationViews(
+          navigation?.views,
+          documents,
+          index,
+          definition.registry?.ordered,
+          titles ?? { ...pageTitles(snapshot), ...navigation?.titles },
+          definition.editions?.defaultLocale,
+          localeDimension(definition.editions),
+          navigation?.viewSources,
+        )
+      : undefined
+  validatePublishedDimensionValues(definition, { navigationViews: views }, "docs.config.ts")
   return views
 }
 

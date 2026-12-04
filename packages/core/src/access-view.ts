@@ -32,7 +32,11 @@ import type {
 } from "@docs-sdk-dev/reader"
 import type { EditionPolicy } from "./editions.js"
 import type { LocalizedText } from "./navigation.js"
-import { navigationChoiceIds } from "./navigation-builder.js"
+import {
+  publishedDimensionValueIds,
+  type DerivedDimensionValues,
+  type DimensionValueResources,
+} from "./dimension-values.js"
 import type { RelationDefinition } from "./extensions.js"
 
 type Gate = { resource: AccessResource; rules: AccessRules }
@@ -56,6 +60,8 @@ export interface AccessViewPlan {
   navigationViews?: PublishedNavigation[]
   navigationTitles?: Readonly<Record<string, LocalizedText>>
   dimensionDeclarations?: readonly DimensionDeclaration[]
+  derivedDimensionSources?: Readonly<Record<string, DerivedDimensionValues>>
+  /** Compatibility for sealed server publications that stored only navigation selectors. */
   derivedDimensionViews?: Readonly<Record<string, { view: string; role: string }>>
   preferences?: ReadingPreferences
   editions?: EditionPolicy
@@ -762,11 +768,9 @@ function allowedView(
       nodes: placements(view.nodes),
       reads: view.reads.filter((read) => visibleVariants.has(read.variant)),
     }))
-  const { dimensionDeclarations, editions, preferences } = viewDimensions(
-    plan,
-    selected,
+  const { dimensionDeclarations, editions, preferences } = viewDimensions(plan, selected, {
     navigationViews,
-  )
+  })
   return {
     documents: selected,
     entities,
@@ -795,12 +799,20 @@ function allowedView(
 function viewDimensions(
   plan: AccessViewPlan,
   documents: readonly Document[],
-  navigationViews: readonly PublishedNavigation[] | undefined,
+  resources: DimensionValueResources,
 ) {
+  const sources =
+    plan.derivedDimensionSources ??
+    Object.fromEntries(
+      Object.entries(plan.derivedDimensionViews ?? {}).map(([name, { view, role }]) => [
+        name,
+        { from: "navigation" as const, id: view, role },
+      ]),
+    )
   const available = new Map(
-    Object.entries(plan.derivedDimensionViews ?? {}).map(([name, selector]) => [
+    Object.entries(sources).map(([name, reference]) => [
       name,
-      navigationChoiceIds(navigationViews, selector),
+      publishedDimensionValueIds(reference, resources),
     ]),
   )
   function preference<T extends ReadingPreferences[string]>(name: string, choice: T) {

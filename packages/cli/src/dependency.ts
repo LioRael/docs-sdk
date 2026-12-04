@@ -72,7 +72,7 @@ export async function publishDocumentation(options: {
     ? { ...projectDefinition, entities: [...(projectDefinition.entities ?? []), ...options.facts] }
     : projectDefinition
   let { index } = validateSemantics(compiled, inputs)
-  if (projectDefinition.derivedDimensionViews)
+  if (projectDefinition.derivedDimensionSources)
     compileProjectNavigation(projectDefinition, compiled, index, snapshot)
   const access = planPublicationAccess(inputs, compiled, snapshot)
   if (access) {
@@ -200,8 +200,8 @@ export async function publishDocumentation(options: {
   const manifest = createManifest(documents, "")
   const publicScopes = new Set(documents.map((document) => document.identity.scope))
   if (!access) {
-    // Package exports contain selected documents and facts without the host navigation view.
-    const derived = new Set(Object.keys(projectDefinition.derivedDimensionViews ?? {}))
+    // Package exports contain selected documents and facts without the host resource projections.
+    const derived = new Set(Object.keys(projectDefinition.derivedDimensionSources ?? {}))
     const publicAxes = <T>(axes: Readonly<Record<string, T>>) =>
       Object.fromEntries(Object.entries(axes).filter(([name]) => !derived.has(name)))
     publishDimensions(manifest, {

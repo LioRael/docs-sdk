@@ -1,3 +1,4 @@
+import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
 import type { Document as CompiledDocument, Identity, ResolvedMetadata } from "@docs-sdk-dev/core"
@@ -15,8 +16,19 @@ import {
   createRequestContextSnapshot,
 } from "@docs-sdk-dev/web/context-bridge"
 import { ScrollSpy } from "./outline-binding.js"
-import { firstDirectoryRoute, navigationWindow } from "@docs-sdk-dev/web/navigation"
-import { editionTextFor, labelsFor, englishLabels, type Labels } from "@docs-sdk-dev/web/labels"
+import {
+  firstDirectoryRoute,
+  mountNavigationRoute,
+  navigationWindow,
+  productNavigation,
+} from "@docs-sdk-dev/web/navigation"
+import {
+  editionTextFor,
+  fill,
+  labelsFor,
+  englishLabels,
+  type Labels,
+} from "@docs-sdk-dev/web/labels"
 import { docsChrome, resolveDocsLayout, type RegionName } from "@docs-sdk-dev/web/theme"
 import {
   documentRendererProfile,
@@ -73,6 +85,7 @@ export interface PresentedPage {
     "projectId" | "namespace" | "account" | "legacyBasePath" | "migrateLegacyContext"
   >
   resourceBase?: string
+  basePath?: string
   metadata?: ResolvedMetadata
   private?: true
   native?: NativePageModule
@@ -216,20 +229,70 @@ function documentShell({
   const windowSize =
     navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
   const locale = page.locale ?? document.identity.dimensions.locale ?? "en"
+  const base = page.basePath ?? page.resourceBase
+  const Layout = pageLayout(page, theme, surface)
+  const view = navigation.views?.products
+  const products =
+    surface === "page" && view && (Layout === uiSdkTheme.Layout || Layout === uiSdkTheme.FullLayout)
+      ? productNavigation(view, document.key)
+      : undefined
+  const Link: DocsLink =
+    link ??
+    ((props) => createElement("a", { ...props, href: mountNavigationRoute(base, props.href) }))
+  const productMenu = (mobile: boolean) =>
+    products &&
+    createElement(ProductMenu, {
+      active: products.product.id,
+      options: products.products.map(({ id, title, description, route }) => ({
+        id,
+        title,
+        description,
+        route: mountNavigationRoute(base, route),
+      })),
+      title:
+        !mobile && products.prefix
+          ? products.product.title.slice(products.prefix.length + 1)
+          : products.product.title,
+      label: fill(labels.productNavigation, { name: products.product.title }),
+      mobileLabel: fill(labels.productNavigation, { name: "" }).trim(),
+      mobile,
+      brand: mobile
+        ? undefined
+        : { href: mountNavigationRoute(base, "/"), title: siteTitle, compact: products.prefix },
+    })
+  const productSections = (mobile: boolean) =>
+    products?.sections.length
+      ? createElement(
+          "nav",
+          {
+            "aria-label": labels.documentationSections,
+            className: mobile ? "docs-mobile-sections" : "docs-product-sections",
+            ...(mobile ? {} : docsChrome.primaryNavigation),
+          },
+          products.sections.map((section) =>
+            createElement(Link, {
+              key: section.id,
+              href: section.route,
+              "aria-current": section.id === products.section?.id ? "page" : undefined,
+              children: section.title,
+            }),
+          ),
+        )
+      : null
   const sidebar = navigation.views?.sidebar
   const header = navigation.views?.header
   const region = { document, navigation, locale, labels, siteTitle, dimensionControls }
   const primaryNavigation = () => {
+    if (products) return productSections(false)
     if (header)
       return createElement(NavigationTree, {
         view: header,
         documentKey: document.key,
         label: labels.primaryNavigation,
-        link,
+        link: Link,
         windowSize,
       })
     if (navigation.sections.length === 0) return null
-    const Link = link ?? "a"
     const sections =
       windowSize === undefined
         ? navigation.sections
@@ -296,14 +359,13 @@ function documentShell({
     slot(
       "Pagination",
       createElement(AdjacentPages, {
-        navigation,
-        link,
+        navigation: products?.state ?? navigation,
+        link: Link,
         label: labels.pagination,
         previousLabel: labels.previousPage,
         nextLabel: labels.nextPage,
       }),
     )
-  const Layout = pageLayout(page, theme, surface)
   const defaultOutline =
     surface === "page" &&
     Layout === uiSdkTheme.Layout &&
@@ -337,7 +399,9 @@ function documentShell({
                       createElement(
                         "header",
                         docsChrome.header,
-                        createElement(link ?? "a", { ...docsChrome.brand, children: siteTitle }),
+                        products
+                          ? productMenu(false)
+                          : createElement(Link, { ...docsChrome.brand, children: siteTitle }),
                         primaryNavigation(),
                         search && createElement("div", docsChrome.headerActions, search),
                         access && createElement(DocsAccess, { ...access, labels, theme }),
@@ -360,7 +424,7 @@ function documentShell({
                   createElement(EditionNavigation, {
                     editions: navigation.editions,
                     switchers: navigation.switchers,
-                    link,
+                    link: Link,
                     text: editionTextFor(labels),
                   }),
                   dimensionControls?.("document-header"),
@@ -376,10 +440,21 @@ function documentShell({
                   key: "navigation",
                   label: labels.documentationNavigation,
                   menuLabel: labels.menu,
-                  ...(sidebar
-                    ? { view: sidebar, documentKey: document.key }
-                    : { sections: navigation.sections }),
-                  link,
+                  ...(products
+                    ? {
+                        state: products.state,
+                        grouped: true,
+                        mobileIntro: createElement(
+                          Fragment,
+                          null,
+                          productMenu(true),
+                          productSections(true),
+                        ),
+                      }
+                    : sidebar
+                      ? { view: sidebar, documentKey: document.key }
+                      : { sections: navigation.sections }),
+                  link: Link,
                   windowSize,
                   mobile: surface === "page",
                 }),
@@ -417,6 +492,7 @@ function documentShell({
   } = labels
   return createElement(ThemeControlsProvider, {
     locale,
+    product: products && { id: products.product.id, title: products.product.title },
     labels: {
       appearance,
       systemTheme,

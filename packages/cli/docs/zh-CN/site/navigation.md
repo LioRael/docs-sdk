@@ -33,7 +33,7 @@ export default defineConfig({
 
 ## 按产品组织站点
 
-在默认 Site 主题中，将发布的导航视图命名为 `products`。最上层放产品分组，下一层放栏目分组，再下一层是普通侧栏分组。应用的 Navigation Builder 在各版本的上下文中按文档标识解析页面，并使用产品或栏目中的第一篇文档作为入口。
+将发布的导航视图命名为 `products`，即可在 Site 和 React 的默认主题中使用产品导航，包括 Next.js 入门项目。最上层放产品分组，下一层放栏目分组，再下一层是普通侧栏分组。应用的 Navigation Builder 在各版本的上下文中按文档标识解析页面，并使用产品或栏目中的第一篇文档作为入口。
 
 ```ts title="content/navigation/products.navigation.ts"
 import { defineNavigation, nav } from "@docs-sdk-dev/core"
@@ -54,7 +54,7 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 页面第一次出现的位置决定直接访问时显示的产品和栏目。给分组使用不同的 ID，并确保各产品和栏目的第一条路由适合作为入口。视图之外的页面会使用第一个可见产品及其第一个栏目。没有可访问文档链接的分组不会出现在产品和栏目选择器中。侧栏和上一篇、下一篇链接以当前选中的栏目为范围。
 
-默认 Site 主题会从视图生成产品切换器和栏目栏。若可见产品名称都以同一单词开头，该单词会成为品牌区域中独立的首页链接。产品切换器可显示本地化的 `description`。产品和栏目链接在静态 HTML 中即可使用。启用 JavaScript 后，品牌菜单支持方向键和键入匹配。静态 Site 搜索默认限定在当前产品内，读者可以关闭筛选以搜索整个发布物。自定义主题和其他宿主可以通过 `reader.navigation(identity, "products")` 使用同一份导航编排。
+默认主题会从视图生成产品切换器和栏目栏。窄屏下，两者都在导航抽屉中。若可见产品名称都以同一单词开头，该单词会成为品牌区域中独立的首页链接。产品切换器可显示本地化的 `description`。产品和栏目链接在静态 HTML 中即可使用。启用 JavaScript 后，品牌菜单支持方向键和键入匹配。搜索默认限定在当前产品内，关闭筛选后可搜索所有有权访问的文档。要跨访问保存读者主动选择的产品，可用 `fromNavigation("products", { role: "product" })` 声明 `product` 阅读偏好，并启用本地持久化。自定义主题和其他宿主可以通过 `reader.navigation(identity, "products")` 使用同一份导航编排。
 
 通过导航编排，可以把一篇文档与其他作用域中的页面归到一起。文档仍保有自己的标识、URL、版本策略和访问规则。需要把生成页面编入同一组时，在分组中使用 `nav.collection("release-notes")`。
 

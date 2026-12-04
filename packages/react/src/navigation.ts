@@ -41,13 +41,17 @@ const anchor: DocsLink = (props) => createElement("a", props)
 
 type NavigationOptions = { link?: DocsLink; label?: string; windowSize?: number }
 type NavigationState = ReturnType<typeof createNavigationBehavior>
-export type NavigationTreeProps = NavigationOptions & { mobile?: boolean; menuLabel?: string } & (
-    { sections: readonly NavigationNode[] } | NavigationTreeInput
-  )
+export type NavigationTreeProps = NavigationOptions & {
+  mobile?: boolean
+  menuLabel?: string
+  mobileIntro?: ReactNode
+  /** Render the top-level placements as named groups. */
+  grouped?: boolean
+} & ({ sections: readonly NavigationNode[] } | NavigationTreeInput)
 
 function sidebar(
   content: ReactNode,
-  { label = "Documentation", mobile, menuLabel = "Menu" }: NavigationTreeProps,
+  { label = "Documentation", mobile, menuLabel = "Menu", mobileIntro }: NavigationTreeProps,
 ) {
   return createElement(
     "nav",
@@ -65,7 +69,7 @@ function sidebar(
               null,
               createElement("span", { className: "visually-hidden" }, menuLabel),
             ),
-            createElement("div", { className: "nav-groups" }, content),
+            createElement("div", { className: "nav-groups" }, mobileIntro, content),
           ),
         )
       : content,
@@ -75,7 +79,22 @@ function sidebar(
 export function NavigationTree(props: NavigationTreeProps): ReactNode {
   if (!("sections" in props)) {
     const state = resolveNavigationState(props)
-    return state && sidebar(renderPublishedNavigation(state, props), props)
+    if (!state) return null
+    const content = props.grouped
+      ? createElement(
+          "div",
+          { className: "nav-groups" },
+          state.nodes.map((node) =>
+            createElement(
+              "div",
+              { key: node.id, className: "nav-group", "data-docs-nav-key": node.id },
+              node.children && createElement("p", null, node.title),
+              renderPublishedNavigation({ ...state, nodes: node.children ?? [node] }, props),
+            ),
+          ),
+        )
+      : renderPublishedNavigation(state, props)
+    return sidebar(content, props)
   }
   const { sections, link: Link = anchor, windowSize } = props
   const view = <T>(items: readonly T[], active: (item: T) => boolean) =>
@@ -228,14 +247,15 @@ export function AdjacentPages({
   previousLabel = "Previous",
   nextLabel = "Next",
 }: {
-  navigation: Pick<NavigationModel, "previous" | "next">
+  navigation:
+    Pick<NavigationModel, "previous" | "next"> | Pick<NavigationState, "previous" | "next">
   link?: DocsLink
   label?: string
   previousLabel?: string
   nextLabel?: string
 }): ReactNode {
   const { previous, next } = navigation
-  if (!previous && !next) return null
+  if (!previous?.route && !next?.route) return null
   const title = (direction: string, text: string) =>
     createElement(
       Fragment,
@@ -246,13 +266,13 @@ export function AdjacentPages({
   return createElement(
     "nav",
     { "aria-label": label, className: "page-nav " + docsChrome.pagination.className },
-    previous &&
+    previous?.route &&
       createElement(Link, {
         href: previous.route,
         rel: "prev",
         children: title(previousLabel, previous.title),
       }),
-    next &&
+    next?.route &&
       createElement(Link, {
         href: next.route,
         rel: "next",

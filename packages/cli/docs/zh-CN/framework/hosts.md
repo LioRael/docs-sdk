@@ -57,6 +57,8 @@ export function HelpArticle({ document }: { document: CompiledDocument }) {
 
 用发布的页面和 Context 契约作为版本链接、绑定选项卡与预览的输入。把文档链接交给宿主路由处理，同时让服务端 HTML 保留 `href`。添加自定义控件前，先用同一篇文档验证宿主的键盘操作和窄屏布局。响应头和缓存策略由宿主设置。接下来可[构建自定义文档布局](custom-layout.md)。
 
+React 和 Next.js 的默认页面框架会使用[已发布的 `products` 视图](../site/navigation.md)组织产品切换、侧栏和相邻页面链接。搜索默认限定在当前产品内。入门项目会转发搜索对话框传入的可选 `product` 参数。自定义搜索端点可从请求授权后的发布物调用 `publication.search(query, { product })`。
+
 ## 复用宿主会话
 
 使用 Docs Site 所用的同一份[访问定义](../site/access.md)。先编译公开和仅供服务端使用的输入，再构建应用。

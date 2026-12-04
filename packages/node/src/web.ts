@@ -7,7 +7,8 @@ import { relative } from "node:path"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
 import { publishDimensions } from "./published-dimensions.js"
-import { isPublicationPath, type NavigationPlacement } from "@docs-sdk-dev/reader"
+import { isPublicationPath } from "@docs-sdk-dev/reader"
+import { visitProductDocuments } from "@docs-sdk-dev/web/navigation"
 import {
   dimensionContext,
   scopedContext,
@@ -73,7 +74,7 @@ import {
   type PublicationAccessView,
 } from "./access-publication.js"
 import type { ProjectDefinition } from "./load-config.js"
-import { validateDerivedDimensionPlacements } from "./dimension-values.js"
+import { validatePublishedDimensionValues } from "./dimension-values.js"
 import {
   capture,
   digest,
@@ -740,9 +741,9 @@ export async function writeOutputs(
       site?.navigation?.viewSources,
     )
   if (!accessDelivery && projectDefinition)
-    validateDerivedDimensionPlacements(
+    validatePublishedDimensionValues(
       projectDefinition,
-      manifest.navigationViews,
+      { navigationViews: manifest.navigationViews },
       "docs.config.ts",
     )
   if (prefix) manifest.basePath = prefix
@@ -1077,19 +1078,12 @@ export async function writeOutputs(
     if (searchText !== undefined)
       await write("search.json", (nativeHeadings.size ? searchOutput(indexed) : searchText) + "\n")
     const routeProducts = new Map<string, Set<string>>()
-    function placeProduct(node: NavigationPlacement, product: string) {
-      if (node.route && node.document) {
-        const route = node.route.split("#")[0]!
-        const products = routeProducts.get(route) ?? new Set<string>()
-        products.add(product)
-        routeProducts.set(route, products)
-      }
-      for (const child of node.children ?? []) placeProduct(child, product)
-    }
-    for (const view of manifest.navigationViews ?? []) {
-      if (view.name !== "products") continue
-      for (const node of view.nodes) if (node.kind === "product") placeProduct(node, node.id)
-    }
+    visitProductDocuments(manifest.navigationViews ?? [], (product, _document, href) => {
+      const route = href.split("#")[0]!
+      const products = routeProducts.get(route) ?? new Set<string>()
+      products.add(product)
+      routeProducts.set(route, products)
+    })
     const siteRecords =
       prefix || pageTags.size || routeProducts.size
         ? indexed.map((record) => {

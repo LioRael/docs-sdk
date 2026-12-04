@@ -48,6 +48,7 @@ import {
   urlPolicy,
   editionPolicy,
   type createCompiler,
+  type DerivedDimensionValues,
   type Collection,
   type ReadSource,
   type EntityInput,
@@ -151,7 +152,7 @@ export type ProjectDefinition = Omit<
   componentSources?: ReadonlyMap<string, string>
   dimensionDeclarations?: import("@docs-sdk-dev/reader").DimensionDeclaration[]
   dimensions?: readonly string[]
-  derivedDimensionViews?: Readonly<Record<string, { view: string; role: string }>>
+  derivedDimensionSources?: Readonly<Record<string, DerivedDimensionValues>>
   registry?: ReturnType<
     typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>
   >
@@ -580,7 +581,7 @@ export async function loadConfig(
     dimensions !== undefined && !Array.isArray(dimensions)
       ? resolveDimensionValues(
           dimensions as AuthorDimensionDefinitions,
-          config.site?.navigation?.views,
+          { navigationViews: config.site?.navigation?.views },
           source,
         )
       : undefined
@@ -1071,8 +1072,8 @@ export async function loadConfig(
     ...(ogRenderers.length && { ogRenderers }),
     ...(dimensionDeclarations.length && { dimensionDeclarations }),
     ...(dimensionValues &&
-      Object.keys(dimensionValues.navigation).length && {
-        derivedDimensionViews: dimensionValues.navigation,
+      Object.keys(dimensionValues.sources).length && {
+        derivedDimensionSources: dimensionValues.sources,
       }),
     ...(pageViews.length && { pageViews }),
     pages: [

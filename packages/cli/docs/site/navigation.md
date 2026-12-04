@@ -33,7 +33,7 @@ For large manuals, set `site.navigation.sidebar` to `"window"` to limit the numb
 
 ## Group a site by product
 
-In the default Site theme, give the published navigation view the name `products`. Place product groups at the top, section groups beneath them, and ordinary sidebar groups beneath each section. The app's Navigation Builder resolves documents by identity in each edition context. It uses the first document in a product or section as its entry link.
+Give the published navigation view the name `products` to use product navigation in the default Site and React themes, including the Next.js starter. Place product groups at the top, section groups beneath them, and ordinary sidebar groups beneath each section. The app's Navigation Builder resolves documents by identity in each edition context. It uses the first document in a product or section as its entry link.
 
 ```ts title="content/navigation/products.navigation.ts"
 import { defineNavigation, nav } from "@docs-sdk-dev/core"
@@ -54,6 +54,6 @@ Use `children` to mix explicit placements with a directory's automatic entries. 
 
 The first placement of a page determines the product and section shown on direct visits. Use distinct group IDs and keep the first route in each product and section useful on its own. A page outside the view uses the first visible product and its first section. Groups with no accessible document links are omitted from the product and section pickers. The sidebar and adjacent page links are scoped to the selected section.
 
-The default Site theme renders the product switcher and section bar from the view. When the visible product names start with the same word, that word becomes a separate home link in the brand. The switcher shows each product's optional localized `description`. Product and section links work in static HTML. With JavaScript, the brand menu supports arrow keys and typeahead. The static Site search starts in the current product, and readers can turn off that filter to search the complete publication. Custom themes and other hosts can consume the same placements through `reader.navigation(identity, "products")`.
+The default themes render the product switcher and section bar from the view. On narrow screens they sit inside the navigation drawer. When the visible product names start with the same word, that word becomes a separate home link in the brand. The switcher shows each product's optional localized `description`. Product and section links work in static HTML. With JavaScript, the brand menu supports arrow keys and typeahead. Search starts in the current product, and readers can turn off that filter to search all allowed documents. To remember explicit product choices across visits, declare a `product` reading preference using `fromNavigation("products", { role: "product" })` and local persistence. Custom themes and other hosts can consume the same placements through `reader.navigation(identity, "products")`.
 
 A navigation placement can organize a document with pages from other scopes. Its identity, URL, edition policy, and access rules stay with the document. Use `nav.collection("release-notes")` inside a group when generated pages should join the same navigation.

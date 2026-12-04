@@ -70,3 +70,5 @@ export default defineConfig({
 ```
 
 Use stable IDs on matching groups and their ancestors. The view declares the order and membership. A group that depends on a dimension or other context cannot supply a choice. Builds resolve and validate the allowed values before publishing. A no-longer-available saved value falls back to the current default. Authorized publications offer only placements visible to the request.
+
+A derived dimension references a resource by kind and ID, with a selector specific to that resource. The Navigation adapter reads declared group IDs during the build and checks them against the published views. Additional resource kinds need both checks, including an authorized projection for request-time filtering. The Reader receives the resolved choices as strings.

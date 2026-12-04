@@ -141,6 +141,17 @@ access: member
 The authorization fixture contains a private inspection marker.
 `,
   )
+  const productsFile = join(project, "content/navigation/products.navigation.ts")
+  const publicProducts = await readFile(productsFile, "utf8")
+  const memberProducts = publicProducts.replace(
+    /\]\)\s*$/,
+    `nav.group("Internal", [
+        nav.group("Handbook", [nav.document("guide/access-fixture")], { id: "handbook", role: "section" }),
+      ], { id: "member", role: "product" }),
+    ])`,
+  )
+  assert.notEqual(memberProducts, publicProducts)
+  await writeFile(productsFile, memberProducts)
   run(
     process.execPath,
     [
@@ -174,6 +185,13 @@ The authorization fixture contains a private inspection marker.
     assert.match((await member.reader.read(identity)).markdown, /private inspection marker/)
     assert.deepEqual(member.reader.outline(identity, "full").map(item => item.anchor), ["private-inspection-marker"])
     assert.ok((await member.search("private inspection marker")).some(hit => hit.route.startsWith("/guide/access-fixture/")))
+    assert.ok(!JSON.stringify(anonymous.manifest.navigationViews).includes("products/member"))
+    assert.ok(!anonymous.manifest.preferences.product.values.includes("products/member"))
+    assert.ok(member.manifest.preferences.product.values.includes("products/member"))
+    assert.deepEqual(await anonymous.search("private inspection marker", { product: "products/member" }), [])
+    assert.deepEqual(await member.search("private inspection marker", { product: "products/guide" }), [])
+    assert.ok((await member.search("private inspection marker", { product: "products/member" }))
+      .some(hit => hit.route === "/guide/access-fixture/#private-inspection-marker"))
     ${
       framework === "solid"
         ? `
@@ -290,6 +308,76 @@ async function exerciseBrowser(origin: string, route: string, base = "") {
         .getByRole("option", { name: /Shared capability fixture.*Install the reader/i })
         .first(),
     ).toBeVisible()
+  } finally {
+    await context.close()
+  }
+}
+
+async function exerciseProductNavigation(origin: string, base = "") {
+  if (!browser) return
+  const { expect } = await import("@playwright/test")
+  const path = base + "/guide/capability/"
+  const support = base + "/support/faq/"
+  const staticContext = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const page = await staticContext.newPage()
+    await page.goto(origin + path)
+    const sections = page.getByRole("navigation", { name: "Documentation sections" })
+    await expect(sections.getByRole("link", { name: "Learn" })).toHaveAttribute(
+      "href",
+      base + "/guide/introduction/",
+    )
+    await page.locator("details[data-docs-products-fallback] > summary:visible").first().click()
+    const reference = page.getByRole("link", { name: "Reference", exact: true })
+    await expect(reference.first()).toBeVisible()
+    await expect(reference.first()).toHaveAttribute("href", support)
+    await sections.getByRole("link", { name: "Author", exact: true }).click()
+    await expect(page).toHaveURL(origin + base + "/guide/author/")
+  } finally {
+    await staticContext.close()
+  }
+
+  const context = await browser.newContext()
+  try {
+    const page = await context.newPage()
+    await page.goto(origin + path)
+    await page
+      .getByRole("button", { name: /^Search/ })
+      .first()
+      .click()
+    const dialog = page.getByRole("dialog")
+    const query = dialog.getByRole("combobox", { name: /search (query|documentation)/i })
+    await query.fill("install the reader")
+    await expect(
+      dialog.getByRole("option", { name: /Shared capability fixture/ }).first(),
+    ).toBeVisible()
+    await expect(dialog.getByRole("option", { name: /Reference FAQ/ })).toHaveCount(0)
+    const scope = dialog.getByRole("button", { name: "Guide", exact: true })
+    await expect(scope).toHaveAttribute("aria-pressed", "true")
+    await scope.click()
+    await expect(dialog.getByRole("option", { name: /Reference FAQ/ }).first()).toBeVisible()
+    await page.keyboard.press("Escape")
+
+    const trigger = page.getByRole("button", { name: "Guide product", exact: true }).first()
+    await trigger.focus()
+    await trigger.press("ArrowDown")
+    await page.getByRole("link", { name: "Reference", exact: true }).click()
+    await expect(page).toHaveURL(origin + support)
+    await expect(page.getByRole("heading", { name: "Reference FAQ", exact: true })).toBeVisible()
+    const selectedProduct = () =>
+      page.evaluate(() =>
+        Object.values(localStorage).some((value) => value.includes("products/reference")),
+      )
+    await expect.poll(selectedProduct).toBe(true)
+    await page.reload()
+    await expect.poll(selectedProduct).toBe(true)
+    const sections = page.getByRole("navigation", { name: "Documentation sections" })
+    await expect(sections.getByRole("link", { name: "Help" })).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator("details.nav-mobile > summary:visible").first().click()
+    await expect(sections.getByRole("link", { name: "Help" })).toBeVisible()
+    await page.getByRole("button", { name: "Reference product", exact: true }).click()
+    await expect(page.getByRole("link", { name: "Guide", exact: true })).toBeVisible()
   } finally {
     await context.close()
   }
@@ -613,6 +701,31 @@ try {
       `import { defineNavigation, nav } from "@docs-sdk-dev/core"
       export default defineNavigation([nav.directory("guide", { id: "guide", role: "handbook" })])`,
     )
+    await mkdir(join(project, "content/support"), { recursive: true })
+    await writeFile(
+      join(project, "content/support/faq.md"),
+      "# Reference FAQ\n\n## Install the reader\n\nLook up the reader setup process.",
+    )
+    await writeFile(
+      join(project, "content/navigation/products.navigation.ts"),
+      `import { defineNavigation, nav } from "@docs-sdk-dev/core"
+      export default defineNavigation([
+        nav.group("Guide", [
+          nav.group("Learn", [
+            nav.document("guide/introduction"),
+            nav.document("guide/capability"),
+            nav.document("guide/localized"),
+            nav.document("guide/writing"),
+            nav.document("guide/package-counter"),
+            nav.document("views/release-notes"),
+          ], { id: "learn", role: "section" }),
+          nav.group("Author", [nav.document("guide/author")], { id: "author", role: "section" }),
+        ], { id: "guide", role: "product" }),
+        nav.group("Reference", [
+          nav.directory("support", { title: "Help", role: "section" }),
+        ], { id: "reference", role: "product" }),
+      ])`,
+    )
     await mkdir(join(project, "site/labels"), { recursive: true })
     await writeFile(
       join(project, "site/labels/fr.json"),
@@ -689,6 +802,8 @@ export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenc
           language: { role: "locale", values: ["en", "fr"], default: "en" },
           handbook: { kind: "preference", values: fromNavigation("handbook", { role: "handbook" }),
             default: "handbook/guide", url: false, persistence: "local" },
+          product: { kind: "preference", values: fromNavigation("products", { role: "product" }),
+            default: "products/guide", url: false, persistence: "local" },
         },
         providers: [{ id: "framework-parity", revision: "1", inputs: [], collect: () => ({
           entities: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
@@ -970,6 +1085,7 @@ The second panel remains addressable.
       const output = JSON.parse(await readFile(${JSON.stringify(manifestPath)}, "utf8"))
       const manifest = output.manifest ?? output
       assert.deepEqual(manifest.preferences.handbook.values, ["handbook/guide"])
+      assert.deepEqual(manifest.preferences.product.values, ["products/guide", "products/reference"])
       const french = manifest.documents.find(({ identity }) => identity.id === "localized" && identity.dimensions.language === "fr")
       assert.equal(french.route, "/fr/guide/localized/")
       assert.ok(manifest.navigationViews.some(view => view.name === "handbook" && view.context.language === "fr" && view.nodes[0].children.some(node => node.document === french.key)))
@@ -983,7 +1099,7 @@ The second panel remains addressable.
       project,
     )
 
-    assert.match(build, new RegExp(`"documents": ${framework === "solid" ? 8 : 9}`))
+    assert.match(build, new RegExp(`"documents": ${framework === "solid" ? 9 : 10}`))
     const verifyDocument = (html: string) => {
       assert.match(html, /<h1[^>]*>Shared capability fixture<\/h1>/)
       assert.match(html, /id="install-the-reader"/)
@@ -1103,6 +1219,7 @@ The second panel remains addressable.
         ["node_modules/next/dist/bin/next", "start", "--port", "0"],
         async (origin) => {
           await exerciseBrowser(origin, "/guide/capability/", mounted)
+          await exerciseProductNavigation(origin, mounted)
           verifyLocalized(await (await fetch(origin + mounted + localizedPath)).text())
           await verifyMetadata(origin)
           await verifyGeneratedImage(origin, project)
@@ -1193,6 +1310,7 @@ The second panel remains addressable.
         assert.equal((await fetch(origin + routeChunk)).status, 200)
         assert.equal((await fetch(origin + routeChunk.replace(/\.js$/, ".mjs"))).status, 404)
         await exerciseBrowser(origin, "/guide/capability/", mounted)
+        await exerciseProductNavigation(origin, mounted)
         if (browser) {
           const { expect } = await import("@playwright/test")
           const context = await browser.newContext()

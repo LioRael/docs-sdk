@@ -5,6 +5,7 @@ import type { Labels } from "@docs-sdk-dev/web/labels-runtime"
 
 type ThemeControls = {
   locale: string
+  product?: { id: string; title: string }
   labels: Pick<
     Labels,
     | "appearance"
@@ -25,10 +26,15 @@ const ThemeControlsContext = createContext<ThemeControls | undefined>(undefined)
 
 export function ThemeControlsProvider({
   locale,
+  product,
   labels,
   children,
 }: ThemeControls & { children: ReactNode }) {
-  return createElement(ThemeControlsContext.Provider, { value: { locale, labels } }, children)
+  return createElement(
+    ThemeControlsContext.Provider,
+    { value: { locale, product, labels } },
+    children,
+  )
 }
 
 export function useThemeControls() {

@@ -48,6 +48,7 @@ import {
   type SectionSearchResult,
   type SectionSearchSlots,
 } from "@docs-sdk-dev/web/search-behavior"
+import { Toggle } from "@ui-sdk/react/toggle"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 import type { RuntimeSearchOptions } from "@docs-sdk-dev/web/runtime"
 import { fill } from "@docs-sdk-dev/web/labels-runtime"
@@ -234,9 +235,15 @@ export function SectionSearch(props: SectionSearchProps): ReactNode {
   )
 }
 
+type SearchDialogSearch = (
+  text: string,
+  signal: AbortSignal,
+  options?: Pick<RuntimeSearchOptions, "locale" | "product">,
+) => Promise<readonly SectionSearchHit[]>
+
 type SearchDialogBackend =
-  | { endpoint: string; search?: SectionSearchOptions["search"] }
-  | { endpoint?: string; search: SectionSearchOptions["search"] }
+  | { endpoint: string; search?: SearchDialogSearch }
+  | { endpoint?: string; search: SearchDialogSearch }
 
 export type SearchDialogProps = Omit<SectionSearchProps, "search" | "navigate" | "inputId"> &
   SearchDialogBackend & {
@@ -262,6 +269,9 @@ export function SearchDialog({
   const locale = suppliedLocale ?? theme?.locale
   const inputId = useId()
   const [open, setOpen] = useState(false)
+  const product = theme?.product
+  const [productOnly, setProductOnly] = useState(true)
+  const limitToProduct = useRef(true)
   return createElement(
     "div",
     { className: "search" },
@@ -323,16 +333,43 @@ export function SearchDialog({
           renderResult:
             section.renderResult ??
             ((hit, result, query) => renderDialogSearchResult(hit, result, query, locale)),
-          search:
-            search ??
-            (async (text, signal) => {
-              const query = new URL(endpoint!, location.href)
-              query.searchParams.set("q", text)
-              if (locale) query.searchParams.set("locale", locale)
-              const response = await fetch(query, { signal })
-              if (!response.ok) throw new Error("Search request failed.")
-              return response.json() as Promise<readonly SectionSearchHit[]>
-            }),
+          search: async (text, signal) => {
+            const activeProduct = limitToProduct.current ? product?.id : undefined
+            if (search) return search(text, signal, { locale, product: activeProduct })
+            const query = new URL(endpoint!, location.href)
+            query.searchParams.set("q", text)
+            if (locale) query.searchParams.set("locale", locale)
+            if (activeProduct) query.searchParams.set("product", activeProduct)
+            else if (product) query.searchParams.delete("product")
+            const response = await fetch(query, { signal })
+            if (!response.ok) throw new Error("Search request failed.")
+            return response.json() as Promise<readonly SectionSearchHit[]>
+          },
+          renderFooter: product
+            ? (text, refresh) =>
+                createElement(
+                  Fragment,
+                  null,
+                  createElement(
+                    "div",
+                    { className: "search-filters" },
+                    createElement(
+                      Toggle,
+                      {
+                        className: "docs-search-product",
+                        pressed: productOnly,
+                        onPressedChange(pressed) {
+                          limitToProduct.current = pressed
+                          setProductOnly(pressed)
+                          refresh()
+                        },
+                      },
+                      product.title,
+                    ),
+                  ),
+                  section.renderFooter?.(text, refresh),
+                )
+            : section.renderFooter,
           navigate: (route) => {
             setOpen(false)
             if (navigate) navigate(route)

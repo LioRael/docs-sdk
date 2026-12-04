@@ -6,8 +6,9 @@ export async function GET(request: Request) {
   const text = searchParams.get("q")?.trim() ?? ""
   const view = await docs.forRequest(request)
   const locale = searchParams.get("locale")?.slice(0, 64)
+  const product = searchParams.get("product") ?? undefined
   const context = locale ? { [localeDimension(view.manifest.dimensionPolicy)]: locale } : undefined
-  const options = { locale, context, limit: 8 }
+  const options = { locale, context, product, limit: 8 }
   const hits =
     text && text.length <= 300
       ? await (view.runtime?.search(text, options) ?? view.search(text, options))

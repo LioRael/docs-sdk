@@ -7,6 +7,7 @@ export async function GET(request) {
   if (!query || query.length > 200) return Response.json([])
   const view = await docs.forRequest(request)
   const locale = searchParams.get("locale")?.slice(0, 64)
+  const product = searchParams.get("product") ?? undefined
   const context = locale ? { [localeDimension(view.manifest.dimensionPolicy)]: locale } : undefined
-  return Response.json(await view.search(query, { locale, context, limit: 12 }))
+  return Response.json(await view.search(query, { locale, context, product, limit: 12 }))
 }

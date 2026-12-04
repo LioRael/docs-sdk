@@ -14,12 +14,22 @@
 
 ### firstDirectoryRoute
 
+### mountNavigationRoute
+
+Mount a publication-relative route without modifying external links.
+
 ### namedNavigationView
 
 ### navigationWindow
 
 窗口保留首尾同级条目和进入相邻窗口的链接，禁用 JavaScript 时也能访问。
 
+### productNavigation
+
 ### resolveNavigationState
 
 ### visibleNavigationSiblings
+
+### visitProductDocuments
+
+Enumerate the document placements of each product in a publication's visible navigation.
