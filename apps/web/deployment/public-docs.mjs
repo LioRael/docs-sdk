@@ -141,7 +141,10 @@ async function respond(url, method, markdown) {
   return {
     status: 200,
     type: "application/json; charset=utf-8",
-    headers: { "Cache-Control": "public, max-age=60, s-maxage=300" },
+    headers: {
+      "Cache-Control": "public, max-age=60, s-maxage=300",
+      Link: '</api-versioning.md>; rel="deprecation"; type="text/markdown"',
+    },
     body: JSON.stringify(payload),
   }
 }
