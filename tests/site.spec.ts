@@ -190,11 +190,31 @@ test("the props playground starts from the example, changes the component live a
   await expect(preview.getByRole("button"), "other props keep their values").toHaveText(
     "Release settings",
   )
-  await page.locator(".playground-toolbar").getByRole("button", { name: "Reset props" }).click()
+  await page
+    .locator(".playground-editor-actions")
+    .getByRole("button", { name: "Reset props" })
+    .click()
   await expect(title).toHaveValue("Advanced options")
   await props.press("Space")
   await expect(title).toBeHidden()
   await expect(preview.getByRole("button")).toHaveText("Advanced options")
+  const trace = page.getByRole("button", { name: "Trace", exact: true })
+  await trace.click()
+  const events = page.getByRole("list", { name: "Trace", exact: true })
+  await expect(events).toContainText("Props · title")
+  await expect(events).toContainText("Advanced options → Release settings")
+  await expect(events).toContainText("Reset props")
+  await preview.getByRole("button").press("Enter")
+  await expect(events).toContainText("Advanced options · open")
+  await expect(events).toContainText("false → true")
+  await props.click()
+  await expect(events).toBeHidden()
+  await expect(title).toBeVisible()
+  await trace.click()
+  await expect(title).toBeHidden()
+  await expect(events).toContainText("Advanced options · open")
+  await trace.click()
+  await expect(events).toBeHidden()
 })
 
 test("the inline example loads only its demo and responds to the keyboard", async ({ page }) => {

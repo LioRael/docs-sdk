@@ -4,6 +4,8 @@
 
 Edit the link label or switch its destination between Hosts and Components.
 
+在 Site 的预览右上角切换 **属性** 和 **Trace**，再次点击当前选项即可关闭面板。Trace 保留当前示例最近 40 条属性编辑、重置和 UI SDK 状态变更。记录仅保留在当前挂载的预览中。作者可设置 `controls.trace: true` 启用 Trace。
+
 ## 用法和源码
 
 ```ts

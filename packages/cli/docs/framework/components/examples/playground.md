@@ -4,6 +4,8 @@
 
 Edit the link label or switch its destination between Hosts and Components.
 
+In the Site preview, use **Props** and **Trace** at the top right. Select the active control again to close its panel. Trace keeps the latest 40 prop edits, resets and UI SDK state changes for the current example. The log stays in the mounted preview. Authors enable the tool with `controls.trace: true`.
+
 ## Usage and source code
 
 ```ts

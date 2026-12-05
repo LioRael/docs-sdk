@@ -112,6 +112,10 @@ export const frenchLabels = {
   exampleNoScript: "Activez JavaScript pour essayer cet exemple.",
   props: "Propriétés",
   resetProps: "Rétablir les propriétés",
+  exampleTraceTools: "Outils de l’aperçu",
+  exampleTrace: "Trace",
+  exampleTraceEmpty:
+    "Interagissez avec l’aperçu ou modifiez une propriété pour enregistrer des événements.",
   table: "Tableau",
   menu: "Menu",
 } satisfies Labels
@@ -209,6 +213,9 @@ export const simplifiedChineseLabels = {
   exampleNoScript: "启用 JavaScript 后即可试用此示例。",
   props: "属性",
   resetProps: "重置属性",
+  exampleTraceTools: "预览工具",
+  exampleTrace: "Trace",
+  exampleTraceEmpty: "操作预览或编辑属性，即可记录事件。",
   table: "表格",
   menu: "菜单",
   exampleVerified: "已验证",

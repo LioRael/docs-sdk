@@ -39,6 +39,8 @@ export interface ExampleControls {
   source: string
   export: string
   props: readonly ExampleControl[]
+  /** Whether the Site preview offers a scoped event trace. */
+  trace?: boolean
   /** Props the example passes that no control edits; the playground passes them as they are. */
   fixed?: Readonly<Record<string, string | number | boolean>>
 }

@@ -27,6 +27,8 @@ type ComponentInput = {
   source: string
   export: string
   example: string
+  /** Enable the Site trace for the generated playground. */
+  trace?: boolean
   summary: string
   accessibility: string
 }
@@ -185,7 +187,7 @@ function propsContent(data: ComponentData) {
 function playground(
   props: readonly PropFact[],
   example: Record<string, string | number | boolean> | undefined,
-  input: { source: string; export: string },
+  input: Pick<ComponentInput, "source" | "export" | "trace">,
 ): ExampleControls | undefined {
   if (!example) return undefined
   const literal = (value: string | undefined) => {
@@ -240,6 +242,7 @@ function playground(
         source: input.source,
         export: input.export,
         props: controls,
+        ...(input.trace && { trace: true }),
         ...(Object.keys(fixed).length ? { fixed } : {}),
       }
     : undefined

@@ -278,7 +278,8 @@ const playgrounds = defineExampleSet({
     playground: {
       export: "PlaygroundExample",
       markdown: "Edit the link label or switch its destination between Hosts and Components.",
-      configure: () => ({
+      configure: ({ file }) => ({
+        controls: { source: file, export: "PlaygroundExample", props: [], trace: true },
         propsSchema: schema.object({
           label: schema.string(),
           destination: schema.enum(["Hosts", "Components"]),

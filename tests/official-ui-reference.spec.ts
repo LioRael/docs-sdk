@@ -278,7 +278,11 @@ test("the official Playground edits its live example through the shared props pa
   await page.goto(base + components + "examples/playground/#interactive-preview")
   const frame = page.locator("[data-docs-example-frame]")
   await expect(frame.getByRole("link", { name: "Read the guide", exact: true })).toBeVisible()
-  const props = frame.getByRole("button", { name: "Props", exact: true })
+  const toolbar = frame.locator(".playground-toolbar")
+  const props = toolbar.getByRole("button", { name: "Props", exact: true })
+  const trace = toolbar.getByRole("button", { name: "Trace", exact: true })
+  await expect(trace).toBeVisible()
+  await expect(toolbar.getByRole("button", { name: "Reset props", exact: true })).toBeVisible()
   await expect(props).toHaveAttribute("aria-expanded", "false")
   await props.click()
   await frame.getByRole("textbox", { name: "label", exact: true }).fill("Open the docs")
@@ -311,6 +315,13 @@ test("the official Playground edits its live example through the shared props pa
     "href",
     "/framework/hosts/",
   )
+  await trace.click()
+  const traceEvents = frame.getByRole("list", { name: "Trace", exact: true })
+  await expect(traceEvents).toContainText("Props · destination")
+  await expect(traceEvents).toContainText("Hosts → Components")
+  await expect(frame.getByRole("textbox", { name: "label", exact: true })).toBeHidden()
+  await trace.click()
+  await expect(traceEvents).toBeHidden()
 })
 
 test("the official prop select fills its inline cell and opens over its selected value", async ({
@@ -329,6 +340,7 @@ test("the official prop select fills its inline cell and opens over its selected
     })
     .boundingBox())!
   await expect(trigger).toHaveCSS("border-top-width", "0px")
+  await expect(trigger).toHaveCSS("box-shadow", "none")
   await expect(trigger).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
   expect(triggerBounds.width).toBeGreaterThanOrEqual(cellBounds.width - 1)
   expect(triggerBounds.height).toBe(cellBounds.height)
@@ -341,6 +353,7 @@ test("the official prop select fills its inline cell and opens over its selected
     await trigger.click()
     const selected = list.getByRole("option", { name: current, selected: true, exact: true })
     await expect(selected).toBeVisible()
+    await expect(selected).toHaveCSS("box-shadow", "none")
     const value = trigger.locator("[data-slot=select-value]")
     const item = selected.locator("[data-slot=select-item-text]")
     await expect
@@ -373,8 +386,9 @@ test("the official Steps example switches between its live preview and actual so
   const toolbar = frame.locator(".playground-toolbar")
   const preview = toolbar.getByRole("tab", { name: "预览", exact: true })
   const code = toolbar.getByRole("tab", { name: "源码", exact: true })
-  const props = toolbar.getByRole("button", { name: "属性", exact: true })
-  const reset = toolbar.getByRole("button", { name: "重置属性", exact: true })
+  const editor = frame.locator(".playground-editor-actions")
+  const props = editor.getByRole("button", { name: "属性", exact: true })
+  const reset = frame.getByRole("button", { name: "重置属性", exact: true })
   const start = frame.getByRole("spinbutton", { name: "start", exact: true })
   const firstTitle = frame.getByRole("textbox", { name: "firstTitle", exact: true })
 
@@ -382,11 +396,19 @@ test("the official Steps example switches between its live preview and actual so
   await expect(list).toBeVisible()
   await expect(list).toHaveAttribute("start", "1")
   await expect(list.getByText("Capture", { exact: true })).toBeVisible()
+  const canvas = frame.locator("div.example-body").first()
+  await expect(canvas).toHaveCSS("min-height", "256px")
+  await expect(frame).toHaveCSS("overflow-y", "visible")
+  await expect(toolbar.getByRole("button")).toHaveCount(2)
+  await expect(toolbar.getByRole("button", { name: "Trace", exact: true })).toHaveCount(0)
+  await expect(toolbar.getByRole("button", { name: "重置属性", exact: true })).toBeVisible()
+  const closedHeight = (await frame.boundingBox())!.height
   await expect(props).toHaveAttribute("aria-expanded", "false")
   await expect(start).toBeHidden()
   await props.click()
   const rows = frame.locator(".playground-row")
   await expect(rows).toHaveCount(2)
+  await expect.poll(async () => (await frame.boundingBox())!.height).toBeGreaterThan(closedHeight)
   for (const row of await rows.all()) {
     const { label, input, right } = await row.evaluate((element) => {
       const label = element.querySelector(".playground-prop-name")!.getBoundingClientRect()
@@ -416,7 +438,14 @@ test("the official Steps example switches between its live preview and actual so
   await expect(start).toBeHidden()
   const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
   const displayedCode = source.locator("pre[data-docs-example-source] code")
-  await expect(frame.getByRole("combobox", { name: "示例源码" })).toHaveText("steps.solid.tsx")
+  const sourceFile = frame.getByRole("combobox", { name: "示例源码" })
+  await expect(sourceFile).toHaveText("steps.solid.tsx")
+  await expect(sourceFile).toHaveCSS("box-shadow", "none")
+  await expect(sourceFile).toHaveCSS("border-top-width", "0px")
+  await expect(toolbar.getByRole("button", { name: "复制", exact: true })).toHaveCSS(
+    "box-shadow",
+    "none",
+  )
   await expect(displayedCode).toContainText("export function StepsExample")
   await expect(displayedCode).toContainText("<Steps.Root start={Math.trunc(props.start ?? 1)}>")
   const token = source.locator("pre[data-highlighted] code span[style]").first()

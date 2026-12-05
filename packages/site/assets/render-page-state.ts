@@ -6,7 +6,7 @@ import {
 } from "@docs-sdk-dev/reader"
 import { createEditions, type Document, type Editions } from "@docs-sdk-dev/core"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
-import { clientLabelKeys, createThemeLabelReader } from "@docs-sdk-dev/web/labels"
+import { clientLabelKeys, createThemeLabelReader, englishLabels } from "@docs-sdk-dev/web/labels"
 import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/internal/theme-labels"
 import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -94,7 +94,11 @@ export function resolvePageState(
   }
   const labels = readThemeLabels(lang, site.labels)
   const clientLabels = JSON.stringify(
-    Object.fromEntries(clientLabelKeys.map((key) => [key, labels[key]])),
+    Object.fromEntries(
+      clientLabelKeys
+        .filter((key) => !key.startsWith("exampleTrace") || labels[key] !== englishLabels[key])
+        .map((key) => [key, labels[key]]),
+    ),
   )
   let byLocale = navigations.get(documents)
   if (!byLocale) navigations.set(documents, (byLocale = new Map()))

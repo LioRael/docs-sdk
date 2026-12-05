@@ -126,12 +126,15 @@ export function createArtifactRenderer({
               </div>
             )}
             {controls && (
-              <>
+              <div class="playground-editor-actions">
                 <span class="playground-tool">{labels.props}</span>
-                <span class="playground-tool playground-reset">
+                {example.controls?.trace && (
+                  <span class="playground-tool">{labels.exampleTrace}</span>
+                )}
+                <span class="playground-tool">
                   <ExampleResetIcon />
                 </span>
-              </>
+              </div>
             )}
           </div>
         )}
@@ -258,7 +261,7 @@ export function createArtifactRenderer({
     const context = { ...reading, ...example.projectionContext, ...example.contextScope?.values }
     const selected = selectExample(example, example.variants, context)
     return stableExampleFrames ? (
-      <div {...frame} data-docs-stable-example="" tabindex="0">
+      <div {...frame} data-docs-stable-example="">
         <p data-docs-example-loading="" role="status">
           {labels.exampleLoading}
         </p>

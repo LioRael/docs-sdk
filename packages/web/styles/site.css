@@ -560,17 +560,20 @@ tr:last-child td {
   }
   [data-docs-example-frame][data-docs-stable-example] {
     position: relative;
-    block-size: min(15rem, 60dvh);
+    min-block-size: 256px;
     padding: 0;
-    overflow: auto;
     border: var(--docs-shape-divider-width) solid var(--line);
     border-radius: var(--docs-shape-panel-radius);
     background: var(--docs-code-background, var(--bg));
   }
-  [data-docs-stable-example]:has(
-    > [data-docs-example] .example-playground[data-docs-example-view]
-  ) {
-    block-size: auto;
+  [data-docs-stable-example]:has(.example-playground[data-docs-example-view="code"]) {
+    min-block-size: 0;
+  }
+  [data-docs-stable-example]:has([data-docs-example-prerender], [data-docs-example-ready]):not(
+      :has(.playground-views)
+    ) {
+    border-color: transparent;
+    background: transparent;
   }
   [data-docs-stable-example]:not(
     :has(
@@ -623,10 +626,6 @@ tr:last-child td {
   [data-docs-stable-example] .example-body,
   [data-docs-stable-example] > [data-docs-example-fallback] {
     padding: var(--docs-example-inset);
-  }
-  [data-docs-stable-example]:focus-visible {
-    outline: 2px solid var(--docs-color-focus);
-    outline-offset: 2px;
   }
 }
 .example :where(.example-body button) {
@@ -919,6 +918,7 @@ tr:last-child td {
   min-block-size: 32px;
   padding: 0 8px;
   border: 0;
+  box-shadow: none;
   background: transparent;
   color: var(--muted);
   font-size: var(--docs-typography-small-size);
@@ -960,11 +960,20 @@ tr:last-child td {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.playground-file-trigger {
-  inline-size: 100%;
+.playground-editor-actions {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.playground-toolbar:not(:has(.playground-views)) {
+  border-block-end: 0;
 }
 .example-playground .example-body {
   padding: var(--docs-example-inset);
+}
+:is(.example-playground, [data-docs-stable-example]) div.example-body {
+  min-block-size: 256px;
+  align-content: center;
 }
 .playground-code {
   min-inline-size: 0;
@@ -989,7 +998,9 @@ tr:last-child td {
 }
 .playground-panel {
   border-block-start: var(--docs-shape-divider-width) solid var(--line);
-  background: color-mix(in srgb, var(--subtle) 55%, var(--bg));
+}
+.playground-panel .playground-prop-value {
+  background: transparent;
 }
 /* The standalone React playground also uses these fieldset and reset styles. */
 .playground-controls {
@@ -1057,6 +1068,7 @@ tr:last-child td {
   outline-offset: -2px;
 }
 .playground-select-trigger {
+  box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1073,6 +1085,9 @@ tr:last-child td {
 /* Match the trigger text inset after accounting for the popup border and padding. */
 .playground-select-panel {
   --docs-select-item-inset: calc(0.75rem - 5px);
+}
+.playground-select-panel [data-slot="select-item"][data-highlighted] {
+  box-shadow: none;
 }
 .playground-select-trigger [data-slot="select-value"] {
   overflow: hidden;
@@ -1217,10 +1232,12 @@ tr:last-child td {
   align-items: center;
   gap: 6px;
   min-inline-size: 0;
+  inline-size: 100%;
   min-block-size: 32px;
   padding-inline: 8px;
   border: 0;
   background: transparent;
+  box-shadow: none;
 }
 .playground-file-trigger:is(:hover, [data-open]) {
   background: color-mix(in srgb, var(--fg) 5%, transparent);
