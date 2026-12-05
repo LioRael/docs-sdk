@@ -1,32 +1,20 @@
 import type { Artifact, CodeAnnotations, CodeAnnotator, Document } from "@docs-sdk-dev/core"
 
-const twoslashBlock =
-  /<pre data-docs-twoslash=""><code class="language-([\w#+.-]+)">([^<]*)<\/code><\/pre>/g
-
-const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }
-const decode = (html: string) =>
-  html.replace(
-    /&(?:#x([\da-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi,
-    (_, hex: string, decimal: string, name: string) =>
-      hex
-        ? String.fromCodePoint(parseInt(hex, 16))
-        : decimal
-          ? String.fromCodePoint(Number(decimal))
-          : named[name.toLowerCase()]!,
-  )
+import { projectedCodeBlocks } from "./html-code-blocks.js"
 
 function annotateArtifact(artifact: Artifact, annotate: CodeAnnotator): Artifact {
   if (!artifact.html.includes("<pre data-docs-twoslash")) return artifact
   const annotations: Record<number, CodeAnnotations> = {}
-  for (const match of artifact.html.matchAll(twoslashBlock)) {
+  for (const block of projectedCodeBlocks(artifact.html)) {
+    if (!block.twoslash || !block.language) continue
     const result = annotate({
-      code: decode(match[2]!).replace(/\n$/, ""),
-      language: match[1]!,
+      code: block.code.replace(/\n$/, ""),
+      language: block.language,
       meta: "twoslash",
       ...(artifact.provenance[0]?.source && { source: artifact.provenance[0].source }),
     })
     if (result)
-      annotations[match.index] = {
+      annotations[block.start] = {
         code: result.code.replace(/\n$/, ""),
         hovers: result.hovers,
         queries: result.queries,
