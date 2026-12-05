@@ -81,10 +81,12 @@ export function CardsExample() {
     <div class="framework-demo">
       <Cards.Root>
         <Cards.Item>
-          <Cards.Link href={codeBlock}>Code Block</Cards.Link> for a single file.
+          <Cards.Link href={codeBlock}>Code Block</Cards.Link>
+          <p>Show the source of a single file.</p>
         </Cards.Item>
         <Cards.Item>
-          <Cards.Link href={tabs}>Tabs</Cards.Link> for alternative instructions.
+          <Cards.Link href={tabs}>Tabs</Cards.Link>
+          <p>Group alternative instructions.</p>
         </Cards.Item>
       </Cards.Root>
     </div>
@@ -94,19 +96,31 @@ export function CardsExample() {
 export function TypeTableExample() {
   return (
     <div class="framework-demo">
-      <TypeTable.Root>
+      <TypeTable.Root role="table">
         <caption>Example request options</caption>
         <TypeTable.Header>
-          <TypeTable.Row>
-            <TypeTable.HeaderCell scope="col">Option</TypeTable.HeaderCell>
-            <TypeTable.HeaderCell scope="col">Type</TypeTable.HeaderCell>
+          <TypeTable.Row role="row">
+            <TypeTable.HeaderCell scope="col" role="columnheader">
+              Option
+            </TypeTable.HeaderCell>
+            <TypeTable.HeaderCell scope="col" role="columnheader">
+              Type
+            </TypeTable.HeaderCell>
+            <TypeTable.HeaderCell scope="col" role="columnheader">
+              Description
+            </TypeTable.HeaderCell>
           </TypeTable.Row>
         </TypeTable.Header>
         <TypeTable.Body>
-          <TypeTable.Row>
-            <TypeTable.HeaderCell scope="row">signal</TypeTable.HeaderCell>
-            <TypeTable.Cell>
+          <TypeTable.Row role="row">
+            <TypeTable.HeaderCell scope="row" role="rowheader" data-docs-type-field="name">
+              <code>signal</code>
+            </TypeTable.HeaderCell>
+            <TypeTable.Cell role="cell" data-docs-type-field="type">
               <code>AbortSignal</code>
+            </TypeTable.Cell>
+            <TypeTable.Cell role="cell" data-docs-type-field="description">
+              Cancels a pending request.
             </TypeTable.Cell>
           </TypeTable.Row>
         </TypeTable.Body>
@@ -120,7 +134,7 @@ export function MediaExample() {
     <div class="framework-demo">
       <Media.Root>
         <Media.Image
-          src="/favicon.ico"
+          src="/docs-sdk-icon.png"
           alt="Docs SDK app icon"
           width={64}
           height={64}
@@ -180,7 +194,7 @@ export function MediaZoomExample() {
         <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
         <MediaZoom.Preview class="framework-overlay">
           <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-          <img src="/favicon.ico" alt="Docs SDK app icon" width="100" height="100" />
+          <img src="/docs-sdk-icon.png" alt="Docs SDK app icon" width="100" height="100" />
           <MediaZoom.Close>Close</MediaZoom.Close>
         </MediaZoom.Preview>
       </MediaZoom.Root>

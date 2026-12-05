@@ -177,6 +177,7 @@
       "default": "./dist/search-behavior.js"
     },
     "./site.css": "./styles/site.css",
+    "./internal/api-request.css": "./styles/api-request.css",
     "./twoslash.css": "./styles/twoslash.css",
     "./page-actions.css": "./styles/page-actions.css",
     "./image-zoom.css": "./styles/image-zoom.css",

@@ -12,6 +12,8 @@ import {
 import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
 import { Feedback, createFeedbackBehavior } from "@docs-sdk-dev/solid/feedback"
 
+import { copyIcon } from "@docs-sdk-dev/web/copy"
+
 import "./demo.css"
 
 const source = {
@@ -33,16 +35,27 @@ export function CodeBlockExample() {
     <div class="framework-demo">
       <CodeBlock.Root behavior={code}>
         <CodeBlock.Header>
-          <CodeBlock.Title />{" "}
-          <small>
-            <CodeBlock.Language />
-          </small>
-          <div class="framework-actions">
-            <CodeBlock.CollapseTrigger label="Toggle code visibility">
-              {code.collapsed() ? "Expand" : "Collapse"}
-            </CodeBlock.CollapseTrigger>
-            <CodeBlock.CopyTrigger label="Copy source">Copy</CodeBlock.CopyTrigger>
-            <Button onClick={() => code.selectLine(3)}>Show line 3</Button>
+          <CodeBlock.Title />
+          <div class="code-copy-caption">
+            <CodeBlock.CopyTrigger label="Copy source" className="copy copy-icon">
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox={copyIcon.viewBox}
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <g data-copy-idle="">
+                  <rect {...copyIcon.front} />
+                  <path d={copyIcon.outline} />
+                </g>
+                <path data-copy-confirm="" d={copyIcon.confirm} />
+              </svg>
+            </CodeBlock.CopyTrigger>
           </div>
         </CodeBlock.Header>
         <CodeBlock.Viewport>
@@ -51,6 +64,12 @@ export function CodeBlockExample() {
             <For each={code.lines()}>{(_, index) => <CodeBlock.Line number={index() + 1} />}</For>
           </code>
         </CodeBlock.Viewport>
+        <div class="framework-actions code-demo-actions">
+          <CodeBlock.CollapseTrigger label="Toggle code visibility">
+            Expand or collapse
+          </CodeBlock.CollapseTrigger>
+          <Button onClick={() => code.selectLine(3)}>Show line 3</Button>
+        </div>
       </CodeBlock.Root>
       <output>
         Collapsed {String(code.collapsed())} · Selected line {code.selectedLine() ?? "none"} ·

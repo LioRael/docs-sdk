@@ -1,3 +1,5 @@
+@import "./api-request.css";
+
 :root {
   color-scheme: light dark;
   --bg: var(--docs-color-canvas);
@@ -111,7 +113,7 @@ button {
     var(--docs-typography-caption-size) ui-monospace,
     monospace;
   border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--docs-shape-panel-radius);
   padding: 0 0.3rem;
 }
 @media (scripting: none) {
@@ -141,7 +143,7 @@ button {
   margin: 0;
   padding: 0;
   border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--docs-shape-panel-radius);
   background: var(--docs-color-elevated);
   color: var(--fg);
   box-shadow: var(--docs-dialog-shadow);
@@ -261,7 +263,7 @@ button {
 }
 .sidebar a {
   padding-left: 0.55rem;
-  border-radius: 5px;
+  border-radius: var(--docs-shape-panel-radius);
 }
 [data-docs-navigation-list] {
   list-style: none;
@@ -488,7 +490,7 @@ pre[data-highlighted] span[style] {
     monospace;
   border: var(--docs-shape-divider-width) solid var(--line);
   border-bottom: 0;
-  border-radius: var(--docs-shape-panel-radius) 8px 0 0;
+  border-radius: var(--docs-shape-panel-radius);
   background: var(--docs-code-header);
 }
 .prose figcaption + pre {
@@ -528,7 +530,7 @@ tr:last-child td {
   margin-block: 1.25rem;
   padding: var(--docs-example-inset);
   border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: max(0.75rem, var(--docs-shape-panel-radius));
+  border-radius: var(--docs-shape-panel-radius);
   background: var(--subtle);
 }
 [data-docs-example-frame] > [data-docs-example-fallback] {
@@ -630,7 +632,7 @@ tr:last-child td {
 .example :where(.example-body button) {
   background: var(--subtle);
   border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--docs-shape-panel-radius);
   padding: 0.35rem 0.75rem;
   cursor: pointer;
 }
@@ -723,7 +725,7 @@ tr:last-child td {
   color: var(--fg);
   background: var(--bg);
   border: 1px solid var(--control);
-  border-radius: 6px;
+  border-radius: var(--docs-shape-panel-radius);
   cursor: pointer;
 }
 .copy:focus-visible {
@@ -813,7 +815,7 @@ tr:last-child td {
   margin: 0;
   padding: 1rem 1.1rem;
   border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--docs-shape-panel-radius);
   background: var(--subtle);
 }
 :where(:root:not([data-lenso-docs]))
@@ -998,7 +1000,7 @@ tr:last-child td {
   margin: 1rem 0 0;
   padding: 1rem;
   border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--docs-shape-panel-radius);
   font-size: var(--docs-typography-small-size);
 }
 .playground-controls legend {
@@ -1308,147 +1310,6 @@ tr:last-child td {
   text-align: end;
   color: var(--muted);
   user-select: none;
-}
-
-/* The OpenAPI "Try it" panel. It sits inside .prose after an operation's overview; UI SDK parts are unstyled, so
-   these rules follow their data-slot and state attributes. */
-.api-request {
-  margin-block: 1rem;
-  border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: var(--docs-shape-panel-radius);
-}
-.api-request-trigger {
-  display: flex;
-  inline-size: 100%;
-  padding: 0.6rem 0.85rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  text-align: start;
-  cursor: pointer;
-}
-.api-request-trigger::after {
-  content: "+";
-  margin-inline-start: auto;
-  color: var(--muted);
-}
-.api-request-trigger[aria-expanded="true"]::after {
-  content: "−";
-}
-.api-request-trigger:focus-visible,
-.api-request input:focus-visible,
-.api-request textarea:focus-visible,
-.api-request button:focus-visible,
-.api-request summary:focus-visible,
-.api-request-output:focus-visible {
-  outline: 2px solid var(--docs-color-focus);
-  outline-offset: 2px;
-}
-.api-request-panel {
-  padding: 0 0.85rem 0.85rem;
-  font-size: var(--docs-typography-small-size);
-}
-.api-request-note {
-  margin-block: 0 0.75rem;
-  color: var(--muted);
-}
-.api-request-form {
-  display: grid;
-  gap: 0.75rem;
-}
-.api-request-group {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0.6rem 0.75rem 0.75rem;
-  border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 6px;
-}
-.api-request-group legend {
-  padding: 0 0.35rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-.api-request-field {
-  display: grid;
-  gap: 0.25rem;
-}
-.api-request-field [data-slot="field-description"] {
-  margin: 0;
-  color: var(--muted);
-}
-.api-request-field [data-slot="field-error"] {
-  margin: 0;
-  color: var(--docs-color-danger);
-}
-.api-request-field [data-slot="password-input"] {
-  display: flex;
-  gap: 0.4rem;
-}
-.api-request input,
-.api-request textarea {
-  inline-size: 100%;
-  min-block-size: 2rem;
-  padding: 0.3rem 0.6rem;
-  border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-}
-.api-request textarea {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  resize: vertical;
-}
-.api-request [data-invalid] :is(input, textarea) {
-  border-color: var(--docs-color-danger);
-}
-.api-request button:not(.api-request-trigger) {
-  padding: 0.35rem 0.8rem;
-  border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 6px;
-  background: var(--subtle);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.api-request-send {
-  justify-self: start;
-}
-.api-request-send[data-disabled] {
-  cursor: progress;
-  opacity: 0.7;
-}
-.api-request-method {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-weight: 600;
-}
-.api-request-status {
-  margin-block: 0.75rem 0;
-  font-weight: 600;
-}
-.api-request-status:empty {
-  display: none;
-}
-.api-request-headers dl {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.2rem 0.75rem;
-  margin: 0.25rem 0 0.5rem;
-}
-.api-request-headers dt {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--muted);
-}
-.api-request-headers dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.api-request-output {
-  max-block-size: 24rem;
-  margin-block: 0.5rem 0;
 }
 
 .docs-header-menu {

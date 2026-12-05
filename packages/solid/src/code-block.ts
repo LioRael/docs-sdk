@@ -27,6 +27,8 @@ export const CodeBlock = {
       },
       get children() {
         return dynamic(() => "figure" as const)({
+          "data-docs-code-frame": "",
+          "data-docs-native-code": "",
           get class() {
             return props.class
           },
@@ -107,11 +109,14 @@ export const CodeBlock = {
       onClick: () => code.setCollapsed(!code.collapsed()),
     })
   },
-  CopyTrigger(props: { children: JSX.Element; label?: string }) {
+  CopyTrigger(props: { children: JSX.Element; className?: string; label?: string }) {
     const code = useContext(Code)
     return createComponent(CopyButton, {
       get text() {
         return code.source().value
+      },
+      get class() {
+        return props.className
       },
       get "aria-label"() {
         return props.label

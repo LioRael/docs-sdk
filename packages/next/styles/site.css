@@ -1,4 +1,5 @@
 /* Next.js's webpack CSS pipeline treats import layer modifiers as media queries. */
 @import "@docs-sdk-dev/web/fonts.css";
+@import "@docs-sdk-dev/web/ui-sdk-layout.css";
 @import "@docs-sdk-dev/web/site.css";
 @import "@docs-sdk-dev/web/default-theme.css";

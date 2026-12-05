@@ -725,9 +725,10 @@ for (const framework of ["solid", "react", "next"] as const) {
     await page.goto(base + components + "reading/reading-preferences/?ctx.framework=" + framework)
     const preview = page.locator("[data-docs-example] .framework-demo")
     const density = preview.getByRole("combobox", { name: "Reading density" })
-    await expect(density).toHaveValue("comfortable")
-    await expect(density.getByRole("option", { name: "wide" })).toBeDisabled()
-    await density.selectOption("compact")
+    await expect(density).toHaveText("comfortable")
+    await density.click()
+    await expect(preview.getByRole("option", { name: "wide" })).toBeDisabled()
+    await preview.getByRole("option", { name: "compact" }).click()
     await expect(preview.getByText("Density compact")).toBeVisible()
 
     const frame = page.locator("[data-docs-example-frame]")
@@ -946,6 +947,10 @@ type DemoCheck = (demo: Locator, frame: Locator, page: Page) => Promise<void>
 
 const demoChecks: Record<string, DemoCheck> = {
   "framework-code-block": async (demo) => {
+    const frame = demo.locator("[data-docs-native-code]")
+    await expect(frame.locator("pre")).toHaveCSS("padding-top", "14px")
+    await expect(frame.locator("pre")).toHaveCSS("display", "flex")
+    await expect(frame.getByRole("button", { name: "Copy source" })).toHaveCSS("box-shadow", "none")
     await demo.getByRole("button", { name: "Show line 3" }).click()
     await expect(demo.locator('[data-line="3"]')).toHaveAttribute("data-selected", "")
     const disclosure = demo.getByRole("button", { name: "Toggle code visibility" })
@@ -973,6 +978,7 @@ const demoChecks: Record<string, DemoCheck> = {
     await expect(demo.getByText(/Markdown path recorded in the manifest/)).toBeVisible()
   },
   "framework-cards": async (demo) => {
+    await expect(demo.locator("[data-docs-cards] > li").first()).toHaveCSS("border-radius", "0px")
     await expect(demo.getByRole("link", { name: "Code Block" })).toHaveAttribute("href", codeBlock)
   },
   "framework-file-list": async (demo) => {
@@ -991,7 +997,9 @@ const demoChecks: Record<string, DemoCheck> = {
     )
   },
   "framework-media": async (demo) => {
-    await expect(demo.getByRole("img", { name: "Docs SDK app icon" })).toBeVisible()
+    const image = demo.getByRole("img", { name: "Docs SDK app icon" })
+    await expect(image).toBeVisible()
+    await expect(image).toHaveJSProperty("naturalWidth", 48)
     await expect(demo.locator("figcaption")).toHaveText("The Docs SDK app icon.")
   },
   "framework-steps": async (demo, frame) => {
@@ -1013,6 +1021,11 @@ const demoChecks: Record<string, DemoCheck> = {
         .getByRole("rowheader", { name: "signal" }),
     ).toHaveAttribute("scope", "row")
     await expect(demo.getByRole("cell", { name: "AbortSignal" })).toBeVisible()
+    await expect(demo.getByRole("rowheader", { name: "signal" }).locator("code")).toHaveCSS(
+      "font-weight",
+      "500",
+    )
+    await expect(demo.getByRole("cell", { name: "Cancels a pending request." })).toBeVisible()
   },
   "framework-accordion": async (demo) => {
     const publish = demo.getByRole("button", { name: "Publish", exact: true })
@@ -1136,13 +1149,15 @@ const demoChecks: Record<string, DemoCheck> = {
     )
   },
   "framework-reading-preference": async (demo) => {
-    await demo.getByRole("combobox", { name: "Reading mode" }).selectOption("detailed")
+    await demo.getByRole("combobox", { name: "Reading mode" }).click()
+    await demo.getByRole("option", { name: "detailed" }).click()
     await expect(demo.getByText(/Publish the verified manifest/)).toBeVisible()
   },
   "framework-reading-density": async (demo) => {
     const select = demo.getByRole("combobox", { name: "Reading density" })
-    await expect(select.getByRole("option", { name: "wide" })).toBeDisabled()
-    await select.selectOption("compact")
+    await select.click()
+    await expect(demo.getByRole("option", { name: "wide" })).toBeDisabled()
+    await demo.getByRole("option", { name: "compact" }).click()
     await expect(demo.getByText("Density compact")).toBeVisible()
   },
   "framework-reading-progress": async (demo) => {

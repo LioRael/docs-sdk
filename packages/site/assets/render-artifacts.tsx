@@ -224,11 +224,12 @@ export function createArtifactRenderer({
           })
         : [],
     )
+    const framed = uiSdk ? frameCodeHtml(html) : html
     const examples = stableExampleFrames
-      ? prepareExampleFrames(html, labels.exampleLoading, renderEmbeddedExamplePreview)
-      : html
+      ? prepareExampleFrames(framed, labels.exampleLoading, renderEmbeddedExamplePreview)
+      : framed
     const placed = statuses.size ? insertExampleStatus(examples, statuses) : examples
-    return scrollableTables(uiSdk ? frameCodeHtml(placed) : placed, labels.table, uiSdk)
+    return scrollableTables(placed, labels.table, uiSdk)
   }
   const renderExample = (example: NonNullable<Artifact["example"]>) => {
     const frame = {

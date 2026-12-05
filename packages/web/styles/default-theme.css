@@ -478,34 +478,8 @@ body {
 .footer-appearance {
   flex: none;
 }
-.footer-appearance [data-slot="toggle-group"] {
-  display: flex;
-  gap: 4px;
-}
 .footer-appearance [data-slot="toggle"] {
-  display: grid;
-  place-items: center;
   inline-size: 32px;
-  block-size: 32px;
-  padding: 0;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.footer-appearance [data-slot="toggle"]:hover {
-  color: var(--fg);
-}
-.footer-appearance [data-slot="toggle"][aria-pressed="true"] {
-  border-color: var(--fg);
-  color: var(--fg);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .footer-appearance [data-slot="toggle"] {
-    transition:
-      color 150ms ease,
-      border-color 150ms ease;
-  }
 }
 @media (width < 640px) {
   .footer-agent-links {
@@ -685,114 +659,6 @@ main .prose {
   font-size: 12px;
   text-transform: none;
   letter-spacing: normal;
-}
-.prose [data-docs-code-frame] {
-  --docs-code-block-padding: max(8px, calc(var(--docs-spacing-code-inset) - 2px));
-  position: relative;
-  min-inline-size: 0;
-  overflow: hidden;
-  margin-block: 20px;
-  border-radius: var(--docs-shape-panel-radius);
-  background: var(--docs-code-background);
-  box-shadow: 0 0 0 var(--docs-shape-divider-width) var(--docs-code-border);
-}
-.prose [data-docs-code-frame] > pre {
-  margin: 0;
-  padding: var(--docs-code-block-padding) 0;
-  border: 0;
-  border-radius: 0;
-  color: var(--fg);
-  background: transparent;
-  font-size: var(--docs-typography-code-size);
-  line-height: 1.7;
-  max-block-size: calc(20lh + 2 * var(--docs-code-block-padding));
-  overscroll-behavior-inline: contain;
-  scrollbar-width: none;
-}
-.prose [data-docs-code-frame] > pre:focus-visible {
-  outline: 2px solid var(--docs-color-focus);
-  outline-offset: -2px;
-}
-[data-docs-code-frame] > pre code {
-  display: block;
-  inline-size: max-content;
-  min-inline-size: 100%;
-  padding-inline: var(--docs-spacing-code-inset);
-  font-size: inherit;
-}
-[data-docs-code-frame] > pre[data-docs-code-text] code {
-  inline-size: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-[data-docs-code-frame] > pre:has([data-docs-line]) code {
-  padding-inline-start: 0;
-}
-[data-docs-code-frame] [data-docs-line] {
-  position: sticky;
-  inset-inline-start: 0;
-}
-[data-docs-code-frame] [data-docs-line]::before {
-  box-sizing: border-box;
-  min-inline-size: calc(var(--docs-spacing-code-inset) + max(2ch, var(--docs-line-digits)) + 20px);
-  margin: 0;
-  padding-inline: var(--docs-spacing-code-inset) 20px;
-  color: color-mix(in srgb, var(--muted) 72%, var(--docs-code-background));
-  background: var(--docs-code-background);
-}
-.prose [data-docs-code-frame] > figcaption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-block-size: 48px;
-  padding: 8px 8px 8px var(--docs-spacing-code-inset);
-  border: 0;
-  border-block-end: 1px solid var(--line);
-  border-radius: 0;
-  font: 12px var(--docs-typography-code);
-  color: var(--muted);
-  background: var(--docs-code-header);
-  overflow-wrap: anywhere;
-}
-.code-copy-caption {
-  flex: none;
-  margin-inline-start: auto;
-}
-.code-copy-float {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  z-index: 1;
-  padding-block: 8px 0;
-  padding-inline: 16px 8px;
-  background: linear-gradient(to left, var(--docs-code-background) calc(100% - 16px), transparent);
-}
-.code-copy-float:dir(rtl) {
-  background: linear-gradient(to right, var(--docs-code-background) calc(100% - 16px), transparent);
-}
-[data-docs-code-frame]:has(> .code-copy-float) > pre code {
-  padding-inline-end: calc(var(--docs-spacing-code-inset) + 40px);
-}
-.prose [data-docs-code-frame] .copy {
-  position: static;
-  display: grid;
-  place-items: center;
-  min-inline-size: 32px;
-  block-size: 32px;
-  padding-inline: 10px;
-  border: 0;
-  color: var(--fg);
-  background: color-mix(in srgb, var(--fg) 5%, transparent);
-  font: 13px var(--docs-typography-body);
-}
-.prose [data-docs-code-frame] .copy-icon {
-  padding: 0;
-  color: var(--muted);
-  background: transparent;
-}
-.prose [data-docs-code-frame] .copy:hover {
-  color: var(--fg);
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
 }
 .prose .docs-tabs[data-docs-code-tabs] [role="tabpanel"] > div > [data-docs-code-frame] {
   position: static;
@@ -1189,9 +1055,6 @@ main .prose :not(pre) > code {
   main .prose,
   .article-lead {
     font-size: 17px;
-  }
-  .prose [data-docs-code-frame] > pre {
-    font-size: calc(var(--docs-typography-code-size) + 1px);
   }
 }
 

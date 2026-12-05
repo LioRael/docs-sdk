@@ -20,7 +20,10 @@ export async function themeStyles(
         : ""
   const fumadocs = theme.preset === "fumadocs"
   const [components, sharedControls, presetStyles, upstream, license] = await Promise.all([
-    readShared("site.css").then((bytes) => bytes.toString("utf8")),
+    // Site loads this stylesheet with the request widget; direct host imports retain it.
+    readShared("site.css").then((bytes) =>
+      bytes.toString("utf8").replace('@import "./api-request.css";', ""),
+    ),
     readShared("ui-sdk-layout.css").then((bytes) => bytes.toString("utf8")),
     presetStylesheet,
     fumadocs ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")]) : [],

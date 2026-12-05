@@ -30,7 +30,11 @@ export const CodeBlock = {
     return createElement(
       Code.Provider,
       { value: behavior },
-      createElement("figure", { className }, children),
+      createElement(
+        "figure",
+        { className, "data-docs-code-frame": "", "data-docs-native-code": "" },
+        children,
+      ),
     )
   },
   Header(props: PartProps): ReactNode {
@@ -82,12 +86,13 @@ export const CodeBlock = {
       children,
     )
   },
-  CopyTrigger({ children, label }: { children: ReactNode; label?: string }): ReactNode {
+  CopyTrigger({ children, className, label }: PartProps & { label?: string }): ReactNode {
     const code = useCode()
     return createElement(
       CopyButton,
       {
         text: code.source().value,
+        className,
         "aria-label": label,
         copied: "Copied",
         failed: "Copy failed",
