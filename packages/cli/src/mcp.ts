@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { createInterface } from "node:readline"
+import type { Readable, Writable } from "node:stream"
 import {
   canonicalJson,
   DocsError,
@@ -9,7 +10,12 @@ import {
   type OperationEffect,
 } from "@docs-sdk-dev/core"
 import type { DocumentationServerEvents } from "@docs-sdk-dev/core/events"
-import { createProtocolServer, toolName, type Message } from "@docs-sdk-dev/node/internal/mcp"
+import {
+  createProtocolServer,
+  toolName,
+  type McpResponse,
+  type Message,
+} from "@docs-sdk-dev/node/internal/mcp"
 export { protocolVersions, toolName } from "@docs-sdk-dev/node/internal/mcp"
 import {
   audit,
@@ -76,13 +82,14 @@ export function createMcpServer(
         ]
           .filter(Boolean)
           .join(" "),
-      call: (operation, input) =>
+      call: (operation, input, signal) =>
         execute(
           options.root,
           { operation: operation.id, input },
           options.allow,
           options.allowProjectCode,
           registry,
+          signal,
         ),
       async refuse(operation, input) {
         const name = toolName(operation.id)
@@ -251,44 +258,53 @@ export function createRemoteMcpServer(options: RemoteMcpOptions) {
 }
 
 /** Serve one server on stdio until the client closes stdin. Only protocol messages go to stdout. */
-async function serveStdio(server: {
-  handle(
-    message: Message,
-  ): Promise<import("@docs-sdk-dev/node/internal/mcp").McpResponse | undefined>
-}) {
-  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })
+export async function serveStdio(
+  server: { handle(message: Message, signal?: AbortSignal): Promise<McpResponse | undefined> },
+  input: Readable = process.stdin,
+  output: Writable = process.stdout,
+) {
+  const lines = createInterface({ input, crlfDelay: Infinity })
   const pending = new Set<Promise<void>>()
+  const requests = new Map<string | number, { controller: AbortController; cancellable: boolean }>()
+  const send = (response: McpResponse) => output.write(JSON.stringify(response) + "\n")
   for await (const line of lines) {
     if (!line.trim()) continue
-    const task = (async () => {
-      let message: Message
-      try {
-        message = JSON.parse(line)
-      } catch {
-        process.stdout.write(
-          JSON.stringify({
-            jsonrpc: "2.0",
-            id: null,
-            error: { code: -32700, message: "Parse error." },
-          }) + "\n",
-        )
-        return
+    let message: Message
+    try {
+      message = JSON.parse(line) as Message
+    } catch {
+      send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error." } })
+      continue
+    }
+    if (
+      message?.jsonrpc === "2.0" &&
+      message.method === "notifications/cancelled" &&
+      !Object.hasOwn(message, "id")
+    ) {
+      const requested = message.params?.requestId
+      if (typeof requested === "string" || typeof requested === "number") {
+        const pending = requests.get(requested)
+        if (pending?.cancellable) pending.controller.abort()
       }
+      continue
+    }
+    const id = message?.id
+    if (typeof id !== "string" && typeof id !== "number") continue
+    if (requests.has(id)) continue
+    const controller = new AbortController()
+    requests.set(id, { controller, cancellable: message.method !== "initialize" })
+    const task = (async () => {
       try {
-        const response = await server.handle(message)
-        if (response) process.stdout.write(JSON.stringify(response) + "\n")
+        const response = await server.handle(message, controller.signal)
+        if (response && !controller.signal.aborted) send(response)
       } catch (error) {
+        if (controller.signal.aborted) return
         process.stderr.write(
           `docs-sdk mcp: ${error instanceof Error ? error.stack : String(error)}\n`,
         )
-        if (message?.id !== undefined && message.id !== null)
-          process.stdout.write(
-            JSON.stringify({
-              jsonrpc: "2.0",
-              id: message.id,
-              error: { code: -32603, message: "Internal error." },
-            }) + "\n",
-          )
+        send({ jsonrpc: "2.0", id, error: { code: -32603, message: "Internal error." } })
+      } finally {
+        requests.delete(id)
       }
     })()
     pending.add(task)

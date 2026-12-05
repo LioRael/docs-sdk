@@ -74,7 +74,7 @@ interface ServerSpec {
   events?: DocumentationServerEvents
   instructions(available: readonly Operation[]): string
   openWorld(operation: Operation): boolean
-  call(operation: Operation, input: unknown): Promise<OperationResponse>
+  call(operation: Operation, input: unknown, signal?: AbortSignal): Promise<OperationResponse>
   /** Explain why a known tool is not offered, as a tool error. */
   refuse(
     operation: Operation,
@@ -102,7 +102,7 @@ export function createProtocolServer(
     tool(operation, negotiated >= structuredSince, spec.openWorld(operation))
 
   /** Handle one parsed message. Notifications return undefined; requests return exactly one response. */
-  async function handle(message: Message): Promise<McpResponse | undefined> {
+  async function handle(message: Message, signal?: AbortSignal): Promise<McpResponse | undefined> {
     const isRequest = message?.id !== undefined && message.id !== null
     if (message?.jsonrpc !== "2.0" || typeof message.method !== "string")
       return isRequest ? fail(message.id!, -32600, "Invalid JSON-RPC request.") : undefined
@@ -143,7 +143,9 @@ export function createProtocolServer(
         const operation = spec.enabled.find((item) => toolName(item.id) === name)
         if (!operation) return fail(id, -32602, `Unknown tool ${name}.`)
         const input = params.arguments ?? {}
-        if (!(await spec.available()).includes(operation)) {
+        const available = await spec.available()
+        signal?.throwIfAborted()
+        if (!available.includes(operation)) {
           const diagnostics = await spec.refuse(operation, input)
           return reply(id, {
             content: [
@@ -152,7 +154,7 @@ export function createProtocolServer(
             isError: true,
           })
         }
-        const response = await spec.call(operation, input)
+        const response = await spec.call(operation, input, signal)
         const ok = response.status === "ok"
         if (events && ok && response.result && typeof response.result === "object") {
           const result = response.result as { buildRevision?: string; results?: unknown[] }

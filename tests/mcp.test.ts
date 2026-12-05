@@ -3,7 +3,9 @@ import assert from "node:assert/strict"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { createMcpServer, protocolVersions } from "../packages/cli/src/mcp.ts"
+import { PassThrough } from "node:stream"
+import { once } from "node:events"
+import { createMcpServer, protocolVersions, serveStdio } from "../packages/cli/src/mcp.ts"
 import { operations } from "../packages/cli/src/operations.ts"
 
 const request = (id: number, method: string, params?: Record<string, unknown>) => ({
@@ -14,6 +16,39 @@ const request = (id: number, method: string, params?: Record<string, unknown>) =
 })
 type Result =
   { result: any; error?: never } | { error: { code: number; message: string }; result?: never }
+
+test("stdio cancels the named in-flight call and still answers concurrent requests", async () => {
+  const input = new PassThrough()
+  const output = new PassThrough()
+  let responses = ""
+  let cancelled = false
+  output.setEncoding("utf8").on("data", (chunk: string) => (responses += chunk))
+  const served = serveStdio(
+    {
+      async handle(message, signal) {
+        if (message.id === 1) {
+          await once(signal!, "abort")
+          cancelled = true
+        }
+        return { jsonrpc: "2.0", id: message.id!, result: {} }
+      },
+    },
+    input,
+    output,
+  )
+  input.end(
+    [
+      request(1, "tools/call"),
+      { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } },
+      request(2, "ping"),
+    ]
+      .map((message) => JSON.stringify(message) + "\n")
+      .join(""),
+  )
+  await served
+  assert.ok(cancelled)
+  assert.equal(responses, '{"jsonrpc":"2.0","id":2,"result":{}}\n')
+})
 
 test("the default MCP profile offers Context and Check and refuses advanced tools", async () => {
   const server = createMcpServer({ root: ".", allow: ["read", "write"] })
