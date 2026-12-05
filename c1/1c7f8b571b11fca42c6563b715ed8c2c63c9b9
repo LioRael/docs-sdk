@@ -1,0 +1,27 @@
+packages/node/src/page-modules.ts
+  s_279eb3c9b01ece::t_5a9bee8a80c465 87-94,98-101,103
+.changeset/finite-operation-numbers.md
+  s_279eb3c9b01ece::t_2d49b39a8089c1 1-5
+tests/operations.test.ts
+  s_279eb3c9b01ece::t_2d49b39a8089c1 68-93
+packages/core/src/schema.ts
+  s_279eb3c9b01ece::t_2d49b39a8089c1 192-193
+.changeset/reuse-page-import-resolution.md
+  s_279eb3c9b01ece::t_806bb012ef7ae4 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c11c7f8b571b11fca42c6563b715ed8c2c63c9b9",
+  "prompts": {},
+  "sessions": {
+    "s_279eb3c9b01ece": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2441b-a80d-7ed2-af6a-74b95c6efa95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
