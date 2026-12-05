@@ -160,7 +160,6 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             }[];
         };
         inspect: (identity: import("@docs-sdk-dev/core").Identity, input?: import("@docs-sdk-dev/reader").DimensionRequest) => {
-            persisted: import("@docs-sdk-dev/core").Context;
             status: import("@docs-sdk-dev/reader").DimensionStatus;
             requested: import("@docs-sdk-dev/core").Context;
             effective: import("@docs-sdk-dev/core").Context;
@@ -265,6 +264,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             };
             reasons: import("@docs-sdk-dev/reader").DimensionReason[];
             candidates?: readonly import("@docs-sdk-dev/core").Context[];
+            persisted: import("@docs-sdk-dev/core").Context;
         };
         includesEdition: (page: {
             key: string;
@@ -371,7 +371,6 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         }[];
     };
     inspect: (identity: import("@docs-sdk-dev/core").Identity, input?: import("@docs-sdk-dev/reader").DimensionRequest) => {
-        persisted: import("@docs-sdk-dev/core").Context;
         status: import("@docs-sdk-dev/reader").DimensionStatus;
         requested: import("@docs-sdk-dev/core").Context;
         effective: import("@docs-sdk-dev/core").Context;
@@ -476,6 +475,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         reasons: import("@docs-sdk-dev/reader").DimensionReason[];
         candidates?: readonly import("@docs-sdk-dev/core").Context[];
+        persisted: import("@docs-sdk-dev/core").Context;
     };
     choices: (identity: import("@docs-sdk-dev/core").Identity, name: string, input?: import("@docs-sdk-dev/reader").DimensionRequest) => {
         value: string;

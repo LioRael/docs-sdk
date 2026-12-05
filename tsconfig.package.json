@@ -2,9 +2,12 @@
   "compilerOptions": {
     "composite": true,
     "declaration": true,
+    "emitDeclarationOnly": true,
     "target": "ES2023",
     "module": "NodeNext",
     "strict": true,
+    "noUnusedLocals": true,
+    "noEmitOnError": true,
     "skipLibCheck": true,
     "types": ["node"]
   }

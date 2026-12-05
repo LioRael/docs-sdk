@@ -8,10 +8,6 @@ Import from `@docs-sdk-dev/react/document`. Inspect the installed entry’s Type
 
 ```typescript
 export declare const Document: {
-    Root: typeof Root;
-    Content: typeof Content;
-    Section: typeof Section;
-    Outline: typeof DocumentOutline;
     Title({ document, level, ...props }: import("react").ComponentPropsWithoutRef<"h1"> & {
         document: Pick<Parts.DocumentDetails, "title">;
         level?: Parts.DocumentHeadingLevel;
@@ -39,6 +35,10 @@ export declare const Document: {
         document: D;
         href(source: string, document: D): string | undefined;
     }): ReactElement<import("react").ComponentPropsWithoutRef<"a">> | null;
+    Root: typeof Root;
+    Content: typeof Content;
+    Section: typeof Section;
+    Outline: typeof DocumentOutline;
 };
 ```
 

@@ -19,6 +19,8 @@
   "files": [
     "docs",
     "dist/*.js",
+    "dist/*.js.map",
+    "dist/_virtual/",
     "dist/*.d.ts",
     "assets"
   ],

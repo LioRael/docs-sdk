@@ -25,7 +25,7 @@ For a coding agent, install the product Skill with `npx skills@latest add LioRae
 
 ## Work on this repository
 
-Use Bun with Node.js 22.12 or later.
+Use Bun with Node.js 22.18+ on the Node 22 line, 24.11+ on the Node 24 line, or 26 and later.
 
 ```sh
 bun install --frozen-lockfile
@@ -42,6 +42,8 @@ bunx playwright install chromium
 bun run test:browser
 bun run test:pack
 ```
+
+Use `bun run watch:packages` for incremental JavaScript while working on the SDK, or pass `--filter @docs-sdk-dev/reader` to watch a single package. Run `bun run build:packages` to prepare matching runtime files and declarations. See [package build and watch](docs/package-build.md).
 
 When changing a public API, update the relevant guide and its examples in the same change. After editing the official manual or skill, run `bun run guide` and `bun run docs:package` to refresh the installed copies. See [AGENTS.md](AGENTS.md) for development commands and architecture boundaries.
 

@@ -68,10 +68,10 @@ export declare function createOutlineBehavior(element: HTMLElement, options?: Om
     signal?: AbortSignal;
 }): {
     current: () => string | undefined;
-    open: (anchor: string, intent?: undefined | {
+    open: (...args: Parameters<(anchor: string, intent?: Parameters<(anchor: string, intent?: {
         smooth?: boolean;
         focus?: boolean;
-    }) => boolean;
+    }) => boolean>[1]) => boolean>) => boolean;
     refresh: () => void;
     destroy: () => void;
 };

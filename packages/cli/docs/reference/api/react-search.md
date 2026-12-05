@@ -55,15 +55,15 @@ export declare function SearchDialog(props: SearchDialogProps): ReactNode;
 
 ```typescript
 export declare function useSearchBehavior<Hit, Filters = undefined>(options: SearchBehaviorOptions<Hit, Filters>): {
-    query: (text: string) => Promise<void>;
-    setFilters: (filters: Filters) => Promise<void>;
-    select: (hit: Hit) => void;
-    retry: () => Promise<void>;
-    clearHistory: () => void;
     text: string;
     filters: Filters | undefined;
     results: readonly Hit[];
     status: "empty" | "error" | "idle" | "loading" | "ready";
     history: readonly string[];
+    query: (text: string) => Promise<void>;
+    setFilters: (filters: Filters) => Promise<void>;
+    select: (hit: Hit) => void;
+    retry: () => Promise<void>;
+    clearHistory: () => void;
 };
 ```

@@ -2,7 +2,7 @@
 
 Guidance for coding agents working in this repository.
 
-Docs SDK publishes and consumes versioned documentation. Reader owns host-independent reads, resolution and composition. Core compiles source inputs. Site renders Solid 2 pages at build time or on request through its Node server. Requires Node 22.12+ and Bun (CI uses Bun 1.4.4). Dependencies are pinned to exact versions.
+Docs SDK publishes and consumes versioned documentation. Reader owns host-independent reads, resolution and composition. Core compiles source inputs. Site renders Solid 2 pages at build time or on request through its Node server. Develop with Node 22.18+ on the Node 22 line and Bun (CI uses Bun 1.4.4). Published packages support Node 22.12 and later. Dependencies are pinned to exact versions.
 
 Record current architectural decisions and verification in the [Docs SDK Space](https://chatgpt.com/space/page_6b07035d9cbc8191b93247f70bf02c11). The [next-generation RFC](docs/next-generation-architecture.md) builds on the existing Runtime, Template and Content Foundation decisions.
 
@@ -20,7 +20,10 @@ This is a Solid 2 project (`solid-js` and `@solidjs/web` 2.0.0 or newer) using `
 bun install --frozen-lockfile
 bun run format                 # format workspace sources
 bun run format:check           # check formatting without editing files
-bun run check                  # TypeScript declarations, then Bun type checking
+bun run build:packages         # reuse fresh packages or run tsdown and TypeScript declaration emit
+bun run watch:packages         # incremental tsdown JavaScript output
+bun run build:types            # refresh package declarations
+bun run check                  # package build, then Bun checks for workspace consumers
 bun run check:packages         # package boundaries and emitted export targets
 bun run lint                   # Oxlint with tsgolint and framework-specific rules
 bun run format:snippets        # code fields in authored JSON Content
@@ -47,7 +50,7 @@ Single test file: `node --import tsx --test tests/semantic.test.ts`. Single test
 
 CI (`.github/workflows/ci.yml`) runs for pull requests and pushes to `main`. Use **Run workflow** for a branch without a pull request. Four Node test shards, package checks, and site verification run in parallel. Site verification builds the sites, runs the retrieval evaluations and browser tests, and reports documentation impact against the base branch on pull requests (non-blocking). When eval fails, first ask whether the documentation lacks the words a reader would use; fix content before tuning ranking, and never edit the dataset only to make it pass.
 
-Use `bun run format:check` before submitting changes and `bun fmt <paths>` for selected files. Keep formatting-only changes separate from behavior changes. The shared formatter configuration covers Markdown and MDX code fences as well as source files. Keep Twoslash carets on their original token columns. Use a local formatter ignore with a reason for a block whose original bytes are part of its contract. `.prettierignore` records generated output, imported fixtures, and recorded evidence.
+Use `bun run format:check` before submitting changes and `bun fmt <paths>` for selected files. Keep formatting-only changes separate from behavior changes. The native `[fmt]` configuration in `bunfig.toml` covers Markdown and MDX code fences as well as source files. Keep Twoslash carets on their original token columns. Use a local formatter ignore with a reason for a block whose original bytes are part of its contract. Keep generated output, imported fixtures, and recorded evidence in the formatter ignore patterns.
 
 ## CLI
 
@@ -64,7 +67,7 @@ Use `bun run dev` and `bun run build` for the official site. For project command
 - `packages/site` owns the standalone Solid 2 Site, Vite adapter, static asset generation, preview, dev server and request-time SSR. Its static frontend uses the Solid SDK and Web Foundation.
 - `packages/cli` owns the `docs` executable, command and operation contracts, agent tools, and authoring workflows. Build-only dependencies load through Site when the requested delivery uses it.
 - `packages/web` shares rendering and theme contracts, styles, document presentation, search and navigation state, clipboard primitives, context and browser island lifecycles. It has no framework runtime dependency.
-- `packages/solid` and `packages/react` provide each framework's native components and bindings. Build Solid TSX with the official compiler and keep its browser and server exports paired with one declaration. Keep React server renderers and client adapters in separate entries. `packages/next` integrates the React SDK and App Router without loading Site. Test rendering in `apps/playground`, `examples/react`, and `examples/next`.
+- `packages/solid` and `packages/react` provide each framework's native components and bindings. Build Solid TSX directly with the official compiler and keep its browser and server exports paired with one declaration. The package build uses the native TypeScript CLI under `typescript-native`; code providers and API reference tooling use the TypeScript 6 JavaScript API under `typescript`. Keep React server renderers and client adapters in separate entries. `packages/next` integrates the React SDK and App Router without loading Site. Test rendering in `apps/playground`, `examples/react`, and `examples/next`.
 - Official content lives under `apps/web/content/`. Add a page by creating a Markdown file under `content/<scope>/` or in the existing `content/pages/` layout beside related pages. The first heading supplies the title. Use `_meta.ts` or `_meta.json` for scoped defaults and navigation. Discover shared resources from named files such as `.template.ts`, `.view.ts`, `.outline.ts` and `.extension.ts`. Keep project-wide settings in `docs.config.ts` when they differ from defaults. Examples and visual fixtures belong to `apps/playground`. Use the published starter in `packages/create/template` and verify independent installs with `bun run test:pack`.
 
 ### Semantic model rules

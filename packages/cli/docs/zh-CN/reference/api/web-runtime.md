@@ -136,9 +136,9 @@ export declare function createDocumentPresenter(documents: readonly NavigableDoc
 
 ```typescript
 export declare function createPublishedDocumentPresenter(manifest: Manifest, options?: NavigationOptions): (document: Parameters<ReturnType<typeof createDocumentPresenter>>[0], requested?: Context) => {
-    locale: string;
     navigation: import("@docs-sdk-dev/core").Navigation;
     outline: import("@docs-sdk-dev/core").OutlineItem[];
+    locale: string;
 };
 ```
 

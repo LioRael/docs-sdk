@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { readFile, readdir } from "node:fs/promises"
+import { SourceMap } from "node:module"
 import { test } from "node:test"
 import { dirname, isAbsolute, join, relative, resolve } from "node:path"
 import ts from "typescript"
@@ -146,7 +147,11 @@ async function importGraph(directory: string, allowAssetImport: boolean) {
           assert.ok(
             allowAssetImport &&
               /^resource-preview\.[jt]s$/.test(entry.name) &&
-              specifier.getText(source) === "entry",
+              (specifier.getText(source) === "entry" ||
+                specifier.getText(source) === "assetUrl(resource.entry)") &&
+              ["@vite-ignore", "webpackIgnore: true", "turbopackIgnore: true"].every((hint) =>
+                specifier.getFullText(source).includes(hint),
+              ),
             "Computed module specifier in " + file + ": " + specifier.getText(source),
           )
       }
@@ -323,4 +328,45 @@ test("the public entry points and declaration signatures match the reviewed snap
     JSON.parse(await committedFrameworkApiSnapshot()),
     "Review the public API change and regenerate with node --import tsx scripts/framework-api-snapshot.ts --write",
   )
+})
+
+test("React and Next client entries keep their directive prologues", async () => {
+  for (const pkg of ["react", "next"]) {
+    const sources = await readdir(`packages/${pkg}/src`)
+    for (const file of sources.filter((name) => name.endsWith(".ts"))) {
+      const source = await readFile(`packages/${pkg}/src/${file}`, "utf8")
+      if (!/^["']use client["']/.test(source)) continue
+      const output = await readFile(`packages/${pkg}/dist/${file.replace(/\.ts$/, ".js")}`, "utf8")
+      assert.match(output, /^["']use client["']/, file)
+    }
+  }
+})
+
+test("Solid server and browser source maps trace declarations back to the authored TSX", async () => {
+  const source = await readFile("packages/solid/src/document.tsx", "utf8")
+  const authored = source.split("\n")
+  const marker = "function useCurrentDocument("
+  const originalLine = authored.findIndex((line) => line.includes(marker))
+  assert.ok(originalLine >= 0)
+  for (const file of ["document.js", "document.browser.js"]) {
+    const path = join("packages/solid/dist", file)
+    const code = await readFile(path, "utf8")
+    const generated = code.split("\n")
+    const generatedLine = generated.findIndex((line) => line.includes(marker))
+    assert.ok(generatedLine >= 0)
+    assert.ok(code.trimEnd().endsWith(`//# sourceMappingURL=${file}.map`))
+    const payload = JSON.parse(await readFile(path + ".map", "utf8")) as ConstructorParameters<
+      typeof SourceMap
+    >[0]
+    assert.deepEqual(payload.sourcesContent, [source])
+    assert.equal(payload.file, file)
+    const entry = new SourceMap(payload).findEntry(
+      generatedLine,
+      generated[generatedLine]!.indexOf("useCurrentDocument"),
+    )
+    assert.ok("originalSource" in entry)
+    assert.equal(entry.originalSource, "../src/document.tsx")
+    assert.equal(entry.originalLine, originalLine)
+    assert.equal(entry.originalColumn, 16)
+  }
 })

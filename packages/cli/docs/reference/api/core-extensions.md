@@ -90,34 +90,35 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
     sdkVersion?: string;
 }): {
     descriptor: {
-        ogRenderers?: string[] | undefined;
-        ogTemplates?: string[] | undefined;
-        persistenceMigrations?: string[] | undefined;
-        persistenceAdapters?: string[] | undefined;
-        metadata?: number | undefined;
-        contexts?: string[] | undefined;
-        connections?: string[] | undefined;
-        views?: string[] | undefined;
-        outlines?: string[] | undefined;
+        id: string;
+        version: string;
+        instance?: string | undefined;
+        sdk?: string | undefined;
+        optionalRequires?: Readonly<Record<string, string>> | undefined;
+        dependencies: string[];
+        requires?: Readonly<Record<string, string>> | undefined;
+        hooks?: string[] | undefined;
+        navigationViews?: string[] | undefined;
+        events?: string[] | undefined;
         components: string[];
         contentTypes: {
-            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | undefined | {
-                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
-            };
             schema: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
                 [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
             };
-            mdx?: string | undefined;
+            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | undefined | {
+                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
+            };
             id: string;
             name: string;
             version: number;
             kind: "block" | "container" | "inline";
+            mdx?: string | undefined;
         }[];
         entityTypes: {
-            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | undefined | {
+            schema: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
                 [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
             };
-            schema: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | undefined | {
                 [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
             };
             name: string;
@@ -151,16 +152,15 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         collections: string[];
         templates: string[];
         contracts: string[];
-        events?: string[] | undefined;
-        navigationViews?: string[] | undefined;
-        hooks?: string[] | undefined;
-        requires?: Readonly<Record<string, string>> | undefined;
-        dependencies: string[];
-        optionalRequires?: Readonly<Record<string, string>> | undefined;
-        sdk?: string | undefined;
-        instance?: string | undefined;
-        id: string;
-        version: string;
+        outlines?: string[] | undefined;
+        views?: string[] | undefined;
+        connections?: string[] | undefined;
+        contexts?: string[] | undefined;
+        metadata?: number | undefined;
+        persistenceAdapters?: string[] | undefined;
+        persistenceMigrations?: string[] | undefined;
+        ogTemplates?: string[] | undefined;
+        ogRenderers?: string[] | undefined;
     }[];
     persistence: {
         adapters: Extract<Registered<E[number], "persistenceAdapters">, PersistenceAdapter>[];
