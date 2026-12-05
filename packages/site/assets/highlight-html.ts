@@ -24,6 +24,13 @@ import {
 
 const attribute = (text: string) => encode(text).replaceAll('"', "&quot;")
 
+let lastProjection: { html: string; blocks: readonly ProjectedCodeBlock[] } | undefined
+
+function scanProjection(html: string) {
+  if (lastProjection?.html !== html) lastProjection = { html, blocks: projectedCodeBlocks(html) }
+  return lastProjection.blocks
+}
+
 /**
  * Code with its annotations: each hovered range carries its type for the client's tooltip, each expected error is
  * underlined, and queried types and error messages follow their line inside a span that copying leaves out. Numbered
@@ -73,7 +80,7 @@ export function highlightHtml(
   if (!html.includes("<pre><code") && !html.includes("<pre data-docs-twoslash")) return html
   let offset = 0
   const output: string[] = []
-  for (const block of annotate?.blocks ?? projectedCodeBlocks(html)) {
+  for (const block of annotate?.blocks ?? scanProjection(html)) {
     const rendered = render(block)
     if (rendered == null) continue
     output.push(html.slice(offset, block.start), rendered)
