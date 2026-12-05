@@ -1,0 +1,21 @@
+packages/cli/src/mcp.ts
+  s_279eb3c9b01ece::t_949debf82f0777 54
+  s_279eb3c9b01ece::t_4faae9826fb2f0 173-177,341
+  s_279eb3c9b01ece::t_002fbde417e61e 13,50-53,129,265-266,269,276,332-333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7cb6611a09e07d82cc638e7dff9f2d8220249744",
+  "prompts": {},
+  "sessions": {
+    "s_279eb3c9b01ece": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2441b-a80d-7ed2-af6a-74b95c6efa95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
