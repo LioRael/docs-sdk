@@ -287,7 +287,8 @@
   [data-docs-api-endpoint] > * + * {
     border-block-start: 1px solid var(--docs-reference-divider);
   }
-  [data-docs-api-endpoint] > :is(h2, h3, h4) {
+  section[data-docs-api-endpoint] > :is(h2, h3, h4) {
+    margin: 0;
     font: 500 14px/1.625 var(--docs-reference-code);
   }
   [data-docs-api-endpoint] [data-slot="field-label"] {
@@ -349,14 +350,14 @@
     padding: 0;
     border: 0;
   }
-  [data-docs-type-field] > code {
+  [data-docs-type-table] [data-docs-type-field] > code {
     padding: 0;
     background: transparent;
     color: var(--docs-reference-subtle);
     font: 12px var(--docs-reference-code);
     overflow-wrap: anywhere;
   }
-  [data-docs-type-field="name"] > code {
+  [data-docs-type-table] [data-docs-type-field="name"] > code {
     color: var(--docs-reference-ink);
     font-size: 13px;
     font-weight: 500;
@@ -443,6 +444,17 @@
       &:is([data-selected], [data-current]) {
         background: color-mix(in oklab, currentColor 8%, transparent);
       }
+    }
+
+    & [data-slot="tree-label"][data-branch]:not(:has([data-slot="tree-indicator"]))::before {
+      flex: 0 0 16px;
+      block-size: 16px;
+      background: currentColor;
+      clip-path: polygon(36% 21%, 66% 50%, 36% 79%, 30% 72%, 52% 50%, 30% 28%);
+      content: "";
+    }
+    & [data-slot="tree-item"][aria-expanded="true"] > [data-slot="tree-label"]::before {
+      rotate: 90deg;
     }
 
     & [data-slot="tree-indicator"] {
