@@ -14,3 +14,5 @@ runs:
         mv "$artifacts/docs-sdk-web" apps/web/dist/site
         tar -xzf "$artifacts/docs-sdk-ci-fixtures/site-dependencies.tar.gz"
         cp "$artifacts/docs-sdk-ci-fixtures/site-build-profile.json" "$RUNNER_TEMP/"
+    - shell: bash
+      run: node apps/web/deployment/skills.mjs
