@@ -1,0 +1,5 @@
+{
+  "example:framework-resource-preview": {
+    "markdown": "This resource reads the current publication manifest to report its schema version and document count."
+  }
+}

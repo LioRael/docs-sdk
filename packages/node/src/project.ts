@@ -1,6 +1,7 @@
 import { documentViewPages, orderDocumentViews } from "./document-views.js"
 import { planPublicationAccess, publicPublicationAccess } from "./access-publication.js"
 import { dimensionData } from "./dimension-data.js"
+import { metadataDataLayers } from "./metadata-inputs.js"
 import {
   type ProjectDefinition,
   discoverConfig,
@@ -284,6 +285,8 @@ export async function loadProject(
           ),
         ).version,
     )
+    if (definition.metadataLayers?.length)
+      definition.metadataLayers = metadataDataLayers(snapshot, definition.metadataLayers)
     if (!definition.site?.persistenceId) {
       const { name } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
       if (validPersistenceId(name)) definition.site = { ...definition.site, persistenceId: name }
@@ -1284,35 +1287,65 @@ export function project(
       completed.set(entry, document)
       return document
     }
+    function templateDataPath(source: string) {
+      const path = source.replace(/\.template\.(?:[cm]?[jt]s|json)$/, ".data.json")
+      return path === source ? undefined : path
+    }
     async function compilePage(page: PageInput, chain: readonly Node[] = []): Promise<Document> {
       const cached = completed.get(page)
       if (cached) return cached
       const compiler = scopeCompiler(page, chain)
       const raw = page.text ?? snapshot.files.get(page.file)?.text
+      const inherited = { ...page.dimensions, ...page.contextScope?.values }
+      const axes = scoped?.definitions(page) ?? []
+      const template =
+        typeof page.meta?.template === "string" && definition.templates?.get(page.meta.template)
+      const path = template && templateDataPath(template.source)
+      const keys = path ? dataFiles.axes(path) : new Set<string>()
+      const selected = new Set(
+        axes
+          .filter(({ name, kind }) => keys.has(name) && kind === "preference")
+          .map(({ name }) => name),
+      )
       const conditions =
-        raw &&
-        contextualMarkdown(
-          raw,
-          page.file,
-          scoped?.definitions(page) ?? [],
-          { ...page.dimensions, ...page.contextScope?.values },
-          scoped && ((keys, inherited) => scoped!.projections(page, keys, inherited)),
-        )
+        raw !== undefined
+          ? contextualMarkdown(
+              raw,
+              page.file,
+              axes,
+              inherited,
+              scoped &&
+                ((keys, fixed) =>
+                  scoped!.projections(page, new Set([...keys, ...selected]), fixed)),
+            )
+          : undefined
+      const dataContexts =
+        !conditions && scoped && selected.size
+          ? scoped.projections(page, selected, inherited)
+          : undefined
+      const current = conditions?.context ?? dataContexts?.current ?? {}
+      const variants =
+        conditions?.variants ??
+        dataContexts?.variants.map((variant) => ({ ...variant, text: raw })) ??
+        []
       const document = await compileAuthored(
         conditions ? { ...page, text: conditions.text } : page,
         compiler,
+        current,
       )
       attachImports(document, page.file)
-      if (conditions && conditions.variants.length) {
+      if (variants.length) {
         if (definition.access)
           throw new DocsError(
             "DOCS_CONTEXT_CONTENT_INVALID",
-            "ContextContent requires a public publication.",
+            conditions
+              ? "ContextContent requires a public publication."
+              : "Contextual template data requires a public publication.",
             { source: page.file },
           )
-        document.contextDefaults = conditions.context
+        document.contextDefaults = current
         document.contextVariants = await Promise.all(
-          conditions.variants.map(async ({ context, requested, text }) => {
+          variants.map(async ({ context, requested, text }) => {
             const variant = await compileAuthored(
               {
                 ...page,
@@ -1323,6 +1356,7 @@ export function project(
                 },
               },
               compiler,
+              context,
             )
             attachImports(variant, page.file)
             return { context, document: { ...variant, contextScope: document.contextScope } }
@@ -1383,6 +1417,7 @@ export function project(
     async function compileAuthored(
       page: (typeof validated)[number],
       compiler: ReturnType<typeof makeCompiler>,
+      context: Record<string, string>,
     ) {
       const native = nativeEntities.get(documentKey(page))
       if (page.meta && Object.hasOwn(page.meta, "template")) {
@@ -1419,11 +1454,10 @@ export function project(
               : { replace: page.content ?? { markdown: page.text!, source: page.file } },
           }
         }
-        const dataPath = registered.source.replace(/\.template\.(?:[cm]?[jt]s|json)$/, ".data.json")
-        const variant =
-          dataPath === registered.source
-            ? undefined
-            : dataFiles.select(dataPath, page.dimensions ?? {})
+        const dataPath = templateDataPath(registered.source)
+        const variant = dataPath
+          ? dataFiles.select(dataPath, { ...page.dimensions, ...context })
+          : undefined
         const definitionRevision = await templateRevision(registered)
         const build = () =>
           compiler.collection(
@@ -1434,10 +1468,7 @@ export function project(
                 source: page.file,
                 data: variant ? { ...variant.data, ...dataFiles.fields(data, page.file) } : data,
                 ...(variant && {
-                  provenance: [
-                    ...(page.provenance ?? []),
-                    { source: variant.source, revision: variant.revision },
-                  ],
+                  provenance: [...(page.provenance ?? []), ...variant.provenance],
                 }),
               },
             ],

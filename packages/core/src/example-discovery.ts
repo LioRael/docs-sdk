@@ -4,7 +4,10 @@ import { DocsError, type ExampleVerification } from "./model.js"
 import { isSourceAssetPath } from "./source-path.js"
 import { dimensionDirectories } from "./dimension-directories.js"
 import { filePattern } from "./resource-discovery.js"
-import { canonicalJson, contextKey, isEntityId } from "./semantic.js"
+import { matchesCondition } from "@docs-sdk-dev/reader"
+import { readDimensionData } from "./dimension-data.js"
+import { fromJsonSchema } from "./schema.js"
+import { canonicalJson, contextKey, isEntityId, resolveContext } from "./semantic.js"
 import {
   defineExample,
   source,
@@ -136,6 +139,13 @@ const convention: ExampleDiscovery = ({ files }) =>
     }
   })
 
+const exampleData = fromJsonSchema<{ markdown: Record<string, string> }>({
+  type: "object",
+  additionalProperties: false,
+  required: ["markdown"],
+  properties: { markdown: { type: "object", additionalProperties: { type: "string" } } },
+})
+
 type ExampleDefaults = Pick<ExampleDefinition, "preload" | "setup" | "execution" | "files">
 
 /** Discover a directory of runnable variants from a single authorized source snapshot. */
@@ -143,6 +153,7 @@ export function examples(options: {
   root: string
   discover?: readonly ExampleDiscovery[]
   defaults?: ExampleDefaults
+  messages?: string
   /** Explicit aliases, for example Next using a compatible React implementation. */
   frameworkAliases?: Readonly<Record<string, Framework>>
 }): SourceInstance<ExampleCandidate> {
@@ -188,30 +199,93 @@ export function examples(options: {
           return [{ ...candidate, framework, when }]
         }),
       )
-      for (const item of [...discovered, ...aliases]) {
+      const implementations = [...discovered, ...aliases]
+      const messages = options.messages ?? prefix + "examples.data.json"
+      const base = Object.fromEntries(
+        implementations.map((item) => [item.id, item.markdown ?? item.id]),
+      )
+      const localized = await readDimensionData(context, messages, exampleData, { markdown: base })
+      const applies = (variant: (typeof localized)[number], id: string) =>
+        Object.hasOwn(variant.data.markdown, id) &&
+        (!variant.paths ||
+          variant.paths.some(
+            ([field, key]) => field === "markdown" && (key === undefined || key === id),
+          ))
+      const byId = new Map<string, { context: Record<string, string>; item: LocatedCandidate }[]>()
+      for (const item of implementations) {
+        const editions = byId.get(item.id) ?? []
+        editions.push({ context: item.when ?? {}, item })
+        byId.set(item.id, editions)
+      }
+      for (const edition of localized)
+        for (const id of Object.keys(edition.data.markdown))
+          if (!byId.has(id))
+            throw new DocsError("DOCS_DATA_INVALID", "No example matches " + id + ".", {
+              source: edition.source,
+            })
+      const placements = implementations.map((item) => ({ item, when: item.when ?? {} }))
+      if (localized.length) {
+        for (const [id, editions] of byId) {
+          const placed = new Set(editions.map(({ context }) => contextKey(context)))
+          for (const edition of localized) {
+            if (!applies(edition, id)) continue
+            const { context } = edition
+            for (const implementation of editions) {
+              const when = { ...implementation.context, ...context }
+              if (!matchesCondition(implementation.context, when)) continue
+              const selector = contextKey(when)
+              if (placed.has(selector)) continue
+              const selection = resolveContext(editions, when)
+              if (selection.status === "ambiguous")
+                invalid("Conflicting implementations for " + id + "@" + selector + ".", messages)
+              if (selection.status === "exact") {
+                placements.push({ item: selection.value.item, when })
+                placed.add(selector)
+              }
+            }
+          }
+        }
+      }
+      for (const { item, when } of placements) {
         const module = relative(item.module, prefix)
-        const when = item.when ?? {}
         const key = item.id + "@" + contextKey(when)
         const framework = item.framework ?? when.framework ?? "solid"
         if (!(frameworks as readonly string[]).includes(framework))
           invalid("Unsupported example framework " + framework, module)
+        const copy = resolveContext(
+          localized.filter((variant) => applies(variant, item.id)),
+          when,
+        )
+        if (copy.status === "ambiguous")
+          throw new DocsError(
+            "DOCS_DATA_CONFLICT",
+            "Multiple Markdown variants match " + item.id + ".",
+            {
+              source: messages,
+            },
+          )
+        const markdown = copy.status === "exact" ? copy.value.data.markdown[item.id] : undefined
         const example = defineExample({
           ...options.defaults,
           id: item.id,
           source: source.module(module, { export: item.export ?? "default" }),
           context: when,
-          projection: item.projection,
-          markdown: item.markdown ?? (item.projection === undefined ? item.id : undefined),
+          projection: markdown === undefined ? item.projection : undefined,
+          markdown:
+            markdown ?? item.markdown ?? (item.projection === undefined ? item.id : undefined),
           verify: item.verify,
           execution: { ...options.defaults?.execution, framework: framework as Framework },
         })
         const descriptor = {
           ...item,
-          ...(item.projection !== undefined && {
-            projection: example.fallbackBlocks
-              ? { semantic: example.fallbackBlocks }
-              : { markdown: example.markdown },
-          }),
+          when,
+          ...(markdown !== undefined && { markdown, projection: undefined }),
+          ...(item.projection !== undefined &&
+            markdown === undefined && {
+              projection: example.fallbackBlocks
+                ? { semantic: example.fallbackBlocks }
+                : { markdown: example.markdown },
+            }),
         }
         const prior = variants.get(key)
         if (prior && canonicalJson(prior) === canonicalJson(descriptor)) continue
@@ -241,6 +315,13 @@ export function examples(options: {
             return { source: path, revision: file.revision, git: file.git }
           }),
         )
+        if (copy.status === "exact")
+          provenance.push(
+            ...copy.value.provenance.map((item) => ({
+              ...item,
+              git: undefined,
+            })),
+          )
         example.example.files = paths
         const { [declaredAt]: _location, ...metadataFields } = descriptor
         const data = { ...metadataFields, module, files: paths }

@@ -11,6 +11,7 @@ import {
 } from "@docs-sdk-dev/core"
 import { documentKey } from "@docs-sdk-dev/reader"
 import { doc } from "@docs-sdk-dev/reader"
+import { resolveDimensionData } from "@docs-sdk-dev/core/resources"
 import { accessRules } from "@docs-sdk-dev/core/access"
 
 interface Overlay {
@@ -144,9 +145,26 @@ export function generatedCompiler(
                 rules,
               })
           }
+          const data =
+            overlay.data && Object.hasOwn(overlay.data, "$overlay")
+              ? (resolveDimensionData(
+                  [
+                    {
+                      context: page.identity.dimensions,
+                      data: overlay.data,
+                      source: overlay.file,
+                      revision,
+                    },
+                  ],
+                  page.identity.dimensions,
+                  entry.data as Record<string, unknown>,
+                )?.data ?? entry.data)
+              : overlay.data
+                ? { ...entry.data, ...overlay.data }
+                : entry.data
           const updated = {
             ...entry,
-            data: overlay.data ? { ...entry.data, ...overlay.data } : entry.data,
+            data,
             sections,
             ...(accessOrigins.length && { accessOrigins }),
             ...(overlay.sectionAccess && {

@@ -23,6 +23,7 @@ export {
 export { codeSampleLanguages, type CodeSampleLanguage, type DeclaredCodeSample } from "./samples.js"
 import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import {
+  canonicalJson,
   DocsError,
   fromJsonSchema,
   inlineCode,
@@ -1801,13 +1802,8 @@ const apiMessages = fromJsonSchema<ApiMessages>({
   },
 })
 
-function translateApi(spec: ApiSpec, fields: ApiMessages["fields"], source: string): ApiSpec {
-  const used = new Set<string>()
-  function translate(key: string, fallback: string) {
-    used.add(key)
-    return Object.hasOwn(fields, key) ? fields[key]! : fallback
-  }
-  const result = {
+function mapApiText(spec: ApiSpec, translate: (key: string, fallback: string) => string): ApiSpec {
+  return {
     ...spec,
     title: translate("title", spec.title),
     operations: spec.operations.map((operation) => {
@@ -1837,6 +1833,14 @@ function translateApi(spec: ApiSpec, fields: ApiMessages["fields"], source: stri
       })),
     })),
   }
+}
+
+function translateApi(spec: ApiSpec, fields: ApiMessages["fields"], source: string): ApiSpec {
+  const used = new Set<string>()
+  const result = mapApiText(spec, (key, fallback) => {
+    used.add(key)
+    return Object.hasOwn(fields, key) ? fields[key]! : fallback
+  })
   for (const key of Object.keys(fields))
     if (!used.has(key))
       throw new DocsError("DOCS_DATA_INVALID", "No OpenAPI text field matches " + key + ".", {
@@ -1906,26 +1910,62 @@ function apiRecords(options: ApiReferenceOptions) {
     cache: { version: "1", inputs: "context", options },
     async load(host) {
       const original = await extractOpenApi(host.read, options.spec)
+      const fields: Record<string, string> = Object.create(null)
+      if (options.messages)
+        mapApiText(original, (key, value) => {
+          fields[key] = value
+          return value
+        })
+      const defaults = {
+        fields,
+        text,
+        sections: Object.fromEntries(
+          template.sections.map(({ id, title }) => [id, typeof title === "string" ? title : id]),
+        ),
+      }
+      const base = options.context ?? {}
       const variants = options.messages
-        ? await readDimensionData(host, options.messages, apiMessages)
+        ? (await readDimensionData(host, options.messages, apiMessages, defaults, [base])).filter(
+            ({ context }) => !Object.keys(base).length || Object.keys(context).length,
+          )
         : []
+      const baseTranslated = variants.some(
+        ({ context }) => canonicalJson(context) === canonicalJson(base),
+      )
       const editions = [
-        {
-          spec: original,
-          context: options.context,
-          text,
-          provenance: undefined,
-          sections: undefined,
-        },
-        ...variants.map(({ context, data, source, revision }) => ({
-          spec: translateApi(original, data.fields, source),
-          context,
-          text: { ...apiTextFor(context.locale), ...data.text },
-          provenance: [{ source, revision }],
-          sections:
-            data.sections &&
-            Object.fromEntries(Object.entries(data.sections).map(([id, title]) => [id, { title }])),
-        })),
+        ...(baseTranslated
+          ? []
+          : [
+              {
+                spec: original,
+                context: options.context,
+                text,
+                provenance: undefined,
+                sections: undefined,
+              },
+            ]),
+        ...variants.map(({ context, data, source, provenance, paths }) => {
+          const changes = (name: string, map: Record<string, string> = {}) =>
+            Object.entries(map).filter(
+              ([key]) =>
+                !paths ||
+                paths.some(
+                  ([field, item]) => field === name && (item === key || item === undefined),
+                ),
+            )
+          return {
+            spec: translateApi(original, data.fields, source),
+            context,
+            text: {
+              ...apiTextFor(context.locale),
+              ...Object.fromEntries(changes("text", data.text)),
+            },
+            provenance,
+            sections: Object.fromEntries(
+              changes("sections", data.sections).map(([id, title]) => [id, { title }]),
+            ),
+          }
+        }),
       ]
       for (const variant of variants)
         if (variant.data.text) apiTextFor("messages", { messages: variant.data.text })

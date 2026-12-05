@@ -267,3 +267,44 @@ Choose your settings.
   assert.match(fullText, /Choose your settings\./)
   assert.doesNotMatch(fullText, /Guide maintainers|Hidden guide category/)
 })
+
+test("metadata field overlays retain inherited fields and diagnose stale copy", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/metadata-field-overlay-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/@locale=fr"), { recursive: true })
+  const meta = join(root, "content/metadata.ts")
+  const describe = (summary: string) =>
+    writeFile(
+      meta,
+      `import { defineMetadata } from "@docs-sdk-dev/core"
+export default defineMetadata({
+  description: ${JSON.stringify(summary)}, openGraph: { siteName: "Documentation" },
+})`,
+    )
+  await describe("Installation guide")
+  const patch = "content/@locale=fr/metadata.data.json"
+  await writeFile(
+    join(root, patch),
+    JSON.stringify({
+      $overlay: [
+        { path: ["description"], from: "Installation guide", value: "Guide d’installation" },
+      ],
+    }),
+  )
+  await writeFile(join(root, "content/@locale=fr/start.md"), "# Démarrage")
+  await writeFile(join(root, "content/start.md"), "# Getting Started")
+  const build = await buildSite(root)
+  const manifest: Manifest = JSON.parse(
+    await readFile(join(root, build.directory, "manifest.json"), "utf8"),
+  )
+  const french = manifest.documents.find(({ identity }) => identity.dimensions.locale === "fr")!
+  const html = await readFile(join(root, build.directory, french.route, "index.html"), "utf8")
+  assert.match(html, /content="Guide d’installation"/)
+  assert.match(html, /og:site_name" content="Documentation"/)
+  await describe("Setup guide")
+  await assert.rejects(() => buildSite(root), {
+    code: "DOCS_OVERLAY_STALE",
+    location: { source: patch, field: "description" },
+  })
+})

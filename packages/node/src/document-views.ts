@@ -20,7 +20,7 @@ import {
   type LocalizedText,
 } from "@docs-sdk-dev/reader"
 import { matchesFields, queryCollection } from "@docs-sdk-dev/reader/collection"
-import type { LiteralBlock } from "@docs-sdk-dev/reader/content-schema"
+import type { Inline, LiteralBlock } from "@docs-sdk-dev/reader/content-schema"
 import { viewPage } from "./source-views.js"
 
 export type LocatedDocumentView = DocumentViewDefinition & { id: string; file: string }
@@ -76,8 +76,8 @@ export function orderDocumentViews(views: readonly LocatedDocumentView[]) {
     active.add(view)
     const query = documentSelection(view.from)
     for (const other of views) {
-      const scope = ["views", ...other.id.split("/").slice(0, -1)].join("/")
-      if (includesScope(query, scope) && !query.references) visit(other)
+      const scope = other.scope ?? ["views", ...other.id.split("/").slice(0, -1)].join("/")
+      if (includesScope(query, scope) && !query.references && !query.collection) visit(other)
     }
     active.delete(view)
     ordered.add(view)
@@ -104,6 +104,7 @@ export function documentViewPages(
     const records = documents.flatMap((document) => {
       const { scope, dimensions } = document.identity
       if (!includesScope(from, scope)) return []
+      if (from.collection && document.origin?.collection !== from.collection) return []
       if (from.references && !document.references?.some(({ object }) => object === from.references))
         return []
       const directory = scope.slice(prefix.length).split("/")[0] ?? ""
@@ -156,49 +157,67 @@ export function documentViewPages(
         groupBy: groupBy && ((row) => row[groupBy]),
       })
       const groups = groupBy ? selection.groups : [{ key: "", items: selection.items }]
+      const text = (value: LocalizedText) =>
+        localizedText(value, dimensions[localeKey], policy.defaultLocale)
       const blocks: LiteralBlock[] = []
+      if (view.introduction) {
+        const introduction = text(view.introduction)
+        if (introduction) blocks.push({ type: "markdown", value: introduction })
+      }
+      function link(value: DocumentQueryRow): Inline {
+        const label = view.label?.(value) ?? value.title
+        if (!label.trim())
+          throw new DocsError("DOCS_QUERY_SOURCE", "A document view label must contain text.", {
+            source: file,
+          })
+        return {
+          type: "link",
+          url: value.route,
+          children: [
+            view.table?.code ? { type: "code", value: label } : { type: "text", value: label },
+          ],
+        }
+      }
       for (const { key, items } of groups) {
         if (key)
           blocks.push({ type: "heading", depth: 2, children: [{ type: "text", value: key }] })
         if (!items.length) continue
-        blocks.push({
-          type: "list",
-          ordered: false,
-          items: items.map(({ value }) => {
-            const label = view.label?.(value) ?? value.title
-            if (!label.trim())
-              throw new DocsError("DOCS_QUERY_SOURCE", "A document view label must contain text.", {
-                source: file,
-              })
-            return {
-              blocks: [
-                {
-                  type: "paragraph",
-                  children: [
-                    {
-                      type: "link",
-                      url: value.route,
-                      children: [{ type: "text", value: label }],
-                    },
-                  ],
-                },
-              ],
-            }
-          }),
-        })
+        if (view.table) {
+          blocks.push({
+            type: "table",
+            align: [null],
+            rows: [
+              [[{ type: "text", value: text(view.table.heading) }]],
+              ...items.map(({ value }) => [[link(value)]]),
+            ],
+          })
+        } else {
+          blocks.push({
+            type: "list",
+            ordered: false,
+            items: items.map(({ value }) => ({
+              blocks: [{ type: "paragraph", children: [link(value)] }],
+            })),
+          })
+        }
       }
-      return viewPage(
-        {
-          id: view.id,
-          route: view.route,
-          dimensions,
-          dimensionDefinitions: view.dimensionDefinitions,
-          title:
-            view.title && localizedText(view.title, dimensions[localeKey], policy.defaultLocale),
-          content: [{ schemaVersion: 1, blocks, derivedFrom: selection.items.map(({ id }) => id) }],
-        },
-        file,
-      )
+      return {
+        ...viewPage(
+          {
+            id: view.id,
+            scope: view.scope,
+            route: view.route,
+            dimensions,
+            dimensionDefinitions: view.dimensionDefinitions,
+            title: view.title && text(view.title),
+            content: [
+              { schemaVersion: 1, blocks, derivedFrom: selection.items.map(({ id }) => id) },
+            ],
+          },
+          file,
+        ),
+        description: view.description && text(view.description),
+      }
     })
   })
 }

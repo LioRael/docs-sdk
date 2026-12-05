@@ -1,5 +1,11 @@
 import { defineSource, readDimensionData, type SourceContext } from "@docs-sdk-dev/core/sources"
-import { DocsError, fromJsonSchema, type EntityInput, type Template } from "@docs-sdk-dev/core"
+import {
+  canonicalJson,
+  DocsError,
+  fromJsonSchema,
+  type EntityInput,
+  type Template,
+} from "@docs-sdk-dev/core"
 import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import ts from "typescript"
@@ -162,6 +168,88 @@ const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
   },
 })
 
+type DeclarationReader = NonNullable<SourceContext["readDeclaration"]>
+
+const extractedReferences = new Map<
+  string,
+  { declarations: Map<string, string | undefined>; records: Awaited<ReturnType<typeof extract>> }
+>()
+
+async function extract(
+  modules: readonly [string, SdkReferenceModule][],
+  context: SourceContext,
+  symbolScope: string,
+  includeMembers: boolean,
+) {
+  const captured = await capturedProgram(
+    { modules: modules.map(([specifier]) => specifier) },
+    context,
+  )
+  return modules.map(([specifier, configuration]) => {
+    const id =
+      configuration.id ??
+      specifier
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+    const entry = captured.modules.get(specifier)!
+    const facts = extractSdkExports(
+      captured.program,
+      {
+        source: entry,
+        scope: `${symbolScope}/${id}`,
+        exports: configuration.exports,
+        includeMembers,
+      },
+      (file) => ({
+        source: packageSource(file.fileName),
+        revision: captured.sources.get(file.fileName)!.revision,
+      }),
+    )
+    return { id, specifier, facts, source: packageSource(entry), configuration }
+  })
+}
+
+async function extractReferences(
+  modules: readonly [string, SdkReferenceModule][],
+  context: SourceContext,
+  symbolScope: string,
+  includeMembers: boolean,
+) {
+  const read = context.readDeclaration
+  if (!read) return extract(modules, context, symbolScope, includeMembers)
+
+  // Retain only the extracted facts. Recheck successful and missing resolution probes on each build.
+  const key = JSON.stringify([modules, symbolScope, includeMembers])
+  const cached = extractedReferences.get(key)
+  if (
+    cached &&
+    [...cached.declarations].every(([path, revision]) => read(path)?.revision === revision)
+  ) {
+    extractedReferences.delete(key)
+    extractedReferences.set(key, cached)
+    return structuredClone(cached.records)
+  }
+
+  const declarations = new Map<string, string | undefined>()
+  const readDeclaration: DeclarationReader = (path) => {
+    const result = read(path)
+    declarations.set(path, result?.revision)
+    return result
+  }
+  const records = await extract(
+    modules,
+    { ...context, readDeclaration },
+    symbolScope,
+    includeMembers,
+  )
+  extractedReferences.delete(key)
+  extractedReferences.set(key, { declarations, records: structuredClone(records) })
+  if (extractedReferences.size > 4)
+    extractedReferences.delete(extractedReferences.keys().next().value!)
+  return records
+}
+
 export function moduleReference({
   modules,
   scope = "sdk",
@@ -188,29 +276,53 @@ export function moduleReference({
       options: { declarations, symbolScope, locale, messages, includeMembers },
     },
     async load(context: SourceContext) {
-      const localizations = messages ? await readDimensionData(context, messages, moduleText) : []
-      const captured = await capturedProgram({ modules: specifiers }, context)
-      const records = declarations.flatMap(([specifier, configuration]) => {
-        const id =
-          configuration.id ??
-          specifier
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-|-$/g, "")
-        const entry = captured.modules.get(specifier)!
-        const facts = extractSdkExports(
-          captured.program,
-          {
-            source: entry,
-            scope: `${symbolScope}/${id}`,
-            exports: configuration.exports,
-            includeMembers,
-          },
-          (file) => ({
-            source: packageSource(file.fileName),
-            revision: captured.sources.get(file.fileName)!.revision,
-          }),
-        )
+      const originals = await extractReferences(declarations, context, symbolScope, includeMembers)
+      const defaults: SdkReferenceModuleText = {
+        exportsTitle: "Exports",
+        introduction: "Import from `{specifier}`.",
+        moduleDescription: "Public declarations for {exports} from {specifier}.",
+        titles: Object.fromEntries(specifiers.map((specifier) => [specifier, specifier])),
+        descriptions: Object.fromEntries(
+          originals.flatMap(({ facts }) =>
+            facts.flatMap(({ id, data }) => [
+              [id, data.description ?? ""],
+              ...(data.members ?? []).map((member) => [
+                id + "::" + member.kind + ":" + member.path,
+                member.description ?? "",
+              ]),
+            ]),
+          ),
+        ),
+        memberLabels: {
+          property: "property",
+          parameter: "parameter",
+          result: "result",
+          index: "index",
+          optional: "optional",
+          default: "Default",
+        },
+      }
+      const base: Record<string, string> = locale ? { locale } : {}
+      const localizations = messages
+        ? (await readDimensionData(context, messages, moduleText, { ...defaults }, [base])).filter(
+            ({ context }) => !locale || Object.keys(context).length,
+          )
+        : []
+      const baseTranslated = localizations.some(
+        ({ context }) => canonicalJson(context) === canonicalJson(base),
+      )
+      for (const variant of localizations)
+        for (const field of ["titles", "descriptions"] as const)
+          for (const name of Object.keys(variant.data[field] ?? {}))
+            if (!Object.hasOwn(defaults[field]!, name))
+              throw new DocsError(
+                "DOCS_DATA_INVALID",
+                "No TypeScript reference " + field + " field matches " + name + ".",
+                {
+                  source: variant.source,
+                },
+              )
+      const records = originals.flatMap(({ id, specifier, facts, configuration, source }) => {
         const names = facts.slice(0, 3).map((fact) => fact.data.name)
         const original = {
           id,
@@ -218,17 +330,18 @@ export function moduleReference({
           description:
             configuration.description ??
             `Public declarations for ${names.join(", ")} from ${specifier}.`,
-          source: packageSource(entry),
+          source,
           data: { specifier, facts },
+          meta: { moduleSpecifier: specifier },
           entities: facts,
           ...(locale && { dimensions: { locale } }),
         }
         return [
-          original,
-          ...localizations.map(({ context, data: text, source, revision }) => ({
+          ...(baseTranslated ? [] : [original]),
+          ...localizations.map(({ context, data: text, provenance }) => ({
             ...original,
             dimensions: context,
-            provenance: [{ source, revision }],
+            provenance,
             title: text.titles?.[specifier] ?? specifier,
             description: text.moduleDescription
               .replaceAll("{specifier}", specifier)

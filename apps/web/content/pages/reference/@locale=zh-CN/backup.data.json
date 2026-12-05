@@ -1,58 +1,254 @@
 {
-  "text": {
-    "name": "名称",
-    "in": "位置",
-    "type": "类型",
-    "required": "必填",
-    "description": "说明",
-    "field": "字段",
-    "status": "状态",
-    "body": "正文",
-    "yes": "是",
-    "no": "否",
-    "requiredBody": "必填",
-    "optionalBody": "可选",
-    "example": "示例",
-    "deprecated": "已弃用。",
-    "authentication": "身份验证",
-    "none": "无",
-    "and": "且",
-    "or": "或",
-    "scopes": "作用域",
-    "tryIt": "试运行",
-    "tryItNote": "请求从浏览器发送到 {server}。服务端必须通过 CORS 允许本站，浏览器才会提供响应。",
-    "tryItCredentials": "凭据只为当前页面保留，不会写入存储。",
-    "pathParameters": "路径参数",
-    "queryParameters": "查询参数",
-    "headerParameters": "请求头",
-    "credentials": "凭据",
-    "token": "Bearer 令牌",
-    "username": "用户名",
-    "password": "密码",
-    "showSecret": "显示",
-    "bodyLabel": "正文",
-    "send": "发送请求",
-    "sending": "正在发送…",
-    "response": "响应",
-    "responseHeaders": "响应头",
-    "responseBody": "响应正文",
-    "requestFailed": "请求失败。服务器可能无法访问，或其 CORS 策略未允许此站点。",
-    "invalidJson": "正文不是有效的 JSON。",
-    "emptyBody": "无正文。"
-  },
-  "sections": {
-    "parameters": "参数",
-    "request": "请求正文",
-    "samples": "代码示例",
-    "responses": "响应"
-  },
-  "fields": {
-    "title": "备份 API",
-    "operations/listBackups/summary": "列出备份",
-    "operations/listBackups/description": "按创建时间倒序列出可用的备份。",
-    "operations/listBackups/parameters/query/limit": "返回的备份数量上限。",
-    "operations/listBackups/responses/200": "可用的备份。",
-    "schemas/Backup/id": "备份的稳定标识。",
-    "schemas/Backup/createdAt": "备份完成的时间。"
-  }
+  "$overlay": [
+    {
+      "path": ["text", "name"],
+      "from": "Name",
+      "value": "名称"
+    },
+    {
+      "path": ["text", "in"],
+      "from": "In",
+      "value": "位置"
+    },
+    {
+      "path": ["text", "type"],
+      "from": "Type",
+      "value": "类型"
+    },
+    {
+      "path": ["text", "required"],
+      "from": "Required",
+      "value": "必填"
+    },
+    {
+      "path": ["text", "description"],
+      "from": "Description",
+      "value": "说明"
+    },
+    {
+      "path": ["text", "field"],
+      "from": "Field",
+      "value": "字段"
+    },
+    {
+      "path": ["text", "status"],
+      "from": "Status",
+      "value": "状态"
+    },
+    {
+      "path": ["text", "body"],
+      "from": "Body",
+      "value": "正文"
+    },
+    {
+      "path": ["text", "yes"],
+      "from": "Yes",
+      "value": "是"
+    },
+    {
+      "path": ["text", "no"],
+      "from": "No",
+      "value": "否"
+    },
+    {
+      "path": ["text", "requiredBody"],
+      "from": "required",
+      "value": "必填"
+    },
+    {
+      "path": ["text", "optionalBody"],
+      "from": "optional",
+      "value": "可选"
+    },
+    {
+      "path": ["text", "example"],
+      "from": "Example",
+      "value": "示例"
+    },
+    {
+      "path": ["text", "deprecated"],
+      "from": "Deprecated.",
+      "value": "已弃用。"
+    },
+    {
+      "path": ["text", "authentication"],
+      "from": "Authentication:",
+      "value": "身份验证"
+    },
+    {
+      "path": ["text", "none"],
+      "from": "none",
+      "value": "无"
+    },
+    {
+      "path": ["text", "and"],
+      "from": "and",
+      "value": "且"
+    },
+    {
+      "path": ["text", "or"],
+      "from": "or",
+      "value": "或"
+    },
+    {
+      "path": ["text", "scopes"],
+      "from": "scopes",
+      "value": "作用域"
+    },
+    {
+      "path": ["text", "tryIt"],
+      "from": "Try it",
+      "value": "试运行"
+    },
+    {
+      "path": ["text", "tryItNote"],
+      "from": "Requests go from your browser to {server}. The browser blocks the response unless the server allows this site with CORS.",
+      "value": "请求从浏览器发送到 {server}。服务端必须通过 CORS 允许本站，浏览器才会提供响应。"
+    },
+    {
+      "path": ["text", "tryItCredentials"],
+      "from": "Credentials stay in this page and are never stored.",
+      "value": "凭据只为当前页面保留，不会写入存储。"
+    },
+    {
+      "path": ["text", "pathParameters"],
+      "from": "Path parameters",
+      "value": "路径参数"
+    },
+    {
+      "path": ["text", "queryParameters"],
+      "from": "Query parameters",
+      "value": "查询参数"
+    },
+    {
+      "path": ["text", "headerParameters"],
+      "from": "Headers",
+      "value": "请求头"
+    },
+    {
+      "path": ["text", "credentials"],
+      "from": "Credentials",
+      "value": "凭据"
+    },
+    {
+      "path": ["text", "token"],
+      "from": "Bearer token",
+      "value": "Bearer 令牌"
+    },
+    {
+      "path": ["text", "username"],
+      "from": "Username",
+      "value": "用户名"
+    },
+    {
+      "path": ["text", "password"],
+      "from": "Password",
+      "value": "密码"
+    },
+    {
+      "path": ["text", "showSecret"],
+      "from": "Show",
+      "value": "显示"
+    },
+    {
+      "path": ["text", "bodyLabel"],
+      "from": "Body",
+      "value": "正文"
+    },
+    {
+      "path": ["text", "send"],
+      "from": "Send request",
+      "value": "发送请求"
+    },
+    {
+      "path": ["text", "sending"],
+      "from": "Sending…",
+      "value": "正在发送…"
+    },
+    {
+      "path": ["text", "response"],
+      "from": "Response",
+      "value": "响应"
+    },
+    {
+      "path": ["text", "responseHeaders"],
+      "from": "Response headers",
+      "value": "响应头"
+    },
+    {
+      "path": ["text", "responseBody"],
+      "from": "Response body",
+      "value": "响应正文"
+    },
+    {
+      "path": ["text", "requestFailed"],
+      "from": "The request failed. The server may be unreachable, or its CORS policy does not allow this site.",
+      "value": "请求失败。服务器可能无法访问，或其 CORS 策略未允许此站点。"
+    },
+    {
+      "path": ["text", "invalidJson"],
+      "from": "The body is not valid JSON.",
+      "value": "正文不是有效的 JSON。"
+    },
+    {
+      "path": ["text", "emptyBody"],
+      "from": "No body.",
+      "value": "无正文。"
+    },
+    {
+      "path": ["sections", "parameters"],
+      "from": "Parameters",
+      "value": "参数"
+    },
+    {
+      "path": ["sections", "request"],
+      "from": "Request body",
+      "value": "请求正文"
+    },
+    {
+      "path": ["sections", "samples"],
+      "from": "Code samples",
+      "value": "代码示例"
+    },
+    {
+      "path": ["sections", "responses"],
+      "from": "Responses",
+      "value": "响应"
+    },
+    {
+      "path": ["fields", "title"],
+      "from": "Backup API",
+      "value": "备份 API"
+    },
+    {
+      "path": ["fields", "operations/listBackups/summary"],
+      "from": "List backups",
+      "value": "列出备份"
+    },
+    {
+      "path": ["fields", "operations/listBackups/description"],
+      "from": "List available backups in descending creation order.",
+      "value": "按创建时间倒序列出可用的备份。"
+    },
+    {
+      "path": ["fields", "operations/listBackups/parameters/query/limit"],
+      "from": "Maximum number of backups to return.",
+      "value": "返回的备份数量上限。"
+    },
+    {
+      "path": ["fields", "operations/listBackups/responses/200"],
+      "from": "Available backups.",
+      "value": "可用的备份。"
+    },
+    {
+      "path": ["fields", "schemas/Backup/id"],
+      "from": "Stable identifier of the backup.",
+      "value": "备份的稳定标识。"
+    },
+    {
+      "path": ["fields", "schemas/Backup/createdAt"],
+      "from": "When the backup completed.",
+      "value": "备份完成的时间。"
+    }
+  ]
 }

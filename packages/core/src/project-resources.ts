@@ -69,6 +69,8 @@ export interface DocumentQuery {
   readonly descendantsOnly?: boolean
   readonly groupLabels?: Readonly<Record<string, LocalizedText>>
   readonly references?: string
+  /** Query documents produced by the named collection. */
+  readonly collection?: string
 }
 
 export const query = {
@@ -88,6 +90,10 @@ export type DocumentViewDefinition = Omit<
 > & {
   id?: string
   route: string
+  scope?: string
+  description?: LocalizedText
+  introduction?: LocalizedText
+  table?: { heading: LocalizedText; code?: boolean }
   /** Override the visible label without overriding the document's canonical URL. */
   label?: (row: Readonly<DocumentQueryRow>) => string
 }

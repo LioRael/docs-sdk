@@ -1,5 +1,9 @@
-import { DocsError, type Context, resolveContext } from "@docs-sdk-dev/reader"
-import { dimensionDataPath, parseDimensionData } from "@docs-sdk-dev/core/resources"
+import { DocsError, type Context } from "@docs-sdk-dev/reader"
+import {
+  dimensionDataPath,
+  parseDimensionData,
+  resolveDimensionData,
+} from "@docs-sdk-dev/core/resources"
 import type { Snapshot } from "./project-snapshot.js"
 
 export function dimensionData(snapshot: Snapshot) {
@@ -25,19 +29,23 @@ export function dimensionData(snapshot: Snapshot) {
   }
   return {
     fields,
-    select(path: string, context: Context) {
-      const result = resolveContext(index.get(path) ?? [], context)
-      if (result.status === "ambiguous")
-        throw new DocsError(
-          "DOCS_DATA_CONFLICT",
-          "Multiple equally specific data variants match.",
-          {
-            source: path,
-          },
-        )
-      if (result.status !== "exact") return
-      const { source, input } = result.value
-      return { data: parseDimensionData(input.text, source), source, revision: input.revision }
+    contexts(path: string) {
+      return (index.get(path) ?? []).map(({ context }) => context)
+    },
+    axes(path: string) {
+      return new Set((index.get(path) ?? []).flatMap(({ context }) => Object.keys(context)))
+    },
+    select(path: string, context: Context, defaults?: Record<string, unknown>) {
+      return resolveDimensionData(
+        (index.get(path) ?? []).map(({ context, source, input }) => ({
+          context,
+          source,
+          revision: input.revision,
+          data: parseDimensionData(input.text, source),
+        })),
+        context,
+        defaults,
+      )
     },
   }
 }

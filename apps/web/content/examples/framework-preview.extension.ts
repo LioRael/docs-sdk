@@ -1,8 +1,6 @@
-import { defineExtension } from "@docs-sdk-dev/core/extensions"
-import { resourceSource } from "@docs-sdk-dev/core/resources"
-import { viteBuildProfile } from "@docs-sdk-dev/site/build-profile"
+import { resourcePreview } from "@docs-sdk-dev/site/build-profile"
 
-const publishedResources = resourceSource({
+export default resourcePreview({
   id: "framework-preview",
   sources: [
     {
@@ -11,24 +9,6 @@ const publishedResources = resourceSource({
       source: "content/examples/_components/framework/publication-resource.ts",
     },
   ],
-  targets: [],
-  steps: [],
-  buildProfiles: [
-    viteBuildProfile({
-      id: "framework-browser-preview",
-      version: "1",
-      kind: "example",
-      match: {},
-      preview: () => ({
-        markdown:
-          "This resource reads the current publication manifest to report its schema version and document count.",
-      }),
-    }),
-  ],
-})
-
-export default defineExtension({
-  id: "docs-sdk-official/framework-preview",
-  version: "1.0.0",
-  sources: [publishedResources],
+  profile: { id: "framework-browser-preview", version: "1" },
+  messages: "content/examples/framework-preview.data.json",
 })

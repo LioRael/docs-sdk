@@ -173,3 +173,126 @@ test("convention examples discover implementations without a registration file",
     ["react", "solid"],
   )
 })
+
+test("scoped field overlays compose, preserve provenance and pin each upstream field", async (t) => {
+  const { put, compile, root } = await workspace(t)
+  const template = "content/pages/guide/status.template.ts"
+  const base = "content/pages/guide/status.data.json"
+  const locale = "content/@locale=fr/pages/guide/status.data.json"
+  const platform = "content/pages/guide/@platform=web/status.data.json"
+  const combined = "content/pages/guide/@locale=fr/@platform=web/status.data.json"
+  await put(
+    template,
+    `
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { schema } from "@docs-sdk-dev/core"
+export default defineTemplate({
+  id: "status",
+  schema: schema.object({ title: schema.string(), body: schema.string(), detail: schema.string() }),
+  sections: { details: ({ data }) => [data.title, data.body, data.detail].join(" / ") },
+})`,
+  )
+  const overlay = (...edits: { path: string[]; from?: unknown; value: unknown }[]) =>
+    JSON.stringify({ $overlay: edits })
+  const original = { title: "Upstream", body: "Original", detail: "First" }
+  const writeBase = (update: Partial<typeof original> = {}) =>
+    put(base, JSON.stringify({ ...original, ...update }))
+  await writeBase()
+  await put(locale, overlay({ path: ["title"], from: "Upstream", value: "Titre" }))
+  await put(platform, overlay({ path: ["body"], value: "Web" }))
+  await put(
+    "content/pages/guide/@locale=fr/@platform=web/status.md",
+    "---\ntemplate: status\n---\n# Status",
+  )
+  const cache = createPageAssemblyCache()
+  async function text() {
+    const [clean] = await compile()
+    const [warm] = await compile(cache)
+    assert.ok(clean && warm)
+    assert.deepEqual(clean, warm)
+    return {
+      markdown: documentMarkdown(warm),
+      sources: warm.provenance.map(({ source }) => source),
+    }
+  }
+  const result = await text()
+  assert.match(result.markdown, /Titre \/ Web \/ First/)
+  for (const file of [base, locale, platform]) assert.ok(result.sources.includes(file), file)
+  await writeBase({ detail: "Second" })
+  assert.match((await text()).markdown, /Titre \/ Web \/ Second/)
+  await writeBase({ title: "Changed" })
+  await assert.rejects(text, {
+    code: "DOCS_OVERLAY_STALE",
+    location: { source: locale, field: "title" },
+  })
+  await writeBase()
+  await put(platform, overlay({ path: ["title"], value: "On the web" }))
+  await assert.rejects(text, { code: "DOCS_DATA_CONFLICT" })
+  await put(combined, overlay({ path: ["title"], value: "Web français" }))
+  assert.match((await text()).markdown, /Web français \/ Original/)
+  await put(combined, overlay({ path: ["missing"], value: "Unknown" }))
+  await rm(join(root, platform))
+  await assert.rejects(text, { code: "DOCS_DATA_INVALID", message: /Unknown overlay field/ })
+  await put(combined, overlay({ path: ["body"], value: 42 }))
+  await assert.rejects(text, { code: "DOCS_TEMPLATE_INVALID_CONFIG" })
+})
+
+test("example Markdown overlays publish a locale variant from the same captured implementation", async (t) => {
+  const { put, compile } = await workspace(t)
+  await put(
+    "content/examples/demo.solid.tsx",
+    "export default function Demo() { return <span>Example</span> }",
+  )
+  await put(
+    "content/examples/@locale=fr/examples.data.json",
+    JSON.stringify({
+      $overlay: [{ path: ["markdown", "demo"], from: "demo", value: "Exemple en français" }],
+    }),
+  )
+  await put("content/@framework=solid/demo.mdx", '# Example\n\n<Example ref="demo" />')
+  await put("content/@locale=fr/@framework=solid/demo.mdx", '# Exemple\n\n<Example ref="demo" />')
+  const documents = await compile()
+  const french = documents.find((document) => document.identity.dimensions.locale === "fr")
+  assert.ok(french)
+  assert.match(documentMarkdown(french), /Exemple en français/)
+  const english = documents.find((document) => document.identity.dimensions.locale !== "fr")
+  assert.ok(english)
+  assert.doesNotMatch(documentMarkdown(english), /Exemple en français/)
+})
+
+test("template overlays use effective conditional reading dimensions on the same route", async (t) => {
+  const { put, compile } = await workspace(t)
+  await put(
+    "docs.config.ts",
+    `
+import { defineDimensions } from "@docs-sdk-dev/core"
+export default { dimensions: defineDimensions({
+  product: { kind: "preference", values: ["site", "framework"], default: "site" },
+  platform: { kind: "preference", values: ["web", "server"], default: "web", when: { product: "framework" } },
+}) }
+`,
+  )
+  await put(
+    "content/guide/quick.template.ts",
+    `
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+export default defineTemplate({ id: "quick", sections: { details: ({ data }) => data.install } })
+`,
+  )
+  await put("content/guide/quick.data.json", '{"install":"Site installation"}')
+  await put(
+    "content/guide/@product=framework/@platform=web/quick.data.json",
+    JSON.stringify({
+      $overlay: [{ path: ["install"], from: "Site installation", value: "Framework on Web" }],
+    }),
+  )
+  await put("content/guide/start.md", "---\ntemplate: quick\n---\n# Start")
+  const [doc] = await compile()
+  assert.ok(doc)
+  assert.match(documentMarkdown(doc), /Site installation/)
+  const web = doc.contextVariants?.find(({ context }) => context.platform === "web")
+  assert.ok(web)
+  assert.equal(web.document.route, doc.route)
+  assert.match(documentMarkdown(web.document), /Framework on Web/)
+  assert.ok(doc.contextVariants?.every(({ context }) => context.product !== "site"))
+})

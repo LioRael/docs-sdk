@@ -74,6 +74,22 @@ Use `content.tabs({ bind: key, items })` to bind panels to a finite string conte
 
 ## Keep edition text next to its definition
 
-Place `release.data.json` alongside `release.template.ts`. Put a complete translated data object in `@locale=fr/release.data.json`. A path can include several dimension selectors, such as `@locale=fr/@platform=web/`. The most specific matching file supplies the data. When no translated file matches, the template uses the unqualified file. A template schema validates the selected data with any top-level values supplied by the page.
+Place `release.data.json` alongside `release.template.ts`. In `@locale=fr/release.data.json`, write the fields that change. Each path is an array of object keys. A replacement may be a whole array or object. A template schema validates the resolved data together with any top-level fields supplied by the page.
 
-The reference presets accept a `messages` path for captured edition data. Use stable symbol IDs for TypeScript descriptions, operation IDs for CLI summaries, and stable operation or schema fields for OpenAPI descriptions. Keep the original OpenAPI schema as the source of interface structure.
+```json
+{
+  "$overlay": [
+    {
+      "path": ["changes"],
+      "from": "Added a search filter.",
+      "value": "Ajout d’un filtre de recherche."
+    }
+  ]
+}
+```
+
+An optional `from` pins the value in the original field. When that value changes, the build reports `DOCS_OVERLAY_STALE` with the file and field. Review the replacement before updating the pin. Other fields keep their existing pins. A path can include several dimension selectors, such as `@locale=fr/@platform=web/`. Independent field edits compose. When selectors overlap on a field, the more specific selector wins. If neither is more specific, declare the combined selector for that field. Unset fields inherit the complete matching data object, or the unqualified data when no edition supplies a complete object.
+
+The TypeScript, CLI and OpenAPI presets accept a `messages` path for captured edition data. TypeScript uses symbol and member IDs in `descriptions`, CLI uses command or operation IDs in `summaries`, and OpenAPI uses operation and schema field IDs in `fields`. Interface structure still comes from the original schema. Use `readDimensionData` from `@docs-sdk-dev/core/sources` to apply the same rules in an extension. Build data stays on the producer side.
+
+For convention examples, `examples.data.json` supplies a `markdown` object keyed by example ID. Localized editions can reuse the same captured module. Resource publishers can declare `data` with a captured path and schema for metadata keyed by resource ID. A Site can use `resourcePreview` from `@docs-sdk-dev/site/build-profile` to publish a browser module alongside an authored Markdown fallback.
