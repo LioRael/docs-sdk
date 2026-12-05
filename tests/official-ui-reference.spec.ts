@@ -7,7 +7,7 @@ import { join, resolve } from "node:path"
 import { promisify, stripVTControlCharacters } from "node:util"
 import { parse, type DefaultTreeAdapterTypes } from "parse5"
 import matrix from "../docs/official-documentation-capabilities.json" with { type: "json" }
-import frameworkExamples from "../apps/web/content/extensions/framework-examples.extension.js"
+import frameworkExamples from "../apps/web/content/examples/framework-examples.extension.js"
 
 const base = "http://localhost"
 const output = process.env.DOCS_OFFICIAL_TEST_OUTPUT ?? "apps/web/dist/site"

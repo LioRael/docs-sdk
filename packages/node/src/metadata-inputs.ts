@@ -1,3 +1,4 @@
+import { dimensionDataPath } from "@docs-sdk-dev/core/resources"
 import { posix } from "node:path"
 import {
   DocsError,
@@ -54,18 +55,7 @@ export function projectMetadataLayer(
   inferred?: { id: string; directory: boolean },
   defaultPriority = 0,
 ): MetadataLayer {
-  const context: Record<string, string> = Object.create(null)
-  const parts = (inferred?.id ?? "").split("/").filter(Boolean)
-  const location = parts.filter((part) => {
-    if (!part.startsWith("@")) return true
-    const match = /^@([a-z0-9]+(?:[.-][a-z0-9]+)*)=([a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*)$/.exec(part)
-    if (!match || Object.hasOwn(context, match[1]!))
-      throw new DocsError("DOCS_METADATA_INVALID", "Use distinct @dimension=value folders.", {
-        source,
-      })
-    context[match[1]!] = match[2]!
-    return false
-  })
+  const { path, context } = dimensionDataPath(inferred?.id ?? "")
   for (const [name, value] of Object.entries(definition.context ?? {})) {
     if (Object.hasOwn(context, name) && context[name] !== value)
       throw new DocsError(
@@ -75,9 +65,8 @@ export function projectMetadataLayer(
       )
     context[name] = value
   }
-  const document =
-    definition.document ?? (inferred && !inferred.directory ? location.join("/") : undefined)
-  const scope = definition.scope ?? (inferred?.directory ? location.join("/") : undefined)
+  const document = definition.document ?? (inferred && !inferred.directory ? path : undefined)
+  const scope = definition.scope ?? (inferred?.directory ? path : undefined)
   const documentSource =
     inferred && !inferred.directory && !definition.document
       ? source.replace(/\.metadata\.(?:ts|mts|js|mjs)$/, "")

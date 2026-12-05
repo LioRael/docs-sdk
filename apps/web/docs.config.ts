@@ -1,11 +1,6 @@
-import { packageManager } from "./content/contexts/package-manager.context.js"
 import { defineDimensions, fromNavigation } from "@docs-sdk-dev/core"
 import { defineConfig } from "@docs-sdk-dev/site/config"
-import {
-  defaultFramework,
-  framework,
-  frameworkValues,
-} from "./content/contexts/framework.context.js"
+import { frameworkDimension } from "./content/contexts/framework.context.js"
 
 export default defineConfig({
   dimensions: defineDimensions({
@@ -25,24 +20,11 @@ export default defineConfig({
     },
     packageManager: {
       kind: "preference",
-      values: packageManager.values,
-      default: packageManager.default,
-      contextKey: packageManager.id,
+      values: ["npm", "pnpm", "yarn", "bun"],
+      default: "npm",
       persistence: "local",
     },
-    framework: {
-      kind: "preference",
-      values: frameworkValues,
-      default: defaultFramework,
-      contextKey: framework.id,
-      persistence: "local",
-      when: { product: "products/framework" },
-      label: "Framework",
-      presentation: {
-        regions: ["header"],
-        valueLabels: { solid: "SolidJS", react: "React", next: "Next.js" },
-      },
-    },
+    framework: frameworkDimension,
   }),
   urls: { editions: "values", omitDefaults: true },
   redirects: ["", "/zh-CN"].flatMap((locale) =>

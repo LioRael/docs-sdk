@@ -1,3 +1,6 @@
+import { documentViewPages, orderDocumentViews } from "./document-views.js"
+import { planPublicationAccess, publicPublicationAccess } from "./access-publication.js"
+import { dimensionData } from "./dimension-data.js"
 import {
   type ProjectDefinition,
   discoverConfig,
@@ -558,6 +561,7 @@ export function project(
     return file
   }
   const registry = definition.collections()
+  const dataFiles = dimensionData(snapshot)
   const policy = editionPolicy(definition.editions)
   const pageInput = (page: DiscoveredPage) => {
     const git = snapshot.files.get(page.file)?.git
@@ -1407,11 +1411,28 @@ export function project(
               : { replace: page.content ?? { markdown: page.text!, source: page.file } },
           }
         }
+        const dataPath = registered.source.replace(/\.template\.(?:[cm]?[jt]s|json)$/, ".data.json")
+        const variant =
+          dataPath === registered.source
+            ? undefined
+            : dataFiles.select(dataPath, page.dimensions ?? {})
         const definitionRevision = await templateRevision(registered)
         const build = () =>
           compiler.collection(
             { id: template.id, scope: page.scope, template },
-            [{ ...page, source: page.file, data }],
+            [
+              {
+                ...page,
+                source: page.file,
+                data: variant ? { ...variant.data, ...dataFiles.fields(data, page.file) } : data,
+                ...(variant && {
+                  provenance: [
+                    ...(page.provenance ?? []),
+                    { source: variant.source, revision: variant.revision },
+                  ],
+                }),
+              },
+            ],
             { config, definitionRevision },
           )
         const host = collectionHost.get(definition)
@@ -1582,6 +1603,18 @@ export function project(
         }
         claimed.add(page.key)
       }
+    if (definition.documentViews?.length) {
+      const plan = planPublicationAccess(definition, documents, snapshot)
+      const visible = [...(plan ? publicPublicationAccess(plan, documents).documents : documents)]
+      for (const view of orderDocumentViews(definition.documentViews)) {
+        const pages = await withProjectCode(definition, async () =>
+          documentViewPages([view], visible, discovery.titles, policy),
+        )
+        const placed = await Promise.all(pages.map((page) => compilePage(page)))
+        visible.push(...placed)
+        documents.push(...placed)
+      }
+    }
     const identities = new Set<string>()
     const routes = new Map<string, Document>()
     for (const document of documents) {

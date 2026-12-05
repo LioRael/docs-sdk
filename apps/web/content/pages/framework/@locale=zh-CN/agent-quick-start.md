@@ -1,5 +1,5 @@
 ---
-template: agent-task-zh-cn
+template: agent-task
 data: { product: framework }
 description: "在应用自己的路由中渲染文档。先在页首选择框架，再选择项目类型。"
 ---

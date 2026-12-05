@@ -1,5 +1,5 @@
 ---
-template: agent-task-zh-cn
+template: agent-task
 data: { product: sdk }
 description: "选择读取或生成文档发布物。两项任务都从自己的程序运行。"
 ---

@@ -1,0 +1,60 @@
+import { DocsError } from "./model.js"
+import {
+  defineExample,
+  source,
+  type ExampleGroupDefinition,
+  type ExampleVariantDefinition,
+} from "./source-reference.js"
+
+type RuntimeDefaults = Pick<ExampleVariantDefinition, "execution" | "files" | "setup" | "preload">
+type Member = Pick<ExampleGroupDefinition, "markdown" | "projection"> & {
+  export: string
+  configure?(variant: {
+    framework: string
+    file: string
+  }): Pick<ExampleVariantDefinition, "initialProps" | "propsSchema" | "controls">
+  /** Override a module for this member of the set. */
+  modules?: Readonly<Record<string, string>>
+}
+
+/** Several named exports can share captured framework modules and their setup. */
+export function defineExampleSet(options: {
+  prefix?: string
+  modules: Readonly<Record<string, string>>
+  defaults?: Readonly<Record<string, RuntimeDefaults>>
+  frameworkAliases?: Readonly<Record<string, string>>
+  sharedFiles?: readonly string[]
+  members: Readonly<Record<string, Member>>
+}) {
+  return Object.entries(options.members).map(([id, member]) => {
+    const modules = { ...options.modules, ...member.modules }
+    const choices = new Set([
+      ...Object.keys(modules),
+      ...Object.keys(options.frameworkAliases ?? {}),
+    ])
+    const variants = Array.from(choices, (framework): ExampleVariantDefinition => {
+      const runtime = options.frameworkAliases?.[framework] ?? framework
+      const file = modules[framework] ?? modules[runtime]
+      if (!file)
+        throw new DocsError(
+          "DOCS_EXAMPLE_INVALID",
+          "No module for example framework " + framework + ".",
+          { source: id },
+        )
+      const defaults = options.defaults?.[framework] ?? options.defaults?.[runtime]
+      return {
+        ...defaults,
+        ...member.configure?.({ framework, file }),
+        when: { framework },
+        source: source.module(file, { export: member.export }),
+        files: [...new Set([file, ...(options.sharedFiles ?? []), ...(defaults?.files ?? [])])],
+      }
+    })
+    return defineExample({
+      id: (options.prefix ?? "") + id,
+      markdown: member.markdown,
+      projection: member.projection,
+      variants,
+    })
+  })
+}

@@ -1,3 +1,4 @@
+import { dimensionDirectories } from "./dimension-directories.js"
 import { validateContentDerivation, type ContentDerivation } from "./content-derivation.js"
 import {
   defineDimensions,
@@ -233,16 +234,9 @@ export function readPage(
 ): DiscoveredPage & { order: number } {
   const parts = path.replace(pageSuffix, "").split("/")
   const name = parts.pop()!
-  // `@name=value` folders give the page an edition; the other folders are its scope.
-  const dimensions: Record<string, string> = {}
-  for (const part of parts.filter((item) => item.startsWith("@"))) {
-    const match = /^@([a-z0-9]+(?:[.-][a-z0-9]+)*)=([a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*)$/.exec(part)
-    if (!match)
-      fail(`${part} is not an edition folder; write @name=value, such as @locale=fr.`, source)
-    if (Object.hasOwn(dimensions, match![1]!)) fail(`The path names ${match![1]} twice.`, source)
-    dimensions[match![1]!] = match![2]!
-  }
-  const scopeParts = parts.filter((item) => !item.startsWith("@"))
+  const { directories: scopeParts, context: dimensions } = dimensionDirectories(parts, (message) =>
+    fail(message, source),
+  )
   for (const part of [...scopeParts, name])
     if (!identifier.test(part))
       fail(

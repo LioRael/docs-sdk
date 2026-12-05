@@ -2,9 +2,15 @@ import { defineSource } from "./source.js"
 import type { SourceContext, SourceInstance } from "./source.js"
 import { DocsError, type ExampleVerification } from "./model.js"
 import { isSourceAssetPath } from "./source-path.js"
+import { dimensionDirectories } from "./dimension-directories.js"
 import { filePattern } from "./resource-discovery.js"
 import { canonicalJson, contextKey, isEntityId } from "./semantic.js"
-import { defineExample, source, type ExampleProjection } from "./source-reference.js"
+import {
+  defineExample,
+  source,
+  type ExampleDefinition,
+  type ExampleProjection,
+} from "./source-reference.js"
 
 type Framework = "solid" | "react" | "vue" | "svelte"
 export interface ExampleCandidate {
@@ -106,19 +112,39 @@ export const discover = {
     }
   },
 }
-const convention = discover.files({
-  pattern: "{id:**}.{framework}.*",
-  map: ({ file, captures }) =>
-    ["solid", "react", "vue", "svelte"].includes(captures.framework!) &&
-    /\.(?:jsx?|tsx?|vue|svelte)$/.test(file)
-      ? { id: captures.id!, module: file, when: { framework: captures.framework! } }
-      : undefined,
-})
+const frameworks = ["solid", "react", "vue", "svelte"] as const
+const exampleFile = /^(.*)\.(solid|react|vue|svelte|next)\.(?:jsx?|tsx?|vue|svelte)$/
+const visible = (file: string) => file.split("/").every((part) => !/^[._]/.test(part))
+
+export function isConventionExample(file: string) {
+  return visible(file) && exampleFile.test(file)
+}
+
+const convention: ExampleDiscovery = ({ files }) =>
+  files.filter(isConventionExample).map((module) => {
+    const [, name, variant] = exampleFile.exec(module)!
+    const { directories, context } = dimensionDirectories(name!.split("/"), (message) =>
+      invalid(message, module),
+    )
+    if (Object.hasOwn(context, "framework"))
+      invalid("Specify the framework in the example filename.", module)
+    return {
+      id: directories.join("/"),
+      module,
+      when: { ...context, framework: variant! },
+      framework: variant === "next" ? "react" : (variant as Framework),
+    }
+  })
+
+type ExampleDefaults = Pick<ExampleDefinition, "preload" | "setup" | "execution" | "files">
 
 /** Discover a directory of runnable variants from a single authorized source snapshot. */
 export function examples(options: {
   root: string
   discover?: readonly ExampleDiscovery[]
+  defaults?: ExampleDefaults
+  /** Explicit aliases, for example Next using a compatible React implementation. */
+  frameworkAliases?: Readonly<Record<string, Framework>>
 }): SourceInstance<ExampleCandidate> {
   const root = options.root.replace(/^\.\//, "").replace(/\/$/, "")
   const prefix = root === "." ? "" : relative(root) + "/"
@@ -142,71 +168,95 @@ export function examples(options: {
       }
       const variants = new Map<string, LocatedCandidate>()
       const records = []
-      for (const strategy of options.discover ?? [convention])
-        for (const item of candidates(await strategy(host), root)) {
-          const module = relative(item.module, prefix)
-          const when = item.when ?? {}
-          const key = item.id + "@" + contextKey(when)
-          const framework = item.framework ?? when.framework ?? "solid"
-          if (!["react", "solid", "vue", "svelte"].includes(framework))
-            invalid("Unsupported example framework " + framework, module)
-          const example = defineExample({
-            id: item.id,
-            source: source.module(module, { export: item.export ?? "default" }),
-            context: when,
-            projection: item.projection,
-            markdown: item.markdown ?? (item.projection === undefined ? item.id : undefined),
-            verify: item.verify,
-            execution: { framework: framework as Framework },
-          })
-          const descriptor = {
-            ...item,
-            ...(item.projection !== undefined && {
-              projection: example.fallbackBlocks
-                ? { semantic: example.fallbackBlocks }
-                : { markdown: example.markdown },
-            }),
-          }
-          const prior = variants.get(key)
-          if (prior && canonicalJson(prior) === canonicalJson(descriptor)) continue
-          if (prior)
-            invalid(
-              "Conflicting " +
-                key +
-                " sources: " +
-                [prior[declaredAt] ?? prior.module, item[declaredAt] ?? item.module]
-                  .sort()
-                  .join(", "),
-              root,
+      const discovered = (
+        await Promise.all(
+          (options.discover ?? [convention]).map(async (strategy) =>
+            candidates(await strategy(host), root),
+          ),
+        )
+      ).flat()
+      const aliases = discovered.flatMap((candidate) =>
+        Object.entries(options.frameworkAliases ?? {}).flatMap(([alias, framework]) => {
+          if (candidate.when?.framework !== framework) return []
+          const when = { ...candidate.when, framework: alias }
+          if (
+            discovered.some(
+              (item) => item.id === candidate.id && contextKey(item.when) === contextKey(when),
             )
-          variants.set(key, descriptor)
-          const paths = [
-            ...new Set([module, ...(item.files?.map((file) => relative(file, prefix)) ?? [])]),
-          ]
-          const metadata = item[declaredAt]
-          const inputs = metadata ? [...new Set([...paths, relative(metadata, prefix)])] : paths
-          const provenance = await Promise.all(
-            inputs.map(async (path) => {
-              const file = await context.read(path)
-              return { source: path, revision: file.revision, git: file.git }
-            }),
           )
-          example.example.files = paths
-          const { [declaredAt]: _location, ...metadataFields } = descriptor
-          const data = { ...metadataFields, module, files: paths }
-          records.push({
-            id: item.id,
-            title: item.id,
-            dimensions: when,
-            source: module,
-            data,
-            provenance,
-            example,
-            entities: [
-              { id: "example:" + item.id, type: "example", context: when, data, provenance },
-            ],
-          })
+            return []
+          return [{ ...candidate, framework, when }]
+        }),
+      )
+      for (const item of [...discovered, ...aliases]) {
+        const module = relative(item.module, prefix)
+        const when = item.when ?? {}
+        const key = item.id + "@" + contextKey(when)
+        const framework = item.framework ?? when.framework ?? "solid"
+        if (!(frameworks as readonly string[]).includes(framework))
+          invalid("Unsupported example framework " + framework, module)
+        const example = defineExample({
+          ...options.defaults,
+          id: item.id,
+          source: source.module(module, { export: item.export ?? "default" }),
+          context: when,
+          projection: item.projection,
+          markdown: item.markdown ?? (item.projection === undefined ? item.id : undefined),
+          verify: item.verify,
+          execution: { ...options.defaults?.execution, framework: framework as Framework },
+        })
+        const descriptor = {
+          ...item,
+          ...(item.projection !== undefined && {
+            projection: example.fallbackBlocks
+              ? { semantic: example.fallbackBlocks }
+              : { markdown: example.markdown },
+          }),
         }
+        const prior = variants.get(key)
+        if (prior && canonicalJson(prior) === canonicalJson(descriptor)) continue
+        if (prior)
+          invalid(
+            "Conflicting " +
+              key +
+              " sources: " +
+              [prior[declaredAt] ?? prior.module, item[declaredAt] ?? item.module]
+                .sort()
+                .join(", "),
+            root,
+          )
+        variants.set(key, descriptor)
+        const paths = [
+          ...new Set([
+            module,
+            ...(options.defaults?.files ?? []),
+            ...(item.files?.map((file) => relative(file, prefix)) ?? []),
+          ]),
+        ]
+        const metadata = item[declaredAt]
+        const inputs = metadata ? [...new Set([...paths, relative(metadata, prefix)])] : paths
+        const provenance = await Promise.all(
+          inputs.map(async (path) => {
+            const file = await context.read(path)
+            return { source: path, revision: file.revision, git: file.git }
+          }),
+        )
+        example.example.files = paths
+        const { [declaredAt]: _location, ...metadataFields } = descriptor
+        const data = { ...metadataFields, module, files: paths }
+        records.push({
+          id: item.id,
+          title: item.id,
+          dimensions: when,
+          source: module,
+          data,
+          provenance,
+          example,
+          entities: [
+            { id: "example:" + item.id, type: "example", context: when, data, provenance },
+          ],
+        })
+      }
       return { records: records }
     },
   })

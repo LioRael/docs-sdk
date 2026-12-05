@@ -1,11 +1,23 @@
+import { defineDimension } from "@docs-sdk-dev/core"
 import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
 
-export const frameworkValues = ["solid", "react", "next"] as const
-export const defaultFramework = "solid"
+export const frameworkDimension = defineDimension({
+  kind: "preference",
+  values: ["solid", "react", "next"],
+  default: "solid",
+  persistence: "local",
+  when: { product: "products/framework" },
+  label: "Framework",
+  presentation: {
+    regions: ["header"],
+    valueLabels: { solid: "SolidJS", react: "React", next: "Next.js" },
+  },
+})
+export const frameworkValues = frameworkDimension.values
 export const framework = defineContextKey({
   id: "framework",
   values: frameworkValues,
-  default: defaultFramework,
+  default: frameworkDimension.default,
   writable: true,
   url: true,
 })
@@ -46,7 +58,8 @@ const keys = [goal.id, siteGoal.id, sdkGoal.id, project.id]
 const readingGrants = { read: [framework.id] }
 
 export default defineContext({
-  keys: [framework, goal, siteGoal, sdkGoal, project],
+  keys: [goal, siteGoal, sdkGoal, project],
+  dimensions: [framework.id],
   grants: {
     Tabs: { read: [...keys, framework.id], write: keys },
     "framework-document": readingGrants,

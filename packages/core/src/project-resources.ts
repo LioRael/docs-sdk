@@ -4,7 +4,7 @@ import type { SourceInstance } from "./source.js"
 import type { Content } from "./model.js"
 import type { QueryDefinition } from "@docs-sdk-dev/reader/collection"
 import type { PageInput } from "./template.js"
-import type { DimensionDefinitions } from "@docs-sdk-dev/reader"
+import type { Context, DimensionDefinitions, LocalizedText } from "@docs-sdk-dev/reader"
 
 /** Shared configuration or credentials for trusted source adapters. */
 export interface Connection {
@@ -50,4 +50,47 @@ export type SourceViewDefinition = Omit<SourceView, "id" | "from"> & {
 }
 
 export type ComposedViewDefinition = Omit<ComposedView, "id"> & { id?: string }
-export type ProjectViewDefinition = SourceViewDefinition | ComposedViewDefinition
+export interface DocumentQueryRow {
+  id: string
+  scope: string
+  route: string
+  title: string
+  description: string
+  dimensions: Context
+  group: string
+  meta: NonNullable<import("./model.js").Document["meta"]>
+}
+
+export interface DocumentQuery {
+  readonly kind: "documents"
+  readonly scope: string
+  readonly recursive?: boolean
+  /** Omit documents that live directly under the scope. */
+  readonly descendantsOnly?: boolean
+  readonly groupLabels?: Readonly<Record<string, LocalizedText>>
+  readonly references?: string
+}
+
+export const query = {
+  documents(options: Omit<DocumentQuery, "kind">): DocumentQuery {
+    return { ...options, kind: "documents" }
+  },
+}
+
+export type DocumentCollection = Pick<
+  QueryDefinition<DocumentQueryRow, DocumentQuery>,
+  "from" | "where" | "sortBy" | "groupBy"
+> & { id?: string }
+
+export type DocumentViewDefinition = Omit<
+  QueryDefinition<DocumentQueryRow, DocumentQuery | DocumentCollection>,
+  "id" | "route" | "link"
+> & {
+  id?: string
+  route: string
+  /** Override the visible label without overriding the document's canonical URL. */
+  label?: (row: Readonly<DocumentQueryRow>) => string
+}
+
+export type ProjectViewDefinition =
+  SourceViewDefinition | ComposedViewDefinition | DocumentViewDefinition

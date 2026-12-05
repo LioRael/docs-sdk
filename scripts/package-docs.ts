@@ -11,15 +11,15 @@ import { type SdkExport } from "@docs-sdk-dev/typescript"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
 import { capture, loadProject, pageTitles, project } from "../packages/node/src/project.ts"
 import manifest from "../packages/cli/package.json" with { type: "json" }
-import { apiModules } from "../apps/web/content/extensions/api-modules.js"
-import chineseDescriptions from "../apps/web/content/extensions/api-comments.zh-CN.json" with { type: "json" }
+import { apiModules } from "../apps/web/content/pages/reference/api-modules.js"
+import chineseApi from "../apps/web/content/pages/reference/@locale=zh-CN/api.data.json" with { type: "json" }
 import signatures from "./packed-api-signatures.json" with { type: "json" }
 
 const installedSignatures = new Map<string, readonly string[]>(Object.entries(signatures))
 const apiSpecifiers = new Map(
   Object.entries(apiModules).map(([specifier, { id }]) => [id, specifier]),
 )
-const localizedApiDescriptions: Readonly<Record<string, string>> = chineseDescriptions
+const localizedApiDescriptions: Readonly<Record<string, string>> = chineseApi.descriptions
 
 function packageMarkdown(document: Document) {
   const specifier = apiSpecifiers.get(document.identity.id)
@@ -49,9 +49,7 @@ function packageMarkdown(document: Document) {
         )
         return [
           `### ${data.name}`,
-          chinese
-            ? (localizedApiDescriptions[data.description] ?? data.description)
-            : data.description,
+          chinese ? (localizedApiDescriptions[entity.id] ?? data.description) : data.description,
           ...(signature
             ? [
                 `${fence}typescript

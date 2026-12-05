@@ -1,5 +1,5 @@
-import { defineSource, type SourceContext } from "@docs-sdk-dev/core/sources"
-import { DocsError, type EntityInput, type Template } from "@docs-sdk-dev/core"
+import { defineSource, readDimensionData, type SourceContext } from "@docs-sdk-dev/core/sources"
+import { DocsError, fromJsonSchema, type EntityInput, type Template } from "@docs-sdk-dev/core"
 import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import ts from "typescript"
@@ -32,7 +32,7 @@ export interface SdkReferenceModuleText {
   /** Supports `{specifier}` and `{exports}`. */
   moduleDescription: string
   titles?: Readonly<Record<string, string>>
-  /** Translated display prose, keyed by the declaration's original JSDoc. */
+  /** Translated display prose keyed by symbol ID or by symbol ID plus member kind and path. */
   descriptions?: Readonly<Record<string, string>>
   memberLabels?: Readonly<
     Record<"property" | "parameter" | "result" | "index" | "optional" | "default", string>
@@ -46,10 +46,38 @@ export interface SdkModuleReferenceOptions {
   symbolScope?: string
   template?: Template<SdkReferenceModuleData>
   locale?: string
-  localizations?: Readonly<Record<string, SdkReferenceModuleText>>
+  messages?: string
   /** List SDK-owned parameters and members separately from emitted signatures. */
   includeMembers?: boolean
 }
+
+const textField = { type: "string" } as const
+const dictionary = { type: "object", additionalProperties: textField } as const
+const moduleText = fromJsonSchema<SdkReferenceModuleText>({
+  type: "object",
+  additionalProperties: false,
+  required: ["exportsTitle", "introduction", "moduleDescription"],
+  properties: {
+    exportsTitle: textField,
+    introduction: textField,
+    moduleDescription: textField,
+    titles: dictionary,
+    descriptions: dictionary,
+    memberLabels: {
+      type: "object",
+      additionalProperties: false,
+      required: ["property", "parameter", "result", "index", "optional", "default"],
+      properties: {
+        property: textField,
+        parameter: textField,
+        result: textField,
+        index: textField,
+        optional: textField,
+        default: textField,
+      },
+    },
+  },
+})
 
 const provider = "@docs-sdk-dev/typescript"
 const packageSource = (file: string) =>
@@ -93,9 +121,9 @@ const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
         derivedFrom: data.facts.map((fact) => fact.id),
         markdown: [
           data.introduction ?? `Import from \`${data.specifier}\`.`,
-          ...data.facts.flatMap(({ data: symbol }) => [
+          ...data.facts.flatMap(({ id, data: symbol }) => [
             `### ${symbol.name}`,
-            data.descriptions?.[symbol.name] ?? symbol.description,
+            data.descriptions?.[id] ?? symbol.description,
             ...declarationBlocks(symbol),
             symbol.members?.length
               ? codeBlock(
@@ -109,7 +137,8 @@ const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
                         : ""
                       const detail = [
                         member.type,
-                        data.descriptions?.[member.description ?? ""] ?? member.description,
+                        data.descriptions?.[id + "::" + member.kind + ":" + member.path] ??
+                          member.description,
                         fallback,
                       ]
                         .filter(Boolean)
@@ -139,7 +168,7 @@ export function moduleReference({
   symbolScope = scope,
   template = groupedTemplate,
   locale,
-  localizations,
+  messages,
   includeMembers = false,
 }: SdkModuleReferenceOptions) {
   const declarations: [string, SdkReferenceModule][] = Array.isArray(modules)
@@ -156,9 +185,10 @@ export function moduleReference({
     cache: {
       version: "4",
       inputs: "context",
-      options: { declarations, symbolScope, locale, localizations, includeMembers },
+      options: { declarations, symbolScope, locale, messages, includeMembers },
     },
     async load(context: SourceContext) {
+      const localizations = messages ? await readDimensionData(context, messages, moduleText) : []
       const captured = await capturedProgram({ modules: specifiers }, context)
       const records = declarations.flatMap(([specifier, configuration]) => {
         const id =
@@ -195,9 +225,10 @@ export function moduleReference({
         }
         return [
           original,
-          ...Object.entries(localizations ?? {}).map(([language, text]) => ({
+          ...localizations.map(({ context, data: text, source, revision }) => ({
             ...original,
-            dimensions: { locale: language },
+            dimensions: context,
+            provenance: [{ source, revision }],
             title: text.titles?.[specifier] ?? specifier,
             description: text.moduleDescription
               .replaceAll("{specifier}", specifier)
@@ -207,19 +238,7 @@ export function moduleReference({
               facts,
               introduction: text.introduction.replaceAll("{specifier}", specifier),
               memberLabels: text.memberLabels,
-              descriptions: Object.fromEntries(
-                facts.flatMap(({ data }) => {
-                  const translated = text.descriptions?.[data.description]
-                  const members = (data.members ?? []).flatMap(({ description }) => {
-                    const value = description && text.descriptions?.[description]
-                    return description && value ? [[description, value]] : []
-                  })
-                  return [
-                    ...(translated === undefined ? [] : [[data.name, translated]]),
-                    ...members,
-                  ]
-                }),
-              ),
+              descriptions: text.descriptions,
             },
             ...(template === groupedTemplate && {
               sections: { exports: { title: text.exportsTitle } },

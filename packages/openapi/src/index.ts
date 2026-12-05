@@ -1,4 +1,4 @@
-import { defineSource } from "@docs-sdk-dev/core/sources"
+import { defineSource, readDimensionData } from "@docs-sdk-dev/core/sources"
 import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import metadata from "../package.json" with { type: "json" }
@@ -24,6 +24,7 @@ export { codeSampleLanguages, type CodeSampleLanguage, type DeclaredCodeSample }
 import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import {
   DocsError,
+  fromJsonSchema,
   inlineCode,
   markdown,
   type Context,
@@ -1781,6 +1782,69 @@ const template = defineTemplate<Page>({
  * One reference page per operation, in document order. Page IDs are the kebab-case operationId; titles are the
  * operation summary. Entries carry the api, schema and field entities, so pages, search and contracts share them.
  */
+interface ApiMessages {
+  fields: Readonly<Record<string, string>>
+  text?: Partial<ApiText>
+  sections?: Readonly<Record<string, string>>
+}
+
+const messageText = { type: "string" } as const
+const messageDictionary = { type: "object", additionalProperties: messageText } as const
+const apiMessages = fromJsonSchema<ApiMessages>({
+  type: "object",
+  additionalProperties: false,
+  required: ["fields"],
+  properties: {
+    fields: messageDictionary,
+    text: messageDictionary,
+    sections: messageDictionary,
+  },
+})
+
+function translateApi(spec: ApiSpec, fields: ApiMessages["fields"], source: string): ApiSpec {
+  const used = new Set<string>()
+  function translate(key: string, fallback: string) {
+    used.add(key)
+    return Object.hasOwn(fields, key) ? fields[key]! : fallback
+  }
+  const result = {
+    ...spec,
+    title: translate("title", spec.title),
+    operations: spec.operations.map((operation) => {
+      const prefix = "operations/" + operation.operationId + "/"
+      return {
+        ...operation,
+        summary: translate(prefix + "summary", operation.summary),
+        description: translate(prefix + "description", operation.description),
+        parameters: operation.parameters.map((parameter) => ({
+          ...parameter,
+          description: translate(
+            prefix + "parameters/" + parameter.in + "/" + parameter.name,
+            parameter.description,
+          ),
+        })),
+        responses: operation.responses.map((response) => ({
+          ...response,
+          description: translate(prefix + "responses/" + response.status, response.description),
+        })),
+      }
+    }),
+    schemas: spec.schemas.map((schema) => ({
+      ...schema,
+      fields: schema.fields.map((field) => ({
+        ...field,
+        description: translate("schemas/" + schema.name + "/" + field.name, field.description),
+      })),
+    })),
+  }
+  for (const key of Object.keys(fields))
+    if (!used.has(key))
+      throw new DocsError("DOCS_DATA_INVALID", "No OpenAPI text field matches " + key + ".", {
+        source,
+      })
+  return result
+}
+
 export interface ApiReferenceOptions {
   id: string
   scope: string
@@ -1799,6 +1863,8 @@ export interface ApiReferenceOptions {
   entityScope?: string
   /** Replacements for the text API pages write, by locale or language, such as `{ fr: { required: "Obligatoire" } }`. */
   text?: Record<string, Partial<ApiText>>
+  /** Optional build inputs that translate the captured schema without changing its structure. */
+  messages?: string
   /**
    * The languages of generated request samples, when an operation has an absolute server URL; `false` writes none.
    * Samples a spec declares with `x-codeSamples` are always shown. Defaults to cURL, JavaScript and Python.
@@ -1838,48 +1904,73 @@ function apiRecords(options: ApiReferenceOptions) {
   return defineSource<Page>({
     sourceId: "api",
     cache: { version: "1", inputs: "context", options },
-    async load({ read }) {
-      const spec = await extractOpenApi(read, options.spec)
-      const wanted = options.tags && new Set(options.tags)
-      for (const tag of wanted ?? [])
-        if (!spec.operations.some((operation) => operation.tags?.includes(tag)))
-          throw new DocsError(
-            "DOCS_OPENAPI_INVALID",
-            `No operation in ${options.spec} has the tag ${tag}.`,
-            { source: options.spec, field: "tags" },
-          )
-      const operations = wanted
-        ? spec.operations.filter(
-            (operation) =>
-              operation.tags?.some((tag) => wanted.has(tag)) ||
-              (options.untagged && !operation.tags),
-          )
-        : spec.operations
+    async load(host) {
+      const original = await extractOpenApi(host.read, options.spec)
+      const variants = options.messages
+        ? await readDimensionData(host, options.messages, apiMessages)
+        : []
+      const editions = [
+        {
+          spec: original,
+          context: options.context,
+          text,
+          provenance: undefined,
+          sections: undefined,
+        },
+        ...variants.map(({ context, data, source, revision }) => ({
+          spec: translateApi(original, data.fields, source),
+          context,
+          text: { ...apiTextFor(context.locale), ...data.text },
+          provenance: [{ source, revision }],
+          sections:
+            data.sections &&
+            Object.fromEntries(Object.entries(data.sections).map(([id, title]) => [id, { title }])),
+        })),
+      ]
+      for (const variant of variants)
+        if (variant.data.text) apiTextFor("messages", { messages: variant.data.text })
       return {
-        records: operations.map((operation) => {
-          const extracted = apiEntities(spec, operation, {
-            scope: options.entityScope ?? options.scope,
-            context: options.context,
-          })
-          return {
-            id: kebab(operation.operationId),
-            title: operation.summary || operation.operationId,
-            source: options.spec,
-            ...(options.context && Object.keys(options.context).length
-              ? { dimensions: options.context }
-              : {}),
-            data: {
-              spec,
-              operation,
+        records: editions.flatMap(({ spec, context, text, provenance, sections }) => {
+          const wanted = options.tags && new Set(options.tags)
+          for (const tag of wanted ?? [])
+            if (!spec.operations.some((operation) => operation.tags?.includes(tag)))
+              throw new DocsError(
+                "DOCS_OPENAPI_INVALID",
+                `No operation in ${options.spec} has the tag ${tag}.`,
+                { source: options.spec, field: "tags" },
+              )
+          const operations = wanted
+            ? spec.operations.filter(
+                (operation) =>
+                  operation.tags?.some((tag) => wanted.has(tag)) ||
+                  (options.untagged && !operation.tags),
+              )
+            : spec.operations
+          return operations.map((operation) => {
+            const extracted = apiEntities(spec, operation, {
               scope: options.entityScope ?? options.scope,
-              api: extracted.id,
-              schemas: extracted.schemas,
-              text,
-              samples,
-              tryIt: options.tryIt !== false,
-            },
-            entities: extracted.entities,
-          }
+              context,
+            })
+            return {
+              id: kebab(operation.operationId),
+              title: operation.summary || operation.operationId,
+              source: options.spec,
+              ...(context && Object.keys(context).length ? { dimensions: context } : {}),
+              ...(provenance && { provenance }),
+              ...(sections && { sections }),
+              data: {
+                spec,
+                operation,
+                scope: options.entityScope ?? options.scope,
+                api: extracted.id,
+                schemas: extracted.schemas,
+                text,
+                samples,
+                tryIt: options.tryIt !== false,
+              },
+              entities: extracted.entities,
+            }
+          })
         }),
       }
     },

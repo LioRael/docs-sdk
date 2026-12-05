@@ -191,7 +191,7 @@ export interface Template<Data> {
   contract?: TemplateContract
   sections: readonly {
     id: string
-    title?: string
+    title?: string | ((input: { data: Data; source: string }) => string)
     required?: boolean
     access?: AccessRule
     inheritedAccess?: AccessRules

@@ -1,6 +1,10 @@
 export { defineMeta, nav, type FolderDefaults, type FolderMetadata } from "@docs-sdk-dev/core"
 export { defineMetadata, defineOgTemplate, defineOgRenderer } from "@docs-sdk-dev/core"
-import type { ModuleDefinition, SourceCollectionDefinition } from "@docs-sdk-dev/core/authoring"
+import type {
+  DocumentCollection,
+  ModuleDefinition,
+  SourceCollectionDefinition,
+} from "@docs-sdk-dev/core/authoring"
 import type { SourceInstance } from "@docs-sdk-dev/core/sources"
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 import type { AccessDefinition, AccessRule } from "@docs-sdk-dev/core/access"
@@ -32,7 +36,7 @@ import type {
 import type { LocalizedText } from "@docs-sdk-dev/reader"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
-type Collections = readonly SourceCollectionDefinition<any>[]
+type Collections = readonly (SourceCollectionDefinition<any> | DocumentCollection)[]
 
 export {
   definePublication,

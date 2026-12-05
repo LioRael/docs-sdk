@@ -49,7 +49,7 @@ A template defines named sections and builds each section from a record. For a r
 
 A generated resource is appropriate when a second artifact must be derived from an input and checked against it. Inspect the plan, input revisions and declared outputs before materializing the candidate. An ordinary page or a collection of existing documents needs neither a generator nor a template.
 
-Create `content/templates/release.template.ts` with the shared sections. Section keys become stable IDs. A string is Markdown, and a function can read typed entry data. A section object adds metadata such as a heading or required content.
+Create `content/releases/release.template.ts` with the shared sections. Section keys become stable IDs. A string is Markdown, and a function can read typed entry data. A section object adds metadata such as a heading or required content.
 
 ```ts
 import { defineTemplate } from "@docs-sdk-dev/core/authoring"
@@ -71,3 +71,9 @@ export default defineTemplate<{ changes: string }>({
 Use `template: release` and `data: { changes: "Added a search filter." }` in page frontmatter. SDK discovery infers the template ID and source path from the filename. Set an explicit ID if you need it to survive a rename. If the page has prose, it appears before the generated sections. Declare a `body` section or set the page's `sectionOrder` to place it elsewhere.
 
 Use `content.tabs({ bind: key, items })` to bind panels to a finite string context key. The key must be registered with a Tabs read and write grant. Panel callbacks can read other granted keys through `context.get(otherKey)`. Both the key shorthand and an explicit `value.bind(value.context(key))` use the same binding and permission checks.
+
+## Keep edition text next to its definition
+
+Place `release.data.json` alongside `release.template.ts`. Put a complete translated data object in `@locale=fr/release.data.json`. A path can include several dimension selectors, such as `@locale=fr/@platform=web/`. The most specific matching file supplies the data. When no translated file matches, the template uses the unqualified file. A template schema validates the selected data with any top-level values supplied by the page.
+
+The reference presets accept a `messages` path for captured edition data. Use stable symbol IDs for TypeScript descriptions, operation IDs for CLI summaries, and stable operation or schema fields for OpenAPI descriptions. Keep the original OpenAPI schema as the source of interface structure.

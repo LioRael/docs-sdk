@@ -1,3 +1,4 @@
+export { dimensionDataPath, parseDimensionData } from "./dimension-data.js"
 export {
   defineBuildProfile,
   type BuildProfile,

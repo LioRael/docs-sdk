@@ -1819,7 +1819,11 @@ export function createCompiler(
               return { value: undefined, source: template.source, layer: "template" as const }
             }
             const omit = select("omit")
-            const title = select("title").value ?? definition.title
+            const title =
+              select("title").value ??
+              (typeof definition.title === "function"
+                ? definition.title({ data, source })
+                : definition.title)
             let generation: import("./generation.js").GenerationPlan | undefined
             const artifacts: Document["sections"][number]["artifacts"] = []
             if (!omit.value) {
