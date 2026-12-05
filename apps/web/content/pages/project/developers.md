@@ -1,4 +1,5 @@
 ---
+route: "/developers/"
 dimensions: { locale: en }
 description: "Use the Docs SDK Documentation API to list published pages and fetch Markdown. Includes OpenAPI, a quickstart and API error behavior."
 ---
@@ -17,7 +18,7 @@ The list returns each page's title, canonical route, edition dimensions and Mark
 
 Responses for an invalid path, a missing page or an unsupported method use `application/problem+json`. Read the `code` for a stable identifier and the `resolution` for recovery guidance. Use GET for the content or HEAD for the response headers.
 
-- [OpenAPI contract](/openapi.json)
-- [API catalog](/.well-known/api-catalog)
+- [OpenAPI contract](https://docs-sdk.dev/openapi.json)
+- [API catalog](https://docs-sdk.dev/.well-known/api-catalog)
 - [Docs SDK TypeScript API reference](/reference/api/)
 - [Docs SDK CLI on npm](https://www.npmjs.com/package/@docs-sdk-dev/cli)

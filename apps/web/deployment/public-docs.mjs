@@ -35,11 +35,25 @@ function problem(status, code, title, detail, resolution) {
 async function respond(url, method, markdown) {
   const route = url.searchParams.get("__docs_api_path") ?? url.pathname
   if (!route.startsWith("/api") && url.searchParams.has("__docs_missing")) {
+    const alias = url.searchParams.get("__docs_markdown")
+    const page = alias && pages.get("/" + alias + "/")
+    if (page) {
+      return {
+        status: 200,
+        type: "text/markdown; charset=utf-8",
+        headers: {
+          "Cache-Control": "public, max-age=60, s-maxage=300",
+          "Content-Location": "/" + page.markdownPath,
+        },
+        body: await readFile(asset(page.markdownPath), "utf8"),
+      }
+    }
+    const markdownError = markdown || alias !== null
     return {
       status: 404,
-      type: markdown ? "text/markdown; charset=utf-8" : "text/html; charset=utf-8",
+      type: markdownError ? "text/markdown; charset=utf-8" : "text/html; charset=utf-8",
       headers: { Vary: "Accept" },
-      body: markdown
+      body: markdownError
         ? "# Page not found\n\nThis documentation page may have moved. See the [documentation index](/llms.txt) or the [sitemap](/sitemap.xml).\n"
         : await readFile(asset("404.html"), "utf8"),
     }

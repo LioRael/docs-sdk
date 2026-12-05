@@ -17,4 +17,4 @@ See [runtime and package compatibility](/reference/compatibility/) for Node requ
 
 [Set up your project with an agent](/get-started/quick-start/) or follow the [manual installation](/get-started/installation/).
 
-For programmatic access to this manual, use the [Docs SDK Documentation API](/developers/) or read the [agent instructions](/agent-instructions.md). Learn [about the project](/about/), [contact the maintainers](/contact/) or read the [site privacy notes](/privacy/).
+[Documentation API](/developers/) · [Agent instructions](https://docs-sdk.dev/agent-instructions.md) · [About Docs SDK](/about/)

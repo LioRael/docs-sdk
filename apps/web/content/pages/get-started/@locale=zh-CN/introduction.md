@@ -16,4 +16,4 @@ description: "发布可供读者浏览、也可供应用读取的文档。"
 
 你可以[让编码 Agent 帮你搭建项目](/zh-CN/get-started/quick-start/)，也可以[手动安装](/zh-CN/get-started/installation/)。
 
-如需通过程序读取本手册，可以使用 [Docs SDK 文档 API](/zh-CN/developers/)或阅读 [Agent 指南](/agent-instructions.md)。你也可以[了解项目](/zh-CN/about/)、[联系维护者](/zh-CN/contact/)或查阅[本站隐私说明](/zh-CN/privacy/)。
+[文档 API](/zh-CN/developers/) · [Agent 指南](https://docs-sdk.dev/agent-instructions.md) · [关于 Docs SDK](/zh-CN/about/)

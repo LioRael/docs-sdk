@@ -1,4 +1,5 @@
 ---
+route: "/privacy/"
 dimensions: { locale: en }
 description: "How reading preferences and requests work on the official Docs SDK documentation site."
 ---

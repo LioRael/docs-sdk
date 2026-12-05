@@ -7,7 +7,7 @@ description: "When to use Docs SDK: publish Markdown and MDX, embed documentatio
 
 ## When to use Docs SDK
 
-Use Docs SDK to publish Markdown or MDX, embed documentation in an application, or retrieve a published page as evidence. To read the official manual, start with the [agent instructions](/agent-instructions.md) and the [Docs SDK Documentation API](/developers/).
+Use Docs SDK to publish Markdown or MDX, embed documentation in an application, or retrieve a published page as evidence. To read the official manual, start with the [agent instructions](https://docs-sdk.dev/agent-instructions.md) and the [Docs SDK Documentation API](/developers/).
 
 ## Work on a Docs SDK project
 

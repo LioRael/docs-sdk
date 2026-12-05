@@ -1,4 +1,5 @@
 ---
+route: "/privacy/"
 description: "了解 Docs SDK 官方文档站如何处理阅读偏好及访问请求。"
 ---
 

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { prepareDeployment } from "@docs-sdk-dev/node/internal/deployment"
@@ -50,12 +51,40 @@ for (const path of new Set(documents.map((page) => page.markdownPath))) {
   await cp(join(files, path), destination)
 }
 
+const skillPaths = ["docs-site", "docs-framework", "docs-sdk"]
+const skillOutput = join(files, ".well-known/agent-skills")
+await mkdir(skillOutput, { recursive: true })
+const skills = await Promise.all(
+  skillPaths.map(async (name) => {
+    const source = join("skills", name)
+    const entry = await readFile(join(source, "SKILL.md"))
+    const frontMatter = entry.toString().split("---", 3)[1]
+    const description = frontMatter?.match(/^description: (.+)$/m)?.[1]
+    if (!description) throw new Error("Missing agent skill description: " + name)
+    await cp(source, join(skillOutput, name), { recursive: true })
+    return {
+      name,
+      type: "skill-md",
+      description,
+      url: "https://docs-sdk.dev/.well-known/agent-skills/" + name + "/SKILL.md",
+      digest: "sha256:" + createHash("sha256").update(entry).digest("hex"),
+    }
+  }),
+)
+await writeFile(
+  join(skillOutput, "index.json"),
+  JSON.stringify({
+    $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+    skills,
+  }) + "\n",
+)
+
 const configPath = join(output, "config.json")
 interface Route {
   src?: string
   dest?: string
   methods?: string[]
-  has?: { type: string; key: string; value: { re: string } }[]
+  has?: { type: string; key: string; value: string | { re: string } }[]
   continue?: boolean
   status?: number
   headers?: Record<string, string>
@@ -72,13 +101,33 @@ const reading = ["GET", "HEAD"]
 const route404 = config.routes.findIndex((route) => route.status === 404)
 if (route404 < 0) throw new Error("The deployment must include an HTML 404 handler.")
 config.routes[route404].headers = { vary: "Accept" }
-config.routes.splice(route404, 0, {
-  src: "^/.*$",
-  dest: "/__docs_sdk_public?__docs_missing=1",
-  methods: reading,
-  has: acceptsMarkdown,
-})
+config.routes.splice(
+  route404,
+  0,
+  {
+    src: "^/index\\.md$",
+    dest: "/__docs_sdk_public?__docs_missing=1&__docs_markdown=" + home.route.slice(1, -1),
+    methods: reading,
+  },
+  {
+    src: "^/(.+)\\.md$",
+    dest: "/__docs_sdk_public?__docs_missing=1&__docs_markdown=$1",
+    methods: reading,
+  },
+  {
+    src: "^/.*$",
+    dest: "/__docs_sdk_public?__docs_missing=1",
+    methods: reading,
+    has: acceptsMarkdown,
+  },
+)
 config.routes.unshift(
+  {
+    src: "^/$",
+    dest: "/agent.json",
+    methods: reading,
+    has: [{ type: "query", key: "mode", value: "agent" }],
+  },
   {
     src: "^(/api(?:/.*)?)$",
     dest: "/__docs_sdk_public?__docs_api_path=$1",
@@ -103,7 +152,7 @@ config.routes.unshift(
     headers: { "cache-control": "public, max-age=31536000, immutable" },
   },
   {
-    src: "^/(?:content/.*|agent-instructions)\\.md$",
+    src: "^/(?:content/.*|agent-instructions|\\.well-known/agent-skills/.*)\\.md$",
     continue: true,
     headers: { "content-type": "text/markdown; charset=utf-8" },
   },

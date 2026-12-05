@@ -1,4 +1,5 @@
 ---
+route: "/contact/"
 dimensions: { locale: en }
 description: "Contact the Docs SDK maintainers and report documentation or package issues."
 ---

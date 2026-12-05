@@ -1,4 +1,5 @@
 ---
+route: "/contact/"
 description: "联系 Docs SDK 维护者并报告文档或软件包问题。"
 ---
 
