@@ -17,6 +17,42 @@ The Site compiles browser enhancements from the complete Web publication. Plain 
 
 Rolldown groups shared dependencies independently of entry names. The baseline minimal Site requested `option-names` (21,113 B gzip), `use-primitive` (14,725 B), `popup` (15,855 B), `controller-target` (9,116 B) and a shared `context-bridge` chunk (10,380 B). The search entry added 16,140 B gzip before the reader opened it. No search index requests were observed during that cold start.
 
+## Before and after
+
+The paired baseline is `aad709ad` on the same package toolchain as the candidate. Measurements use npm tarballs and Chromium on macOS arm64 with Node 26.10.0 and Bun 1.4.4. The standalone desktop baseline and candidate each include the executable inline code in their complete startup budget.
+
+| Cold-start metric                                       |                      Baseline |                     Candidate |
+| ------------------------------------------------------- | ----------------------------: | ----------------------------: |
+| Minimal Site bootstrap file, gzip                       |                      10,690 B |                       8,523 B |
+| Minimal Site external JS requests                       |                            41 |                             9 |
+| Minimal Site external JS, raw / gzip / Brotli           | 352,669 / 137,332 / 123,924 B |    48,599 / 20,455 / 18,168 B |
+| Minimal Site complete startup JS, gzip including inline |                     137,743 B |                      20,866 B |
+| Minimal Site stylesheet, raw / gzip / Brotli            |    73,265 / 13,680 / 11,928 B |    73,302 / 13,692 / 11,922 B |
+| Minimal Site published JS files, summed gzip            |          83 files / 476,192 B |          40 files / 210,379 B |
+| Minimal Site JS source covered during desktop startup   |                     109,823 B |                      17,958 B |
+| Official Introduction external JS requests              |                            67 |                            56 |
+| Official Introduction external JS, raw / gzip / Brotli  | 469,919 / 185,601 / 167,365 B | 376,604 / 149,609 / 134,580 B |
+
+The official Introduction's three unthrottled loopback samples had median FCP of 36 ms and 20 ms, with overlapping ranges of 24–52 ms and 20–36 ms. Use the request and payload counts for the controlled comparison. The broader page eagerly uses Context, dimension pickers and the product header, which account for most of the candidate's remaining downloads. Its largest requested chunks were `use-primitive` (37,121 B gzip), `popup-features` (15,117 B) and `document-reader` (12,338 B).
+
+At 390 × 844, the zero-config Site requested 68,428 B gzip of external JS in 17 requests, down from 137,332 B in 41 requests. This exceeds 50 KiB by 17,228 B before inline scripts. The visible mobile navigation retains the UI SDK's accessible disclosure and focus behavior and pulls a shared 34,727 B gzip `use-primitive` chunk, 4,351 B of shared ordering and focus code, and its 3,002 B navigation entry. The ordinary desktop route can use the lightweight shell when the mobile menu is hidden and there are no visible navigation folders to enhance.
+
+The minimal npm installation changed from 133,811,229 B to 133,840,440 B across 181 packages. Build tooling and its platform binaries explain most installed bytes. TypeScript, the Solid compilers, Vite/Rolldown, esbuild and Lightning CSS remain build requirements. KaTeX and the syntax engine remain installed for zero-configuration authoring. The Markdown project has zero installed React, Vue or Svelte packages. Search remains part of the published Site because any reader can invoke it. Its implementation and index produce zero startup requests in the fixture, and the unused island host, framework adapters, native activation, and Markdown compiler produce zero browser bytes there.
+
+Soft navigation in the Markdown-only fixture fetched the destination HTML and the on-demand DOM transition code. The single-framework and multilingual mixed fixtures downloaded the island host on the destination page. The respective framework adapters first downloaded when their buttons were activated. The activation measurements count the actual requests, including shared browser code. The per-island preload plan separately accounts for assets beyond the shell and the host's static dependencies, which the destination already requests.
+
+SSG and SSR returned the same startup byte counts in each case. The table shows gzip bytes for the full desktop startup, including inline scripts. Cross-framework byte assertions check the emitted module graph and download trace independently.
+
+| Packed project                                    | Installed packages | Baseline JS | Candidate JS | Candidate JS requests |
+| ------------------------------------------------- | -----------------: | ----------: | -----------: | --------------------: |
+| Single Markdown page                              |                181 |   137,743 B |     20,866 B |                     9 |
+| Multiple Markdown pages                           |                181 |   137,743 B |     20,866 B |                     9 |
+| Solid island                                      |                181 |   137,806 B |     22,418 B |                    11 |
+| React island                                      |                184 |   137,801 B |     22,425 B |                    11 |
+| Vue island                                        |                202 |   137,745 B |     22,417 B |                    11 |
+| Svelte island                                     |                200 |   137,749 B |     22,421 B |                    11 |
+| Mixed, including non-default French Svelte island |                220 |   142,776 B |     42,557 B |                    20 |
+
 ## Evidence and reproduction
 
 The independent fixture runs seven projects against the official npm tarballs in a temporary directory outside the checkout. Only the framework cases declare React, Vue or Svelte dependencies. Each project is built and served as both SSG and request-time SSR. The mixed project adds English and French editions, a locale-dependent preference and an island present only in French.

@@ -1,4 +1,4 @@
-import { appearanceValues } from "@docs-sdk-dev/web/appearance"
+import { appearanceIcons, appearanceValues } from "@docs-sdk-dev/web/appearance"
 import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { preference } from "./preference.ts"
 
@@ -14,9 +14,26 @@ export function mountAppearanceEntry(host: HTMLElement, report: (error: unknown)
     const button = document.createElement("button")
     button.type = "button"
     button.dataset.slot = "toggle"
-    button.dataset.docsAppearanceValue = value
     button.title = options[value]
     button.setAttribute("aria-label", options[value])
+    const ns = "http://www.w3.org/2000/svg"
+    const icon = document.createElementNS(ns, "svg")
+    const path = document.createElementNS(ns, "path")
+    const attributes = {
+      width: "16",
+      height: "16",
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+    }
+    for (const [name, value] of Object.entries(attributes)) icon.setAttribute(name, value)
+    path.setAttribute("d", appearanceIcons[value])
+    icon.append(path)
+    button.append(icon)
     return button
   })
   group.append(...buttons)

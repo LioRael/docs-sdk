@@ -493,12 +493,6 @@ body {
   color: var(--muted);
   cursor: pointer;
 }
-[data-docs-appearance-value]::after {
-  content: "";
-  width: 16px;
-  height: 16px;
-  background: currentColor;
-}
 .footer-appearance [data-slot="toggle"]:hover {
   color: var(--fg);
 }

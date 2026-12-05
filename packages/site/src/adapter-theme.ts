@@ -1,4 +1,3 @@
-import { appearanceIcons } from "@docs-sdk-dev/web/appearance"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -19,15 +18,6 @@ export async function themeStyles(
       : theme.preset === "fumadocs"
         ? readAsset("fumadocs.css")
         : ""
-  const appearanceStyles =
-    theme.preset === "default"
-      ? Object.entries(appearanceIcons)
-          .map(([value, path]) => {
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${path}" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-            return `[data-docs-appearance-value=${value}]::after{mask:url("data:image/svg+xml,${encodeURIComponent(svg)}") center/contain no-repeat}`
-          })
-          .join("")
-      : ""
   const fumadocs = theme.preset === "fumadocs"
   const [components, presetStyles, upstream, license] = await Promise.all([
     readShared("site.css").then((bytes) => bytes.toString("utf8")),
@@ -83,7 +73,7 @@ export async function themeStyles(
 @layer shared { ${components} }
 ${lensoStyles}
 @layer adapter { ${presetStyles} }`
-    : components + presetStyles + appearanceStyles
+    : components + presetStyles
   const responsive = styles
     .replaceAll("/* mobile */560px", mobileBreakpoint)
     .replaceAll("/* narrow */900px", narrowBreakpoint)
