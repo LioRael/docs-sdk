@@ -44,7 +44,7 @@ export default sdkReference({
 
 需要从输入派生并核对另一份产物时，可使用生成资源。在生成候选产物前，检查方案、输入修订版和声明的输出。普通页面及已有文档的集合可以直接发布。
 
-在 `content/templates/release.template.ts` 中声明共享章节。章节的键成为稳定 ID。字符串形式对应 Markdown，函数形式可以读取有类型的条目数据。章节对象还可以增加标题、必填内容等元数据。
+在 `content/releases/release.template.ts` 中声明共享章节。章节的键成为稳定 ID。字符串形式对应 Markdown，函数形式可以读取有类型的条目数据。章节对象还可以增加标题、必填内容等元数据。
 
 ```ts
 import { defineTemplate } from "@docs-sdk-dev/core/authoring"
@@ -66,3 +66,9 @@ export default defineTemplate<{ changes: string }>({
 在页面 frontmatter 中设置 `template: release` 和 `data: { changes: "Added a search filter." }`。SDK 根据文件名推导模板 ID 与来源路径。若重命名后仍要保留 ID，请显式声明。页面如果包含正文，默认显示在生成章节之前。可以声明 `body` 章节或设置页面的 `sectionOrder` 来调整位置。
 
 用 `content.tabs({ bind: key, items })` 将面板绑定到可选值有限的字符串上下文键。该键必须已注册，并授予 Tabs 读写权限。面板回调可以用 `context.get(otherKey)` 读取其他获授权的键。键名简写和显式的 `value.bind(value.context(key))` 都使用相同的绑定与权限检查。
+
+## 就近维护版本数据
+
+将 `release.data.json` 放在 `release.template.ts` 旁，将完整的法语数据放在 `@locale=fr/release.data.json`。路径可以组合多个维度，例如 `@locale=fr/@platform=web/`。编译器选取最具体的匹配文件，找不到匹配版本时使用无维度限定的文件。模板的 schema 会校验选中的数据以及页面显式提供的顶层字段。
+
+生成参考的预设接受 `messages` 路径。TypeScript 描述按稳定符号 ID 翻译，CLI 摘要按操作 ID 翻译，OpenAPI 描述按操作和 Schema 的稳定字段翻译。接口结构仍以原始 OpenAPI Schema 为准。

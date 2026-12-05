@@ -42,8 +42,20 @@ export function defineExampleSet(options: {
           { source: id },
         )
       const defaults = options.defaults?.[framework] ?? options.defaults?.[runtime]
+      const execution =
+        defaults?.execution ??
+        (runtime === "solid" || runtime === "react" || runtime === "vue" || runtime === "svelte"
+          ? { framework: runtime }
+          : undefined)
+      if (!execution)
+        throw new DocsError(
+          "DOCS_EXAMPLE_INVALID",
+          "Declare an execution framework for " + framework + ".",
+          { source: id },
+        )
       return {
         ...defaults,
+        execution,
         ...member.configure?.({ framework, file }),
         when: { framework },
         source: source.module(file, { export: member.export }),

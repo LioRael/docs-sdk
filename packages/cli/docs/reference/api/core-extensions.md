@@ -54,7 +54,7 @@ export interface Extension {
         transform?: import("./navigation-builder.js").NavigationTransform;
     };
     sources?: readonly SourceInstance<any>[];
-    collections?: readonly SourceCollectionDefinition<any>[];
+    collections?: readonly (DocumentCollection | SourceCollectionDefinition<any>)[];
     templates?: readonly TemplateDefinition<any>[];
     contracts?: readonly Contract[];
 }

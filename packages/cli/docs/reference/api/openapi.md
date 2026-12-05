@@ -8,9 +8,6 @@ Import from `@docs-sdk-dev/openapi`. Inspect the installed entry’s TypeScript 
 
 ### ApiReferenceOptions
 
-One reference page per operation, in document order. Page IDs are the kebab-case operationId; titles are the
-operation summary. Entries carry the api, schema and field entities, so pages, search and contracts share them.
-
 ### ApiSpec
 
 ### ApiText

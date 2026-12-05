@@ -170,6 +170,8 @@ Use already available records or resolve them through the same captured Source h
 export declare function inlineSource<Data>(entries: ((context: SourceContext) => Promise<readonly SourceRecord<Data>[]> | readonly SourceRecord<Data>[]) | readonly SourceRecord<Data>[]): SourceInstance<Data>;
 ```
 
+### isConventionExample
+
 ### isRegistryEntry
 
 The portable resource descriptor shared by source inspection and the CLI source installer.
@@ -181,6 +183,10 @@ The portable resource descriptor shared by source inspection and the CLI source 
 ### notionDocs
 
 Render a pinned Notion block snapshot from one extension activation.
+
+### readDimensionData
+
+Read private build inputs through Source so additions and edits invalidate its cache.
 
 ### readRegistryCatalog
 

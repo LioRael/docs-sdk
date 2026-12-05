@@ -3,9 +3,9 @@ import { dimensionDirectories } from "./dimension-directories.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import type { SourceContext } from "./source.js"
 
-export function dimensionDataPath(source: string) {
+export function dimensionDataPath(source: string, code = "DOCS_DATA_INVALID") {
   const { directories, context } = dimensionDirectories(source.split("/"), (message) => {
-    throw new DocsError("DOCS_DATA_INVALID", message, { source })
+    throw new DocsError(code, message, { source })
   })
   return { path: directories.join("/"), context }
 }

@@ -202,6 +202,9 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_NAVIGATION_INVALID`    | 导航视图定义、查询链接或分组无效。检查所报导航资源的结构与目标。                         |
 | `DOCS_NAVIGATION_PLACEMENT`  | 请求的放置 ID 不属于该文档。使用当前发布物及视图中的有效放置。                           |
 | `DOCS_NAVIGATION_TRANSFORM`  | 选定视图的导航转换失败。检查所报来源，确认它返回受支持的节点和路由。                     |
+| `DOCS_QUERY_CYCLE`           | 文档查询经由一个或多个视图依赖自己的输出。缩小查询作用域，为视图建立明确的依赖顺序。     |
+| `DOCS_DATA_INVALID`          | 变体数据文件格式错误或不符合 schema。修正诊断指向的文件，并使用生成器支持的字段。        |
+| `DOCS_DATA_CONFLICT`         | 多个数据文件以相同的具体程度匹配当前维度。保留一份声明，或为组合维度添加明确的变体。     |
 | `DOCS_QUERY_AMBIGUOUS`       | 查询匹配到同一文档或实体的多个版本。提供精确 Context，或处理冲突的候选版本。             |
 | `DOCS_QUERY_RANGE`           | 集合分页的偏移量或上限无效。使用非负安全整数。                                           |
 | `DOCS_QUERY_SOURCE`          | 当前查询找不到集合或视图。传入声明的 ID，并启用或发现所属来源。                          |

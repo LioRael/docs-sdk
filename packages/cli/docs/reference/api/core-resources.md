@@ -50,6 +50,8 @@ Each host supplies revision identifiers, never its private configuration or cred
 
 Declare which authored inputs and ordered transformations can satisfy the target variants.
 
+### dimensionDataPath
+
 ### discover
 
 ### discoverProjectResources
@@ -57,6 +59,8 @@ Declare which authored inputs and ordered transformations can satisfy the target
 Discover project authoring modules from a captured inventory without loading them.
 
 ### filePattern
+
+### parseDimensionData
 
 ### projectResourceFile
 

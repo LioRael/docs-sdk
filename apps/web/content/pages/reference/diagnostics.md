@@ -203,6 +203,9 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_NAVIGATION_INVALID`    | A view definition, query link or group is invalid. Check the named navigation resource's shape and destinations.                                                    |
 | `DOCS_NAVIGATION_PLACEMENT`  | The requested placement ID does not belong to that document. Select a placement from this publication and view.                                                     |
 | `DOCS_NAVIGATION_TRANSFORM`  | A navigation transform failed for the selected view. Inspect its reported source and verify it returns supported nodes and routes.                                  |
+| `DOCS_QUERY_CYCLE`           | A document query depends on its own output through one or more views. Narrow the queried scopes so the views have a clear dependency order.                         |
+| `DOCS_DATA_INVALID`          | A variant data file is malformed or does not match the schema. Correct the indicated file and use only fields accepted by the producer.                             |
+| `DOCS_DATA_CONFLICT`         | More than one data file matches the requested dimensions at the same specificity. Keep one declaration or add a variant for the combined dimensions.                |
 | `DOCS_QUERY_AMBIGUOUS`       | The query matches multiple editions of the same document or entity. Supply precise Context or resolve competing candidates.                                         |
 | `DOCS_QUERY_RANGE`           | A collection offset or limit is invalid. Supply non-negative safe integers for pagination.                                                                          |
 | `DOCS_QUERY_SOURCE`          | A collection or view cannot be located from the current query. Supply its declared ID and enable or discover the owning source.                                     |

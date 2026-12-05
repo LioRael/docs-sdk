@@ -50,6 +50,8 @@
 
 声明哪些编写输入与有序转换可以生成目标变体。
 
+### dimensionDataPath
+
 ### discover
 
 ### discoverProjectResources
@@ -57,6 +59,8 @@
 从捕获的清单中发现项目编写模块，无需加载它们。
 
 ### filePattern
+
+### parseDimensionData
 
 ### projectResourceFile
 

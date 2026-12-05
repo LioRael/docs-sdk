@@ -71,6 +71,7 @@ import { loadRegistryTemplate } from "./template-registry.js"
 import { pathToFileURL } from "node:url"
 import { resolve, posix } from "node:path"
 import { declarationHost } from "./declaration-host.js"
+import { isConventionExample } from "@docs-sdk-dev/core/sources"
 import { discoverProjectResources } from "@docs-sdk-dev/core/resources"
 import { inspectPageModules } from "./page-modules.js"
 import {
@@ -234,7 +235,14 @@ export async function loadProject(
     includeModule && snapshot.files.has("content/documentation.module.ts")
       ? "content/documentation.module.ts"
       : undefined
-  if (!entry && !extensions.length && !moduleFile) {
+  const examplesDirectory = "content/examples/"
+  const hasExamples = [...snapshot.files].some(
+    ([file, value]) =>
+      !value.git &&
+      file.startsWith(examplesDirectory) &&
+      isConventionExample(file.slice(examplesDirectory.length)),
+  )
+  if (!entry && !extensions.length && !moduleFile && !hasExamples) {
     const definition = loadThemeLabels(snapshot.files, { collections: () => ({}) })
     markPlainDirectory(definition, snapshot)
     await discoveredCodePages(snapshot, definition, moduleDirectory)

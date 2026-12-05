@@ -30,6 +30,23 @@ Baseline official Site build on Node 22.23.5 and Bun 1.4.4 produced 572 document
 
 The first baseline cold build took 50.27 seconds. The subsequent cached build reported a Web cache hit and 2,833 reused semantic entities. Its 1,083.23-second wall time was recorded under substantial concurrent host load. Those samples establish build output and cache behavior. A clean timing comparison requires paired runs under equivalent load.
 
+The baseline main run and the first PR run use the same Linux CI workflow and the same input site. These are individual phase samples from the workflow's cold production builds.
+
+| Measured output                       |      Baseline | First PR build |
+| ------------------------------------- | ------------: | -------------: |
+| Official documents                    |           572 |            572 |
+| Compiled example bundles              |            12 |             12 |
+| Load project                          |       12.99 s |        12.33 s |
+| Compile documents                     |       17.43 s |        16.20 s |
+| Publish and render                    |       18.37 s |        18.38 s |
+| Installed minimal Site publication    | 848,328 bytes |  848,328 bytes |
+| Minimal Site gzip JavaScript assets   | 210,379 bytes |  210,379 bytes |
+| Minimal Site cold JavaScript transfer |  20,455 bytes |   20,455 bytes |
+
+The installed minimal Site reports the same output size in SSG and SSR and has no React, Vue, or Svelte runtime packages. See the [baseline run](https://github.com/LioRael/docs-sdk/actions/runs/47455065962) and the [first PR run](https://github.com/LioRael/docs-sdk/actions/runs/47459505552).
+
+The first PR run passed npm, pnpm and Bun installed-host checks and two Chromium shards. The third shard reported 120 passes and a 60-second timeout in the archive theme test that builds a static Site and an embedded Solid host. Subsequent validation uses the updated head. Local focused validation passed eight source-view and semantic-convention tests after enabling convention examples through the zero-config path.
+
 The regression suite covers anonymous catalog projection, canonical links, add/move/delete behavior, equivalence with a warm page cache, dimension specificity, fallback, conflicting selectors, template schema validation and captured provenance. The production build and its browser, package and retrieval checks provide separate acceptance evidence.
 
 ## Remaining acceptance

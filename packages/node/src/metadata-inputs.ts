@@ -55,7 +55,7 @@ export function projectMetadataLayer(
   inferred?: { id: string; directory: boolean },
   defaultPriority = 0,
 ): MetadataLayer {
-  const { path, context } = dimensionDataPath(inferred?.id ?? "")
+  const { path, context } = dimensionDataPath(inferred?.id ?? "", "DOCS_METADATA_INVALID")
   for (const [name, value] of Object.entries(definition.context ?? {})) {
     if (Object.hasOwn(context, name) && context[name] !== value)
       throw new DocsError(

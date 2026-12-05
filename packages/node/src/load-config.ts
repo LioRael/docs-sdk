@@ -933,16 +933,12 @@ export async function loadConfig(
         "Declare collections as an array of Source-backed definitions.",
         { source, field: "collections" },
       )
-    const declared = configuredItems<SourceCollectionDefinition<any>>(
-      (e) =>
-        e.collections?.filter(
-          (value): value is SourceCollectionDefinition<any> => !isDocumentCollection(value),
-        ),
-      locate(
-        config.collections?.filter(
-          (value): value is SourceCollectionDefinition<any> => !isDocumentCollection(value),
-        ),
-      ),
+    const isSourceCollection = (
+      value: NonNullable<DocsConfig["collections"]>[number],
+    ): value is Parameters<typeof resolveCollection>[0] => !isDocumentCollection(value)
+    const declared = configuredItems(
+      (e) => e.collections?.filter(isSourceCollection),
+      locate(config.collections?.filter(isSourceCollection)),
       "collection",
       local.collections,
     )
