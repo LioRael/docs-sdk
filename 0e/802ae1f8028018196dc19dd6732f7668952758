@@ -1,0 +1,75 @@
+packages/create/src/index.ts
+  s_4811c3ddcae7e8::t_abf84a6ce51dba 86
+packages/core/src/example-set.ts
+  s_4811c3ddcae7e8::t_86e2c36d6dfd1d 45-55,58
+docs/semantic-conventions-dx-2.md
+  s_4811c3ddcae7e8::t_a407742c8f2764 33-49
+apps/web/content/pages/reference/diagnostics.md
+  s_4811c3ddcae7e8::t_abf84a6ce51dba 206-208
+packages/core/src/dimension-data.ts
+  s_4811c3ddcae7e8::t_86e2c36d6dfd1d 6,8
+packages/node/src/load-config.ts
+  s_4811c3ddcae7e8::t_86e2c36d6dfd1d 936-941
+packages/node/src/project.ts
+  s_4811c3ddcae7e8::t_86e2c36d6dfd1d 74,238-245
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_4811c3ddcae7e8::t_abf84a6ce51dba 205-207
+packages/node/src/metadata-inputs.ts
+  s_4811c3ddcae7e8::t_86e2c36d6dfd1d 58
+packages/cli/docs/framework/api-reference-example.md
+  s_4811c3ddcae7e8::t_2bc56568207690 5,8
+packages/cli/docs/framework/generation.md
+  s_4811c3ddcae7e8::t_d600ba6f2fbbc3 47,69-74
+packages/cli/docs/framework/sources.md
+  s_4811c3ddcae7e8::t_08e1c1d3a15d5d 34-49
+packages/cli/docs/get-started/project-structure.md
+  s_4811c3ddcae7e8::t_ae8d6f2a72702f 5-15
+packages/cli/docs/reference/api/core-authoring.md
+  s_4811c3ddcae7e8::t_cb41905b5308dc 19-20,25-30,118,164-167,212-214,275-276
+packages/cli/docs/reference/api/core-extensions.md
+  s_4811c3ddcae7e8::t_812461fab80ad6 57
+packages/cli/docs/reference/api/core-resources.md
+  s_4811c3ddcae7e8::t_c9937cb194e6d9 53-54,63-64
+packages/cli/docs/reference/api/core-sources.md
+  s_4811c3ddcae7e8::t_9a7d6e843b57d2 173-174,187-190
+packages/cli/docs/reference/api/core.md
+  s_4811c3ddcae7e8::t_1c29a6f1d2221e 761-764
+packages/cli/docs/reference/diagnostics.md
+  s_4811c3ddcae7e8::t_7b531856ff104e 201-203
+packages/cli/docs/zh-CN/framework/api-reference-example.md
+  s_4811c3ddcae7e8::t_d572fbba7b9137 5,8
+packages/cli/docs/zh-CN/framework/generation.md
+  s_4811c3ddcae7e8::t_35ae57e2c05f32 47,69-74
+packages/cli/docs/zh-CN/framework/sources.md
+  s_4811c3ddcae7e8::t_21f549b4c66294 34-49
+packages/cli/docs/zh-CN/get-started/project-structure.md
+  s_4811c3ddcae7e8::t_c6f84bdc0dc756 5-15
+packages/cli/docs/zh-CN/reference/api/core-authoring.md
+  s_4811c3ddcae7e8::t_df9c020b2cb0b0 19-20,25-30,118,164-167,212-214,275-276
+packages/cli/docs/zh-CN/reference/api/core-extensions.md
+  s_4811c3ddcae7e8::t_152385c5482751 57
+packages/cli/docs/zh-CN/reference/api/core-resources.md
+  s_4811c3ddcae7e8::t_f078895d0e789b 53-54,63-64
+packages/cli/docs/zh-CN/reference/api/core-sources.md
+  s_4811c3ddcae7e8::t_92da2318a9c01a 173-174,187-190
+packages/cli/docs/zh-CN/reference/api/core.md
+  s_4811c3ddcae7e8::t_70222649104f33 714-717
+packages/cli/docs/zh-CN/reference/diagnostics.md
+  s_4811c3ddcae7e8::t_4ca72be10a6f3d 201-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e802ae1f8028018196dc19dd6732f7668952758",
+  "prompts": {},
+  "sessions": {
+    "s_4811c3ddcae7e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a8-e60b-74a2-9cdb-23a10de40c68",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
