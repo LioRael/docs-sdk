@@ -576,7 +576,14 @@ main .prose {
   color: var(--fg);
   font-weight: 500;
 }
-.prose :is(ul, ol):not([data-docs-cards], [data-docs-tabs], [data-docs-steps]) {
+.prose
+  :is(ul, ol):not(
+    [data-docs-cards],
+    [data-docs-tabs],
+    [data-docs-steps],
+    [data-docs-file-list],
+    [data-docs-file-list] ul
+  ) {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -584,10 +591,27 @@ main .prose {
   padding-inline-start: 20px;
   line-height: 1.65;
 }
-.prose :is(ul, ol):not([data-docs-cards], [data-docs-tabs], [data-docs-steps]) > li {
+.prose
+  :is(ul, ol):not(
+    [data-docs-cards],
+    [data-docs-tabs],
+    [data-docs-steps],
+    [data-docs-file-list],
+    [data-docs-file-list] ul
+  )
+  > li {
   padding-inline-start: 4px;
 }
-.prose :is(ul, ol):not([data-docs-cards], [data-docs-tabs], [data-docs-steps]) > li > p {
+.prose
+  :is(ul, ol):not(
+    [data-docs-cards],
+    [data-docs-tabs],
+    [data-docs-steps],
+    [data-docs-file-list],
+    [data-docs-file-list] ul
+  )
+  > li
+  > p {
   margin-block: 0;
 }
 .prose ul:not([data-docs-cards], [data-docs-tabs]) > li::marker {
@@ -612,93 +636,15 @@ main .prose {
 .prose blockquote:not([data-docs-callout]) > p {
   margin-block: 0.5rem;
 }
-.prose :where([data-docs-callout], [data-docs-cards] > li, [data-docs-accordions], .table-scroll) {
+.prose :where([data-docs-accordions]) {
   border: var(--docs-shape-divider-width) solid var(--line);
   border-radius: var(--docs-shape-panel-radius);
   background: var(--docs-color-surface);
-}
-.prose :is([data-docs-callout], .table-scroll) {
-  background: light-dark(var(--docs-color-elevated), color-mix(in srgb, var(--fg) 3%, var(--bg)));
-}
-.prose [data-docs-callout] {
-  margin: 24px 0;
-  padding: 12px 16px;
-}
-.prose [data-docs-callout] > p {
-  margin-block: 0;
-}
-.prose [data-docs-callout] > p + p {
-  margin-block-start: 6px;
-}
-.prose [data-docs-callout] > ul:not([data-docs-cards], [data-docs-tabs]) {
-  margin-block: 6px 0;
-  gap: 2px;
 }
 .prose hr {
   margin-block: 40px;
   border: 0;
   border-block-start: 1px solid var(--docs-rail-line);
-}
-.prose [data-docs-callout] > :first-child {
-  margin-block-start: 0;
-}
-.prose [data-docs-callout] > :last-child {
-  margin-block-end: 0;
-}
-.prose [data-docs-steps] {
-  counter-reset: docs-step;
-  list-style: none;
-  border-inline-start: 1px solid var(--line);
-  margin-block: 32px;
-  margin-inline-start: 0.75rem;
-  padding-inline-start: 1.5rem;
-}
-.prose [data-docs-steps] > li {
-  position: relative;
-  counter-increment: docs-step;
-  margin-block: 0.75rem;
-}
-.prose [data-docs-steps] > li::before {
-  content: counter(docs-step) / "";
-  position: absolute;
-  inset-inline-start: calc(-2.25rem - 1px);
-  display: grid;
-  place-items: center;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--bg);
-  font: 0.75rem var(--docs-typography-code);
-  color: color-mix(in srgb, var(--fg) 70%, var(--bg));
-}
-.prose [data-docs-cards] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-  gap: 0.75rem;
-  padding: 0;
-  list-style: none;
-}
-.prose [data-docs-cards] > li {
-  padding: 0.75rem 1rem;
-}
-.prose [data-docs-cards] > li > :first-child {
-  margin-block-start: 0;
-}
-.prose [data-docs-cards] > li > :last-child {
-  margin-block-end: 0;
-}
-.prose [data-docs-cards] > li:has(> a:only-child, > p:only-child > a:only-child) {
-  position: relative;
-  &:is(:hover, :focus-within) {
-    border-color: color-mix(in srgb, var(--fg) 30%, var(--line));
-  }
-  & > a:only-child::after,
-  & > p:only-child > a:only-child::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-  }
 }
 .prose .table-scroll {
   margin-block: 24px;
@@ -724,71 +670,6 @@ main .prose {
 }
 .prose .table-scroll td code {
   white-space: nowrap;
-}
-.prose [data-docs-type-table] {
-  display: block;
-  position: relative;
-  margin-block: 24px;
-  border-radius: var(--docs-shape-panel-radius);
-  background: var(--docs-code-background);
-  border: var(--docs-shape-divider-width) solid var(--docs-code-border);
-}
-.prose [data-docs-type-table] thead,
-.prose [data-docs-type-field="optional"] {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.prose [data-docs-type-table] tbody {
-  display: block;
-}
-.prose [data-docs-type-table] tbody > tr {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 12px;
-  padding: 12px 16px;
-}
-.prose [data-docs-type-table] tbody > tr + tr {
-  border-block-start: 1px solid var(--line);
-}
-.prose [data-docs-type-table] td {
-  min-inline-size: 0;
-  border: 0;
-  padding: 0;
-}
-main .prose [data-docs-type-field] > code {
-  padding: 0;
-  color: var(--muted);
-  background: transparent;
-  font-size: var(--docs-typography-caption-size);
-}
-main .prose [data-docs-type-field="name"] > code {
-  color: var(--fg);
-  font-size: var(--docs-typography-code-size);
-  font-weight: 500;
-}
-.prose [data-docs-type-table] td[data-docs-type-field="required"] {
-  font-size: 0;
-  background: color-mix(in srgb, var(--fg) 5.5%, transparent);
-  padding: 2px 6px;
-  color: var(--muted);
-}
-.prose [data-docs-type-field="required"]::before {
-  content: "Required" / "";
-  font-size: var(--docs-typography-caption-size);
-}
-.prose [data-docs-type-field="default"] {
-  margin-inline-start: auto;
-}
-.prose [data-docs-type-field="description"] {
-  flex-basis: 100%;
-  line-height: 1.625;
-}
-.prose [data-docs-type-field]:empty {
-  position: absolute;
 }
 .prose [data-docs-accordions] {
   margin-block: 1.25rem;

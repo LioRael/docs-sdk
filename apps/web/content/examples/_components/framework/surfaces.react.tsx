@@ -54,7 +54,7 @@ import "./demo.css"
 export function CalloutExample() {
   return (
     <div className="framework-demo">
-      <Callout.Root className="framework-callout">
+      <Callout.Root>
         <Callout.Title>Keep artifact URLs stable</Callout.Title>
         <Callout.Content>
           Readers resolve the Markdown path recorded in the manifest.

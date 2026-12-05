@@ -69,7 +69,6 @@
   min-inline-size: 0;
 }
 
-.framework-demo .framework-callout,
 .framework-overlay {
   border: 1px solid var(--docs-color-border, GrayText);
   border-radius: 0.65rem;

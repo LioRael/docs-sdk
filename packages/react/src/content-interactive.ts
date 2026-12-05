@@ -109,7 +109,7 @@ export const Playground = {
 
 export const ApiReference = {
   Endpoint(props: ComponentProps<"section">): ReactNode {
-    return createElement("section", props)
+    return createElement("section", { "data-docs-api-endpoint": "", ...props })
   },
   Parameter: Field,
   Label: FieldLabel,

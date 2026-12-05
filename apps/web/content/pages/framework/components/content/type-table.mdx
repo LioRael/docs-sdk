@@ -9,6 +9,15 @@ description: "Present an API field's type and description in a reader-friendly t
 
 <Example ref="framework-type-table" />
 
+### Authored props table [#authored-props-table]
+
+<TypeTable
+  type={{
+    signal: { type: "AbortSignal", description: "Cancels a pending request." },
+    query: { type: "string", required: true, description: "Search terms passed to the backend." },
+  }}
+/>
+
 ## Usage and source code
 
 <ContextContent>

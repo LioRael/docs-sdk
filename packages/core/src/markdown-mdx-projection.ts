@@ -387,6 +387,7 @@ export function projectMdx(
   if (supportedFiles(element)) {
     const tree = {
       ...treeList(treeEntries(element.children)!),
+      data: { hProperties: { dataDocsFileList: "", role: "list" } },
       position: node.position,
     } as Node
     assertProjectedTree(tree, source, section)
