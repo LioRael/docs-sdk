@@ -3,7 +3,7 @@ import { searchHighlightParts } from "@docs-sdk-dev/web/search-behavior"
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectList,
   SelectLabel,
   SelectTrigger,
   SelectValue,
@@ -50,9 +50,7 @@ export function SearchFilterControls(props: {
               <SelectValue />
             </SelectTrigger>
             <SelectContent side="top">
-              <For each={sections()}>
-                {(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}
-              </For>
+              <SelectList />
             </SelectContent>
           </Select>
         </div>
@@ -87,9 +85,7 @@ export function SearchLanguage(props: {
           <SelectValue />
         </SelectTrigger>
         <SelectContent side="top">
-          <For each={languages()}>
-            {(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}
-          </For>
+          <SelectList />
         </SelectContent>
       </Select>
     </div>

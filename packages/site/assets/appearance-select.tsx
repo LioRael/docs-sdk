@@ -3,7 +3,7 @@ import { render } from "@solidjs/web"
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectList,
   SelectLabel,
   SelectTrigger,
   SelectValue,
@@ -20,15 +20,17 @@ export function mount(host: HTMLElement) {
     const [appearance, setAppearance] = createSignal(preference.get().value)
     onCleanup(preference.subscribe(({ value }) => setAppearance(value)))
     return (
-      <Select value={appearance()} onValueChange={prefer}>
+      <Select
+        items={appearanceValues.map((value) => ({ value, label: names[value] }))}
+        value={appearance()}
+        onValueChange={prefer}
+      >
         <SelectLabel>{labels.appearance}</SelectLabel>
         <SelectTrigger>
-          <SelectValue>{names[appearance()]}</SelectValue>
+          <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {appearanceValues.map((value) => (
-            <SelectItem value={value}>{names[value]}</SelectItem>
-          ))}
+          <SelectList />
         </SelectContent>
       </Select>
     )

@@ -3,7 +3,12 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
-import { buildSemanticIndex, createCompiler, type FileChange } from "@docs-sdk-dev/core"
+import {
+  buildSemanticIndex,
+  createCompiler,
+  type EntityInput,
+  type FileChange,
+} from "@docs-sdk-dev/core"
 import { type SourceRole } from "@docs-sdk-dev/reader"
 import { analyzeImpact, buildSourceIndex, diffSemanticIndexes } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
@@ -116,6 +121,48 @@ test("shared configuration affects all bound pages; a removed dependency still n
     [["document:components/callout", ["examples", "preview"]]],
   )
   assert.equal(removed.changes[0]!.attribution, "dependants")
+})
+
+test("impact carries new evidence through a cycle after a variant was already processed", async () => {
+  const fact = (name: string, source: string): EntityInput => ({
+    id: "symbol:" + name,
+    type: "symbol",
+    data: name,
+    provenance: [{ source }],
+  })
+  const a = fact("a", "a.ts")
+  const b = fact("b", "b.ts")
+  const c = fact("c", "c.ts")
+  const page = { id: "document:guide/start", type: "document", provenance: [] } as const
+  const relations = [
+    [a.id, b.id],
+    [b.id, a.id],
+    [b.id, c.id],
+    [page.id, a.id],
+  ] as const
+  const { index } = buildSemanticIndex([], {
+    digest,
+    entities: [a, b, c, { ...page, data: {} }],
+    relations: relations.map(([source, target]) => ({
+      source,
+      target,
+      type: "derivedFrom",
+      provenance: [],
+    })),
+  })
+  const report = await analyzeImpact({
+    sources: buildSourceIndex(index),
+    changes: [
+      { path: "a.ts", change: "modified" },
+      { path: "c.ts", change: "modified" },
+    ],
+    semantic: createSemanticReader(index),
+  })
+  assert.deepEqual(report.entities.symbol, [a.id, b.id, c.id])
+  assert.deepEqual(
+    report.documents.map(({ causes }) => causes),
+    [["a.ts", "c.ts"]],
+  )
 })
 
 test("unattributable changes are conservative, unrelated files report no dependants", async () => {

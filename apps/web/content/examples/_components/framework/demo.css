@@ -11,31 +11,6 @@
   color: var(--docs-color-text, currentColor);
 }
 
-.framework-demo button {
-  border: 1px solid var(--docs-color-border, GrayText);
-  border-radius: 0.45rem;
-  background: var(--docs-color-surface, Canvas);
-  color: inherit;
-  padding: 0.4rem 0.65rem;
-  font: inherit;
-}
-
-.framework-demo button[data-selected],
-.framework-demo button[data-pressed],
-.framework-demo button[data-checked] {
-  border-color: currentColor;
-  background: var(--docs-color-control, ButtonFace);
-}
-
-.framework-demo :is(button, a, input, select, [tabindex]):focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
-.framework-demo button:disabled {
-  opacity: 0.55;
-}
-
 .framework-demo figure {
   margin: 0;
   border: 1px solid var(--docs-color-border, GrayText);
@@ -94,7 +69,6 @@
   min-inline-size: 0;
 }
 
-.framework-demo .framework-callout,
 .framework-overlay {
   border: 1px solid var(--docs-color-border, GrayText);
   border-radius: 0.65rem;

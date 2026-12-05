@@ -76,16 +76,15 @@ export function buildSourceIndex(index: SemanticIndex): SourceIndex {
       entry.variants.add(variant)
     }
   }
-  const entities = new Map(index.entities.map((entity) => [entity.id, entity]))
-  for (const entity of index.entities)
-    for (const variant of entity.variants) record(variant.variantId, variant.provenance)
+  const entities = new Map<string, SemanticEntity["variants"]>()
+  for (const { id, variants } of index.entities) {
+    entities.set(id, variants)
+    for (const variant of variants) record(variant.variantId, variant.provenance)
+  }
   for (const edge of index.relations) {
-    for (const variant of entities.get(edge.source)?.variants ?? []) {
-      if (
-        exactOwner(edge)
-          ? variant.variantId === variantId(edge.source, edge.context)
-          : compatible(variant.context, edge.context)
-      )
+    const owner = exactOwner(edge) ? variantId(edge.source, edge.context) : undefined
+    for (const variant of entities.get(edge.source) ?? []) {
+      if (owner ? variant.variantId === owner : compatible(variant.context, edge.context))
         record(variant.variantId, edge.provenance)
     }
   }
@@ -122,19 +121,19 @@ export async function analyzeImpact(options: {
     string,
     { entity: SemanticEntity; context: Context; causes: Set<string> }
   >()
-  const queue: string[] = []
+  const pending = new Set<string>()
   const entities = new Map<string, SemanticEntity | null>()
   const load = async (id: string) => {
     if (!entities.has(id)) entities.set(id, await options.semantic.entity(id))
     return entities.get(id)!
   }
-  async function mark(entity: SemanticEntity, context: Context, causes: Iterable<string>) {
+  function mark(entity: SemanticEntity, context: Context, causes: Iterable<string>) {
     const id = variantId(entity.id, context)
     let entry = affected.get(id)
     if (!entry) affected.set(id, (entry = { entity, context, causes: new Set() }))
     const before = entry.causes.size
     for (const cause of causes) entry.causes.add(cause)
-    if (entry.causes.size > before) queue.push(id)
+    if (entry.causes.size > before) pending.add(id)
   }
 
   const changes: ImpactReport["changes"] = []
@@ -154,34 +153,34 @@ export async function analyzeImpact(options: {
     for (const seed of seeds) {
       const entity = await load(entityOf(seed))
       const variant = entity?.variants.find((item) => item.variantId === seed)
-      if (entity && variant) await mark(entity, variant.context, [change.path])
+      if (entity && variant) mark(entity, variant.context, [change.path])
     }
   }
 
-  while (queue.length) {
-    const current = affected.get(queue.shift()!)!
+  for (const id of pending) {
+    pending.delete(id)
+    const current = affected.get(id)!
     for (const relation of await options.semantic.relations(current.entity.id, {
       direction: "in",
     })) {
+      const exact = exactOwner(relation)
+      const target = relation.targetContext ?? relation.context
       if (
         (!relation.propagatesImpact &&
           relation.type !== "derivedFrom" &&
           relation.type !== "derivesFrom" &&
           relation.type !== "contains") ||
-        (exactOwner(relation)
-          ? variantId(relation.target, relation.targetContext ?? relation.context) !==
-            variantId(current.entity.id, current.context)
-          : !compatible(relation.targetContext ?? relation.context, current.context))
+        (exact ? variantId(relation.target, target) !== id : !compatible(target, current.context))
       )
         continue
       const source = await load(relation.source)
       for (const variant of source?.variants ?? []) {
         if (
-          exactOwner(relation)
+          exact
             ? variant.variantId === variantId(relation.source, relation.context)
             : compatible(variant.context, relation.context ?? current.context)
         )
-          await mark(source!, variant.context, current.causes)
+          mark(source!, variant.context, current.causes)
       }
     }
   }
@@ -192,7 +191,9 @@ export async function analyzeImpact(options: {
     if (entry.entity.type !== "section") continue
     const [path, section] = entry.entity.id.slice("section:".length).split("#") as [string, string]
     const owner = variantId(`document:${path}`, entry.context)
-    sections.set(owner, [...(sections.get(owner) ?? []), section])
+    let owned = sections.get(owner)
+    if (!owned) sections.set(owner, (owned = []))
+    owned.push(section)
   }
   const documents: ImpactReport["documents"] = []
   const grouped: Record<string, string[]> = Object.create(null)
@@ -271,30 +272,26 @@ export function diffSemanticIndexes(
   after: SemanticIndex,
   changedFiles: readonly string[] = [],
 ): SemanticDiff {
-  type Entry = { entity: SemanticEntity; variant: SemanticEntity["variants"][number]; data: string }
-  const table = (index: SemanticIndex) =>
-    new Map(
-      index.entities.flatMap((entity) =>
-        entity.variants.map(
-          (variant) =>
-            [
-              variant.variantId,
-              {
-                entity,
-                variant,
-                data: canonicalJson([
-                  variant.data,
-                  variant.externalReferences ?? [],
-                  variant.priority ?? 0,
-                ]),
-              },
-            ] as [string, Entry],
-        ),
-      ),
-    )
+  type Entry = { entity: SemanticEntity; variant: SemanticEntity["variants"][number] }
+  function table(index: SemanticIndex) {
+    const entries = new Map<string, Entry>()
+    for (const entity of index.entities)
+      for (const variant of entity.variants) entries.set(variant.variantId, { entity, variant })
+    return entries
+  }
+  const content = (entry: Entry) => {
+    const { data, externalReferences, priority } = entry.variant
+    return canonicalJson([data, externalReferences ?? [], priority ?? 0])
+  }
   const old = table(before)
   const next = table(after)
   const files = new Set(changedFiles)
+  const causesOf = (...groups: ({ source: string }[] | undefined)[]) => {
+    const causes = new Set<string>()
+    for (const group of groups)
+      for (const { source } of group ?? []) if (files.has(source)) causes.add(source)
+    return [...causes].sort()
+  }
   const external: NonNullable<SemanticDiff["externalReferences"]> = []
   const changes = new Map<string, { change: VariantChange; entry: Entry; causes: string[] }>()
   for (const id of new Set([...old.keys(), ...next.keys()])) {
@@ -304,7 +301,7 @@ export function diffSemanticIndexes(
       ? "added"
       : !right
         ? "removed"
-        : left.data === right.data
+        : left.variant === right.variant || content(left) === content(right)
           ? null
           : "modified"
     if (!change) continue
@@ -316,13 +313,7 @@ export function diffSemanticIndexes(
       if (!current.has(key)) external.push({ source: id, target, change: "removed" })
     for (const [key, target] of current)
       if (!previous.has(key)) external.push({ source: id, target, change: "added" })
-    const causes = [
-      ...new Set(
-        [...(left?.variant.provenance ?? []), ...(right?.variant.provenance ?? [])]
-          .map((item) => item.source)
-          .filter((source) => files.has(source)),
-      ),
-    ].sort()
+    const causes = causesOf(left?.variant.provenance, right?.variant.provenance)
     changes.set(id, { change, entry: (right ?? left)!, causes })
   }
 
@@ -332,15 +323,6 @@ export function diffSemanticIndexes(
   const currentEdges = relationTable(after)
   const relations: SemanticDiff["relations"] = []
   const evidence: SemanticDiff["evidence"] = []
-  const causesOf = (...groups: { source: string }[][]) =>
-    [
-      ...new Set(
-        groups
-          .flat()
-          .map((item) => item.source)
-          .filter((source) => files.has(source)),
-      ),
-    ].sort()
   const evidenceKey = (items: readonly unknown[]) => canonicalJson(items.map(canonicalJson).sort())
   for (const [id, entry] of next) {
     const previous = old.get(id)
@@ -371,7 +353,7 @@ export function diffSemanticIndexes(
       id,
       source: edge.source,
       target: edge.target,
-      causes: causesOf(previous?.provenance ?? [], current?.provenance ?? []),
+      causes: causesOf(previous?.provenance, current?.provenance),
       change: !previous ? "added" : !current ? "removed" : "modified",
     })
   }
@@ -414,16 +396,14 @@ export function diffSemanticIndexes(
         string,
         string,
       ]
-      const owner =
-        next.get(variantId(`document:${path}`, entry.variant.context)) ??
-        old.get(variantId(`document:${path}`, entry.variant.context))
+      const ownerId = variantId(`document:${path}`, entry.variant.context)
+      const owner = next.get(ownerId) ?? old.get(ownerId)
       if (!owner) continue
       const document = documentOf(owner)
       document.sections.push({ id: section, change })
       document.causes.push(...causes)
     } else (entities[entry.entity.type] ??= []).push({ variant: id, change, causes })
   }
-  const sort = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0)
   const affected = new Map<string, Set<string>>()
   const changedVariants = new Set(changes.keys())
   const changedEdges = new Set(relations.map((edge) => edge.id))

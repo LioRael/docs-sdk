@@ -201,9 +201,9 @@
   "peerDependencies": {
     "solid-js": "2.0.3",
     "@solidjs/web": "2.0.3",
-    "@ui-sdk/solid": "0.1.0-beta.16",
+    "@ui-sdk/solid": "0.1.0-beta.24",
     "@docs-sdk-dev/typescript": "0.3.0",
-    "@ui-sdk/core": "0.1.0-beta.16"
+    "@ui-sdk/core": "0.1.0-beta.24"
   },
   "peerDependenciesMeta": {
     "@solidjs/web": {

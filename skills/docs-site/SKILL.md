@@ -24,6 +24,8 @@ Check the project's existing configuration and file conventions before adding a 
 
 Colocate a document catalog with its pages and use `query.documents` for canonical routes and visible metadata. A one-page Site can start with `content/index.md`.
 
+For first-party UI, start with the installed UI SDK components and the Docs SDK default-theme recipes. Compose those parts for document-specific behavior and keep shared styling in Web. Site-specific views should consume the default components. Check example source file selection, copy, mobile width and both color schemes when changing a preview.
+
 ## Verify the result
 
 Use the package's normal scripts or installed `docs check`, `docs dev` and `docs build`. Test the requested route and Markdown for each affected edition. For Node SSR, fetch a real response from `docs start` with the matching build. For protected guides, verify anonymous and authorized requests and check that the public artifact omits protected content. Record the edition, build artifact or route, and checks that actually ran.

@@ -4,6 +4,13 @@
 
 The signal option accepts an AbortSignal.
 
+### Authored props table
+
+| Prop     | Type          | Required | Description                         |
+| -------- | ------------- | -------- | ----------------------------------- |
+| `signal` | `AbortSignal` | No       | Cancels a pending request.          |
+| `query`  | `string`      | Yes      | Search terms passed to the backend. |
+
 ## Usage and source code
 
 Import from `@docs-sdk-dev/solid/content`.

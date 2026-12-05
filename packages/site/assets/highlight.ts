@@ -117,20 +117,30 @@ function highlight(code: string, language: string, options: CodePresentation): s
   )
 }
 
+function numberCodeLines(html: string) {
+  const lines = html.replace(/\n$/, "").split("\n")
+  const code = lines
+    .map((line, index) => `<span aria-hidden="true" data-docs-line="${index + 1}"></span>${line}`)
+    .join("\n")
+  return { code: code + (html.endsWith("\n") ? "\n" : ""), digits: String(lines.length).length }
+}
+
 export function highlightExampleSource(
   code: string,
   file: string,
   appearance: { light?: string; dark?: string },
-): string | null {
+) {
   const language = /\.([a-z0-9]+)$/i.exec(file)?.[1]?.toLowerCase()
   if (!language) return null
   const palette = (name: string | undefined, fallback: SyntaxPalette) =>
     name && Object.hasOwn(palettes, name) ? (name as SyntaxPalette) : fallback
-  return highlight(code.replaceAll("\r\n", "\n"), language, {
+  const source = code.replaceAll("\r\n", "\n")
+  const highlighted = highlight(source, language, {
     ...defaults,
     light: palette(appearance.light, defaults.light),
     dark: palette(appearance.dark, defaults.dark),
   })
+  return highlighted === null ? null : numberCodeLines(highlighted)
 }
 
 const attribute = (text: string) => encode(text).replaceAll('"', "&quot;")
@@ -227,16 +237,9 @@ export function highlightHtml(
       const rendered = highlighted === null ? body : highlighted + trailing
       if (!numbered)
         return `<pre data-highlighted><code class="language-${language}">${rendered}</code></pre>`
-      const ending = rendered.endsWith("\n") ? "\n" : ""
-      const lines = rendered.replace(/\n$/, "").split("\n")
-      const gutter = ` style="--docs-line-digits:${String(lines.length).length}ch"`
-      const inner = lines
-        .map(
-          (line, index) => `<span aria-hidden="true" data-docs-line="${index + 1}"></span>${line}`,
-        )
-        .join("\n")
+      const { code: inner, digits } = numberCodeLines(rendered)
       const label = language ? ` class="language-${language}"` : ""
-      return `<pre${highlighted !== null ? " data-highlighted" : ""}${gutter}><code${label}>${inner}${ending}</code></pre>`
+      return `<pre${highlighted !== null ? " data-highlighted" : ""} style="--docs-line-digits:${digits}ch"><code${label}>${inner}</code></pre>`
     },
   )
 }
