@@ -4,6 +4,7 @@ import { spawn } from "node:child_process"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
+import type { Diagnostic } from "vscode-languageserver"
 
 /** A minimal LSP client: Content-Length framing, requests by ID and a log of published diagnostics. */
 function client(root: string) {
@@ -63,7 +64,7 @@ function client(root: string) {
         send({ id, method, params })
       }),
     diagnostics: (uri: string, version: number) =>
-      new Promise<any[]>((done, fail) => {
+      new Promise<Diagnostic[]>((done, fail) => {
         const existing = published.find((item) => item.uri === uri && item.version === version)
         if (existing) return done(existing.diagnostics)
         const timer = setTimeout(
@@ -134,7 +135,7 @@ test(
       textDocument: { uri, languageId: "mdx", version: 1, text },
     })
     const first = await lsp.diagnostics(uri, 1)
-    const at = (diagnostics: any[], code: string) =>
+    const at = (diagnostics: Diagnostic[], code: string) =>
       diagnostics.filter((item) => item.code === code)
     const broken = at(first, "DOCS_LINK_BROKEN")
     assert.deepEqual(
