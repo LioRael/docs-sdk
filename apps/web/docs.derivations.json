@@ -658,8 +658,7 @@
         "variant": "document:reference/migration@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "784046b2696bdab7d6bbb4c812374228a3bac982404f704a101ecca8ae5c43e4",
-        "verification": "unverifiable"
+        "revision": "533374ab7bc3fc4a52bd2f54df7738ad73c96e7fecf0178ab21630db0935c4cc"
       }
     },
     "document:reference/syntax@locale=zh-CN": {

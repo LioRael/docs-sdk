@@ -84,7 +84,7 @@ The clipboard writer, package choices, playground inputs, API request transport 
 
 For custom hosts, `mountContentIslands(root, registry, { signal })` from `/islands` discovers registered wrappers under the supplied surface. Each loader resolves to a mount function that returns its disposer. Abort when replacing the view. Site retains the readable fallback while loading and restores it on disposal.
 
-Add `--browser` to check Chromium paint, no-JavaScript reading, soft navigation, island disposal and retained heap across eight transitions. The [benchmark record](../../docs/hybrid-rendering-benchmark.md) includes a static baseline.
+Add `--browser` to check Chromium paint, no-JavaScript reading, soft navigation, island disposal and retained heap across eight transitions.
 
 A manifest-only host can call `reader.navigation(identity)` to obtain the default sidebar, including localized directory labels for a zero-config publication. Named views are available to layout and region overrides through `props.navigation.views`. The `/navigation` entry exports `Breadcrumb`, `Pagination` and `navigationWindow` alongside the disclosure tree. Pass the same placement state to each component to preserve the selected path when a document occurs twice.
 
@@ -122,8 +122,6 @@ Code renderers receive raw code and the compiled title on the existing figure. A
 A registered island renderer can supply server HTML for the visible preview with `renderIslandFallback(portable => <aside>{portable}</aside>)`. The callback receives the declared readable projection. The SDK retains the original child slot, validated props, activation policy and mount wrapper. On activation the registered client replaces the server preview. Portable outputs keep their original projection. Use `renderDefault()` when this optional hook is absent on a static or older artifact.
 
 Use `createReferenceBehavior(runtime, { href, describeEntity, allowed })` from `/content/reference` alongside `Reference.Link` or the browser preview popup. It resolves `doc("help/start", { section: "setup" })` or `entity("component:counter")` against the requested context and returns Reader resolution states. An exact result provides its label, provenance, optional host href and a lazy `preview()`. Opening a document link needs no Markdown read. Previewing a section reads that section. An entity preview uses the scoped runtime's fact resolver. Hosts retain access and URL policy.
-
-The [Hybrid RFC acceptance record](../../docs/hybrid-rendering-acceptance.md) maps the public contracts to their consumer tests and explains the server-theme planning boundary.
 
 ## Scoped dimension controls
 

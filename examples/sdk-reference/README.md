@@ -12,3 +12,5 @@ bun run docs trace 'section:sdk/site-config#define-config' --root examples/sdk-r
 ```
 
 The Site build reads the captured entities from its project snapshot. Use a separate capture for a different package version or set of exports. The trace includes the capture, public re-export and original declarations recorded by TypeScript. TypeScript resolves signatures and uses declaration emit for implementation files; the extraction runs through a host-owned Program.
+
+For a programmatic consumer, [publish and read a component library](publish-and-read.md) with Core, CLI, and Reader.

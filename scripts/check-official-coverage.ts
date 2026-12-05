@@ -31,9 +31,8 @@ import type { SearchIndex } from "@docs-sdk-dev/reader/search"
 import ts from "typescript"
 import { apiModules } from "../apps/web/content/extensions/api-modules.js"
 import { sdkMembers } from "../packages/typescript/src/sdk-members.js"
-import matrix from "../docs/official-documentation-capabilities.json" with { type: "json" }
-import registry from "../docs/official-documentation-registry.json" with { type: "json" }
-import releaseBehavior from "../docs/official-documentation-release-behavior.json" with { type: "json" }
+import matrix from "../tests/fixtures/official-documentation-capabilities.json" with { type: "json" }
+import registry from "../tests/fixtures/official-documentation-registry.json" with { type: "json" }
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const output = resolve(root, process.argv[2] ?? "apps/web/dist/site")
@@ -734,13 +733,15 @@ const componentIndex = catalogDocument ? await markdownFor(catalogDocument) : ""
 const uiComponents = await Promise.all(
   matrix.uiComponents.map(async (component) => {
     const document = documentAt(component.guide)
+    const name = document?.title ?? component.guide
     if (!componentIndex.includes(`(${component.guide})`))
-      faults.push(`Component missing from the Framework catalog: ${component.name}`)
-    if (!document || !component.example) return component
-    const html = await readText(component.guide.slice(1) + "index.html")
-    if (!html.includes(`data-docs-example-name="${component.example}"`))
-      faults.push(`Component preview missing from the published page: ${component.name}`)
-    return component
+      faults.push(`Component missing from the Framework catalog: ${name}`)
+    if (document && component.example) {
+      const html = await readText(component.guide.slice(1) + "index.html")
+      if (!html.includes(`data-docs-example-name="${component.example}"`))
+        faults.push(`Component preview missing from the published page: ${name}`)
+    }
+    return { ...component, name }
   }),
 )
 for (const primitive of matrix.primitives) documentAt(primitive.guide)
@@ -842,27 +843,38 @@ const releaseGuides = [
   ["", "/zh-CN"].map((locale) => `${locale}/reference/compatibility/#${anchor}`),
 )
 for (const guide of releaseGuides) documentAt(guide)
-for (const { name, version, integrity } of releaseBehavior.published) {
-  if (registryPackages.get(name)?.version !== version || !integrity.startsWith("sha512-"))
-    faults.push(`Registry behavior evidence does not match the pinned package release: ${name}`)
+type ReleaseBehavior = {
+  published: { name: string; version: string; integrity: string }[]
+  source: { packages: { name: string; version: string }[] }
 }
-for (const { name, version } of releaseBehavior.source.packages)
-  if (sourceVersion.get(name) !== version)
-    faults.push(`Rerun the source behavior comparison for ${name}@${sourceVersion.get(name)}.`)
-const { npm, source: comparedSource } = releaseBehavior
-if (
-  JSON.stringify(npm.edit) !== JSON.stringify(comparedSource.edit) ||
-  JSON.stringify(npm.check) !== JSON.stringify(comparedSource.check) ||
-  npm.workbench.default.status !== 404 ||
-  comparedSource.workbench.default.status !== 404 ||
-  npm.workbench.requested.status !== 404 ||
-  comparedSource.workbench.requested.status !== 200 ||
-  npm.webMcp !== null ||
-  comparedSource.webMcp.id !== "webmcp" ||
-  npm.nodeInternalProject ||
-  !comparedSource.nodeInternalProject
-)
-  faults.push("Review the published compatibility guide against the recorded release behavior.")
+
+let releaseBehavior: ReleaseBehavior | undefined
+try {
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    ["--import", "tsx", "scripts/check-registry-behavior.ts"],
+    { cwd: root, timeout: 360_000 },
+  )
+  releaseBehavior = JSON.parse(stdout) as ReleaseBehavior
+  const compatibility = published.get("/reference/compatibility/")
+  const compatibilityText = compatibility ? await markdownFor(compatibility) : ""
+  for (const { name, version, integrity } of releaseBehavior.published) {
+    if (registryPackages.get(name)?.version !== version || !integrity.startsWith("sha512-"))
+      faults.push(`Registry behavior evidence does not match the pinned package release: ${name}`)
+    if (!compatibilityText.includes(`npm release of Core, CLI, and Site is ${version}.`))
+      faults.push(`Update the compatibility guide for the npm release of ${name}@${version}.`)
+  }
+  for (const { name, version } of releaseBehavior.source.packages) {
+    if (!compatibilityText.includes(`The source packages also declare ${version}.`))
+      faults.push(
+        `Update the compatibility guide for the source distribution of ${name}@${version}.`,
+      )
+  }
+} catch (error) {
+  faults.push(
+    `Release behavior comparison failed: ${error instanceof Error ? error.message : error}`,
+  )
+}
 
 for (const review of matrix.coverageReviews) {
   documentAt(review.guide)

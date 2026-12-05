@@ -53,5 +53,3 @@ python3 tests/agent-evals/evidence.py "$run_dir/results" --output "$run_dir/evid
 ```
 
 The independent typecheck uses strict NodeNext against the installed public declarations and reports diagnostics per retained TypeScript implementation. Jobs without changed TypeScript have no typecheck denominator. The evidence exporter preserves completed tool actions, messages, exact usage, grading output and source edits while normalizing workstation paths and removing host/session identifiers.
-
-The [December 3 comparison](results/REPORT.md) includes the primary results, repeats, a Skill tuning comparison and the measured token costs.
