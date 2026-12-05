@@ -1,3 +1,4 @@
+import { contextParameter } from "./context-url.js"
 import type { Context } from "@docs-sdk-dev/reader"
 import {
   createDimensionInspector,
@@ -384,9 +385,7 @@ export function createBrowserContextBridge(
   }
 }
 
-export function contextParameter(key: string) {
-  return key === "packageManager" ? "pm" : "ctx." + key
-}
+export { contextParameter } from "./context-url.js"
 
 export function contextChoice(
   context: ContextController,

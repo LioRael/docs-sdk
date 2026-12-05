@@ -28,6 +28,9 @@ import {
   mathPlugin,
   examplesPlugin,
   componentsPlugin,
+  clientFeaturesOption,
+  clientFeaturesPlugin,
+  type ClientFeature,
   islandRuntimesPlugin,
   islandRuntime,
 } from "./adapter-virtual-modules.js"
@@ -98,6 +101,7 @@ export async function buildSiteAssets(
     themeConfig?: ThemeConfig
     local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }
     components?: WebComponentModules
+    [clientFeaturesOption]?: readonly ClientFeature[]
     nativePages?: readonly NativeModule[]
     persistenceModules?: readonly string[]
     themePlugins?: readonly ThemePluginEntry[]
@@ -136,6 +140,7 @@ export async function buildSiteAssets(
     publicDir: false as const,
   }
   const vite = await import("vite")
+  const recordGraph = process.env.DOCS_SDK_WEB_BUILD_GRAPH === "1"
   const environment = cache && vite.loadEnv(mode, envDir)
   // Compiler plugins run in Node, outside the bundle, so the key records their installed versions instead.
   const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
@@ -157,6 +162,7 @@ export async function buildSiteAssets(
     digest(
       JSON.stringify({
         format: 3,
+        recordGraph,
         capturedModules: !!options.moduleSource,
         sourceRoot: !!options.prepareSourceRoot,
         adapter: adapterRevision,
@@ -181,6 +187,7 @@ export async function buildSiteAssets(
         examplePreviews: Object.entries(examplePreviews).sort(([a], [b]) => a.localeCompare(b)),
         components: Object.entries(options.components ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
         nativePages,
+        clientFeatures: options[clientFeaturesOption],
         persistenceModules: options.persistenceModules,
         compilers: compilers.map((compiler) => [compiler.framework, compiler.revision]),
       }),
@@ -254,7 +261,33 @@ export async function buildSiteAssets(
           ),
         )
       }
-      return build(tailored)
+      const result = await build(tailored)
+      if (recordGraph) {
+        const chunks = (Array.isArray(result) ? result : [result]).flatMap((bundle) =>
+          "output" in bundle
+            ? bundle.output.flatMap((chunk) =>
+                chunk.type === "chunk"
+                  ? [
+                      {
+                        file: chunk.fileName,
+                        imports: chunk.imports,
+                        dynamicImports: chunk.dynamicImports,
+                        modules: Object.fromEntries(
+                          Object.entries(chunk.modules).map(([id, module]) => [
+                            id.replaceAll(sep, "/").replace(common.root + "/", ""),
+                            module.renderedLength,
+                          ]),
+                        ),
+                      },
+                    ]
+                  : [],
+              )
+            : [],
+        )
+        await mkdir(server, { recursive: true })
+        await writeFile(join(server, `graph-${target}.json`), JSON.stringify(chunks))
+      }
+      return result
     }
     const ssr = await buildPhase("server", {
       // The static host mounts HTML URLs. CSS resources resolve relative to their emitted stylesheet.
@@ -319,6 +352,7 @@ export async function buildSiteAssets(
         ...frameworks,
         solid(solidOptions),
         examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
+        clientFeaturesPlugin(options[clientFeaturesOption]),
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
         themePlugin(
@@ -606,7 +640,18 @@ export async function buildSiteAssets(
   const shared = staticChunkClosure([clientKey], manifest)
   const clientModules = new Set(shared.modules)
   const clientStyles = new Set(shared.css)
-  function resource(entries: readonly string[]): IslandResource | undefined {
+  function ownerClosure(source: string) {
+    const entry = Object.keys(manifest).find(
+      (key) => key.endsWith("/assets/" + source) || key === "assets/" + source,
+    )
+    return staticChunkClosure(entry ? [entry] : [], manifest)
+  }
+  const componentHost = ownerClosure("components.tsx")
+  const exampleHost = ownerClosure("examples.tsx")
+  function resource(
+    entries: readonly string[],
+    owner: ReturnType<typeof ownerClosure>,
+  ): IslandResource | undefined {
     if (!Object.hasOwn(manifest, entries[0]!)) return
     const closure = staticChunkClosure(entries, manifest)
     const file = (path: string, kind: IslandResourceFile["kind"]): IslandResourceFile => ({
@@ -614,10 +659,14 @@ export async function buildSiteAssets(
       kind,
       bytes: sizes.get(path),
     })
+    // The markup already starts the host and its static closure before activation.
+    // Per-island hints spend their budget on the additional assets.
     const files = [
-      ...closure.css.filter((path) => !clientStyles.has(path)).map((path) => file(path, "style")),
+      ...closure.css
+        .filter((path) => !clientStyles.has(path) && !owner.css.includes(path))
+        .map((path) => file(path, "style")),
       ...closure.modules
-        .filter((path) => !clientModules.has(path))
+        .filter((path) => !clientModules.has(path) && !owner.modules.includes(path))
         .map((path) => file(path, "module")),
     ]
     return files.length ? { revision: identity, files } : undefined
@@ -629,14 +678,14 @@ export async function buildSiteAssets(
   )
   const componentResources = Object.fromEntries(
     Object.entries(options.components ?? {}).flatMap(([name, component]) => {
-      const runtimeKey = component.framework && runtimeKeys.get(islandRuntime(component.framework))
-      const entry = resource([component.module, ...(runtimeKey ? [runtimeKey] : [])])
+      const runtimeKey = runtimeKeys.get(islandRuntime(component.framework ?? "solid"))
+      const entry = resource([component.module, ...(runtimeKey ? [runtimeKey] : [])], componentHost)
       return entry ? [[name, entry]] : []
     }),
   )
   const exampleResources = Object.fromEntries(
     examples.flatMap((path) => {
-      const entry = resource([path])
+      const entry = resource([path], exampleHost)
       return entry ? [[path, entry]] : []
     }),
   )

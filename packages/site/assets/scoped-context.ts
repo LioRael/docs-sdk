@@ -1,6 +1,6 @@
 import { canonicalJson, projectReadingChoices, selectContextProjection } from "@docs-sdk-dev/reader"
 import { createDimensionRuntime, type Identity } from "@docs-sdk-dev/reader"
-import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
+import { contextParameter } from "@docs-sdk-dev/web/internal/context-url"
 import { sitePersistence } from "./browser-persistence.ts"
 
 type Input = Omit<Parameters<typeof createDimensionRuntime>[0], "documents"> & {

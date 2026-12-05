@@ -25,6 +25,7 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
       "aria-label": summary.getAttribute("aria-label") ?? undefined,
       "aria-labelledby": summary.getAttribute("aria-labelledby") ?? undefined,
     }
+    const restoreFocus = summary.contains(document.activeElement)
     folder.replaceWith(host)
     const mobileMenu =
       document.documentElement.dataset.docsPreset === "default" &&
@@ -72,6 +73,7 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
       )
     }, host)
     disclosures.set(host, { trigger, panel, setOpen, dispose })
+    if (restoreFocus) trigger.focus()
     signal?.addEventListener("abort", dispose, { once: true })
   }
 }

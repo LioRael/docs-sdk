@@ -1390,7 +1390,14 @@ export async function withDelivery(
   documents: Document[],
   options: Pick<
     OutputOptions,
-    "accessDelivery" | "dev" | "projectDefinition" | "publication" | "site"
+    | "accessDelivery"
+    | "dev"
+    | "dimensionDeclarations"
+    | "dimensions"
+    | "editions"
+    | "projectDefinition"
+    | "publication"
+    | "site"
   >,
   run: (output: string, web?: WebBuild) => Promise<void>,
   stateRoot = root,
@@ -1423,6 +1430,12 @@ export async function withDelivery(
       options.projectDefinition?.site ?? options.site,
       options.dev,
       options.projectDefinition?.siteThemes,
+      {
+        dimensionDeclarations:
+          options.dimensionDeclarations ?? options.projectDefinition?.dimensionDeclarations,
+        dimensions: options.dimensions ?? options.projectDefinition?.dimensions,
+        editions: options.editions ?? options.projectDefinition?.editions,
+      },
     )
   }
   const directory = resolve(stateRoot, ".docs-sdk")

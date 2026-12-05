@@ -21,10 +21,12 @@ declare module "virtual:docs-math" {
 
 declare module "virtual:docs-theme-client" {
   export const themeClientOnReading: boolean
-  export const themePluginClients: readonly [
-    string,
-    () => Promise<import("@docs-sdk-dev/site/theme-plugins").SiteThemePluginClient>,
-  ][]
+  export const themePluginClients:
+    | undefined
+    | readonly [
+        string,
+        () => Promise<import("@docs-sdk-dev/site/theme-plugins").SiteThemePluginClient>,
+      ][]
   export const loadThemeClient:
     | undefined
     | (() => Promise<{
@@ -73,21 +75,10 @@ declare module "virtual:docs-native-loaders" {
 
 declare module "virtual:docs-components" {
   /** Project component names mapped to their on-demand modules and, for React, Vue or Svelte, a mount runtime; generated per build. */
-  type Island = { load: () => Promise<{ default: any }> } & (
-    | { framework?: undefined }
-    | {
-        framework: "react" | "vue" | "svelte"
-        runtime: () => Promise<{
-          mount(
-            component: unknown,
-            props: Record<string, unknown>,
-            children: Node[],
-            host: HTMLElement,
-            inline: boolean,
-          ): (() => void) & { update(props: Record<string, unknown>): void }
-        }>
-      }
-  )
+  type Island = {
+    load: () => Promise<{ default: any }>
+    runtime: () => Promise<import("@docs-sdk-dev/web/island-adapter").ComponentIslandRuntime>
+  }
   const components: Record<string, Island>
   export default components
 }
@@ -109,6 +100,29 @@ declare module "virtual:docs-example-previews" {
   export default modules
 }
 
-declare module "virtual:docs-solid-islands" {
-  export const mount: import("@docs-sdk-dev/web/island-adapter").ComponentIslandRuntime["mount"]
+declare module "virtual:docs-client-features" {
+  export const examples: (() => Promise<typeof import("./examples.tsx")>) | undefined
+  export const islands: (() => Promise<typeof import("./components.tsx")>) | undefined
+  export const islandPlan: (() => Promise<typeof import("./island-plan.ts")>) | undefined
+  export const islandPreloader:
+    (() => Promise<typeof import("@docs-sdk-dev/web/islands")>) | undefined
+  export const navigationPrefetch:
+    (() => Promise<typeof import("./navigation-prefetch.ts")>) | undefined
+  export const accordions: (() => Promise<typeof import("./accordions.tsx")>) | undefined
+  export const tabs: (() => Promise<typeof import("./tabs.tsx")>) | undefined
+  export const externalPage: (() => Promise<typeof import("./external-page.tsx")>) | undefined
+  export const apiRequest: (() => Promise<typeof import("./api-request-panel.tsx")>) | undefined
+  export const diagrams: (() => Promise<typeof import("./diagrams.ts")>) | undefined
+  export const imageZoom: (() => Promise<typeof import("./image-zoom.ts")>) | undefined
+  export const twoslash: (() => Promise<typeof import("./twoslash.ts")>) | undefined
+  export const askAi: (() => Promise<typeof import("./ask-ai.ts")>) | undefined
+  export const banner: (() => Promise<typeof import("./banner.ts")>) | undefined
+  export const pageCopy: (() => Promise<typeof import("./page-copy.tsx")>) | undefined
+  export const codeCopy: (() => Promise<typeof import("./copy.tsx")>) | undefined
+  export const dimensions: (() => Promise<typeof import("./scoped-context.ts")>) | undefined
+  export const dimensionControls:
+    (() => Promise<typeof import("./dimension-controls.tsx")>) | undefined
+  export const persistence: (() => Promise<typeof import("./browser-persistence.ts")>) | undefined
+  export const contextBridge: (() => Promise<typeof import("./context-bridge.ts")>) | undefined
+  export const fumadocsToc: (() => Promise<typeof import("./fumadocs-toc.ts")>) | undefined
 }

@@ -4,23 +4,22 @@ import {
   themeClientOnReading,
   themePluginClients,
 } from "virtual:docs-theme-client"
+import * as features from "virtual:docs-client-features"
 import loadNativeClient from "virtual:docs-native-client"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
 import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
 import type { IslandScheduling } from "./island-plan.ts"
-import type { mountSearch } from "./search.tsx"
 
 const agentMode =
   ["localhost", "127.0.0.1"].includes(location.hostname) &&
   new URLSearchParams(location.search).get("agent") === "1"
 const container = document.querySelector<HTMLElement>("[data-docs-search]")
 let navigation: typeof import("./navigation.tsx") | undefined
-let search: Awaited<ReturnType<typeof mountSearch>> | undefined
 let registerPlayground: ReturnType<typeof import("./agent.ts").connect> | undefined
 let lifecycle: AbortController | undefined
 let displayedProduct: string | undefined
-const loadExamples = () => import("./examples.tsx")
+const loadExamples = features.examples
 
 async function mountPage(initial = false, refresh = false) {
   const controller = new AbortController()
@@ -36,7 +35,7 @@ async function mountPage(initial = false, refresh = false) {
         .catch(report),
     )
   }
-  const examples = document.querySelector("[data-docs-example]") ? loadExamples() : undefined
+  const examples = document.querySelector("[data-docs-example]") ? loadExamples?.() : undefined
   // The module can start downloading before the page context is ready.
   void examples?.catch(() => {})
   if (document.querySelector("[data-docs-header-menu]"))
@@ -44,9 +43,10 @@ async function mountPage(initial = false, refresh = false) {
   if (document.querySelector("[data-docs-toc]"))
     enhance(import("./outline.ts"), ({ mount }) => mount(signal))
   const setupScheduling = async () => {
+    if (!features.islandPlan || !features.islandPreloader) return
     const [plan, { createIslandPreloader }] = await Promise.all([
-      import("./island-plan.ts"),
-      import("@docs-sdk-dev/web/islands"),
+      features.islandPlan(),
+      features.islandPreloader(),
     ])
     if (!signal.aborted) return { plan, preloader: createIslandPreloader(document, { signal }) }
   }
@@ -55,14 +55,15 @@ async function mountPage(initial = false, refresh = false) {
   let schedulingSetup = hasResources ? setupScheduling() : undefined
   void schedulingSetup?.catch(() => {})
   const bridge =
+    features.contextBridge &&
     document.querySelector("[data-docs-context-bridge]") &&
-    (await import("./context-bridge.ts")).createPageBridge
+    (await features.contextBridge()).createPageBridge
   if (signal.aborted) return
   const session = bridge ? await bridge(signal) : undefined
   if (signal.aborted) return
   const context = session?.bridge
-  if (scoped && document.querySelector("[data-docs-switcher]")) {
-    const { mount } = await import("./dimension-controls.tsx")
+  if (features.dimensionControls && scoped && document.querySelector("[data-docs-switcher]")) {
+    const { mount } = await features.dimensionControls()
     if (signal.aborted) return
     await mount(scoped, signal)
   }
@@ -81,8 +82,8 @@ async function mountPage(initial = false, refresh = false) {
     if (signal.aborted) return
   }
   if (session) session.activate()
-  else if (scoped) {
-    const { sitePersistence } = await import("./browser-persistence.ts")
+  else if (scoped && features.persistence) {
+    const { sitePersistence } = await features.persistence()
     const persistence = await sitePersistence()
     if (signal.aborted) return
     void persistence.restore()
@@ -102,7 +103,7 @@ async function mountPage(initial = false, refresh = false) {
       })
       .catch(report)
   const previous = displayedProduct
-  const product = themePluginClients.length
+  const product = themePluginClients?.length
     ? document.querySelector<HTMLElement>("[data-docs-search-product]")?.dataset.docsSearchProduct
     : undefined
   displayedProduct = product
@@ -122,47 +123,49 @@ async function mountPage(initial = false, refresh = false) {
       }
     }
   }
-  for (const [id, load] of themePluginClients)
-    if (document.querySelector(`[data-docs-plugin="${id}"]`))
-      enhance(load(), (module) => {
-        module.mountTheme?.(document, signal)
-        if (document.documentElement.hasAttribute("data-docs-request-authorized")) return
-        const binding = module.documentationEvents?.(document, signal)
-        if (binding?.visibility !== "public" || listeners?.has(binding.channel)) return
-        const options = {
-          ...binding,
-          signal: binding.signal ? AbortSignal.any([binding.signal, signal]) : signal,
-        }
-        listeners ??= new Map()
-        listeners.set(binding.channel, options)
-        if (!refresh && previous && product && product !== previous) {
-          const subject = options.subject?.()
-          if (subject)
-            void options.channel.emit(
-              "product.switched",
-              { subject, from: previous, product },
-              options,
-            )
-        }
-      })
+  if (themePluginClients)
+    for (const [id, load] of themePluginClients)
+      if (document.querySelector(`[data-docs-plugin="${id}"]`))
+        enhance(load(), (module) => {
+          module.mountTheme?.(document, signal)
+          if (document.documentElement.hasAttribute("data-docs-request-authorized")) return
+          const binding = module.documentationEvents?.(document, signal)
+          if (binding?.visibility !== "public" || listeners?.has(binding.channel)) return
+          const options = {
+            ...binding,
+            signal: binding.signal ? AbortSignal.any([binding.signal, signal]) : signal,
+          }
+          listeners ??= new Map()
+          listeners.set(binding.channel, options)
+          if (!refresh && previous && product && product !== previous) {
+            const subject = options.subject?.()
+            if (subject)
+              void options.channel.emit(
+                "product.switched",
+                { subject, from: previous, product },
+                options,
+              )
+          }
+        })
   if (document.querySelector("details[data-slot=edition-list]")) {
     navigation ??= await import("./navigation.tsx")
     if (signal.aborted) return
     navigation.enhanceEditions(signal)
   }
-  if (document.querySelector("[data-fumadocs-toc]")) {
-    void import("./fumadocs-toc.ts")
+  if (features.fumadocsToc && document.querySelector("[data-fumadocs-toc]")) {
+    void features
+      .fumadocsToc()
       .then((module) => {
         if (!signal.aborted) module.mount(signal)
       })
       .catch(report)
   }
-  if (document.querySelector("[data-docs-accordions]"))
-    enhance(import("./accordions.tsx"), ({ mount }) => mount(signal))
-  if (document.querySelector("ul[data-docs-tabs],[data-docs-bound-case]"))
-    enhance(import("./tabs.tsx"), ({ mount }) => mount(signal, context))
-  if (document.querySelector("a[data-docs-prefetch]"))
-    enhance(import("./navigation-prefetch.ts"), ({ watchNextResources }) =>
+  if (features.accordions && document.querySelector("[data-docs-accordions]"))
+    enhance(features.accordions(), ({ mount }) => mount(signal))
+  if (features.tabs && document.querySelector("ul[data-docs-tabs],[data-docs-bound-case]"))
+    enhance(features.tabs(), ({ mount }) => mount(signal, context))
+  if (features.navigationPrefetch && document.querySelector("a[data-docs-prefetch]"))
+    enhance(features.navigationPrefetch(), ({ watchNextResources }) =>
       watchNextResources(signal, () => (schedulingSetup ??= setupScheduling()), report),
     )
   if (hasResources) {
@@ -176,36 +179,37 @@ async function mountPage(initial = false, refresh = false) {
     enhance(examples, (module) =>
       module.mount(signal, registerPlayground, context, document, scheduling),
     )
-  if (document.querySelector("[data-docs-island]")) {
+  if (features.islands && document.querySelector("[data-docs-island]")) {
     const [module, custom] = await Promise.all([
-      import("./components.tsx"),
+      features.islands(),
       hasIslandSnapshots ? themeClient : undefined,
     ])
     if (signal.aborted) return
     module.mount(signal, document, context, scheduling, custom?.islandLoaders)
   }
-  if (document.querySelector('[data-docs-widget="external-page"]'))
-    enhance(import("./external-page.tsx"), ({ mount }) => mount(signal))
-  if (document.querySelector('[data-docs-widget="api-request"]'))
-    enhance(import("./api-request-panel.tsx"), ({ mount }) => mount(signal))
-  if (document.querySelector("[data-docs-image-zoom]"))
-    enhance(import("./image-zoom.ts"), ({ mount }) => mount(signal))
-  if (document.querySelector("pre[data-docs-twoslash] [data-docs-type]"))
-    enhance(import("./twoslash.ts"), ({ mount }) => mount(signal))
-  if (document.querySelector("[data-docs-ask-ai]"))
-    enhance(import("./ask-ai.ts"), ({ mount }) => mount(signal))
-  if (document.querySelector("[data-docs-banner-dismiss]"))
-    enhance(import("./banner.ts"), ({ mount }) => mount(signal))
-  if (document.querySelector("[data-docs-copy-page]"))
-    enhance(import("./page-copy.tsx"), ({ mount }) =>
-      mount(signal, themePluginClients.length ? () => reportCopy("markdown") : undefined),
+  if (features.externalPage && document.querySelector('[data-docs-widget="external-page"]'))
+    enhance(features.externalPage(), ({ mount }) => mount(signal))
+  if (features.apiRequest && document.querySelector('[data-docs-widget="api-request"]'))
+    enhance(features.apiRequest(), ({ mount }) => mount(signal))
+  if (features.imageZoom && document.querySelector("[data-docs-image-zoom]"))
+    enhance(features.imageZoom(), ({ mount }) => mount(signal))
+  if (features.twoslash && document.querySelector("pre[data-docs-twoslash] [data-docs-type]"))
+    enhance(features.twoslash(), ({ mount }) => mount(signal))
+  if (features.askAi && document.querySelector("[data-docs-ask-ai]"))
+    enhance(features.askAi(), ({ mount }) => mount(signal))
+  if (features.banner && document.querySelector("[data-docs-banner-dismiss]"))
+    enhance(features.banner(), ({ mount }) => mount(signal))
+  if (features.pageCopy && document.querySelector("[data-docs-copy-page]"))
+    enhance(features.pageCopy(), ({ mount }) =>
+      mount(signal, themePluginClients?.length ? () => reportCopy("markdown") : undefined),
     )
-  if (document.querySelector(".prose pre"))
-    enhance(import("./copy.tsx"), ({ mount }) =>
-      mount(signal, undefined, themePluginClients.length ? () => reportCopy("code") : undefined),
+  if (features.codeCopy && document.querySelector(".prose pre"))
+    enhance(features.codeCopy(), ({ mount }) =>
+      mount(signal, undefined, themePluginClients?.length ? () => reportCopy("code") : undefined),
     )
   const diagrams = document.querySelector<HTMLMetaElement>("meta[data-docs-mermaid]")
-  if (diagrams) enhance(import("./diagrams.ts"), ({ mount }) => mount(diagrams.content, signal))
+  if (features.diagrams && diagrams)
+    enhance(features.diagrams(), ({ mount }) => mount(diagrams.content, signal))
   await Promise.all(enhancements)
 }
 
@@ -215,45 +219,58 @@ function report(error: unknown) {
 }
 
 async function start() {
-  if (document.querySelector("[data-docs-example]")) void loadExamples().catch(() => {})
+  if (document.querySelector("[data-docs-example]")) void loadExamples?.().catch(() => {})
   let navigate: ReturnType<typeof mountRoutes>["navigate"] = (href, context) =>
     location.assign(withPageContext(href, context))
-  const searchReady = container
-    ? import("./search.tsx")
-        .then(async ({ mountSearch }) => {
-          search = await mountSearch(
-            container,
-            (href, context) => navigate(href, context),
-            agentMode || document.documentElement.dataset.docsPreset !== "default",
-          )
-          container.hidden = false
-        })
-        .catch(report)
-    : undefined
-  const dimensions = loadDimensions().catch(report)
-  if (
-    document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")
-  ) {
-    await Promise.all([
-      dimensions,
-      import("./navigation.tsx").then((module) => {
+  const controls = import("./shell-controls.ts")
+    .then((module) =>
+      module.mountShellControls(
+        container,
+        (href, context) => navigate(href, context),
+        agentMode || document.documentElement.dataset.docsPreset !== "default",
+        report,
+      ),
+    )
+    .catch(report)
+  let search: Awaited<typeof controls>
+  void controls.then((mounted) => {
+    search = mounted
+    search?.update()
+  })
+  const dimensions = loadDimensions(features.dimensions).catch(report)
+  const enhanceNavigation = () => {
+    if (navigation) return
+    const present =
+      document.querySelector("[data-docs-rail-toggle]") ||
+      [...document.querySelectorAll<HTMLElement>("details.nav-folder, details.nav-mobile")].some(
+        (element) => element.getClientRects().length,
+      )
+    if (!present) return
+    void import("./navigation.tsx")
+      .then((module) => {
+        if (navigation) return
         navigation = module
         navigation.mount()
-      }),
-    ])
-  } else await dimensions
+      })
+      .catch(report)
+  }
+  enhanceNavigation()
+  window.addEventListener("resize", enhanceNavigation, { passive: true })
+  await dimensions
   search?.update()
   const routes = mountRoutes({
     beforeChange(refresh) {
       lifecycle?.abort()
       // A `docs dev` update keeps the menus and search the reader has open.
       if (refresh) return
-      navigation?.closeNavigation()
+      if (navigation) navigation.closeNavigation()
+      else document.querySelector("details.nav-mobile[open]")?.removeAttribute("open")
       search?.close()
     },
     afterChange(searchChanged, refresh) {
       if (refresh) search?.reset()
       if (searchChanged) search?.update()
+      enhanceNavigation()
       navigation?.enhanceFolders()
       navigation?.revealCurrent()
       return mountPage(false, refresh).catch(report)
@@ -261,27 +278,16 @@ async function start() {
   })
   navigate = routes.navigate
   if (agentMode) registerPlayground = (await import("./agent.ts")).connect(navigate)
-  await Promise.all([
-    routes
-      .syncContext()
-      .then((updated) => {
-        if (!updated) return mountPage(true)
-      })
-      .catch((error) => {
-        report(error)
-        return mountPage(true)
-      }),
-    searchReady,
-  ])
+  await routes
+    .syncContext()
+    .then((updated) => {
+      if (!updated) return mountPage(true)
+    })
+    .catch((error) => {
+      report(error)
+      return mountPage(true)
+    })
 }
 
 syncAppearance()
-if (CSS.supports("color", "light-dark(white, black)")) {
-  for (const host of document.querySelectorAll<HTMLElement>("[data-docs-appearance]")) {
-    const control = host.matches(".rail-appearance, .footer-appearance")
-      ? import("./appearance.tsx")
-      : import("./appearance-select.tsx")
-    void control.then((module) => module.mount(host)).catch(report)
-  }
-}
 void start().catch(report)

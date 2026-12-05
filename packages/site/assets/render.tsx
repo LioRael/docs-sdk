@@ -1362,6 +1362,7 @@ function defaultHtmlPage(
           <div
             class={uiSdk ? "appearance footer-appearance" : "appearance"}
             data-docs-appearance
+            data-docs-appearance-eager={!useBuiltInStyles ? "" : undefined}
             hidden
           />
         </footer>
