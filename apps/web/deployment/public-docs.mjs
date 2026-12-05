@@ -9,6 +9,14 @@ const asset = (path) => new URL("./public/" + path, import.meta.url)
 const catalog = /** @type {Catalog} */ (JSON.parse(await readFile(asset("catalog.json"), "utf8")))
 const pages = new Map(catalog.documents.map((page) => [page.route, page]))
 const api = "/api/v1/docs"
+const discovery = {
+  version: "v1",
+  openapi: "/openapi.json",
+  documentation: "/developers/",
+  versioning: "/api-versioning.md",
+  operations: { listDocs: api, getDocPage: api + "/page" },
+}
+const locales = new Set(catalog.documents.map((page) => page.dimensions.locale))
 
 /**
  * @param {number} status
@@ -59,7 +67,8 @@ async function respond(url, method, markdown) {
     }
   }
 
-  if (route !== api && route !== api + "/page") {
+  const apiDiscovery = ["/api", "/api/", "/api/v1", "/api/v1/"].includes(route)
+  if (!apiDiscovery && route !== api && route !== api + "/page") {
     return problem(
       404,
       "api_route_not_found",
@@ -81,9 +90,26 @@ async function respond(url, method, markdown) {
     }
   }
 
-  /** @type {Catalog | { buildRevision: string, document: Page, markdown: string }} */
-  let payload = catalog
-  if (route.endsWith("/page")) {
+  /** @type {Catalog | typeof discovery | { buildRevision: string, document: Page, markdown: string }} */
+  let payload = apiDiscovery ? discovery : catalog
+  if (route === api) {
+    const requested = url.searchParams.getAll("locale")
+    if (requested.length > 1 || (requested.length === 1 && !locales.has(requested[0]))) {
+      return problem(
+        400,
+        "invalid_locale",
+        "Invalid locale",
+        "The locale parameter must name one published locale.",
+        "Use en or zh-CN, or omit locale to read all editions.",
+      )
+    }
+    if (requested.length === 1) {
+      payload = {
+        ...catalog,
+        documents: catalog.documents.filter((page) => page.dimensions.locale === requested[0]),
+      }
+    }
+  } else if (route === api + "/page") {
     const routes = url.searchParams.getAll("path")
     if (routes.length !== 1 || !routes[0].startsWith("/")) {
       return problem(

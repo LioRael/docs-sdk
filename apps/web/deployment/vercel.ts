@@ -152,7 +152,7 @@ config.routes.unshift(
     headers: { "cache-control": "public, max-age=31536000, immutable" },
   },
   {
-    src: "^/(?:content/.*|agent-instructions|\\.well-known/agent-skills/.*)\\.md$",
+    src: "^/(?:content/.*|agent-instructions|api-versioning|\\.well-known/agent-skills/.*)\\.md$",
     continue: true,
     headers: { "content-type": "text/markdown; charset=utf-8" },
   },
