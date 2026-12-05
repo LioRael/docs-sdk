@@ -125,8 +125,10 @@ export declare const Playground: {
             children: ReactNode;
             label?: string;
         }): ReactNode;
-        CopyTrigger({ children, label }: {
-            children: ReactNode;
+        CopyTrigger({ children, className, label }: {
+            children?: ReactNode;
+            className?: string;
+        } & {
             label?: string;
         }): ReactNode;
     };

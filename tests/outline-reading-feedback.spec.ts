@@ -74,9 +74,11 @@ test("React outline, reading and feedback compose across SSR and scoped hydratio
       "aria-current",
       "location",
     )
-    await page.getByLabel("Display mode").selectOption("compact")
-    await expect(page.getByLabel("Display mode")).toHaveValue("compact")
+    const mode = page.getByRole("combobox", { name: "Display mode" })
+    await mode.click()
     await expect(page.getByRole("option", { name: "locked" })).toBeDisabled()
+    await page.getByRole("option", { name: "compact" }).click()
+    await expect(mode).toHaveText("compact")
     await expect(page.getByRole("button", { name: "Denied" })).toBeDisabled()
     await page.getByRole("button", { name: "Yes" }).click()
     await expect(page.getByText("error", { exact: true })).toBeVisible()

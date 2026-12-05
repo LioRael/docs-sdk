@@ -19,17 +19,30 @@ export async function themeStyles(
         ? readAsset("fumadocs.css")
         : ""
   const fumadocs = theme.preset === "fumadocs"
-  const [components, sharedControls, presetStyles, upstream, license] = await Promise.all([
-    readShared("site.css").then((bytes) => bytes.toString("utf8")),
-    readShared("ui-sdk-layout.css").then((bytes) => bytes.toString("utf8")),
-    presetStylesheet,
-    fumadocs ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")]) : [],
-    fumadocs
-      ? Promise.all([readAsset("fumadocs/LENSO-LICENSE"), readAsset("fumadocs/LICENSE")]).then(
-          (files) => files.join("\n"),
-        )
-      : "",
-  ])
+  const [components, sharedControls, documentComponents, presetStyles, upstream, license] =
+    await Promise.all([
+      // Site loads this stylesheet with the request widget; direct host imports retain it.
+      readShared("site.css").then((bytes) =>
+        bytes.toString("utf8").replace('@import "./api-request.css";', ""),
+      ),
+      readShared("ui-sdk-layout.css").then((bytes) =>
+        bytes.toString("utf8").replace('@import "./ui-sdk-document-components.css";', ""),
+      ),
+      theme.preset === "default"
+        ? readShared("internal/ui-sdk-document-components.css").then((bytes) =>
+            bytes.toString("utf8"),
+          )
+        : undefined,
+      presetStylesheet,
+      fumadocs
+        ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")])
+        : [],
+      fumadocs
+        ? Promise.all([readAsset("fumadocs/LENSO-LICENSE"), readAsset("fumadocs/LICENSE")]).then(
+            (files) => files.join("\n"),
+          )
+        : "",
+    ])
   const fontFiles = ["Geist", "Geist-Latin", "Geist-Mono", "Geist-Mono-Latin"]
   const fonts =
     theme.preset === "default"
@@ -69,21 +82,26 @@ export async function themeStyles(
     .replaceAll(/(?:width < 48rem|max-width: 43rem)/g, `width <= ${mobileBreakpoint}`)
     .replaceAll("width >= 80rem", `width > ${narrowBreakpoint}`)
     .replaceAll(/(?:width < 80rem|max-width: 64rem)/g, `width <= ${narrowBreakpoint}`)
-  const styles = fumadocs
-    ? `@layer shared, lenso-docs, lenso-theme, adapter;
+  const tokens = themeTokenStyles(theme)
+  function styles(documentRules = "") {
+    const shared = sharedControls + components
+    const rules = fumadocs
+      ? `@layer shared, lenso-docs, lenso-theme, adapter;
 @layer shared { ${sharedControls}
 ${components} }
 ${lensoStyles}
 @layer adapter { ${presetStyles} }`
-    : sharedControls + components + presetStyles
-  const responsive = styles
-    .replaceAll("/* mobile */560px", mobileBreakpoint)
-    .replaceAll("/* narrow */900px", narrowBreakpoint)
-  return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
+      : shared + presetStyles + documentRules
+    const responsive = rules
+      .replaceAll("/* mobile */560px", mobileBreakpoint)
+      .replaceAll("/* narrow */900px", narrowBreakpoint)
+    return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
 ${fonts?.css ?? ""}
-${themeTokenStyles(theme)}
+${tokens}
 @layer docs.components {
 ${responsive}
 }
 `
+  }
+  return { base: styles(), documentComponents: documentComponents && styles(documentComponents) }
 }

@@ -16,6 +16,7 @@ export function mount(signal: AbortSignal, source?: HTMLElement, onCopied?: () =
   for (const block of (source ?? document).querySelectorAll<HTMLPreElement>(
     source ? "pre" : ".prose pre:not([data-docs-example-source])",
   )) {
+    if (block.closest("[data-docs-native-code]")) continue
     const element = block.querySelector("code")
     const displayed = element ? displayedCode(element) : block.textContent
     const code = codeCopyText(displayed, block.hasAttribute("data-docs-bound-code"))
@@ -23,7 +24,7 @@ export function mount(signal: AbortSignal, source?: HTMLElement, onCopied?: () =
     const titled = caption?.matches("figcaption")
     const frame = block.parentElement
     const uiFrame = frame?.hasAttribute(codeFrameAttribute)
-    const icon = preset === "default" && (!titled || !block.hasAttribute("data-docs-code-text"))
+    const icon = preset === "default"
     const host = document.createElement("span")
     if (fumadocs) {
       host.className = "fumadocs-code-controls"

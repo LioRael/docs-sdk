@@ -174,6 +174,7 @@ export default defineConfig({ site: { title: "Shop" },
     await page.keyboard.press("Enter")
     await expect(trigger).toHaveAttribute("aria-expanded", "true")
     const panel = page.locator(".api-request")
+    await expect(panel.locator("form")).toHaveCSS("display", "grid")
     await expect(panel).toContainText(`Requests go from your browser to ${server}`)
     await expect(panel.getByLabel("id")).toHaveValue("o-1")
     const body = panel.getByLabel("Body application/json")

@@ -489,16 +489,27 @@ export async function buildSiteAssets(
     : undefined
 
   const design = resolveTheme(options.themeConfig, nativeThemeTokens)
+  const featureStyles: NonNullable<
+    import("@docs-sdk-dev/node/internal/site-build").SiteAssets["featureStyles"]
+  > = {}
   const styles = new Set<string>()
-  async function stylesheet(source: string) {
+  async function stylesheet(source: string, feature?: SiteStyleFeature) {
     const href = `/assets/docs-${digest(source).slice(0, 12)}.css`
     await writeFile(join(output, href), source)
     styles.add(href)
+    if (feature) featureStyles[href] = feature
   }
   if (design.cssMode === "replace" && css === undefined)
     throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
-  if (design.cssMode === "extend")
-    await stylesheet(compileGeneratedStyle(await themeStyles(design, output, digest)))
+  if (design.cssMode === "extend") {
+    const theme = await themeStyles(design, output, digest)
+    await stylesheet(
+      compileGeneratedStyle(theme.base),
+      theme.documentComponents ? "theme" : undefined,
+    )
+    if (theme.documentComponents)
+      await stylesheet(compileGeneratedStyle(theme.documentComponents), "document-components")
+  }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset, cssMode } = design
   const theme: SiteRenderTheme = {
@@ -536,9 +547,6 @@ export async function buildSiteAssets(
     nativePages.map(([file]) => file),
     Object.keys(examplePreviews),
   )
-  const featureStyles: NonNullable<
-    import("@docs-sdk-dev/node/internal/site-build").SiteAssets["featureStyles"]
-  > = {}
   const featureNames: readonly SiteStyleFeature[] = [
     "twoslash",
     "image-zoom",

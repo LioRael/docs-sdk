@@ -7,7 +7,7 @@ import "./demo.css"
 export function TableExample() {
   return (
     <div className="framework-demo">
-      <Table.Root>
+      <Table.Root data-docs-table="">
         <caption>Publication files</caption>
         <Table.Header>
           <Table.Row>

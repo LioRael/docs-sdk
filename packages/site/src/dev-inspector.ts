@@ -76,7 +76,9 @@ async function inspectResources(
         const href = attr(child, "href")
         const feature = attr(child, "data-docs-page-style")
         if (href) {
-          if (feature) headResources.push({ href, reason: "Critical CSS for " + feature })
+          if (feature === "theme" || feature === "document-components")
+            headResources.push({ href, reason: "Critical CSS for the shell and theme" })
+          else if (feature) headResources.push({ href, reason: "Critical CSS for " + feature })
           else if (attr(child, "data-docs-native-style") !== undefined)
             headResources.push({ href, reason: "Critical CSS for the native view" })
           else if (attr(child, "data-docs-style") !== undefined)
