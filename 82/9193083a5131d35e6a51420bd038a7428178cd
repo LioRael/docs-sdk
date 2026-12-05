@@ -1,0 +1,90 @@
+packages/site/assets/render-artifacts.tsx
+  s_da77e5b6e3fb0e::t_e9f91f1c33291b 122,125
+packages/site/assets/examples.tsx
+  s_da77e5b6e3fb0e::t_bc2d82c0d888ce 103
+  s_da77e5b6e3fb0e::t_66b606311399e7 163,176-181,183-200,234-235,237-238,240-242,245,276-277,283
+  s_da77e5b6e3fb0e::t_e9f91f1c33291b 2,7,18,100-102,104-131,136,143-146,155,158,164-175,182,201-233,239,246,270,272,288
+  s_da77e5b6e3fb0e::t_505470267c4162 132-135,137-142,236,243-244,267-269,271,273-275,278-282,284-287,289,336-337
+packages/site/src/adapter-theme.ts
+  s_da77e5b6e3fb0e::t_42f3b6787cae2e 22,24,74-75,78
+packages/web/styles/site.css
+  s_da77e5b6e3fb0e::t_66b606311399e7 566,868,891,893,897-901,904-905,907,909-910,912-936,942-945,950-951,954-955,957-988,996,1000,1235,1240-1241,1243
+  s_da77e5b6e3fb0e::t_f90dacf216e074 993,998-999,1001-1002,1008,1236-1239,1242,1245-1247,1570
+packages/cli/docs/zh-CN/site/content-components.md
+  s_da77e5b6e3fb0e::t_8cb1b355c8e2a3 42-47
+packages/web/styles/ui-sdk-layout.css
+  s_da77e5b6e3fb0e::t_42f3b6787cae2e 27-143
+tests/notion-button.spec.ts
+  s_da77e5b6e3fb0e::t_bc2d82c0d888ce 176-180,185
+  s_da77e5b6e3fb0e::t_b21d3c93848eee 181-184,186,190-199,204-205
+packages/cli/docs/site/content-components.md
+  s_da77e5b6e3fb0e::t_8cb1b355c8e2a3 42-47
+.changeset/default-component-system.md
+  s_da77e5b6e3fb0e::t_cd5f282efedac2 1-8
+AGENTS.md
+  s_da77e5b6e3fb0e::t_0be4f2186f9a2c 13-14
+apps/playground/package.json
+  s_da77e5b6e3fb0e::t_62ec4a94df7443 16
+apps/web/content/pages/site/@locale=zh-CN/content-components.md
+  s_da77e5b6e3fb0e::t_d62bc1344e7050 46-51
+apps/web/content/pages/site/content-components.md
+  s_da77e5b6e3fb0e::t_c80403607fbfe5 47-52
+bun.lock
+  s_da77e5b6e3fb0e::t_0a629d8d051c11 17,55,84,112,134,210,344,350,378-379,405-406,443,1081,1083,1085
+examples/api-client/package.json
+  s_da77e5b6e3fb0e::t_1f21e31c57d973 10
+examples/editor/package.json
+  s_da77e5b6e3fb0e::t_2db86603adfa59 18
+examples/embedded-solid/package.json
+  s_da77e5b6e3fb0e::t_0f780e887a8d46 12
+examples/solid-reading-themes/package.json
+  s_da77e5b6e3fb0e::t_e9ac1fe286c801 15
+package.json
+  s_da77e5b6e3fb0e::t_835177fe47769e 79
+packages/cli/skills/docs-framework/SKILL.md
+  s_da77e5b6e3fb0e::t_d616510a30cc1d 20
+packages/cli/skills/docs-site/SKILL.md
+  s_da77e5b6e3fb0e::t_e394c63df9e14b 25-26
+packages/react/package.json
+  s_da77e5b6e3fb0e::t_7facb617b136a4 158,166
+packages/site/assets/appearance-select.tsx
+  s_da77e5b6e3fb0e::t_c0528d71401f75 6,23-27,30,33
+packages/site/assets/highlight.ts
+  s_da77e5b6e3fb0e::t_65ece8510862d4 120-127,132,137-138,143,240,242
+packages/site/assets/search-command.tsx
+  s_da77e5b6e3fb0e::t_c59d6ad76b74a0 6,53,88
+packages/site/assets/workbench.tsx
+  s_da77e5b6e3fb0e::t_35bb4fec0b0ed1 4-14,91-105,113-114,118,121-122,124,130-132,134,362-384
+packages/site/package.json
+  s_da77e5b6e3fb0e::t_c986b7d9b3ef8b 84-85
+packages/site/src/workbench-http.ts
+  s_da77e5b6e3fb0e::t_eb4db53bdc30c1 14,18,46-49,54
+packages/solid/package.json
+  s_da77e5b6e3fb0e::t_9efbcac14cc0f1 204,206
+packages/web/package.json
+  s_da77e5b6e3fb0e::t_81f58af6ac07cc 217
+scripts/test-framework-pack.ts
+  s_da77e5b6e3fb0e::t_af767536867026 1120
+skills/docs-framework/SKILL.md
+  s_da77e5b6e3fb0e::t_3ae2b504af959f 20
+skills/docs-site/SKILL.md
+  s_da77e5b6e3fb0e::t_9316f7a11c0c3b 25-26
+tests/fixtures/framework-api.snapshot.json
+  s_da77e5b6e3fb0e::t_95bd84613437e9 50,52,62,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "829193083a5131d35e6a51420bd038a7428178cd",
+  "prompts": {},
+  "sessions": {
+    "s_da77e5b6e3fb0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a9-69f5-73b1-8bb3-a2f7731c7043",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
