@@ -3,7 +3,7 @@
   "info": {
     "title": "Docs SDK Documentation API",
     "version": "1.0.0",
-    "description": "Read-only access to the published Docs SDK documentation. Access is public and requires no API key."
+    "description": "Read-only access to the published Docs SDK documentation. Access is public and requires no API key. The /api/v1 version accepts backward-compatible additions. A version retirement is announced at https://docs-sdk.dev/api-versioning.md before removal. Deprecated responses use Deprecation, and scheduled removals use Sunset."
   },
   "servers": [
     {
@@ -18,7 +18,7 @@
       "get": {
         "operationId": "listDocs",
         "summary": "List the public Docs SDK documentation",
-        "description": "List the titles, routes, editions and Markdown artifact paths in the active documentation build.",
+        "description": "List the titles, routes, editions and Markdown artifact paths in the active documentation build. Supply a locale to return only that language edition.",
         "responses": {
           "200": {
             "description": "Current documentation catalog.",
@@ -39,8 +39,31 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "The locale parameter was repeated or does not name a published language.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "description": "Return only the selected published language edition. Omit this parameter to list all editions.",
+            "schema": {
+              "type": "string",
+              "enum": ["en", "zh-CN"]
+            },
+            "example": "zh-CN"
+          }
+        ]
       }
     },
     "/api/v1/docs/page": {
