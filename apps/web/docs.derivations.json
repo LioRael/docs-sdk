@@ -663,8 +663,7 @@
         "variant": "document:reference/configuration@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "01159b974b3bf28ebbd009fd47870fc99123f78ac06d645a5569b9a9f91f1dbd",
-        "verification": "unverifiable"
+        "revision": "edba3aa38fef73d72c63aedd6b1ab4fb1412c3705487aee10d27f01ed51f3f09"
       }
     },
     "document:reference/diagnostics@locale=zh-CN": {
@@ -887,7 +886,7 @@
         "variant": "document:site/deploy@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "68db917242a6a3817b3ac8c70376913a73689c661c9072761c2b593d388bd752"
+        "revision": "a96ff2012d0916b867a12eaa404afdca8c567d998ef6f0446e2c6df113033bcb"
       }
     },
     "document:site/deployment-guides@locale=zh-CN": {

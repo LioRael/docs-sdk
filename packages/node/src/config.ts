@@ -130,6 +130,8 @@ export interface DocsConfig {
     url?: string
     title?: string
     searchCode?: "include" | "exclude"
+    /** Publish public agent discovery. Use a dynamic Site host to serve the read-only API. */
+    agent?: boolean
     labels?: Record<string, Record<string, string>>
     access?: AccessRule
     auth?: {

@@ -51,6 +51,7 @@ export default defineConfig({
   ),
   site: {
     title: "Docs SDK",
+    agent: true,
     persistenceId: "dev.docs-sdk",
     navigation: { sidebar: "auto" },
     url: "https://docs-sdk.dev",

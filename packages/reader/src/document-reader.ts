@@ -131,6 +131,8 @@ type ManifestSection = {
 }
 
 export interface Manifest {
+  /** Discovery artifacts for the public documentation interface. */
+  agent?: { indexes: readonly string[] }
   /** Stable project namespace for preference records, independent of publication URLs. */
   persistenceId?: string
   /** Confirms that this host owns the unqualified Context storage keys on its origin. */

@@ -12,3 +12,5 @@ __pycache__/
 .wireit/
 
 /.vercel/
+
+/apps/web/public/.well-known/agent-skills/
