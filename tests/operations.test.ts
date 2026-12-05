@@ -65,6 +65,32 @@ async function run(
   return { response, audits }
 }
 
+test("operation contracts reject numbers that JSON cannot represent", async () => {
+  const numeric = defineOperation({
+    id: "test.numeric",
+    version: 1,
+    summary: "Test a JSON number.",
+    effect: "read",
+    changes: [],
+    idempotent: true,
+    input: { type: "object", required: ["value"], properties: { value: { type: "number" } } },
+    output: { type: "number" },
+    run: async (input: { value: number }) => input.value / 0,
+  })
+  const run = (value: number) =>
+    executeOperation(
+      [numeric],
+      { operation: numeric.id, input: { value } },
+      { host: {}, allow: ["read"], digest },
+    )
+  const input = await run(NaN)
+  assert.equal(input.status, "invalid")
+  assert.equal(input.diagnostics[0]?.field, "input.value")
+  const result = await run(1)
+  assert.equal(result.status, "error")
+  assert.equal(result.diagnostics[0]?.code, "DOCS_OPERATION_OUTPUT")
+})
+
 test("the schema subset checks types, required and unknown fields, enums, patterns and nesting", () => {
   const schema: JsonSchema = {
     type: "object",

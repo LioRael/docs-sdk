@@ -56,7 +56,6 @@ export async function inspectPageModules(
   if (!paths.length && !native?.modules.length) return new Map<string, PageModule>()
   const ts = await import("typescript")
   const result = new Map<string, PageModule>()
-  const references = new Map<string, readonly TypeScript.FileReference[]>()
   const compilerOptions = { moduleResolution: ts.ModuleResolutionKind.Bundler }
   const lookup: TypeScript.ModuleResolutionHost = {
     fileExists: (path) => files.has(path),
@@ -85,18 +84,23 @@ export async function inspectPageModules(
     const target = name.startsWith("/") && findModule(from, name.slice(1))
     return target ? { target } : { escaped: true }
   }
+  const imports = new Map<string, ReturnType<typeof discoverImports>>()
+  function discoverImports(source: string) {
+    if (!/\.[cm]?[jt]sx?$/.test(source)) return []
+    return ts
+      .preProcessFile(files.get(source)!.text, true, true)
+      .importedFiles.map((reference) => ({ reference, ...localImport(source, reference.fileName) }))
+  }
+
   function importedProvenance(path: string, verify = false) {
     const dependencies = new Set<string>([path])
     function visit(source: string) {
-      let imports = references.get(source)
-      if (imports === undefined) {
-        imports = /\.[cm]?[jt]sx?$/.test(source)
-          ? ts.preProcessFile(files.get(source)!.text, true, true).importedFiles
-          : []
-        references.set(source, imports)
+      let edges = imports.get(source)
+      if (!edges) {
+        edges = discoverImports(source)
+        imports.set(source, edges)
       }
-      for (const reference of imports) {
-        const { target, escaped } = localImport(source, reference.fileName)
+      for (const { reference, target, escaped } of edges) {
         if (escaped && verify) {
           const file = ts.createSourceFile(source, files.get(source)!.text, ts.ScriptTarget.Latest)
           const declaration = file.statements.find(
