@@ -1,11 +1,21 @@
 import { createPlaygroundBehavior } from "@docs-sdk-dev/solid/content/playground"
-import { createEffect, createSignal, For, Show, onCleanup, onSettled, untrack } from "solid-js"
+import {
+  createEffect,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+  onCleanup,
+  onSettled,
+  untrack,
+} from "solid-js"
 import { render, type JSX } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
 import { copyFeedback, copyIcon } from "@docs-sdk-dev/web/copy"
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
+import { observe } from "@ui-sdk/core/observe"
+import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle"
 import { resolveContext } from "@docs-sdk-dev/reader"
 import { pageContext, watchPackageManager } from "./package-manager.ts"
 import examples, { sources } from "virtual:docs-examples"
@@ -29,6 +39,7 @@ import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
 import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
 import { ExampleResetIcon } from "./example-reset-icon.tsx"
 import { fill, readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import "./example-trace.css"
 
 type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
 type Example = (props?: {
@@ -49,7 +60,18 @@ function moduleSources(files: readonly string[]): readonly ExampleSource[] {
     }))
 }
 
+type TraceEntry = { label: string; detail: string; values?: [string, string] }
+
+function traceValue(value: unknown): string {
+  if (value === undefined) return "—"
+  if (typeof value === "string") return value.length > 96 ? value.slice(0, 96) + "…" : value
+  if (value === null || typeof value === "number" || typeof value === "boolean")
+    return String(value)
+  return "…"
+}
+
 type ExampleEditor = {
+  trace(): TraceEntry[]
   controls: ExampleControls
   values(): Record<string, Value>
   set(name: string, value: Value): void
@@ -98,7 +120,10 @@ function ExampleWorkspace(props: {
     props.host.toggleAttribute("data-docs-example-code-open", view === "code")
     updateView(view)
   }
-  const [editing, setEditing] = createSignal(false)
+  const [panel, setPanel] = createSignal<string[]>([])
+  const activePanel = () => panel()[0]
+  const propsId = createUniqueId()
+  const traceId = createUniqueId()
   const [file, setFile] = createSignal<string>()
   const selectedFile = () => props.files.find((source) => source.file === file()) ?? props.files[0]
   const source = () => (view() === "code" ? selectedFile() : undefined)
@@ -147,20 +172,44 @@ function ExampleWorkspace(props: {
       : name
   }
   const workspace = () => (
-    <div
-      class="example-playground"
-      data-docs-example-view={view() === "code" ? "code" : editing() ? "props" : undefined}
-    >
-      <Show when={hasCode()}>
+    <div class="example-playground" data-docs-example-view={view() === "code" ? "code" : undefined}>
+      <Show when={hasCode() || props.editor}>
         <div class="playground-toolbar">
-          <TabsList aria-label={labels.exampleViews} class="playground-views">
-            <TabsTab value="preview" class="docs-frame-tab">
-              {labels.examplePreview}
-            </TabsTab>
-            <TabsTab value="code" class="docs-frame-tab">
-              {labels.exampleCode}
-            </TabsTab>
-          </TabsList>
+          <Show when={hasCode()}>
+            <TabsList aria-label={labels.exampleViews} class="playground-views">
+              <TabsTab value="preview" class="docs-frame-tab">
+                {labels.examplePreview}
+              </TabsTab>
+              <TabsTab value="code" class="docs-frame-tab">
+                {labels.exampleCode}
+              </TabsTab>
+            </TabsList>
+          </Show>
+          <Show when={props.editor && view() === "preview"}>
+            <ToggleGroup
+              class="playground-editor-actions"
+              aria-label={labels.exampleTraceTools}
+              value={panel()}
+              onValueChange={setPanel}
+            >
+              <Toggle
+                value="props"
+                class="playground-tool"
+                aria-expanded={activePanel() === "props" ? "true" : "false"}
+                aria-controls={propsId}
+              >
+                {labels.props}
+              </Toggle>
+              <Toggle
+                value="trace"
+                class="playground-tool"
+                aria-expanded={activePanel() === "trace" ? "true" : "false"}
+                aria-controls={traceId}
+              >
+                {labels.exampleTrace}
+              </Toggle>
+            </ToggleGroup>
+          </Show>
           <Show when={source()}>
             {(selected) => (
               <div class="playground-source-actions">
@@ -288,110 +337,135 @@ function ExampleWorkspace(props: {
       <Show when={props.editor}>
         {(editor) => (
           <>
-            <div class="playground-editor-actions">
-              <CollapsibleTrigger class="playground-tool">{labels.props}</CollapsibleTrigger>
-              <Button
-                class="playground-tool playground-reset"
-                aria-label={labels.resetProps}
-                title={labels.resetProps}
-                onClick={() => editor().reset()}
-              >
-                <ExampleResetIcon />
-              </Button>
-            </div>
-            <CollapsiblePanel class="playground-panel">
-              <fieldset class="playground-controls">
-                <legend class="visually-hidden">{labels.props}</legend>
-                <For each={editor().controls.props}>
-                  {(control) => {
-                    const value = () => editor().values()[control.name]
-                    if (control.kind === "boolean")
-                      return (
-                        <label class="playground-row">
-                          <span class="playground-prop-name">{control.name}</span>
-                          <span class="playground-prop-value">
-                            <Switch
-                              checked={value() === true}
-                              onCheckedChange={(checked) => editor().set(control.name, checked)}
-                            >
-                              <SwitchThumb />
-                            </Switch>
-                          </span>
-                        </label>
-                      )
-                    if (control.kind === "select") {
-                      const options = [...(control.options ?? [])]
-                      return (
-                        <div class="playground-row">
-                          <Select
-                            value={typeof value() === "string" ? (value() as string) : null}
-                            onValueChange={(next) => editor().set(control.name, next ?? undefined)}
-                            items={options}
-                            placeholder="—"
-                          >
-                            <SelectLabel class="playground-prop-name">{control.name}</SelectLabel>
+            <section
+              id={propsId}
+              class="playground-panel"
+              aria-label={labels.props}
+              hidden={activePanel() !== "props"}
+            >
+              <Show when={activePanel() === "props"}>
+                <div class="playground-panel-actions">
+                  <Button
+                    class="playground-tool"
+                    aria-label={labels.resetProps}
+                    title={labels.resetProps}
+                    onClick={() => editor().reset()}
+                  >
+                    <ExampleResetIcon />
+                  </Button>
+                </div>
+                <fieldset class="playground-controls">
+                  <legend class="visually-hidden">{labels.props}</legend>
+                  <For each={editor().controls.props}>
+                    {(control) => {
+                      const value = () => editor().values()[control.name]
+                      if (control.kind === "boolean")
+                        return (
+                          <label class="playground-row">
+                            <span class="playground-prop-name">{control.name}</span>
                             <span class="playground-prop-value">
-                              <SelectTrigger class="playground-select-trigger">
-                                <SelectValue />
-                              </SelectTrigger>
+                              <Switch
+                                checked={value() === true}
+                                onCheckedChange={(checked) => editor().set(control.name, checked)}
+                              >
+                                <SwitchThumb />
+                              </Switch>
                             </span>
-                            <SelectContent class="playground-select-panel" alignItemWithTrigger>
-                              <For each={options}>
-                                {(option) => (
-                                  <SelectItem value={option}>
-                                    <SelectItemText>{option}</SelectItemText>
-                                  </SelectItem>
-                                )}
-                              </For>
-                            </SelectContent>
-                          </Select>
-                        </div>
+                          </label>
+                        )
+                      if (control.kind === "select") {
+                        const options = [...(control.options ?? [])]
+                        return (
+                          <div class="playground-row">
+                            <Select
+                              value={typeof value() === "string" ? (value() as string) : null}
+                              onValueChange={(next) =>
+                                editor().set(control.name, next ?? undefined)
+                              }
+                              items={options}
+                              placeholder="—"
+                            >
+                              <SelectLabel class="playground-prop-name">{control.name}</SelectLabel>
+                              <span class="playground-prop-value">
+                                <SelectTrigger class="playground-select-trigger">
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </span>
+                              <SelectContent class="playground-select-panel" alignItemWithTrigger>
+                                <For each={options}>
+                                  {(option) => (
+                                    <SelectItem value={option}>
+                                      <SelectItemText>{option}</SelectItemText>
+                                    </SelectItem>
+                                  )}
+                                </For>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )
+                      }
+                      return (
+                        <Field class="playground-row">
+                          <FieldLabel class="playground-prop-name">{control.name}</FieldLabel>
+                          <span class="playground-prop-value">
+                            <Input
+                              type={control.kind === "number" ? "number" : "text"}
+                              value={value() === undefined ? "" : String(value())}
+                              onValueChange={(text) =>
+                                editor().set(
+                                  control.name,
+                                  control.kind === "number"
+                                    ? text === ""
+                                      ? undefined
+                                      : Number(text)
+                                    : text,
+                                )
+                              }
+                            />
+                          </span>
+                        </Field>
                       )
-                    }
-                    return (
-                      <Field class="playground-row">
-                        <FieldLabel class="playground-prop-name">{control.name}</FieldLabel>
-                        <span class="playground-prop-value">
-                          <Input
-                            type={control.kind === "number" ? "number" : "text"}
-                            value={value() === undefined ? "" : String(value())}
-                            onValueChange={(text) =>
-                              editor().set(
-                                control.name,
-                                control.kind === "number"
-                                  ? text === ""
-                                    ? undefined
-                                    : Number(text)
-                                  : text,
-                              )
-                            }
-                          />
-                        </span>
-                      </Field>
-                    )
-                  }}
-                </For>
-              </fieldset>
-            </CollapsiblePanel>
+                    }}
+                  </For>
+                </fieldset>
+              </Show>
+            </section>
+            <section
+              id={traceId}
+              class="playground-panel"
+              aria-label={labels.exampleTrace}
+              hidden={activePanel() !== "trace"}
+            >
+              <Show when={activePanel() === "trace"}>
+                <Show
+                  when={editor().trace().length > 0}
+                  fallback={<p class="playground-trace-empty">{labels.exampleTraceEmpty}</p>}
+                >
+                  <ol class="playground-trace" aria-label={labels.exampleTrace} tabindex="0">
+                    <For each={editor().trace()}>
+                      {(event) => (
+                        <li>
+                          <span>{event.label}</span>
+                          <Show when={event.values}>
+                            {(values) => (
+                              <code>
+                                {values()[0]} → {values()[1]}
+                              </code>
+                            )}
+                          </Show>
+                          <small>{event.detail}</small>
+                        </li>
+                      )}
+                    </For>
+                  </ol>
+                </Show>
+              </Show>
+            </section>
           </>
         )}
       </Show>
     </>
   )
-  const surface = () =>
-    props.editor ? (
-      <Collapsible
-        open={editing()}
-        onOpenChange={(open) => {
-          if (open) setView("preview")
-          setEditing(open)
-        }}
-      >
-        {workspace()}
-      </Collapsible>
-    ) : (
-      workspace()
-    )
   return (
     <>
       {hasCode() ? (
@@ -400,14 +474,14 @@ function ExampleWorkspace(props: {
           activation="manual"
           onValueChange={(next) => {
             if (next === null) return
-            if (next === "code") setEditing(false)
+            if (next === "code") setPanel([])
             setView(next)
           }}
         >
-          {surface()}
+          {workspace()}
         </Tabs>
       ) : (
-        surface()
+        workspace()
       )}
     </>
   )
@@ -430,7 +504,39 @@ function Playground(props: {
   const [error, setError] = createSignal(false)
   // With controls, the component itself renders with the reader's props, starting from the example's own.
   const behavior = createPlaygroundBehavior(() => props.controls)
-  const { values, set, reset } = behavior
+  const { values } = behavior
+  const [trace, setTrace] = createSignal<TraceEntry[]>([])
+  const append = (event: TraceEntry) => setTrace((current) => [event, ...current.slice(0, 39)])
+  let previewRoot: HTMLDivElement | undefined
+  if (untrack(() => props.controls?.props.length)) {
+    onCleanup(
+      observe(
+        ({ component, label, key, previous, value, reason, source }) => {
+          append({
+            label: (label || component) + " · " + key,
+            detail: reason + " · " + source,
+            values: [traceValue(previous), traceValue(value)],
+          })
+        },
+        { within: () => previewRoot },
+      ),
+    )
+  }
+  const set: typeof behavior.set = (name, value) => {
+    const previous = values()[name]
+    const accepted = behavior.set(name, value)
+    if (accepted && !Object.is(previous, value))
+      append({
+        label: labels.props + " · " + name,
+        detail: "set",
+        values: [traceValue(previous), traceValue(value)],
+      })
+    return accepted
+  }
+  const reset = () => {
+    behavior.reset()
+    append({ label: labels.resetProps, detail: "reset" })
+  }
   // Registration belongs to this mounted example. The behavior reads current controls independently.
   const unregister = untrack(() => {
     if (props.register && props.controls && (props.component || props.foreign))
@@ -438,7 +544,7 @@ function Playground(props: {
         name: props.name,
         active: () => !!example(),
         controls: props.controls.props,
-        behavior,
+        behavior: { values, set, reset },
       })
   })
   if (unregister) onCleanup(unregister)
@@ -489,6 +595,9 @@ function Playground(props: {
   const preview = () => (
     <div
       class="example-body"
+      ref={(element) => {
+        previewRoot = element
+      }}
       data-agent-confirm={props.name}
       data-docs-example-ready={example() && !props.foreign ? "" : undefined}
       data-docs-example-settled={error() ? "" : undefined}
@@ -504,7 +613,9 @@ function Playground(props: {
     </div>
   )
   const editor = () =>
-    props.controls?.props.length ? { controls: props.controls, values, set, reset } : undefined
+    props.controls?.props.length
+      ? { controls: props.controls, trace, values, set, reset }
+      : undefined
   return (
     <>
       {editor() || props.files.length || props.setup ? (

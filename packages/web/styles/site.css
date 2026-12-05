@@ -570,7 +570,7 @@ tr:last-child td {
     min-block-size: 0;
   }
   [data-docs-stable-example]:has([data-docs-example-prerender], [data-docs-example-ready]):not(
-      :has(.playground-toolbar)
+      :has(.playground-views)
     ) {
     border-color: transparent;
     background: transparent;
@@ -960,10 +960,18 @@ tr:last-child td {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.playground-editor-actions {
+.playground-editor-actions,
+.playground-panel-actions {
   display: flex;
   gap: 4px;
+  margin-inline-start: auto;
+}
+.playground-panel-actions {
+  justify-content: flex-end;
   padding: 4px 8px;
+}
+.playground-toolbar:not(:has(.playground-views)) {
+  border-block-end: 0;
 }
 .example-playground .example-body {
   padding: var(--docs-example-inset);
@@ -995,7 +1003,9 @@ tr:last-child td {
 }
 .playground-panel {
   border-block-start: var(--docs-shape-divider-width) solid var(--line);
-  background: color-mix(in srgb, var(--subtle) 55%, var(--bg));
+}
+.playground-panel .playground-prop-value {
+  background: transparent;
 }
 /* The standalone React playground also uses these fieldset and reset styles. */
 .playground-controls {

@@ -110,6 +110,9 @@ export const englishLabels = {
   exampleNoScript: "Enable JavaScript to try this example.",
   props: "Props",
   resetProps: "Reset props",
+  exampleTraceTools: "Preview tools",
+  exampleTrace: "Trace",
+  exampleTraceEmpty: "Interact with the preview or edit a prop to record events.",
   table: "Table",
   menu: "Menu",
 }
@@ -156,6 +159,9 @@ export const clientLabelKeys = [
   "copyFailed",
   "props",
   "resetProps",
+  "exampleTraceTools",
+  "exampleTrace",
+  "exampleTraceEmpty",
 ] as const
 export const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)

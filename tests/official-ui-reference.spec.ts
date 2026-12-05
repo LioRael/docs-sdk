@@ -375,7 +375,7 @@ test("the official Steps example switches between its live preview and actual so
   const code = toolbar.getByRole("tab", { name: "源码", exact: true })
   const editor = frame.locator(".playground-editor-actions")
   const props = editor.getByRole("button", { name: "属性", exact: true })
-  const reset = editor.getByRole("button", { name: "重置属性", exact: true })
+  const reset = frame.getByRole("button", { name: "重置属性", exact: true })
   const start = frame.getByRole("spinbutton", { name: "start", exact: true })
   const firstTitle = frame.getByRole("textbox", { name: "firstTitle", exact: true })
 
@@ -386,7 +386,11 @@ test("the official Steps example switches between its live preview and actual so
   const canvas = frame.locator("div.example-body").first()
   await expect(canvas).toHaveCSS("min-height", "256px")
   await expect(frame).toHaveCSS("overflow-y", "visible")
-  await expect(toolbar.getByRole("button")).toHaveCount(0)
+  await expect(toolbar.getByRole("button")).toHaveCount(2)
+  await expect(toolbar.getByRole("button", { name: "Trace", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  )
   const closedHeight = (await frame.boundingBox())!.height
   await expect(props).toHaveAttribute("aria-expanded", "false")
   await expect(start).toBeHidden()

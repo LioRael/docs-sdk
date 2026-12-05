@@ -17,7 +17,6 @@ import { renderToString } from "@solidjs/web"
 import theme from "virtual:docs-theme"
 import renderMath from "virtual:docs-math"
 import { defaultExamplePreview } from "./example-preview.tsx"
-import { ExampleResetIcon } from "./example-reset-icon.tsx"
 import { frameCodeHtml, highlightHtml } from "./highlight-html.ts"
 import { insertExampleStatus, prepareExampleFrames, scrollableTables } from "./render-html.ts"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -115,25 +114,25 @@ export function createArtifactRenderer({
     const controls = !!example.controls?.props.length
     return (
       <div data-docs-example-prerender="" inert aria-hidden="true">
-        {hasCode && (
+        {(hasCode || controls) && (
           <div class="playground-toolbar">
-            <div class="playground-views">
-              <span class="docs-frame-tab" data-selected="">
-                {labels.examplePreview}
-              </span>
-              <span class="docs-frame-tab">{labels.exampleCode}</span>
-            </div>
+            {hasCode && (
+              <div class="playground-views">
+                <span class="docs-frame-tab" data-selected="">
+                  {labels.examplePreview}
+                </span>
+                <span class="docs-frame-tab">{labels.exampleCode}</span>
+              </div>
+            )}
+            {controls && (
+              <div class="playground-editor-actions">
+                <span class="playground-tool">{labels.props}</span>
+                <span class="playground-tool">{labels.exampleTrace}</span>
+              </div>
+            )}
           </div>
         )}
         <div class="example-body" innerHTML={html}></div>
-        {controls && (
-          <div class="playground-editor-actions">
-            <span class="playground-tool">{labels.props}</span>
-            <span class="playground-tool playground-reset">
-              <ExampleResetIcon />
-            </span>
-          </div>
-        )}
       </div>
     )
   }

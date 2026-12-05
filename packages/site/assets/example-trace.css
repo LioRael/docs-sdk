@@ -1,0 +1,32 @@
+.playground-panel .playground-trace {
+  max-block-size: 14rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 12px/1.5 var(--docs-typography-code);
+}
+.playground-trace li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 6px var(--docs-example-inset);
+  overflow-wrap: anywhere;
+}
+.playground-trace li + li {
+  border-block-start: 1px solid var(--line);
+}
+.playground-trace small {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.playground-trace-empty {
+  margin: 0;
+  padding: 10px var(--docs-example-inset);
+  color: var(--muted);
+  font-size: var(--docs-typography-small-size);
+}
+.playground-trace:focus-visible {
+  outline: 2px solid var(--docs-color-focus);
+  outline-offset: 2px;
+}
