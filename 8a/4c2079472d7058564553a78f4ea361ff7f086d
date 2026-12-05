@@ -1,0 +1,23 @@
+packages/cli/docs/site/deploy.md
+  s_04b4f4620746e1::t_cc3ade92982cde 74-77
+packages/cli/docs/zh-CN/site/deploy.md
+  s_04b4f4620746e1::t_eabd3af04a7a35 76-79
+tests/fixtures/framework-api.snapshot.json
+  s_04b4f4620746e1::t_40191d998bcaea 88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8a4c2079472d7058564553a78f4ea361ff7f086d",
+  "prompts": {},
+  "sessions": {
+    "s_04b4f4620746e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24370-165f-7660-bdf3-f26eddf56e9d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
