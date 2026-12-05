@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
+import { llmsText } from "@docs-sdk-dev/core"
 import { prepareDeployment } from "@docs-sdk-dev/node/internal/deployment"
 import type { Manifest } from "@docs-sdk-dev/reader"
 
@@ -13,6 +14,28 @@ const files = join(output, "static")
 const manifest = JSON.parse(await readFile(join(files, "manifest.json"), "utf8")) as Manifest
 const home = manifest.documents.find((page) => page.route === "/get-started/introduction/")
 if (!home) throw new Error("The Docs SDK introduction must be included in the publication.")
+
+const indexes = [
+  {
+    path: "/developers/llms.txt",
+    title: "Docs SDK developer documentation",
+    includes: (page: Manifest["documents"][number]) =>
+      page.identity.scope === "agent" ||
+      (page.identity.scope === "project" && page.identity.id === "developers"),
+  },
+  {
+    path: "/reference/llms.txt",
+    title: "Docs SDK reference",
+    includes: (page: Manifest["documents"][number]) => page.identity.scope === "reference",
+  },
+]
+for (const index of indexes) {
+  const path = join(files, index.path.slice(1))
+  const documents = manifest.documents.filter(index.includes)
+  if (!documents.length) throw new Error("No published pages for " + index.path)
+  await mkdir(dirname(path), { recursive: true })
+  await writeFile(path, llmsText({ documents }, index.title))
+}
 
 const implementation = join(output, "functions/__docs_sdk_public.func")
 const markdownFunction = join(output, "functions/__docs_sdk_markdown.func")
@@ -122,6 +145,15 @@ config.routes.splice(
   },
 )
 config.routes.unshift(
+  {
+    src: "^/llms\\.txt$",
+    continue: true,
+    headers: {
+      link: indexes
+        .map(({ path }) => "<" + path + '>; rel="related"; type="text/plain"')
+        .join(", "),
+    },
+  },
   {
     src: "^/$",
     dest: "/agent.json",

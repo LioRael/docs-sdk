@@ -4,7 +4,11 @@
   "documentation": {
     "index": "https://docs-sdk.dev/llms.txt",
     "instructions": "https://docs-sdk.dev/agent-instructions.md",
-    "markdown": "https://docs-sdk.dev/index.md"
+    "markdown": "https://docs-sdk.dev/index.md",
+    "sectionIndexes": {
+      "developers": "https://docs-sdk.dev/developers/llms.txt",
+      "reference": "https://docs-sdk.dev/reference/llms.txt"
+    }
   },
   "api": {
     "authentication": "none",
