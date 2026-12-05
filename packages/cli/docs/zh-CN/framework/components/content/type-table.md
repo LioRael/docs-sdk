@@ -4,6 +4,13 @@
 
 The signal option accepts an AbortSignal.
 
+### 声明式属性表
+
+| Prop     | Type          | Required | Description |
+| -------- | ------------- | -------- | ----------- |
+| `signal` | `AbortSignal` | No       | 取消待处理的请求。   |
+| `query`  | `string`      | Yes      | 发送给后端的搜索词。  |
+
 ## 用法和源码
 
 导入 `@docs-sdk-dev/solid/content`.
