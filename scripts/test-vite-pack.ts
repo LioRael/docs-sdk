@@ -1,4 +1,4 @@
-import { installPacked } from "./packed-install.js"
+import { installPacked, packedRelease } from "./packed-install.js"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises"
@@ -10,25 +10,11 @@ import { gzipSync } from "node:zlib"
 import { chromium } from "@playwright/test"
 
 const scratch = await mkdtemp(join(await realpath(tmpdir()), "docs-vite-installed-"))
-const names = ["core", "reader", "node", "web", "solid", "react", "site", "typescript", "vite"]
 const run = (command: string, args: readonly string[], cwd = process.cwd()) =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
 
 try {
-  const tarballs = new Map<string, string>(
-    Object.values(
-      JSON.parse(
-        run("npm", [
-          "pack",
-          "--json",
-          "--ignore-scripts",
-          "--pack-destination",
-          scratch,
-          ...names.flatMap((name) => ["--workspace", "@docs-sdk-dev/" + name]),
-        ]),
-      ) as Record<string, { name: string; filename: string }>,
-    ).map(({ name, filename }) => [name, join(scratch, filename)]),
-  )
+  const tarballs = new Map(packedRelease(scratch).map(({ name, file }) => [name, file]))
 
   for (const framework of ["solid", "react"] as const) {
     const project = join(scratch, framework)
@@ -99,30 +85,46 @@ try {
       join(project, "index.html"),
       '<!doctype html><div id="app"></div><script type="module" src="/src.tsx"></script>',
     )
-    const render =
-      framework === "solid"
-        ? 'import { render } from "@solidjs/web"; render(() => <App />, document.querySelector("#app"))'
-        : 'import React from "react"; import { createRoot } from "react-dom/client"; createRoot(document.querySelector("#app")).render(<App />)'
+    const react = framework === "react"
+    const renderer = react
+      ? 'import React from "react"; import { createRoot } from "react-dom/client"; const root = createRoot(document.querySelector("#app"))'
+      : 'import { render } from "@solidjs/web"; let dispose = () => {}'
+    const mount = react
+      ? "root.render(<App />)"
+      : 'dispose(); dispose = render(() => <App />, document.querySelector("#app"))'
     await writeFile(
       join(project, "src.tsx"),
       `
-      import publication from "virtual:docs/publication"
-      import { islands } from "virtual:docs/modules"
+      import initialPublication from "virtual:docs/publication"
+      import { islands as initialIslands } from "virtual:docs/modules"
       import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
       import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
-      import { DocsProvider } from "@docs-sdk-dev/${framework === "solid" ? "solid" : "react/runtime"}"
+      import { DocsProvider } from "@docs-sdk-dev/${react ? "react/runtime" : "solid"}"
       import { DocsEmbed } from "@docs-sdk-dev/${framework}/experience"
-      const runtime = createDocsRuntime({ reader: createCompiledPublication(publication) })
-      function App() {
-        return <DocsProvider runtime={runtime}>
-          <DocsEmbed identity="guide/index" />
-          <DocsEmbed identity="guide/interactive" content={{ registry: islands }} />
-        </DocsProvider>
+      ${renderer}
+      let publication = initialPublication
+      let islands = initialIslands
+      function show() {
+        const runtime = createDocsRuntime({ reader: createCompiledPublication(publication) })
+        function App() {
+          return <DocsProvider runtime={runtime}>
+            <DocsEmbed identity="guide/index" />
+            <DocsEmbed identity="guide/interactive" content={{ registry: islands }} />
+          </DocsProvider>
+        }
+        ${mount}
+        runtime.search("Interactive").then((results) => {
+          document.body.dataset.searchMatches = String(results.length)
+        })
       }
-      ${render}
-      runtime.search("Interactive").then((results) => {
-        document.body.dataset.searchMatches = String(results.length)
-      })
+      show()
+      if (import.meta.hot) {
+        import.meta.hot.accept(["virtual:docs/publication", "virtual:docs/modules"], ([next, modules]) => {
+          publication = next?.default ?? publication
+          islands = modules?.islands ?? islands
+          show()
+        })
+      }
     `,
     )
     await writeFile(
@@ -207,8 +209,12 @@ try {
         await page.getByText("Imported public content.").waitFor()
         await page.waitForFunction(() => Number(document.body.dataset.searchMatches) > 0)
         await page.getByRole("button", { name: /Installed (Solid|React) island/ }).waitFor()
+        await page.evaluate(() => {
+          document.body.dataset.hmrMarker = "same-page"
+        })
         await writeFile(markdown, `# Edited ${featureTitle}\n`)
         await page.getByRole("heading", { name: "Edited " + featureTitle }).waitFor()
+        assert.equal(await page.locator("body").getAttribute("data-hmr-marker"), "same-page")
         await page.getByRole("button", { name: /Installed (Solid|React) island/ }).waitFor()
         console.log(
           `\u2713 Packed ${framework} Vite consumer rendered the publication, search, islands, and content HMR in Chromium (${buildMs} ms build, ${javascriptGzip} gzip JavaScript bytes)`,

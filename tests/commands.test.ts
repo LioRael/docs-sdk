@@ -149,6 +149,16 @@ test("every command in the table parses to the operation it names, and every ope
   )
 })
 
+test("workflow options reject duplicates and missing values before executing the operation", () => {
+  assert.throws(() => parseCommand("new", ["guide/start", "--title", "--kind", "mdx"]))
+  assert.throws(() => parseCommand("fix", ["--apply", "first", "--apply", "second"]))
+  assert.throws(() => parseCommand("registry", ["list", "--package", "brand", "extra"]))
+  assert.deepEqual(parseCommand("eval", ["test-cases.json", "--fix", "--threshold", "0.8"]), {
+    operation: "docs.eval",
+    input: { dataset: "test-cases.json", suggestions: true, threshold: 0.8 },
+  })
+})
+
 test("the site's CLI reference is generated from the table and the registry", async () => {
   // Compiled from the collection itself, so the check does not depend on a prior build.
   const read = async (path: string) => {

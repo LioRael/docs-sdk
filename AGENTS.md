@@ -7,7 +7,7 @@ Keep this repository product-focused. Do not commit internal plans, RFCs, implem
 Use the Node range in `package.json` for the workspace. CI uses Node 22 and Bun 1.4.4. Published packages support Node 22.12+. Pin dependency versions exactly and use `bun install --frozen-lockfile`. If release-age policy blocks installation, ask before changing it.
 
 - Run `bun run format:check`, `bun run format:snippets`, `bun run check`, `bun run check:packages`, `bun run lint`, and `bun run test`. Format selected files with `bun fmt <paths>` and preserve Twoslash caret columns. Use local formatter ignores only when exact bytes are contractual. Reduce the limits in `scripts/unsafe-types.json` as unsafe-type debt is removed.
-- Use `bun run watch:packages` for JavaScript iteration, `bun run build:types` for declarations, and `bun run build:packages` before running consumers.
+- Use `bun run watch:packages` to rebuild JavaScript and declarations together during development, or `bun run build:packages` for a one-time build.
 - For publication changes, build with `bun run build`, run `bun run docs check --root apps/web`, `bun run docs:coverage`, and `bun run docs eval --root apps/web`. Fix content gaps before tuning ranking. Keep evaluation expectations independent of the implementation.
 - For browser or package changes, use `bunx playwright install chromium`, `bun run test:browser`, and the applicable `test:pack`, `test:framework-pack`, `test:vite-pack`, and `test:site-footprint` scripts. Installed-host checks accept `DOCS_PACK_INSTALLER=npm|pnpm|bun`. Use `.github/workflows/ci.yml` for the complete verification matrix and resource budgets.
 

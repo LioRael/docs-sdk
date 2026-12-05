@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import renderMath from "../packages/site/assets/math.ts"
-import { highlightHtml } from "../packages/site/assets/highlight.ts"
+import { highlightHtml } from "../packages/site/assets/highlight-html.ts"
 
 const text = (html: string) =>
   html
@@ -29,6 +29,15 @@ test("labelled code blocks are highlighted with light and dark token colors, and
     "the code reads exactly as written, trailing newline included",
   )
   assert.ok(!out.includes("<script>"), "markup in code stays text")
+})
+
+test("only code elements are highlighted and HTML character references keep their displayed text", () => {
+  const comment = '<!-- <pre><code class="language-ts">const ignored = 1</code></pre> -->'
+  const code = '<pre><code class="language-ts">const mark = "&copy;"</code></pre>'
+  const highlighted = highlightHtml(comment + code)
+  assert.ok(highlighted.startsWith(comment))
+  assert.match(highlighted.slice(comment.length), /^<pre data-highlighted>/)
+  assert.equal(text(highlighted.slice(comment.length)), 'const mark = "©"')
 })
 
 test("unknown languages and unlabelled blocks are left as they are", () => {

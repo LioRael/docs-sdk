@@ -3,17 +3,16 @@ import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises"
 import type { Server } from "node:http"
 import { tmpdir } from "node:os"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import type { Manifest } from "vite"
 import { brotliCompressSync, gzipSync } from "node:zlib"
 import { chromium, expect, type Browser, type Page, type Request } from "@playwright/test"
-import { installPacked } from "./packed-install.ts"
+import { installPacked, packedRelease } from "./packed-install.ts"
 import { serve } from "./bench-static-server.mjs"
 
 const serveStatic = serve as (root: string) => Promise<{ origin: string; server: Server }>
 const scratch = await mkdtemp(join(tmpdir(), "docs-site-footprint-"))
-const archiveDir = resolve(process.argv[2] ?? join(scratch, "archives"))
 const reportPath = process.env.DOCS_FOOTPRINT_REPORT
 const assertBudgets = !process.env.DOCS_FOOTPRINT_RECORD_ONLY
 const budget = JSON.parse(await readFile("tests/fixtures/site-bundle-budgets.json", "utf8")) as {
@@ -257,14 +256,8 @@ async function observe(
 
 let browser: Browser | undefined
 try {
-  if (!process.argv[2])
-    execFileSync(process.execPath, ["scripts/pack-release.mjs", archiveDir], { stdio: "inherit" })
-  const archives = JSON.parse(await readFile(join(archiveDir, "packages.json"), "utf8")) as {
-    name: string
-    filename: string
-  }[]
   const published = new Map(
-    archives.map(({ name, filename }) => [name, join(archiveDir, filename)]),
+    packedRelease(scratch, process.argv[2]).map(({ name, file }) => [name, file]),
   )
   const site = "@docs-sdk-dev/site"
   browser = await chromium.launch()

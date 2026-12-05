@@ -73,7 +73,7 @@ export default defineConfig({
 
 
 
-插件使用 Node Producer 编译 `docs/content/` 和自动发现的资源。输入变化后，插件通过宿主 Vite 服务重新编译并刷新页面。宿主保有路由、HTML、编译器和输出配置。插件将文档的公开资源写入宿主产物，并报告文件冲突。
+插件使用 Node Producer 编译 `docs/content/` 和自动发现的资源。输入变化后，插件重新编译发布物，并通过 Vite HMR 更新对应的虚拟模块。宿主可以用 `import.meta.hot.accept` 接收模块更新并就地刷新文档视图。宿主保有路由、HTML、编译器和输出配置。插件将文档的公开资源写入宿主产物，并报告文件冲突。
 
 在应用已有的 Vite 声明文件里加入类型引用。
 

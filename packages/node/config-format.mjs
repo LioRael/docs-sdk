@@ -6,9 +6,12 @@ function configImport(parent) {
   )
 }
 
-export const resolve = async (specifier, context, next) => {
-  const result = await next(specifier, context)
-  if (!configImport(context.parentURL) || !result.url.startsWith("file:")) return result
+/** @param {string | undefined} parent
+ * @param {ReturnType<import("node:module").ResolveHookSync>} result
+ * @returns {ReturnType<import("node:module").ResolveHookSync>}
+ */
+export function configFormat(parent, result) {
+  if (!configImport(parent) || !result.url.startsWith("file:")) return result
   const url = new URL(result.url)
   // The asynchronous tsx loader can encode its namespace in a CommonJS filename.
   if (url.searchParams.has("tsx-commonjs-virtual-query")) {
@@ -20,3 +23,6 @@ export const resolve = async (specifier, context, next) => {
   if (url.pathname.includes("/node_modules/") || !/\.tsx?$/.test(url.pathname)) return result
   return { ...result, url: url.href, format: "module" }
 }
+
+export const resolve = async (specifier, context, next) =>
+  configFormat(context.parentURL, await next(specifier, context))

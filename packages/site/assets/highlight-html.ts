@@ -1,0 +1,149 @@
+import {
+  annotatedCodeLines,
+  codeAnnotationAttribute,
+  codeFrameAttribute,
+  defaultCodeLineNumbers,
+  isPlainCode,
+  type CodeAnnotations,
+  type CodeAnnotator,
+} from "@docs-sdk-dev/web/code-block"
+import type { CodePresentation } from "@docs-sdk-dev/node/internal/site-build"
+import {
+  projectedCodeBlocks,
+  type ProjectedCodeBlock,
+} from "@docs-sdk-dev/node/internal/web-serving"
+import {
+  defaults,
+  encode,
+  highlight,
+  numberCodeLines,
+  pieceHtml,
+  tokenize,
+  type Piece,
+} from "./highlight.ts"
+
+const attribute = (text: string) => encode(text).replaceAll('"', "&quot;")
+
+let lastProjection: { html: string; blocks: readonly ProjectedCodeBlock[] } | undefined
+
+function scanProjection(html: string) {
+  if (lastProjection?.html !== html) lastProjection = { html, blocks: projectedCodeBlocks(html) }
+  return lastProjection.blocks
+}
+
+/**
+ * Code with its annotations: each hovered range carries its type for the client's tooltip, each expected error is
+ * underlined, and queried types and error messages follow their line inside a span that copying leaves out. Numbered
+ * blocks give note lines an empty gutter, so notes stay aligned with the code above them.
+ */
+function annotatedHtml(
+  annotations: CodeAnnotations,
+  language: string,
+  options: CodePresentation,
+  numbered: boolean,
+) {
+  const tokens = tokenize(annotations.code, language, options) ?? undefined
+  const gutter = (line: number | "") =>
+    numbered ? `<span aria-hidden="true" data-docs-line="${line}"></span>` : ""
+  return annotatedCodeLines<Piece>(annotations, tokens)
+    .map(({ pieces, notes }, index) => {
+      let html = gutter(index + 1)
+      for (const piece of pieces) {
+        let out = pieceHtml(piece.token, piece.text)
+        if (piece.error) out = `<span data-docs-code-error>${out}</span>`
+        if (piece.type)
+          out = `<span data-docs-type="${attribute(piece.type.text)}"${piece.type.docs ? ` data-docs-type-docs="${attribute(piece.type.docs)}"` : ""}>${out}</span>`
+        html += out
+      }
+      for (const note of notes)
+        html += `<span ${codeAnnotationAttribute} data-docs-code-note="${note.kind}">${note.lines
+          .map((line) => "\n" + gutter("") + encode(line))
+          .join("")}</span>`
+      return html
+    })
+    .join("\n")
+}
+
+/** Decorate static fences while preserving the exact code text consumed by copy and diagrams. */
+export function highlightHtml(
+  html: string,
+  renderMath?: (tex: string) => string | null,
+  options = defaults,
+  uiSdk = false,
+  annotate?: {
+    annotator?: CodeAnnotator
+    annotations?: Readonly<Record<number, CodeAnnotations>>
+    blocks?: readonly ProjectedCodeBlock[]
+    source?: string
+  },
+) {
+  if (!html.includes("<pre><code") && !html.includes("<pre data-docs-twoslash")) return html
+  let offset = 0
+  const output: string[] = []
+  for (const block of annotate?.blocks ?? scanProjection(html)) {
+    const rendered = render(block)
+    if (rendered == null) continue
+    output.push(html.slice(offset, block.start), rendered)
+    offset = block.end
+  }
+  if (offset === 0) return html
+  output.push(html.slice(offset))
+  return output.join("")
+
+  function render({ code, language, twoslash, start }: ProjectedCodeBlock) {
+    if (!language && !options.lineNumbers) return undefined
+    const annotations =
+      twoslash && language && annotate
+        ? (annotate.annotations?.[start] ??
+          annotate.annotator?.({
+            code: code.replace(/\n$/, ""),
+            language,
+            meta: "twoslash",
+            ...(annotate.source && { source: annotate.source }),
+          }))
+        : undefined
+    if (annotations) {
+      const shown = annotations.code.replace(/\n$/, "")
+      const numbered = options.lineNumbers && (!uiSdk || defaultCodeLineNumbers(language, shown))
+      const gutter = numbered
+        ? ` style="--docs-line-digits:${String(shown.split("\n").length).length}ch"`
+        : ""
+      return `<pre data-highlighted data-docs-twoslash${gutter}><code class="language-${language}">${annotatedHtml(
+        { ...annotations, code: shown },
+        language!,
+        options,
+        numbered,
+      )}${code.endsWith("\n") ? "\n" : ""}</code></pre>`
+    }
+    if (language === "math" && renderMath) {
+      const formula = renderMath(code.trimEnd())
+      if (formula || !options.lineNumbers) return formula
+    }
+    const trailing = code.endsWith("\n") ? "\n" : ""
+    const source = trailing ? code.slice(0, -1) : code
+    const highlighted = language ? highlight(source, language, options) : null
+    const numbered = options.lineNumbers && (!uiSdk || defaultCodeLineNumbers(language, source))
+    if (highlighted === null && !numbered) return undefined
+    const rendered = highlighted === null ? encode(code) : highlighted + trailing
+    if (!numbered)
+      return `<pre data-highlighted><code class="language-${language}">${rendered}</code></pre>`
+    const { code: inner, digits } = numberCodeLines(rendered)
+    const label = language ? ` class="language-${language}"` : ""
+    return `<pre${highlighted !== null ? " data-highlighted" : ""} style="--docs-line-digits:${digits}ch"><code${label}>${inner}</code></pre>`
+  }
+}
+
+export function frameCodeHtml(html: string) {
+  return html.replace(
+    /(<figure><figcaption>[^<]*<\/figcaption>)?(<pre\b[^>]*><code(?: class="language-([\w#+.-]+)")?>[^]*?<\/code><\/pre>)/g,
+    (_, caption: string | undefined, block: string, language: string | undefined) => {
+      const pre = block.replace(
+        "<pre",
+        `<pre tabindex="0"${isPlainCode(language) ? " data-docs-code-text" : ""}`,
+      )
+      return caption
+        ? caption.replace("<figure>", `<figure ${codeFrameAttribute}>`) + pre
+        : `<div ${codeFrameAttribute}>${pre}</div>`
+    },
+  )
+}

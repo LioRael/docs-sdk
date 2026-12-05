@@ -1,4 +1,4 @@
-import { installPacked } from "./packed-install.js"
+import { installPacked, packedRelease } from "./packed-install.js"
 import assert from "node:assert/strict"
 import { execFileSync, spawn } from "node:child_process"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -15,7 +15,13 @@ import { createCookiePersistenceAdapter } from "@docs-sdk-dev/web/persistence"
 const root = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-framework-install-"))
 const sdk = ["reader", "core", "web", "react", "next", "node", "cli"]
-const packedSdk = [...sdk, "solid", "site", "typescript"]
+const solidSdk = [
+  ...sdk.filter((name) => name !== "react" && name !== "next"),
+  "solid",
+  "site",
+  "typescript",
+]
+
 const mounted = "/manual"
 const canonical = "https://docs.example.test" + mounted
 const crawler = { "user-agent": "Twitterbot/1.0" }
@@ -491,27 +497,9 @@ async function verifyGeneratedImage(origin: string, project: string) {
 }
 
 try {
-  const packed = Object.values<{ name: string; filename: string; version: string }>(
-    JSON.parse(
-      run(
-        "npm",
-        [
-          "pack",
-          "--json",
-          "--pack-destination",
-          scratch,
-          ...packedSdk.flatMap((name) => ["--workspace", "@docs-sdk-dev/" + name]),
-          "--workspace",
-          "create-docs-sdk",
-        ],
-        root,
-      ),
-    ),
-  )
-  const archives = new Map(packed.map((pkg) => [pkg.name, join(scratch, pkg.filename)]))
-  const tarballs = new Map(
-    packed.map((pkg) => [pkg.name.split("/").at(-1)!, join(scratch, pkg.filename)]),
-  )
+  const packed = packedRelease(scratch)
+  const archives = new Map(packed.map(({ name, file }) => [name, file]))
+  const tarballs = new Map(packed.map(({ name, file }) => [name.split("/").at(-1)!, file]))
   const fieldNotes = join(scratch, "field-notes-extension")
   await cp(join(root, "tests/fixtures/content-extension"), fieldNotes, { recursive: true })
   const fieldNotesManifest = join(fieldNotes, "package.json")
@@ -1105,7 +1093,7 @@ The second panel remains addressable.
     }
     const dependencies = [
       ...(framework === "solid"
-        ? packedSdk.filter((name) => name !== "react" && name !== "next")
+        ? solidSdk
         : sdk.filter((name) => framework === "next" || name !== "next")),
       "create-docs-sdk",
     ]

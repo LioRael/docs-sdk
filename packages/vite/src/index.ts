@@ -21,7 +21,7 @@ import {
   isIslandFramework,
 } from "@docs-sdk-dev/node/internal/web-build"
 import { webModules } from "@docs-sdk-dev/node/internal/web-build"
-import type { Plugin, ResolvedConfig, ViteDevServer } from "vite"
+import type { HotUpdateOptions, Plugin, ResolvedConfig, ViteDevServer } from "vite"
 
 export interface DocsPluginOptions {
   /** Documentation project path relative to the Vite root, or an absolute path. */
@@ -113,6 +113,9 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
   let root: string
   let pending: ReturnType<typeof compile> | undefined
   let previous: Awaited<ReturnType<typeof compile>> | undefined
+  let refresh = Promise.resolve<readonly ModuleId[]>([])
+  // Vite shares one read callback across all environments for a file event.
+  const updates = new WeakMap<HotUpdateOptions["read"], Promise<readonly ModuleId[]>>()
 
   async function compile() {
     const snapshot = await capture(root)
@@ -176,6 +179,7 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
     if (declarations !== undefined) await writeDeclarations(root, declarations)
     return {
       publication,
+      modules: moduleRegistry(root, publication.documents),
       emitted,
       dependencies: [...snapshot.files].flatMap(([path, file]) =>
         file.git ? [] : [resolve(root, path)],
@@ -197,57 +201,6 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
 
   function configureServer(server: ViteDevServer) {
     server.watcher.add(root)
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let refresh = Promise.resolve()
-    const out = resolve(config.root, config.build.outDir)
-    function invalidatePublication() {
-      for (const environment of Object.values(server.environments))
-        for (const name of ids) {
-          const module = environment.moduleGraph.getModuleById("\0" + name)
-          if (module) environment.moduleGraph.invalidateModule(module)
-        }
-    }
-
-    function changed(file: string) {
-      const local = relative(root, resolve(file))
-      if (
-        isAbsolute(local) ||
-        local === ".." ||
-        local.startsWith(".." + sep) ||
-        local.split(sep).some(ignoredInput) ||
-        file === out ||
-        file.startsWith(out + sep)
-      )
-        return
-      clearTimeout(timer)
-      timer = setTimeout(() => {
-        refresh = refresh
-          .then(async () => {
-            await pending?.catch(() => undefined)
-            pending = undefined
-            await prepared()
-            invalidatePublication()
-            server.hot.send({ type: "full-reload" })
-          })
-          .catch((failure) => {
-            const error = failure instanceof Error ? failure : new Error(String(failure))
-            if (error instanceof DocsError && error.code.startsWith("DOCS_ACCESS_")) {
-              previous = undefined
-              invalidatePublication()
-            }
-            const message =
-              error instanceof DocsError ? `${error.code}: ${error.message}` : error.message
-            config.logger.error(message)
-            server.hot.send({ type: "error", err: { message, stack: error.stack ?? "" } })
-          })
-      }, 80)
-      timer.unref()
-    }
-    server.watcher.on("add", changed).on("change", changed).on("unlink", changed)
-    server.httpServer?.once("close", () => {
-      clearTimeout(timer)
-      server.watcher.off("add", changed).off("change", changed).off("unlink", changed)
-    })
     if (config.base === "./") return
     server.middlewares.use((request, response, next) => {
       if (!previous || !["GET", "HEAD"].includes(request.method ?? "")) return next()
@@ -263,6 +216,35 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
     })
   }
 
+  function publicationUpdate({ server, read }: HotUpdateOptions) {
+    let update = updates.get(read)
+    if (update) return update
+    update = refresh
+      .catch(() => [])
+      .then(async () => {
+        await pending?.catch(() => undefined)
+        const old = previous
+        pending = undefined
+        try {
+          const next = await prepared()
+          return old?.modules === next.modules ? ids.slice(0, 2) : ids
+        } catch (error) {
+          if (error instanceof DocsError && error.code.startsWith("DOCS_ACCESS_")) {
+            previous = undefined
+            for (const { moduleGraph } of Object.values(server.environments))
+              for (const name of ids) {
+                const module = moduleGraph.getModuleById("\0" + name)
+                if (module) moduleGraph.invalidateModule(module)
+              }
+          }
+          throw error
+        }
+      })
+    refresh = update
+    updates.set(read, update)
+    return update
+  }
+
   return {
     name: "docs-sdk",
     async configResolved(value) {
@@ -270,6 +252,26 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
       root = await realpath(resolve(config.root, options.root ?? "."))
     },
     configureServer,
+    async hotUpdate(update) {
+      const absolute = resolve(update.file)
+      const local = relative(root, absolute)
+      const out = resolve(config.root, config.build.outDir)
+      if (
+        isAbsolute(local) ||
+        local === ".." ||
+        local.startsWith(".." + sep) ||
+        local.split(sep).some(ignoredInput) ||
+        absolute === out ||
+        absolute.startsWith(out + sep)
+      )
+        return
+      const changed = new Set(update.modules)
+      for (const id of await publicationUpdate(update)) {
+        const module = this.environment.moduleGraph.getModuleById("\0" + id)
+        if (module) changed.add(module)
+      }
+      return [...changed]
+    },
     async buildStart() {
       const build = await prepared()
       for (const path of build.dependencies) this.addWatchFile(path)
@@ -312,14 +314,14 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
         return islandRuntimeSource(framework)
       }
       if (!id.startsWith("\0") || !(ids as readonly string[]).includes(id.slice(1))) return
-      const { publication } = await prepared()
+      const { publication, modules } = await prepared()
       switch (id.slice(1) as ModuleId) {
         case "virtual:docs/publication":
           return code(publication)
         case "virtual:docs/manifest":
           return code(publication.manifest)
         case "virtual:docs/modules":
-          return moduleRegistry(root, publication.documents)
+          return modules
       }
     },
     async generateBundle(_options, bundle) {

@@ -1,3 +1,4 @@
+import { parseArgs } from "node:util"
 import type { OperationRequest } from "@docs-sdk-dev/core"
 
 /**
@@ -10,7 +11,43 @@ export interface Command {
   arguments: string
   operation: string
 }
-export const commands: readonly Command[] = [
+type CommandBinding = Command & {
+  action: string
+  decode(args: readonly string[]): OperationRequest
+}
+
+function bind(
+  name: string,
+  args: string,
+  operation: string,
+  decode: (tokens: readonly string[]) => Omit<OperationRequest, "operation">,
+  action = "",
+): CommandBinding {
+  return {
+    name,
+    arguments: args,
+    operation,
+    action,
+    decode: (tokens) => ({ operation, ...decode(tokens) }),
+  }
+}
+
+function jsonCommand(name: string, operation: string, action = ""): CommandBinding {
+  const args = action ? action + " <request-json>" : "<request-json>"
+  return bind(
+    name,
+    args,
+    operation,
+    (tokens) => {
+      const position = action ? 1 : 0
+      if (tokens.length !== position + 1) throw new Error(`Expected ${name} ${args}.`)
+      return { input: JSON.parse(tokens[position]!) as unknown }
+    },
+    action,
+  )
+}
+
+const commandDefinitions: readonly (Command | CommandBinding)[] = [
   {
     name: "explain",
     arguments: "<target> [--expected-snapshot <sha256>]",
@@ -28,8 +65,18 @@ export const commands: readonly Command[] = [
   },
   { name: "fix", arguments: "[file]", operation: "content.fix.preview" },
   { name: "fix", arguments: "[file] --apply <review>", operation: "content.fix.apply" },
-  { name: "skills", arguments: "[extension[#instance] [--read]]", operation: "extension.skills" },
-  { name: "typegen", arguments: "--project", operation: "docs.project-types" },
+  bind("skills", "[extension[#instance] [--read]]", "extension.skills", (args) => {
+    const { positional, input } = workflowArgs(args, {}, { read: "read" })
+    if (positional.length > 1 || (input.read && !positional.length))
+      throw new Error("Expected skills [extension [--read]].")
+    return {
+      input: { ...input, ...(positional.length && { extension: positional[0] }) },
+    }
+  }),
+  bind("typegen", "--project", "docs.project-types", (args) => {
+    if (args.length !== 1 || args[0] !== "--project") throw new Error("Expected typegen --project.")
+    return {}
+  }),
   {
     name: "move",
     arguments: "<document> <destination> [--redirect]",
@@ -71,23 +118,19 @@ export const commands: readonly Command[] = [
   },
 
   { name: "audit", arguments: "[--site]", operation: "docs.audit" },
-  { name: "resources", arguments: "plan <request-json>", operation: "resources.plan" },
-  { name: "resources", arguments: "coverage <request-json>", operation: "resources.coverage" },
-  { name: "resources", arguments: "variants <request-json>", operation: "resources.variants" },
-  { name: "resources", arguments: "validate <request-json>", operation: "resources.validate" },
-  {
-    name: "resources",
-    arguments: "materialize <request-json>",
-    operation: "resources.materialize",
-  },
+  jsonCommand("resources", "resources.plan", "plan"),
+  jsonCommand("resources", "resources.coverage", "coverage"),
+  jsonCommand("resources", "resources.variants", "variants"),
+  jsonCommand("resources", "resources.validate", "validate"),
+  jsonCommand("resources", "resources.materialize", "materialize"),
   { name: "context", arguments: "--validate <request-json>", operation: "docs.context.validate" },
   {
     name: "context",
     arguments: "--available-values <request-json>",
     operation: "docs.context.available-values",
   },
-  { name: "scaffold", arguments: "preview <request-json>", operation: "content.scaffold.preview" },
-  { name: "scaffold", arguments: "apply <request-json>", operation: "content.scaffold.apply" },
+  jsonCommand("scaffold", "content.scaffold.preview", "preview"),
+  jsonCommand("scaffold", "content.scaffold.apply", "apply"),
   {
     name: "eject",
     arguments: "<resource> [--package <name> | --registry <file>]",
@@ -98,7 +141,10 @@ export const commands: readonly Command[] = [
     arguments: "<resource> [--package <name> | --registry <file>] --apply <review>",
     operation: "registry.source.apply",
   },
-  { name: "doctor", arguments: "", operation: "docs.doctor" },
+  bind("doctor", "", "docs.doctor", (args) => {
+    if (args.length) throw new Error("Expected docs doctor.")
+    return {}
+  }),
   {
     name: "registry",
     arguments: "list (--package <name>|--registry <file>)",
@@ -115,7 +161,12 @@ export const commands: readonly Command[] = [
       "apply <name> (--package <name>|--registry <file>) [--mode copy|package] --review <sha256>",
     operation: "registry.apply",
   },
-  { name: "templates", arguments: "[package]", operation: "template.registry.list" },
+  bind("templates", "[package]", "template.registry.list", (args) => {
+    if (args.length > 1) throw new Error("Expected templates [package].")
+    return {
+      input: { package: args[0] ?? "@docs-sdk-dev/core" },
+    }
+  }),
   {
     name: "add",
     arguments: "template <name|package/name> [copy|package]",
@@ -154,64 +205,105 @@ export const commands: readonly Command[] = [
     arguments: "--isolated [--profile] [--expected-snapshot <sha256>]",
     operation: "docs.build.isolated",
   },
-  {
-    name: "prepare-web",
-    arguments: "[--expected-snapshot <sha256>] [--private-output <path>]",
-    operation: "docs.prepare-web",
-  },
-  {
-    name: "diff",
-    arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]",
-    operation: "docs.diff",
-  },
-  { name: "diff-page", arguments: "<request-json>", operation: "docs.diff.page" },
-  { name: "history", arguments: "[<request-json>]", operation: "docs.history" },
-  { name: "rollback", arguments: "<revision> <expected-current>", operation: "docs.rollback" },
-  {
-    name: "verify",
-    arguments: "[--revision <sha256>] [--against <dist-dir>]",
-    operation: "docs.verify",
-  },
+  bind(
+    "prepare-web",
+    "[--expected-snapshot <sha256>] [--private-output <path>]",
+    "docs.prepare-web",
+    (args) => {
+      const input: { expectedSnapshot?: string; privateOutput?: string } = {}
+      const fields = {
+        "--expected-snapshot": "expectedSnapshot",
+        "--private-output": "privateOutput",
+      } as const
+      for (let i = 0; i < args.length; i += 2) {
+        const flag = args[i]!
+        const field = Object.hasOwn(fields, flag) && fields[flag as keyof typeof fields]
+        const value = args[i + 1]
+        if (!field || !value || value.startsWith("--") || input[field] !== undefined)
+          throw new Error(
+            "Expected docs prepare-web [--expected-snapshot <sha256>] [--private-output <path>].",
+          )
+        input[field] = value
+      }
+      return { ...(args.length && { input }) }
+    },
+  ),
+  bind(
+    "diff",
+    "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]",
+    "docs.diff",
+    (args) => {
+      const baseline = args.indexOf("--baseline-pin"),
+        current = args.indexOf("--current-pin")
+      return {
+        input: {
+          against: args[0] ?? "",
+          ...(baseline >= 0 && { baselinePin: args[baseline + 1] ?? "" }),
+          ...(current >= 0 && { currentPin: args[current + 1] ?? "" }),
+        },
+      }
+    },
+  ),
+  jsonCommand("diff-page", "docs.diff.page"),
+  bind("history", "[<request-json>]", "docs.history", (args) => {
+    return {
+      ...(args[0] && !args[0].startsWith("--") && { input: json(args[0], {}) }),
+    }
+  }),
+  bind("rollback", "<revision> <expected-current>", "docs.rollback", (args) => {
+    return {
+      input: { revision: args[0] ?? "", expectedCurrent: args[1] ?? "" },
+    }
+  }),
+  bind("verify", "[--revision <sha256>] [--against <dist-dir>]", "docs.verify", (args) => {
+    const revision = args.indexOf("--revision"),
+      against = args.indexOf("--against")
+    return {
+      input: {
+        ...(revision < 0 ? {} : { expectedRevision: args[revision + 1] ?? "" }),
+        ...(against < 0 ? {} : { against: args[against + 1] ?? "" }),
+      },
+    }
+  }),
   {
     name: "diagnostics",
     arguments: "[--expected-snapshot <sha256>]",
     operation: "docs.diagnostics",
   },
   { name: "validate", arguments: "[--expected-snapshot <sha256>]", operation: "docs.validate" },
-  { name: "content-replace", arguments: "<request-json>", operation: "content.replace" },
-  {
-    name: "content-upgrade",
-    arguments: "preview <request-json>",
-    operation: "content.upgrade.preview",
-  },
-  {
-    name: "content-upgrade",
-    arguments: "apply <request-json>",
-    operation: "content.upgrade.apply",
-  },
-  { name: "block", arguments: "inspect <request-json>", operation: "block.inspect" },
-  { name: "block", arguments: "read <request-json>", operation: "block.read" },
-  { name: "block", arguments: "preview <request-json>", operation: "block.preview" },
-  { name: "block", arguments: "apply <request-json>", operation: "block.apply" },
-  { name: "fragment", arguments: "preview <request-json>", operation: "fragment.preview" },
-  { name: "fragment", arguments: "apply <request-json>", operation: "fragment.apply" },
-  { name: "nav", arguments: "preview <request-json>", operation: "navigation.preview" },
-  { name: "nav", arguments: "apply <request-json>", operation: "navigation.apply" },
-  { name: "mdx-apply", arguments: "<request-json>", operation: "content.mdx.apply" },
-  { name: "mdx-inspect", arguments: "<request-json>", operation: "content.mdx.inspect" },
-  {
-    name: "mdx",
-    arguments: "<file> [<edit-json> <expected-revision>]",
-    operation: "content.mdx.preview",
-  },
+  jsonCommand("content-replace", "content.replace"),
+  jsonCommand("content-upgrade", "content.upgrade.preview", "preview"),
+  jsonCommand("content-upgrade", "content.upgrade.apply", "apply"),
+  jsonCommand("block", "block.inspect", "inspect"),
+  jsonCommand("block", "block.read", "read"),
+  jsonCommand("block", "block.preview", "preview"),
+  jsonCommand("block", "block.apply", "apply"),
+  jsonCommand("fragment", "fragment.preview", "preview"),
+  jsonCommand("fragment", "fragment.apply", "apply"),
+  jsonCommand("nav", "navigation.preview", "preview"),
+  jsonCommand("nav", "navigation.apply", "apply"),
+  jsonCommand("mdx-apply", "content.mdx.apply"),
+  jsonCommand("mdx-inspect", "content.mdx.inspect"),
+  bind("mdx", "<file> [<edit-json> <expected-revision>]", "content.mdx.preview", (args) => {
+    return {
+      input: {
+        file: args[0] ?? "",
+        ...(args[1] &&
+          !args[1].startsWith("--") && {
+            edit: json(args[1], null),
+            expectedRevision: args[2] ?? "",
+          }),
+      },
+    }
+  }),
   {
     name: "template",
     arguments: "inspect <binding> [--expected-snapshot <sha256>]",
     operation: "template.inspect",
   },
-  { name: "inspect-page", arguments: "<request-json>", operation: "template.inspect.page" },
-  { name: "plan", arguments: "<request-json>", operation: "template.plan" },
-  { name: "plan-read", arguments: "<request-json>", operation: "template.read" },
+  jsonCommand("inspect-page", "template.inspect.page"),
+  jsonCommand("plan", "template.plan"),
+  jsonCommand("plan-read", "template.read"),
   {
     name: "plan-artifacts",
     arguments: "<planId> [offset] [limit]",
@@ -223,60 +315,165 @@ export const commands: readonly Command[] = [
     arguments: "<planId> [offset] [limit]",
     operation: "template.preview",
   },
-  { name: "apply", arguments: "<planId>", operation: "template.apply" },
-  {
-    name: "read",
-    arguments: "<identity-json> [section] [heading] [--context <json>]",
-    operation: "docs.read",
-  },
-  {
-    name: "projection-catalog",
-    arguments: "<inventory-sha256>",
-    operation: "docs.projection.catalog",
-  },
-  { name: "projections", arguments: "<request-json>", operation: "docs.projections" },
-  { name: "read-chunk", arguments: "<request-json>", operation: "docs.read.chunk" },
-  { name: "entities", arguments: "[options-json]", operation: "semantic.entities" },
-  {
-    name: "entity",
-    arguments: "<id> [context-json] [--no-relations]",
-    operation: "semantic.entity",
-  },
-  { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
-  {
-    name: "trace",
-    arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]",
-    operation: "semantic.trace",
-  },
+  bind("apply", "<planId>", "template.apply", (args) => {
+    return { input: { planId: args[0] ?? "" } }
+  }),
+  bind("read", "<identity-json> [section] [heading] [--context <json>]", "docs.read", (args) => {
+    const {
+      positional: [identity, section, heading, ...rest],
+      input,
+    } = workflowArgs(args, { context: "context" })
+    if (rest.length)
+      throw new Error("Expected read <identity-json> [section] [heading] [--context <json>].")
+    return {
+      input: {
+        identity: json(identity, null),
+        ...(section && { section }),
+        ...(heading && { heading }),
+        ...(input.context && { context: json(input.context as string, null) }),
+      },
+    }
+  }),
+  bind("projection-catalog", "<inventory-sha256>", "docs.projection.catalog", (args) => {
+    return {
+      input: { expectedInventoryRevision: args[0] ?? "" },
+    }
+  }),
+  jsonCommand("projections", "docs.projections"),
+  jsonCommand("read-chunk", "docs.read.chunk"),
+  bind("entities", "[options-json]", "semantic.entities", (args) => {
+    return { input: json(args[0], {}) }
+  }),
+  bind("entity", "<id> [context-json] [--no-relations]", "semantic.entity", (args) => {
+    return {
+      input: {
+        id: args[0] ?? "",
+        context: json(
+          args.slice(1).find((arg) => arg !== "--no-relations"),
+          {},
+        ),
+        ...(args.includes("--no-relations", 1) && { includeRelations: false }),
+      },
+    }
+  }),
+  bind("relations", "<id> [options-json]", "semantic.relations", (args) => {
+    const options = json(args[1], {})
+    if (
+      !options ||
+      typeof options !== "object" ||
+      Array.isArray(options) ||
+      Object.hasOwn(options, "id")
+    )
+      throw new Error(
+        "Expected a relation options object. Pass the entity ID as the first argument.",
+      )
+    return { input: { ...options, id: args[0] ?? "" } }
+  }),
+  bind(
+    "trace",
+    "<id> [context-json] [--max-steps <count>] [--include-editions]",
+    "semantic.trace",
+    (args) => {
+      const flag = args.indexOf("--max-steps")
+      return {
+        input: {
+          id: args[0] ?? "",
+          context: json(args[1]?.startsWith("--") ? undefined : args[1], {}),
+          ...(args.includes("--include-editions") && { includeEditions: true }),
+          ...(flag >= 0 && { maxSteps: Number(args[flag + 1]) }),
+        },
+      }
+    },
+  ),
   {
     name: "context",
     arguments:
       "<query> [context-json | --page <url>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]",
     operation: "docs.context",
   },
-  {
-    name: "search",
-    arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]",
-    operation: "docs.search",
-  },
-  {
-    name: "eval",
-    arguments: "[dataset] [--run <isolated-run>] [--threshold <recall>] [--answers <file>] [--fix]",
-    operation: "docs.eval",
-  },
-  { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
-  {
-    name: "review",
-    arguments:
-      "--against <dist-dir> --baseline-pin <sha256> [--expected-snapshot <sha256>] [--gate report|errors|strict] [--format markdown]",
-    operation: "docs.review",
-  },
-  {
-    name: "impact",
-    arguments:
-      "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]",
-    operation: "docs.impact",
-  },
+  bind(
+    "search",
+    "<query> [context-json] [--limit <count>] [--cursor <cursor>]",
+    "docs.search",
+    (args) => {
+      const limit = args.indexOf("--limit", 1),
+        cursor = args.indexOf("--cursor", 1)
+      return {
+        input: {
+          query: args[0] ?? "",
+          ...(args[1] && !args[1].startsWith("--") && { context: json(args[1], {}) }),
+          ...(limit >= 0 && { limit: Number(args[limit + 1]) }),
+          ...(cursor >= 0 && { cursor: args[cursor + 1] ?? "" }),
+        },
+      }
+    },
+  ),
+  bind(
+    "eval",
+    "[dataset] [--run <isolated-run>] [--threshold <recall>] [--answers <file>] [--fix]",
+    "docs.eval",
+    (args) => {
+      const {
+        positional: [dataset, ...rest],
+        input: { threshold, ...options },
+      } = workflowArgs(
+        args,
+        { run: "run", answers: "answers", threshold: "threshold" },
+        { fix: "suggestions" },
+      )
+      if (rest.length) throw new Error("Unexpected eval argument: " + rest[0])
+      const recall = threshold === undefined ? undefined : Number(threshold)
+      if (recall !== undefined && (!Number.isFinite(recall) || recall < 0 || recall > 1))
+        throw new Error("Expected a recall threshold between 0 and 1.")
+      return {
+        input: {
+          ...options,
+          ...(dataset && { dataset }),
+          ...(recall !== undefined && { threshold: recall }),
+        },
+      }
+    },
+  ),
+  jsonCommand("impact-page", "docs.impact.page"),
+  bind(
+    "review",
+    "--against <dist-dir> --baseline-pin <sha256> [--expected-snapshot <sha256>] [--gate report|errors|strict] [--format markdown]",
+    "docs.review",
+    (args) => {
+      const flag = (name: string) => {
+        const index = args.indexOf(name)
+        return index < 0 ? undefined : (args[index + 1] ?? "")
+      }
+      return {
+        input: {
+          against: flag("--against"),
+          baselinePin: flag("--baseline-pin"),
+          ...(args.includes("--expected-snapshot") && {
+            expectedSnapshot: flag("--expected-snapshot"),
+          }),
+          ...(args.includes("--gate") && { gate: flag("--gate") }),
+        },
+      }
+    },
+  ),
+  bind(
+    "impact",
+    "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]",
+    "docs.impact",
+    (args) => {
+      const against = args.indexOf("--against"),
+        baselinePin = args.indexOf("--baseline-pin"),
+        snapshot = args.indexOf("--expected-snapshot")
+      return {
+        input: {
+          ...(args.includes("--files") && { mode: "files" }),
+          ...(against >= 0 && { against: args[against + 1] ?? "" }),
+          ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }),
+          ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }),
+        },
+      }
+    },
+  ),
   {
     name: "context",
     arguments: "--changed [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>]",
@@ -288,14 +485,14 @@ export const commands: readonly Command[] = [
       "[--changed] [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]",
     operation: "contracts.check",
   },
-  { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
+  jsonCommand("check-page", "contracts.check.page"),
   {
     name: "derivations",
     arguments:
       "[--document <id>...] [--scope <scope>] [--dimension <name>] [--context <json>] [--source <id>] [--status <state>] [--require-current] [--expected-snapshot <sha256>]",
     operation: "docs.derivations",
   },
-  { name: "derivations-page", arguments: "<request-json>", operation: "docs.derivations.page" },
+  jsonCommand("derivations-page", "docs.derivations.page"),
   {
     name: "derivations",
     arguments:
@@ -314,8 +511,8 @@ export const commands: readonly Command[] = [
       "<fumadocs|mintlify|docusaurus|starlight|vitepress|nextra|gitbook|lenso> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> [--default-locale <en>] [--i18n-parser dot|dir] [--hide-locale never|default-locale|always]] [--preview]",
     operation: "docs.migrate",
   },
-  { name: "migrate-page", arguments: "<request-json>", operation: "docs.migrate.page" },
-  { name: "migrate-file", arguments: "<request-json>", operation: "docs.migrate.file" },
+  jsonCommand("migrate-page", "docs.migrate.page"),
+  jsonCommand("migrate-file", "docs.migrate.file"),
   {
     name: "migrate",
     arguments:
@@ -323,6 +520,22 @@ export const commands: readonly Command[] = [
     operation: "docs.migrate.apply",
   },
 ]
+
+export const commands: readonly Command[] = commandDefinitions.map(
+  ({ name, arguments: args, operation }) => ({
+    name,
+    arguments: args,
+    operation,
+  }),
+)
+
+const commandBindings = new Map<string, CommandBinding[]>()
+for (const command of commandDefinitions) {
+  if (!("decode" in command)) continue
+  const variants = commandBindings.get(command.name)
+  if (variants) variants.push(command)
+  else commandBindings.set(command.name, [command])
+}
 
 /** Commands that are not operations: they describe or serve the operations. */
 export const utilityCommands: readonly { name: string; arguments: string; summary: string }[] = [
@@ -445,57 +658,50 @@ export const help = [
 const json = (value: string | undefined, fallback: unknown) =>
   value === undefined ? fallback : JSON.parse(value)
 
-/** The operation request a command spells, or null when `name` is not one of `commands`. */
 function workflowArgs(
   args: readonly string[],
   options: Readonly<Record<string, string>>,
   switches: Readonly<Record<string, string>> = {},
 ) {
-  const positional: string[] = []
+  const { positionals: positional, tokens } = parseArgs({
+    args,
+    options: Object.fromEntries([
+      ...Object.keys(options).map((name) => [name, { type: "string" as const }]),
+      ...Object.keys(switches).map((name) => [name, { type: "boolean" as const }]),
+    ]),
+    allowPositionals: true,
+    tokens: true,
+  })
   const input: Record<string, string | boolean> = {}
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index]!
-    if (!arg.startsWith("--")) {
-      positional.push(arg)
-      continue
-    }
-    const field = options[arg] ?? switches[arg]
-    if (!field || Object.hasOwn(input, field)) throw new Error("Unexpected option " + arg + ".")
-    if (switches[arg]) input[field] = true
-    else {
-      const value = args[++index]
-      if (!value || value.startsWith("--")) throw new Error(arg + " requires a value.")
-      input[field] = value
-    }
+  for (const token of tokens) {
+    if (token.kind !== "option") continue
+    const field = options[token.name] ?? switches[token.name]!
+    if (Object.hasOwn(input, field)) throw new Error("Unexpected option " + token.rawName + ".")
+    if (token.value === "") throw new Error(token.rawName + " requires a value.")
+    input[field] = token.value ?? true
   }
   return { positional, input }
 }
 
+/** The operation request a command spells, or null when the command does not name an operation. */
 export function parseCommand(
   name: string | undefined,
   args: readonly string[],
 ): OperationRequest | null {
+  const bindings = name && commandBindings.get(name)
+  if (bindings) {
+    const binding = bindings.find((variant) => !variant.action || variant.action === args[0])
+    if (!binding)
+      throw new Error(
+        `Expected ${name} ${bindings.map((variant) => variant.arguments).join(" | ")}.`,
+      )
+    return binding.decode(args)
+  }
   switch (name) {
     case "audit":
       if (args.length > 1 || (args.length && args[0] !== "--site"))
         throw new Error("Expected audit [--site].")
       return { operation: "docs.audit", input: args.length ? { site: true } : {} }
-    case "resources":
-      if (
-        args.length !== 2 ||
-        !["plan", "variants", "coverage", "materialize", "validate"].includes(args[0]!)
-      )
-        throw new Error(
-          "Expected resources plan|variants|coverage|materialize|validate <request-json>.",
-        )
-      return { operation: "resources." + args[0], input: json(args[1], null) }
-    case "scaffold":
-      if (args.length !== 2 || !["preview", "apply"].includes(args[0]!))
-        throw new Error("Expected scaffold preview|apply <request-json>.")
-      return { operation: "content.scaffold." + args[0], input: json(args[1], null) }
-    case "doctor":
-      if (args.length) throw new Error("Expected docs doctor.")
-      return { operation: "docs.doctor" }
     case "sync":
       if (args.length !== 1) throw new Error("Expected docs sync <registered-source>.")
       return parseCommand("sources", ["sync", ...args])
@@ -511,64 +717,37 @@ export function parseCommand(
       const name = action === "list" ? undefined : rest.shift()
       if (action !== "list" && (!name || name.startsWith("--")))
         throw new Error("Expected a registry resource name.")
-      const input: Record<string, string> = name ? { name } : {}
-      const options = [
-        "--package",
-        "--registry",
-        ...(name ? ["--mode"] : []),
-        ...(action === "apply" ? ["--review"] : []),
-      ]
-      for (let i = 0; i < rest.length; i += 2) {
-        const key = rest[i]!,
-          value = rest[i + 1]
-        if (
-          !options.includes(key) ||
-          Object.hasOwn(input, key.slice(2)) ||
-          !value ||
-          value.startsWith("--")
-        )
-          throw new Error("Invalid registry option.")
-        input[key.slice(2)] = value
-      }
+      const { positional, input } = workflowArgs(rest, {
+        package: "package",
+        registry: "registry",
+        ...(name && { mode: "mode" }),
+        ...(action === "apply" && { review: "review" }),
+      })
+      if (positional.length) throw new Error("Unexpected registry argument.")
       if (!!input.package === !!input.registry || (action === "apply" && !input.review))
         throw new Error("Choose a single registry and supply the review for apply.")
-      return { operation: "registry." + action, input }
+      return { operation: "registry." + action, input: { ...input, ...(name && { name }) } }
     }
     case "eject": {
-      const [name, ...flags] = args
-      if (!name || name.startsWith("--") || flags.length % 2)
+      const {
+        positional: [name, ...rest],
+        input: { apply: review, registry, package: pkg },
+      } = workflowArgs(args, {
+        package: "package",
+        registry: "registry",
+        apply: "apply",
+      })
+      if (!name || rest.length)
         throw new Error(
           "Expected eject <resource> [--package <name> | --registry <file>] [--apply <review>].",
         )
-      const options = new Map<string, string>()
-      for (let i = 0; i < flags.length; i += 2) {
-        const flag = flags[i]!,
-          value = flags[i + 1]!
-        if (
-          !["--package", "--registry", "--apply"].includes(flag) ||
-          options.has(flag) ||
-          value.startsWith("--")
-        )
-          throw new Error("Invalid eject option.")
-        options.set(flag, value)
-      }
-      const review = options.get("--apply")
-      if (options.has("--registry") && options.has("--package"))
-        throw new Error("Choose a registry file or a package.")
-      const source = options.has("--registry")
-        ? { registry: options.get("--registry") }
-        : { package: options.get("--package") ?? "@docs-sdk-dev/site" }
+      if (registry && pkg) throw new Error("Choose a registry file or a package.")
+      const source = registry ? { registry } : { package: pkg ?? "@docs-sdk-dev/site" }
       return {
         operation: "registry.source." + (review ? "apply" : "preview"),
         input: { ...source, name, ...(review && { review }) },
       }
     }
-    case "templates":
-      if (args.length > 1) throw new Error("Expected templates [package].")
-      return {
-        operation: "template.registry.list",
-        input: { package: args[0] ?? "@docs-sdk-dev/core" },
-      }
     case "add": {
       if (!args.length || args[0] === "--package" || args[0] === "--registry")
         return parseCommand("registry", [
@@ -685,24 +864,6 @@ export function parseCommand(
         input: { target, ...(hybrid && { hybrid }), ...(revision !== undefined && { revision }) },
       }
     }
-    case "prepare-web": {
-      const input: { expectedSnapshot?: string; privateOutput?: string } = {}
-      const fields = {
-        "--expected-snapshot": "expectedSnapshot",
-        "--private-output": "privateOutput",
-      } as const
-      for (let i = 0; i < args.length; i += 2) {
-        const flag = args[i]!
-        const field = Object.hasOwn(fields, flag) && fields[flag as keyof typeof fields]
-        const value = args[i + 1]
-        if (!field || !value || value.startsWith("--") || input[field] !== undefined)
-          throw new Error(
-            "Expected docs prepare-web [--expected-snapshot <sha256>] [--private-output <path>].",
-          )
-        input[field] = value
-      }
-      return { operation: "docs.prepare-web", ...(args.length && { input }) }
-    }
     case "diagnostics":
     case "validate": {
       const pin = args.indexOf("--expected-snapshot")
@@ -711,99 +872,12 @@ export function parseCommand(
         ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }),
       }
     }
-    case "diff": {
-      const baseline = args.indexOf("--baseline-pin"),
-        current = args.indexOf("--current-pin")
-      return {
-        operation: "docs.diff",
-        input: {
-          against: args[0] ?? "",
-          ...(baseline >= 0 && { baselinePin: args[baseline + 1] ?? "" }),
-          ...(current >= 0 && { currentPin: args[current + 1] ?? "" }),
-        },
-      }
-    }
-    case "check-page":
-      return { operation: "contracts.check.page", input: json(args[0], null) }
-    case "derivations-page":
-      return { operation: "docs.derivations.page", input: json(args[0], null) }
-    case "impact-page":
-      return { operation: "docs.impact.page", input: json(args[0], null) }
-    case "plan-read":
-      return { operation: "template.read", input: json(args[0], null) }
-    case "diff-page":
-      return { operation: "docs.diff.page", input: json(args[0], null) }
-    case "history":
-      return {
-        operation: "docs.history",
-        ...(args[0] && !args[0].startsWith("--") && { input: json(args[0], {}) }),
-      }
-    case "rollback":
-      return {
-        operation: "docs.rollback",
-        input: { revision: args[0] ?? "", expectedCurrent: args[1] ?? "" },
-      }
-    case "verify": {
-      const revision = args.indexOf("--revision"),
-        against = args.indexOf("--against")
-      return {
-        operation: "docs.verify",
-        input: {
-          ...(revision < 0 ? {} : { expectedRevision: args[revision + 1] ?? "" }),
-          ...(against < 0 ? {} : { against: args[against + 1] ?? "" }),
-        },
-      }
-    }
-    case "projection-catalog":
-      return {
-        operation: "docs.projection.catalog",
-        input: { expectedInventoryRevision: args[0] ?? "" },
-      }
-    case "projections":
-      return { operation: "docs.projections", input: json(args[0], null) }
-    case "read-chunk":
-      return { operation: "docs.read.chunk", input: json(args[0], null) }
-    case "content-replace":
-      return { operation: "content.replace", input: json(args[0], null) }
-    case "content-upgrade": {
-      if (args[0] !== "preview" && args[0] !== "apply")
-        throw new Error("Expected preview or apply.")
-      return { operation: "content.upgrade." + args[0], input: json(args[1], null) }
-    }
-    case "block":
-    case "fragment":
-    case "nav": {
-      if (name === "block" && (args[0] === "inspect" || args[0] === "read"))
-        return { operation: "block." + args[0], input: json(args[1], null) }
-      if (args[0] !== "preview" && args[0] !== "apply")
-        throw new Error("Expected preview or apply.")
-      return {
-        operation: (name === "nav" ? "navigation." : name + ".") + args[0],
-        input: json(args[1], null),
-      }
-    }
-    case "mdx-apply":
-      return { operation: "content.mdx.apply", input: json(args[0], null) }
-    case "mdx-inspect":
-      return { operation: "content.mdx.inspect", input: json(args[0], null) }
-    case "mdx":
-      return {
-        operation: "content.mdx.preview",
-        input: {
-          file: args[0] ?? "",
-          ...(args[1] &&
-            !args[1].startsWith("--") && {
-              edit: json(args[1], null),
-              expectedRevision: args[2] ?? "",
-            }),
-        },
-      }
     case "template":
     case "explain": {
       if (name === "template" && args[0] !== "inspect")
         throw new Error("Expected template inspect <binding>.")
       const { positional, input } = workflowArgs(name === "template" ? args.slice(1) : args, {
-        "--expected-snapshot": "expectedSnapshot",
+        "expected-snapshot": "expectedSnapshot",
       })
       if (name === "template") {
         if (positional.length !== 1) throw new Error("Expected a template binding.")
@@ -815,8 +889,8 @@ export function parseCommand(
     case "new":
     case "fix": {
       const { positional, input } = workflowArgs(args, {
-        "--apply": "review",
-        ...(name === "new" && { "--title": "title", "--kind": "format" }),
+        apply: "review",
+        ...(name === "new" && { title: "title", kind: "format" }),
       })
       if (positional.length > 1 || (name === "new" && !positional.length))
         throw new Error("Expected one content path.")
@@ -833,11 +907,11 @@ export function parseCommand(
       const { positional, input } = workflowArgs(
         name === "move" ? ["document", ...args] : args,
         {
-          "--apply": "review",
-          "--dimension": "dimension",
-          "--expected-snapshot": "expectedSnapshot",
+          apply: "review",
+          dimension: "dimension",
+          "expected-snapshot": "expectedSnapshot",
         },
-        { "--redirect": "redirect" },
+        { redirect: "redirect" },
       )
       if (positional[0] === "undo" && positional.length === 2 && !Object.keys(input).length)
         return { operation: "content.refactor.revert", input: { review: positional[1] } }
@@ -852,23 +926,6 @@ export function parseCommand(
         input: { ...input, kind, from, to },
       }
     }
-    case "typegen":
-      if (args.length !== 1 || args[0] !== "--project")
-        throw new Error("Expected typegen --project.")
-      return { operation: "docs.project-types" }
-    case "skills": {
-      const { positional, input } = workflowArgs(args, {}, { "--read": "read" })
-      if (positional.length > 1 || (input.read && !positional.length))
-        throw new Error("Expected skills [extension [--read]].")
-      return {
-        operation: "extension.skills",
-        input: { ...input, ...(positional.length && { extension: positional[0] }) },
-      }
-    }
-    case "inspect-page":
-      return { operation: "template.inspect.page", input: json(args[0], null) }
-    case "plan":
-      return { operation: "template.plan", input: json(args[0], null) }
     case "plan-artifacts":
     case "plan-inputs":
     case "template-preview":
@@ -882,95 +939,6 @@ export function parseCommand(
           ...(args[2] !== undefined && { limit: Number(args[2]) }),
         },
       }
-    case "apply":
-      return { operation: "template.apply", input: { planId: args[0] ?? "" } }
-    case "read": {
-      const {
-        positional: [identity, section, heading, ...rest],
-        input,
-      } = workflowArgs(args, { "--context": "context" })
-      if (rest.length)
-        throw new Error("Expected read <identity-json> [section] [heading] [--context <json>].")
-      return {
-        operation: "docs.read",
-        input: {
-          identity: json(identity, null),
-          ...(section && { section }),
-          ...(heading && { heading }),
-          ...(input.context && { context: json(input.context as string, null) }),
-        },
-      }
-    }
-    case "entities":
-      return { operation: "semantic.entities", input: json(args[0], {}) }
-    case "entity":
-      return {
-        operation: "semantic.entity",
-        input: {
-          id: args[0] ?? "",
-          context: json(
-            args.slice(1).find((arg) => arg !== "--no-relations"),
-            {},
-          ),
-          ...(args.includes("--no-relations", 1) && { includeRelations: false }),
-        },
-      }
-    case "relations": {
-      const options = json(args[1], {})
-      if (
-        !options ||
-        typeof options !== "object" ||
-        Array.isArray(options) ||
-        Object.hasOwn(options, "id")
-      )
-        throw new Error(
-          "Expected a relation options object. Pass the entity ID as the first argument.",
-        )
-      return { operation: "semantic.relations", input: { ...options, id: args[0] ?? "" } }
-    }
-    case "trace": {
-      const flag = args.indexOf("--max-steps")
-      return {
-        operation: "semantic.trace",
-        input: {
-          id: args[0] ?? "",
-          context: json(args[1]?.startsWith("--") ? undefined : args[1], {}),
-          ...(args.includes("--include-editions") && { includeEditions: true }),
-          ...(flag >= 0 && { maxSteps: Number(args[flag + 1]) }),
-        },
-      }
-    }
-    case "review": {
-      const flag = (name: string) => {
-        const index = args.indexOf(name)
-        return index < 0 ? undefined : (args[index + 1] ?? "")
-      }
-      return {
-        operation: "docs.review",
-        input: {
-          against: flag("--against"),
-          baselinePin: flag("--baseline-pin"),
-          ...(args.includes("--expected-snapshot") && {
-            expectedSnapshot: flag("--expected-snapshot"),
-          }),
-          ...(args.includes("--gate") && { gate: flag("--gate") }),
-        },
-      }
-    }
-    case "impact": {
-      const against = args.indexOf("--against"),
-        baselinePin = args.indexOf("--baseline-pin"),
-        snapshot = args.indexOf("--expected-snapshot")
-      return {
-        operation: "docs.impact",
-        input: {
-          ...(args.includes("--files") && { mode: "files" }),
-          ...(against >= 0 && { against: args[against + 1] ?? "" }),
-          ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }),
-          ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }),
-        },
-      }
-    }
     case "check": {
       const base = args.indexOf("--base")
       const against = args.indexOf("--against"),
@@ -1044,23 +1012,6 @@ export function parseCommand(
         input: { ...input, ...(providers.length && { providers }) },
       }
     }
-    case "search": {
-      const limit = args.indexOf("--limit", 1),
-        cursor = args.indexOf("--cursor", 1)
-      return {
-        operation: "docs.search",
-        input: {
-          query: args[0] ?? "",
-          ...(args[1] && !args[1].startsWith("--") && { context: json(args[1], {}) }),
-          ...(limit >= 0 && { limit: Number(args[limit + 1]) }),
-          ...(cursor >= 0 && { cursor: args[cursor + 1] ?? "" }),
-        },
-      }
-    }
-    case "migrate-page":
-      return { operation: "docs.migrate.page", input: json(args[0], null) }
-    case "migrate-file":
-      return { operation: "docs.migrate.file", input: json(args[0], null) }
     case "migrate": {
       const flag = (flagName: string) => args.indexOf(flagName)
       const preview = flag("--preview")
@@ -1125,32 +1076,6 @@ export function parseCommand(
               ...(pin >= 0 && { expectedPlan: args[pin + 1] ?? "" }),
             },
           }
-    }
-    case "eval": {
-      const input: {
-        dataset?: string
-        run?: string
-        threshold?: number
-        answers?: string
-        suggestions?: boolean
-      } = {}
-      for (let i = 0; i < args.length; i++) {
-        const arg = args[i]!
-        if (arg === "--fix") input.suggestions = true
-        else if (arg === "--threshold" || arg === "--run" || arg === "--answers") {
-          const value = args[++i]
-          if (!value || value.startsWith("--")) throw new Error("Missing value for " + arg)
-          if (arg === "--threshold") {
-            input.threshold = Number(value)
-            if (!Number.isFinite(input.threshold) || input.threshold < 0 || input.threshold > 1)
-              throw new Error("Expected a recall threshold between 0 and 1.")
-          } else if (arg === "--run") input.run = value
-          else input.answers = value
-        } else if (arg.startsWith("--") || input.dataset)
-          throw new Error("Unexpected eval argument: " + arg)
-        else input.dataset = arg
-      }
-      return { operation: "docs.eval", input }
     }
     case "derivations": {
       if (args[0] === "confirm") {

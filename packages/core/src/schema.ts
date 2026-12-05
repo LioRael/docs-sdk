@@ -189,6 +189,8 @@ const typeOf = (value: unknown): JsonType =>
         : (typeof value as JsonType)
 
 export function validateSchema(schema: JsonSchema, value: unknown, path = "input"): SchemaIssue[] {
+  if (typeof value === "number" && !Number.isFinite(value))
+    return [{ path, message: "Expected a finite JSON number." }]
   const issues: SchemaIssue[] = []
   if (schema.type) {
     const allowed = Array.isArray(schema.type) ? schema.type : [schema.type]

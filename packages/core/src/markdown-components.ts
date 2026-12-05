@@ -511,13 +511,13 @@ export function literalCode(node: Jsx): Extract<Node, { type: "code" }> | undefi
 }
 
 /** Every code panel has an authored display name. Keep arbitrary MDX out of this literal projection. */
-export function codeGroup(node: Jsx) {
+export function codeGroup(node: Jsx): Jsx | undefined {
   if (node.type !== "mdxJsxFlowElement" || node.name !== "CodeGroup" || node.attributes?.length)
     return
   const children = node.children ?? []
   if (!children.length) return
   const seen = new Set<string>()
-  const panels = []
+  const panels: Jsx[] = []
   for (const child of children) {
     if (child.type !== "code") return
     const label = codeTitle(child.meta) ?? child.lang
@@ -535,7 +535,7 @@ export function codeGroup(node: Jsx) {
 }
 
 /** Expand literal registry names into the same code panels authors can write by hand. */
-export function packageInstall(node: Jsx) {
+export function packageInstall(node: Jsx): Jsx | undefined {
   if (node.type !== "mdxJsxFlowElement" || node.name !== "PackageInstall" || node.children?.length)
     return
   const values = attributes(node)

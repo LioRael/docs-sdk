@@ -39,10 +39,11 @@ jobs:
       - run: bun run docs:coverage
       - run: node --import tsx scripts/test-pack.ts
       - run: bunx playwright install --with-deps chromium
+      - run: node scripts/pack-release.mjs
       - run: node --import tsx scripts/test-framework-pack.ts
         env:
           DOCS_FRAMEWORK_BROWSER: "1"
-      - run: node scripts/pack-release.mjs
+          DOCS_PACK_ARCHIVES: .docs-sdk/release
       - uses: actions/upload-artifact@v4
         with:
           name: npm-release-candidate

@@ -23,7 +23,7 @@ test("docs start renders each page request from the deployed SSR build and serve
     await mkdir(join(root, directory), { recursive: true })
   await writeFile(
     join(root, "content/pages/guide/start.md"),
-    "# Start here\n\nThe deployed handbook.\n",
+    "# Start here\n\nThe deployed handbook.\n\n```ts\nconst text = '<name>&copy;</name>'\n```\n",
   )
   await writeFile(join(root, "public/chime.wav"), "0123456789")
   await writeFile(
@@ -40,6 +40,10 @@ test("docs start renders each page request from the deployed SSR build and serve
   )
   const { stdout } = await run(process.execPath, [cli, "build", "--ssr", "--root", root])
   const result = JSON.parse(stdout)
+  const stored = JSON.parse(
+    await readFile(join(root, result.serverDirectory, "manifest.json"), "utf8"),
+  ) as { codeBlocks: unknown[] }
+  assert.equal(stored.codeBlocks.length, 1)
   await cp(join(root, "dist/site"), join(deploy, "dist/site"), {
     recursive: true,
     dereference: true,
@@ -74,6 +78,7 @@ test("docs start renders each page request from the deployed SSR build and serve
   const first = Number(/data-render="(\d+)"/.exec(html)?.[1])
   assert.ok(first > 0)
   assert.match(html, /The deployed handbook/)
+  assert.match(html, /&lt;name&gt;&amp;copy;&lt;\/name&gt;/)
   assert.match(html, /href="\/handbook\//)
   const head = await get("handbook/guide/start/index.html", {
     method: "HEAD",

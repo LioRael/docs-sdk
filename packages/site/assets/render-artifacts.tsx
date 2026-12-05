@@ -18,7 +18,7 @@ import theme from "virtual:docs-theme"
 import renderMath from "virtual:docs-math"
 import { defaultExamplePreview } from "./example-preview.tsx"
 import { ExampleResetIcon } from "./example-reset-icon.tsx"
-import { frameCodeHtml, highlightHtml } from "./highlight.ts"
+import { frameCodeHtml, highlightHtml } from "./highlight-html.ts"
 import { insertExampleStatus, prepareExampleFrames, scrollableTables } from "./render-html.ts"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 import type { resolvePageState } from "./render-page-state.ts"
@@ -205,6 +205,7 @@ export function createArtifactRenderer({
     const html = highlightHtml(body, renderMath, assets.theme?.code, uiSdk, {
       annotator: assets.compileCode === false ? undefined : theme.annotateCode,
       annotations: body === artifact.html ? artifact.codeAnnotations : undefined,
+      blocks: assets.codeBlocks?.get(body),
       source: artifact.provenance[0]?.source,
     }).replace(
       /<details name="user-content-docs-disclosure-(\d+)"/g,

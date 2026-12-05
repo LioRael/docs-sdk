@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { createInterface } from "node:readline"
+import type { Readable, Writable } from "node:stream"
 import {
   canonicalJson,
   DocsError,
@@ -46,6 +47,11 @@ export function createMcpServer(
   options: McpOptions,
   registry: readonly Operation<any, any, Host>[] = operations,
 ) {
+  const { server, tools } = projectMcpServer(options, registry)
+  return { handle: (message: Message) => server.handle(message), tools }
+}
+
+function projectMcpServer(options: McpOptions, registry: typeof operations) {
   const reads = options.allow.includes("read")
   const writes = options.allow.includes("write")
   const enabled = options.advanced
@@ -76,13 +82,14 @@ export function createMcpServer(
         ]
           .filter(Boolean)
           .join(" "),
-      call: (operation, input) =>
+      call: (operation, input, signal) =>
         execute(
           options.root,
           { operation: operation.id, input },
           options.allow,
           options.allowProjectCode,
           registry,
+          signal,
         ),
       async refuse(operation, input) {
         const name = toolName(operation.id)
@@ -119,7 +126,7 @@ export function createMcpServer(
     },
     version,
   )
-  return { handle: server.handle, tools: () => available.map(server.describe) }
+  return { server, tools: () => available.map(server.describe) }
 }
 
 /** The read operations a published site can answer from its own files. */
@@ -163,6 +170,11 @@ export interface RemoteMcpOptions extends Omit<RemoteSiteOptions, "url"> {
  * verified against the site's artifact inventory. With `pin`, any other active publication is refused.
  */
 export function createRemoteMcpServer(options: RemoteMcpOptions) {
+  const { handle, ...remote } = remoteMcpServer(options)
+  return { handle: (message: Message) => handle(message), ...remote }
+}
+
+function remoteMcpServer(options: RemoteMcpOptions) {
   const site = openRemoteSite(options)
   const host: Host = { root: "", publication: site }
   const enabled = remoteOperationIds.map((id) => {
@@ -250,45 +262,56 @@ export function createRemoteMcpServer(options: RemoteMcpOptions) {
   }
 }
 
+type StdioResponse = import("@docs-sdk-dev/node/internal/mcp").McpResponse
+
 /** Serve one server on stdio until the client closes stdin. Only protocol messages go to stdout. */
-async function serveStdio(server: {
-  handle(
-    message: Message,
-  ): Promise<import("@docs-sdk-dev/node/internal/mcp").McpResponse | undefined>
-}) {
-  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })
+export async function serveStdio(
+  server: { handle(message: Message, signal?: AbortSignal): Promise<StdioResponse | undefined> },
+  input: Readable = process.stdin,
+  output: Writable = process.stdout,
+) {
+  const lines = createInterface({ input, crlfDelay: Infinity })
   const pending = new Set<Promise<void>>()
+  const requests = new Map<string | number, { controller: AbortController; cancellable: boolean }>()
+  const send = (response: StdioResponse) => output.write(JSON.stringify(response) + "\n")
   for await (const line of lines) {
     if (!line.trim()) continue
-    const task = (async () => {
-      let message: Message
-      try {
-        message = JSON.parse(line)
-      } catch {
-        process.stdout.write(
-          JSON.stringify({
-            jsonrpc: "2.0",
-            id: null,
-            error: { code: -32700, message: "Parse error." },
-          }) + "\n",
-        )
-        return
+    let message: Message
+    try {
+      message = JSON.parse(line) as Message
+    } catch {
+      send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error." } })
+      continue
+    }
+    if (
+      message?.jsonrpc === "2.0" &&
+      message.method === "notifications/cancelled" &&
+      !Object.hasOwn(message, "id")
+    ) {
+      const requested = message.params?.requestId
+      if (typeof requested === "string" || typeof requested === "number") {
+        const pending = requests.get(requested)
+        if (pending?.cancellable) pending.controller.abort()
       }
+      continue
+    }
+    const id = message?.id
+    if (typeof id !== "string" && typeof id !== "number") continue
+    if (requests.has(id)) continue
+    const controller = new AbortController()
+    requests.set(id, { controller, cancellable: message.method !== "initialize" })
+    const task = (async () => {
       try {
-        const response = await server.handle(message)
-        if (response) process.stdout.write(JSON.stringify(response) + "\n")
+        const response = await server.handle(message, controller.signal)
+        if (response && !controller.signal.aborted) send(response)
       } catch (error) {
+        if (controller.signal.aborted) return
         process.stderr.write(
           `docs-sdk mcp: ${error instanceof Error ? error.stack : String(error)}\n`,
         )
-        if (message?.id !== undefined && message.id !== null)
-          process.stdout.write(
-            JSON.stringify({
-              jsonrpc: "2.0",
-              id: message.id,
-              error: { code: -32603, message: "Internal error." },
-            }) + "\n",
-          )
+        send({ jsonrpc: "2.0", id, error: { code: -32603, message: "Internal error." } })
+      } finally {
+        requests.delete(id)
       }
     })()
     pending.add(task)
@@ -306,7 +329,8 @@ export async function serveMcp(options: McpOptions) {
     !!options.extensions,
     options.allowProjectCode !== false,
   )
-  await serveStdio(createMcpServer(options, registry))
+  const { server } = projectMcpServer(options, registry)
+  await serveStdio(server)
 }
 
 /**
@@ -314,7 +338,7 @@ export async function serveMcp(options: McpOptions) {
  * a URL without a publication or a pin mismatch fails before the client connects. Logs go to stderr.
  */
 export async function serveRemoteMcp(options: RemoteMcpOptions) {
-  const server = createRemoteMcpServer(options)
+  const server = remoteMcpServer(options)
   const ready = await server.ready()
   for (const warning of ready.warnings) process.stderr.write(`docs-sdk mcp: ${warning}\n`)
   process.stderr.write(

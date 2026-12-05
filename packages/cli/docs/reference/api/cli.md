@@ -73,6 +73,8 @@ verified against the site's artifact inventory. With `pin`, any other active pub
 
 ### parseCommand
 
+The operation request a command spells, or null when the command does not name an operation.
+
 ### protocolVersions
 
 Newest first. A client requesting one of these gets it back; any other request gets the newest.

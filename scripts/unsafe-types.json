@@ -1,6 +1,6 @@
 {
   "typescript(no-explicit-any)": {
-    "packages/cli": 9,
+    "packages/cli": 2,
     "packages/core": 50,
     "packages/node": 55,
     "packages/openapi": 1,
@@ -20,7 +20,7 @@
     "examples/next": 6,
     "examples/react": 6,
     "examples/sdk-reference": 1,
-    "packages/cli": 65,
+    "packages/cli": 51,
     "packages/core": 37,
     "packages/create": 63,
     "packages/linker": 2,

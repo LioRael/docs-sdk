@@ -79,7 +79,7 @@ Next.js App Router owns its build. Follow [host setup](/framework/hosts/) to pre
 </When>
 </ContextContent>
 
-The plugin runs the Node Producer on `docs/content/` and its discovered resources. Changes rebuild the publication and reload the host page through its Vite dev server. Vite retains the host routes, HTML, compiler and output configuration. The plugin emits documented public assets into that output and reports conflicts with host files.
+The plugin runs the Node Producer on `docs/content/` and its discovered resources. Changes rebuild the publication and update its virtual modules through Vite HMR. A host can accept those modules with `import.meta.hot.accept` and update its documentation surface in place. Vite retains the host routes, HTML, compiler and output configuration. The plugin emits documented public assets into that output and reports conflicts with host files.
 
 Include a type reference in the application's existing Vite declarations file.
 
