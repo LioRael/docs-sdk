@@ -502,17 +502,13 @@ export async function buildSiteAssets(
   if (design.cssMode === "replace" && css === undefined)
     throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
   if (design.cssMode === "extend") {
-    await stylesheet(compileGeneratedStyle(await themeStyles(design, output, digest)))
-    if (design.preset === "default") {
-      const components = await readFile(
-        new URL(import.meta.resolve("@docs-sdk-dev/web/internal/ui-sdk-document-components.css")),
-        "utf8",
-      )
-      await stylesheet(
-        compileGeneratedStyle(`@layer docs.components { ${components} }`),
-        "document-components",
-      )
-    }
+    const theme = await themeStyles(design, output, digest)
+    await stylesheet(
+      compileGeneratedStyle(theme.base),
+      theme.documentComponents ? "document-theme" : undefined,
+    )
+    if (theme.documentComponents)
+      await stylesheet(compileGeneratedStyle(theme.documentComponents), "document-components")
   }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset, cssMode } = design

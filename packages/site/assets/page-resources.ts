@@ -43,7 +43,10 @@ export function planPageResources(
   return {
     styles: assets.styles.flatMap((href) => {
       const feature = assets.featureStyles?.[href]
-      return !feature || features.has(feature) ? [{ href, feature }] : []
+      if (!feature) return [{ href, feature }]
+      const enabled =
+        feature === "document-theme" ? !features.has("document-components") : features.has(feature)
+      return enabled ? [{ href, feature }] : []
     }),
     nativeStyles: options.native ? assets.nativeStyles?.[options.native.module] : undefined,
     nativeScript: options.native?.interactive ? assets.nativeScript : undefined,

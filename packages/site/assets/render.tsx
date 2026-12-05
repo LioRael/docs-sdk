@@ -65,7 +65,10 @@ export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
     document,
     documents,
     revision,
-    assets,
+    assets: {
+      ...assets,
+      styles: assets.styles.filter((href) => assets.featureStyles?.[href] !== "document-theme"),
+    },
     site,
     renderDefault: () => defaultHtmlPage(...args),
   })
