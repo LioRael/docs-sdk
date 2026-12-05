@@ -909,32 +909,6 @@ tr:last-child td {
   overflow-x: auto;
   scrollbar-width: none;
 }
-:is(.docs-frame-tab, .prose .docs-tabs [role="tab"]) {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  min-block-size: 28px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  font: 11px/1 var(--docs-typography-code);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-:is(.docs-frame-tab, .prose .docs-tabs [role="tab"]):hover {
-  color: var(--fg);
-}
-:is(.docs-frame-tab[data-selected], .prose .docs-tabs [role="tab"][aria-selected="true"]) {
-  border-color: currentColor;
-  color: var(--fg);
-  box-shadow: none;
-}
-:is(.docs-frame-tab, .prose .docs-tabs [role="tab"]):focus-visible {
-  outline: 2px solid var(--docs-color-focus);
-  outline-offset: -2px;
-}
 .playground-tool {
   display: inline-flex;
   align-items: center;
@@ -1251,14 +1225,15 @@ tr:last-child td {
   color: var(--fg);
 }
 
-.prose [data-docs-accordions] [data-slot="accordion-trigger"] {
+:where(.prose [data-docs-accordions] [data-slot="accordion-trigger"]) {
   font: inherit;
   color: inherit;
   background: transparent;
   border: 0;
   text-align: start;
+  cursor: pointer;
+  padding-block: 0.65rem;
 }
-.prose [data-docs-accordions] [data-slot="accordion-trigger"],
 .prose details > summary {
   cursor: pointer;
   padding-block: 0.65rem;
@@ -1271,13 +1246,13 @@ tr:last-child td {
   border-block-start: var(--docs-shape-divider-width) solid var(--line);
 }
 
-.docs-tabs [role="tablist"] {
+:where(:root[data-docs-preset]:not([data-docs-preset="default"])) .docs-tabs [role="tablist"] {
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
   border-bottom: 1px solid currentColor;
 }
-.docs-tabs [role="tab"] {
+:where(:root[data-docs-preset]:not([data-docs-preset="default"])) .docs-tabs [role="tab"] {
   font: inherit;
   color: inherit;
   background: transparent;
@@ -1285,11 +1260,16 @@ tr:last-child td {
   padding: 0.5rem 0.75rem;
   cursor: pointer;
 }
-:where(:root:not([data-lenso-docs])) .docs-tabs [role="tab"][aria-selected="true"] {
+:where(:root:not([data-lenso-docs]))
+  :root:not([data-docs-preset="default"])
+  .docs-tabs
+  [role="tab"][aria-selected="true"] {
   box-shadow: inset 0 -3px currentColor;
   font-weight: 600;
 }
-.docs-tabs [role="tab"]:focus-visible {
+:where(:root[data-docs-preset]:not([data-docs-preset="default"]))
+  .docs-tabs
+  [role="tab"]:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }

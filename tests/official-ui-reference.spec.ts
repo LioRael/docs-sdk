@@ -1015,7 +1015,9 @@ const demoChecks: Record<string, DemoCheck> = {
     await expect(demo.getByRole("cell", { name: "AbortSignal" })).toBeVisible()
   },
   "framework-accordion": async (demo) => {
-    await demo.getByRole("button", { name: "Publish", exact: true }).click()
+    const publish = demo.getByRole("button", { name: "Publish", exact: true })
+    await expect(publish).toHaveCSS("padding", "11px 2px")
+    await publish.click()
     await expect(demo.getByRole("button", { name: "Capture", exact: true })).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -1026,6 +1028,7 @@ const demoChecks: Record<string, DemoCheck> = {
     )
   },
   "framework-file-tree": async (demo) => {
+    await expect(demo.getByRole("tree")).toHaveCSS("border-radius", "0px")
     await demo.getByRole("button", { name: "Reveal guide.mdx" }).click()
     const file = demo.getByRole("treeitem", { name: "guide.mdx" })
     await file.press("Enter")
@@ -1043,6 +1046,9 @@ const demoChecks: Record<string, DemoCheck> = {
   "framework-tabs": async (demo) => {
     const reader = demo.getByRole("tab", { name: "Reader" })
     const author = demo.getByRole("tab", { name: "Author" })
+    await expect(reader).toHaveCSS("border-radius", "0px")
+    await expect(reader).toHaveCSS("min-height", "32px")
+    await expect(demo.getByRole("tabpanel")).toHaveCSS("padding", "16px")
     await reader.press("ArrowRight")
     await expect(reader).toHaveAttribute("aria-selected", "true")
     await author.press("Enter")

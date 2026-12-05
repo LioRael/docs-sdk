@@ -26,7 +26,7 @@
   padding: 0.65rem 0.8rem;
 }
 
-.framework-demo :is(.framework-actions, [data-slot="tabs-list"]) {
+.framework-demo .framework-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -59,10 +59,6 @@
 
 .framework-demo [data-selected][data-line] {
   background: var(--docs-color-control, ButtonFace);
-}
-
-.framework-demo [data-slot="tabs-panel"] {
-  margin-block-start: 0.65rem;
 }
 
 .framework-demo fieldset {
