@@ -1,5 +1,107 @@
 # @docs-sdk-dev/typescript
 
+## 0.4.0
+
+### Minor Changes
+
+- b26ad8f: **Breaking changes.** Declare producers with Source and collections with `from` in the default export of `docs.config.ts`. Use `@docs-sdk-dev/core/authoring` for documents and templates, `@docs-sdk-dev/core/sources` for producer adapters, and `@docs-sdk-dev/core/context` for Context grants and bindings. Activate Site theme layers through extensions. Published dimensions own finite reading choices and bound writes use the registered Dimension identity.
+
+  Replace `docs inspect` with `docs explain` for documents and resources or `docs template inspect` for template bindings. Headless consumers use `@docs-sdk-dev/node/config` and `@docs-sdk-dev/node/git-source`. Source sessions and durable cache stores are available from `@docs-sdk-dev/node/sources`.
+
+- 5aa76e8: Consume pinned documentation independently of the Site and compiler, resolve public exports and third-party guides against installed software, and review upgrade evidence. Docs MCP now exposes Context and Check by default. Start it with `--advanced` to retain full operation discovery.
+- 8518cbd: Read pinned documentation by identity and install location. Generate component pages from local TypeScript exports, override them with authored pages, and bind project templates to Markdown, MDX and native JSON. Publish named exports with `docs module publish`.
+
+  Discover resource variants, review their transformation paths, verify sparse coverage and open the emitted variants from a pinned Reader. Resolve incomparable selectors with explicit priority. Compare a published agent skill with an installed copy before updating local references.
+
+- 208ba42: Publish selected documentation targets, consume named navigation and semantic outlines through Reader, and build host-specific Solid experiences with typed server renderers and explicit island activation. Register portable content, facts, examples and validated operations through project configuration.
+
+  Import complete Markdown exports from hosted legacy pages with `legacyPages` and `projectionFormat: "document"`. Relative links resolve against the original page URL, and published evidence tracks both source revisions.
+
+  Register scope-aware native previews with portable Markdown and exact source views. Custom hosts can choose native hydration, manual activation, a shadow root or a separately hosted preview with a scoped context channel.
+
+- b9cb60c: Start a project with `docs init`, serve a directory of Markdown, and compose documentation, knowledge base, changelog, component, SDK and API presets. Preview registry resources and copy theme, layout, component renderers or page rendering into project-owned sources. Run an isolated build and evaluate its captured output while a development server remains active.
+
+  Publish a changelog and RSS from immutable Git history, and opt into a dedicated experimental WebMCP tool page with static Markdown links.
+
+  Development builds reuse verified deterministic source extractions across snapshots. TypeScript components and OpenAPI participate with data-only options. Custom source adapters can declare the same tracked-input contract.
+
+  Registered computed value references support portable JSON arguments across Markdown, MDX, native content and typed templates. Published dependency receipts retain parameterized and nested reads.
+
+  Site config and Solid theme modules share full theme composition through `defineTheme`. Use `defineTokens` for visual presets. Existing token and Solid theme call sites remain compatible.
+
+  Edition and preference axes can be declared together using `defineDimensions`. Published preferences use the existing Reader policy without multiplying document identities.
+  Publish documentation from locked Notion, Sanity and Contentful response snapshots with optional source adapters. Preserve upstream records as semantic facts and read generated articles offline.
+
+- a145ebf: Discover documentation resources under `content/` and activate installed extensions through explicit `.extension.ts` files or reviewed Registry bindings. Compose inferred resources through typed imports. Build reusable TypeScript and CLI references, author templates with simpler sections and context bindings, and scaffold a site with the default configuration. Published package components activate on demand in the generated Solid Site, React and Next.js hosts.
+- f081425: Track fact and context reads in tabs and dynamic content callbacks, keep published examples synchronized with scoped choices, and honor cancellation and bounded retries during authorized HTTP source captures.
+
+  Add semantic projections for code blocks, diffs, math, diagrams, playgrounds and API references. Resolve registry resource kinds, expose template restoration instructions and mutation permissions, support GitBook migration and GitHub Releases snapshots, and share the installed CLI through the optional Lenso entry point. Preserve incremental compilation when a guide quotes a semantic component in a code example.
+
+  Allow a component source to select named properties from open or union TypeScript types, and reuse ordinary Markdown projections when unrelated component facts change.
+
+- f11050e: Add `twoslashTheme` from `@docs-sdk-dev/solid/twoslash`, an opt-in plugin that shows TypeScript types in code blocks whose fence says `twoslash`. Twoslash checks each marked block at build time through `createTwoslashAnnotator` from `@docs-sdk-dev/typescript/twoslash`: readers see each identifier's type on hover, `// ^?` queries and declared `// @errors` under their line, and a block with an undeclared error fails the build with `DOCS_TWOSLASH`. Copying leaves the types out. Themes can supply other annotators through `annotateCode`. The default theme is unchanged.
+
+### Patch Changes
+
+- 883d920: Let generated package references include resolved SDK members, callable parameters, overload results, and documented defaults alongside emitted declarations.
+
+  Hash large publication revisions incrementally while preserving the canonical revision format.
+
+- Updated dependencies [2843c6e]
+- Updated dependencies [4bd98f2]
+- Updated dependencies [487e201]
+- Updated dependencies [7fe6e16]
+- Updated dependencies [c425b90]
+- Updated dependencies [b26ad8f]
+- Updated dependencies [1465a9a]
+- Updated dependencies [8291930]
+- Updated dependencies [536dee8]
+- Updated dependencies [bf8bbb3]
+- Updated dependencies [8bb10e0]
+- Updated dependencies [b8ad126]
+- Updated dependencies [5aa76e8]
+- Updated dependencies [9b63393]
+- Updated dependencies [b3c7753]
+- Updated dependencies [8518cbd]
+- Updated dependencies [c11c7f8]
+- Updated dependencies [7405205]
+- Updated dependencies [488f94b]
+- Updated dependencies [7acf443]
+- Updated dependencies [208ba42]
+- Updated dependencies [8ab9656]
+- Updated dependencies [dac66db]
+- Updated dependencies [f1b0de7]
+- Updated dependencies [a767060]
+- Updated dependencies [5cf352a]
+- Updated dependencies [16d31cb]
+- Updated dependencies [5700f39]
+- Updated dependencies [028de4f]
+- Updated dependencies [002e0ec]
+- Updated dependencies [6cd2667]
+- Updated dependencies
+- Updated dependencies [710a298]
+- Updated dependencies [bb7ee5c]
+- Updated dependencies [b9cb60c]
+- Updated dependencies [7f314e7]
+- Updated dependencies [a145ebf]
+- Updated dependencies [c298bd5]
+- Updated dependencies [152e620]
+- Updated dependencies [df06531]
+- Updated dependencies [3998d7c]
+- Updated dependencies [76936cd]
+- Updated dependencies [efa365a]
+- Updated dependencies [9a771a2]
+- Updated dependencies [44a70e2]
+- Updated dependencies [f081425]
+- Updated dependencies [a9206cf]
+- Updated dependencies [da42ce5]
+- Updated dependencies [f11050e]
+- Updated dependencies [83600b5]
+- Updated dependencies [2933ec2]
+- Updated dependencies [4d9c955]
+- Updated dependencies [645b64c]
+  - @docs-sdk-dev/core@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

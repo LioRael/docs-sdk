@@ -1,0 +1,127 @@
+# @docs-sdk-dev/web
+
+## 0.4.0
+
+### Minor Changes
+
+- 3601088: Add `askAiTheme` from `@docs-sdk-dev/solid/ask-ai`, an opt-in plugin with an Ask AI button and dialog, and `createAskHandler` from `@docs-sdk-dev/reader/ask`, a provider-neutral `Request`/`Response` handler that finds the sections that match a question in the publication's search index, passes their Markdown to your model function, and returns the answer with links to its sources. The default theme is unchanged.
+- 0504138: Add `bannerTheme` from `@docs-sdk-dev/solid/banner`, an opt-in announcement above the header. Readers can dismiss it, and it stays hidden until its `id` changes. The message takes one text or one per language. `composeThemes` combines theme plugins: renderers merge, and a later plugin wraps an earlier one's region. A region marked with `staticRegion` keeps soft navigation.
+- 487e201: **Breaking changes.** Track content derivations through any edition dimension or explicit document and entity references. Use `docs derivations` to find missing and out-of-date editions and acknowledge reviewed inputs. Migrate previously recorded translation revisions from a retained publication to `docs.derivations.json`.
+
+  Themes use `showMetadata` or explicit field selections to display custom metadata. Custom values stay available in manifest and Reader queries, and structured page actions and layout options move to the presentation model.
+
+  Source adapters that supply a native document body declare generated fact evidence under `PageInput.contentDependencies`. The document-level `derivedFrom` field declares tracked revision dependencies.
+
+- 7fe6e16: Persist Context and Dimension choices with a shared runtime across Site, Solid, React, Next.js, and custom hosts. Add scoped preferences, extensible synchronous and asynchronous storage, browser and cookie adapters, version migration, expiration, reset and optional cross-tab synchronization. Preserve edition resolution, URL intent, and Access boundaries.
+- c425b90: Discover named Navigation Views from `*.navigation.ts` modules. Use `nav.directory()` to compose published pages and their folder ordering into a named view. Use `fromNavigation()` to publish reading preference values from stable navigation group IDs.
+
+  The default theme resolves English, French and Simplified Chinese labels from the page's language. Override individual keys in `site/labels/<locale>.json`, register reusable packs through an Extension, or supply programmatic `site.labels`. Declare `role: "locale"` when the language edition dimension uses a name other than `locale`.
+
+  The default React and Next.js page shells consume a published products view for product and section navigation, scoped page links, reading preferences and product search. Existing host layouts can use the shared Web navigation and search contracts directly.
+
+- b26ad8f: **Breaking changes.** Declare producers with Source and collections with `from` in the default export of `docs.config.ts`. Use `@docs-sdk-dev/core/authoring` for documents and templates, `@docs-sdk-dev/core/sources` for producer adapters, and `@docs-sdk-dev/core/context` for Context grants and bindings. Activate Site theme layers through extensions. Published dimensions own finite reading choices and bound writes use the registered Dimension identity.
+
+  Replace `docs inspect` with `docs explain` for documents and resources or `docs template inspect` for template bindings. Headless consumers use `@docs-sdk-dev/node/config` and `@docs-sdk-dev/node/git-source`. Source sessions and durable cache stores are available from `@docs-sdk-dev/node/sources`.
+
+- 1465a9a: Share navigation, search, bound content and appearance behavior across the native hosts. React and Next.js gain published edition and mobile outline controls, customizable search and code parts, and on-demand OpenAPI request forms. The starter hosts support the same saved appearance preference as Site. Browser bundles can tree-shake unused Core compiler code, and Site loads the preference picker only where it is used.
+- bf8bbb3: Define documentation access policies with an existing host session. Publish public Docs Site pages statically and authorize protected content and assets at request time. Use the same authorized publication with Solid, React and Next.js.
+- 8bb10e0: **Breaking changes.** Remove the Solid Site and Workbench forwarding APIs, the Core Reader entry points, and redundant theme constructors. Applications use the standalone Reader, the shared application and runtime contracts, and native framework document experiences. Rebuild publications created before heading offsets were indexed if consumers need heading-level excerpts.
+- 9b63393: Add opt-in documentation event contracts and shared web behavior bindings. Review semantic impact and contract evidence against a retained, pinned publication with `docs review`.
+- 7405205: Add composable React document and content parts with dedicated server and client entry points. Share reading, feedback, semantic outline, navigation, search, dimensions and theme behaviors across native Web hosts. Next.js request views expose a filtered server runtime, and the React starter serves published resource assets. Verify the framework contract with independently installed Solid, React and Next.js packages.
+- e524a93: Add `imageZoomTheme` from `@docs-sdk-dev/solid/image-zoom`, an opt-in plugin that lets readers open content images enlarged in a dialog with the pointer or keyboard. Focus returns to the image when it closes. Images inside links keep their link, and pages without JavaScript are unchanged.
+- dac66db: Schedule published island resources independently of module evaluation and activation. Components and examples can select a preload policy, and hosts can publish dependency plans and compatible server previews.
+- 76c559b: Share document and interaction infrastructure across native hosts. Site owns its Solid build and servers, and CLI owns the `docs` executable. Install CLI alongside Site to keep using `docs` or the compatibility `docs-site` command. Existing Site Solid adapter exports forward to Site. The new React and Next.js starters use the same compiler, configuration and Reader contracts.
+- da7af3b: Page actions are available as an opt-in theme plugin. Compose `pageActionsTheme` from `@docs-sdk-dev/solid/page-actions` into a project theme, and import its stylesheet. Each page then offers Copy page, which copies the published Markdown, and Open in ChatGPT or Claude, which asks the assistant to read it from the site's URL. The default theme offers none. Enabled actions appear below the article title by default. Set `placement: "outline"` to add them to the default Site theme’s existing desktop outline actions. Pages with access rules offer no actions. A theme that overrides only `ArticleHeader` now keeps soft navigation. Native hosts can use `pageActions` and `copyPageMarkdown` from `@docs-sdk-dev/web/page-actions`.
+- 7f314e7: Resolve SEO metadata and social cards from public documentation across Site, React, and Next.js. Discover scoped metadata defaults and social images in content, opt into document-specific PNG generation, and publish consistent canonical URLs, language alternates, indexing decisions, sitemap, robots, and JSON-LD. Inspect resolved metadata and actual Open Graph previews during Site development.
+- a145ebf: Discover documentation resources under `content/` and activate installed extensions through explicit `.extension.ts` files or reviewed Registry bindings. Compose inferred resources through typed imports. Build reusable TypeScript and CLI references, author templates with simpler sections and context bindings, and scaffold a site with the default configuration. Published package components activate on demand in the generated Solid Site, React and Next.js hosts.
+- 218c4f1: Add the opt-in banner, page actions, image zoom and Ask AI plugins to React and Next hosts: `bannerTheme`, `pageActionsTheme`, `imageZoomTheme` and `askAiTheme` from `@docs-sdk-dev/react/banner`, `/page-actions`, `/image-zoom` and `/ask-ai`, with matching stylesheets. They take the Solid plugins' options and render the same markup. Their browser behavior and styles now live in `@docs-sdk-dev/web` (`mountBanner`, `mountImageZoom`, `mountAskAi` and the shared `banner.css`, `page-actions.css`, `image-zoom.css` and `ask-ai.css`), which the Solid plugins and Site assets now use too. `@docs-sdk-dev/react/theme` exports `composeThemes`. The default themes are unchanged.
+- 152e620: Show verified example badges in React and Next hosts with `verifiedExamplesTheme` from `@docs-sdk-dev/react/verified-examples` and `@docs-sdk-dev/react/verified-examples.css`. A Web publication now records each example's verification on the artifact that shows it (`Artifact.exampleVerifications`), so React renders a theme's `ExampleStatus` after the example, as the Site does, without the semantic index. The badge text and styles now live in `@docs-sdk-dev/web/verified-examples`, which the Solid plugin uses too.
+- f11050e: Add `twoslashTheme` from `@docs-sdk-dev/solid/twoslash`, an opt-in plugin that shows TypeScript types in code blocks whose fence says `twoslash`. Twoslash checks each marked block at build time through `createTwoslashAnnotator` from `@docs-sdk-dev/typescript/twoslash`: readers see each identifier's type on hover, `// ^?` queries and declared `// @errors` under their line, and a block with an undeclared error fails the build with `DOCS_TWOSLASH`. Copying leaves the types out. Themes can supply other annotators through `annotateCode`. The default theme is unchanged.
+- 83600b5: Twoslash types now work in React and Next hosts, and keyboard readers can reach them.
+
+  - Pass `annotateCode: createTwoslashAnnotator()` to Next's `buildPublication`, `buildNext` and `devNext`, or to `writeWebPublication`. The publication stores each `twoslash` block's types on its artifact as `codeAnnotations`, and the React renderer shows them without running TypeScript on the server. Import `@docs-sdk-dev/react/twoslash.css` for their styles.
+  - Tab moves to the first typed identifier in a block, and the arrow keys, Home and End move between identifiers. The focused identifier shows its type and is described by the tooltip. The tooltip comes from `mountCodeTypes` in `@docs-sdk-dev/web/code-types`, shared by Site and React.
+  - Annotated blocks keep their line numbers, and the lines that show a type or error under a code line leave the gutter empty.
+  - The annotation types (`CodeAnnotations`, `CodeAnnotator`) now come from `@docs-sdk-dev/core`. `@docs-sdk-dev/web/code-block` still exports them, along with `annotatedCodeLines`. The Twoslash stylesheet moves to `@docs-sdk-dev/web/twoslash.css`, and `@docs-sdk-dev/solid/twoslash.css` imports it.
+
+- 2933ec2: Discover TypeScript and TSX documents alongside Markdown, MDX and structured JSON. Publish typed semantic content through the existing compiler and Reader. Render native Solid or React views, combine them with a canonical semantic body, and use server and client components in Next.js App Router. A View can also present an existing authored file while retaining its document identity and portable output.
+- 4d9c955: Add `verifiedExamplesTheme` from `@docs-sdk-dev/solid/verified-examples`, an opt-in plugin. It shows a badge after each example whose recorded checks passed, naming the checks and the exact software versions. Its `show` option can also flag failed or stale checks. Builds pass each page's recorded example verification to themes, and an `ExampleStatus` theme hook renders after each example. The default theme shows nothing.
+
+### Patch Changes
+
+- 8291930: Align the built-in example frame and controls with UI SDK. Choose a source file from the code toolbar and copy the active file. Use shared popup styles in the default theme and native host layouts.
+
+  Match UI SDK documentation styling for cards, callouts, status badges, steps, file trees, and API and property references.
+
+- 536dee8: Refine the default reading theme's navigation, search, code groups, and type tables. Keep keyboard focus on the new article during client navigation without drawing an outline around the entire article.
+- 5e6a940: Highlight source files in example Code tabs using the site's syntax palette. Load highlighting only when readers open the source and preserve the original text when copying.
+- 8ab9656: Render Site examples inline and expose preview and source tabs when example files are available. Declare source files with `defineExample({ files })`. Examples with declared controls can edit props alongside the live preview.
+- ed46319: Simplify the default theme's mobile header with icon controls for search, GitHub, and the menu. Move the product and language navigation into the mobile menu, with link destinations available when JavaScript is disabled.
+- 3141ba0: Let documentation example previews grow with their content. Give live previews more room, place optional property controls below the example, and use an unframed source-file selector.
+- 028de4f: Add Simplified Chinese guides to the official documentation and the bundled CLI manual. The default Site header uses UI SDK navigation menus for product and language links and supports an optional `site.githubUrl` for a GitHub link beside search. Keep the default-language entry links in navigation on pages without a locale.
+- 6cd2667: Make example traces opt-in, place Reset in the preview toolbar, and keep inline property selectors and trace focus indicators inside their surfaces.
+- cbfc345: Add a collapsible Trace panel to editable Site examples. Switch between Props and Trace from the preview toolbar, and show recent prop edits, resets, and scoped UI SDK changes.
+- 710a298: Install a product Skill for Docs Site, Docs Framework or Docs SDK. The Site Skill includes source-specific migration guidance. The website generates product and framework Quickstart prompts from shared Context and templates, and the creator includes project-level Agent guidance. Reader and framework packages ship scoped, version-matched manuals.
+- e1c3213: Use UI SDK’s component example styles for native content tabs, accordions, and file trees. Apply the documentation toolbar tab style to authored tabs and code groups without adding a second selection indicator.
+- ff39d12: Use the UI SDK documentation site’s square surfaces for cards, code blocks, property references and related controls. Share code frame styles between native components and authored content.
+- 44a70e2: Render compatible registered Solid and React examples in the initial Site HTML and retain the authored fallback for browser-only previews. Use smaller Latin font subsets and keep the independently packed browser Reader under its 8 KiB gzip budget.
+- 44672a0: Build browser enhancements from all compiled Site editions. Omit unused Island runtimes and feature entry points from the publication. Load the search dialog, appearance controls, mobile navigation enhancement and page transition code on interaction while keeping the static controls available.
+- a2f0343: Load interactive examples alongside page chrome and keep the example frame in place while its preview loads. Render the search trigger on the first paint and keep the same input while search features load.
+- Updated dependencies [3601088]
+- Updated dependencies [2843c6e]
+- Updated dependencies [4bd98f2]
+- Updated dependencies [487e201]
+- Updated dependencies [7fe6e16]
+- Updated dependencies [c425b90]
+- Updated dependencies [b26ad8f]
+- Updated dependencies [1465a9a]
+- Updated dependencies [8291930]
+- Updated dependencies [536dee8]
+- Updated dependencies [bf8bbb3]
+- Updated dependencies [8bb10e0]
+- Updated dependencies [b8ad126]
+- Updated dependencies [5aa76e8]
+- Updated dependencies [9b63393]
+- Updated dependencies [b3c7753]
+- Updated dependencies [8518cbd]
+- Updated dependencies [c11c7f8]
+- Updated dependencies [7405205]
+- Updated dependencies [488f94b]
+- Updated dependencies [7acf443]
+- Updated dependencies [208ba42]
+- Updated dependencies [8ab9656]
+- Updated dependencies [dac66db]
+- Updated dependencies [f1b0de7]
+- Updated dependencies [a767060]
+- Updated dependencies [5cf352a]
+- Updated dependencies [16d31cb]
+- Updated dependencies [cb9f487]
+- Updated dependencies [5700f39]
+- Updated dependencies [028de4f]
+- Updated dependencies [002e0ec]
+- Updated dependencies [6cd2667]
+- Updated dependencies
+- Updated dependencies [710a298]
+- Updated dependencies [bb7ee5c]
+- Updated dependencies [b9cb60c]
+- Updated dependencies [7f314e7]
+- Updated dependencies [a145ebf]
+- Updated dependencies [c298bd5]
+- Updated dependencies [152e620]
+- Updated dependencies [df06531]
+- Updated dependencies [3998d7c]
+- Updated dependencies [76936cd]
+- Updated dependencies [efa365a]
+- Updated dependencies [9a771a2]
+- Updated dependencies [44a70e2]
+- Updated dependencies [f081425]
+- Updated dependencies [a9206cf]
+- Updated dependencies [da42ce5]
+- Updated dependencies [f11050e]
+- Updated dependencies [83600b5]
+- Updated dependencies [7a56c22]
+- Updated dependencies [2933ec2]
+- Updated dependencies [4d9c955]
+- Updated dependencies [645b64c]
+  - @docs-sdk-dev/reader@0.4.0
+  - @docs-sdk-dev/core@0.4.0

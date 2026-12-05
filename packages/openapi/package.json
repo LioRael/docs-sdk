@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/openapi",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Framework-independent OpenAPI provider and API reference preset for Docs SDK",
   "license": "MIT",
   "type": "module",
@@ -35,7 +35,7 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.3.0",
+    "@docs-sdk-dev/core": "0.4.0",
     "typescript": "6.0.3",
     "yaml": "2.9.1"
   },

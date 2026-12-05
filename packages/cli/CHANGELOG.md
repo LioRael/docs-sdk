@@ -1,5 +1,196 @@
 # @docs-sdk-dev/cli
 
+## 0.4.0
+
+### Minor Changes
+
+- 4bd98f2: Write directly under `content/`, share scoped defaults, and mix curated navigation with automatic pages. Preview and apply authoring changes with `docs new`, `docs move`, `docs rename` and `docs fix`. Inspect composition with `docs explain`, generate project declarations with `docs typegen --project`, and discover version-matched guidance with `docs skills`.
+- 487e201: **Breaking changes.** Track content derivations through any edition dimension or explicit document and entity references. Use `docs derivations` to find missing and out-of-date editions and acknowledge reviewed inputs. Migrate previously recorded translation revisions from a retained publication to `docs.derivations.json`.
+
+  Themes use `showMetadata` or explicit field selections to display custom metadata. Custom values stay available in manifest and Reader queries, and structured page actions and layout options move to the presentation model.
+
+  Source adapters that supply a native document body declare generated fact evidence under `PageInput.contentDependencies`. The document-level `derivedFrom` field declares tracked revision dependencies.
+
+- 7fe6e16: Persist Context and Dimension choices with a shared runtime across Site, Solid, React, Next.js, and custom hosts. Add scoped preferences, extensible synchronous and asynchronous storage, browser and cookie adapters, version migration, expiration, reset and optional cross-tab synchronization. Preserve edition resolution, URL intent, and Access boundaries.
+- c425b90: Discover named Navigation Views from `*.navigation.ts` modules. Use `nav.directory()` to compose published pages and their folder ordering into a named view. Use `fromNavigation()` to publish reading preference values from stable navigation group IDs.
+
+  The default theme resolves English, French and Simplified Chinese labels from the page's language. Override individual keys in `site/labels/<locale>.json`, register reusable packs through an Extension, or supply programmatic `site.labels`. Declare `role: "locale"` when the language edition dimension uses a name other than `locale`.
+
+  The default React and Next.js page shells consume a published products view for product and section navigation, scoped page links, reading preferences and product search. Existing host layouts can use the shared Web navigation and search contracts directly.
+
+- b26ad8f: **Breaking changes.** Declare producers with Source and collections with `from` in the default export of `docs.config.ts`. Use `@docs-sdk-dev/core/authoring` for documents and templates, `@docs-sdk-dev/core/sources` for producer adapters, and `@docs-sdk-dev/core/context` for Context grants and bindings. Activate Site theme layers through extensions. Published dimensions own finite reading choices and bound writes use the registered Dimension identity.
+
+  Replace `docs inspect` with `docs explain` for documents and resources or `docs template inspect` for template bindings. Headless consumers use `@docs-sdk-dev/node/config` and `@docs-sdk-dev/node/git-source`. Source sessions and durable cache stores are available from `@docs-sdk-dev/node/sources`.
+
+- 490b260: Stage and verify pinned deployments for static hosts, Node, Vercel and Cloudflare. Vercel and Cloudflare can negotiate Markdown for public page URLs. Resolve captured, generated and approved HTTPS media through the existing Source and Provider asset pipeline, including Notion attachments.
+- bf8bbb3: Define documentation access policies with an existing host session. Publish public Docs Site pages statically and authorize protected content and assets at request time. Use the same authorized publication with Solid, React and Next.js.
+- b8ad126: `docs lsp` serves a language server for Markdown and MDX pages over stdio. While you type, it reports broken site links and fragments, relative file links, MDX without a text projection, component prop errors, frontmatter errors (including the project's `frontmatter` schema) and the page's contract findings. It completes routes, anchors, component names, component props and entity IDs in `references`, shows page, component and entity details on hover, and jumps to the linked page or the component's declaration. It compiles the unsaved page against the saved project, without a site build. `brokenLinks` takes a `check` option to read only some documents' links.
+- 5aa76e8: Consume pinned documentation independently of the Site and compiler, resolve public exports and third-party guides against installed software, and review upgrade evidence. Docs MCP now exposes Context and Check by default. Start it with `--advanced` to retain full operation discovery.
+- 9b63393: Add opt-in documentation event contracts and shared web behavior bindings. Review semantic impact and contract evidence against a retained, pinned publication with `docs review`.
+- b3c7753: Edition URLs can lead with their values. The new, opt-in `urls` setting takes `editions: "values"` for `/fr/v2/cli/install/` or `/v2/cli/install/` (in `dimensions` order), `omitDefaults` to make the short URL of the default version and language canonical, and `redirectPairs` to redirect the previous pairs-style URLs after switching. Without `urls`, URLs are unchanged. Redirects, scope roots (including `/fr/cli/` and `/fr/`), links, the sitemap, switchers and search follow the new routes. The build rejects a value that would also read as a top-level section, a generated directory or another dimension's value, at the page that uses it. `docs migrate fumadocs` accepts Fumadocs i18n (`--locales`, `--default-locale`, `--i18n-parser`, `--hide-locale`). It writes locale editions and proposes the values style, so translated Fumadocs URLs keep working.
+- 8518cbd: Read pinned documentation by identity and install location. Generate component pages from local TypeScript exports, override them with authored pages, and bind project templates to Markdown, MDX and native JSON. Publish named exports with `docs module publish`.
+
+  Discover resource variants, review their transformation paths, verify sparse coverage and open the emitted variants from a pinned Reader. Resolve incomparable selectors with explicit priority. Compare a published agent skill with an installed copy before updating local references.
+
+- 7405205: Add composable React document and content parts with dedicated server and client entry points. Share reading, feedback, semantic outline, navigation, search, dimensions and theme behaviors across native Web hosts. Next.js request views expose a filtered server runtime, and the React starter serves published resource assets. Verify the framework contract with independently installed Solid, React and Next.js packages.
+- 488f94b: `frontmatter` in `docs.config.ts` checks every page's frontmatter against a Standard Schema, such as Zod, Valibot or ArkType. You can also give a function that picks a schema per page. A page that doesn't match fails with `DOCS_PAGE_INVALID` and the field's line. The validated fields Docs SDK doesn't read, schema defaults included, become the page's `meta`. Core exports `validateFrontmatter` for other hosts.
+- 208ba42: Publish selected documentation targets, consume named navigation and semantic outlines through Reader, and build host-specific Solid experiences with typed server renderers and explicit island activation. Register portable content, facts, examples and validated operations through project configuration.
+
+  Import complete Markdown exports from hosted legacy pages with `legacyPages` and `projectionFormat: "document"`. Relative links resolve against the original page URL, and published evidence tracks both source revisions.
+
+  Register scope-aware native previews with portable Markdown and exact source views. Custom hosts can choose native hydration, manual activation, a shadow root or a separately hosted preview with a scoped context channel.
+
+- 8c9f5a8: Review Lenso Docs configuration and migrate compatible authored editions and literal collection templates into a separate Docs SDK project. Preserve published anchors and report legacy plugins and unsupported routes for manual review.
+- f1b0de7: Builds publish `llms-full.txt`: every page's Markdown in navigation order, each after its URL and edition. `llms.txt` links it. `llmsFullText` in Core produces the same file for other publishers.
+- a767060: MDX pages can use project components declared with `defineComponent` in `docs.config.ts`. Each component takes literal props checked against its declaration and has a required Markdown projection. Published Markdown, search, `llms-full.txt` and agents read that projection. An optional Solid `web` module replaces the projection on the site as an island, once it is near the viewport. Readers without JavaScript keep the projection. Editing a projection recompiles the pages that use it, including in `docs dev`.
+- 16d31cb: Declare type, build and browser render checks on native documentation examples. Run the requested checks for trusted projects with `docs verify-examples --allow-execute`.
+- 76c559b: Share document and interaction infrastructure across native hosts. Site owns its Solid build and servers, and CLI owns the `docs` executable. Install CLI alongside Site to keep using `docs` or the compatibility `docs-site` command. Existing Site Solid adapter exports forward to Site. The new React and Next.js starters use the same compiler, configuration and Reader contracts.
+- 5700f39: Publish authorized Notion page trees and data sources as native documents. Live sources recheck access on each build, and revision-pinned captures support offline builds. Direct document sources can supply an upstream revision and stable attachment bytes.
+- 2e30ba6: Support reviewed package bindings for registry source resources.
+- b9cb60c: Start a project with `docs init`, serve a directory of Markdown, and compose documentation, knowledge base, changelog, component, SDK and API presets. Preview registry resources and copy theme, layout, component renderers or page rendering into project-owned sources. Run an isolated build and evaluate its captured output while a development server remains active.
+
+  Publish a changelog and RSS from immutable Git history, and opt into a dedicated experimental WebMCP tool page with static Markdown links.
+
+  Development builds reuse verified deterministic source extractions across snapshots. TypeScript components and OpenAPI participate with data-only options. Custom source adapters can declare the same tracked-input contract.
+
+  Registered computed value references support portable JSON arguments across Markdown, MDX, native content and typed templates. Published dependency receipts retain parameterized and nested reads.
+
+  Site config and Solid theme modules share full theme composition through `defineTheme`. Use `defineTokens` for visual presets. Existing token and Solid theme call sites remain compatible.
+
+  Edition and preference axes can be declared together using `defineDimensions`. Published preferences use the existing Reader policy without multiplying document identities.
+  Publish documentation from locked Notion, Sanity and Contentful response snapshots with optional source adapters. Preserve upstream records as semantic facts and read generated articles offline.
+
+- 7f314e7: Resolve SEO metadata and social cards from public documentation across Site, React, and Next.js. Discover scoped metadata defaults and social images in content, opt into document-specific PNG generation, and publish consistent canonical URLs, language alternates, indexing decisions, sitemap, robots, and JSON-LD. Inspect resolved metadata and actual Open Graph previews during Site development.
+- a145ebf: Discover documentation resources under `content/` and activate installed extensions through explicit `.extension.ts` files or reviewed Registry bindings. Compose inferred resources through typed imports. Build reusable TypeScript and CLI references, author templates with simpler sections and context bindings, and scaffold a site with the default configuration. Published package components activate on demand in the generated Solid Site, React and Next.js hosts.
+- c298bd5: A project component can render with React: set `framework: "react"` next to `web`. The site compiles that module, and the local modules it imports, with React's JSX runtime. It mounts the component as an island with `react-dom` from the project, passing the compiled children. React loads only on pages that use a React component. Component modules now also build from the captured project snapshot, as examples do.
+- 6c318fe: In a terminal, `docs build`, `validate` and `check` print readable text, and errors show their code, `file:line`, message and source line. Piped output stays JSON. `--json` and `--format json|text` choose explicitly, and `docs --help` lists the everyday commands.
+- e454243: Serve any deployed static site over MCP with `docs mcp --remote <site-url> [--pin <inventory-sha256>]`, or `serveRemoteMcp({ url, pin })` in code. The read-only server needs no project or build: `docs_search`, `docs_read`, `docs_context`, `semantic_entity` and `semantic_trace` and the Markdown and semantic resources read the site's published files over HTTP(S), fetch only what a call needs, verify every file against `artifacts.json` and cache verified bytes by digest. A pinned server refuses any other active publication with `DOCS_REMOTE_PIN_MISMATCH`.
+- 3998d7c: Declare edition and preference dimensions at project, semantic scope or logical document level. Inspect sparse availability and fallback reasons in Reader, the CLI and MCP. Site controls and bound content use the same qualified selections.
+- 76936cd: Mark matched query words in site search results with `<mark>`, using the ranking's rules (function words, camelCase parts, prefixes of four or more letters), through the new Core `matchedRanges`. Let readers narrow site search results by top-level section and by page `tags` frontmatter. The filters ride in the static index manifest, so they add no request, and sites without tags store none. `search.json`, `docs search` and `docs eval` are unchanged.
+- 9a771a2: Share Solid page layouts between a static Site and an embedded application. Installed theme modules can place document regions, ship CSS and opt into a separate browser enhancement. Hosts can scope the same resolved theme tokens to an embedded panel.
+
+  Export the default Site shell as `uiSdkTheme` and an opt-in responsive layout stylesheet for embedded applications.
+
+- 23c9830: Deploy a Docs Site with request-time rendering using `docs build --ssr` and `docs start`. The Node server uses the same routing, navigation, theme and compiled content as static deployments. The Quick Start and installed Skill cover both paths.
+- da42ce5: Publish grouped, edition-aware Source and Collection views, compose authored views by stable identity, and discover multi-file examples. Declare browser grants and resource dimensions from one project context. Review and replay versioned derivations across resources and templates. Use the registry CLI to preview and apply supported resources.
+- 2933ec2: Discover TypeScript and TSX documents alongside Markdown, MDX and structured JSON. Publish typed semantic content through the existing compiler and Reader. Render native Solid or React views, combine them with a canonical semantic body, and use server and client components in Next.js App Router. A View can also present an existing authored file while retaining its document identity and portable output.
+- 645b64c: A project component can render with Vue or Svelte: set `framework: "vue"` with a `.vue` single-file component, or `framework: "svelte"` with a Svelte 5 `.svelte` component. The site loads `@vitejs/plugin-vue` or `@sveltejs/vite-plugin-svelte` from the project only when a page uses such a component, and names the packages to install when they are missing. Islands receive the props and the compiled children, as the default slot in Vue and the `children` snippet in Svelte, and unmount on soft navigation. Each framework accepts only its own `web` files, and the web build cache records the installed compiler plugins. Sites without Vue or Svelte components ship no Vue or Svelte code.
+
+### Patch Changes
+
+- 2843c6e: Bind authored tab groups to granted context keys, render code from registered computations and copy the selected command or example source. Static readers receive the selected publication branch.
+- 6182cce: `docs dev` updates open pages in place instead of reloading them. After a rebuild, a page whose HTML did not change stays as it is. A page that did change is swapped in through the Site's soft navigation and keeps its scroll position, focus and open accordions and disclosures; changed stylesheets are swapped without a flash, and the search index is read again. A page that cannot be updated in place, such as one with a new client script or without soft navigation, still reloads.
+- ea3e658: The deploy guide documents a GitHub action that builds the base branch, writes the documentation impact report to the job summary and keeps one pull request comment up to date with it.
+- 90c9c94: Use the upstream language server protocol and document synchronization for `docs lsp`. Load the documentation language service on demand so editors can initialize the connection without loading the compiler. Use Node argument parsing for common authoring and registry commands.
+- 7acf443: Keep the selected example source filename when a build profile also reads stylesheets or other inputs.
+- 5cf352a: Declare semantic blocks or Markdown projections on documentation examples, including discovered and contextual variants. Existing top-level Markdown fallbacks remain supported.
+- cb9f487: Preserve nested Notion quotes and attachment order in captured documents. Nested audio and video retain their position as authorized links or policy-filtered captions, with located projection losses. Validate compute argument arrays as portable JSON before reading their elements, and report a located error for accessor-backed arrays or arrays with additional properties.
+- 028de4f: Add Simplified Chinese guides to the official documentation and the bundled CLI manual. The default Site header uses UI SDK navigation menus for product and language links and supports an optional `site.githubUrl` for a GitHub link beside search. Keep the default-language entry links in navigation on pages without a locale.
+- 1522213: Ship the official task-oriented manual and Docs SDK skill with the CLI. Expose the installation guide as a version-matched documentation export and update the starter's local guide paths.
+- 710a298: Install a product Skill for Docs Site, Docs Framework or Docs SDK. The Site Skill includes source-specific migration guidance. The website generates product and framework Quickstart prompts from shared Context and templates, and the creator includes project-level Agent guidance. Reader and framework packages ship scoped, version-matched manuals.
+- df06531: A section's own URL, such as `/components/`, now redirects to its first page in the default edition instead of returning 404. `scopeRootRedirects` in Core computes these redirects for other publishers. On the default theme, a page shorter than the screen no longer lets the sidebar cover the footer.
+- 95ed40b: Select a published page that can render the requested example variant when several pages embed it under different local context values.
+- dc4f550: Share the JSON command signatures between CLI dispatch, help and the CLI reference. Handle stdio MCP cancellation and pass its signal to local operations.
+- f081425: Track fact and context reads in tabs and dynamic content callbacks, keep published examples synchronized with scoped choices, and honor cancellation and bounded retries during authorized HTTP source captures.
+
+  Add semantic projections for code blocks, diffs, math, diagrams, playgrounds and API references. Resolve registry resource kinds, expose template restoration instructions and mutation permissions, support GitBook migration and GitHub Releases snapshots, and share the installed CLI through the optional Lenso entry point. Preserve incremental compilation when a guide quotes a semantic component in a code example.
+
+  Allow a component source to select named properties from open or union TypeScript types, and reuse ordinary Markdown projections when unrelated component facts change.
+
+- 9c5445f: Report the configured publication targets in template inspection and validation. Template plans can record a paged comparison of the original and candidate delivery artifacts.
+- 7a56c22: Share revision-pinned section citations across Reader, CLI, Site, MCP, and Ask AI. Enable a server-side public ranking adapter with local evidence, context filtering, cancellation, and native fallback. Publish revision-scoped public indexes with the optional Meilisearch adapter.
+- Updated dependencies [3601088]
+- Updated dependencies [0504138]
+- Updated dependencies [2843c6e]
+- Updated dependencies [4bd98f2]
+- Updated dependencies [487e201]
+- Updated dependencies [7fe6e16]
+- Updated dependencies [c425b90]
+- Updated dependencies [b26ad8f]
+- Updated dependencies [1465a9a]
+- Updated dependencies [8291930]
+- Updated dependencies [536dee8]
+- Updated dependencies [65c8e5d]
+- Updated dependencies [490b260]
+- Updated dependencies [6182cce]
+- Updated dependencies [bf8bbb3]
+- Updated dependencies [8bb10e0]
+- Updated dependencies [b8ad126]
+- Updated dependencies [5aa76e8]
+- Updated dependencies [9b63393]
+- Updated dependencies [b3c7753]
+- Updated dependencies [5e6a940]
+- Updated dependencies [883d920]
+- Updated dependencies [8518cbd]
+- Updated dependencies [c11c7f8]
+- Updated dependencies [7405205]
+- Updated dependencies [488f94b]
+- Updated dependencies [7acf443]
+- Updated dependencies [208ba42]
+- Updated dependencies [e524a93]
+- Updated dependencies [8ab9656]
+- Updated dependencies [dac66db]
+- Updated dependencies [1e859cb]
+- Updated dependencies [f1b0de7]
+- Updated dependencies [c20ed3a]
+- Updated dependencies [a767060]
+- Updated dependencies [ed46319]
+- Updated dependencies [5cf352a]
+- Updated dependencies [16d31cb]
+- Updated dependencies [76c559b]
+- Updated dependencies [3141ba0]
+- Updated dependencies [d2196b1]
+- Updated dependencies [cb9f487]
+- Updated dependencies [5700f39]
+- Updated dependencies [028de4f]
+- Updated dependencies [1522213]
+- Updated dependencies [002e0ec]
+- Updated dependencies [6cd2667]
+- Updated dependencies
+- Updated dependencies [da7af3b]
+- Updated dependencies [cbfc345]
+- Updated dependencies [710a298]
+- Updated dependencies [bb7ee5c]
+- Updated dependencies [b9cb60c]
+- Updated dependencies [7f314e7]
+- Updated dependencies [a145ebf]
+- Updated dependencies [c298bd5]
+- Updated dependencies [218c4f1]
+- Updated dependencies [152e620]
+- Updated dependencies [6c318fe]
+- Updated dependencies [c11c7f8]
+- Updated dependencies [df06531]
+- Updated dependencies [3998d7c]
+- Updated dependencies [76936cd]
+- Updated dependencies [efa365a]
+- Updated dependencies [dc4f550]
+- Updated dependencies [ff39d12]
+- Updated dependencies [9a771a2]
+- Updated dependencies [0620ba8]
+- Updated dependencies [44a70e2]
+- Updated dependencies [44672a0]
+- Updated dependencies [ef04033]
+- Updated dependencies [23c9830]
+- Updated dependencies [f081425]
+- Updated dependencies [a9206cf]
+- Updated dependencies [da42ce5]
+- Updated dependencies [a2f0343]
+- Updated dependencies [ec49cf0]
+- Updated dependencies [f11050e]
+- Updated dependencies [83600b5]
+- Updated dependencies [54c8555]
+- Updated dependencies [7a56c22]
+- Updated dependencies [2933ec2]
+- Updated dependencies [407f48c]
+- Updated dependencies [4d9c955]
+- Updated dependencies [645b64c]
+  - @docs-sdk-dev/reader@0.4.0
+  - @docs-sdk-dev/site@0.4.0
+  - @docs-sdk-dev/core@0.4.0
+  - @docs-sdk-dev/node@0.4.0
+  - create-docs-sdk@0.4.0
+  - @docs-sdk-dev/linker@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

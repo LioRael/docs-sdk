@@ -1,4 +1,4 @@
-# Docs SDK guides (@docs-sdk-dev/cli 0.3.0)
+# Docs SDK guides (@docs-sdk-dev/cli 0.4.0)
 
 Read the guide for your task. The command guide is in `../llms.txt`. Offline Skills are in `../skills/` under `docs-site`, `docs-framework` and `docs-sdk`.
 

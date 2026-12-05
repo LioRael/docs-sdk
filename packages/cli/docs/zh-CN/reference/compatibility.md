@@ -29,7 +29,7 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 ## 对照 npm 发行版和源码契约
 
-已核对的 Core、CLI 和 Site npm 发行版为 0.3.0，源码也声明 0.3.0。请从同一发行物选取全部运行时包。
+已核对的 Core、CLI 和 Site npm 发行版为 0.3.0，源码也声明 0.4.0。请从同一发行物选取全部运行时包。
 
 | 任务 | 公开 npm 0.3.0 | 当前源码发行版 |
 | --- | --- | --- |
