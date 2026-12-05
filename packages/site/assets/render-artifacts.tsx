@@ -115,27 +115,25 @@ export function createArtifactRenderer({
     const controls = !!example.controls?.props.length
     return (
       <div data-docs-example-prerender="" inert aria-hidden="true">
-        {(hasCode || controls) && (
+        {hasCode && (
           <div class="playground-toolbar">
-            {hasCode && (
-              <div class="playground-views">
-                <span class="docs-frame-tab" data-selected="">
-                  {labels.examplePreview}
-                </span>
-                <span class="docs-frame-tab">{labels.exampleCode}</span>
-              </div>
-            )}
-            {controls && (
-              <>
-                <span class="playground-tool">{labels.props}</span>
-                <span class="playground-tool playground-reset">
-                  <ExampleResetIcon />
-                </span>
-              </>
-            )}
+            <div class="playground-views">
+              <span class="docs-frame-tab" data-selected="">
+                {labels.examplePreview}
+              </span>
+              <span class="docs-frame-tab">{labels.exampleCode}</span>
+            </div>
           </div>
         )}
         <div class="example-body" innerHTML={html}></div>
+        {controls && (
+          <div class="playground-editor-actions">
+            <span class="playground-tool">{labels.props}</span>
+            <span class="playground-tool playground-reset">
+              <ExampleResetIcon />
+            </span>
+          </div>
+        )}
       </div>
     )
   }
@@ -258,7 +256,7 @@ export function createArtifactRenderer({
     const context = { ...reading, ...example.projectionContext, ...example.contextScope?.values }
     const selected = selectExample(example, example.variants, context)
     return stableExampleFrames ? (
-      <div {...frame} data-docs-stable-example="" tabindex="0">
+      <div {...frame} data-docs-stable-example="">
         <p data-docs-example-loading="" role="status">
           {labels.exampleLoading}
         </p>

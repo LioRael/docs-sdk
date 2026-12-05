@@ -190,7 +190,10 @@ test("the props playground starts from the example, changes the component live a
   await expect(preview.getByRole("button"), "other props keep their values").toHaveText(
     "Release settings",
   )
-  await page.locator(".playground-toolbar").getByRole("button", { name: "Reset props" }).click()
+  await page
+    .locator(".playground-editor-actions")
+    .getByRole("button", { name: "Reset props" })
+    .click()
   await expect(title).toHaveValue("Advanced options")
   await props.press("Space")
   await expect(title).toBeHidden()

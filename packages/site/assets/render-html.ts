@@ -69,10 +69,7 @@ export function prepareExampleFrames(
         "tagName" in host &&
         node.attrs.some(({ name }) => name === "data-docs-example-frame")
       ) {
-        node.attrs.push(
-          { name: "data-docs-stable-example", value: "" },
-          { name: "tabindex", value: "0" },
-        )
+        node.attrs.push({ name: "data-docs-stable-example", value: "" })
         const [status] = parseFragment(
           `<p data-docs-example-loading role="status">${escapeAttribute(loading)}</p>`,
         ).childNodes

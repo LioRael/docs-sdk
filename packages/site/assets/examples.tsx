@@ -151,8 +151,8 @@ function ExampleWorkspace(props: {
       class="example-playground"
       data-docs-example-view={view() === "code" ? "code" : editing() ? "props" : undefined}
     >
-      <div class="playground-toolbar">
-        <Show when={hasCode()}>
+      <Show when={hasCode()}>
+        <div class="playground-toolbar">
           <TabsList aria-label={labels.exampleViews} class="playground-views">
             <TabsTab value="preview" class="docs-frame-tab">
               {labels.examplePreview}
@@ -161,106 +161,94 @@ function ExampleWorkspace(props: {
               {labels.exampleCode}
             </TabsTab>
           </TabsList>
-        </Show>
-        <Show when={source()}>
-          {(selected) => (
-            <div class="playground-source-actions">
-              <Show
-                when={props.files.length > 1}
-                fallback={
-                  <span class="playground-filename" title={title(selected().file)}>
-                    <svg
-                      aria-hidden="true"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                      <path d="M14 2v6h6" />
-                    </svg>
-                    <span>{title(selected().file)}</span>
-                  </span>
-                }
-              >
-                <Select
-                  items={props.files.map(({ file }) => ({ value: file, label: title(file) }))}
-                  value={selected().file}
-                  onValueChange={(value) => {
-                    if (value !== null) setFile(value)
-                  }}
+          <Show when={source()}>
+            {(selected) => (
+              <div class="playground-source-actions">
+                <Show
+                  when={props.files.length > 1}
+                  fallback={
+                    <span class="playground-filename" title={title(selected().file)}>
+                      <svg
+                        aria-hidden="true"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <path d="M14 2v6h6" />
+                      </svg>
+                      <span>{title(selected().file)}</span>
+                    </span>
+                  }
                 >
-                  <SelectTrigger aria-label={labels.exampleSource} class="playground-file-trigger">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent align="end" sideOffset={6}>
-                    <SelectList />
-                  </SelectContent>
-                </Select>
-              </Show>
-              <CopyButton
-                text={code()?.code ?? ""}
-                disabled={code()?.code === undefined}
-                copied={labels.copied}
-                failed={labels.copyFailed}
-                feedbackMs={1500}
-                render={(attributes, state) => (
-                  <button
-                    {...attributes}
-                    class="playground-tool playground-copy"
-                    aria-label={copyFeedback(
-                      state.status,
-                      labels.copyCode,
-                      labels.copied,
-                      labels.copyFailed,
-                    )}
+                  <Select
+                    items={props.files.map(({ file }) => ({ value: file, label: title(file) }))}
+                    value={selected().file}
+                    onValueChange={(value) => {
+                      if (value !== null) setFile(value)
+                    }}
                   >
-                    <svg
-                      aria-hidden="true"
-                      width="14"
-                      height="14"
-                      viewBox={copyIcon.viewBox}
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
+                    <SelectTrigger
+                      aria-label={labels.exampleSource}
+                      class="playground-file-trigger"
                     >
-                      {state.status === "copied" ? (
-                        <path d={copyIcon.confirm} />
-                      ) : (
-                        <>
-                          <rect {...copyIcon.front} />
-                          <path d={copyIcon.outline} />
-                        </>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="end" sideOffset={6}>
+                      <SelectList />
+                    </SelectContent>
+                  </Select>
+                </Show>
+                <CopyButton
+                  text={code()?.code ?? ""}
+                  disabled={code()?.code === undefined}
+                  copied={labels.copied}
+                  failed={labels.copyFailed}
+                  feedbackMs={1500}
+                  render={(attributes, state) => (
+                    <button
+                      {...attributes}
+                      class="playground-tool playground-copy"
+                      aria-label={copyFeedback(
+                        state.status,
+                        labels.copyCode,
+                        labels.copied,
+                        labels.copyFailed,
                       )}
-                    </svg>
-                  </button>
-                )}
-              />
-            </div>
-          )}
-        </Show>
-        <Show when={view() === "preview" && props.editor}>
-          {(editor) => (
-            <>
-              <CollapsibleTrigger class="playground-tool">{labels.props}</CollapsibleTrigger>
-              <Button
-                class="playground-tool playground-reset"
-                aria-label={labels.resetProps}
-                title={labels.resetProps}
-                onClick={() => editor().reset()}
-              >
-                <ExampleResetIcon />
-              </Button>
-            </>
-          )}
-        </Show>
-      </div>
+                    >
+                      <svg
+                        aria-hidden="true"
+                        width="14"
+                        height="14"
+                        viewBox={copyIcon.viewBox}
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        {state.status === "copied" ? (
+                          <path d={copyIcon.confirm} />
+                        ) : (
+                          <>
+                            <rect {...copyIcon.front} />
+                            <path d={copyIcon.outline} />
+                          </>
+                        )}
+                      </svg>
+                    </button>
+                  )}
+                />
+              </div>
+            )}
+          </Show>
+        </div>
+      </Show>
       <Show when={hasCode()} fallback={preview()}>
         <TabsPanel value="preview" keepMounted>
           {preview()}
@@ -299,80 +287,93 @@ function ExampleWorkspace(props: {
       {props.children}
       <Show when={props.editor}>
         {(editor) => (
-          <CollapsiblePanel class="playground-panel">
-            <fieldset class="playground-controls">
-              <legend class="visually-hidden">{labels.props}</legend>
-              <For each={editor().controls.props}>
-                {(control) => {
-                  const value = () => editor().values()[control.name]
-                  if (control.kind === "boolean")
-                    return (
-                      <label class="playground-row">
-                        <span class="playground-prop-name">{control.name}</span>
-                        <span class="playground-prop-value">
-                          <Switch
-                            checked={value() === true}
-                            onCheckedChange={(checked) => editor().set(control.name, checked)}
-                          >
-                            <SwitchThumb />
-                          </Switch>
-                        </span>
-                      </label>
-                    )
-                  if (control.kind === "select") {
-                    const options = [...(control.options ?? [])]
-                    return (
-                      <div class="playground-row">
-                        <Select
-                          value={typeof value() === "string" ? (value() as string) : null}
-                          onValueChange={(next) => editor().set(control.name, next ?? undefined)}
-                          items={options}
-                          placeholder="—"
-                        >
-                          <SelectLabel class="playground-prop-name">{control.name}</SelectLabel>
+          <>
+            <div class="playground-editor-actions">
+              <CollapsibleTrigger class="playground-tool">{labels.props}</CollapsibleTrigger>
+              <Button
+                class="playground-tool playground-reset"
+                aria-label={labels.resetProps}
+                title={labels.resetProps}
+                onClick={() => editor().reset()}
+              >
+                <ExampleResetIcon />
+              </Button>
+            </div>
+            <CollapsiblePanel class="playground-panel">
+              <fieldset class="playground-controls">
+                <legend class="visually-hidden">{labels.props}</legend>
+                <For each={editor().controls.props}>
+                  {(control) => {
+                    const value = () => editor().values()[control.name]
+                    if (control.kind === "boolean")
+                      return (
+                        <label class="playground-row">
+                          <span class="playground-prop-name">{control.name}</span>
                           <span class="playground-prop-value">
-                            <SelectTrigger class="playground-select-trigger">
-                              <SelectValue />
-                            </SelectTrigger>
+                            <Switch
+                              checked={value() === true}
+                              onCheckedChange={(checked) => editor().set(control.name, checked)}
+                            >
+                              <SwitchThumb />
+                            </Switch>
                           </span>
-                          <SelectContent class="playground-select-panel" alignItemWithTrigger>
-                            <For each={options}>
-                              {(option) => (
-                                <SelectItem value={option}>
-                                  <SelectItemText>{option}</SelectItemText>
-                                </SelectItem>
-                              )}
-                            </For>
-                          </SelectContent>
-                        </Select>
-                      </div>
+                        </label>
+                      )
+                    if (control.kind === "select") {
+                      const options = [...(control.options ?? [])]
+                      return (
+                        <div class="playground-row">
+                          <Select
+                            value={typeof value() === "string" ? (value() as string) : null}
+                            onValueChange={(next) => editor().set(control.name, next ?? undefined)}
+                            items={options}
+                            placeholder="—"
+                          >
+                            <SelectLabel class="playground-prop-name">{control.name}</SelectLabel>
+                            <span class="playground-prop-value">
+                              <SelectTrigger class="playground-select-trigger">
+                                <SelectValue />
+                              </SelectTrigger>
+                            </span>
+                            <SelectContent class="playground-select-panel" alignItemWithTrigger>
+                              <For each={options}>
+                                {(option) => (
+                                  <SelectItem value={option}>
+                                    <SelectItemText>{option}</SelectItemText>
+                                  </SelectItem>
+                                )}
+                              </For>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )
+                    }
+                    return (
+                      <Field class="playground-row">
+                        <FieldLabel class="playground-prop-name">{control.name}</FieldLabel>
+                        <span class="playground-prop-value">
+                          <Input
+                            type={control.kind === "number" ? "number" : "text"}
+                            value={value() === undefined ? "" : String(value())}
+                            onValueChange={(text) =>
+                              editor().set(
+                                control.name,
+                                control.kind === "number"
+                                  ? text === ""
+                                    ? undefined
+                                    : Number(text)
+                                  : text,
+                              )
+                            }
+                          />
+                        </span>
+                      </Field>
                     )
-                  }
-                  return (
-                    <Field class="playground-row">
-                      <FieldLabel class="playground-prop-name">{control.name}</FieldLabel>
-                      <span class="playground-prop-value">
-                        <Input
-                          type={control.kind === "number" ? "number" : "text"}
-                          value={value() === undefined ? "" : String(value())}
-                          onValueChange={(text) =>
-                            editor().set(
-                              control.name,
-                              control.kind === "number"
-                                ? text === ""
-                                  ? undefined
-                                  : Number(text)
-                                : text,
-                            )
-                          }
-                        />
-                      </span>
-                    </Field>
-                  )
-                }}
-              </For>
-            </fieldset>
-          </CollapsiblePanel>
+                  }}
+                </For>
+              </fieldset>
+            </CollapsiblePanel>
+          </>
         )}
       </Show>
     </>

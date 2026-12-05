@@ -373,8 +373,9 @@ test("the official Steps example switches between its live preview and actual so
   const toolbar = frame.locator(".playground-toolbar")
   const preview = toolbar.getByRole("tab", { name: "预览", exact: true })
   const code = toolbar.getByRole("tab", { name: "源码", exact: true })
-  const props = toolbar.getByRole("button", { name: "属性", exact: true })
-  const reset = toolbar.getByRole("button", { name: "重置属性", exact: true })
+  const editor = frame.locator(".playground-editor-actions")
+  const props = editor.getByRole("button", { name: "属性", exact: true })
+  const reset = editor.getByRole("button", { name: "重置属性", exact: true })
   const start = frame.getByRole("spinbutton", { name: "start", exact: true })
   const firstTitle = frame.getByRole("textbox", { name: "firstTitle", exact: true })
 
@@ -382,11 +383,17 @@ test("the official Steps example switches between its live preview and actual so
   await expect(list).toBeVisible()
   await expect(list).toHaveAttribute("start", "1")
   await expect(list.getByText("Capture", { exact: true })).toBeVisible()
+  const canvas = frame.locator("div.example-body").first()
+  await expect(canvas).toHaveCSS("min-height", "256px")
+  await expect(frame).toHaveCSS("overflow-y", "visible")
+  await expect(toolbar.getByRole("button")).toHaveCount(0)
+  const closedHeight = (await frame.boundingBox())!.height
   await expect(props).toHaveAttribute("aria-expanded", "false")
   await expect(start).toBeHidden()
   await props.click()
   const rows = frame.locator(".playground-row")
   await expect(rows).toHaveCount(2)
+  await expect.poll(async () => (await frame.boundingBox())!.height).toBeGreaterThan(closedHeight)
   for (const row of await rows.all()) {
     const { label, input, right } = await row.evaluate((element) => {
       const label = element.querySelector(".playground-prop-name")!.getBoundingClientRect()
@@ -416,7 +423,14 @@ test("the official Steps example switches between its live preview and actual so
   await expect(start).toBeHidden()
   const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
   const displayedCode = source.locator("pre[data-docs-example-source] code")
-  await expect(frame.getByRole("combobox", { name: "示例源码" })).toHaveText("steps.solid.tsx")
+  const sourceFile = frame.getByRole("combobox", { name: "示例源码" })
+  await expect(sourceFile).toHaveText("steps.solid.tsx")
+  await expect(sourceFile).toHaveCSS("box-shadow", "none")
+  await expect(sourceFile).toHaveCSS("border-top-width", "0px")
+  await expect(toolbar.getByRole("button", { name: "复制", exact: true })).toHaveCSS(
+    "box-shadow",
+    "none",
+  )
   await expect(displayedCode).toContainText("export function StepsExample")
   await expect(displayedCode).toContainText("<Steps.Root start={Math.trunc(props.start ?? 1)}>")
   const token = source.locator("pre[data-highlighted] code span[style]").first()

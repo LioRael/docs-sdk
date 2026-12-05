@@ -560,17 +560,20 @@ tr:last-child td {
   }
   [data-docs-example-frame][data-docs-stable-example] {
     position: relative;
-    block-size: min(15rem, 60dvh);
+    min-block-size: 256px;
     padding: 0;
-    overflow: auto;
     border: var(--docs-shape-divider-width) solid var(--line);
     border-radius: var(--docs-shape-panel-radius);
     background: var(--docs-code-background, var(--bg));
   }
-  [data-docs-stable-example]:has(
-    > [data-docs-example] .example-playground[data-docs-example-view]
-  ) {
-    block-size: auto;
+  [data-docs-stable-example]:has(.example-playground[data-docs-example-view="code"]) {
+    min-block-size: 0;
+  }
+  [data-docs-stable-example]:has([data-docs-example-prerender], [data-docs-example-ready]):not(
+      :has(.playground-toolbar)
+    ) {
+    border-color: transparent;
+    background: transparent;
   }
   [data-docs-stable-example]:not(
     :has(
@@ -623,10 +626,6 @@ tr:last-child td {
   [data-docs-stable-example] .example-body,
   [data-docs-stable-example] > [data-docs-example-fallback] {
     padding: var(--docs-example-inset);
-  }
-  [data-docs-stable-example]:focus-visible {
-    outline: 2px solid var(--docs-color-focus);
-    outline-offset: 2px;
   }
 }
 .example :where(.example-body button) {
@@ -919,6 +918,7 @@ tr:last-child td {
   min-block-size: 32px;
   padding: 0 8px;
   border: 0;
+  box-shadow: none;
   background: transparent;
   color: var(--muted);
   font-size: var(--docs-typography-small-size);
@@ -960,11 +960,17 @@ tr:last-child td {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.playground-file-trigger {
-  inline-size: 100%;
+.playground-editor-actions {
+  display: flex;
+  gap: 4px;
+  padding: 4px 8px;
 }
 .example-playground .example-body {
   padding: var(--docs-example-inset);
+}
+:is(.example-playground, [data-docs-stable-example]) div.example-body {
+  min-block-size: 256px;
+  align-content: center;
 }
 .playground-code {
   min-inline-size: 0;
@@ -1217,10 +1223,12 @@ tr:last-child td {
   align-items: center;
   gap: 6px;
   min-inline-size: 0;
+  inline-size: 100%;
   min-block-size: 32px;
   padding-inline: 8px;
   border: 0;
   background: transparent;
+  box-shadow: none;
 }
 .playground-file-trigger:is(:hover, [data-open]) {
   background: color-mix(in srgb, var(--fg) 5%, transparent);
