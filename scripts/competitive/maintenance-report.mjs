@@ -3,7 +3,6 @@ import assert from "node:assert/strict"
 import { readFile, writeFile } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import { arms, expected, hash, scenarios } from "./maintenance-fixture.mjs"
 import { grade, gradeFields } from "./maintenance-grade.mjs"
 
@@ -88,10 +87,8 @@ async function capture(session) {
   }
 }
 const args = process.argv.slice(2)
-const path =
-  args[0] === "--capture"
-    ? args[2]
-    : args[0] || fileURLToPath(new URL("./maintenance-results.json", import.meta.url))
+const path = args[0] === "--capture" ? args[2] : args[0]
+if (!path) throw Error("Supply a receipt path or use --capture <session-directory> <receipt-path>.")
 if (args[0] === "--capture")
   await writeFile(path, JSON.stringify(await capture(args[1]), null, 2) + "\n")
 const receipt = JSON.parse(await readFile(path)),

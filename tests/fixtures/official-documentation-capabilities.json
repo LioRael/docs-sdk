@@ -508,7 +508,7 @@
       "id": "hosts-and-boundaries",
       "product": "Framework",
       "guide": "/framework/hosts/#quick-start",
-      "evidence": ["scripts/test-framework-pack.ts", "docs/framework-capability-parity.md"],
+      "evidence": ["scripts/test-framework-pack.ts", "tests/next.spec.ts"],
       "review": {
         "environment": "Solid 2, React 19, and Next.js App Router",
         "example": "Render one actual publication in a route owned by the application. Verify article anchors and the native client controls in production.",
@@ -1311,187 +1311,150 @@
   ],
   "uiComponents": [
     {
-      "name": "Code Block",
       "guide": "/framework/components/code/code-block/",
       "example": "framework-code-block"
     },
     {
-      "name": "Code Group",
       "guide": "/framework/components/code/code-group/",
       "example": "framework-code-group"
     },
     {
-      "name": "Copy",
       "guide": "/framework/components/code/copy/",
       "example": "framework-copy"
     },
     {
-      "name": "Package Install",
       "guide": "/framework/components/code/package-install/",
       "example": "framework-package-install"
     },
     {
-      "name": "Callout",
       "guide": "/framework/components/content/callout/",
       "example": "framework-callout"
     },
     {
-      "name": "Cards",
       "guide": "/framework/components/content/cards/",
       "example": "framework-cards"
     },
     {
-      "name": "File List",
       "guide": "/framework/components/content/file-list/",
       "example": "framework-file-list"
     },
     {
-      "name": "Heading",
       "guide": "/framework/components/content/heading/",
       "example": "framework-heading"
     },
     {
-      "name": "Media",
       "guide": "/framework/components/content/media/",
       "example": "framework-media"
     },
     {
-      "name": "Steps",
       "guide": "/framework/components/content/steps/",
       "example": "framework-steps"
     },
     {
-      "name": "Table",
       "guide": "/framework/components/content/table/",
       "example": "framework-table"
     },
     {
-      "name": "Type Table",
       "guide": "/framework/components/content/type-table/",
       "example": "framework-type-table"
     },
     {
-      "name": "Accordion",
       "guide": "/framework/components/disclosure/accordion/",
       "example": "framework-accordion"
     },
     {
-      "name": "File Tree",
       "guide": "/framework/components/disclosure/file-tree/",
       "example": "framework-file-tree"
     },
     {
-      "name": "Media Zoom",
       "guide": "/framework/components/disclosure/media-zoom/",
       "example": "framework-media-zoom"
     },
     {
-      "name": "Tabs",
       "guide": "/framework/components/disclosure/tabs/",
       "example": "framework-tabs"
     },
     {
-      "name": "Agent Actions",
       "guide": "/framework/components/document/agent-actions/",
       "example": "framework-agent-actions"
     },
     {
-      "name": "Document Content",
       "guide": "/framework/components/document/document-content/",
       "example": "framework-document"
     },
     {
-      "name": "Document",
       "guide": "/framework/components/document/document/",
       "example": "framework-document"
     },
     {
-      "name": "Search",
       "guide": "/framework/components/document/search/",
       "example": "framework-search"
     },
     {
-      "name": "Playground",
       "guide": "/framework/components/examples/playground/",
       "example": "framework-playground"
     },
     {
-      "name": "Resource Preview",
       "guide": "/framework/components/examples/resource-preview/",
       "example": "framework-resource-preview"
     },
     {
-      "name": "Sandbox Preview",
       "guide": "/framework/components/examples/sandbox-preview/",
       "exampleStatus": "host-specific integration guide"
     },
     {
-      "name": "Variant Playground",
       "guide": "/framework/components/examples/variant-playground/",
       "example": "framework-variant-playground"
     },
     {
-      "name": "Dimension Picker",
       "guide": "/framework/components/navigation/dimension-picker/",
       "example": "framework-dimension-picker"
     },
     {
-      "name": "Document Navigation",
       "guide": "/framework/components/navigation/document-navigation/",
       "example": "framework-document-navigation"
     },
     {
-      "name": "Navigation Tree",
       "guide": "/framework/components/navigation/navigation-tree/",
       "example": "framework-navigation-tree"
     },
     {
-      "name": "Outline",
       "guide": "/framework/components/navigation/outline/",
       "example": "framework-outline"
     },
     {
-      "name": "Appearance",
       "guide": "/framework/components/reading/appearance/",
       "example": "framework-appearance"
     },
     {
-      "name": "Feedback",
       "guide": "/framework/components/reading/feedback/",
       "example": "framework-feedback"
     },
     {
-      "name": "Reading Mode",
       "guide": "/framework/components/reading/reading-mode/",
       "example": "framework-reading-preference"
     },
     {
-      "name": "Reading Preferences",
       "guide": "/framework/components/reading/reading-preferences/",
       "example": "framework-reading-density"
     },
     {
-      "name": "Reading Progress",
       "guide": "/framework/components/reading/reading-progress/",
       "example": "framework-reading-progress"
     },
     {
-      "name": "API Reference",
       "guide": "/framework/components/references/api-reference/",
       "example": "framework-api-reference"
     },
     {
-      "name": "API Request",
       "guide": "/framework/components/references/api-request/",
       "example": "framework-api-request"
     },
     {
-      "name": "Reference Link",
       "guide": "/framework/components/references/reference-link/",
       "example": "framework-reference-link"
     },
     {
-      "name": "Reference Preview",
       "guide": "/framework/components/references/reference-preview/",
       "example": "framework-reference-preview"
     }
@@ -1707,10 +1670,7 @@
       "scope": "Release provenance",
       "guide": "/reference/compatibility/#release-behavior",
       "check": "Compare identical build, validation and draft operations in pinned public npm consumers and the source distribution. Retain the exact package integrity and source revision.",
-      "evidence": [
-        "scripts/check-registry-behavior.ts",
-        "docs/official-documentation-release-behavior.json"
-      ]
+      "evidence": ["scripts/check-registry-behavior.ts"]
     },
     {
       "id": "experimental-and-internal",
