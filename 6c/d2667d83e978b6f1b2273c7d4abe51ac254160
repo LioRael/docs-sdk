@@ -28,6 +28,10 @@ tests/fixtures/framework-api.snapshot.json
   s_da77e5b6e3fb0e::t_3e1c557b4c4e21 36,38,76
 tests/site.spec.ts
   s_da77e5b6e3fb0e::t_c4f164abc76b14 194
+packages/cli/docs/framework/components/examples/playground.md
+  s_da77e5b6e3fb0e::t_571e4fb074ac7f 7
+packages/cli/docs/zh-CN/framework/components/examples/playground.md
+  s_da77e5b6e3fb0e::t_571e4fb074ac7f 7
 ---
 {
   "schema_version": "authorship/3.0.0",
