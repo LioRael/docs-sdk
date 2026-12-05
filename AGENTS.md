@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Keep this repository product-focused. Do not commit internal plans, RFCs, implementation receipts, audit reports, validation logs, or temporary research artifacts. Record durable design decisions in the [Docs SDK Space](https://chatgpt.com/space/page_6b07035d9cbc8191b93247f70bf02c11). Keep executable tests, benchmarks, required fixtures, contracts, and user-facing documentation with their owning modules. Store run evidence in PRs or CI artifacts and local scratch work in temporary or ignored directories.
+Keep this repository product-focused. Do not commit internal plans, RFCs, implementation receipts, audit reports, validation logs, or temporary research artifacts. Keep executable tests, benchmarks, required fixtures, contracts, and user-facing documentation with their owning modules. Store run evidence in PRs or CI artifacts and local scratch work in temporary or ignored directories.
 
 ## Build and verify
 
