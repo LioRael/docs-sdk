@@ -11,6 +11,7 @@ const disclosure = {
   source: "site/disclosure.tsx",
   export: "Disclosure",
   example: "site/disclosure-example.tsx",
+  trace: true,
   summary: "Reveal supplemental content with a disclosure button.",
   accessibility:
     "Keyboard users open and close it with Enter or Space while the button has focus. The button exposes its expanded state.",

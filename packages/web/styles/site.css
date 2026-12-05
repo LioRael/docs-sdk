@@ -960,15 +960,10 @@ tr:last-child td {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.playground-editor-actions,
-.playground-panel-actions {
+.playground-editor-actions {
   display: flex;
   gap: 4px;
   margin-inline-start: auto;
-}
-.playground-panel-actions {
-  justify-content: flex-end;
-  padding: 4px 8px;
 }
 .playground-toolbar:not(:has(.playground-views)) {
   border-block-end: 0;
@@ -1073,6 +1068,7 @@ tr:last-child td {
   outline-offset: -2px;
 }
 .playground-select-trigger {
+  box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1089,6 +1085,9 @@ tr:last-child td {
 /* Match the trigger text inset after accounting for the popup border and padding. */
 .playground-select-panel {
   --docs-select-item-inset: calc(0.75rem - 5px);
+}
+.playground-select-panel [data-slot="select-item"][data-highlighted] {
+  box-shadow: none;
 }
 .playground-select-trigger [data-slot="select-value"] {
   overflow: hidden;

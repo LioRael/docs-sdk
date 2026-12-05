@@ -278,7 +278,11 @@ test("the official Playground edits its live example through the shared props pa
   await page.goto(base + components + "examples/playground/#interactive-preview")
   const frame = page.locator("[data-docs-example-frame]")
   await expect(frame.getByRole("link", { name: "Read the guide", exact: true })).toBeVisible()
-  const props = frame.getByRole("button", { name: "Props", exact: true })
+  const toolbar = frame.locator(".playground-toolbar")
+  const props = toolbar.getByRole("button", { name: "Props", exact: true })
+  const trace = toolbar.getByRole("button", { name: "Trace", exact: true })
+  await expect(trace).toBeVisible()
+  await expect(toolbar.getByRole("button", { name: "Reset props", exact: true })).toBeVisible()
   await expect(props).toHaveAttribute("aria-expanded", "false")
   await props.click()
   await frame.getByRole("textbox", { name: "label", exact: true }).fill("Open the docs")
@@ -311,6 +315,13 @@ test("the official Playground edits its live example through the shared props pa
     "href",
     "/framework/hosts/",
   )
+  await trace.click()
+  const traceEvents = frame.getByRole("list", { name: "Trace", exact: true })
+  await expect(traceEvents).toContainText("Props · destination")
+  await expect(traceEvents).toContainText("Hosts → Components")
+  await expect(frame.getByRole("textbox", { name: "label", exact: true })).toBeHidden()
+  await trace.click()
+  await expect(traceEvents).toBeHidden()
 })
 
 test("the official prop select fills its inline cell and opens over its selected value", async ({
@@ -329,6 +340,7 @@ test("the official prop select fills its inline cell and opens over its selected
     })
     .boundingBox())!
   await expect(trigger).toHaveCSS("border-top-width", "0px")
+  await expect(trigger).toHaveCSS("box-shadow", "none")
   await expect(trigger).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
   expect(triggerBounds.width).toBeGreaterThanOrEqual(cellBounds.width - 1)
   expect(triggerBounds.height).toBe(cellBounds.height)
@@ -341,6 +353,7 @@ test("the official prop select fills its inline cell and opens over its selected
     await trigger.click()
     const selected = list.getByRole("option", { name: current, selected: true, exact: true })
     await expect(selected).toBeVisible()
+    await expect(selected).toHaveCSS("box-shadow", "none")
     const value = trigger.locator("[data-slot=select-value]")
     const item = selected.locator("[data-slot=select-item-text]")
     await expect
@@ -387,10 +400,8 @@ test("the official Steps example switches between its live preview and actual so
   await expect(canvas).toHaveCSS("min-height", "256px")
   await expect(frame).toHaveCSS("overflow-y", "visible")
   await expect(toolbar.getByRole("button")).toHaveCount(2)
-  await expect(toolbar.getByRole("button", { name: "Trace", exact: true })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  )
+  await expect(toolbar.getByRole("button", { name: "Trace", exact: true })).toHaveCount(0)
+  await expect(toolbar.getByRole("button", { name: "重置属性", exact: true })).toBeVisible()
   const closedHeight = (await frame.boundingBox())!.height
   await expect(props).toHaveAttribute("aria-expanded", "false")
   await expect(start).toBeHidden()

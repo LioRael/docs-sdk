@@ -191,7 +191,7 @@ test("the props playground starts from the example, changes the component live a
     "Release settings",
   )
   await page
-    .locator(".playground-panel-actions")
+    .locator(".playground-editor-actions")
     .getByRole("button", { name: "Reset props" })
     .click()
   await expect(title).toHaveValue("Advanced options")

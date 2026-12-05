@@ -17,6 +17,7 @@ import { renderToString } from "@solidjs/web"
 import theme from "virtual:docs-theme"
 import renderMath from "virtual:docs-math"
 import { defaultExamplePreview } from "./example-preview.tsx"
+import { ExampleResetIcon } from "./example-reset-icon.tsx"
 import { frameCodeHtml, highlightHtml } from "./highlight-html.ts"
 import { insertExampleStatus, prepareExampleFrames, scrollableTables } from "./render-html.ts"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -127,7 +128,12 @@ export function createArtifactRenderer({
             {controls && (
               <div class="playground-editor-actions">
                 <span class="playground-tool">{labels.props}</span>
-                <span class="playground-tool">{labels.exampleTrace}</span>
+                {example.controls?.trace && (
+                  <span class="playground-tool">{labels.exampleTrace}</span>
+                )}
+                <span class="playground-tool">
+                  <ExampleResetIcon />
+                </span>
               </div>
             )}
           </div>

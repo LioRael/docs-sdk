@@ -1,6 +1,7 @@
 .playground-panel .playground-trace {
   max-block-size: 14rem;
   overflow: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -28,5 +29,5 @@
 }
 .playground-trace:focus-visible {
   outline: 2px solid var(--docs-color-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }

@@ -71,7 +71,7 @@ function traceValue(value: unknown): string {
 }
 
 type ExampleEditor = {
-  trace(): TraceEntry[]
+  trace?(): TraceEntry[]
   controls: ExampleControls
   values(): Record<string, Value>
   set(name: string, value: Value): void
@@ -185,30 +185,43 @@ function ExampleWorkspace(props: {
               </TabsTab>
             </TabsList>
           </Show>
-          <Show when={props.editor && view() === "preview"}>
-            <ToggleGroup
-              class="playground-editor-actions"
-              aria-label={labels.exampleTraceTools}
-              value={panel()}
-              onValueChange={setPanel}
-            >
-              <Toggle
-                value="props"
-                class="playground-tool"
-                aria-expanded={activePanel() === "props" ? "true" : "false"}
-                aria-controls={propsId}
-              >
-                {labels.props}
-              </Toggle>
-              <Toggle
-                value="trace"
-                class="playground-tool"
-                aria-expanded={activePanel() === "trace" ? "true" : "false"}
-                aria-controls={traceId}
-              >
-                {labels.exampleTrace}
-              </Toggle>
-            </ToggleGroup>
+          <Show when={view() === "preview" && props.editor}>
+            {(editor) => (
+              <div class="playground-editor-actions">
+                <ToggleGroup
+                  aria-label={labels.exampleTraceTools}
+                  value={panel()}
+                  onValueChange={setPanel}
+                >
+                  <Toggle
+                    value="props"
+                    class="playground-tool"
+                    aria-expanded={activePanel() === "props" ? "true" : "false"}
+                    aria-controls={propsId}
+                  >
+                    {labels.props}
+                  </Toggle>
+                  <Show when={editor().trace}>
+                    <Toggle
+                      value="trace"
+                      class="playground-tool"
+                      aria-expanded={activePanel() === "trace" ? "true" : "false"}
+                      aria-controls={traceId}
+                    >
+                      {labels.exampleTrace}
+                    </Toggle>
+                  </Show>
+                </ToggleGroup>
+                <Button
+                  class="playground-tool"
+                  aria-label={labels.resetProps}
+                  title={labels.resetProps}
+                  onClick={() => editor().reset()}
+                >
+                  <ExampleResetIcon />
+                </Button>
+              </div>
+            )}
           </Show>
           <Show when={source()}>
             {(selected) => (
@@ -344,16 +357,6 @@ function ExampleWorkspace(props: {
               hidden={activePanel() !== "props"}
             >
               <Show when={activePanel() === "props"}>
-                <div class="playground-panel-actions">
-                  <Button
-                    class="playground-tool"
-                    aria-label={labels.resetProps}
-                    title={labels.resetProps}
-                    onClick={() => editor().reset()}
-                  >
-                    <ExampleResetIcon />
-                  </Button>
-                </div>
                 <fieldset class="playground-controls">
                   <legend class="visually-hidden">{labels.props}</legend>
                   <For each={editor().controls.props}>
@@ -430,37 +433,41 @@ function ExampleWorkspace(props: {
                 </fieldset>
               </Show>
             </section>
-            <section
-              id={traceId}
-              class="playground-panel"
-              aria-label={labels.exampleTrace}
-              hidden={activePanel() !== "trace"}
-            >
-              <Show when={activePanel() === "trace"}>
-                <Show
-                  when={editor().trace().length > 0}
-                  fallback={<p class="playground-trace-empty">{labels.exampleTraceEmpty}</p>}
+            <Show when={editor().trace}>
+              {(trace) => (
+                <section
+                  id={traceId}
+                  class="playground-panel"
+                  aria-label={labels.exampleTrace}
+                  hidden={activePanel() !== "trace"}
                 >
-                  <ol class="playground-trace" aria-label={labels.exampleTrace} tabindex="0">
-                    <For each={editor().trace()}>
-                      {(event) => (
-                        <li>
-                          <span>{event.label}</span>
-                          <Show when={event.values}>
-                            {(values) => (
-                              <code>
-                                {values()[0]} → {values()[1]}
-                              </code>
-                            )}
-                          </Show>
-                          <small>{event.detail}</small>
-                        </li>
-                      )}
-                    </For>
-                  </ol>
-                </Show>
-              </Show>
-            </section>
+                  <Show when={activePanel() === "trace"}>
+                    <Show
+                      when={trace()().length > 0}
+                      fallback={<p class="playground-trace-empty">{labels.exampleTraceEmpty}</p>}
+                    >
+                      <ol class="playground-trace" aria-label={labels.exampleTrace} tabindex="0">
+                        <For each={trace()()}>
+                          {(event) => (
+                            <li>
+                              <span>{event.label}</span>
+                              <Show when={event.values}>
+                                {(values) => (
+                                  <code>
+                                    {values()[0]} → {values()[1]}
+                                  </code>
+                                )}
+                              </Show>
+                              <small>{event.detail}</small>
+                            </li>
+                          )}
+                        </For>
+                      </ol>
+                    </Show>
+                  </Show>
+                </section>
+              )}
+            </Show>
           </>
         )}
       </Show>
@@ -505,10 +512,13 @@ function Playground(props: {
   // With controls, the component itself renders with the reader's props, starting from the example's own.
   const behavior = createPlaygroundBehavior(() => props.controls)
   const { values } = behavior
+  const traceEnabled = untrack(
+    () => props.controls?.trace === true && props.controls.props.length > 0,
+  )
   const [trace, setTrace] = createSignal<TraceEntry[]>([])
   const append = (event: TraceEntry) => setTrace((current) => [event, ...current.slice(0, 39)])
   let previewRoot: HTMLDivElement | undefined
-  if (untrack(() => props.controls?.props.length)) {
+  if (traceEnabled) {
     onCleanup(
       observe(
         ({ component, label, key, previous, value, reason, source }) => {
@@ -525,7 +535,7 @@ function Playground(props: {
   const set: typeof behavior.set = (name, value) => {
     const previous = values()[name]
     const accepted = behavior.set(name, value)
-    if (accepted && !Object.is(previous, value))
+    if (traceEnabled && accepted && !Object.is(previous, value))
       append({
         label: labels.props + " · " + name,
         detail: "set",
@@ -535,7 +545,7 @@ function Playground(props: {
   }
   const reset = () => {
     behavior.reset()
-    append({ label: labels.resetProps, detail: "reset" })
+    if (traceEnabled) append({ label: labels.resetProps, detail: "reset" })
   }
   // Registration belongs to this mounted example. The behavior reads current controls independently.
   const unregister = untrack(() => {
@@ -614,7 +624,7 @@ function Playground(props: {
   )
   const editor = () =>
     props.controls?.props.length
-      ? { controls: props.controls, trace, values, set, reset }
+      ? { controls: props.controls, trace: traceEnabled ? trace : undefined, values, set, reset }
       : undefined
   return (
     <>
