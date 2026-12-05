@@ -22,17 +22,22 @@ test("only the experimental tool page registers a read-only published Markdown t
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/webmcp-"))
   const context = await browser.newContext()
+  let preview: Awaited<ReturnType<typeof servePreview>> | undefined
   try {
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     await writeFile(
       resolve(root, "content/pages/guide/start.md"),
       "# Getting started\n\nRead the handbook.\n",
     )
-    await buildSite(root)
+    await test.step("Build the publication with WebMCP disabled", () => buildSite(root))
     const ordinary = await servePreview(root, { port: 0 })
     try {
       expect(
-        (await context.request.get(ordinary.url + "delivery/webmcp/index.html")).status(),
+        (
+          await context.request.get(ordinary.url + "delivery/webmcp/index.html", {
+            headers: { connection: "close" },
+          })
+        ).status(),
       ).toBe(404)
     } finally {
       await ordinary.close()
@@ -41,24 +46,27 @@ test("only the experimental tool page registers a read-only published Markdown t
       resolve(root, "docs.config.ts"),
       'import { publish } from "@docs-sdk-dev/node/config"\nexport default { publication: { targets: [publish.web(), publish.webMcp()] } }',
     )
-    await buildSite(root)
-    const preview = await servePreview(root, { port: 0 })
-    try {
+    await test.step("Build the publication with WebMCP enabled", () => buildSite(root))
+    preview = await servePreview(root, { port: 0 })
+    const { url } = preview
+    await test.step("Read the ordinary page and the fallback Markdown", async () => {
       const page = await context.newPage()
       const requested: string[] = []
       page.on("request", (request) => requested.push(new URL(request.url()).pathname))
-      await page.goto(preview.url + "guide/start/")
+      await page.goto(url + "guide/start/")
       await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible()
       expect(requested.some((path) => path.includes("/webmcp/"))).toBe(false)
       await page.addInitScript(() =>
         Object.defineProperty(document, "modelContext", { value: undefined }),
       )
-      await page.goto(preview.url + "delivery/webmcp/index.html")
+      await page.goto(url + "delivery/webmcp/index.html")
       await page.getByText("Full Markdown").click()
       await expect(page.locator("body")).toContainText("Read the handbook")
       expect(requested.some((path) => path.endsWith("/tools.js"))).toBe(false)
+    })
+    await test.step("Register and execute the native read-only tool", async () => {
       const supported = await context.newPage()
-      await supported.goto(preview.url + "delivery/webmcp/index.html")
+      await supported.goto(url + "delivery/webmcp/index.html")
       await expect(supported.locator("#status")).toHaveText("Documentation tools are available.")
       const result = await supported.evaluate(async () => {
         interface Tool {
@@ -79,11 +87,13 @@ test("only the experimental tool page registers a read-only published Markdown t
       })
       expect(result[0]).toBe(true)
       expect(result[1]).toContain("Read the handbook")
-    } finally {
-      await preview.close()
-    }
+    })
   } finally {
-    await context.close()
-    await rm(root, { recursive: true, force: true })
+    try {
+      await context.close()
+    } finally {
+      await preview?.close()
+      await rm(root, { recursive: true, force: true })
+    }
   }
 })
