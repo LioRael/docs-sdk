@@ -1,0 +1,21 @@
+packages/node/src/host-web-serving.ts
+  s_279eb3c9b01ece::t_89a011fde2e4f1 4
+packages/site/assets/highlight-html.ts
+  s_279eb3c9b01ece::t_b2b6be5e98ef8d 10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "124eda02e93142da6ea559d2e7a77047bbfeb306",
+  "prompts": {},
+  "sessions": {
+    "s_279eb3c9b01ece": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2441b-a80d-7ed2-af6a-74b95c6efa95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
