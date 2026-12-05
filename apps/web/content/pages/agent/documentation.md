@@ -1,9 +1,13 @@
 ---
 dimensions: { locale: en }
-description: "Read the installed manual or query a particular product publication."
+description: "When to use Docs SDK: publish Markdown and MDX, embed documentation, or retrieve the published manual using the HTTP API and npm CLI."
 ---
 
 # Documentation for agents
+
+## When to use Docs SDK
+
+Use Docs SDK to publish Markdown or MDX, embed documentation in an application, or retrieve a published page as evidence. To read the official manual, start with the [agent instructions](/agent-instructions.md) and the [Docs SDK Documentation API](/developers/).
 
 ## Work on a Docs SDK project
 

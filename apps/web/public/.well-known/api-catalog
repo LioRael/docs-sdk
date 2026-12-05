@@ -1,0 +1,13 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://docs-sdk.dev/api/v1/docs",
+      "service-desc": [
+        { "href": "https://docs-sdk.dev/openapi.json", "type": "application/vnd.oai.openapi+json" }
+      ],
+      "service-doc": [
+        { "href": "https://docs-sdk.dev/developers/", "type": "text/html" }
+      ]
+    }
+  ]
+}

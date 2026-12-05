@@ -199,7 +199,7 @@ const nullable =
 const array =
   (validate: Check): Check =>
   (value) =>
-    Array.isArray(value) && value.every(validate)
+    Array.isArray(value) && value.every((item) => validate(item))
 type Check = (value: unknown) => boolean
 type Fields = Readonly<Record<string, Check>>
 

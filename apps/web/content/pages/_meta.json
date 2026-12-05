@@ -1,1 +1,14 @@
-{ "pages": ["get-started", "agent", "site", "framework", "sdk", "reference"] }
+{
+  "pages": [
+    "get-started",
+    "agent",
+    "site",
+    "framework",
+    "sdk",
+    "reference",
+    "developers",
+    "about",
+    "contact",
+    "privacy"
+  ]
+}
