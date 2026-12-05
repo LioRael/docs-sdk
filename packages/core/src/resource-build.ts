@@ -1,6 +1,7 @@
 import { islandPreloadPolicies, type IslandPreload } from "./source-reference.js"
 import { DocsError, type Provenance, type ReadSource } from "./model.js"
 import { isSourceAssetPath } from "./source-path.js"
+import type { JsonValue } from "./content-schema.js"
 import type { SourceAsset } from "./source.js"
 import { resolveContext, type Context } from "./semantic.js"
 
@@ -12,6 +13,7 @@ export interface BuildInput {
   text: string
   context: Context
   source: readonly Provenance[]
+  metadata?: Readonly<Record<string, JsonValue>>
 }
 export interface BuildEntry {
   /** Opt into trusted browser execution. The entry exports mount(IslandMount), the source asset must equal the materialized text. */

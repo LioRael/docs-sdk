@@ -1,12 +1,12 @@
 # Content syntax
 
-| File        | Use it for                                                      |
-| ----------- | --------------------------------------------------------------- |
-| `.md`       | Prose, code samples, links and images                           |
-| `.mdx`      | Prose with semantic components such as callouts, tabs and steps |
-| `.doc.json` | Structured content for an editor, generator or integration      |
-| `.ts`       | Type-safe semantic content shared across hosts                  |
-| `.tsx`      | A native page, a semantic module or both                        |
+| File | Use it for |
+| --- | --- |
+| `.md` | Prose, code samples, links and images |
+| `.mdx` | Prose with semantic components such as callouts, tabs and steps |
+| `.doc.json` | Structured content for an editor, generator or integration |
+| `.ts` | Type-safe semantic content shared across hosts |
+| `.tsx` | A native page, a semantic module or both |
 
 Save a page under `content/pages`. For example, `content/pages/guide/retries.ts` becomes `/guide/retries/`. Store helpers under an underscore-prefixed directory such as `content/pages/guide/_components/`.
 

@@ -83,7 +83,7 @@ export async function createProject(
     await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")
     await writeFile(
       join(directory, "AGENTS.md"),
-      "# Documentation\n\nEdit content under `content/`. Run `npm run check` and `npm run build` to verify changes.\n\n<!-- docs-framework:start -->\nFollow the docs-framework Skill. Use the host's native adapter and preserve its routing, layout, rendering and server/client boundaries. Run the host checks and build.\n<!-- docs-framework:end -->\n\nInstall the official Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-framework`.\n",
+      "# Documentation\n\nEdit content under `content/`. Place views and templates beside the pages they serve. Use `@dimension=value/` folders for edition data. Run `npm run check` and `npm run build` to verify changes.\n\n<!-- docs-framework:start -->\nFollow the docs-framework Skill. Use the host's native adapter and preserve its routing, layout, rendering and server/client boundaries. Run the host checks and build.\n<!-- docs-framework:end -->\n\nInstall the official Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-framework`.\n",
     )
     if (framework === "next") {
       const ignore = join(directory, ".gitignore")

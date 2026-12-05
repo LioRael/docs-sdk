@@ -37,7 +37,7 @@ import type { ComponentDefinition } from "./components.js"
 import { DocsError } from "./model.js"
 import { isSourceAssetPath } from "./source-path.js"
 import type { TemplateDefinition } from "./template.js"
-import type { SourceCollectionDefinition } from "./authoring.js"
+import type { DocumentCollection, SourceCollectionDefinition } from "./authoring.js"
 import type { SourceInstance } from "./source.js"
 import { describeOperations, type Operation } from "./operations.js"
 import type { Contract } from "./contracts.js"
@@ -122,7 +122,7 @@ export interface Extension {
     transform?: import("./navigation-builder.js").NavigationTransform
   }
   sources?: readonly SourceInstance<any>[]
-  collections?: readonly SourceCollectionDefinition<any>[]
+  collections?: readonly (DocumentCollection | SourceCollectionDefinition<any>)[]
   templates?: readonly TemplateDefinition<any>[]
   contracts?: readonly Contract[]
 }

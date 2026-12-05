@@ -29,7 +29,7 @@ import {
 import { visitProductDocuments } from "@docs-sdk-dev/web/navigation"
 import type { SearchIndex } from "@docs-sdk-dev/reader/search"
 import ts from "typescript"
-import { apiModules } from "../apps/web/content/extensions/api-modules.js"
+import { apiModules } from "../apps/web/content/pages/reference/api-modules.js"
 import { sdkMembers } from "../packages/typescript/src/sdk-members.js"
 import matrix from "../tests/fixtures/official-documentation-capabilities.json" with { type: "json" }
 import registry from "../tests/fixtures/official-documentation-registry.json" with { type: "json" }

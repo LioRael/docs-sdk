@@ -758,6 +758,10 @@ Check literal, type-sensitive expectations against the public fields of a semant
 
 ### defineComponent
 
+### defineDimension
+
+Keep one reusable dimension declaration with literal values for bindings and configuration.
+
 ### defineDimensions
 
 Declare project dimensions. Resource references are resolved and validated during project loading.

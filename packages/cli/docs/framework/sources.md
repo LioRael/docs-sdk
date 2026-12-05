@@ -31,6 +31,22 @@ export default defineView({
 
 Neither module needs an explicit ID. Put related files under one feature directory if that is easier to maintain. For example, `content/handbook/featured.view.ts` has the qualified ID `handbook/featured`. A composed view with that ID and no custom route publishes at `/views/handbook/featured/`. Add an explicit ID when you want to keep it after moving the resource, or when a programmatic host has no file path to infer it from. Importing a discovered definition into an extension or programmatic configuration reuses the same resource.
 
+## List documents already in the project
+
+Put a query view beside the documents it lists. Use `query.documents` for the compiled document inventory and `files` for a separate body of source files. The view receives each visible edition's title, description, metadata and canonical route. Public queries omit documents that anonymous readers cannot open.
+
+```ts title="content/guide/catalog.view.ts"
+import { defineView, query } from "@docs-sdk-dev/core/authoring"
+
+export default defineView({
+  from: query.documents({ scope: "guide", recursive: true }),
+  title: "Guide catalog",
+  sortBy: "title",
+  groupBy: "group",
+  route: "/guide/catalog/",
+})
+```
+
 ## Choose an adapter
 
 Use the TypeScript adapter to discover exports from a library entry, or the OpenAPI adapter to read a service description. Both can create documentation from the same artifacts that ship to consumers. For external content such as Notion, establish the connection on the producer, restrict the records eligible for publication, and give the build a reproducible input. Credentials belong in the build environment. Share typed connection settings between sources by exporting `defineConnection({ ... })` from a `.connection.ts` file and importing it in the source modules. A connection declaration can carry options for an adapter. I/O happens when the adapter runs.

@@ -39,8 +39,10 @@ test("dev adds, updates and removes an extension contribution without a central 
     await link.click()
     await expect(page).toHaveURL(published)
     await expect(page.getByText("Release marker one")).toBeVisible()
+    await server.settled()
     await writeFile(activation, note("Release marker two"))
     await expect(page.getByText("Release marker two")).toBeVisible({ timeout: 20_000 })
+    await server.settled()
     await rm(activation)
     await expect.poll(async () => (await fetch(published)).status, { timeout: 20_000 }).toBe(404)
   } finally {

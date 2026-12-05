@@ -1,0 +1,319 @@
+{
+  "$overlay": [
+    {
+      "path": ["goals", "site-static"],
+      "from": "Site (static)",
+      "value": "Site（静态）"
+    },
+    {
+      "path": ["goals", "site-ssr"],
+      "from": "Site (SSR)",
+      "value": "Site（SSR）"
+    },
+    {
+      "path": ["goals", "sdk-read"],
+      "from": "SDK (read)",
+      "value": "SDK（读取）"
+    },
+    {
+      "path": ["goals", "sdk-publish"],
+      "from": "SDK (compile and publish)",
+      "value": "SDK（编译与发布）"
+    },
+    {
+      "path": ["tasks", "site-static", "title"],
+      "from": "Publish one real guide with Docs Site.",
+      "value": "用 Docs Site 发布一篇真实指南。"
+    },
+    {
+      "path": ["tasks", "site-static", "summary"],
+      "from": "Build HTML and Markdown for a static host.",
+      "value": "生成可部署到静态托管平台的 HTML 和 Markdown。"
+    },
+    {
+      "path": ["tasks", "site-static", "install"],
+      "from": "Use Node.js 22.12+ and the project's package manager.",
+      "value": "使用 Node.js 22.12+ 和项目的包管理器。"
+    },
+    {
+      "path": ["tasks", "site-static", "run"],
+      "from": "Write one real guide under content/. Use the existing navigation conventions. Run npm run check and npm run build from the Site project.",
+      "value": "在 content/ 下编写真实指南，遵循现有导航约定。在站点目录运行 npm run check 和 npm run build。"
+    },
+    {
+      "path": ["tasks", "site-static", "verify"],
+      "from": "Open the guide's route from dist/site/, follow one heading link, and read the corresponding Markdown artifact. Report the route and commands.",
+      "value": "打开 dist/site/ 中的指南路由，访问一个标题链接并读取对应的 Markdown 产物。报告路由和命令。"
+    },
+    {
+      "path": ["tasks", "site-ssr", "title"],
+      "from": "Serve one real guide with Docs Site's request-time rendering.",
+      "value": "用 Docs Site 的按请求渲染提供一篇真实指南。"
+    },
+    {
+      "path": ["tasks", "site-ssr", "summary"],
+      "from": "Serve the public site and its matching renderer from Node.js.",
+      "value": "用 Node.js 提供站点及同一版本的服务端渲染器。"
+    },
+    {
+      "path": ["tasks", "site-ssr", "install"],
+      "from": "Use Node.js 22.12+ and confirm docs --help lists build --ssr and start.",
+      "value": "使用 Node.js 22.12+，通过 docs --help 确认 build --ssr 和 start 可用。"
+    },
+    {
+      "path": ["tasks", "site-ssr", "run"],
+      "from": "Write one real guide under content/. Run npm run check and docs build --ssr, then serve that revision with docs start using the project-local executable.",
+      "value": "在 content/ 下编写真实指南。运行 npm run check 和 docs build --ssr，再用项目本地命令 docs start 启动该版本。"
+    },
+    {
+      "path": ["tasks", "site-ssr", "verify"],
+      "from": "Fetch the guide with curl and confirm its heading and body are in the response HTML. Keep the matching dist/site and dist/server revisions together for deployment. Report the verified route.",
+      "value": "用 curl 请求指南，确认响应 HTML 包含标题和正文。部署时配对同一次构建的 dist/site 和 dist/server。报告实际验证的路由。"
+    },
+    {
+      "path": ["tasks", "sdk-read", "title"],
+      "from": "Read one section from a real documentation publication.",
+      "value": "从真实文档发布物中读取一个章节。"
+    },
+    {
+      "path": ["tasks", "sdk-read", "summary"],
+      "from": "Read a pinned artifact from a program without a UI or CLI.",
+      "value": "在程序中读取固定版本的产物，只使用 Reader。"
+    },
+    {
+      "path": ["tasks", "sdk-read", "install"],
+      "from": "Check npm view @docs-sdk-dev/reader version before running npm install @docs-sdk-dev/reader. When the required release is unavailable, install the matching Reader tarball.",
+      "value": "先运行 npm view @docs-sdk-dev/reader version 确认可用版本，再运行 npm install @docs-sdk-dev/reader。所需版本尚未发布时，安装对应的 Reader tarball。"
+    },
+    {
+      "path": ["tasks", "sdk-read", "run"],
+      "from": "Use openDocs for a pinned directory or openPackageDocs from @docs-sdk-dev/reader/node for a named package export. Resolve from the consuming package, verify the independent pin for a directory, and read the expected context and section. Follow https://docs-sdk.dev/sdk/reader/.",
+      "value": "使用 openDocs 打开固定版本的目录，或通过 @docs-sdk-dev/reader/node 的 openPackageDocs 读取包的命名文档导出。从消费包所在目录解析，核对目录的独立版本，再读取对应上下文和章节。参考 https://docs-sdk.dev/zh-CN/sdk/reader/。"
+    },
+    {
+      "path": ["tasks", "sdk-read", "verify"],
+      "from": "Run the program against the real inventory. Assert the resolved content and revision, then request a missing section and handle its status. Run the project's checks.",
+      "value": "针对真实发布物运行程序，检查解析到的正文和版本，再请求一个不存在的章节并处理其状态。运行项目检查。"
+    },
+    {
+      "path": ["tasks", "sdk-publish", "title"],
+      "from": "Compile and publish one document from code.",
+      "value": "用代码编译和发布一篇文档。"
+    },
+    {
+      "path": ["tasks", "sdk-publish", "summary"],
+      "from": "Build a portable documentation artifact for a separate consumer.",
+      "value": "生成可供独立消费者读取的文档产物。"
+    },
+    {
+      "path": ["tasks", "sdk-publish", "install"],
+      "from": "Install matching Core and Reader releases with npm install @docs-sdk-dev/core @docs-sdk-dev/reader when both versions are available. Otherwise install both packages from the same tarball bundle.",
+      "value": "确认 Core 与 Reader 的匹配版本均已发布，再运行 npm install @docs-sdk-dev/core @docs-sdk-dev/reader。否则从同一版本的 tarball 集合安装。"
+    },
+    {
+      "path": ["tasks", "sdk-publish", "run"],
+      "from": "Compile one Markdown document with createCompiler and an injected source reader. Build the semantic bundle and publish Markdown and semantic artifacts through the host. Preserve document identity and source revision. Start at https://docs-sdk.dev/sdk/publication/#compile-a-portable-publication and open the installed Core declarations.",
+      "value": "用 createCompiler 和宿主提供的源文件读取函数编译 Markdown。生成语义索引，通过宿主写出 Markdown 和语义产物。保留文档标识和来源修订。参考 https://docs-sdk.dev/zh-CN/sdk/publication/#compile-a-portable-publication 和已安装的 Core 类型。"
+    },
+    {
+      "path": ["tasks", "sdk-publish", "verify"],
+      "from": "Run the producer and open the generated inventory with Reader. Assert the expected identity, Markdown and evidence, then exercise a failed read. Report the commands and output directory.",
+      "value": "运行生产端程序，用 Reader 打开生成的清单，验证标识、Markdown 和证据，并验证一次读取失败。报告命令和输出目录。"
+    },
+    {
+      "path": ["hosts", "solid", "title"],
+      "from": "Render a real article in a Solid 2 application.",
+      "value": "在 Solid 2 应用中渲染一篇真实文档。"
+    },
+    {
+      "path": ["hosts", "solid", "scaffold"],
+      "from": "Run npm create vite@latest handbook -- --template solid-ts. In handbook, use @solidjs/vite-plugin and align the generated project with the Solid 2 setup in https://docs-sdk.dev/framework/vite/.",
+      "value": "运行 npm create vite@latest handbook -- --template solid-ts。在 handbook 中使用 @solidjs/vite-plugin，按 https://docs-sdk.dev/zh-CN/framework/vite/ 接入 Solid 2。"
+    },
+    {
+      "path": ["hosts", "solid", "install"],
+      "from": "Use solid-js and @solidjs/web 2.x and the compatible peer versions. Install the adapter with npm install @docs-sdk-dev/solid @docs-sdk-dev/reader.",
+      "value": "为 solid-js 和 @solidjs/web 使用兼容的 2.x 版本。运行 npm install @docs-sdk-dev/solid @docs-sdk-dev/reader 安装适配器。"
+    },
+    {
+      "path": ["hosts", "solid", "run"],
+      "from": "Mount DocsProvider and render Document from @docs-sdk-dev/solid/document in a host-owned route. Keep the host's layout and sessions. Follow https://docs-sdk.dev/framework/rendering/#render-a-guide-on-the-server.",
+      "value": "在宿主路由中挂载 DocsProvider，使用 @docs-sdk-dev/solid/document 中的 Document 渲染，保留宿主布局和会话。参考 https://docs-sdk.dev/zh-CN/framework/rendering/#render-a-guide-on-the-server。"
+    },
+    {
+      "path": ["hosts", "solid", "verify"],
+      "from": "Run the host's type check and production build. Open the article and a heading URL in a browser, exercise a native Solid control, and check the response HTML when the host uses SSR.",
+      "value": "运行宿主类型检查和生产构建。用浏览器打开文章和一个标题链接，验证一个原生 Solid 控件。宿主使用 SSR 时，检查响应 HTML。"
+    },
+    {
+      "path": ["hosts", "react", "title"],
+      "from": "Render a real article in a React application.",
+      "value": "在 React 应用中渲染一篇真实文档。"
+    },
+    {
+      "path": ["hosts", "react", "scaffold"],
+      "from": "Follow https://docs-sdk.dev/framework/hosts/ to run the source creator with --framework react and install matching tarballs.",
+      "value": "按 https://docs-sdk.dev/zh-CN/framework/hosts/ 的步骤运行源码中的脚手架并传入 --framework react，再安装同一版本的 tarball。"
+    },
+    {
+      "path": ["hosts", "react", "install"],
+      "from": "Use React 19. Check npm view @docs-sdk-dev/react version before installing @docs-sdk-dev/react. If the adapter is unavailable, use the matching tarball workflow in https://docs-sdk.dev/framework/hosts/.",
+      "value": "使用 React 19。运行 npm view @docs-sdk-dev/react version 确认适配器可用。所需版本尚未发布时，按 https://docs-sdk.dev/zh-CN/framework/hosts/ 中的步骤安装同一版本的 tarball。"
+    },
+    {
+      "path": ["hosts", "react", "run"],
+      "from": "Load a compiled publication on the server. Render DocsPage from @docs-sdk-dev/react/server in a route your host owns. Import interactive parts from their client entries. Follow https://docs-sdk.dev/framework/hosts/.",
+      "value": "在服务端读取已编译的发布物。在宿主路由中用 @docs-sdk-dev/react/server 的 DocsPage 渲染，从客户端入口引入交互部件。参考 https://docs-sdk.dev/zh-CN/framework/hosts/。"
+    },
+    {
+      "path": ["hosts", "react", "verify"],
+      "from": "Run the host type check and production build. Fetch the route and check that the article and heading anchors are in the response HTML. Exercise one native React control.",
+      "value": "运行宿主类型检查和生产构建。请求路由，确认 HTML 包含正文和标题锚点，再验证一个原生 React 控件。"
+    },
+    {
+      "path": ["hosts", "next", "title"],
+      "from": "Render a real article in Next.js App Router.",
+      "value": "在 Next.js App Router 中渲染一篇真实文档。"
+    },
+    {
+      "path": ["hosts", "next", "scaffold"],
+      "from": "Follow https://docs-sdk.dev/framework/hosts/ to run the source creator with --framework next and install matching tarballs.",
+      "value": "按 https://docs-sdk.dev/zh-CN/framework/hosts/ 的步骤运行源码中的脚手架并传入 --framework next，再安装同一版本的 tarball。"
+    },
+    {
+      "path": ["hosts", "next", "install"],
+      "from": "Use Next.js 16 and React 19. Check npm view @docs-sdk-dev/next version and npm view @docs-sdk-dev/react version before installing @docs-sdk-dev/next and @docs-sdk-dev/react. Use the matching tarball workflow in https://docs-sdk.dev/framework/hosts/ for unavailable versions.",
+      "value": "使用 Next.js 16 和 React 19。通过 npm view 确认 @docs-sdk-dev/next 和 @docs-sdk-dev/react 都有对应版本。否则按 https://docs-sdk.dev/zh-CN/framework/hosts/ 中的步骤安装匹配的 tarball。"
+    },
+    {
+      "path": ["hosts", "next", "run"],
+      "from": "Use createDocs and publicPublication from @docs-sdk-dev/next/server in App Router. Render the published article in a Server Component. Keep event handlers in a Client Component. Follow https://docs-sdk.dev/framework/hosts/.",
+      "value": "在 App Router 中调用 @docs-sdk-dev/next/server 的 createDocs 和 publicPublication，通过 Server Component 渲染文档，在 Client Component 中处理事件。参考 https://docs-sdk.dev/zh-CN/framework/hosts/。"
+    },
+    {
+      "path": ["hosts", "next", "verify"],
+      "from": "Type-check, build and start the production host. Fetch the article and its heading link, and exercise one hydrated control in a browser.",
+      "value": "运行类型检查、生产构建并启动。请求文章及其标题链接，在浏览器里验证一个完成 hydration 的控件。"
+    },
+    {
+      "path": ["newProjects", "site"],
+      "from": "Run npm create docs-sdk@latest handbook, then cd handbook and npm install.",
+      "value": "运行 npm create docs-sdk@latest handbook，再运行 cd handbook 和 npm install。"
+    },
+    {
+      "path": ["newProjects", "framework"],
+      "from": "Scaffold the app in a new directory and follow that starter’s install steps.",
+      "value": "在新目录创建应用，按该模板的步骤安装依赖。"
+    },
+    {
+      "path": ["newProjects", "sdk"],
+      "from": "In a new directory run npm init -y.",
+      "value": "在新目录运行 npm init -y。"
+    },
+    {
+      "path": ["guidance", "site"],
+      "from": "Follow the docs-site Skill and the manual for the installed release. Use docs.config.ts and content/ conventions. Run the Site check and build after changes.",
+      "value": "遵循 docs-site Skill，阅读与安装版本匹配的手册。使用 docs.config.ts 和 content/ 约定。改动后运行站点检查和构建。"
+    },
+    {
+      "path": ["guidance", "framework"],
+      "from": "Follow the docs-framework Skill. Use the host's native adapter and preserve its routing, layout, rendering and server/client boundaries. Run the host checks and build.",
+      "value": "遵循 docs-framework Skill。使用宿主的原生适配器，保留路由、布局、渲染与服务端和客户端边界。改动后运行宿主检查和构建。"
+    },
+    {
+      "path": ["guidance", "sdk"],
+      "from": "Follow the docs-sdk Skill and inspect the installed manual and public types. Preserve semantic identity and provenance. Test produced artifacts and error outcomes.",
+      "value": "遵循 docs-sdk Skill，阅读已安装版本的手册和公开类型。保留语义标识与来源，验证产物和错误处理。"
+    },
+    {
+      "path": ["manual", "site"],
+      "from": "Create a project with [Installation](/get-started/installation/), then choose a [deployment mode](/site/deploy/).",
+      "value": "按[安装指南](/zh-CN/get-started/installation/)创建项目，再选择[部署方式](/zh-CN/site/deploy/)。"
+    },
+    {
+      "path": ["manual", "framework"],
+      "from": "Install and render with [Choose a Web host](/framework/hosts/).",
+      "value": "按[选择 Web 宿主](/zh-CN/framework/hosts/)安装并渲染文档。"
+    },
+    {
+      "path": ["manual", "sdk"],
+      "from": "Follow [Read a pinned publication](/sdk/reader/) or [Publish documentation](/sdk/publication/).",
+      "value": "按[读取固定版本的发布物](/zh-CN/sdk/reader/)或[发布文档](/zh-CN/sdk/publication/)操作。"
+    },
+    {
+      "path": ["goalTitle"],
+      "from": "What are you building?",
+      "value": "你想构建什么？"
+    },
+    {
+      "path": ["taskTitle"],
+      "from": "Copy the task",
+      "value": "复制任务"
+    },
+    {
+      "path": ["manualTitle"],
+      "from": "Set up manually",
+      "value": "手动搭建"
+    },
+    {
+      "path": ["setup"],
+      "from": "Use the existing lockfile's package manager. Use the commands below as npm equivalents.",
+      "value": "使用现有锁文件对应的包管理器。下列命令以 npm 为例。"
+    },
+    {
+      "path": ["useHostSelector"],
+      "from": "For Framework, choose SolidJS, React or Next.js in the page header.",
+      "value": "接入 Framework 时，在页面顶部选择 SolidJS、React 或 Next.js。"
+    },
+    {
+      "path": ["newProject"],
+      "from": "New project",
+      "value": "新项目"
+    },
+    {
+      "path": ["existingProject"],
+      "from": "Existing project",
+      "value": "现有项目"
+    },
+    {
+      "path": ["inspect"],
+      "from": "Inspect the existing manifest and scripts. Preserve installed versions, routes and scripts. Work in the package that owns the docs.",
+      "value": "检查现有包清单和脚本，保留当前版本、路由和脚本。在负责文档的工作区包内操作。"
+    },
+    {
+      "path": ["integrateSite"],
+      "from": "If the repository has no Docs Site project, run npm create docs-sdk@latest apps/handbook in an empty workspace directory and install it with the repository package manager.",
+      "value": "仓库尚无 Docs Site 项目时，在空的工作区目录运行 npm create docs-sdk@latest apps/handbook，并用仓库的包管理器安装。"
+    },
+    {
+      "path": ["skill"],
+      "from": "Run npx skills@latest add LioRael/docs-sdk --skill {skill}. Open the installed {skill}/SKILL.md in this session and follow the task reference for the installed version.",
+      "value": "运行 npx skills@latest add LioRael/docs-sdk --skill {skill}。在当前会话打开安装后的 {skill}/SKILL.md，遵循对应版本的任务参考。"
+    },
+    {
+      "path": ["agents"],
+      "from": "In the project (or owning workspace), create or update AGENTS.md. Preserve existing rules. Replace any previous {skill} block in place or append this block once:\n   <!-- {skill}:start -->\n   {guidance}\n   <!-- {skill}:end -->",
+      "value": "在项目或负责文档的工作区包中创建或更新 AGENTS.md，保留现有规则。原位更新同名区块，若无则追加一次：\n   <!-- {skill}:start -->\n   {guidance}\n   <!-- {skill}:end -->"
+    },
+    {
+      "path": ["shortcutPrefix"],
+      "from": "This task uses SolidJS. For React or Next.js, open ",
+      "value": "此任务使用 SolidJS。使用 React 或 Next.js 时，请打开"
+    },
+    {
+      "path": ["shortcutLink"],
+      "from": "/framework/agent-quick-start/",
+      "value": "/zh-CN/framework/agent-quick-start/"
+    },
+    {
+      "path": ["shortcutLabel"],
+      "from": "the Framework agent quick start",
+      "value": "Framework 的 Agent 快速开始"
+    },
+    {
+      "path": ["shortcutSuffix"],
+      "from": ".",
+      "value": "。"
+    }
+  ]
+}

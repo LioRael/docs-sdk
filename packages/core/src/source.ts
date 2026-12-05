@@ -59,6 +59,11 @@ export interface SourceContext {
   read: ReadSource
   /** Optional synchronous host for TypeScript declaration and package metadata probes. */
   readDeclaration?(virtualPath: string): { text: string; revision: string } | undefined
+  /** Reuse a portable extraction keyed by its implementation and options. Read its inputs only through the supplied reader. */
+  memoizeDeclarations?<T>(
+    key: string,
+    extract: (read: NonNullable<SourceContext["readDeclaration"]>) => T | Promise<T>,
+  ): Promise<T>
   /** Reconstruct the captured revision before a staged file write. */
   snapshotRevisionWith?(path: string, previousRevision?: string): string
   files: readonly string[]
@@ -159,6 +164,7 @@ function adapterContext(context: SourceContext): SourceAdapterContext {
     glob: context.glob,
     stat: context.stat,
     readDeclaration: context.readDeclaration,
+    memoizeDeclarations: context.memoizeDeclarations,
     readSource: context.readSource,
     snapshotRevisionWith: context.snapshotRevisionWith,
     readMetadataModule: context.readMetadataModule,

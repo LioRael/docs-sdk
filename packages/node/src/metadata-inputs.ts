@@ -1,6 +1,10 @@
+import { dimensionDataPath } from "@docs-sdk-dev/core/resources"
+import { matchesCondition } from "@docs-sdk-dev/reader"
 import { posix } from "node:path"
 import {
   DocsError,
+  defineMetadata,
+  metadataDefinition,
   metadataDocumentSourceStem,
   type Document,
   type MetadataLayer,
@@ -8,6 +12,7 @@ import {
 import type { AccessView, AccessViewPlan } from "@docs-sdk-dev/core"
 import type { MetadataDefinition } from "@docs-sdk-dev/core"
 import type { Snapshot } from "./project.js"
+import { dimensionData } from "./dimension-data.js"
 
 const imageTypes = ["png", "jpg", "jpeg", "webp", "avif", "gif"] as const
 const assetTypes = new Set([...imageTypes, "svg", "woff", "woff2", "ttf", "otf"])
@@ -54,18 +59,7 @@ export function projectMetadataLayer(
   inferred?: { id: string; directory: boolean },
   defaultPriority = 0,
 ): MetadataLayer {
-  const context: Record<string, string> = Object.create(null)
-  const parts = (inferred?.id ?? "").split("/").filter(Boolean)
-  const location = parts.filter((part) => {
-    if (!part.startsWith("@")) return true
-    const match = /^@([a-z0-9]+(?:[.-][a-z0-9]+)*)=([a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*)$/.exec(part)
-    if (!match || Object.hasOwn(context, match[1]!))
-      throw new DocsError("DOCS_METADATA_INVALID", "Use distinct @dimension=value folders.", {
-        source,
-      })
-    context[match[1]!] = match[2]!
-    return false
-  })
+  const { path, context } = dimensionDataPath(inferred?.id ?? "", "DOCS_METADATA_INVALID")
   for (const [name, value] of Object.entries(definition.context ?? {})) {
     if (Object.hasOwn(context, name) && context[name] !== value)
       throw new DocsError(
@@ -75,9 +69,8 @@ export function projectMetadataLayer(
       )
     context[name] = value
   }
-  const document =
-    definition.document ?? (inferred && !inferred.directory ? location.join("/") : undefined)
-  const scope = definition.scope ?? (inferred?.directory ? location.join("/") : undefined)
+  const document = definition.document ?? (inferred && !inferred.directory ? path : undefined)
+  const scope = definition.scope ?? (inferred?.directory ? path : undefined)
   const documentSource =
     inferred && !inferred.directory && !definition.document
       ? source.replace(/\.metadata\.(?:ts|mts|js|mjs)$/, "")
@@ -94,6 +87,53 @@ export function projectMetadataLayer(
     ...(scope && { scope }),
     ...(Object.keys(context).length && { context }),
   }
+}
+
+/** A metadata sidecar contributes only the fields it explicitly owns. */
+export function metadataDataLayers(
+  snapshot: Snapshot,
+  layers: readonly MetadataLayer[],
+): MetadataLayer[] {
+  const files = dimensionData(snapshot)
+  return layers.flatMap((layer) => {
+    const base = dimensionDataPath(layer.source, "DOCS_METADATA_INVALID").path
+    const path = base.replace(/(^|[./])metadata\.[cm]?[jt]s$/, "$1metadata.data.json")
+    if (base === path) return [layer]
+    const overlays = files.contexts(path).flatMap((selector) => {
+      const context = { ...layer.context, ...selector }
+      if (!matchesCondition(layer.context ?? {}, context)) return []
+      const edition = files.select(path, context, { ...layer.value })
+      if (!edition) return []
+      if (!edition.paths)
+        throw new DocsError(
+          "DOCS_DATA_INVALID",
+          "Use explicit field edits for a metadata overlay.",
+          {
+            source: edition.provenance[0]?.source,
+          },
+        )
+      const patches = new Map<string, Record<string, unknown>>()
+      for (const { path, source } of edition.applied) {
+        let original = edition.data
+        const patch = patches.get(source) ?? (Object.create(null) as Record<string, unknown>)
+        let branch = patch
+        for (const part of path.slice(0, -1)) {
+          original = original[part] as Record<string, unknown>
+          branch = (branch[part] ??= Object.create(null)) as Record<string, unknown>
+        }
+        const key = path.at(-1)!
+        branch[key] = original[key]
+        patches.set(source, patch)
+      }
+      return [...patches].map(([source, patch]) => ({
+        ...layer,
+        context,
+        source,
+        value: metadataDefinition(defineMetadata(patch), source).value,
+      }))
+    })
+    return [layer, ...overlays]
+  })
 }
 
 /** Only the routes available to an anonymous reader participate in convention discovery. */

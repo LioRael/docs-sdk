@@ -1,3 +1,4 @@
+export { dimensionDataPath, parseDimensionData, resolveDimensionData } from "./dimension-data.js"
 export {
   defineBuildProfile,
   type BuildProfile,
@@ -43,6 +44,8 @@ export {
   type ResourceDiscovery,
 } from "./resource-discovery.js"
 import type { ResourceDiscovery } from "./resource-discovery.js"
+import { readDimensionData } from "./dimension-data.js"
+import type { StandardSchemaV1 } from "./frontmatter.js"
 import type { JsonValue } from "./content-schema.js"
 import { isSourceAssetPath } from "./source-path.js"
 import { defineSource, type SourceContext, type SourceInstance } from "./source.js"
@@ -92,6 +95,11 @@ export interface ResourceProject {
   buildProfiles?: readonly BuildProfile[]
   policy?: ContextPolicy
   discover?: readonly ResourceDiscovery[]
+  /** Captured metadata keyed by the published resource ID. */
+  data?: {
+    path: string
+    schema: StandardSchemaV1<unknown, Record<string, Record<string, JsonValue>>>
+  }
   sources: readonly ResourceSource[]
   steps: readonly ResourceStep[]
   /** Only these requests are materialized by the publication provider. */
@@ -708,6 +716,22 @@ async function materializeResources(project: ResourceProject, context: SourceCon
   const requests = new Map<string, ResourceVariant>()
   for (const item of [...project.sources, ...project.targets])
     requests.set(variantId(item.id, item.context), item)
+  const data = project.data
+    ? await readDimensionData(
+        context,
+        project.data.path,
+        project.data.schema,
+        undefined,
+        [...requests.values()].map(({ context }) => context),
+      )
+    : []
+  const resourceIds = new Set([...requests.values()].map(({ id }) => id))
+  for (const variant of data)
+    for (const id of Object.keys(variant.data))
+      if (!resourceIds.has(id))
+        throw new DocsError("DOCS_DATA_INVALID", "No resource matches " + id + ".", {
+          source: variant.source,
+        })
   const profiles = project.buildProfiles ?? []
   const profileIDs = new Set<string>()
   for (const profile of profiles) {
@@ -729,16 +753,39 @@ async function materializeResources(project: ResourceProject, context: SourceCon
   const groups = new Map<BuildProfile, BuildInput[]>()
   const published = new Set<string>()
   for (const request of requests.values()) {
-    const { source, context, text, steps, provenance, priority, generation, files } =
-      await runtime.materialize(request, read, signal)
+    const {
+      source,
+      context,
+      text,
+      steps,
+      provenance: upstream,
+      priority,
+      generation,
+      files,
+    } = await runtime.materialize(request, read, signal)
     const key = variantId(request.id, context)
     if (published.has(key)) continue
     published.add(key)
     const kind = request.id.split(":")[0]!
+    const edition = resolveContext(
+      data.filter((variant) => Object.hasOwn(variant.data, request.id)),
+      context,
+    )
+    if (edition.status === "ambiguous")
+      throw new DocsError(
+        "DOCS_DATA_CONFLICT",
+        "Multiple metadata variants match " + request.id + ".",
+        {
+          source: project.data?.path,
+        },
+      )
+    const metadata = edition.status === "exact" ? edition.value.data[request.id] : undefined
+    const provenance =
+      edition.status === "exact" ? [...upstream, ...edition.value.provenance] : upstream
     const profile = selectBuildProfile(profiles, kind, context)
     if (profile) {
       const group = groups.get(profile) ?? []
-      group.push({ key, context, text, files, file: source, source: provenance })
+      group.push({ key, context, text, files, file: source, source: provenance, metadata })
       groups.set(profile, group)
     }
     entities.push({
@@ -746,7 +793,13 @@ async function materializeResources(project: ResourceProject, context: SourceCon
       type: kind,
       context,
       ...(priority && { priority }),
-      data: { text, steps, ...(files && { files }), ...(generation && { generation }) },
+      data: {
+        text,
+        steps,
+        ...(files && { files }),
+        ...(generation && { generation }),
+        ...(metadata && { metadata }),
+      },
       provenance,
     })
   }

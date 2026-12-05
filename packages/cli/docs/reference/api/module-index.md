@@ -1,6 +1,7 @@
 # Public module index
 
 These declarations describe the source distribution used to build this manual. Check [release compatibility](../compatibility.md) before using an import in an npm installation.
+
 | Import path |
 | --- |
 | [`@docs-sdk-dev/cli`](cli.md) |
@@ -19,7 +20,6 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/core/edit`](core-edit.md) |
 | [`@docs-sdk-dev/core/events`](core-events.md) |
 | [`@docs-sdk-dev/core/extensions`](core-extensions.md) |
-| [`@docs-sdk-dev/core/metadata`](metadata.md) |
 | [`@docs-sdk-dev/core/presets`](core-presets.md) |
 | [`@docs-sdk-dev/core/resources`](core-resources.md) |
 | [`@docs-sdk-dev/core/sitemap`](core-sitemap.md) |
@@ -31,6 +31,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/linker`](linker.md) |
 | [`@docs-sdk-dev/linker/lock`](linker-lock.md) |
 | [`@docs-sdk-dev/linker/upgrade`](linker-upgrade.md) |
+| [`@docs-sdk-dev/core/metadata`](metadata.md) |
 | [`@docs-sdk-dev/next`](next.md) |
 | [`@docs-sdk-dev/next/build`](next-build.md) |
 | [`@docs-sdk-dev/next/build-profile`](next-build-profile.md) |
@@ -39,10 +40,10 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/node`](node.md) |
 | [`@docs-sdk-dev/node/assets`](node-assets.md) |
 | [`@docs-sdk-dev/node/config`](node-config.md) |
-| [`@docs-sdk-dev/node/sources`](node-sources.md) |
 | [`@docs-sdk-dev/node/git-source`](node-git-source.md) |
 | [`@docs-sdk-dev/node/meilisearch`](node-meilisearch.md) |
 | [`@docs-sdk-dev/node/publication`](node-publication.md) |
+| [`@docs-sdk-dev/node/sources`](node-sources.md) |
 | [`@docs-sdk-dev/openapi`](openapi.md) |
 | [`@docs-sdk-dev/openapi/asyncapi`](openapi-asyncapi.md) |
 | [`@docs-sdk-dev/openapi/graphql`](openapi-graphql.md) |
@@ -69,15 +70,15 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/react/theme`](react-theme.md) |
 | [`@docs-sdk-dev/react/verified-examples`](react-verified-examples.md) |
 | [`@docs-sdk-dev/reader`](reader.md) |
-| [`@docs-sdk-dev/reader/ask`](reader-ask.md) |
 | [`@docs-sdk-dev/reader/annotation-projection`](reader-annotation-projection.md) |
+| [`@docs-sdk-dev/reader/ask`](reader-ask.md) |
 | [`@docs-sdk-dev/reader/collection`](reader-collection.md) |
 | [`@docs-sdk-dev/reader/composition`](reader-composition.md) |
 | [`@docs-sdk-dev/reader/content-schema`](reader-content-schema.md) |
 | [`@docs-sdk-dev/reader/evidence`](reader-evidence.md) |
 | [`@docs-sdk-dev/reader/node`](reader-node.md) |
-| [`@docs-sdk-dev/reader/search`](reader-search.md) |
 | [`@docs-sdk-dev/reader/retrieval`](reader-retrieval.md) |
+| [`@docs-sdk-dev/reader/search`](reader-search.md) |
 | [`@docs-sdk-dev/reader/skills`](reader-skills.md) |
 | [`@docs-sdk-dev/site`](site.md) |
 | [`@docs-sdk-dev/site/adapter`](site-adapter.md) |
@@ -85,19 +86,17 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/site/build-profile`](site-build-profile.md) |
 | [`@docs-sdk-dev/site/config`](site-config.md) |
 | [`@docs-sdk-dev/site/dev`](site-dev.md) |
-| [`@docs-sdk-dev/site/server`](site-server.md) |
-| [`@docs-sdk-dev/site/theme-plugins`](site-theme-plugins.md) |
 | [`@docs-sdk-dev/site/plugins/ask-ai`](site-plugin-ask-ai.md) |
 | [`@docs-sdk-dev/site/plugins/image-zoom`](site-plugin-image-zoom.md) |
 | [`@docs-sdk-dev/site/plugins/page-actions`](site-plugin-page-actions.md) |
 | [`@docs-sdk-dev/site/plugins/twoslash`](site-plugin-twoslash.md) |
+| [`@docs-sdk-dev/site/server`](site-server.md) |
+| [`@docs-sdk-dev/site/theme-plugins`](site-theme-plugins.md) |
 | [`@docs-sdk-dev/site/workbench-bundle`](site-workbench-bundle.md) |
 | [`@docs-sdk-dev/solid`](solid.md) |
-| [`@docs-sdk-dev/solid/ask-ai`](solid-ask-ai.md) |
-| [`@docs-sdk-dev/solid/twoslash`](solid-twoslash.md) |
-| [`@docs-sdk-dev/solid/image-zoom`](solid-image-zoom.md) |
-| [`@docs-sdk-dev/solid/banner`](solid-banner.md) |
 | [`@docs-sdk-dev/solid/appearance`](solid-appearance.md) |
+| [`@docs-sdk-dev/solid/ask-ai`](solid-ask-ai.md) |
+| [`@docs-sdk-dev/solid/banner`](solid-banner.md) |
 | [`@docs-sdk-dev/solid/component-reference`](solid-component-reference.md) |
 | [`@docs-sdk-dev/solid/composition`](solid-composition.md) |
 | [`@docs-sdk-dev/solid/content`](solid-content.md) |
@@ -112,12 +111,13 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/solid/document`](solid-document.md) |
 | [`@docs-sdk-dev/solid/experience`](solid-experience.md) |
 | [`@docs-sdk-dev/solid/feedback`](solid-feedback.md) |
+| [`@docs-sdk-dev/solid/image-zoom`](solid-image-zoom.md) |
 | [`@docs-sdk-dev/solid/islands`](solid-islands.md) |
 | [`@docs-sdk-dev/solid/native-page`](solid-native-page.md) |
 | [`@docs-sdk-dev/solid/navigation`](solid-navigation.md) |
 | [`@docs-sdk-dev/solid/navigation-tree`](solid-navigation-tree.md) |
-| [`@docs-sdk-dev/solid/page-actions`](solid-page-actions.md) |
 | [`@docs-sdk-dev/solid/outline`](solid-outline.md) |
+| [`@docs-sdk-dev/solid/page-actions`](solid-page-actions.md) |
 | [`@docs-sdk-dev/solid/reading`](solid-reading.md) |
 | [`@docs-sdk-dev/solid/render`](solid-render.md) |
 | [`@docs-sdk-dev/solid/sandbox-preview`](solid-sandbox-preview.md) |
@@ -125,6 +125,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/solid/search-behavior`](solid-search-behavior.md) |
 | [`@docs-sdk-dev/solid/search-ui`](solid-search-ui.md) |
 | [`@docs-sdk-dev/solid/theme`](solid-theme.md) |
+| [`@docs-sdk-dev/solid/twoslash`](solid-twoslash.md) |
 | [`@docs-sdk-dev/solid/verified-examples`](solid-verified-examples.md) |
 | [`@docs-sdk-dev/typescript`](typescript.md) |
 | [`@docs-sdk-dev/typescript/twoslash`](typescript-twoslash.md) |
@@ -133,8 +134,9 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/web/agent`](web-agent.md) |
 | [`@docs-sdk-dev/web/anchor-navigation`](web-anchor-navigation.md) |
 | [`@docs-sdk-dev/web/api-request`](web-api-request.md) |
-| [`@docs-sdk-dev/web/ask-ai`](web-ask-ai.md) |
 | [`@docs-sdk-dev/web/appearance`](web-appearance.md) |
+| [`@docs-sdk-dev/web/application`](web-application.md) |
+| [`@docs-sdk-dev/web/ask-ai`](web-ask-ai.md) |
 | [`@docs-sdk-dev/web/banner`](web-banner.md) |
 | [`@docs-sdk-dev/web/choices`](web-choices.md) |
 | [`@docs-sdk-dev/web/code-block`](web-code-block.md) |
@@ -142,7 +144,6 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/web/compiled-publication`](web-compiled-publication.md) |
 | [`@docs-sdk-dev/web/content-anchors`](web-content-anchors.md) |
 | [`@docs-sdk-dev/web/context-bridge`](web-context-bridge.md) |
-| [`@docs-sdk-dev/web/persistence`](web-persistence.md) |
 | [`@docs-sdk-dev/web/copy`](web-copy.md) |
 | [`@docs-sdk-dev/web/dimension`](web-dimension.md) |
 | [`@docs-sdk-dev/web/document`](web-document.md) |
@@ -156,13 +157,13 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/web/metadata`](web-metadata.md) |
 | [`@docs-sdk-dev/web/navigation`](web-navigation.md) |
 | [`@docs-sdk-dev/web/page-actions`](web-page-actions.md) |
+| [`@docs-sdk-dev/web/persistence`](web-persistence.md) |
 | [`@docs-sdk-dev/web/playground`](web-playground.md) |
 | [`@docs-sdk-dev/web/protected-history`](web-protected-history.md) |
 | [`@docs-sdk-dev/web/reading`](web-reading.md) |
 | [`@docs-sdk-dev/web/reference`](web-reference.md) |
 | [`@docs-sdk-dev/web/renderers`](web-renderers.md) |
 | [`@docs-sdk-dev/web/resource-preview`](web-resource-preview.md) |
-| [`@docs-sdk-dev/web/application`](web-application.md) |
 | [`@docs-sdk-dev/web/runtime`](web-runtime.md) |
 | [`@docs-sdk-dev/web/scroll-spy`](web-scroll-spy.md) |
 | [`@docs-sdk-dev/web/search-behavior`](web-search-behavior.md) |

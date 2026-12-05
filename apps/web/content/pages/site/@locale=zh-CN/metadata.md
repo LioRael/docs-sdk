@@ -99,6 +99,8 @@ export default defineMetadata({
 
 将 `metadata.ts` 放在 `content/pages/` 下的目录里，可为该目录提供默认值。放在 `@locale=zh-TW` 或 `@version=v2` 下，可限定在对应维度内。`installation.metadata.ts` 这类具名声明的设置只适用于相应文档。也可以在 `defineMetadata` 的第二个参数中指定作用域、文档或上下文。
 
+要翻译某个元数据字段，可在匹配的目录中写字段覆盖，例如 `@locale=fr/installation.metadata.data.json`。覆盖层沿用 `installation.metadata.ts` 的作用域或文档选择器。若原值变化后需要复核翻译，可用 `from` 固定原字段的值。
+
 解析器先应用最宽作用域的默认值，再应用版本和文档的覆盖项。Open Graph、Twitter 和 robots 的嵌套字段逐项合并。数组会整体替换已有数组。将字段设为 `null` 会清除它继承的值。Markdown、MDX 和 JSON 可在 `metadata` 对象内声明字段。TypeScript 或 TSX 页面可导出 `const metadata`。作用范围相同时，本地声明优先于普通外部扩展提供的默认值。如果两个同样具体的声明为同一字段提供不同的值，检查器会指出两个文件。可显式指定优先级或收窄选择器解决冲突。
 
 ```ts

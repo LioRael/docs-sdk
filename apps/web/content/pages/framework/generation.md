@@ -49,7 +49,7 @@ A template defines named sections and builds each section from a record. For a r
 
 A generated resource is appropriate when a second artifact must be derived from an input and checked against it. Inspect the plan, input revisions and declared outputs before materializing the candidate. An ordinary page or a collection of existing documents needs neither a generator nor a template.
 
-Create `content/templates/release.template.ts` with the shared sections. Section keys become stable IDs. A string is Markdown, and a function can read typed entry data. A section object adds metadata such as a heading or required content.
+Create `content/releases/release.template.ts` with the shared sections. Section keys become stable IDs. A string is Markdown, and a function can read typed entry data. A section object adds metadata such as a heading or required content.
 
 ```ts
 import { defineTemplate } from "@docs-sdk-dev/core/authoring"
@@ -71,3 +71,25 @@ export default defineTemplate<{ changes: string }>({
 Use `template: release` and `data: { changes: "Added a search filter." }` in page frontmatter. SDK discovery infers the template ID and source path from the filename. Set an explicit ID if you need it to survive a rename. If the page has prose, it appears before the generated sections. Declare a `body` section or set the page's `sectionOrder` to place it elsewhere.
 
 Use `content.tabs({ bind: key, items })` to bind panels to a finite string context key. The key must be registered with a Tabs read and write grant. Panel callbacks can read other granted keys through `context.get(otherKey)`. Both the key shorthand and an explicit `value.bind(value.context(key))` use the same binding and permission checks.
+
+## Keep edition text next to its definition
+
+Place `release.data.json` alongside `release.template.ts`. In `@locale=fr/release.data.json`, write the fields that change. Each path is an array of object keys. A replacement may be a whole array or object. A template schema validates the resolved data together with any top-level fields supplied by the page.
+
+```json
+{
+  "$overlay": [
+    {
+      "path": ["changes"],
+      "from": "Added a search filter.",
+      "value": "Ajout d’un filtre de recherche."
+    }
+  ]
+}
+```
+
+An optional `from` pins the value in the original field. When that value changes, the build reports `DOCS_OVERLAY_STALE` with the file and field. Review the replacement before updating the pin. Other fields keep their existing pins. A path can include several dimension selectors, such as `@locale=fr/@platform=web/`. Independent field edits compose. When selectors overlap on a field, the more specific selector wins. If neither is more specific, declare the combined selector for that field. Unset fields inherit the complete matching data object, or the unqualified data when no edition supplies a complete object.
+
+The TypeScript, CLI and OpenAPI presets accept a `messages` path for captured edition data. TypeScript uses symbol and member IDs in `descriptions`, CLI uses command or operation IDs in `summaries`, and OpenAPI uses operation and schema field IDs in `fields`. Interface structure still comes from the original schema. Use `readDimensionData` from `@docs-sdk-dev/core/sources` to apply the same rules in an extension. Build data stays on the producer side.
+
+For convention examples, `examples.data.json` supplies a `markdown` object keyed by example ID. Localized editions can reuse the same captured module. Resource publishers can declare `data` with a captured path and schema for metadata keyed by resource ID. A Site can use `resourcePreview` from `@docs-sdk-dev/site/build-profile` to publish a browser module alongside an authored Markdown fallback.

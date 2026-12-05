@@ -75,10 +75,12 @@ export interface PublishedContext {
 export interface ContextDeclaration {
   keys: readonly ContextKey[]
   grants?: PublishedContext["grants"]
+  /** Grant access to existing project dimensions without declaring Context keys for them. */
+  dimensions?: readonly string[]
 }
 
 export function defineContext(input: ContextDeclaration): PublishedContext {
-  const { keys, grants = {} } = input
+  const { keys, grants = {}, dimensions = [] } = input
   const store = createContextStore(keys)
   store.dispose()
   const publishedKeys = keys.map(({ validate, persistence, ...key }) => {
@@ -100,7 +102,7 @@ export function defineContext(input: ContextDeclaration): PublishedContext {
       ...(persistence !== undefined && { persistence: persistence as PublishedPersistencePolicy }),
     }
   })
-  const byId = new Map(publishedKeys.map((key) => [key.id, key]))
+  const known = new Set([...publishedKeys.map(({ id }) => id), ...dimensions])
   for (const [component, grant] of Object.entries(grants)) {
     for (const id of [
       ...grant.read,
@@ -108,7 +110,7 @@ export function defineContext(input: ContextDeclaration): PublishedContext {
       ...(grant.scope?.locked ?? []),
       ...Object.keys(grant.scope?.values ?? {}),
     ]) {
-      if (!byId.has(id))
+      if (!known.has(id))
         throw new DocsError("DOCS_CONTEXT_INVALID", "Unknown granted or scoped context key.", {
           source: component,
           field: id,

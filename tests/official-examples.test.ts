@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import ts from "typescript"
 import { generateProjectDeclarations } from "../packages/node/src/project-symbols.js"
-import frameworkExamples from "../apps/web/content/extensions/framework-examples.extension.js"
+import frameworkExamples from "../apps/web/content/examples/framework-examples.extension.js"
 
 test("official examples compile as consumers of the public packages", async () => {
   const pages = resolve("apps/web/content")

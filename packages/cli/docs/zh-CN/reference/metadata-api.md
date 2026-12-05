@@ -2,15 +2,15 @@
 
 [元数据与社交预览](../site/metadata.md)说明了文件约定和部署方式。
 
-| 导出                                 | 契约                                                               |
-| ---------------------------------- | ---------------------------------------------------------------- |
-| `defineMetadata(value, selector?)` | 为作用域、文档或一组维度声明默认值。                                               |
-| `MetadataInput`                    | 用于编写标题、描述、canonical、Open Graph、Twitter、robots、索引规则及 JSON-LD 的输入。 |
-| `MetadataLayer`                    | 带选择器和来源的编写值。                                                     |
-| `resolveMetadata(options)`         | 解析公开文档集的元数据，返回值、来源、诊断及可索引文档。                                     |
-| `ResolvedMetadata`                 | 首次 HTML 渲染所用的可序列化宿主契约。                                           |
-| `defineOgTemplate(definition)`     | 根据文档、属性和已捕获资源，声明具名且带版本的布局。                                       |
-| `defineOgRenderer(definition)`     | 为已核验的尺寸声明带版本的 PNG 渲染器。                                           |
+| 导出 | 契约 |
+| --- | --- |
+| `defineMetadata(value, selector?)` | 为作用域、文档或一组维度声明默认值。 |
+| `MetadataInput` | 用于编写标题、描述、canonical、Open Graph、Twitter、robots、索引规则及 JSON-LD 的输入。 |
+| `MetadataLayer` | 带选择器和来源的编写值。 |
+| `resolveMetadata(options)` | 解析公开文档集的元数据，返回值、来源、诊断及可索引文档。 |
+| `ResolvedMetadata` | 首次 HTML 渲染所用的可序列化宿主契约。 |
+| `defineOgTemplate(definition)` | 根据文档、属性和已捕获资源，声明具名且带版本的布局。 |
+| `defineOgRenderer(definition)` | 为已核验的尺寸声明带版本的 PNG 渲染器。 |
 
 ## 读取并渲染自定义元数据
 

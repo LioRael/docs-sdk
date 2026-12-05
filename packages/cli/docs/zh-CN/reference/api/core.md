@@ -711,6 +711,10 @@ Execute one captured plan and isolate cache entries by output type and host auth
 
 ### defineComponent
 
+### defineDimension
+
+Keep one reusable dimension declaration with literal values for bindings and configuration.
+
 ### defineDimensions
 
 声明项目维度。加载项目时解析并校验资源引用。

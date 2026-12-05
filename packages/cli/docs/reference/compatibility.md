@@ -2,13 +2,13 @@
 
 The producer CLI and Site build run on Node.js 22.12 or later. The repository uses Bun for workspace development. A consumer can install the packages with its existing package manager. Read the installed manifests for exact dependency and peer versions.
 
-| Consumer             | Runtime boundary                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Static Site          | A Node build emits files. A static host serves the result.                                                                            |
-| Site SSR             | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands. |
-| Solid Framework      | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use.                     |
-| Custom host          | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication.  |
-| Node consumer        | The Reader's Node subpath resolves installed documentation relative to the importing module.                                          |
+| Consumer | Runtime boundary |
+| --- | --- |
+| Static Site | A Node build emits files. A static host serves the result. |
+| Site SSR | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands. |
+| Solid Framework | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use. |
+| Custom host | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication. |
+| Node consumer | The Reader's Node subpath resolves installed documentation relative to the importing module. |
 | Compiler or provider | Core handles framework-independent facts and projections. Install the TypeScript or OpenAPI provider only when the input requires it. |
 
 The Site can mount declared Solid, React, Vue or Svelte component islands with the appropriate framework dependencies. The rest of the page continues to use the Site renderer. A framework island is a narrower integration than a complete host adapter.
@@ -29,12 +29,12 @@ Substitute the package you plan to use for Reader in the first command. For a pa
 
 The recorded public npm release of Core, CLI, and Site is 0.3.0. The source packages also declare 0.3.0. Select all runtime packages from one distribution. A version string alone cannot identify the API layout.
 
-| Task                  | Public npm 0.3.0                                                                                         | Current source distribution                                                                   |
-| --------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Edit a Markdown draft | Use `@docs-sdk-dev/core/edit` with a ContentStore.                                                       | The same entry supports the checked edit and revision-conflict workflow.                      |
-| Read a publication    | Choose an available Reader entry such as `@docs-sdk-dev/core/reader` and use its installed declarations. | Use the standalone `@docs-sdk-dev/reader`.                                                    |
-| Check authored pages  | Run `docs check --json` to check the fixture and report a source location for an invalid link.           | The same command returned the same pass status and invalid-link diagnostic in the comparison. |
-| Serve a built Site    | Use the static output. The CLI release has no `docs start` command.                                      | Static output and request-time Site SSR are available.                                        |
+| Task | Public npm 0.3.0 | Current source distribution |
+| --- | --- | --- |
+| Edit a Markdown draft | Use `@docs-sdk-dev/core/edit` with a ContentStore. | The same entry supports the checked edit and revision-conflict workflow. |
+| Read a publication | Choose an available Reader entry such as `@docs-sdk-dev/core/reader` and use its installed declarations. | Use the standalone `@docs-sdk-dev/reader`. |
+| Check authored pages | Run `docs check --json` to check the fixture and report a source location for an invalid link. | The same command returned the same pass status and invalid-link diagnostic in the comparison. |
+| Serve a built Site | Use the static output. The CLI release has no `docs start` command. | Static output and request-time Site SSR are available. |
 
 The comparison installed the exact registry tarballs in a clean project, checked their integrity in the npm lockfile, and ran the same fixtures with the workspace build. It checked a Markdown edit with retained line endings and a stale write, a pinned public revision, configuration exports, and the development Workbench route. Scope these results to those fixtures.
 

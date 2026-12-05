@@ -58,6 +58,13 @@ export function fromNavigation(
   return { from: "navigation", id, role }
 }
 
+/** Keep one reusable dimension declaration with literal values for bindings and configuration. */
+export function defineDimension<const D extends AuthorDimensionDefinitions[string]>(
+  definition: D,
+): D {
+  return definition
+}
+
 /** Declare project dimensions. Resource references are resolved and validated during project loading. */
 export function defineDimensions<const D extends AuthorDimensionDefinitions>(
   definitions: D & {

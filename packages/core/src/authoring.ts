@@ -1,5 +1,11 @@
+export { defineExampleSet } from "./example-set.js"
 export {
   defineConnection,
+  query,
+  type DocumentCollection,
+  type DocumentQuery,
+  type DocumentQueryRow,
+  type DocumentViewDefinition,
   type Connection,
   type ComposedView,
   type SourceView,
@@ -27,7 +33,12 @@ export {
   reference,
   type DocumentExport,
 } from "@docs-sdk-dev/reader"
-export { defineView } from "@docs-sdk-dev/reader/collection"
+import { defineView as defineReaderView } from "@docs-sdk-dev/reader/collection"
+import type { DocumentCollection, DocumentViewDefinition } from "./project-resources.js"
+
+export const defineView = defineReaderView as typeof defineReaderView & {
+  (definition: DocumentViewDefinition): DocumentViewDefinition
+}
 export {
   defineDocument,
   defineTemplate,
@@ -104,6 +115,7 @@ export type SourceCollectionDefinition<Data> = Omit<SourceCollection<Data>, "id"
   id?: string
   template?: TemplateDefinition<Data>
 }
+export function defineCollection(collection: DocumentCollection): DocumentCollection
 export function defineCollection<
   Data,
   From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"],
@@ -130,7 +142,9 @@ export function defineCollection<
 export function defineCollection<Data>(
   collection: SourceCollectionDefinition<Data>,
 ): SourceCollectionDefinition<Data>
-export function defineCollection<Data>(collection: SourceCollectionDefinition<Data>) {
+export function defineCollection<Data>(
+  collection: SourceCollectionDefinition<Data> | DocumentCollection,
+) {
   return collection
 }
 

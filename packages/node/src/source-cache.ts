@@ -11,6 +11,11 @@ export interface CachedSource {
   upstream?: readonly { source: string; scope: string; explicitScope: boolean; revision: string }[]
 }
 
+export interface DeclarationExtraction {
+  value: unknown
+  inputs: ReadonlyMap<string, string | undefined>
+}
+
 /** A successful build replaces one generation. Concurrent or abandoned builds never share pending writes. */
 export interface SourceCacheStore {
   get(key: string): CachedSource | undefined | Promise<CachedSource | undefined>
@@ -23,16 +28,25 @@ export function createSourceCache(store?: SourceCacheStore) {
     loads = 0
   let saving: Promise<void> | undefined
   let committed = new Map<string, CachedSource>()
+  let declarations = new Map<string, DeclarationExtraction>()
   return {
     stats: () => ({ hits, loads }),
     begin() {
       const token = ++generation
       const previous = committed,
         next = new Map<string, CachedSource>()
+      const capturedDeclarations = declarations
+      const nextDeclarations = new Map<string, DeclarationExtraction>()
       let reused = 0,
         extracted = 0
       return {
         get: (key: string) => previous.get(key) ?? store?.get(key),
+        getDeclaration(key: string) {
+          return capturedDeclarations.get(key)
+        },
+        saveDeclaration(key: string, extraction: DeclarationExtraction) {
+          nextDeclarations.set(key, extraction)
+        },
         save(key: string, value: CachedSource, hit: boolean) {
           next.set(key, value)
           if (hit) reused++
@@ -42,6 +56,7 @@ export function createSourceCache(store?: SourceCacheStore) {
           if (token !== generation) return
           generation++
           committed = next
+          declarations = nextDeclarations
           hits += reused
           loads += extracted
           if (!store) return
@@ -59,4 +74,5 @@ export type SourceCacheTransaction = ReturnType<ReturnType<typeof createSourceCa
 export interface SourceReuse {
   cache: SourceCacheTransaction
   hostRevision: string
+  declarationScope?: string
 }

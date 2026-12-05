@@ -4,17 +4,17 @@ This catalog describes the CLI used to build this manual. Run `docs --help` in y
 
 Run the installed `docs` executable from the project directory. A scaffolded project's package scripts invoke it with the project dependencies. Use `--root <directory>` to point a command at another project.
 
-| Goal                                  | Command                                        |
-| ------------------------------------- | ---------------------------------------------- |
-| Build and watch local files           | `docs dev`                                     |
-| Compile inputs and validate links     | `docs validate`                                |
-| Check semantic promises               | `docs check`                                   |
-| Publish a local revision              | `docs build`                                   |
-| Build and run the Site SSR server     | `docs build --ssr`, then `docs start`          |
-| Verify the active revision            | `docs verify`                                  |
-| Query published content               | `docs context "your question"`                 |
-| Explain downstream effects of an edit | `docs impact`                                  |
-| Review migration candidates           | `docs migrate fumadocs content/docs --preview` |
+| Goal | Command |
+| --- | --- |
+| Build and watch local files | `docs dev` |
+| Compile inputs and validate links | `docs validate` |
+| Check semantic promises | `docs check` |
+| Publish a local revision | `docs build` |
+| Build and run the Site SSR server | `docs build --ssr`, then `docs start` |
+| Verify the active revision | `docs verify` |
+| Query published content | `docs context "your question"` |
+| Explain downstream effects of an edit | `docs impact` |
+| Review migration candidates | `docs migrate fumadocs content/docs --preview` |
 
 [Open the complete command catalog](cli/commands.md). It follows the installed CLI registry, including utilities and argument forms.
 
@@ -77,13 +77,13 @@ The separate `create-docs-sdk` executable writes a starter project. Pass the des
 
 Run `docs --help` for the main commands and `docs <command> --help` for its argument forms. Both accept `-h`. The dispatcher handles these options before it invokes an operation.
 
-| Option or form                                              | Effect                                                                                                                          |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `--root <dir>`                                              | Resolve project inputs relative to this directory. The default is the working directory.                                        |
-| `--json`                                                    | Select JSON for command results that support formatted output.                                                                  |
-| `--format json` or `--format text`                          | Set the result format explicitly. Otherwise, a terminal receives text and a pipe receives JSON.                                 |
-| `--no-project-code`                                         | Restrict project-code execution for operation dispatch and for local MCP. Development builds require project code.              |
-| `docs context --gap-report`                                 | Request a JSON report of documentation gaps discovered by Context, using the same query or validation input as Context.         |
+| Option or form | Effect |
+| --- | --- |
+| `--root <dir>` | Resolve project inputs relative to this directory. The default is the working directory. |
+| `--json` | Select JSON for command results that support formatted output. |
+| `--format json` or `--format text` | Set the result format explicitly. Otherwise, a terminal receives text and a pipe receives JSON. |
+| `--no-project-code` | Restrict project-code execution for operation dispatch and for local MCP. Development builds require project code. |
+| `docs context --gap-report` | Request a JSON report of documentation gaps discovered by Context, using the same query or validation input as Context. |
 | `docs typegen [publication-dir [--pin <inventory-sha256>]]` | Generate declarations from an existing publication. The default is `dist/site`; the pin checks the artifact inventory revision. |
 
 ```sh

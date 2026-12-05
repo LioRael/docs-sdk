@@ -21,6 +21,8 @@ Use Component-first, Composition-first, Custom Styling-last. Check the installed
 
 On React and Next.js, keep event callbacks, hooks, preview loaders and effects within the client boundary. Keep credentials, private loaders and request-scoped runtimes on the server. Use serializable props that reflect the allowed publication view. Register lifecycle work with the host's runtime and release subscriptions and island lifetimes when leaving a page. Reuse the installed search and navigation models so discovery follows the same Context and access decisions as document reads.
 
+Use `content/examples/id.solid.tsx` or `id.react.tsx` for a convention example. Declare a Next-to-React alias only when the React module works in that host. Keep controls and any specialized projection in the example declaration.
+
 ## Verify the result
 
 Run the app's type check and production build. Open the real route and read its initial HTML before hydration. Test keyboard focus, accessible names, fragments, narrow layouts and the requested Context or preview. For a Next integration, exercise App Router and client hydration in Next. For a protected route, exercise allowed and denied requests on the actual server and check publication resources and cache headers. Report which app, versions and route you exercised.

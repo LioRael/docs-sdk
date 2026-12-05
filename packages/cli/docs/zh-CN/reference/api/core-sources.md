@@ -170,6 +170,8 @@ Use already available records or resolve them through the same captured Source h
 export declare function inlineSource<Data>(entries: ((context: SourceContext) => Promise<readonly SourceRecord<Data>[]> | readonly SourceRecord<Data>[]) | readonly SourceRecord<Data>[]): SourceInstance<Data>;
 ```
 
+### isConventionExample
+
 ### isRegistryEntry
 
 来源检查与 CLI 来源安装器共用的可移植资源描述符。
@@ -181,6 +183,10 @@ export declare function inlineSource<Data>(entries: ((context: SourceContext) =>
 ### notionDocs
 
 从一份扩展启用配置渲染固定的 Notion 内容块快照。
+
+### readDimensionData
+
+Read private build inputs through Source so additions and edits invalidate its cache.
 
 ### readRegistryCatalog
 

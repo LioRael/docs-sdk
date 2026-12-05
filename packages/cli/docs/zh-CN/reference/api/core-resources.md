@@ -50,6 +50,8 @@
 
 声明哪些编写输入与有序转换可以生成目标变体。
 
+### dimensionDataPath
+
 ### discover
 
 ### discoverProjectResources
@@ -58,6 +60,12 @@
 
 ### filePattern
 
+### parseDimensionData
+
 ### projectResourceFile
+
+### resolveDimensionData
+
+Resolve explicit edits at field granularity. Plain objects still describe complete variants.
 
 ### resourceSource

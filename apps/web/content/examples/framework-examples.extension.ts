@@ -1,4 +1,5 @@
-import { defineExample, schema, source } from "@docs-sdk-dev/core"
+import { defineExampleSet } from "@docs-sdk-dev/core/authoring"
+import { schema } from "@docs-sdk-dev/core"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 
 const directory = "content/examples/_components/framework"
@@ -22,37 +23,60 @@ const solidPackages = [
 const reactPackages = ["react", "react-dom", "@docs-sdk-dev/react", "@ui-sdk/react", "@ui-sdk/core"]
 const publicationPackages = ["@docs-sdk-dev/web", "@docs-sdk-dev/reader", "@docs-sdk-dev/core"]
 
-function nativeVariants(name: string, solidModule: string, reactModule: string) {
-  return (["solid", "react", "next"] as const).map((framework) => {
-    const file = framework === "solid" ? solidModule : reactModule
-    const runtime = framework === "solid" ? "solid" : "react"
-    const publication = file === surfaces || file === reactSurfaces
-    const environment =
-      framework === "solid"
-        ? "Browser with Solid JSX"
-        : framework === "next"
-          ? "React Client Component in a Next.js App Router project"
-          : "Browser with React JSX"
-    return {
-      when: { framework },
-      source: source.module(file, { export: name }),
-      files: publication ? [file, sharedData, styles] : [file, styles],
-      execution: { framework: runtime },
-      setup: {
-        environment:
-          environment +
-          ". Use matching Docs SDK workspace or tarball packages if your registry release does not export these entries.",
-        packages: [
-          ...(framework === "solid" ? solidPackages : reactPackages),
-          ...(framework === "next" ? ["next"] : []),
-          ...(publication ? publicationPackages : []),
-        ],
-      },
-    } as const
-  })
+const setupNote =
+  ". Use matching Docs SDK workspace or tarball packages if your registry release does not export these entries."
+
+const defaults = {
+  solid: {
+    execution: { framework: "solid" },
+    preload: "intent",
+    setup: { environment: "Browser with Solid JSX" + setupNote, packages: solidPackages },
+  },
+  react: {
+    execution: { framework: "react" },
+    preload: "intent",
+    setup: { environment: "Browser with React JSX" + setupNote, packages: reactPackages },
+  },
+  next: {
+    execution: { framework: "react" },
+    preload: "intent",
+    setup: {
+      environment: "React Client Component in a Next.js App Router project" + setupNote,
+      packages: [...reactPackages, "next"],
+    },
+  },
+} as const
+
+const shared = {
+  prefix: "framework-",
+  frameworkAliases: { next: "react" },
+  defaults,
+  sharedFiles: [styles],
 }
 
-const examples = [
+const publicationDefaults = {
+  ...shared,
+  defaults: {
+    solid: {
+      ...defaults.solid,
+      setup: { ...defaults.solid.setup, packages: [...solidPackages, ...publicationPackages] },
+    },
+    react: {
+      ...defaults.react,
+      setup: { ...defaults.react.setup, packages: [...reactPackages, ...publicationPackages] },
+    },
+    next: {
+      ...defaults.next,
+      setup: {
+        ...defaults.next.setup,
+        packages: [...defaults.next.setup.packages, ...publicationPackages],
+      },
+    },
+  },
+  sharedFiles: [sharedData, styles],
+}
+
+const surfaceMembers = [
   [
     "callout",
     "CalloutExample",
@@ -60,12 +84,7 @@ const examples = [
   ],
   ["heading", "HeadingExample", "The heading Published artifacts has a stable section link."],
   ["cards", "CardsExample", "Choose Code Block for one file or Tabs for alternative instructions."],
-  [
-    "table",
-    "TableExample",
-    "The manifest resolves document identities and the search index finds sections by text.",
-    table,
-  ],
+
   ["type-table", "TypeTableExample", "The signal option accepts an AbortSignal."],
   ["media", "MediaExample", "The figure shows the Docs SDK app icon and its caption."],
   ["file-list", "FileListExample", "Open the content directory to see its source file."],
@@ -150,16 +169,28 @@ const examples = [
     "AgentActionsExample",
     "The document action resolves Code Block and denies an unlisted route.",
   ],
-].map(([id, name, markdown, file = surfaces]) =>
-  defineExample({
-    id: "framework-" + id,
-    variants: nativeVariants(name, file, file === table ? reactTable : reactSurfaces),
-    markdown,
-    preload: "intent",
-  }),
-)
+] as const
 
-const controlExamples = [
+const examples = defineExampleSet({
+  ...publicationDefaults,
+  modules: { solid: surfaces, react: reactSurfaces },
+  members: Object.fromEntries(
+    surfaceMembers.map(([id, name, markdown]) => [id, { export: name, markdown }]),
+  ),
+})
+const tableExamples = defineExampleSet({
+  ...shared,
+  modules: { solid: table, react: reactTable },
+  members: {
+    table: {
+      export: "TableExample",
+      markdown:
+        "The manifest resolves document identities and the search index finds sections by text.",
+    },
+  },
+})
+
+const controlMembers = [
   ["code-group", "CodeGroupExample", "Choose Inspect or Build to read the corresponding command."],
   [
     "package-install",
@@ -181,16 +212,9 @@ const controlExamples = [
     "FeedbackExample",
     "Helpful writes to the browser. Reject writes to display error and then retry.",
   ],
-].map(([id, name, markdown]) =>
-  defineExample({
-    id: "framework-" + id,
-    variants: nativeVariants(name, controls, reactControls),
-    markdown,
-    preload: "intent",
-  }),
-)
+] as const
 
-const variants = [
+const controlVariants = [
   [
     "code-block",
     "CodeBlockExample",
@@ -201,70 +225,86 @@ const variants = [
     "TabsExample",
     "Reader and Author select different documentation instructions. The status shows the selected value.",
   ],
-].map(([id, name, markdown]) =>
-  defineExample({
-    id: "framework-" + id,
-    markdown,
-    preload: "intent",
-    variants: nativeVariants(name, controls, reactControls),
-  }),
-)
+] as const
 
-const stepsPlayground = defineExample({
-  id: "framework-steps",
-  markdown: "Capture the source inputs first, then publish the documentation artifacts.",
-  variants: nativeVariants("StepsExample", steps, reactSurfaces).map((variant) => ({
-    ...variant,
-    propsSchema: schema.object({
-      start: schema.number(),
-      firstTitle: schema.string(),
-    }),
-    initialProps: { start: 1, firstTitle: "Capture" },
-  })),
-  preload: "intent",
-})
-
-const readingDensity = defineExample({
-  id: "framework-reading-density",
-  markdown:
-    "Comfortable is the default. Choose Compact to update the host. The host disables Wide.",
-  variants: nativeVariants(
-    "ReadingDensityExample",
-    directory + "/reading-density.solid.tsx",
-    directory + "/reading-density.react.tsx",
+const controlExamples = defineExampleSet({
+  ...shared,
+  modules: { solid: controls, react: reactControls },
+  members: Object.fromEntries(
+    [...controlMembers, ...controlVariants].map(([id, name, markdown]) => [
+      id,
+      { export: name, markdown },
+    ]),
   ),
-  preload: "intent",
 })
 
-const playgroundFile = directory + "/playground.solid.tsx"
-const playground = defineExample({
-  id: "framework-playground",
-  markdown: "Edit the link label or switch its destination between Hosts and Components.",
-  variants: nativeVariants("PlaygroundExample", playgroundFile, reactSurfaces).map((variant) => ({
-    ...variant,
-    propsSchema: schema.object({
-      label: schema.string(),
-      destination: schema.enum(["Hosts", "Components"]),
-    }),
-    initialProps: { label: "Read the guide", destination: "Hosts" },
-  })),
-  preload: "intent",
-})
-
-const variantsWithControls = defineExample({
-  id: "framework-variant-playground",
-  markdown:
-    "The preview links to the framework host guide. Change its label or select a framework to load the corresponding component.",
-  preload: "intent",
-  variants: nativeVariants("PreviewLabel", surfaces, reactSurfaces).map((variant) => ({
-    ...variant,
-    initialProps: { label: "Choose a Web host" },
-    controls: {
-      source: variant.source.path,
-      export: "PreviewLabel",
-      props: [{ name: "label", kind: "string", value: "Choose a Web host" }],
+const playgrounds = defineExampleSet({
+  ...shared,
+  modules: { solid: directory + "/playground.solid.tsx", react: reactSurfaces },
+  sharedFiles: [],
+  defaults: {
+    ...defaults,
+    solid: { ...defaults.solid, files: [styles] },
+    react: { ...publicationDefaults.defaults.react, files: [sharedData, styles] },
+    next: { ...publicationDefaults.defaults.next, files: [sharedData, styles] },
+  },
+  members: {
+    steps: {
+      export: "StepsExample",
+      modules: { solid: steps },
+      markdown: "Capture the source inputs first, then publish the documentation artifacts.",
+      configure: () => ({
+        propsSchema: schema.object({ start: schema.number(), firstTitle: schema.string() }),
+        initialProps: { start: 1, firstTitle: "Capture" },
+      }),
     },
-  })),
+    playground: {
+      export: "PlaygroundExample",
+      markdown: "Edit the link label or switch its destination between Hosts and Components.",
+      configure: () => ({
+        propsSchema: schema.object({
+          label: schema.string(),
+          destination: schema.enum(["Hosts", "Components"]),
+        }),
+        initialProps: { label: "Read the guide", destination: "Hosts" },
+      }),
+    },
+  },
+})
+
+const readingDensity = defineExampleSet({
+  ...shared,
+  modules: {
+    solid: directory + "/reading-density.solid.tsx",
+    react: directory + "/reading-density.react.tsx",
+  },
+  members: {
+    "reading-density": {
+      export: "ReadingDensityExample",
+      markdown:
+        "Comfortable is the default. Choose Compact to update the host. The host disables Wide.",
+    },
+  },
+})
+
+const variantsWithControls = defineExampleSet({
+  ...publicationDefaults,
+  modules: { solid: surfaces, react: reactSurfaces },
+  members: {
+    "variant-playground": {
+      export: "PreviewLabel",
+      markdown:
+        "The preview links to the framework host guide. Change its label or select a framework to load the corresponding component.",
+      configure: ({ file }) => ({
+        initialProps: { label: "Choose a Web host" },
+        controls: {
+          source: file,
+          export: "PreviewLabel",
+          props: [{ name: "label", kind: "string", value: "Choose a Web host" }],
+        },
+      }),
+    },
+  },
 })
 
 export default defineExtension({
@@ -273,10 +313,9 @@ export default defineExtension({
   examples: [
     ...examples,
     ...controlExamples,
-    ...variants,
-    stepsPlayground,
-    readingDensity,
-    playground,
-    variantsWithControls,
+    ...tableExamples,
+    ...playgrounds,
+    ...readingDensity,
+    ...variantsWithControls,
   ],
 })
