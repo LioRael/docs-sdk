@@ -295,9 +295,9 @@ export default defineMetadata({
   await writeFile(join(root, "content/@locale=fr/start.md"), "# Démarrage")
   await writeFile(join(root, "content/start.md"), "# Getting Started")
   const build = await buildSite(root)
-  const manifest: Manifest = JSON.parse(
+  const manifest = JSON.parse(
     await readFile(join(root, build.directory, "manifest.json"), "utf8"),
-  )
+  ) as Manifest
   const french = manifest.documents.find(({ identity }) => identity.dimensions.locale === "fr")!
   const html = await readFile(join(root, build.directory, french.route, "index.html"), "utf8")
   assert.match(html, /content="Guide d’installation"/)

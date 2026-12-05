@@ -357,7 +357,8 @@ test("installed declaration extraction survives a project data edit and follows 
     )
     const result = await session.select(group)
     if (commit) await transaction.commit()
-    return result[0]!.data
+    const data: unknown = result[0]!.data
+    return data
   }
   assert.deepEqual(await build("first"), { value: "fallback", text: "first" })
   assert.deepEqual(await build("second"), { value: "fallback", text: "second" })

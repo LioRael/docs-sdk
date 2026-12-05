@@ -1910,14 +1910,14 @@ function apiRecords(options: ApiReferenceOptions) {
     cache: { version: "1", inputs: "context", options },
     async load(host) {
       const original = await extractOpenApi(host.read, options.spec)
-      const fields: Record<string, string> = Object.create(null)
+      const fields = new Map<string, string>()
       if (options.messages)
         mapApiText(original, (key, value) => {
-          fields[key] = value
+          fields.set(key, value)
           return value
         })
       const defaults = {
-        fields,
+        fields: Object.fromEntries(fields),
         text,
         sections: Object.fromEntries(
           template.sections.map(({ id, title }) => [id, typeof title === "string" ? title : id]),
