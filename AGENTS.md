@@ -10,6 +10,8 @@ Record current architectural decisions and verification in the [Docs SDK Space](
 
 This is a Solid 2 project (`solid-js` and `@solidjs/web` 2.0.0 or newer) using `@ui-sdk/solid` and `@ui-sdk/core`.
 
+- Use Component-first, Composition-first, Custom Styling-last for first-party UI. Start with a styled UI SDK component or recipe, then compose UI SDK parts with existing default-theme components. Add documentation-specific components to the default theme and keep official pages as consumers.
+- Check the installed exports and upstream examples before writing control markup or styling. Use shared Web CSS for Solid, React and Next.js and use the native adapter for each framework. Keep Core and Reader platform-independent, preserve static fallback markup, and scope interactive code to the reading surface that uses it.
 - Before using ui-sdk, follow the ui-sdk skill if it's installed, and read `node_modules/@ui-sdk/solid/docs/llms.txt`.
 - To build a new component, also search `node_modules/@ui-sdk/solid/docs/core.md` by heading, and read `rendering.md` next to it.
 - If a release-age policy blocks installing or upgrading a package, stop and ask instead of changing the policy.

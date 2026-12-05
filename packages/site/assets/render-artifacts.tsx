@@ -119,10 +119,10 @@ export function createArtifactRenderer({
           <div class="playground-toolbar">
             {hasCode && (
               <div class="playground-views">
-                <span class="playground-tool" data-selected="">
+                <span class="docs-frame-tab" data-selected="">
                   {labels.examplePreview}
                 </span>
-                <span class="playground-tool">{labels.exampleCode}</span>
+                <span class="docs-frame-tab">{labels.exampleCode}</span>
               </div>
             )}
             {controls && (

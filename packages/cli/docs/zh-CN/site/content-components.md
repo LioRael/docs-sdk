@@ -39,6 +39,12 @@
 | 解析已声明的值       | `Value`                     | 根据声明的上下文或数据契约绑定值。                 |
 | 引用或内嵌其他资源   | `Reference` 或 `Include`    | 使用稳定标识，确认解析后的内容对同一批读者可用。   |
 
+## 默认组件体系
+
+Button、Select、Tabs、Accordion、Menu 和 Tooltip 等通用控件由 UI SDK 提供。默认主题将这些控件组成代码块、组件预览、属性表和 API 参考等文档组件。编写官方指南或视图时优先复用默认组件。Solid 和 React 使用各自的原生适配，Next.js 使用 React 适配，共用 Web 样式。
+
+组件示例默认展示预览。代码视图每次展示一个源文件。单文件示例在工具栏右侧显示文件名，多文件示例在同一位置提供文件选择器。相邻的复制按钮复制当前文件。切换文件时，交互预览保持挂载。
+
 ## 选择内容组件或界面组件
 
 如果文章组件需要浏览器视图，用 `defineComponent` 注册它，并提供 Markdown 投影。把浏览器入口放入[岛组件](../framework/rendering.md#mount-a-small-island)。如果应用已经负责界面并需要组合自己的[内容原语](../framework/content-primitives.md)，可以使用原生渲染器。

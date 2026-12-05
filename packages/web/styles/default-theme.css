@@ -853,31 +853,9 @@ main .prose [data-docs-type-field="name"] > code {
   border-color: var(--line);
   scrollbar-width: none;
 }
-.prose .docs-tabs [role="tab"] {
-  flex: none;
-  min-block-size: 28px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  color: var(--muted);
-  font: 11px/1 var(--docs-typography-code);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.prose .docs-tabs [role="tab"]:hover {
-  color: var(--fg);
-}
-.prose .docs-tabs [role="tab"][aria-selected="true"] {
-  color: var(--fg);
-  border-color: currentColor;
-  box-shadow: none;
-}
 .prose .docs-tabs [role="tab"]:disabled {
   opacity: 0.6;
   cursor: default;
-}
-.prose .docs-tabs [role="tab"]:focus-visible {
-  outline-color: var(--docs-color-focus);
 }
 .prose .docs-tabs[data-docs-code-tabs] {
   position: relative;

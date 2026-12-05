@@ -13,7 +13,7 @@
     "@docs-sdk-dev/site": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
     "@solidjs/web": "2.0.3",
-    "@ui-sdk/solid": "0.1.0-beta.16",
+    "@ui-sdk/solid": "0.1.0-beta.24",
     "typescript": "6.0.3"
   }
 }
