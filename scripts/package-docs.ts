@@ -1,5 +1,6 @@
 import ts from "typescript"
 import { printDeclaration } from "./print-declaration.js"
+import { markdownParser } from "../packages/core/src/markdown-parser.js"
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, posix, resolve } from "node:path"
@@ -83,13 +84,30 @@ const packageGuidesByRole = {
   next: ["framework/hosts", "framework/hosts/next-native-preview"],
 } as const
 
+/** Preserve GFM tables while dropping alignment padding from installed reference guides. */
+export function compactReferenceTables(markdown: string) {
+  if (!markdown.includes("| ---") && !markdown.includes("| :---")) return markdown
+  const tables = markdownParser.parse(markdown).children.filter(({ type }) => type === "table")
+  let output = markdown
+  for (const { position } of tables.reverse()) {
+    const start = position?.start.offset
+    const end = position?.end.offset
+    if (start === undefined || end === undefined) continue
+    const lines = markdown.slice(start, end).split("\n")
+    lines[1] = lines[1]!.replace(/-{3,}/g, "---")
+    const table = lines.map((line) => line.replace(/[ \t]{2,}(?=\|)/g, " ")).join("\n")
+    output = output.slice(0, start) + table + output.slice(end)
+  }
+  return output
+}
+
 function installedMarkdown(
   document: Document,
   path: string,
   paths: ReadonlyMap<string, string>,
   subset?: ReadonlySet<string>,
 ) {
-  return packageMarkdown(document).replace(
+  const markdown = packageMarkdown(document).replace(
     /\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g,
     (original, route, fragment = "") => {
       const target = paths.get(route)
@@ -98,6 +116,9 @@ function installedMarkdown(
       return subset ? "](https://docs-sdk.dev" + route + fragment + ")" : original
     },
   )
+  return document.identity.scope === "reference" || document.identity.scope.startsWith("reference/")
+    ? compactReferenceTables(markdown)
+    : markdown
 }
 
 /** Compile the same sources used by the website. Keep only text in each installed manual. */

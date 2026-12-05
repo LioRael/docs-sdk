@@ -4,17 +4,17 @@
 
 从项目目录执行已安装的 `docs`。脚手架生成的项目脚本会用该项目的依赖运行它。用 `--root <directory>` 可以指向另一个项目。
 
-| 目标                 | 命令                                             |
-| ------------------ | ---------------------------------------------- |
-| 构建并观察本地文件          | `docs dev`                                     |
-| 编译输入并验证链接          | `docs validate`                                |
-| 检查语义契约             | `docs check`                                   |
-| 发布本地修订版            | `docs build`                                   |
-| 构建并运行 Site SSR 服务器 | 先执行 `docs build --ssr`，再执行 `docs start`        |
-| 验证当前修订版            | `docs verify`                                  |
-| 查询已发布内容            | `docs context "your question"`                 |
-| 说明编辑的下游影响          | `docs impact`                                  |
-| 复核迁移候选方案           | `docs migrate fumadocs content/docs --preview` |
+| 目标 | 命令 |
+| --- | --- |
+| 构建并观察本地文件 | `docs dev` |
+| 编译输入并验证链接 | `docs validate` |
+| 检查语义契约 | `docs check` |
+| 发布本地修订版 | `docs build` |
+| 构建并运行 Site SSR 服务器 | 先执行 `docs build --ssr`，再执行 `docs start` |
+| 验证当前修订版 | `docs verify` |
+| 查询已发布内容 | `docs context "your question"` |
+| 说明编辑的下游影响 | `docs impact` |
+| 复核迁移候选方案 | `docs migrate fumadocs content/docs --preview` |
 
 [查看完整命令目录](cli/commands.md)。目录以已安装 CLI 的注册表为准，包括辅助命令及其参数形式。
 
@@ -77,13 +77,13 @@ for (const { source, target } of review.rows) {
 
 `docs --help` 列出主要命令，`docs <command> --help` 列出相应的参数形式，两者都接受 `-h`。分发器会在调用操作前处理这些选项。
 
-| 选项或形式                                                       | 作用                                           |
-| ----------------------------------------------------------- | -------------------------------------------- |
-| `--root <dir>`                                              | 从该目录解析项目输入。默认为当前工作目录。                        |
-| `--json`                                                    | 对支持格式化输出的命令返回 JSON。                          |
-| `--format json` 或 `--format text`                           | 显式指定输出格式。默认向终端输出文本，向管道输出 JSON。               |
-| `--no-project-code`                                         | 限制操作分发和本地 MCP 执行项目代码。开发构建需要执行项目代码。           |
-| `docs context --gap-report`                                 | 用与 Context 相同的查询或验证输入，输出它发现的文档缺口 JSON 报告。    |
+| 选项或形式 | 作用 |
+| --- | --- |
+| `--root <dir>` | 从该目录解析项目输入。默认为当前工作目录。 |
+| `--json` | 对支持格式化输出的命令返回 JSON。 |
+| `--format json` 或 `--format text` | 显式指定输出格式。默认向终端输出文本，向管道输出 JSON。 |
+| `--no-project-code` | 限制操作分发和本地 MCP 执行项目代码。开发构建需要执行项目代码。 |
+| `docs context --gap-report` | 用与 Context 相同的查询或验证输入，输出它发现的文档缺口 JSON 报告。 |
 | `docs typegen [publication-dir [--pin <inventory-sha256>]]` | 从现有发布物生成声明。默认读取 `dist/site`，可用固定摘要核对产物清单修订版。 |
 
 ```sh
