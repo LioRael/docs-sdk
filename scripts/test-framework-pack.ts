@@ -15,6 +15,13 @@ import { createCookiePersistenceAdapter } from "@docs-sdk-dev/web/persistence"
 const root = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-framework-install-"))
 const sdk = ["reader", "core", "web", "react", "next", "node", "cli"]
+const solidSdk = [
+  ...sdk.filter((name) => name !== "react" && name !== "next"),
+  "solid",
+  "site",
+  "typescript",
+]
+
 const mounted = "/manual"
 const canonical = "https://docs.example.test" + mounted
 const crawler = { "user-agent": "Twitterbot/1.0" }
@@ -1086,7 +1093,7 @@ The second panel remains addressable.
     }
     const dependencies = [
       ...(framework === "solid"
-        ? packedSdk.filter((name) => name !== "react" && name !== "next")
+        ? solidSdk
         : sdk.filter((name) => framework === "next" || name !== "next")),
       "create-docs-sdk",
     ]

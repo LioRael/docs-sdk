@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { compileMarkdown } from "../packages/core/src/markdown.ts"
-import { highlightHtml } from "../packages/site/assets/highlight.ts"
+import { highlightHtml } from "../packages/site/assets/highlight-html.ts"
 import { createTwoslashAnnotator } from "../packages/typescript/src/twoslash.ts"
 import { annotatedCodeLines, type CodeAnnotations } from "../packages/web/src/code-block.ts"
 import { annotateDocuments } from "../packages/node/src/code-annotations.ts"
