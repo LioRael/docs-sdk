@@ -49,7 +49,7 @@ test("mixed theme styles keep their order while unused component styles stay off
     expect(ordinary).toMatch(/<script[^>]*data-docs-client[^>]*fetchpriority="low"/)
     expect(await html("types")).toContain('data-docs-page-style="twoslash"')
     expect(await html("cards")).toContain('data-docs-page-style="document-components"')
-    expect(ordinary).toContain('data-docs-page-style="document-theme"')
+    expect(ordinary).toContain('data-docs-page-style="theme"')
     expect(ordinary).not.toContain('data-docs-page-style="document-components"')
     const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
     try {
@@ -65,9 +65,7 @@ test("mixed theme styles keep their order while unused component styles stay off
       })
       await page.goto(new URL("/guide/start/", server.url).href)
       expect(
-        await page
-          .locator("head [data-docs-page-style]:not([data-docs-page-style=document-theme])")
-          .count(),
+        await page.locator("head [data-docs-page-style]:not([data-docs-page-style=theme])").count(),
       ).toBe(0)
       await expect(page.locator("main")).toHaveCSS("--fixture-cascade", "after")
       await page.evaluate(() => {
@@ -98,14 +96,14 @@ test("mixed theme styles keep their order while unused component styles stay off
       await page.goBack()
       await expect(page.getByRole("heading", { name: "Plain article" })).toBeVisible()
       await expect(
-        page.locator("head [data-docs-page-style]:not([data-docs-page-style=document-theme])"),
+        page.locator("head [data-docs-page-style]:not([data-docs-page-style=theme])"),
       ).toHaveCount(0)
       await page.getByRole("link", { name: "Open cards" }).click()
       await expect(page.getByRole("heading", { name: "Cards article" })).toBeVisible()
       await expect(page.locator("html")).toHaveAttribute("data-test-visit", "original")
       await expect(page.locator("[data-docs-cards]")).toHaveCSS("display", "grid")
       await expect(page.locator('head [data-docs-page-style="document-components"]')).toHaveCount(1)
-      await expect(page.locator('head [data-docs-page-style="document-theme"]')).toHaveCount(0)
+      await expect(page.locator('head [data-docs-page-style="theme"]')).toHaveCount(0)
     } finally {
       await server.close()
     }

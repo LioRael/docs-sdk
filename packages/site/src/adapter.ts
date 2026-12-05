@@ -505,7 +505,7 @@ export async function buildSiteAssets(
     const theme = await themeStyles(design, output, digest)
     await stylesheet(
       compileGeneratedStyle(theme.base),
-      theme.documentComponents ? "document-theme" : undefined,
+      theme.documentComponents ? "theme" : undefined,
     )
     if (theme.documentComponents)
       await stylesheet(compileGeneratedStyle(theme.documentComponents), "document-components")
