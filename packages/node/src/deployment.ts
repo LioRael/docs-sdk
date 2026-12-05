@@ -16,6 +16,7 @@ import { DocsError } from "@docs-sdk-dev/core"
 import { type Manifest } from "@docs-sdk-dev/reader"
 import { readPublicationArtifacts } from "@docs-sdk-dev/reader"
 import { publicationHistory, publicationRecord } from "./publications.js"
+import { agentDeliveryData } from "./agent-publication.js"
 import type { DeploymentPage } from "./markdown-delivery.js"
 
 export const deploymentTargets = ["static", "node", "vercel", "cloudflare"] as const
@@ -34,6 +35,14 @@ const exact = (path: string) => path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 const mounted = (base: string, path: string) =>
   base + "/" + path.split("/").map(encodeURIComponent).join("/")
 const functionPath = "/__docs_sdk_markdown"
+const markdownAccept = [
+  {
+    type: "header",
+    key: "accept",
+    value: { re: ".*[Tt][Ee][Xx][Tt]/(?:[Xx]-)?[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn].*" },
+  },
+]
+const readMethods = ["GET", "HEAD"]
 
 function paths(root: string, input: DeploymentInput, revision: string) {
   if (!deploymentTargets.includes(input.target) || !/^[a-f0-9]{64}$/.test(revision))
@@ -219,6 +228,14 @@ export async function prepareDeployment(root: string, input: DeploymentInput) {
           : []
       }),
     ) as Record<string, DeploymentPage>
+    if (layout.manifest.agent && files.has("index.html") && !pages[layout.base + "/"]) {
+      const home = agentDeliveryData(layout.manifest).home
+      if (home && files.has(home.markdownPath))
+        pages[layout.base + "/"] = {
+          html: mounted(layout.base, "index.html"),
+          markdown: mounted(layout.base, home.markdownPath),
+        }
+    }
     if (input.target === "vercel")
       await prepareVercel(staging, layout, pages, input.hybrid === true, files)
     if (input.target === "cloudflare")
@@ -245,11 +262,25 @@ export async function prepareDeployment(root: string, input: DeploymentInput) {
   }
 }
 
-async function writeRuntime(directory: string, pages: Record<string, DeploymentPage>) {
+async function writeRuntime(
+  directory: string,
+  pages: Record<string, DeploymentPage>,
+  manifest: Manifest,
+) {
   await writeFile(join(directory, "pages.mjs"), "export default " + json(pages))
   await cp(
     new URL("./markdown-delivery.js", import.meta.url),
     join(directory, "markdown-delivery.mjs"),
+  )
+  if (!manifest.agent) return
+  const source = await readFile(new URL("./agent-delivery.js", import.meta.url), "utf8")
+  await writeFile(
+    join(directory, "agent-delivery.mjs"),
+    source.replaceAll("./markdown-delivery.js", "./markdown-delivery.mjs"),
+  )
+  await writeFile(
+    join(directory, "agent-data.mjs"),
+    "export default " + json(agentDeliveryData(manifest)),
   )
 }
 
@@ -263,6 +294,52 @@ async function prepareVercel(
   const output = join(staging, ".vercel/output")
   const base = layout.base
   const routes: unknown[] = []
+  const agent = hybrid && layout.manifest.agent
+  const scope = exact(base)
+  if (agent) {
+    routes.push(
+      {
+        src: "^" + scope + "/?$",
+        dest: base + "/agent.json",
+        methods: readMethods,
+        has: [{ type: "query", key: "mode", value: "agent" }],
+      },
+      {
+        src: "^(" + scope + "/api(?:/v1(?:/.*)?|/?)" + ")$",
+        dest: functionPath + "?__docs_agent=$1",
+      },
+      {
+        src:
+          "^" +
+          scope +
+          "/(?:content/.*|agent-instructions|api-versioning|\\.well-known/agent-skills/.*)\\.md$",
+        continue: true,
+        headers: { "content-type": "text/markdown; charset=utf-8" },
+      },
+      {
+        src: "^" + scope + "/\\.well-known/api-catalog$",
+        continue: true,
+        headers: { "content-type": "application/linkset+json" },
+      },
+      {
+        src: "^" + scope + "/(?:index\\.html)?$",
+        continue: true,
+        headers: {
+          link:
+            "<" +
+            base +
+            '/openapi.json>; rel="service-desc", <' +
+            base +
+            '/.well-known/api-catalog>; rel="api-catalog"',
+        },
+      },
+      {
+        src: "^" + scope + "/assets/[^/]+-[A-Za-z0-9_-]{8,64}\\.(?:css|js|woff2)$",
+        continue: true,
+        headers: { "cache-control": "public, max-age=31536000, immutable" },
+      },
+    )
+  }
   if (base) routes.push({ src: "^/?$", status: 302, headers: { location: base + "/" } })
   for (const rule of layout.manifest.redirects ?? []) {
     routes.push({
@@ -288,14 +365,8 @@ async function prepareVercel(
       routes.push({
         src,
         dest: functionPath + "?__docs_route=$1",
-        methods: ["GET", "HEAD"],
-        has: [
-          {
-            type: "header",
-            key: "accept",
-            value: { re: ".*[Tt][Ee][Xx][Tt]/(?:[Xx]-)?[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn].*" },
-          },
-        ],
+        methods: readMethods,
+        has: markdownAccept,
       })
     }
     group = []
@@ -311,10 +382,18 @@ async function prepareVercel(
   if (hybrid) {
     const fn = join(output, "functions", functionPath.slice(1) + ".func")
     await mkdir(fn, { recursive: true })
-    await writeRuntime(fn, pages)
-    for (const asset of new Set(
-      Object.values(pages).flatMap((page) => [page.html, page.markdown]),
-    )) {
+    await writeRuntime(fn, pages, layout.manifest)
+    for (const asset of new Set([
+      ...Object.values(pages).flatMap((page) => [page.html, page.markdown]),
+      ...(agent
+        ? [
+            ...layout.manifest.documents.map((page) => mounted(base, page.markdown)),
+            ...["404.html", "agent.json"]
+              .filter((path) => files.has(path))
+              .map((path) => mounted(base, path)),
+          ]
+        : []),
+    ])) {
       const path = decodeURIComponent(asset.slice(1))
       const source = join(output, "static", path)
       const destination = join(fn, "public", path)
@@ -326,22 +405,55 @@ async function prepareVercel(
       `import { readFile } from "node:fs/promises"
 import pages from "./pages.mjs"
 import { deliverPublicPage } from "./markdown-delivery.mjs"
+${
+  agent
+    ? `import { createAgentDelivery, agentNotFound } from "./agent-delivery.mjs"
+import data from "./agent-data.mjs"
+const serveAgent = createAgentDelivery(data)`
+    : ""
+}
 export default async function (incoming, outgoing) {
   try {
-    const method = incoming.method
-    if (method !== "GET" && method !== "HEAD")
-      return outgoing.writeHead(405, { allow: "GET, HEAD" }).end()
+    const method = incoming.method ?? "GET"
     const url = new URL(incoming.url ?? "/", "http://localhost")
-    const path = url.searchParams.get("__docs_route") ?? url.pathname.replace(/index\\.html$/, "")
-    const page = Object.hasOwn(pages, path) && pages[path]
-    if (!page) return outgoing.writeHead(404).end()
     const headers = new Headers()
     if (incoming.headers.accept) headers.set("accept", incoming.headers.accept)
     const request = new Request(url, { method, headers })
-    const result = await deliverPublicPage(request, url.origin, page, async (path) => new Response(
-      method === "HEAD" ? null : await readFile(new URL("./public" + path, import.meta.url)),
-      { headers: { "content-type": "text/html; charset=utf-8" } },
-    ))
+    const read = async (path) => {
+      try {
+        return new Response(await readFile(new URL("./public" + path, import.meta.url)))
+      } catch (error) {
+        if (error.code === "ENOENT") return new Response(null, { status: 404 })
+        throw error
+      }
+    }
+    let result
+${
+  agent
+    ? `    const agentPath = url.searchParams.get("__docs_agent")
+    if (agentPath) result = await serveAgent(request, agentPath, read)
+    const missingPath = url.searchParams.get("__docs_missing")
+    if (!result && missingPath) {
+      result = await serveAgent(request, missingPath, read) ?? agentNotFound(request, data.base, missingPath.endsWith(".md"))
+      if (!result) {
+        const html = await read(data.base + "/404.html")
+        result = new Response(html.body, { status: 404, headers: { "content-type": "text/html; charset=utf-8", vary: "Accept" } })
+      }
+    }`
+    : ""
+}
+    if (!result) {
+      if (method !== "GET" && method !== "HEAD")
+        return outgoing.writeHead(405, { allow: "GET, HEAD" }).end()
+      const path = url.searchParams.get("__docs_route") ?? url.pathname.replace(/index\\.html$/, "")
+      const page = Object.hasOwn(pages, path) && pages[path]
+      if (!page) return outgoing.writeHead(404).end()
+      result = await deliverPublicPage(request, url.origin, page, async (asset) => {
+        const source = await read(asset)
+        source.headers.set("content-type", "text/html; charset=utf-8")
+        return source
+      })
+    }
     outgoing.writeHead(result.status, Object.fromEntries(result.headers))
     outgoing.end(method === "HEAD" ? undefined : Buffer.from(await result.arrayBuffer()))
   } catch {
@@ -358,7 +470,27 @@ export default async function (incoming, outgoing) {
   routes.push({ handle: "filesystem" })
   routes.push({ src: "^" + exact(base) + "/(.*)/$", dest: base + "/$1/index.html", check: true })
   routes.push({ src: "^" + exact(base) + "/?$", dest: base + "/index.html", check: true })
-  if (files.has("404.html")) routes.push({ src: "^/.*$", status: 404, dest: base + "/404.html" })
+  if (agent)
+    routes.push(
+      {
+        src: "^(" + scope + "/.*\\.md)$",
+        dest: functionPath + "?__docs_missing=$1",
+        methods: readMethods,
+      },
+      {
+        src: "^(" + scope + "/.*)$",
+        dest: functionPath + "?__docs_missing=$1",
+        methods: readMethods,
+        has: markdownAccept,
+      },
+    )
+  if (files.has("404.html"))
+    routes.push({
+      src: "^/.*$",
+      status: 404,
+      dest: base + "/404.html",
+      ...(agent && { headers: { vary: "Accept" } }),
+    })
   await writeFile(join(output, "config.json"), json({ version: 3, routes }))
 }
 
@@ -408,19 +540,54 @@ async function prepareCloudflare(
   }
   await writeFile(join(staging, "wrangler.jsonc"), json(config))
   if (!hybrid) return
-  await writeRuntime(staging, pages)
+  await writeRuntime(staging, pages, layout.manifest)
   await writeFile(
     join(staging, "worker.mjs"),
     `import pages from "./pages.mjs"
 import { deliverPublicPage } from "./markdown-delivery.mjs"
+${
+  layout.manifest.agent
+    ? `import { createAgentDelivery, agentNotFound, isAgentApiPath } from "./agent-delivery.mjs"
+import data from "./agent-data.mjs"
+const serveAgent = createAgentDelivery(data)`
+    : ""
+}
 export default { async fetch(request, env) {
   const url = new URL(request.url)
+  const read = (path) => env.ASSETS.fetch(new Request(new URL(path, url).href))
+${
+  layout.manifest.agent
+    ? `  const api = url.pathname.startsWith(data.base + "/") && isAgentApiPath(url.pathname.slice(data.base.length))
+  if (api || url.searchParams.get("mode") === "agent") {
+    const result = await serveAgent(request, url.pathname, read)
+    if (result) return result
+  }`
+    : ""
+}
   if (request.method !== "GET" && request.method !== "HEAD")
     return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } })
   const page = Object.hasOwn(pages, url.pathname) && pages[url.pathname]
-  if (!page) return env.ASSETS.fetch(request)
-  return deliverPublicPage(request, url.origin, page, (path) =>
+  if (page) return deliverPublicPage(request, url.origin, page, (path) =>
     env.ASSETS.fetch(new Request(new URL(path === page.html ? url.pathname : path, url).href, { method: request.method })))
+  const asset = await env.ASSETS.fetch(request)
+${
+  layout.manifest.agent
+    ? `  if (!url.pathname.startsWith(data.base + "/")) return asset
+  if (asset.status === 404) {
+    const result = await serveAgent(request, url.pathname, read) ?? agentNotFound(request, data.base, url.pathname.endsWith(".md"))
+    if (result) return result
+    const headers = new Headers(asset.headers)
+    headers.append("vary", "Accept")
+    return new Response(asset.body, { status: 404, headers })
+  }
+  if (asset.ok && url.pathname === data.base + "/.well-known/api-catalog") {
+    const headers = new Headers(asset.headers)
+    headers.set("content-type", "application/linkset+json")
+    return new Response(asset.body, { status: asset.status, headers })
+  }`
+    : ""
+}
+  return asset
 } }
 `,
   )

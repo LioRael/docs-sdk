@@ -52,6 +52,14 @@ docs deploy verify cloudflare --hybrid
 
 These targets stage only the verified public publication. Use the Node deployment for protected pages, private assets and server-side authorization.
 
+## Publish an agent interface [#publish-an-agent-interface]
+
+Set `site.agent: true` in `docs.config.ts` and build the Site. The publication includes a discovery document at `agent.json`, an OpenAPI description and focused `llms.txt` indexes derived from the site's sections. The main `llms.txt` links to these indexes. Add your own `public/agent-instructions.md` or `public/api-versioning.md` to explain project-specific guidance. Publish an optional Skill as `public/.well-known/agent-skills/<name>/SKILL.md` with a front matter description. The generated index identifies its URL and SHA-256 digest. Set `description` or `cli` in `public/agent-profile.json` to include product information in the discovery document.
+
+Use `docs deploy vercel --hybrid`, `docs deploy cloudflare --hybrid`, or the Node Site server to enable HTTP behavior. The homepage and public pages negotiate Markdown, `/index.md` and `/guide/topic.md` return the corresponding Markdown, and missing Markdown pages return a 404 with a link to the main index. On the homepage, `?mode=agent` returns the discovery document. Prefix these paths with the configured Site base path when mounted below the origin root.
+
+The option reserves `/api` and `/api/v1/`. `GET /api/v1/docs` lists public document routes with optional `locale` filtering. `GET /api/v1/docs/page?path=/guide/topic/` returns one published Markdown page. Both responses identify the active build revision. The API answers failures with `application/problem+json` and serves the public projection of the publication. The default HTML experience and existing access policy continue to apply to browser requests.
+
 ## Serve the site at request time
 
 Use the Site server when Docs SDK owns the route and you deploy a Node process. Check that the project’s `docs --help` lists the `--ssr` build option and the `start` command.

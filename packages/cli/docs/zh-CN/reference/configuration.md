@@ -151,6 +151,7 @@ export default defineConfig(({ environment }) => ({
 | `site` | 集中管理 Web 宿主的发布设置。 |
 | `site.title` | 提供站点标题，默认为 `Documentation`。 |
 | `site.url` | 设置绝对公开 URL 和可选的挂载前缀。 |
+| `site.agent` | 设为 `true` 时发布[面向 Agent 的公开接口](../site/deploy.md#publish-an-agent-interface)。 |
 | `site.githubUrl` | 为默认主题顶栏设置 HTTPS GitHub 仓库链接，与页面编辑链接分别配置。 |
 | `site.editUrl` | 替换项目相对的 `{path}` 以生成编辑链接。 |
 | `site.image` | 提供旧式全站社交分享图。新项目可声明元数据或使用 `content/og.png`。 |

@@ -149,6 +149,7 @@ These fields apply to the source distribution. Arrays can register trusted resou
 | `site` | Groups publication settings for a web host. |
 | `site.title` | Supplies the site title. Its default is `Documentation`. |
 | `site.url` | Sets the absolute public URL and optional mount prefix. |
+| `site.agent` | Publishes the [public agent interface](../site/deploy.md#publish-an-agent-interface) when set to `true`. |
 | `site.githubUrl` | Sets the HTTPS GitHub repository URL for the default theme header, independently of page edit links. |
 | `site.editUrl` | Builds the edit link by substituting the project-relative `{path}`. |
 | `site.image` | Supplies a legacy site-wide social image. New projects can define metadata or place the asset at `content/og.png`. |

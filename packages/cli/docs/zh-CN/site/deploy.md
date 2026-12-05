@@ -47,6 +47,14 @@ docs deploy verify cloudflare --hybrid
 
 这些部署目标只包含已校验的公开发布物。受保护的页面、私有资源与服务端鉴权使用 Node 部署。
 
+## 发布面向 Agent 的接口
+
+在 `docs.config.ts` 中设置 `site.agent: true` 并构建站点。发布物包括 `agent.json` 发现文档、OpenAPI 描述，以及按站点章节生成的 `llms.txt` 索引。主索引会链接到这些索引。可通过 `public/agent-instructions.md` 或 `public/api-versioning.md` 提供项目说明。可选 Skill 放在 `public/.well-known/agent-skills/<name>/SKILL.md` 并在前置元数据中填写描述，生成的技能索引包含 URL 和 SHA-256 摘要。如需在发现文档中补充产品信息，可在 `public/agent-profile.json` 中设置 `description` 或 `cli`。
+
+使用 `docs deploy vercel --hybrid`、`docs deploy cloudflare --hybrid` 或 Node Site 服务启用 HTTP 行为。首页和公开页面可通过内容协商返回 Markdown，`/index.md` 和 `/guide/topic.md` 可直接读取对应的 Markdown。缺失的 Markdown 页面返回 404 并指向主索引。在首页使用 `?mode=agent` 可获取发现文档。站点挂载在子路径时，请为这些路径加上站点前缀。
+
+该选项会保留 `/api` 和 `/api/v1/`。使用 `GET /api/v1/docs` 列出公开文档路由，可用 `locale` 筛选。使用 `GET /api/v1/docs/page?path=/guide/topic/` 读取单个页面的 Markdown。两个端点都返回活动构建版本。错误响应采用 `application/problem+json`，API 读取发布物的公开部分。浏览器请求继续使用默认 HTML 体验和已有访问策略。
+
 ## 在请求时渲染站点
 
 当路由由 Docs SDK 接管，且你部署的是 Node 进程时，使用 Site 服务。先确认项目中的 `docs --help` 列出了构建选项 `--ssr` 和 `start` 命令。

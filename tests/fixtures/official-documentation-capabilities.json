@@ -1229,6 +1229,10 @@
       "guide": "/reference/configuration/"
     },
     {
+      "name": "site.agent",
+      "guide": "/site/deploy/#publish-an-agent-interface"
+    },
+    {
       "name": "site.githubUrl",
       "guide": "/reference/configuration/"
     },
