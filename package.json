@@ -17,7 +17,7 @@
     "build:packages": "npm_lifecycle_event=build:package-artifacts node --run build:package-artifacts",
     "build:package-artifacts": "wireit",
     "build:types": "node node_modules/typescript-native/bin/tsc -b tsconfig.packages.json",
-    "watch:packages": "tsdown --watch",
+    "watch:packages": "WIREIT_WATCH=true bun run build:packages",
     "docs": "bun --silent run build:packages >&2 && node packages/cli/dist/cli.js",
     "build": "bun --silent run docs build --root apps/web",
     "dev": "bun run docs dev --root apps/web",
@@ -63,6 +63,7 @@
       "output": [
         "packages/*/dist/**"
       ],
+      "clean": "if-file-deleted",
       "packageLocks": [
         "bun.lock"
       ]

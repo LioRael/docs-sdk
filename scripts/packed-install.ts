@@ -1,10 +1,23 @@
 import { execFileSync } from "node:child_process"
 import { readFileSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 
 const installer = process.env.DOCS_PACK_INSTALLER ?? "npm"
 if (installer !== "npm" && installer !== "pnpm" && installer !== "bun") {
   throw new Error("DOCS_PACK_INSTALLER must be npm, pnpm, or bun.")
+}
+
+/** Use the same verified release archive for each independent host. */
+export function packedRelease(scratch: string, archived?: string) {
+  const directory = resolve(archived ?? join(scratch, "archives"))
+  if (!archived)
+    execFileSync(process.execPath, ["scripts/pack-release.mjs", directory], { stdio: "inherit" })
+  const records = JSON.parse(readFileSync(join(directory, "packages.json"), "utf8")) as {
+    name: string
+    version: string
+    filename: string
+  }[]
+  return records.map((record) => ({ ...record, file: join(directory, record.filename) }))
 }
 
 /** Install published tarballs in an external project. Consumers still build and run on Node. */

@@ -1,4 +1,4 @@
-import { installPacked } from "./packed-install.js"
+import { installPacked, packedRelease } from "./packed-install.js"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises"
@@ -10,24 +10,12 @@ import { gzipSync } from "node:zlib"
 import { chromium } from "@playwright/test"
 
 const scratch = await mkdtemp(join(await realpath(tmpdir()), "docs-vite-installed-"))
-const names = ["core", "reader", "node", "web", "solid", "react", "site", "typescript", "vite"]
 const run = (command: string, args: readonly string[], cwd = process.cwd()) =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
 
 try {
-  const tarballs = new Map<string, string>(
-    Object.values(
-      JSON.parse(
-        run("npm", [
-          "pack",
-          "--json",
-          "--ignore-scripts",
-          "--pack-destination",
-          scratch,
-          ...names.flatMap((name) => ["--workspace", "@docs-sdk-dev/" + name]),
-        ]),
-      ) as Record<string, { name: string; filename: string }>,
-    ).map(({ name, filename }) => [name, join(scratch, filename)]),
+  const tarballs = new Map(
+    packedRelease(scratch, process.argv[2]).map(({ name, file }) => [name, file]),
   )
 
   for (const framework of ["solid", "react"] as const) {
