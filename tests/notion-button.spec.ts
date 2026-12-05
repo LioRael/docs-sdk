@@ -173,23 +173,36 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     await expect(
       page.getByText("Effective Button: react @acme/button", { exact: true }),
     ).toBeVisible()
-    const frame = page.locator("[data-docs-example-frame]").filter({ has: utility })
-    await frame.getByRole("tab", { name: "Code", exact: true }).click()
-    const file = page
-      .getByRole("tabpanel", { name: "Code", exact: true })
-      .locator(".playground-code")
-      .filter({
-        has: page.getByText("react-tailwind.tsx", { exact: true }),
-      })
-    await expect(file.locator("code")).toContainText("React utility button")
-    await file.getByRole("button", { name: /copy/i }).click()
+    const previewFrame = page.locator("[data-docs-example-frame]").filter({ has: utility })
+    await previewFrame.getByRole("tab", { name: "Code", exact: true }).click()
+    const frame = page.locator("[data-docs-example-frame]").filter({
+      has: page.getByRole("tabpanel", { name: "Code", exact: true }),
+    })
+    const source = frame.getByRole("tabpanel", { name: "Code", exact: true })
+    const file = frame.getByRole("combobox", { name: "Example source" })
+    await expect(file).toHaveText("react-tailwind.tsx")
+    await expect(source.locator("code")).toContainText("React utility button")
+    const copy = frame.getByRole("button", { name: "Copy", exact: true })
+    await copy.click()
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe(await readFile(resolve(root, "site/react-tailwind.tsx"), "utf8"))
+    await file.focus()
+    await page.keyboard.press("Enter")
+    await page.getByRole("option", { name: "utilities.css", exact: true }).click()
+    await expect(file).toHaveText("utilities.css")
+    await expect(source.locator("pre[data-highlighted] code")).toContainText("@")
+    await expect(source.locator("code")).toHaveCount(1)
+    await copy.click()
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(await readFile(resolve(root, "site/utilities.css"), "utf8"))
     await tab("solid").click()
     await expect(
       page.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"),
     ).toContainText("Solid button")
+    await expect(frame.getByText("solid.tsx", { exact: true })).toBeVisible()
+    await expect(file).toHaveCount(0)
     const selectedExample = page.locator("[data-docs-example-frame]").filter({
       has: page.getByRole("tabpanel", { name: "Code", exact: true }),
     })

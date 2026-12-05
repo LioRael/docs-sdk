@@ -1,6 +1,17 @@
 import { createMemo, createSignal, For, Show, untrack } from "solid-js"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox"
+import { Field, FieldLabel } from "@ui-sdk/solid/field"
+import { Input } from "@ui-sdk/solid/input"
+import {
+  Select,
+  SelectContent,
+  SelectLabel,
+  SelectList,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/solid/select"
 import { Textarea } from "@ui-sdk/solid/textarea"
 
 type Page = {
@@ -77,19 +88,21 @@ function TemplateForm(props: { source: Source; draft: string; change(text: strin
     <Show when={instance() && props.source.templates.length}>
       <details open>
         <summary>Template settings</summary>
-        <label>
-          Template
-          <select
-            value={instance()?.template}
-            onChange={(event) =>
-              change({ template: event.currentTarget.value, sectionOrder: undefined })
-            }
-          >
-            <For each={props.source.templates.map((template) => template.id)}>
-              {(id) => <option value={id}>{id}</option>}
-            </For>
-          </select>
-        </label>
+        <Select
+          items={props.source.templates.map((template) => template.id)}
+          value={instance()?.template}
+          onValueChange={(next) => {
+            if (next !== null) change({ template: next, sectionOrder: undefined })
+          }}
+        >
+          <SelectLabel>Template</SelectLabel>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectList />
+          </SelectContent>
+        </Select>
         <For each={fields()}>
           {(field) => {
             const type = () => active()?.schema?.properties?.[field]?.type
@@ -97,34 +110,28 @@ function TemplateForm(props: { source: Source; draft: string; change(text: strin
               change({ data: { ...instance()?.data, [field]: value } })
             return (
               <Show when={["string", "number", "integer", "boolean"].includes(type() ?? "")}>
-                <label>
-                  {field}
+                <Field>
+                  <FieldLabel>{field}</FieldLabel>
                   <Show
                     when={type() === "boolean"}
                     fallback={
-                      <input
+                      <Input
                         type={type() === "string" ? "text" : "number"}
                         required={active()?.schema?.required?.includes(field)}
-                        value={instance()?.data?.[field] ?? ""}
-                        onChange={(event) =>
+                        value={String(instance()?.data?.[field] ?? "")}
+                        onValueChange={(value) =>
                           update(
-                            type() === "string"
-                              ? event.currentTarget.value
-                              : event.currentTarget.value === ""
-                                ? undefined
-                                : event.currentTarget.valueAsNumber,
+                            type() === "string" ? value : value === "" ? undefined : Number(value),
                           )
                         }
                       />
                     }
                   >
-                    <input
-                      type="checkbox"
-                      checked={instance()?.data?.[field] === true}
-                      onChange={(event) => update(event.currentTarget.checked)}
-                    />
+                    <Checkbox checked={instance()?.data?.[field] === true} onCheckedChange={update}>
+                      <CheckboxIndicator>✓</CheckboxIndicator>
+                    </Checkbox>
                   </Show>
-                </label>
+                </Field>
               </Show>
             )
           }}
@@ -352,22 +359,29 @@ function Workbench() {
                         Generated from{" "}
                         {selected().origin?.source ?? selected().template?.id ?? selected().key}
                       </p>
-                      <label>
-                        Create source
-                        <select
-                          disabled={busy()}
-                          value={format()}
-                          onChange={(event) => {
-                            setFormat(event.currentTarget.value)
-                            setReview(undefined)
-                          }}
-                        >
-                          <option value="overlay">Pinned overlay</option>
-                          <option value="markdown">Markdown page</option>
-                          <option value="mdx">MDX page</option>
-                          <option value="json">JSON document</option>
-                        </select>
-                      </label>
+                      <Select
+                        disabled={busy()}
+                        value={format()}
+                        items={[
+                          { value: "overlay", label: "Pinned overlay" },
+                          { value: "markdown", label: "Markdown page" },
+                          { value: "mdx", label: "MDX page" },
+                          { value: "json", label: "JSON document" },
+                        ]}
+                        onValueChange={(value) => {
+                          if (value === null) return
+                          setFormat(value)
+                          setReview(undefined)
+                        }}
+                      >
+                        <SelectLabel>Create source</SelectLabel>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectList />
+                        </SelectContent>
+                      </Select>
                     </>
                   }
                 >

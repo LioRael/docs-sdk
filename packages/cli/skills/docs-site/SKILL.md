@@ -22,6 +22,8 @@ Start with prose in Markdown. Use a Template for shared output structure, a Coll
 
 Check the project's existing configuration and file conventions before adding a global rule. Preserve IDs and anchors when changing appearance or navigation. Keep build-time source credentials outside browser modules. For a live example, use an existing example declaration, preserve its portable fallback and check the production route before and after activation.
 
+For first-party UI, start with the installed UI SDK components and the Docs SDK default-theme recipes. Compose those parts for document-specific behavior and keep shared styling in Web. Site-specific views should consume the default components. Check example source file selection, copy, mobile width and both color schemes when changing a preview.
+
 ## Verify the result
 
 Use the package's normal scripts or installed `docs check`, `docs dev` and `docs build`. Test the requested route and Markdown for each affected edition. For Node SSR, fetch a real response from `docs start` with the matching build. For protected guides, verify anonymous and authorized requests and check that the public artifact omits protected content. Record the edition, build artifact or route, and checks that actually ran.

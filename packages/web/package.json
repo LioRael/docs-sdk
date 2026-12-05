@@ -214,7 +214,7 @@
   "dependencies": {
     "@docs-sdk-dev/reader": "0.3.0",
     "@docs-sdk-dev/core": "0.3.0",
-    "@ui-sdk/core": "0.1.0-beta.16",
+    "@ui-sdk/core": "0.1.0-beta.24",
     "parse5": "8.1.1"
   }
 }

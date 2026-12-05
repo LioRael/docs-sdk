@@ -1,10 +1,10 @@
 import { createPlaygroundBehavior } from "@docs-sdk-dev/solid/content/playground"
-import { createSignal, For, Show, onCleanup, onSettled, untrack } from "solid-js"
+import { createEffect, createSignal, For, Show, onCleanup, onSettled, untrack } from "solid-js"
 import { render, type JSX } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
-import { copyFeedback } from "@docs-sdk-dev/web/copy"
+import { copyFeedback, copyIcon } from "@docs-sdk-dev/web/copy"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { resolveContext } from "@docs-sdk-dev/reader"
 import { pageContext, watchPackageManager } from "./package-manager.ts"
@@ -17,6 +17,7 @@ import {
   SelectItem,
   SelectItemText,
   SelectLabel,
+  SelectList,
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/solid/select"
@@ -46,75 +47,6 @@ function moduleSources(files: readonly string[]): readonly ExampleSource[] {
       file,
       load: async () => (await sources[file]!()).default,
     }))
-}
-
-function ExampleCode(props: { source: ExampleSource }) {
-  const labels = readClientLabels()
-  const [code, setCode] = createSignal<string>()
-  const [highlighted, setHighlighted] = createSignal<string>()
-  const [failed, setFailed] = createSignal(false)
-  const lifetime = new AbortController()
-  onCleanup(() => lifetime.abort())
-  onSettled(() => {
-    void props.source.load(lifetime.signal).then(
-      (text) => {
-        if (lifetime.signal.aborted) return
-        setCode(text)
-        void import("./highlight.ts").then(
-          ({ highlightExampleSource }) => {
-            if (lifetime.signal.aborted) return
-            const { docsSyntaxLight, docsSyntaxDark } = document.documentElement.dataset
-            const html = highlightExampleSource(text, props.source.file, {
-              light: docsSyntaxLight,
-              dark: docsSyntaxDark,
-            })
-            if (html !== null) setHighlighted(html)
-          },
-          () => {
-            // The raw source is already visible if the optional highlighter cannot load.
-          },
-        )
-      },
-      () => {
-        if (!lifetime.signal.aborted) setFailed(true)
-      },
-    )
-  })
-  return (
-    <Show
-      when={code() !== undefined}
-      fallback={
-        <p class="playground-code-status" role="status">
-          {failed() ? labels.exampleSourceFailed : labels.exampleLoading}
-        </p>
-      }
-    >
-      <figure class="playground-code">
-        <figcaption>
-          <span>{props.source.file.split("/").at(-1)}</span>
-          <CopyButton
-            text={code()!}
-            copied={labels.copied}
-            failed={labels.copyFailed}
-            render={(attributes, state) => (
-              <button {...attributes} class="playground-tool">
-                {copyFeedback(state.status, labels.copyCode, labels.copied, labels.copyFailed)}
-              </button>
-            )}
-          />
-        </figcaption>
-        <pre
-          tabindex="0"
-          data-docs-example-source=""
-          data-highlighted={highlighted() !== undefined ? "" : undefined}
-        >
-          <Show when={highlighted()} fallback={<code>{code()}</code>}>
-            {(html) => <code innerHTML={html()} />}
-          </Show>
-        </pre>
-      </figure>
-    </Show>
-  )
 }
 
 type ExampleEditor = {
@@ -167,6 +99,53 @@ function ExampleWorkspace(props: {
     updateView(view)
   }
   const [editing, setEditing] = createSignal(false)
+  const [file, setFile] = createSignal<string>()
+  const selectedFile = () => props.files.find((source) => source.file === file()) ?? props.files[0]
+  const source = () => (view() === "code" ? selectedFile() : undefined)
+  const [result, setResult] = createSignal<{
+    source: ExampleSource
+    code?: string
+    highlighted?: ReturnType<typeof import("./highlight.ts").highlightExampleSource>
+  }>()
+  createEffect(
+    () => source(),
+    (selected) => {
+      if (!selected) return
+      const lifetime = new AbortController()
+      void selected.load(lifetime.signal).then(
+        (code) => {
+          if (lifetime.signal.aborted) return
+          setResult({ source: selected, code })
+          void import("./highlight.ts").then(
+            ({ highlightExampleSource }) => {
+              if (lifetime.signal.aborted) return
+              const { docsSyntaxLight, docsSyntaxDark } = document.documentElement.dataset
+              const highlighted = highlightExampleSource(code, selected.file, {
+                light: docsSyntaxLight,
+                dark: docsSyntaxDark,
+              })
+              if (highlighted !== null) setResult({ source: selected, code, highlighted })
+            },
+            () => {},
+          )
+        },
+        () => {
+          if (!lifetime.signal.aborted) setResult({ source: selected })
+        },
+      )
+      return () => lifetime.abort()
+    },
+  )
+  const code = () => {
+    const current = result()
+    return current?.source === source() ? current : undefined
+  }
+  const title = (path: string) => {
+    const name = path.split("/").at(-1)!
+    return props.files.filter(({ file }) => file.split("/").at(-1) === name).length > 1
+      ? path
+      : name
+  }
   const workspace = () => (
     <div
       class="example-playground"
@@ -175,15 +154,98 @@ function ExampleWorkspace(props: {
       <div class="playground-toolbar">
         <Show when={hasCode()}>
           <TabsList aria-label={labels.exampleViews} class="playground-views">
-            <TabsTab value="preview" class="playground-tool">
+            <TabsTab value="preview" class="docs-frame-tab">
               {labels.examplePreview}
             </TabsTab>
-            <TabsTab value="code" class="playground-tool">
+            <TabsTab value="code" class="docs-frame-tab">
               {labels.exampleCode}
             </TabsTab>
           </TabsList>
         </Show>
-        <Show when={props.editor}>
+        <Show when={source()}>
+          {(selected) => (
+            <div class="playground-source-actions">
+              <Show
+                when={props.files.length > 1}
+                fallback={
+                  <span class="playground-filename" title={title(selected().file)}>
+                    <svg
+                      aria-hidden="true"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <path d="M14 2v6h6" />
+                    </svg>
+                    <span>{title(selected().file)}</span>
+                  </span>
+                }
+              >
+                <Select
+                  items={props.files.map(({ file }) => ({ value: file, label: title(file) }))}
+                  value={selected().file}
+                  onValueChange={(value) => {
+                    if (value !== null) setFile(value)
+                  }}
+                >
+                  <SelectTrigger aria-label={labels.exampleSource} class="playground-file-trigger">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end" sideOffset={6}>
+                    <SelectList />
+                  </SelectContent>
+                </Select>
+              </Show>
+              <CopyButton
+                text={code()?.code ?? ""}
+                disabled={code()?.code === undefined}
+                copied={labels.copied}
+                failed={labels.copyFailed}
+                feedbackMs={1500}
+                render={(attributes, state) => (
+                  <button
+                    {...attributes}
+                    class="playground-tool playground-copy"
+                    aria-label={copyFeedback(
+                      state.status,
+                      labels.copyCode,
+                      labels.copied,
+                      labels.copyFailed,
+                    )}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="14"
+                      height="14"
+                      viewBox={copyIcon.viewBox}
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      {state.status === "copied" ? (
+                        <path d={copyIcon.confirm} />
+                      ) : (
+                        <>
+                          <rect {...copyIcon.front} />
+                          <path d={copyIcon.outline} />
+                        </>
+                      )}
+                    </svg>
+                  </button>
+                )}
+              />
+            </div>
+          )}
+        </Show>
+        <Show when={view() === "preview" && props.editor}>
           {(editor) => (
             <>
               <CollapsibleTrigger class="playground-tool">{labels.props}</CollapsibleTrigger>
@@ -204,7 +266,29 @@ function ExampleWorkspace(props: {
           {preview()}
         </TabsPanel>
         <TabsPanel value="code">
-          <For each={props.files}>{(source) => <ExampleCode source={source} />}</For>
+          <Show when={source()}>
+            <div class="playground-code">
+              <Show
+                when={code()?.code !== undefined}
+                fallback={
+                  <p class="playground-code-status" role="status">
+                    {code() ? labels.exampleSourceFailed : labels.exampleLoading}
+                  </p>
+                }
+              >
+                <pre
+                  tabindex="0"
+                  data-docs-example-source=""
+                  data-highlighted={code()?.highlighted ? "" : undefined}
+                  style={{ "--docs-line-digits": `${code()?.highlighted?.digits ?? 2}ch` }}
+                >
+                  <Show when={code()?.highlighted} fallback={<code>{code()?.code}</code>}>
+                    {(html) => <code innerHTML={html().code} />}
+                  </Show>
+                </pre>
+              </Show>
+            </div>
+          </Show>
           <Show when={props.setup}>{(setup) => <SetupInstructions setup={setup()} />}</Show>
         </TabsPanel>
       </Show>
@@ -254,7 +338,7 @@ function ExampleWorkspace(props: {
                           <SelectContent class="playground-select-panel" alignItemWithTrigger>
                             <For each={options}>
                               {(option) => (
-                                <SelectItem class="playground-select-option" value={option}>
+                                <SelectItem value={option}>
                                   <SelectItemText>{option}</SelectItemText>
                                 </SelectItem>
                               )}

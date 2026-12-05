@@ -11,17 +11,9 @@
 .docs-example-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.125rem 0.5rem;
-  border: var(--docs-shape-divider-width, 1px) solid var(--line);
-  border-radius: 999px;
-  color: var(--fg);
-  font-weight: 500;
-}
-.docs-example-status[data-status="passed"] .docs-example-badge::before {
-  content: "✓";
-  color: var(--accent);
-}
-.docs-example-status[data-status="failed"] .docs-example-badge::before {
-  content: "✕";
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--docs-color-text, CanvasText) 5.5%, transparent);
+  color: var(--docs-color-muted, CanvasText);
+  font-size: 12px;
 }

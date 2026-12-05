@@ -38,11 +38,14 @@ export const Table = {
   Cell: dynamic(() => "td" as const),
   HeaderCell: dynamic(() => "th" as const),
 }
-export const TypeTable = Table
+export const TypeTable: typeof Table = {
+  ...Table,
+  Root: (props) => <table data-docs-type-table="" {...props} />,
+}
 export const Callout = {
   Root(props: { children: JSX.Element; class?: string }) {
     return (
-      <aside role="note" class={props.class}>
+      <aside role="note" data-docs-callout="" class={props.class}>
         {props.children}
       </aside>
     )
@@ -51,12 +54,12 @@ export const Callout = {
   Content: dynamic(() => "div" as const),
 }
 export const Steps = {
-  Root: dynamic(() => "ol" as const),
+  Root: (props: Parameters<ElementPart<"ol">>[0]) => <ol data-docs-steps="" {...props} />,
   Item: dynamic(() => "li" as const),
   Title: dynamic(() => "strong" as const),
 }
 export const Cards = {
-  Root: dynamic(() => "ul" as const),
+  Root: (props: Parameters<ElementPart<"ul">>[0]) => <ul data-docs-cards="" {...props} />,
   Item: dynamic(() => "li" as const),
   Link: dynamic(() => "a" as const),
 }
@@ -71,7 +74,7 @@ export const Media = {
 }
 export const Reference = { Link: dynamic(() => "a" as const) }
 export const FileList = {
-  Root: dynamic(() => "ul" as const),
+  Root: (props: Parameters<ElementPart<"ul">>[0]) => <ul data-docs-file-list="" {...props} />,
   Node: dynamic(() => "li" as const),
   Branch: dynamic(() => "details" as const),
   Label: dynamic(() => "summary" as const),
@@ -149,7 +152,7 @@ export const ApiReference: {
   Control: typeof FieldControl
   Response: ElementPart<"output">
 } = {
-  Endpoint: dynamic(() => "section" as const),
+  Endpoint: (props) => <section data-docs-api-endpoint="" {...props} />,
   Parameter: Field,
   Request: dynamic(() => "form" as const),
   Control: FieldControl,

@@ -1117,7 +1117,7 @@ The second panel remains addressable.
         ? ["react@19.3.1", "react-dom@19.3.1"]
         : ["@takumi-rs/core@2.22.1"]),
       // The React fixture authors its own UI SDK component inside a native page.
-      ...(framework === "react" ? ["@ui-sdk/react@0.1.0-beta.16"] : []),
+      ...(framework === "react" ? ["@ui-sdk/react@0.1.0-beta.24"] : []),
     ])
     if (framework !== "solid") {
       run(process.execPath, ["-e", 'new (require("@takumi-rs/core").Renderer)()'], project)

@@ -8,6 +8,15 @@ description: "用易查阅的表格说明 API 字段的类型和描述。"
 
 <Example ref="framework-type-table" />
 
+### 声明式属性表 [#authored-props-table]
+
+<TypeTable
+  type={{
+    signal: { type: "AbortSignal", description: "取消待处理的请求。" },
+    query: { type: "string", required: true, description: "发送给后端的搜索词。" },
+  }}
+/>
+
 ## 用法和源码 [#usage-and-source-code]
 
 <ContextContent>

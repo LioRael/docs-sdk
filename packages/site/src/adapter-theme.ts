@@ -19,8 +19,9 @@ export async function themeStyles(
         ? readAsset("fumadocs.css")
         : ""
   const fumadocs = theme.preset === "fumadocs"
-  const [components, presetStyles, upstream, license] = await Promise.all([
+  const [components, sharedControls, presetStyles, upstream, license] = await Promise.all([
     readShared("site.css").then((bytes) => bytes.toString("utf8")),
+    readShared("ui-sdk-layout.css").then((bytes) => bytes.toString("utf8")),
     presetStylesheet,
     fumadocs ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")]) : [],
     fumadocs
@@ -70,10 +71,11 @@ export async function themeStyles(
     .replaceAll(/(?:width < 80rem|max-width: 64rem)/g, `width <= ${narrowBreakpoint}`)
   const styles = fumadocs
     ? `@layer shared, lenso-docs, lenso-theme, adapter;
-@layer shared { ${components} }
+@layer shared { ${sharedControls}
+${components} }
 ${lensoStyles}
 @layer adapter { ${presetStyles} }`
-    : components + presetStyles
+    : sharedControls + components + presetStyles
   const responsive = styles
     .replaceAll("/* mobile */560px", mobileBreakpoint)
     .replaceAll("/* narrow */900px", narrowBreakpoint)
