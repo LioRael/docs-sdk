@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -95,17 +95,17 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.3.0",
-    "@docs-sdk-dev/web": "0.3.0",
+    "@docs-sdk-dev/core": "0.4.0",
+    "@docs-sdk-dev/web": "0.4.0",
     "parse5": "8.1.1",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
-    "@docs-sdk-dev/reader": "0.3.0",
+    "@docs-sdk-dev/reader": "0.4.0",
     "acorn": "8.19.0",
     "esbuild": "0.28.2"
   },
   "peerDependencies": {
-    "@docs-sdk-dev/linker": "0.3.0"
+    "@docs-sdk-dev/linker": "0.4.0"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/linker": {

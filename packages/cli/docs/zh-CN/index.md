@@ -1,4 +1,4 @@
-# Docs SDK 简体中文手册 (@docs-sdk-dev/cli 0.3.0)
+# Docs SDK 简体中文手册 (@docs-sdk-dev/cli 0.4.0)
 
 按任务选择指南。简明命令指南见 `../../llms.txt`。三个产品的离线 Skill 位于 `../../skills/` 中。
 

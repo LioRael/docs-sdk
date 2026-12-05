@@ -1,5 +1,85 @@
 # @docs-sdk-dev/openapi
 
+## 0.4.0
+
+### Minor Changes
+
+- b26ad8f: **Breaking changes.** Declare producers with Source and collections with `from` in the default export of `docs.config.ts`. Use `@docs-sdk-dev/core/authoring` for documents and templates, `@docs-sdk-dev/core/sources` for producer adapters, and `@docs-sdk-dev/core/context` for Context grants and bindings. Activate Site theme layers through extensions. Published dimensions own finite reading choices and bound writes use the registered Dimension identity.
+
+  Replace `docs inspect` with `docs explain` for documents and resources or `docs template inspect` for template bindings. Headless consumers use `@docs-sdk-dev/node/config` and `@docs-sdk-dev/node/git-source`. Source sessions and durable cache stores are available from `@docs-sdk-dev/node/sources`.
+
+- e489c5d: API reference pages show request samples in cURL, JavaScript and Python when an operation has an absolute server URL. The samples include required parameters, credentials and the request body example. Samples declared with `x-codeSamples` take their place. Use the `codeSamples` option to choose languages or turn generated samples off.
+- 002e0ec: API reference pages get a web-only Try it panel when an operation has an absolute http(s) server. Readers fill in parameters, credentials and the JSON or text body, send the request from their browser and see the status, headers and body. Credentials stay in memory. Markdown, search and agent output are unchanged; the Overview records an `info` projection loss. Turn it off with `apiReference({ tryIt: false })`. Template fragments can carry a web-only `widget` that the Site mounts by name.
+- b9cb60c: Start a project with `docs init`, serve a directory of Markdown, and compose documentation, knowledge base, changelog, component, SDK and API presets. Preview registry resources and copy theme, layout, component renderers or page rendering into project-owned sources. Run an isolated build and evaluate its captured output while a development server remains active.
+
+  Publish a changelog and RSS from immutable Git history, and opt into a dedicated experimental WebMCP tool page with static Markdown links.
+
+  Development builds reuse verified deterministic source extractions across snapshots. TypeScript components and OpenAPI participate with data-only options. Custom source adapters can declare the same tracked-input contract.
+
+  Registered computed value references support portable JSON arguments across Markdown, MDX, native content and typed templates. Published dependency receipts retain parameterized and nested reads.
+
+  Site config and Solid theme modules share full theme composition through `defineTheme`. Use `defineTokens` for visual presets. Existing token and Solid theme call sites remain compatible.
+
+  Edition and preference axes can be declared together using `defineDimensions`. Published preferences use the existing Reader policy without multiplying document identities.
+  Publish documentation from locked Notion, Sanity and Contentful response snapshots with optional source adapters. Preserve upstream records as semantic facts and read generated articles offline.
+
+### Patch Changes
+
+- Updated dependencies [2843c6e]
+- Updated dependencies [4bd98f2]
+- Updated dependencies [487e201]
+- Updated dependencies [7fe6e16]
+- Updated dependencies [c425b90]
+- Updated dependencies [b26ad8f]
+- Updated dependencies [1465a9a]
+- Updated dependencies [8291930]
+- Updated dependencies [536dee8]
+- Updated dependencies [bf8bbb3]
+- Updated dependencies [8bb10e0]
+- Updated dependencies [b8ad126]
+- Updated dependencies [5aa76e8]
+- Updated dependencies [9b63393]
+- Updated dependencies [b3c7753]
+- Updated dependencies [8518cbd]
+- Updated dependencies [c11c7f8]
+- Updated dependencies [7405205]
+- Updated dependencies [488f94b]
+- Updated dependencies [7acf443]
+- Updated dependencies [208ba42]
+- Updated dependencies [8ab9656]
+- Updated dependencies [dac66db]
+- Updated dependencies [f1b0de7]
+- Updated dependencies [a767060]
+- Updated dependencies [5cf352a]
+- Updated dependencies [16d31cb]
+- Updated dependencies [5700f39]
+- Updated dependencies [028de4f]
+- Updated dependencies [002e0ec]
+- Updated dependencies [6cd2667]
+- Updated dependencies
+- Updated dependencies [710a298]
+- Updated dependencies [bb7ee5c]
+- Updated dependencies [b9cb60c]
+- Updated dependencies [7f314e7]
+- Updated dependencies [a145ebf]
+- Updated dependencies [c298bd5]
+- Updated dependencies [152e620]
+- Updated dependencies [df06531]
+- Updated dependencies [3998d7c]
+- Updated dependencies [76936cd]
+- Updated dependencies [efa365a]
+- Updated dependencies [9a771a2]
+- Updated dependencies [44a70e2]
+- Updated dependencies [f081425]
+- Updated dependencies [a9206cf]
+- Updated dependencies [da42ce5]
+- Updated dependencies [f11050e]
+- Updated dependencies [83600b5]
+- Updated dependencies [2933ec2]
+- Updated dependencies [4d9c955]
+- Updated dependencies [645b64c]
+  - @docs-sdk-dev/core@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

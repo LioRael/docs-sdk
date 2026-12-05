@@ -1,4 +1,4 @@
-# Docs SDK agent guide (@docs-sdk-dev/cli 0.3.0)
+# Docs SDK agent guide (@docs-sdk-dev/cli 0.4.0)
 
 Read docs/index.md and the product Skill: docs-site for a site, docs-framework for an app, or docs-sdk for the libraries. Site projects can read the offline Skill at skills/docs-site/SKILL.md. Add Markdown under content/ with a title heading. `docs explain TARGET` shows inheritance and provenance.
 
