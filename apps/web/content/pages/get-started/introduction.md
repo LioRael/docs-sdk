@@ -1,11 +1,11 @@
 ---
 dimensions: { locale: en }
-description: "Publish documentation that people can browse and applications can read."
+description: "Docs SDK is an open-source documentation toolkit for publishing sites, embedding guides and retrieving source-backed Markdown."
 ---
 
 # Introduction
 
-Start with a page in Markdown. Docs SDK gives that page a web address, a Markdown edition and an entry in a manifest. A person can follow its links in the browser. A support tool can read a single section from the same publication.
+Docs SDK is an open-source documentation toolkit. Start with a page in Markdown. Docs SDK gives that page a web address, a Markdown edition and an entry in a manifest. A person can follow its links in the browser. A support tool can read a single section from the same publication.
 
 Choose how much of the system to use:
 
@@ -16,3 +16,5 @@ Choose how much of the system to use:
 See [runtime and package compatibility](/reference/compatibility/) for Node requirements and differences between releases.
 
 [Set up your project with an agent](/get-started/quick-start/) or follow the [manual installation](/get-started/installation/).
+
+[Documentation API](/developers/) · [Agent instructions](https://docs-sdk.dev/agent-instructions.md) · [About Docs SDK](/about/)

@@ -29,6 +29,12 @@ export function planPageResources(
         if (artifact.html.includes(" data-docs-image-zoom")) features.add("image-zoom")
         if (artifact.html.includes(" data-docs-page-actions")) features.add("page-actions")
         if (artifact.html.includes(" data-docs-ask-ai")) features.add("ask-ai")
+        if (
+          /\sdata-docs-(?:api-endpoint|callout|cards|steps|table|type-table)(?:[\s=>])/.test(
+            artifact.html,
+          )
+        )
+          features.add("document-components")
         if (assets.diagramScript && artifact.html.includes('<pre><code class="language-mermaid">'))
           diagram = true
       }
@@ -37,7 +43,11 @@ export function planPageResources(
   return {
     styles: assets.styles.flatMap((href) => {
       const feature = assets.featureStyles?.[href]
-      return !feature || features.has(feature) ? [{ href, feature }] : []
+      const enabled =
+        feature === "theme"
+          ? !features.has("document-components")
+          : !feature || features.has(feature)
+      return enabled ? [{ href, feature }] : []
     }),
     nativeStyles: options.native ? assets.nativeStyles?.[options.native.module] : undefined,
     nativeScript: options.native?.interactive ? assets.nativeScript : undefined,

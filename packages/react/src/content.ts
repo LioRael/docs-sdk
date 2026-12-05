@@ -228,7 +228,7 @@ const builtInCodeBlock: ContentRenderer<ReactNode> = ({
   const button = createElement(CopyCode, {
     text,
     ...codeCopyLabels(context.labels),
-    icon: !(node.tag === "figure" && isPlainCode(node.variant)),
+    icon: true,
   })
   const floating = createElement("span", { className: codeCopyPlacement.floating }, button)
   if (node.tag !== "figure" || !isValidElement<{ "data-docs-code-frame"?: string }>(body))

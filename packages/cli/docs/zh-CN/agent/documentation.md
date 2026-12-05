@@ -38,3 +38,5 @@ docs read '{"scope":"framework","id":"hosts","dimensions":{"locale":"zh-CN"}}' -
 ## 连接 Agent 客户端
 
 配置 MCP 客户端，用 `mcp --root /absolute/path/to/project` 启动已安装的 `docs` 命令。默认工具提供 Context 和 Check。Check 可以执行受信任的本地项目代码。可用模式见 [CLI 参考](../reference/cli.md)。如果当前版本支持远程读取，还可通过 `docs mcp --remote <site-url>` 向客户端提供已部署的发布物。
+
+如需通过程序读取官方手册的 Markdown，请参阅 [Docs SDK 文档 API](../developers.md)和 [Agent 指南](https://docs-sdk.dev/agent-instructions.md)。

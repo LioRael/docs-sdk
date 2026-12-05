@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type ChangeEvent,
   type ReactNode,
   type RefObject,
 } from "react"
@@ -18,6 +17,7 @@ import {
   ProgressTrack,
   ProgressValue,
 } from "@ui-sdk/react/progress"
+import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@ui-sdk/react/select"
 import {
   createReadingPreferences,
   createReadingProgressBehavior,
@@ -48,22 +48,27 @@ export function ReadingPreference({
   const [, setSelection] = useState(0)
   const choices = behavior.choices(name)
   return createElement(
-    "label",
-    null,
-    label,
-    createElement(
-      "select",
-      {
-        value: value ?? "",
-        disabled: !choices.some((choice) => behavior.available(name, choice)),
-        onChange: (event: ChangeEvent<HTMLSelectElement>) => {
-          if (behavior.select(name, event.currentTarget.value)) setSelection((key) => key + 1)
-        },
+    Select<string>,
+    {
+      value: value ?? null,
+      disabled: !choices.some((choice) => behavior.available(name, choice)),
+      onValueChange(next: string | null, details: { cancel(): void }) {
+        if (next === null || !behavior.select(name, next)) details.cancel()
+        else setSelection((key) => key + 1)
       },
-      value === undefined && createElement("option", { value: "", disabled: true }, placeholder),
+    },
+    createElement(SelectLabel, null, label),
+    createElement(
+      SelectTrigger,
+      null,
+      value === undefined ? placeholder : (optionLabel?.(value) ?? value),
+    ),
+    createElement(
+      SelectContent,
+      null,
       choices.map((choice) =>
         createElement(
-          "option",
+          SelectItem<string>,
           { key: choice, value: choice, disabled: !behavior.available(name, choice) },
           optionLabel?.(choice) ?? choice,
         ),

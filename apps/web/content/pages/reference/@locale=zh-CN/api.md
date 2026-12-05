@@ -24,3 +24,5 @@ description: "选择公开模块，查看根据已安装软件包生成的声明
 | 生成操作与 schema 文档             | [OpenAPI 参考](/zh-CN/reference/api/openapi/)       |
 
 需要一份可运行的配置时，参阅[生成参考文档](/zh-CN/framework/generation/)。宿主需要读取已发布字节时，参阅[读取固定修订版](/zh-CN/sdk/reader/)。
+
+如需通过 HTTP 读取本站已发布的文档，请参阅 [Docs SDK 文档 API](/zh-CN/developers/)。

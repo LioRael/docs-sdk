@@ -230,6 +230,23 @@ const controlVariants = [
 const controlExamples = defineExampleSet({
   ...shared,
   modules: { solid: controls, react: reactControls },
+  defaults: {
+    solid: {
+      ...defaults.solid,
+      setup: { ...defaults.solid.setup, packages: [...solidPackages, "@docs-sdk-dev/web"] },
+    },
+    react: {
+      ...defaults.react,
+      setup: { ...defaults.react.setup, packages: [...reactPackages, "@docs-sdk-dev/web"] },
+    },
+    next: {
+      ...defaults.next,
+      setup: {
+        ...defaults.next.setup,
+        packages: [...defaults.next.setup.packages, "@docs-sdk-dev/web"],
+      },
+    },
+  },
   members: Object.fromEntries(
     [...controlMembers, ...controlVariants].map(([id, name, markdown]) => [
       id,

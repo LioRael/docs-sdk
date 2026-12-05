@@ -1,0 +1,26 @@
+{
+  "name": "Docs SDK",
+  "description": "Open-source documentation toolkit for publishing sites, embedding guides and retrieving source-backed Markdown.",
+  "documentation": {
+    "index": "https://docs-sdk.dev/llms.txt",
+    "instructions": "https://docs-sdk.dev/agent-instructions.md",
+    "markdown": "https://docs-sdk.dev/index.md",
+    "sectionIndexes": {
+      "developers": "https://docs-sdk.dev/developers/llms.txt",
+      "reference": "https://docs-sdk.dev/reference/llms.txt"
+    }
+  },
+  "api": {
+    "authentication": "none",
+    "access": "read-only",
+    "openapi": "https://docs-sdk.dev/openapi.json",
+    "catalog": "https://docs-sdk.dev/api/v1/docs",
+    "developers": "https://docs-sdk.dev/developers/"
+  },
+  "skills": "https://docs-sdk.dev/.well-known/agent-skills/index.json",
+  "cli": {
+    "command": "docs",
+    "package": "@docs-sdk-dev/cli",
+    "registry": "https://www.npmjs.com/package/@docs-sdk-dev/cli"
+  }
+}

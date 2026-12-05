@@ -305,6 +305,13 @@
 - [项目配置](./reference/configuration.md)
 - [列出备份](./reference/backup-api/list-backups.md)
 
+## 项目
+
+- [Docs SDK 文档 API](./developers.md)
+- [docs-sdk.dev 隐私说明](./privacy.md)
+- [关于 Docs SDK](./about.md)
+- [联系 Docs SDK](./contact.md)
+
 ## views
 
 - [组件目录](./framework/components/catalog.md)

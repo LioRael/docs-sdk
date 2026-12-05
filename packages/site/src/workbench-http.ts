@@ -46,7 +46,7 @@ export function workbenchHandler(root: string) {
         controls ??= readFile(
           new URL(import.meta.resolve("@docs-sdk-dev/web/ui-sdk-layout.css")),
           "utf8",
-        )
+        ).then((css) => css.replace('@import "./ui-sdk-document-components.css";', ""))
         send(
           200,
           "text/html; charset=utf-8",

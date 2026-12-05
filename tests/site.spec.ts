@@ -632,7 +632,7 @@ test("a code block's Copy button copies its code and says so", async ({ page, br
   const button = page.locator("[data-docs-code-frame]").first().locator("button.copy")
   await expect(button).toHaveAccessibleName("Copy")
   await button.click()
-  await expect(button).toHaveText("Copied")
+  await expect(button).toHaveAccessibleName("Copied")
   await expect(page.getByRole("status")).toHaveText("Copied")
   expect(await readClipboard()).toBe(await block.locator("code").textContent())
 })

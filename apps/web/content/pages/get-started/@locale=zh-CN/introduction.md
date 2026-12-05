@@ -15,3 +15,5 @@ description: "发布可供读者浏览、也可供应用读取的文档。"
 访问英文的[运行时与软件包兼容性](/zh-CN/reference/compatibility/)，查看 Node.js 版本要求和各版本的差异。
 
 你可以[让编码 Agent 帮你搭建项目](/zh-CN/get-started/quick-start/)，也可以[手动安装](/zh-CN/get-started/installation/)。
+
+[文档 API](/zh-CN/developers/) · [Agent 指南](https://docs-sdk.dev/agent-instructions.md) · [关于 Docs SDK](/zh-CN/about/)

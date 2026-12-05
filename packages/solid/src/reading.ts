@@ -39,48 +39,122 @@ function Preference(props: PreferenceProps) {
     revision()
     return props.behavior.available(props.name, value)
   }
-  return dynamic(() => "label" as const)({
-    get children() {
-      return [
-        props.label,
-        dynamic(() => "select" as const)({
-          get disabled() {
-            return !props.behavior.choices(props.name).some(available)
-          },
-          onChange: (event) => {
-            props.behavior.select(props.name, event.currentTarget.value)
-            changed()
-          },
-          get children() {
-            return [
-              current() === undefined &&
-                dynamic(() => "option" as const)({
-                  value: "",
-                  disabled: true,
-                  selected: true,
-                  children: props.placeholder ?? "",
-                }),
-              ...props.behavior.choices(props.name).map((value) =>
-                dynamic(() => "option" as const)({
+  const choose = (value: string) => {
+    if (!props.behavior.select(props.name, value)) return false
+    changed()
+    return true
+  }
+  const choices = () => props.behavior.choices(props.name)
+  const disabled = () => !choices().some(available)
+  const optionLabel = (value: string) => props.optionLabel?.(value) ?? value
+  const [select, setSelect] = createSignal<typeof import("@ui-sdk/solid/select")>()
+  // The Solid Select entry evaluates browser-only code when imported by plain Node.
+  createEffect(
+    () => true,
+    () => {
+      let active = true
+      void import("@ui-sdk/solid/select").then(
+        (components) => {
+          if (active) setSelect(components)
+        },
+        () => undefined,
+      )
+      return () => {
+        active = false
+      }
+    },
+  )
+  const renderSelect = (components: typeof import("@ui-sdk/solid/select")) => {
+    const { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } = components
+    return createComponent(Select<string>, {
+      get value() {
+        return current() ?? null
+      },
+      get disabled() {
+        return disabled()
+      },
+      onValueChange(next, details) {
+        if (next === null || !choose(next)) details.cancel()
+      },
+      get children() {
+        return [
+          createComponent(SelectLabel, {
+            get children() {
+              return props.label
+            },
+          }),
+          createComponent(SelectTrigger, {
+            get children() {
+              const value = current()
+              return value === undefined ? props.placeholder : optionLabel(value)
+            },
+          }),
+          createComponent(SelectContent, {
+            get children() {
+              return choices().map((value) =>
+                createComponent(SelectItem<string>, {
                   value,
                   get disabled() {
                     return !available(value)
                   },
-                  get selected() {
-                    return current() === value
-                  },
                   get children() {
-                    return props.optionLabel?.(value) ?? value
+                    return optionLabel(value)
                   },
                 }),
-              ),
-            ]
-          },
-        }),
-      ]
-    },
-  })
+              )
+            },
+          }),
+        ]
+      },
+    })
+  }
+  const renderNative = () =>
+    dynamic(() => "label" as const)({
+      get children() {
+        return [
+          props.label,
+          dynamic(() => "select" as const)({
+            get disabled() {
+              return disabled()
+            },
+            onChange: (event) => choose(event.currentTarget.value),
+            get children() {
+              return [
+                current() === undefined &&
+                  dynamic(() => "option" as const)({
+                    value: "",
+                    disabled: true,
+                    selected: true,
+                    get children() {
+                      return props.placeholder ?? ""
+                    },
+                  }),
+                ...choices().map((value) =>
+                  dynamic(() => "option" as const)({
+                    value,
+                    get disabled() {
+                      return !available(value)
+                    },
+                    get selected() {
+                      return current() === value
+                    },
+                    get children() {
+                      return optionLabel(value)
+                    },
+                  }),
+                ),
+              ]
+            },
+          }),
+        ]
+      },
+    })
+  return dynamic(() => {
+    const staticComponents = select()
+    return staticComponents ? () => renderSelect(staticComponents) : renderNative
+  })({})
 }
+
 function Mode(props: Omit<PreferenceProps, "name">) {
   return Preference({
     get behavior() {

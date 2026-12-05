@@ -11,3 +11,5 @@
 访问英文的[运行时与软件包兼容性](../reference/compatibility.md)，查看 Node.js 版本要求和各版本的差异。
 
 你可以[让编码 Agent 帮你搭建项目](quick-start.md)，也可以[手动安装](installation.md)。
+
+[文档 API](../developers.md) · [Agent 指南](https://docs-sdk.dev/agent-instructions.md) · [关于 Docs SDK](../about.md)
