@@ -14,9 +14,7 @@ const run = (command: string, args: readonly string[], cwd = process.cwd()) =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
 
 try {
-  const tarballs = new Map(
-    packedRelease(scratch, process.argv[2]).map(({ name, file }) => [name, file]),
-  )
+  const tarballs = new Map(packedRelease(scratch).map(({ name, file }) => [name, file]))
 
   for (const framework of ["solid", "react"] as const) {
     const project = join(scratch, framework)

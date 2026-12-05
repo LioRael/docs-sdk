@@ -490,7 +490,7 @@ async function verifyGeneratedImage(origin: string, project: string) {
 }
 
 try {
-  const packed = packedRelease(scratch, process.argv[2])
+  const packed = packedRelease(scratch)
   const archives = new Map(packed.map(({ name, file }) => [name, file]))
   const tarballs = new Map(packed.map(({ name, file }) => [name.split("/").at(-1)!, file]))
   const fieldNotes = join(scratch, "field-notes-extension")

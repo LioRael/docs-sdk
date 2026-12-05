@@ -61,15 +61,15 @@ jobs:
       - run: bun run build:packages
       - run: node scripts/pack-release.mjs "$RUNNER_TEMP/docs-release"
       - name: Exercise the installed Solid, React and Next hosts
-        run: node --import tsx scripts/test-framework-pack.ts "$RUNNER_TEMP/docs-release"
+        run: DOCS_PACK_ARCHIVES="$RUNNER_TEMP/docs-release" node --import tsx scripts/test-framework-pack.ts
       - name: Exercise the installed Solid and React Vite hosts
-        run: node --import tsx scripts/test-vite-pack.ts "$RUNNER_TEMP/docs-release"
+        run: DOCS_PACK_ARCHIVES="$RUNNER_TEMP/docs-release" node --import tsx scripts/test-vite-pack.ts
 
       - name: Enforce the packed Site bundle and browser startup budgets
         if: matrix.installer == 'npm'
         env:
           DOCS_FOOTPRINT_REPORT: ${{ runner.temp }}/docs-site-footprint.json
-        run: node --import tsx scripts/test-site-footprint.ts "$RUNNER_TEMP/docs-release"
+        run: DOCS_PACK_ARCHIVES="$RUNNER_TEMP/docs-release" node --import tsx scripts/test-site-footprint.ts
       - uses: actions/upload-artifact@v4
         if: always() && matrix.installer == 'npm'
         with:

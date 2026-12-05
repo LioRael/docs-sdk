@@ -8,7 +8,7 @@ if (installer !== "npm" && installer !== "pnpm" && installer !== "bun") {
 }
 
 /** Use the same verified release archive for each independent host. */
-export function packedRelease(scratch: string, archived?: string) {
+export function packedRelease(scratch: string, archived = process.env.DOCS_PACK_ARCHIVES) {
   const directory = resolve(archived ?? join(scratch, "archives"))
   if (!archived)
     execFileSync(process.execPath, ["scripts/pack-release.mjs", directory], { stdio: "inherit" })
