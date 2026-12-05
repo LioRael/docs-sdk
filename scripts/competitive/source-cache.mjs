@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
-import { join, resolve } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { tmpdir, cpus, loadavg } from "node:os"
 import { buildSite } from "../../packages/cli/dist/operations.js"
@@ -59,7 +59,8 @@ if (action === "worker") {
   }
   console.log(JSON.stringify(rows))
 } else {
-  const output = resolve(action ?? "scripts/competitive/source-cache-results.json")
+  const output = resolve(action ?? ".docs-sdk/source-cache-results.json")
+  await mkdir(dirname(output), { recursive: true })
   const root = await mkdtemp(join(tmpdir(), "docs-source-perf-"))
   try {
     for (const dir of [

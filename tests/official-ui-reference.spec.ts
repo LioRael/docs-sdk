@@ -6,7 +6,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { promisify, stripVTControlCharacters } from "node:util"
 import { parse, type DefaultTreeAdapterTypes } from "parse5"
-import matrix from "../docs/official-documentation-capabilities.json" with { type: "json" }
+import matrix from "./fixtures/official-documentation-capabilities.json" with { type: "json" }
 import frameworkExamples from "../apps/web/content/examples/framework-examples.extension.js"
 
 const base = "http://localhost"
@@ -1190,7 +1190,6 @@ const demoChecks: Record<string, DemoCheck> = {
 const liveGuideCases = [
   ...matrix.uiComponents.filter(({ example }) => example && example in demoChecks),
   {
-    name: "Search behavior",
     guide: "/framework/behaviors/search/",
     example: "framework-search-trace",
   },
@@ -1246,8 +1245,8 @@ for (const framework of ["solid", "react", "next"]) {
     }
   })
 
-  for (const { name, guide, example } of liveGuideCases) {
-    test(`${framework} activates the official ${name} preview`, async ({ context, page }) => {
+  for (const { guide, example } of liveGuideCases) {
+    test(`${framework} activates the official preview at ${guide}`, async ({ context, page }) => {
       await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
       const errors: string[] = []
       page.on("pageerror", (error) => errors.push(error.message))

@@ -43,9 +43,9 @@ export async function render(root, arm, outputRoot, checkout) {
   return { ms: Math.round(performance.now() - start), pages }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const receipt = JSON.parse(
-    await readFile(process.argv[2] ?? new URL("./maintenance-results.json", import.meta.url)),
-  )
+  const path = process.argv[2]
+  if (!path) throw Error("Supply a maintenance receipt path.")
+  const receipt = JSON.parse(await readFile(path))
   const checkout = resolve(process.env.BENCH_CHECKOUT ?? process.cwd())
   const scratch = await mkdtemp(join(tmpdir(), "docs-render-audit-"))
   const builds = new Map()

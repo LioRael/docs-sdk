@@ -41,7 +41,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
 import { utilityCommands } from "@docs-sdk-dev/cli"
-import * as config from "@docs-sdk-dev/cli/config"
+const config = await import(process.argv[1])
 
 async function canLoad(specifier) {
   let entry
@@ -135,10 +135,10 @@ async function workbenchStatus(cli: string, directory: string, enabled: boolean)
   }
 }
 
-async function observe(directory: string) {
+async function observe(directory: string, config: string) {
   const cli = join(directory, "node_modules/@docs-sdk-dev/cli/dist/cli.js")
   const importBehavior = JSON.parse(
-    execFileSync(process.execPath, ["--input-type=module", "-e", consumer], {
+    execFileSync(process.execPath, ["--input-type=module", "-e", consumer, config], {
       cwd: directory,
       encoding: "utf8",
       timeout: 30_000,
@@ -186,6 +186,7 @@ try {
       "--registry",
       registry,
       "--ignore-scripts",
+      "--prefer-offline",
       "--no-audit",
       "--no-fund",
       ...published.map(({ name, version }) => `${name}@${version}`),
@@ -207,8 +208,8 @@ try {
       return { name, version }
     }),
   )
-  const npm = await observe(installed)
-  const workspace = await observe(source)
+  const npm = await observe(installed, "@docs-sdk-dev/cli/config")
+  const workspace = await observe(source, "@docs-sdk-dev/node/config")
   assert.deepEqual(workspace.edit, npm.edit)
   assert.deepEqual(workspace.check, npm.check)
   assert.deepEqual(
