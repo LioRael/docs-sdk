@@ -58,6 +58,7 @@
         "packages/*/package.json",
         "packages/*/tsconfig.json",
         "packages/*/tsdown.config.mjs",
+        "packages/node/config-*.d.mts",
         "packages/*/src/**"
       ],
       "output": [

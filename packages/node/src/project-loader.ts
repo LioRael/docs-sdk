@@ -12,6 +12,7 @@ import {
   readModuleInput,
   checkModuleResolution,
 } from "../config-inputs.mjs"
+import { configFormat } from "../config-format.mjs"
 import { digest } from "./digest.js"
 import { createCommonJsScope } from "./project-commonjs.js"
 import type { Snapshot } from "./project-snapshot.js"
@@ -24,7 +25,12 @@ import { ignoredInput, inputConfig, reservedInputs } from "./snapshot-inputs.js"
 let configHookInstalled = false
 export function enableConfigModules() {
   if (configHookInstalled) return
-  nodeModule.register(new URL("../config-format.mjs", import.meta.url))
+  if (supportsSynchronousHooks()) {
+    nodeModule.registerHooks({
+      resolve: (specifier, context, next) =>
+        configFormat(context.parentURL, next(specifier, context)),
+    })
+  } else nodeModule.register(new URL("../config-format.mjs", import.meta.url))
   configHookInstalled = true
 }
 
@@ -62,6 +68,15 @@ function synchronousTsxHooks() {
   return major >= 26 || (major === 25 && minor >= 1)
 }
 
+function supportsSynchronousHooks() {
+  // A host's synchronous TS loader can short-circuit other hooks.
+  return (
+    typeof nodeModule.registerHooks === "function" &&
+    synchronousTsxHooks() &&
+    !hasTypeScriptPreload()
+  )
+}
+
 async function trackModuleInputs(
   namespace: string,
   root: string,
@@ -76,12 +91,7 @@ async function trackModuleInputs(
     pageModules,
   }
   const synchronousCommonJs = Number(process.versions.node.split(".")[0]) >= 26
-  // A host's synchronous TS loader can short-circuit all asynchronous hooks.
-  if (
-    nodeModule.registerHooks &&
-    (synchronousCommonJs || (pageModules && synchronousTsxHooks())) &&
-    !hasTypeScriptPreload()
-  ) {
+  if (supportsSynchronousHooks()) {
     if (!syncInputHookInstalled) {
       nodeModule.registerHooks({
         resolve: (specifier, context, next) => {
