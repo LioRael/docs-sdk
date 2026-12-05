@@ -250,6 +250,35 @@ async function extractReferences(
   return records
 }
 
+function localizedFacts(
+  facts: readonly EntityInput<SdkExport>[],
+  text: SdkReferenceModuleText,
+  context: NonNullable<EntityInput["context"]>,
+  provenance: EntityInput["provenance"],
+) {
+  return facts.map((fact) => {
+    const { id, data } = fact
+    const description = text.descriptions?.[id] ?? data.description
+    const members = data.members?.map((member) => {
+      const description = text.descriptions?.[id + "::" + member.kind + ":" + member.path]
+      return description === undefined || description === member.description
+        ? member
+        : { ...member, description }
+    })
+    if (
+      description === data.description &&
+      members?.every((member, index) => member === data.members?.[index]) !== false
+    )
+      return fact
+    return {
+      ...fact,
+      context,
+      data: { ...data, description, ...(members && { members }) },
+      provenance: [...fact.provenance, ...provenance],
+    }
+  })
+}
+
 export function moduleReference({
   modules,
   scope = "sdk",
@@ -342,6 +371,7 @@ export function moduleReference({
             ...original,
             dimensions: context,
             provenance,
+            entities: localizedFacts(facts, text, context, provenance),
             title: text.titles?.[specifier] ?? specifier,
             description: text.moduleDescription
               .replaceAll("{specifier}", specifier)

@@ -69,6 +69,22 @@ export default defineTemplate<{ changes: string }>({
 
 ## 就近维护版本数据
 
-将 `release.data.json` 放在 `release.template.ts` 旁，将完整的法语数据放在 `@locale=fr/release.data.json`。路径可以组合多个维度，例如 `@locale=fr/@platform=web/`。编译器选取最具体的匹配文件，找不到匹配版本时使用无维度限定的文件。模板的 schema 会校验选中的数据以及页面显式提供的顶层字段。
+将 `release.data.json` 放在 `release.template.ts` 旁。在 `@locale=fr/release.data.json` 中只写实际变化的字段。路径中的每一项是一个对象键。可以显式替换整个数组或对象。模板 schema 会校验解析后的数据和页面显式提供的顶层字段。
 
-生成参考的预设接受 `messages` 路径。TypeScript 描述按稳定符号 ID 翻译，CLI 摘要按操作 ID 翻译，OpenAPI 描述按操作和 Schema 的稳定字段翻译。接口结构仍以原始 OpenAPI Schema 为准。
+```json
+{
+  "$overlay": [
+    {
+      "path": ["changes"],
+      "from": "Added a search filter.",
+      "value": "Ajout d’un filtre de recherche."
+    }
+  ]
+}
+```
+
+可选的 `from` 固定原字段的值。原值变化时，构建会报告 `DOCS_OVERLAY_STALE`，并指出文件及字段。先复核翻译，再更新该字段的固定值。其他字段的固定值仍然有效。目录可以组合多个维度，例如 `@locale=fr/@platform=web/`。不同字段可以各自覆盖。同一字段有多个匹配时，最具体的选择器优先。若选择器互不包含，请为该字段声明组合维度。未覆盖的字段继承完整匹配的数据对象，找不到匹配对象时回退到未限定维度的数据。
+
+TypeScript、CLI 和 OpenAPI 预设接受 `messages` 路径。TypeScript 的 `descriptions` 使用符号及成员 ID，CLI 的 `summaries` 使用命令或操作 ID，OpenAPI 的 `fields` 使用操作和 Schema 字段 ID。接口结构仍以原始 Schema 为准。扩展可从 `@docs-sdk-dev/core/sources` 调用 `readDimensionData` 来使用同一套规则。数据在构建端处理。
+
+约定式示例可以用 `examples.data.json` 声明按示例 ID 索引的 `markdown`。不同语言可复用同一捕获模块。资源发布器可通过 `data` 声明按资源 ID 索引的元数据路径及 schema。Site 可用 `@docs-sdk-dev/site/build-profile` 的 `resourcePreview` 同时发布浏览器模块和手写的 Markdown 后备内容。

@@ -64,4 +64,8 @@
 
 ### projectResourceFile
 
+### resolveDimensionData
+
+Resolve explicit edits at field granularity. Plain objects still describe complete variants.
+
 ### resourceSource

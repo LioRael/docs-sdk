@@ -55,49 +55,49 @@
 
 ## 页面、内容与模板
 
-| 诊断码                              | 原因与修复方式                                               |
-| -------------------------------- | ----------------------------------------------------- |
-| `DOCS_ANCHOR_DUPLICATE`          | 两个标题、块或渲染结果使用了同一锚点。改用唯一 ID，并更新链接。                     |
-| `DOCS_BLOCK_SCHEMA`              | 结构化块未通过登记的 schema。改正源 JSON 或结构化文档中所报的块类型或字段。          |
-| `DOCS_COMPONENT_INVALID`         | 内容组件或打包 island 的声明或模块路径无效。检查公开入口、项目相对路径和宿主框架。         |
-| `DOCS_COMPONENT_PROJECTION`      | 组件在当前位置无法生成可用投影。提供可移植内容，并在支持该块级或行内渲染的位置使用。            |
-| `DOCS_COMPONENT_PROPS`           | 内容组件收到缺失或无效的 props。对照组件声明的字面量属性检查所报字段。                |
-| `DOCS_CONTENT_ARGUMENT`          | 结构化内容参数未知、缺少必填值或类型不匹配。核对引用片段声明的参数。                    |
-| `DOCS_CONTENT_BLOCK`             | 结构化块未知，或目标端缺少可用的投影类型。登记块类型或提供必需的后备内容。                 |
-| `DOCS_CONTENT_BLOCK_SOURCE`      | 内容块的投影规则不允许在该位置使用这份来源。将块移到允许的位置，或审查并更新投影策略。           |
-| `DOCS_CONTENT_CYCLE`             | 内容通过引用链包含自身。在所报引用链中去掉一条边，或改为链接到共享内容。                  |
-| `DOCS_CONTENT_INVALID`           | 内容树、实体或块的结构有误。根据对应 schema 核对诊断中的 ID 或字段。              |
-| `DOCS_CONTENT_JSON`              | 原生文档 JSON 解析或验证失败。修复所报字段、块或行，并保持块 ID 唯一。              |
-| `DOCS_CONTENT_MARK`              | 文本标记无效，例如链接投影嵌在另一个链接中。展开链接结构，或改用允许的行内标记。              |
-| `DOCS_CONTENT_PIN`               | 引用事实与预期修订版不再一致。审查解析到的事实及来源后再更新固定值。                    |
-| `DOCS_CONTENT_PLACEMENT`         | 内容放置无法解析目标或输出链接。确保视图能解析请求的文档和目标。                      |
-| `DOCS_CONTENT_REFERENCE`         | 内容引用 ID 无效、参数不受支持，或宿主没有可用的解析器。检查引用语法及宿主是否公开目标。        |
-| `DOCS_CONTENT_SELECTOR`          | 字段选择器没有指向可用的标量或受支持的属性。检查事实的结构，修正选择器。                  |
-| `DOCS_CONTENT_SLOT`              | 组合插槽的绑定无效或冲突。检查插槽名，以及宿主传入的放置或 overlay。                |
-| `DOCS_DOCUMENT_DUPLICATE`        | 两个文档使用了同一版本身份或路由。修正作用域、ID 或声明的维度，或移除意外重复项。            |
-| `DOCS_EDIT_BUSY`                 | 该编辑会话正在提交。等待提交完成后再修改工作副本或重新提交。                        |
-| `DOCS_EDIT_INVALID`              | 补丁、块定位或预期源文本与草稿不符。读取当前块，并重新生成需要审查的补丁。                 |
-| `DOCS_FRAGMENT_HEADING`          | 引用片段会破坏标题层级或超过六级。调整片段标题，或在更浅的层级引用。                    |
-| `DOCS_OUTLINE_DEPTH`             | 页内目录深度范围超出 1 至 6 级，或顺序颠倒。提供有效的闭区间。                    |
-| `DOCS_OUTLINE_INVALID`           | 目录策略的类型列表、分组或值不受支持。按受支持的视图结构修正声明。                     |
-| `DOCS_OUTLINE_UNKNOWN`           | 页面或文件夹引用了未登记的目录视图。声明视图资源或改用已有名称。                      |
-| `DOCS_OVERLAY_INVALID`           | 手写 overlay 结构错误或与完整替换冲突。核对目标版本和补丁 schema，并只保留一种手写覆盖。  |
-| `DOCS_OVERLAY_ORPHAN`            | 找不到 overlay 所对应的生成目标。恢复所属集合条目、调整目标或移除孤立 overlay。      |
-| `DOCS_OVERLAY_STALE`             | 固定手写 overlay 后生成文档发生了变化。审查新版基础文档并调整 overlay，再更新固定修订版。 |
-| `DOCS_PAGE_INVALID`              | 页面输入或 frontmatter 不符合项目约束。修复所属源资源中的所报字段。              |
-| `DOCS_PROJECTION_LOSS`           | 渲染目标省略或简化了部分源内容。核对功能和严重级别，会导致信息损失时提供更完整的投影。           |
-| `DOCS_PROJECTION_MISSING`        | MDX 组件或示例缺少必需输出的投影。登记可移植后备内容，或在构建中启用所需渲染器。            |
-| `DOCS_REQUIRED_SECTION_EMPTY`    | 模板的必填小节未生成内容。补充所需的小节数据，或审查模板的必填设置。                    |
-| `DOCS_SCAFFOLD_MDX`              | 导入或生成的 HTML 片段缺少手写 MDX 投影。提供受支持的 MDX 投影和可移植后备内容。      |
-| `DOCS_SCAFFOLD_SOURCE`           | 来源脚手架无法保留确切生成版本，或版本已有手写替换。选中生成版本并审查冲突来源。              |
-| `DOCS_SECTION_DUPLICATE`         | 模板或文档重复定义了同一小节 ID。每个 ID 只保留一份定义，并维护原有公开引用。            |
-| `DOCS_SECTION_UNKNOWN`           | 请求的小节 ID 不存在于该文档版本。查看生成的小节列表，并只更新有效目标。                |
-| `DOCS_TEMPLATE_CURSOR`           | 模板检查游标不再匹配查询或当前修订版。重新检查。                              |
-| `DOCS_TEMPLATE_GENERATION`       | 模板小节生成或验证失败。重建前检查所报模板、选择的输入和具体小节。                     |
-| `DOCS_TEMPLATE_INVALID_CONFIG`   | 模板配置、继承链或 widget 声明有误。解决重复继承并核对需要的定义和值。               |
-| `DOCS_TEMPLATE_OPERATION_DENIED` | 模板绑定不允许该修改。使用受支持的操作，或直接编辑所属来源。                        |
-| `DOCS_TEMPLATE_SOURCE_ONLY`      | 该模板没有可编辑的 JSON 绑定。修改其源定义，或先添加确有需要的绑定。                 |
-| `DOCS_TEMPLATE_UNKNOWN`          | 未发现请求的模板或其基础模板。将资源放在发现范围内、显式登记或修正请求 ID。               |
+| 诊断码                              | 原因与修复方式                                              |
+| -------------------------------- | ---------------------------------------------------- |
+| `DOCS_ANCHOR_DUPLICATE`          | 两个标题、块或渲染结果使用了同一锚点。改用唯一 ID，并更新链接。                    |
+| `DOCS_BLOCK_SCHEMA`              | 结构化块未通过登记的 schema。改正源 JSON 或结构化文档中所报的块类型或字段。         |
+| `DOCS_COMPONENT_INVALID`         | 内容组件或打包 island 的声明或模块路径无效。检查公开入口、项目相对路径和宿主框架。        |
+| `DOCS_COMPONENT_PROJECTION`      | 组件在当前位置无法生成可用投影。提供可移植内容，并在支持该块级或行内渲染的位置使用。           |
+| `DOCS_COMPONENT_PROPS`           | 内容组件收到缺失或无效的 props。对照组件声明的字面量属性检查所报字段。               |
+| `DOCS_CONTENT_ARGUMENT`          | 结构化内容参数未知、缺少必填值或类型不匹配。核对引用片段声明的参数。                   |
+| `DOCS_CONTENT_BLOCK`             | 结构化块未知，或目标端缺少可用的投影类型。登记块类型或提供必需的后备内容。                |
+| `DOCS_CONTENT_BLOCK_SOURCE`      | 内容块的投影规则不允许在该位置使用这份来源。将块移到允许的位置，或审查并更新投影策略。          |
+| `DOCS_CONTENT_CYCLE`             | 内容通过引用链包含自身。在所报引用链中去掉一条边，或改为链接到共享内容。                 |
+| `DOCS_CONTENT_INVALID`           | 内容树、实体或块的结构有误。根据对应 schema 核对诊断中的 ID 或字段。             |
+| `DOCS_CONTENT_JSON`              | 原生文档 JSON 解析或验证失败。修复所报字段、块或行，并保持块 ID 唯一。             |
+| `DOCS_CONTENT_MARK`              | 文本标记无效，例如链接投影嵌在另一个链接中。展开链接结构，或改用允许的行内标记。             |
+| `DOCS_CONTENT_PIN`               | 引用事实与预期修订版不再一致。审查解析到的事实及来源后再更新固定值。                   |
+| `DOCS_CONTENT_PLACEMENT`         | 内容放置无法解析目标或输出链接。确保视图能解析请求的文档和目标。                     |
+| `DOCS_CONTENT_REFERENCE`         | 内容引用 ID 无效、参数不受支持，或宿主没有可用的解析器。检查引用语法及宿主是否公开目标。       |
+| `DOCS_CONTENT_SELECTOR`          | 字段选择器没有指向可用的标量或受支持的属性。检查事实的结构，修正选择器。                 |
+| `DOCS_CONTENT_SLOT`              | 组合插槽的绑定无效或冲突。检查插槽名，以及宿主传入的放置或 overlay。               |
+| `DOCS_DOCUMENT_DUPLICATE`        | 两个文档使用了同一版本身份或路由。修正作用域、ID 或声明的维度，或移除意外重复项。           |
+| `DOCS_EDIT_BUSY`                 | 该编辑会话正在提交。等待提交完成后再修改工作副本或重新提交。                       |
+| `DOCS_EDIT_INVALID`              | 补丁、块定位或预期源文本与草稿不符。读取当前块，并重新生成需要审查的补丁。                |
+| `DOCS_FRAGMENT_HEADING`          | 引用片段会破坏标题层级或超过六级。调整片段标题，或在更浅的层级引用。                   |
+| `DOCS_OUTLINE_DEPTH`             | 页内目录深度范围超出 1 至 6 级，或顺序颠倒。提供有效的闭区间。                   |
+| `DOCS_OUTLINE_INVALID`           | 目录策略的类型列表、分组或值不受支持。按受支持的视图结构修正声明。                    |
+| `DOCS_OUTLINE_UNKNOWN`           | 页面或文件夹引用了未登记的目录视图。声明视图资源或改用已有名称。                     |
+| `DOCS_OVERLAY_INVALID`           | 手写 overlay 结构错误或与完整替换冲突。核对目标版本和补丁 schema，并只保留一种手写覆盖。 |
+| `DOCS_OVERLAY_ORPHAN`            | 找不到 overlay 所对应的生成目标。恢复所属集合条目、调整目标或移除孤立 overlay。     |
+| `DOCS_OVERLAY_STALE`             | 固定的生成文档修订版或指定字段原值已变化。先复核受影响内容，再更新对应的固定值。             |
+| `DOCS_PAGE_INVALID`              | 页面输入或 frontmatter 不符合项目约束。修复所属源资源中的所报字段。             |
+| `DOCS_PROJECTION_LOSS`           | 渲染目标省略或简化了部分源内容。核对功能和严重级别，会导致信息损失时提供更完整的投影。          |
+| `DOCS_PROJECTION_MISSING`        | MDX 组件或示例缺少必需输出的投影。登记可移植后备内容，或在构建中启用所需渲染器。           |
+| `DOCS_REQUIRED_SECTION_EMPTY`    | 模板的必填小节未生成内容。补充所需的小节数据，或审查模板的必填设置。                   |
+| `DOCS_SCAFFOLD_MDX`              | 导入或生成的 HTML 片段缺少手写 MDX 投影。提供受支持的 MDX 投影和可移植后备内容。     |
+| `DOCS_SCAFFOLD_SOURCE`           | 来源脚手架无法保留确切生成版本，或版本已有手写替换。选中生成版本并审查冲突来源。             |
+| `DOCS_SECTION_DUPLICATE`         | 模板或文档重复定义了同一小节 ID。每个 ID 只保留一份定义，并维护原有公开引用。           |
+| `DOCS_SECTION_UNKNOWN`           | 请求的小节 ID 不存在于该文档版本。查看生成的小节列表，并只更新有效目标。               |
+| `DOCS_TEMPLATE_CURSOR`           | 模板检查游标不再匹配查询或当前修订版。重新检查。                             |
+| `DOCS_TEMPLATE_GENERATION`       | 模板小节生成或验证失败。重建前检查所报模板、选择的输入和具体小节。                    |
+| `DOCS_TEMPLATE_INVALID_CONFIG`   | 模板配置、继承链或 widget 声明有误。解决重复继承并核对需要的定义和值。              |
+| `DOCS_TEMPLATE_OPERATION_DENIED` | 模板绑定不允许该修改。使用受支持的操作，或直接编辑所属来源。                       |
+| `DOCS_TEMPLATE_SOURCE_ONLY`      | 该模板没有可编辑的 JSON 绑定。修改其源定义，或先添加确有需要的绑定。                |
+| `DOCS_TEMPLATE_UNKNOWN`          | 未发现请求的模板或其基础模板。将资源放在发现范围内、显式登记或修正请求 ID。              |
 
 ## 来源、提供方与扩展
 
