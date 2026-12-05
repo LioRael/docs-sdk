@@ -1,3 +1,4 @@
+import { parseArgs } from "node:util"
 import type { OperationRequest } from "@docs-sdk-dev/core"
 
 /**
@@ -445,32 +446,32 @@ export const help = [
 const json = (value: string | undefined, fallback: unknown) =>
   value === undefined ? fallback : JSON.parse(value)
 
-/** The operation request a command spells, or null when `name` is not one of `commands`. */
 function workflowArgs(
   args: readonly string[],
   options: Readonly<Record<string, string>>,
   switches: Readonly<Record<string, string>> = {},
 ) {
-  const positional: string[] = []
+  const { positionals: positional, tokens } = parseArgs({
+    args,
+    options: Object.fromEntries([
+      ...Object.keys(options).map((name) => [name, { type: "string" as const }]),
+      ...Object.keys(switches).map((name) => [name, { type: "boolean" as const }]),
+    ]),
+    allowPositionals: true,
+    tokens: true,
+  })
   const input: Record<string, string | boolean> = {}
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index]!
-    if (!arg.startsWith("--")) {
-      positional.push(arg)
-      continue
-    }
-    const field = options[arg] ?? switches[arg]
-    if (!field || Object.hasOwn(input, field)) throw new Error("Unexpected option " + arg + ".")
-    if (switches[arg]) input[field] = true
-    else {
-      const value = args[++index]
-      if (!value || value.startsWith("--")) throw new Error(arg + " requires a value.")
-      input[field] = value
-    }
+  for (const token of tokens) {
+    if (token.kind !== "option") continue
+    const field = options[token.name] ?? switches[token.name]!
+    if (Object.hasOwn(input, field)) throw new Error("Unexpected option " + token.rawName + ".")
+    if (token.value === "") throw new Error(token.rawName + " requires a value.")
+    input[field] = token.value ?? true
   }
   return { positional, input }
 }
 
+/** The operation request a command spells, or null when the command does not name an operation. */
 export function parseCommand(
   name: string | undefined,
   args: readonly string[],
@@ -511,53 +512,32 @@ export function parseCommand(
       const name = action === "list" ? undefined : rest.shift()
       if (action !== "list" && (!name || name.startsWith("--")))
         throw new Error("Expected a registry resource name.")
-      const input: Record<string, string> = name ? { name } : {}
-      const options = [
-        "--package",
-        "--registry",
-        ...(name ? ["--mode"] : []),
-        ...(action === "apply" ? ["--review"] : []),
-      ]
-      for (let i = 0; i < rest.length; i += 2) {
-        const key = rest[i]!,
-          value = rest[i + 1]
-        if (
-          !options.includes(key) ||
-          Object.hasOwn(input, key.slice(2)) ||
-          !value ||
-          value.startsWith("--")
-        )
-          throw new Error("Invalid registry option.")
-        input[key.slice(2)] = value
-      }
+      const { positional, input } = workflowArgs(rest, {
+        package: "package",
+        registry: "registry",
+        ...(name && { mode: "mode" }),
+        ...(action === "apply" && { review: "review" }),
+      })
+      if (positional.length) throw new Error("Unexpected registry argument.")
       if (!!input.package === !!input.registry || (action === "apply" && !input.review))
         throw new Error("Choose a single registry and supply the review for apply.")
-      return { operation: "registry." + action, input }
+      return { operation: "registry." + action, input: { ...input, ...(name && { name }) } }
     }
     case "eject": {
-      const [name, ...flags] = args
-      if (!name || name.startsWith("--") || flags.length % 2)
+      const {
+        positional: [name, ...rest],
+        input: { apply: review, registry, package: pkg },
+      } = workflowArgs(args, {
+        package: "package",
+        registry: "registry",
+        apply: "apply",
+      })
+      if (!name || rest.length)
         throw new Error(
           "Expected eject <resource> [--package <name> | --registry <file>] [--apply <review>].",
         )
-      const options = new Map<string, string>()
-      for (let i = 0; i < flags.length; i += 2) {
-        const flag = flags[i]!,
-          value = flags[i + 1]!
-        if (
-          !["--package", "--registry", "--apply"].includes(flag) ||
-          options.has(flag) ||
-          value.startsWith("--")
-        )
-          throw new Error("Invalid eject option.")
-        options.set(flag, value)
-      }
-      const review = options.get("--apply")
-      if (options.has("--registry") && options.has("--package"))
-        throw new Error("Choose a registry file or a package.")
-      const source = options.has("--registry")
-        ? { registry: options.get("--registry") }
-        : { package: options.get("--package") ?? "@docs-sdk-dev/site" }
+      if (registry && pkg) throw new Error("Choose a registry file or a package.")
+      const source = registry ? { registry } : { package: pkg ?? "@docs-sdk-dev/site" }
       return {
         operation: "registry.source." + (review ? "apply" : "preview"),
         input: { ...source, name, ...(review && { review }) },
@@ -803,7 +783,7 @@ export function parseCommand(
       if (name === "template" && args[0] !== "inspect")
         throw new Error("Expected template inspect <binding>.")
       const { positional, input } = workflowArgs(name === "template" ? args.slice(1) : args, {
-        "--expected-snapshot": "expectedSnapshot",
+        "expected-snapshot": "expectedSnapshot",
       })
       if (name === "template") {
         if (positional.length !== 1) throw new Error("Expected a template binding.")
@@ -815,8 +795,8 @@ export function parseCommand(
     case "new":
     case "fix": {
       const { positional, input } = workflowArgs(args, {
-        "--apply": "review",
-        ...(name === "new" && { "--title": "title", "--kind": "format" }),
+        apply: "review",
+        ...(name === "new" && { title: "title", kind: "format" }),
       })
       if (positional.length > 1 || (name === "new" && !positional.length))
         throw new Error("Expected one content path.")
@@ -833,11 +813,11 @@ export function parseCommand(
       const { positional, input } = workflowArgs(
         name === "move" ? ["document", ...args] : args,
         {
-          "--apply": "review",
-          "--dimension": "dimension",
-          "--expected-snapshot": "expectedSnapshot",
+          apply: "review",
+          dimension: "dimension",
+          "expected-snapshot": "expectedSnapshot",
         },
-        { "--redirect": "redirect" },
+        { redirect: "redirect" },
       )
       if (positional[0] === "undo" && positional.length === 2 && !Object.keys(input).length)
         return { operation: "content.refactor.revert", input: { review: positional[1] } }
@@ -857,7 +837,7 @@ export function parseCommand(
         throw new Error("Expected typegen --project.")
       return { operation: "docs.project-types" }
     case "skills": {
-      const { positional, input } = workflowArgs(args, {}, { "--read": "read" })
+      const { positional, input } = workflowArgs(args, {}, { read: "read" })
       if (positional.length > 1 || (input.read && !positional.length))
         throw new Error("Expected skills [extension [--read]].")
       return {
@@ -888,7 +868,7 @@ export function parseCommand(
       const {
         positional: [identity, section, heading, ...rest],
         input,
-      } = workflowArgs(args, { "--context": "context" })
+      } = workflowArgs(args, { context: "context" })
       if (rest.length)
         throw new Error("Expected read <identity-json> [section] [heading] [--context <json>].")
       return {
@@ -1127,30 +1107,26 @@ export function parseCommand(
           }
     }
     case "eval": {
-      const input: {
-        dataset?: string
-        run?: string
-        threshold?: number
-        answers?: string
-        suggestions?: boolean
-      } = {}
-      for (let i = 0; i < args.length; i++) {
-        const arg = args[i]!
-        if (arg === "--fix") input.suggestions = true
-        else if (arg === "--threshold" || arg === "--run" || arg === "--answers") {
-          const value = args[++i]
-          if (!value || value.startsWith("--")) throw new Error("Missing value for " + arg)
-          if (arg === "--threshold") {
-            input.threshold = Number(value)
-            if (!Number.isFinite(input.threshold) || input.threshold < 0 || input.threshold > 1)
-              throw new Error("Expected a recall threshold between 0 and 1.")
-          } else if (arg === "--run") input.run = value
-          else input.answers = value
-        } else if (arg.startsWith("--") || input.dataset)
-          throw new Error("Unexpected eval argument: " + arg)
-        else input.dataset = arg
+      const {
+        positional: [dataset, ...rest],
+        input: { threshold, ...options },
+      } = workflowArgs(
+        args,
+        { run: "run", answers: "answers", threshold: "threshold" },
+        { fix: "suggestions" },
+      )
+      if (rest.length) throw new Error("Unexpected eval argument: " + rest[0])
+      const recall = threshold === undefined ? undefined : Number(threshold)
+      if (recall !== undefined && (!Number.isFinite(recall) || recall < 0 || recall > 1))
+        throw new Error("Expected a recall threshold between 0 and 1.")
+      return {
+        operation: "docs.eval",
+        input: {
+          ...options,
+          ...(dataset && { dataset }),
+          ...(recall !== undefined && { threshold: recall }),
+        },
       }
-      return { operation: "docs.eval", input }
     }
     case "derivations": {
       if (args[0] === "confirm") {

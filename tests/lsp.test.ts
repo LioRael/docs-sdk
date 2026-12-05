@@ -272,6 +272,31 @@ test(
     })
     const included = await lsp.diagnostics(uri, 7)
     assert.ok(!included.some((item) => item.severity === 1), JSON.stringify(included))
+    const link = "/guide/other/"
+    const unicode = `😀 [guide](${link})`
+    const start = unicode.indexOf(link)
+    lsp.notify("textDocument/didChange", {
+      textDocument: { uri, version: 8 },
+      contentChanges: [{ text: "# Start\r\n\r\n" + unicode + "\r\n" }],
+    })
+    lsp.notify("textDocument/didChange", {
+      textDocument: { uri, version: 9 },
+      contentChanges: [
+        {
+          range: {
+            start: { line: 2, character: start },
+            end: { line: 2, character: start + link.length },
+          },
+          text: "/guide/not-written/",
+        },
+      ],
+    })
+    const unicodeDiagnostics = await lsp.diagnostics(uri, 9)
+    const misplacedLink = unicodeDiagnostics.find((diagnostic) =>
+      diagnostic.message.includes("/guide/not-written/"),
+    )
+    assert.equal(misplacedLink?.range.start.line, 2)
+    assert.equal(misplacedLink?.range.start.character, start)
     assert.equal(await lsp.request("shutdown"), null)
     const exited = new Promise<number | null>((done) => lsp.child.once("exit", done))
     lsp.notify("exit")
