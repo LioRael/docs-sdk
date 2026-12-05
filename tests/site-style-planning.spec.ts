@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
 import { serveSite } from "@docs-sdk-dev/site/server"
 
-test("mixed theme styles keep their order while unused code annotation CSS stays off plain routes", async ({
+test("mixed theme styles keep their order while unused component styles stay off plain routes", async ({
   page,
 }) => {
   await mkdir(".docs-sdk", { recursive: true })
@@ -15,7 +15,10 @@ test("mixed theme styles keep their order while unused code annotation CSS stays
     const files = {
       "docs.config.ts":
         'import { defineConfig } from "@docs-sdk-dev/site/config"\nexport default defineConfig({})',
-      "content/guide/start.md": "# Plain article\n\n[Open types](/guide/types/)\n",
+      "content/guide/start.md":
+        "# Plain article\n\n[Open types](/guide/types/)\n\n[Open cards](/guide/cards/)\n",
+      "content/guide/cards.mdx":
+        '# Cards article\n\n<Cards>\n  <Card title="Plain article" href="/guide/start/">Return to the overview.</Card>\n</Cards>\n',
       "content/guide/types.md":
         "# Annotated article\n\n```ts twoslash\nconst greeting = 'hello'\n//    ^?\n```\n",
       "site/theme.tsx": `
@@ -45,6 +48,8 @@ test("mixed theme styles keep their order while unused code annotation CSS stays
     expect(ordinary.indexOf('rel="stylesheet"')).toBeLessThan(ordinary.indexOf("<title>"))
     expect(ordinary).toMatch(/<script[^>]*data-docs-client[^>]*fetchpriority="low"/)
     expect(await html("types")).toContain('data-docs-page-style="twoslash"')
+    expect(await html("cards")).toContain('data-docs-page-style="document-components"')
+    expect(ordinary).not.toContain('data-docs-page-style="document-components"')
     const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
     try {
       const requests = new Map<string, number>()
@@ -88,6 +93,11 @@ test("mixed theme styles keep their order while unused code annotation CSS stays
       await page.goBack()
       await expect(page.getByRole("heading", { name: "Plain article" })).toBeVisible()
       await expect(page.locator("head [data-docs-page-style]")).toHaveCount(0)
+      await page.getByRole("link", { name: "Open cards" }).click()
+      await expect(page.getByRole("heading", { name: "Cards article" })).toBeVisible()
+      await expect(page.locator("html")).toHaveAttribute("data-test-visit", "original")
+      await expect(page.locator("[data-docs-cards]")).toHaveCSS("display", "grid")
+      await expect(page.locator('head [data-docs-page-style="document-components"]')).toHaveCount(1)
     } finally {
       await server.close()
     }

@@ -29,6 +29,12 @@ export function planPageResources(
         if (artifact.html.includes(" data-docs-image-zoom")) features.add("image-zoom")
         if (artifact.html.includes(" data-docs-page-actions")) features.add("page-actions")
         if (artifact.html.includes(" data-docs-ask-ai")) features.add("ask-ai")
+        if (
+          /\sdata-docs-(?:api-endpoint|callout|cards|steps|table|type-table)(?:[\s=>])/.test(
+            artifact.html,
+          )
+        )
+          features.add("document-components")
         if (assets.diagramScript && artifact.html.includes('<pre><code class="language-mermaid">'))
           diagram = true
       }

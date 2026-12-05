@@ -24,7 +24,9 @@ export async function themeStyles(
     readShared("site.css").then((bytes) =>
       bytes.toString("utf8").replace('@import "./api-request.css";', ""),
     ),
-    readShared("ui-sdk-layout.css").then((bytes) => bytes.toString("utf8")),
+    readShared("ui-sdk-layout.css").then((bytes) =>
+      bytes.toString("utf8").replace('@import "./ui-sdk-document-components.css";', ""),
+    ),
     presetStylesheet,
     fumadocs ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")]) : [],
     fumadocs

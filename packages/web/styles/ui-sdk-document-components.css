@@ -1,0 +1,226 @@
+/* UI SDK documentation components used within the article. */
+:where(:root:not([data-docs-preset]), :root[data-docs-preset="default"]) {
+  [data-docs-callout] {
+    margin-block: 24px;
+    padding: 12px 16px;
+    overflow: hidden;
+  }
+  [data-docs-callout] > :where(p, :first-child) {
+    margin-block-start: 0;
+  }
+  [data-docs-callout] > :where(p, :last-child) {
+    margin-block-end: 0;
+  }
+  [data-docs-callout] > ul:not([data-docs-cards], [data-docs-tabs]) {
+    margin-block: 6px 0;
+    gap: 2px;
+  }
+
+  [data-docs-cards] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-block: 24px;
+    padding: 0;
+    list-style: none;
+  }
+  [data-docs-cards] > li {
+    position: relative;
+    padding: 16px;
+    font-size: 14px;
+    line-height: 1.625;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 639px) {
+    [data-docs-cards] {
+      grid-template-columns: 1fr;
+    }
+    [data-docs-cards] > li {
+      font-size: 15px;
+    }
+  }
+  [data-docs-cards] > li > :first-child {
+    margin-block-start: 0;
+  }
+  [data-docs-cards] > li > :last-child {
+    margin-block-end: 0;
+  }
+  [data-docs-cards] > li a {
+    color: var(--docs-reference-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  [data-docs-cards] > li > p {
+    margin-block: 4px 0;
+    color: var(--docs-reference-subtle);
+  }
+  [data-docs-cards] > li:has(> a:only-child, > p:only-child > a:only-child) {
+    & > a:only-child::after,
+    & > p:only-child > a:only-child::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+  }
+
+  [data-docs-steps] {
+    --docs-step-gutter: 24px;
+    margin-block: 32px;
+    margin-inline-start: 12px;
+    padding-inline-start: var(--docs-step-gutter);
+    border-inline-start: 1px solid var(--docs-reference-divider);
+    list-style: none;
+  }
+  @media (min-width: 640px) {
+    [data-docs-steps] {
+      --docs-step-gutter: 32px;
+    }
+  }
+  [data-docs-steps] > li {
+    position: relative;
+    margin-block: 16px;
+  }
+  [data-docs-steps] > li::before {
+    position: absolute;
+    inset-inline-start: calc(-1 * var(--docs-step-gutter) - 13px);
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border: 1px solid var(--docs-reference-outline);
+    background: var(--docs-reference-background);
+    color: var(--docs-reference-subtle);
+    font: 12px var(--docs-reference-code);
+    content: counter(list-item) / "";
+  }
+  [data-docs-steps] > li > :first-child {
+    margin-block-start: 0;
+  }
+  [data-docs-steps] > li > :last-child {
+    margin-block-end: 0;
+  }
+
+  [data-docs-api-endpoint] {
+    margin-block: 24px;
+    overflow: hidden;
+  }
+  [data-docs-api-endpoint] > * {
+    margin: 0;
+    padding: 12px 16px;
+  }
+  [data-docs-api-endpoint] > * + * {
+    border-block-start: 1px solid var(--docs-reference-divider);
+  }
+  section[data-docs-api-endpoint] > :is(h2, h3, h4) {
+    margin: 0;
+    font: 500 14px/1.625 var(--docs-reference-code);
+  }
+  [data-docs-api-endpoint] [data-slot="field-label"] {
+    margin-inline-end: 12px;
+    color: var(--docs-reference-subtle);
+    font: 12px var(--docs-reference-code);
+  }
+
+  :is([data-docs-type-table], [data-docs-table]) {
+    inline-size: 100%;
+    margin-block: 24px;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  [data-docs-type-table] caption {
+    display: block;
+    padding: 12px 16px;
+    text-align: start;
+    color: var(--docs-reference-subtle);
+  }
+  :is([data-docs-type-table], [data-docs-table]) :is(th, td) {
+    padding: 10px 16px;
+    border-block-end: 1px solid var(--docs-reference-divider);
+    vertical-align: top;
+    text-align: start;
+  }
+  :is([data-docs-type-table], [data-docs-table]) thead th {
+    font-weight: 400;
+    color: var(--docs-reference-subtle);
+  }
+  :is([data-docs-type-table], [data-docs-table]) tbody tr:last-child > * {
+    border-block-end: 0;
+  }
+  [data-docs-type-table]:has([data-docs-type-field]) {
+    display: block;
+  }
+  [data-docs-type-table]:has([data-docs-type-field]) thead,
+  [data-docs-type-field="optional"] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-docs-type-table]:has([data-docs-type-field]) tbody {
+    display: block;
+  }
+  [data-docs-type-table]:has([data-docs-type-field]) tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 12px 16px;
+  }
+  [data-docs-type-table]:has([data-docs-type-field]) tbody > tr + tr {
+    border-block-start: 1px solid var(--docs-reference-divider);
+  }
+  [data-docs-type-table] [data-docs-type-field] {
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+  }
+  [data-docs-type-table] [data-docs-type-field] > code {
+    padding: 0;
+    background: transparent;
+    color: var(--docs-reference-subtle);
+    font: 12px var(--docs-reference-code);
+    overflow-wrap: anywhere;
+  }
+  [data-docs-type-table] [data-docs-type-field="name"] > code {
+    color: var(--docs-reference-ink);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  tr:has([data-docs-type-field="optional"]) [data-docs-type-field="name"] code::after {
+    content: "?" / "";
+  }
+  [data-docs-type-field="required"] {
+    font-size: 0;
+  }
+  [data-docs-type-field="required"]::before {
+    content: "Required" / "";
+    background: color-mix(in srgb, var(--docs-reference-ink) 5.5%, transparent);
+    padding: 2px 6px;
+    color: var(--docs-reference-subtle);
+    font-size: 12px;
+  }
+  :lang(zh) [data-docs-type-field="required"]::before {
+    content: "必填" / "";
+  }
+  [data-docs-type-field="default"] {
+    margin-inline-start: auto;
+  }
+  [data-docs-type-field="description"] {
+    flex-basis: 100%;
+    margin-block-start: 2px;
+    line-height: 1.625;
+    color: color-mix(in srgb, var(--docs-reference-ink) 75%, transparent);
+  }
+  [data-docs-type-field]:empty {
+    position: absolute;
+  }
+  @media (max-width: 639px) {
+    [data-docs-type-table] [data-docs-type-field="name"] > code {
+      font-size: 14px;
+    }
+    [data-docs-type-field="description"] {
+      font-size: 17px;
+    }
+  }
+}
