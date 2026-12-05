@@ -129,7 +129,7 @@ Read the guide for your task. The command guide is in `../llms.txt`. Offline Ski
 
 ## Reference
 
-- [Public API](./reference/api.md)
+- [Docs SDK Public TypeScript API](./reference/api.md)
 - [@docs-sdk-dev/cli](./reference/api/cli.md)
 - [@docs-sdk-dev/cli/audit](./reference/api/cli-audit.md)
 - [@docs-sdk-dev/cli/dependency](./reference/api/cli-dependency.md)
@@ -307,6 +307,13 @@ Read the guide for your task. The command guide is in `../llms.txt`. Offline Ski
 - [Diagnose a failed build](./reference/diagnostics.md)
 - [Migrate an existing manual](./reference/migration.md)
 - [List backups](./reference/backup-api/list-backups.md)
+
+## Project
+
+- [Docs SDK Documentation API](./developers.md)
+- [About Docs SDK](./about.md)
+- [Contact Docs SDK](./contact.md)
+- [Privacy on docs-sdk.dev](./privacy.md)
 
 ## views
 

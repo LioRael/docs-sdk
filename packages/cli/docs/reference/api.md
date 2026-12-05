@@ -1,4 +1,4 @@
-# Public API
+# Docs SDK Public TypeScript API
 
 This reference describes the packages used to build this edition of the manual. For differences between releases, see [runtime and package compatibility](compatibility.md). Use the package that owns your task. Each page below is generated from a public TypeScript entry. It includes overloads, declared parameters and available JSDoc. The [public module index](api/module-index.md) lists every typed import path in the source distribution. Match an npm installation against its own `exports` and `types` entries.
 
@@ -20,3 +20,5 @@ The member block below an exported signature lists resolved SDK members. A path 
 | Generate operation and schema documentation | [OpenAPI references](api/openapi.md) |
 
 For a working configuration, start with [reference generation](../framework/generation.md). For a host that reads published bytes, see [Read a pinned publication](../sdk/reader.md).
+
+For HTTP access to this website’s published documentation, see the [Docs SDK Documentation API](../developers.md).

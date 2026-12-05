@@ -92,3 +92,5 @@ docs typegen dist/site > docs.generated.d.ts
 ```
 
 用 `docs typegen --project` 从当前项目源文件生成类型。结果是编辑器可用的 TypeScript。从已发布产物生成时，机器只需有发布文件和 CLI。
+
+[Docs SDK CLI](https://www.npmjs.com/package/@docs-sdk-dev/cli) 以 `@docs-sdk-dev/cli` 发布到 npm，并提供 `docs` 命令。
