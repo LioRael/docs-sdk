@@ -415,15 +415,14 @@ test("the official Steps example switches between its live preview and actual so
   await expect(list).toBeHidden()
   await expect(start).toBeHidden()
   const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
-  await expect(frame.getByText("steps.solid.tsx", { exact: true })).toBeVisible()
-  await expect(source.locator("code")).toContainText("export function StepsExample")
-  await expect(source.locator("code")).toContainText(
-    "<Steps.Root start={Math.trunc(props.start ?? 1)}>",
-  )
+  const displayedCode = source.locator("pre[data-docs-example-source] code")
+  await expect(frame.getByRole("combobox", { name: "示例源码" })).toHaveText("steps.solid.tsx")
+  await expect(displayedCode).toContainText("export function StepsExample")
+  await expect(displayedCode).toContainText("<Steps.Root start={Math.trunc(props.start ?? 1)}>")
   const token = source.locator("pre[data-highlighted] code span[style]").first()
   await expect(token).toBeVisible()
   expect(highlighterRequests).toHaveLength(1)
-  const codeFont = await source.locator("code").evaluate((node) => getComputedStyle(node).fontSize)
+  const codeFont = await displayedCode.evaluate((node) => getComputedStyle(node).fontSize)
   await expect(token).toHaveCSS("font-size", codeFont)
   await expect(token).toHaveCSS("text-size-adjust", "100%")
   const lightColor = await token.evaluate((node) => getComputedStyle(node).color)
@@ -433,11 +432,12 @@ test("the official Steps example switches between its live preview and actual so
     "apps/web/content/examples/_components/framework/steps.solid.tsx",
     "utf8",
   )
-  expect(await source.locator("code").textContent()).toBe(raw)
-  await source.getByRole("button", { name: "复制", exact: true }).click()
-  await expect(source.getByRole("button", { name: "已复制", exact: true })).toBeVisible()
+  expect(await displayedCode.textContent()).toBe(raw)
+  await frame.getByRole("button", { name: "复制", exact: true }).click()
+  await expect(frame.getByRole("button", { name: "已复制", exact: true })).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(raw)
 
+  await preview.click()
   await props.click()
   await expect(preview).toHaveAttribute("aria-selected", "true")
   await expect(list).toBeVisible()

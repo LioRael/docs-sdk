@@ -1094,6 +1094,10 @@ tr:last-child td {
 .playground-controls .playground-select-trigger:hover {
   background: var(--subtle);
 }
+/* Match the trigger text inset after accounting for the popup border and padding. */
+.playground-select-panel {
+  --docs-select-item-inset: calc(0.75rem - 5px);
+}
 .playground-select-trigger [data-slot="select-value"] {
   overflow: hidden;
   text-overflow: ellipsis;

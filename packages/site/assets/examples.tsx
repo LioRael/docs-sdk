@@ -335,7 +335,7 @@ function ExampleWorkspace(props: {
                               <SelectValue />
                             </SelectTrigger>
                           </span>
-                          <SelectContent alignItemWithTrigger>
+                          <SelectContent class="playground-select-panel" alignItemWithTrigger>
                             <For each={options}>
                               {(option) => (
                                 <SelectItem value={option}>

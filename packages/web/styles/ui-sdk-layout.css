@@ -109,7 +109,7 @@
   align-items: center;
   box-sizing: border-box;
   min-block-size: 32px;
-  padding: 6px 32px 6px 8px;
+  padding: 6px 32px 6px var(--docs-select-item-inset, 8px);
   border-radius: 0;
   color: var(--docs-popup-text);
   font: inherit;
