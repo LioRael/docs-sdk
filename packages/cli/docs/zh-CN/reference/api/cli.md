@@ -60,6 +60,8 @@
 
 ### parseCommand
 
+The operation request a command spells, or null when the command does not name an operation.
+
 ### protocolVersions
 
 按从新到旧排列。客户端请求其中一个时返回该版本，其余请求使用最新版本。
