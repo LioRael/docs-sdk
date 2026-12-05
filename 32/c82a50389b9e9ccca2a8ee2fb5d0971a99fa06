@@ -1,0 +1,68 @@
+apps/web/content/pages/site/content-components.md
+  s_da77e5b6e3fb0e::t_b5efec37533aa5 51-52
+apps/web/content/pages/site/@locale=zh-CN/content-components.md
+  s_da77e5b6e3fb0e::t_b5efec37533aa5 50-51
+apps/web/content/pages/framework/components/content/@locale=zh-CN/type-table.mdx
+  s_da77e5b6e3fb0e::t_c8b6dbec9e996f 11-19
+packages/web/styles/default-theme.css
+  s_da77e5b6e3fb0e::t_b5efec37533aa5 579
+  s_da77e5b6e3fb0e::t_5138e835510bca 580-586,594-602,605-614,639
+packages/core/src/markdown-mdx-projection.ts
+  s_da77e5b6e3fb0e::t_b5efec37533aa5 390
+apps/web/content/pages/framework/components/content/type-table.mdx
+  s_da77e5b6e3fb0e::t_c8b6dbec9e996f 12-20
+.changeset/default-component-system.md
+  s_da77e5b6e3fb0e::t_b5efec37533aa5 2,10-11
+packages/react/src/content-primitives.ts
+  s_da77e5b6e3fb0e::t_b5efec37533aa5 53
+  s_da77e5b6e3fb0e::t_68817fe0c70a58 4-6,33,37,42-51
+packages/web/styles/ui-sdk-layout.css
+  s_da77e5b6e3fb0e::t_b5efec37533aa5 157-172,180-395,397-403,406,410-416,418-432,434-440,442-443,445-462,466-491
+  s_da77e5b6e3fb0e::t_c8b6dbec9e996f 174-179,396,464-465
+  s_da77e5b6e3fb0e::t_136d542a526061 154-156,173,404-405,407-409,417,433,441,444,463,492
+packages/solid/src/content.tsx
+  s_da77e5b6e3fb0e::t_b5efec37533aa5 57,62,77
+  s_da77e5b6e3fb0e::t_36fac4ace165da 41-44,48,155
+apps/web/content/examples/_components/framework/surfaces.react.tsx
+  s_da77e5b6e3fb0e::t_b862a272f3627b 57
+apps/web/content/examples/_components/framework/surfaces.solid.tsx
+  s_da77e5b6e3fb0e::t_56060deec381bd 58
+packages/cli/docs/site/content-components.md
+  s_4811c3ddcae7e8::t_f7b1d772270b01 46-47
+packages/cli/docs/zh-CN/site/content-components.md
+  s_4811c3ddcae7e8::t_8c7ef6b088d06c 46-47
+packages/cli/skills/docs-framework/SKILL.md
+  s_4811c3ddcae7e8::t_497844a156ab84 20
+packages/react/src/content-interactive.ts
+  s_da77e5b6e3fb0e::t_e96db390471d84 112
+packages/web/styles/verified-examples.css
+  s_da77e5b6e3fb0e::t_c09b809148ce0c 14-18
+skills/docs-framework/SKILL.md
+  s_da77e5b6e3fb0e::t_84a959ef4a7a98 20
+tests/fixtures/framework-api.snapshot.json
+  s_4811c3ddcae7e8::t_be00dd4d792f10 108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "32c82a50389b9e9ccca2a8ee2fb5d0971a99fa06",
+  "prompts": {},
+  "sessions": {
+    "s_4811c3ddcae7e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a8-e60b-74a2-9cdb-23a10de40c68",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_da77e5b6e3fb0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a9-69f5-73b1-8bb3-a2f7731c7043",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
