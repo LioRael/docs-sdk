@@ -7,7 +7,8 @@ import {
   type CodeAnnotations,
   type CodeAnnotator,
 } from "@docs-sdk-dev/web/code-block"
-import { projectedCodeBlocks, type CodePresentation } from "@docs-sdk-dev/node/internal/site-build"
+import type { CodePresentation } from "@docs-sdk-dev/node/internal/site-build"
+import { projectedCodeBlocks } from "@docs-sdk-dev/node/internal/web-serving"
 import {
   defaults,
   encode,

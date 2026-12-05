@@ -6,7 +6,6 @@ export {
   startBuildPhase,
 } from "./build.js"
 export { annotateDocuments } from "./code-annotations.js"
-export { projectedCodeBlocks } from "./html-code-blocks.js"
 export {
   type OgCacheObservation,
   prepareMetadata,
