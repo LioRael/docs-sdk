@@ -1,6 +1,6 @@
 # Command line
 
-This catalog describes the CLI used to build this manual. Run `docs --help` in your project for its available commands.
+The [Docs SDK CLI](https://www.npmjs.com/package/@docs-sdk-dev/cli) is published on npm as `@docs-sdk-dev/cli` and provides the `docs` executable. Run `docs --help` in your project for its available commands.
 
 Run the installed `docs` executable from the project directory. A scaffolded project's package scripts invoke it with the project dependencies. Use `--root <directory>` to point a command at another project.
 

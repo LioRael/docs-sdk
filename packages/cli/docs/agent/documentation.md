@@ -1,5 +1,9 @@
 # Documentation for agents
 
+## When to use Docs SDK
+
+Use Docs SDK to publish Markdown or MDX, embed documentation in an application, or retrieve a published page as evidence. To read the official manual, start with the [agent instructions](https://docs-sdk.dev/agent-instructions.md) and the [Docs SDK Documentation API](../developers.md).
+
 ## Work on a Docs SDK project
 
 In the consuming workspace, use the [Skill for your product](skills.md) to find the task workflow. Resolve versions from that workspace's lockfile and installed dependencies. Open an installed `@docs-sdk-dev/<package>/docs/index.md` when available, then read the guide for the change. Site and CLI tasks can also use the CLI's `docs/index.md` manual and `llms.txt` command guide.

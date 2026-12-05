@@ -10,3 +10,5 @@ playwright-report/
 /examples/next/app/(docs-sdk-native)/
 __pycache__/
 .wireit/
+
+/.vercel/

@@ -7,6 +7,7 @@ import { resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { createReader, type Manifest } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/site/src/build.ts"
+import { defineMetadata, metadataDefinition } from "../packages/core/src/metadata-authoring.js"
 import { serveSite } from "../packages/site/src/site-server.ts"
 
 function edition(locale: string, version: string, title: string): Document {
@@ -23,6 +24,19 @@ function edition(locale: string, version: string, title: string): Document {
     sections: [],
   }
 }
+
+test("metadata validates nested JSON-LD authored in a resource", () => {
+  const declaration = defineMetadata({
+    jsonLd: [{ "@type": "Organization", sameAs: ["https://example.test/project"] }],
+  })
+  assert.deepEqual(metadataDefinition(declaration, "content/metadata.ts"), declaration)
+  const cycle: Record<string, never> = {}
+  Object.assign(cycle, { cycle })
+  assert.throws(
+    () => metadataDefinition(defineMetadata({ jsonLd: [cycle] }), "content/metadata.ts"),
+    /DOCS_METADATA_INVALID|Invalid value/,
+  )
+})
 
 test("metadata resolves authored overrides and reciprocal alternatives from one public indexing policy", () => {
   const english = edition("en", "v2", "Install")

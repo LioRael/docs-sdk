@@ -1,6 +1,6 @@
 # Introduction
 
-Start with a page in Markdown. Docs SDK gives that page a web address, a Markdown edition and an entry in a manifest. A person can follow its links in the browser. A support tool can read a single section from the same publication.
+Docs SDK is an open-source documentation toolkit. Start with a page in Markdown. Docs SDK gives that page a web address, a Markdown edition and an entry in a manifest. A person can follow its links in the browser. A support tool can read a single section from the same publication.
 
 Choose how much of the system to use:
 
@@ -11,3 +11,5 @@ Choose how much of the system to use:
 See [runtime and package compatibility](../reference/compatibility.md) for Node requirements and differences between releases.
 
 [Set up your project with an agent](quick-start.md) or follow the [manual installation](installation.md).
+
+[Documentation API](../developers.md) · [Agent instructions](https://docs-sdk.dev/agent-instructions.md) · [About Docs SDK](../about.md)
