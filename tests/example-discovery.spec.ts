@@ -81,10 +81,16 @@ export default {dimensions:{framework:{kind:"preference",values:["react","vue","
       await expect(page.getByRole("button", { name: label + " 1" })).toBeVisible()
       await page.getByRole("tab", { name: "Code", exact: true }).click()
       const source = page.getByRole("tabpanel", { name: "Code", exact: true })
-      await expect(source.locator("figcaption > span")).toHaveText([entry, "label.ts"])
-      await expect(
-        source.locator("figure").filter({ hasText: "label.ts" }).locator("code"),
-      ).toContainText('export const label = "' + label + '"')
+      const file = page.getByRole("combobox", { name: "Example source" })
+      await expect(file).toHaveText(entry)
+      await file.press("Enter")
+      const options = page.getByRole("listbox").getByRole("option")
+      await expect(options).toHaveText([entry, "label.ts"])
+      await page.getByRole("option", { name: "label.ts", exact: true }).click()
+      await expect(file).toHaveText("label.ts")
+      await expect(source.locator("pre[data-docs-example-source] code")).toContainText(
+        'export const label = "' + label + '"',
+      )
     }
     await page.goto(address("/guide/other/"))
     await expect(page.getByText("Conventional preview", { exact: true })).toBeVisible()

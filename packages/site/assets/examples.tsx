@@ -14,6 +14,8 @@ import { Input } from "@ui-sdk/solid/input"
 import {
   Select,
   SelectContent,
+  SelectItem,
+  SelectItemText,
   SelectLabel,
   SelectList,
   SelectTrigger,
@@ -334,7 +336,13 @@ function ExampleWorkspace(props: {
                             </SelectTrigger>
                           </span>
                           <SelectContent alignItemWithTrigger>
-                            <SelectList />
+                            <For each={options}>
+                              {(option) => (
+                                <SelectItem value={option}>
+                                  <SelectItemText>{option}</SelectItemText>
+                                </SelectItem>
+                              )}
+                            </For>
                           </SelectContent>
                         </Select>
                       </div>

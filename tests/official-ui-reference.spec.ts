@@ -263,7 +263,8 @@ test("the official Table opens the preview and offers source without props", asy
 
   await frame.getByRole("tab", { name: "源码", exact: true }).click()
   const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
-  const code = source.locator("figure").filter({ hasText: "table.solid.tsx" }).locator("code")
+  await expect(frame.getByText("table.solid.tsx", { exact: true })).toBeVisible()
+  const code = source.locator("pre[data-docs-example-source] code")
   await expect(code).toContainText("export function TableExample()")
   await expect(table).toBeHidden()
   await preview.click()
@@ -413,10 +414,8 @@ test("the official Steps example switches between its live preview and actual so
   await expect(code).toHaveAttribute("aria-selected", "true")
   await expect(list).toBeHidden()
   await expect(start).toBeHidden()
-  const source = frame
-    .getByRole("tabpanel", { name: "源码", exact: true })
-    .locator("figure")
-    .filter({ hasText: "steps.solid.tsx" })
+  const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
+  await expect(frame.getByText("steps.solid.tsx", { exact: true })).toBeVisible()
   await expect(source.locator("code")).toContainText("export function StepsExample")
   await expect(source.locator("code")).toContainText(
     "<Steps.Root start={Math.trunc(props.start ?? 1)}>",
@@ -519,16 +518,14 @@ test("React and Next.js previews use the React example with manual keyboard acti
 
   const frame = page.locator("[data-docs-example-frame]")
   await frame.getByRole("tab", { name: "Code", exact: true }).click()
-  await expect(
-    frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.react.tsx"),
-  ).toBeVisible()
+  await expect(frame.getByText("controls.react.tsx", { exact: true })).toBeVisible()
   const copiedSource = async (file: string) => {
     const panel = frame.getByRole("tabpanel", { name: "Code", exact: true })
-    const source = panel.getByRole("figure", { name: file, exact: false })
+    const source = panel.locator("pre[data-docs-example-source] code")
     const bytes = await readFile("apps/web/content/examples/_components/framework/" + file, "utf8")
-    await expect(source.locator("code")).toBeVisible()
-    expect(await source.locator("code").textContent()).toBe(bytes)
-    await source.getByRole("button", { name: "Copy", exact: true }).click()
+    await expect(source).toBeVisible()
+    expect(await source.textContent()).toBe(bytes)
+    await frame.getByRole("button", { name: "Copy", exact: true }).click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(bytes)
   }
   await copiedSource("controls.react.tsx")
@@ -543,16 +540,12 @@ test("React and Next.js previews use the React example with manual keyboard acti
   await author.click()
   await expect(demo.getByText("Selected tab author")).toBeVisible()
   await frame.getByRole("tab", { name: "Code", exact: true }).click()
-  await expect(
-    frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.react.tsx"),
-  ).toBeVisible()
+  await expect(frame.getByText("controls.react.tsx", { exact: true })).toBeVisible()
 
   await copiedSource("controls.react.tsx")
 
   await select("SolidJS")
-  await expect(
-    frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.solid.tsx"),
-  ).toBeVisible()
+  await expect(frame.getByText("controls.solid.tsx", { exact: true })).toBeVisible()
   await copiedSource("controls.solid.tsx")
 })
 
@@ -580,20 +573,20 @@ for (const width of [390, 1280]) {
 
     await code.click()
     await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
-    await expect(panel.getByText("controls.solid.tsx")).toBeVisible()
+    await expect(frame.getByText("controls.solid.tsx", { exact: true })).toBeVisible()
 
     await select("React")
     await expect(usage).toContainText("@docs-sdk-dev/react/content/client")
     await expect(code).toHaveAttribute("aria-selected", "true")
-    await expect(panel.getByText("controls.react.tsx")).toBeVisible()
-    await expect(
-      panel.getByRole("figure", { name: /^controls\.react\.tsx/ }).locator("pre"),
-    ).toContainText("@docs-sdk-dev/react/content/client")
+    await expect(frame.getByText("controls.react.tsx", { exact: true })).toBeVisible()
+    await expect(panel.locator("pre[data-docs-example-source]")).toContainText(
+      "@docs-sdk-dev/react/content/client",
+    )
 
     await select("SolidJS")
     await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
     await expect(code).toHaveAttribute("aria-selected", "true")
-    await expect(panel.getByText("controls.solid.tsx")).toBeVisible()
+    await expect(frame.getByText("controls.solid.tsx", { exact: true })).toBeVisible()
   })
 }
 
@@ -741,7 +734,7 @@ for (const framework of ["solid", "react", "next"] as const) {
     await frame.getByRole("tab", { name: "Code", exact: true }).click()
     const source = frame.getByRole("tabpanel", { name: "Code", exact: true })
     const runtime = framework === "solid" ? "solid" : "react"
-    await expect(source.getByText(`reading-density.${runtime}.tsx`, { exact: true })).toBeVisible()
+    await expect(frame.getByText(`reading-density.${runtime}.tsx`, { exact: true })).toBeVisible()
     await expect(source.locator("pre").first()).toContainText("<Reading.Preference")
     await expect(source.locator("pre").first()).toContainText(`@docs-sdk-dev/${runtime}/reading`)
   })
