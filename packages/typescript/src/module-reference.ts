@@ -168,13 +168,6 @@ const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
   },
 })
 
-type DeclarationReader = NonNullable<SourceContext["readDeclaration"]>
-
-const extractedReferences = new Map<
-  string,
-  { declarations: Map<string, string | undefined>; records: Awaited<ReturnType<typeof extract>> }
->()
-
 async function extract(
   modules: readonly [string, SdkReferenceModule][],
   context: SourceContext,
@@ -210,57 +203,17 @@ async function extract(
   })
 }
 
-async function extractReferences(
-  modules: readonly [string, SdkReferenceModule][],
-  context: SourceContext,
-  symbolScope: string,
-  includeMembers: boolean,
-) {
-  const read = context.readDeclaration
-  if (!read) return extract(modules, context, symbolScope, includeMembers)
-
-  // Retain only the extracted facts. Recheck successful and missing resolution probes on each build.
-  const key = JSON.stringify([modules, symbolScope, includeMembers])
-  const cached = extractedReferences.get(key)
-  if (
-    cached &&
-    [...cached.declarations].every(([path, revision]) => read(path)?.revision === revision)
-  ) {
-    extractedReferences.delete(key)
-    extractedReferences.set(key, cached)
-    return structuredClone(cached.records)
-  }
-
-  const declarations = new Map<string, string | undefined>()
-  const readDeclaration: DeclarationReader = (path) => {
-    const result = read(path)
-    declarations.set(path, result?.revision)
-    return result
-  }
-  const records = await extract(
-    modules,
-    { ...context, readDeclaration },
-    symbolScope,
-    includeMembers,
-  )
-  extractedReferences.delete(key)
-  extractedReferences.set(key, { declarations, records: structuredClone(records) })
-  if (extractedReferences.size > 4)
-    extractedReferences.delete(extractedReferences.keys().next().value!)
-  return records
-}
-
 function localizedFacts(
   facts: readonly EntityInput<SdkExport>[],
-  text: SdkReferenceModuleText,
+  descriptions: SdkReferenceModuleText["descriptions"],
   context: NonNullable<EntityInput["context"]>,
   provenance: EntityInput["provenance"],
 ) {
   return facts.map((fact) => {
     const { id, data } = fact
-    const description = text.descriptions?.[id] ?? data.description
+    const description = descriptions?.[id] ?? data.description
     const members = data.members?.map((member) => {
-      const description = text.descriptions?.[id + "::" + member.kind + ":" + member.path]
+      const description = descriptions?.[id + "::" + member.kind + ":" + member.path]
       return description === undefined || description === member.description
         ? member
         : { ...member, description }
@@ -305,7 +258,19 @@ export function moduleReference({
       options: { declarations, symbolScope, locale, messages, includeMembers },
     },
     async load(context: SourceContext) {
-      const originals = await extractReferences(declarations, context, symbolScope, includeMembers)
+      const originals = context.memoizeDeclarations
+        ? await context.memoizeDeclarations(
+            JSON.stringify([
+              "sdk-module-reference-v1",
+              ts.version,
+              declarations,
+              symbolScope,
+              includeMembers,
+            ]),
+            (readDeclaration) =>
+              extract(declarations, { ...context, readDeclaration }, symbolScope, includeMembers),
+          )
+        : await extract(declarations, context, symbolScope, includeMembers)
       const defaults: SdkReferenceModuleText = {
         exportsTitle: "Exports",
         introduction: "Import from `{specifier}`.",
@@ -367,26 +332,43 @@ export function moduleReference({
         }
         return [
           ...(baseTranslated ? [] : [original]),
-          ...localizations.map(({ context, data: text, provenance }) => ({
-            ...original,
-            dimensions: context,
-            provenance,
-            entities: localizedFacts(facts, text, context, provenance),
-            title: text.titles?.[specifier] ?? specifier,
-            description: text.moduleDescription
-              .replaceAll("{specifier}", specifier)
-              .replaceAll("{exports}", names.join("、")),
-            data: {
-              specifier,
-              facts,
-              introduction: text.introduction.replaceAll("{specifier}", specifier),
-              memberLabels: text.memberLabels,
-              descriptions: text.descriptions,
-            },
-            ...(template === groupedTemplate && {
-              sections: { exports: { title: text.exportsTitle } },
-            }),
-          })),
+          ...localizations.map(({ context, data: text, provenance }) => {
+            const descriptions =
+              text.descriptions &&
+              Object.fromEntries(
+                facts.flatMap(({ id, data }) =>
+                  [
+                    id,
+                    ...(data.members ?? []).map(({ kind, path }) => id + "::" + kind + ":" + path),
+                  ].flatMap((key) => {
+                    const value = text.descriptions?.[key]
+                    return value === undefined || value === defaults.descriptions?.[key]
+                      ? []
+                      : [[key, value]]
+                  }),
+                ),
+              )
+            return {
+              ...original,
+              dimensions: context,
+              provenance,
+              entities: localizedFacts(facts, descriptions, context, provenance),
+              title: text.titles?.[specifier] ?? specifier,
+              description: text.moduleDescription
+                .replaceAll("{specifier}", specifier)
+                .replaceAll("{exports}", names.join("、")),
+              data: {
+                specifier,
+                facts,
+                introduction: text.introduction.replaceAll("{specifier}", specifier),
+                memberLabels: text.memberLabels,
+                descriptions,
+              },
+              ...(template === groupedTemplate && {
+                sections: { exports: { title: text.exportsTitle } },
+              }),
+            }
+          }),
         ]
       })
       return { records }

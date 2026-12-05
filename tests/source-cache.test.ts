@@ -325,3 +325,52 @@ test("a fact Source and two native placements share one capture, provider extrac
     { reads: 3, extractions: 2, projections: 3 },
   )
 })
+
+test("installed declaration extraction survives a project data edit and follows resolution changes", async () => {
+  const cache = createSourceCache()
+  const files = new Map([["/fallback.d.ts", "fallback"]])
+  let extractions = 0
+  const source = defineSource({
+    sourceId: "declaration-fixture",
+    async load(context) {
+      const captured = await context.memoizeDeclarations!("declarations-v1", (read) => {
+        extractions++
+        return { value: (read("/preferred.d.ts") ?? read("/fallback.d.ts"))!.text }
+      })
+      const { text } = await context.read("copy.json")
+      return { records: [{ id: "one", title: "One", data: { ...captured, text } }] }
+    },
+  })
+  async function build(copy: string, commit = true, declarationScope = "project") {
+    const group = { id: "group", from: source }
+    const transaction = cache.begin()
+    const session = sourceSession(
+      async () => ({ text: copy, revision: copy }),
+      ["copy.json"],
+      (path) => {
+        const text = files.get(path)
+        return text === undefined ? undefined : { text, revision: text }
+      },
+      [group],
+      true,
+      { cache: transaction, hostRevision: copy, declarationScope },
+    )
+    const result = await session.select(group)
+    if (commit) await transaction.commit()
+    return result[0]!.data
+  }
+  assert.deepEqual(await build("first"), { value: "fallback", text: "first" })
+  assert.deepEqual(await build("second"), { value: "fallback", text: "second" })
+  assert.equal(extractions, 1)
+  files.set("/preferred.d.ts", "preferred")
+  assert.deepEqual(await build("third", false), { value: "preferred", text: "third" })
+  assert.deepEqual(await build("fourth"), { value: "preferred", text: "fourth" })
+  assert.equal(extractions, 3)
+  files.set("/preferred.d.ts", "updated")
+  assert.deepEqual(await build("fifth"), { value: "updated", text: "fifth" })
+  assert.deepEqual(await build("sixth", true, "different project"), {
+    value: "updated",
+    text: "sixth",
+  })
+  assert.equal(extractions, 5)
+})

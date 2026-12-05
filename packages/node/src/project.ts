@@ -405,7 +405,9 @@ export async function loadProject(
       extraction.read,
       allowedFiles,
       inspectSources,
-      sourceCache && hostRevision ? { cache: sourceCache, hostRevision } : undefined,
+      sourceCache && hostRevision
+        ? { cache: sourceCache, hostRevision, declarationScope: moduleRoot }
+        : undefined,
       extraction,
       async (path) => {
         const input = snapshot.files.get(path)

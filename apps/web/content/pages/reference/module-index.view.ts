@@ -1,4 +1,4 @@
-import { defineView, query } from "@docs-sdk-dev/core/authoring"
+import { defineView, query, type DocumentQueryRow } from "@docs-sdk-dev/core/authoring"
 
 export default defineView({
   id: "module-index",
@@ -15,6 +15,6 @@ export default defineView({
     "zh-CN":
       "这些声明对应构建本手册的源码发行版。将这里的导入路径用于 npm 安装前，请先核对[发布版本兼容性](/zh-CN/reference/compatibility/)。",
   },
-  label: ({ meta }) => String(meta.moduleSpecifier),
+  label: ({ meta }: DocumentQueryRow) => String(meta.moduleSpecifier),
   table: { heading: { en: "Import path", "zh-CN": "导入路径" }, code: true },
 })
