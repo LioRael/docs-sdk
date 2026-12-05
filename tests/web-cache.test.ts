@@ -190,8 +190,8 @@ test("the web build cache reuses identical builds and misses on any bundled sour
     const plain = await build()
     assert.equal(
       plain.cache,
-      "hit",
-      "diagram assets are staged separately from the reusable Vite bundle",
+      "miss",
+      "removing the last Mermaid fence removes the browser enhancement from the Vite bundle",
     )
     assert.ok(!Object.keys(plain.files).some((file) => file.includes("/assets/mermaid-")))
     await writeFile(authoring, formulas.replace("```math", "```text"))

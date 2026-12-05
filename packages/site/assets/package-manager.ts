@@ -1,14 +1,16 @@
 import type { ContextController, PublishedContext } from "@docs-sdk-dev/core/context"
-import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
+import { contextParameter } from "@docs-sdk-dev/web/internal/context-url"
 import { projectReadingChoices, sharedPageContext } from "@docs-sdk-dev/reader"
 
 export let scoped:
   Awaited<ReturnType<typeof import("./scoped-context.ts").loadScopedContext>> | undefined
-export async function loadDimensions() {
-  if (!document.querySelector("[data-docs-dimensions]")) return
+export async function loadDimensions(
+  load: (() => Promise<typeof import("./scoped-context.ts")>) | undefined,
+) {
+  if (!load || !document.querySelector("[data-docs-dimensions]")) return
   const root = document.documentElement.dataset.docsRoot ?? "/"
   const [{ loadScopedContext }, response] = await Promise.all([
-    import("./scoped-context.ts"),
+    load(),
     fetch(root + "dimensions.json"),
   ])
   scoped = await loadScopedContext(root, response)

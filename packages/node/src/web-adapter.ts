@@ -136,4 +136,8 @@ export type WithWeb = (
   site?: import("./config.js").DocsConfig["site"],
   dev?: boolean,
   themeLayers?: readonly import("@docs-sdk-dev/core/extensions").SiteThemeLayer[],
+  dimensionInputs?: Pick<
+    import("./web.js").OutputOptions,
+    "dimensionDeclarations" | "dimensions" | "editions"
+  >,
 ) => Promise<void>

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "bootstrapGzip": 10240,
+  "startupGzip": 30720,
+  "startupRequests": 12,
+  "cssGzip": 15360
+}

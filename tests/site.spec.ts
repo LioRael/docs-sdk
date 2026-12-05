@@ -348,6 +348,37 @@ test("what a reader types while search is still loading reaches the search input
   )
 })
 
+test("cold search keeps the query and caret while the dialog code downloads", async ({ page }) => {
+  let release!: () => void
+  const loading = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  try {
+    await openSite(page, "", "/guide/getting-started/", async (url) => {
+      if (/^\/assets\/search-[\w-]+\.js$/.test(url.pathname)) await loading
+    })
+    const trigger = page.getByRole("button", { name: "Search", exact: true })
+    await expect(trigger).toBeEnabled()
+    await page.keyboard.press("ControlOrMeta+k")
+    const pending = page.locator("dialog[data-docs-search-loading] input")
+    await expect(pending).toBeFocused()
+    await page.keyboard.type("filter components by framework")
+    await page.keyboard.press("ArrowLeft")
+    release()
+    const query = page.getByRole("combobox", { name: "Search query" })
+    await expect(query).toBeFocused()
+    await expect(query).toHaveValue("filter components by framework")
+    await expect
+      .poll(() => query.evaluate((input) => (input as HTMLInputElement).selectionStart))
+      .toBe("filter components by framewor".length)
+    await expect(page.getByRole("option").first()).toHaveText(/^List components › Parameters/)
+    await page.keyboard.press("Escape")
+    await expect(trigger).toBeFocused()
+  } finally {
+    release()
+  }
+})
+
 test("the keyboard shortcut opens search, Escape closes it and returns focus to the trigger", async ({
   page,
 }) => {

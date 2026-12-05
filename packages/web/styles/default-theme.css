@@ -187,6 +187,9 @@ body {
   font-size: var(--docs-typography-control-size);
   line-height: 20px;
 }
+[data-docs-search-loading]::backdrop {
+  background: transparent;
+}
 .ui-search-backdrop {
   background: transparent;
 }

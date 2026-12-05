@@ -256,6 +256,58 @@ export function examplePreviewsPlugin(entries: ExamplePreviews): Plugin {
   }
 }
 
+// A missing export value contains no import edge for Vite to discover.
+const featureEntries = {
+  examples: "examples.tsx",
+  islands: "components.tsx",
+  islandPlan: "island-plan.ts",
+  islandPreloader: "@docs-sdk-dev/web/islands",
+  navigationPrefetch: "navigation-prefetch.ts",
+  accordions: "accordions.tsx",
+  tabs: "tabs.tsx",
+  externalPage: "external-page.tsx",
+  apiRequest: "api-request-panel.tsx",
+  diagrams: "diagrams.ts",
+  imageZoom: "image-zoom.ts",
+  twoslash: "twoslash.ts",
+  askAi: "ask-ai.ts",
+  banner: "banner.ts",
+  pageCopy: "page-copy.tsx",
+  codeCopy: "copy.tsx",
+  dimensions: "scoped-context.ts",
+  dimensionControls: "dimension-controls.tsx",
+  persistence: "browser-persistence.ts",
+  contextBridge: "context-bridge.ts",
+  fumadocsToc: "fumadocs-toc.ts",
+} as const
+
+export type ClientFeature = keyof typeof featureEntries
+export const clientFeaturesOption: unique symbol = Symbol()
+
+export function clientFeaturesPlugin(enabled: readonly ClientFeature[] | undefined): Plugin {
+  const specifier = "virtual:docs-client-features"
+  const id = "\0" + specifier
+  return {
+    name: "docs-sdk-client-features",
+    resolveId: (source) => (source === specifier ? id : undefined),
+    load(source) {
+      if (source !== id) return
+      return Object.entries(featureEntries)
+        .map(([feature, module]) => {
+          const target = module.startsWith("@")
+            ? module
+            : fileURLToPath(new URL("../assets/" + module, import.meta.url))
+          const loader =
+            !enabled || enabled.includes(feature as ClientFeature)
+              ? `() => import(${JSON.stringify(target)})`
+              : "undefined"
+          return `export const ${feature} = ${loader}`
+        })
+        .join("\n")
+    },
+  }
+}
+
 export const virtualComponents = "virtual:docs-components"
 export const islandRuntime = (framework: import("@docs-sdk-dev/core").ComponentFramework) =>
   `virtual:docs-${framework}-islands`
@@ -289,11 +341,7 @@ export function componentsPlugin(components: WebComponentModules): Plugin {
             .sort(([a], [b]) => (a < b ? -1 : 1))
             .map(
               ([name, { module, packageModule, framework, export: symbol }]) =>
-                `${JSON.stringify(name)}: { load: () => import(${JSON.stringify(packageModule ? module : "/" + module)})${symbol && symbol !== "default" ? `.then(m => ({default: m[${JSON.stringify(symbol)}]}))` : ""}${
-                  framework
-                    ? `, framework: ${JSON.stringify(framework)}, runtime: () => import(${JSON.stringify(islandRuntime(framework))})`
-                    : ""
-                } }`,
+                `${JSON.stringify(name)}: { load: () => import(${JSON.stringify(packageModule ? module : "/" + module)})${symbol && symbol !== "default" ? `.then(m => ({default: m[${JSON.stringify(symbol)}]}))` : ""}${`, runtime: () => import(${JSON.stringify(islandRuntime(framework ?? "solid"))})`} }`,
             )
             .join(",\n")}}`
         : undefined,
@@ -306,7 +354,6 @@ export function islandRuntimesPlugin(components: WebComponentModules): Plugin {
       ({ framework = "solid" as const }) => [islandRuntime(framework), framework] as const,
     ),
   )
-  used.set(islandRuntime("solid"), "solid")
   return {
     name: "docs-sdk-island-runtimes",
     resolveId: (source) => (used.has(source) ? "\0" + source : undefined),
@@ -521,7 +568,7 @@ export function themePlugin(
         )
         return `export const loadThemeClient = ${load};
 export const themeClientOnReading = ${!!installed};
-export const themePluginClients = [${clients.join(",")}];`
+export const themePluginClients = ${clients.length ? `[${clients.join(",")}]` : "undefined"};`
       }
       const source = installed ?? (file && "/" + file)
       const base = source ? `import base from ${JSON.stringify(source)}` : "const base = {}"

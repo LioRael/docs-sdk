@@ -138,3 +138,7 @@ Independent packed browser qualification passed for Solid, React and Next. Initi
 Local verification passed 21 official and 61 Site/Playground Chromium cases and 20 focused Node cases. Documentation contracts checked 2,304 conditions with zero errors or warnings. The static audit covered all 572 routes and the retrieval evaluation returned all 25 expected citations. Package compilation, formatting, guide generation and CLI documentation packaging also passed.
 
 The [performance regression matrix](./performance-regression-matrix.md) extends this evidence with additional routes, constrained first interactions and independent host budgets. The remaining coverage includes semantic style ownership for custom UI and extensions, host-owned CSS and non-island image and font dependencies, and scheduler adoption in the other optional subsystems. A repeated browser, build and peak-RSS comparison across every adapter, feature and Dimension combination remains open. The public Vercel site still serves the baseline. Field p75 LCP, INP and CLS require production samples.
+
+## Publication-scoped Site bundles
+
+The follow-up audit measures full cold startup on the official Introduction and independently installed Site tarballs. It records how the compiler selects browser enhancements, how the reading shell hands off to interactive controls, and how Installed Hosts CI enforces the browser and bundle limits. [Docs Site minimum footprint](site-minimum-footprint.md)

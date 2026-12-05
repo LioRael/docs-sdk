@@ -14,6 +14,7 @@ import type { WithWeb } from "@docs-sdk-dev/node/internal/site-build"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { staticNativeHeadings } from "@docs-sdk-dev/web/content-anchors"
+import { clientFeaturesOption, type ClientFeature } from "./adapter-virtual-modules.js"
 import { buildSiteAssets } from "./adapter.js"
 import { webModules } from "@docs-sdk-dev/node/internal/web-build"
 import { siteViteConfig } from "./vite-options.js"
@@ -31,6 +32,7 @@ export const withWeb: WithWeb = async (
   site,
   dev,
   themeLayers,
+  dimensionInputs,
 ) => {
   const vite = siteViteConfig(site)
   // Vite manifest keys are relative to this stage. Keep the same depth for regular and isolated builds.
@@ -151,6 +153,72 @@ export const withWeb: WithWeb = async (
           nativeView.module,
           !!nativeView.interactive || nativePages.get(nativeView.module) === true,
         )
+    const customMarkup =
+      vite ||
+      theme?.module ||
+      theme?.clientModule ||
+      themeLayers?.length ||
+      nativePages.size ||
+      [
+        "site/theme.tsx",
+        "site/renderers.tsx",
+        "site/layout.tsx",
+        "site/render-page.ts",
+        "site/theme-client.ts",
+      ].some((file) => snapshot.files.has(file))
+    const features = new Set<ClientFeature>()
+    const artifacts = documents.flatMap(({ sections }) =>
+      sections.flatMap(({ artifacts }) => artifacts),
+    )
+    const hasExamples = artifacts.some(
+      ({ example, embeddedExamples }) => example || embeddedExamples?.length,
+    )
+    const hasIslands = Object.keys(components).length > 0
+    if (hasExamples || customMarkup) features.add("examples")
+    if (hasIslands || customMarkup) features.add("islands")
+    if (hasIslands || hasExamples || customMarkup) {
+      features.add("islandPlan")
+      features.add("islandPreloader")
+      features.add("navigationPrefetch")
+    }
+    if (hasFence("mermaid")) features.add("diagrams")
+    const dimensions =
+      !dimensionInputs ||
+      dimensionInputs.dimensionDeclarations?.length ||
+      dimensionInputs.dimensions ||
+      dimensionInputs.editions ||
+      documents.some(({ dimensionDeclarations }) => dimensionDeclarations?.length)
+    if (dimensions || customMarkup || access) {
+      features.add("dimensions")
+      features.add("dimensionControls")
+      features.add("persistence")
+    }
+    if (dimensions || site?.context || customMarkup || access) features.add("contextBridge")
+    if (theme?.preset === "fumadocs" || customMarkup) features.add("fumadocsToc")
+    const markers = {
+      accordions: "data-docs-accordions",
+      tabs: /data-docs-(?:tabs|bound-case)/,
+      externalPage: 'data-docs-widget="external-page"',
+      apiRequest: 'data-docs-widget="api-request"',
+      imageZoom: "data-docs-image-zoom",
+      twoslash: "data-docs-twoslash",
+      askAi: "data-docs-ask-ai",
+      banner: "data-docs-banner-dismiss",
+      pageCopy: "data-docs-copy-page",
+      codeCopy: "<pre",
+    } as const
+    for (const [key, marker] of Object.entries(markers))
+      if (
+        customMarkup ||
+        hasIslands ||
+        hasExamples ||
+        artifacts.some(
+          ({ html, codeAnnotations }) =>
+            (key === "twoslash" && codeAnnotations) ||
+            (typeof marker === "string" ? html.includes(marker) : marker.test(html)),
+        )
+      )
+        features.add(key as keyof typeof markers)
     const web = await buildSiteAssets(
       root,
       stage,
@@ -175,6 +243,7 @@ export const withWeb: WithWeb = async (
         themeConfig: theme,
         themePlugins: themeLayers,
         components,
+        [clientFeaturesOption]: [...features].sort(),
         persistenceModules,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),
         exampleSources,

@@ -64,6 +64,17 @@ jobs:
       - name: Exercise the installed Solid and React Vite hosts
         run: node --import tsx scripts/test-vite-pack.ts
 
+      - name: Enforce the packed Site bundle and browser startup budgets
+        if: matrix.installer == 'npm'
+        env:
+          DOCS_FOOTPRINT_REPORT: ${{ runner.temp }}/docs-site-footprint.json
+        run: bun run test:site-footprint
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.installer == 'npm'
+        with:
+          name: docs-site-footprint
+          path: ${{ runner.temp }}/docs-site-footprint.json
+
   publications:
     runs-on: ubuntu-latest
     steps:

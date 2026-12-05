@@ -1,3 +1,4 @@
+import { createSignal, onCleanup } from "solid-js"
 import { render } from "@solidjs/web"
 import {
   Select,
@@ -9,14 +10,16 @@ import {
 } from "@ui-sdk/solid/select"
 import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { appearanceValues } from "@docs-sdk-dev/web/appearance"
-import { appearance, prefer } from "./preference.ts"
+import { prefer, preference } from "./preference.ts"
 
 export function mount(host: HTMLElement) {
   const labels = readClientLabels()
   const names = { system: labels.systemTheme, light: labels.lightTheme, dark: labels.darkTheme }
 
-  render(
-    () => (
+  render(() => {
+    const [appearance, setAppearance] = createSignal(preference.get().value)
+    onCleanup(preference.subscribe(({ value }) => setAppearance(value)))
+    return (
       <Select value={appearance()} onValueChange={prefer}>
         <SelectLabel>{labels.appearance}</SelectLabel>
         <SelectTrigger>
@@ -28,8 +31,7 @@ export function mount(host: HTMLElement) {
           ))}
         </SelectContent>
       </Select>
-    ),
-    host,
-  )
+    )
+  }, host)
   host.hidden = false
 }

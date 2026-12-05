@@ -1,3 +1,103 @@
+import { patchChildren } from "./navigation-tree.ts"
+
+const pageRegion = ":scope > [data-docs-page-region]"
+const externalControls = (page: Document) =>
+  Array.from(page.querySelectorAll("[data-docs-switcher]")).some(
+    (node) => !node.closest("main, [data-docs-nav]"),
+  )
+const metadata =
+  'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources], meta[data-docs-mermaid]'
+const stylesheets =
+  "link[data-docs-style], link[data-docs-native-style], link[data-docs-example-style]"
+const nativeHeadStylesheets = "link[data-docs-native-head-style]"
+const styleHrefs = (page: Document, selector = stylesheets) =>
+  JSON.stringify(
+    Array.from(page.head.querySelectorAll(selector), (link) => link.getAttribute("href")),
+  )
+
+export async function prepareRoute(
+  html: string,
+  layout: HTMLElement,
+  url: URL,
+  signal: AbortSignal,
+  preserve: boolean,
+  matchesBuild: (next: Document) => boolean,
+) {
+  const next = new DOMParser().parseFromString(html, "text/html")
+  const incoming = next.querySelector<HTMLElement>("[data-docs-layout]")
+  const nextSearch = next.querySelector("[data-docs-search]")
+  const search = document.querySelector("[data-docs-search]")
+  const currentNav = Array.from(document.querySelectorAll<HTMLElement>("[data-docs-nav]"))
+  const nextNav = new Map(
+    Array.from(next.querySelectorAll<HTMLElement>("[data-docs-nav]"), (node) => [
+      node.dataset.docsNav,
+      node,
+    ]),
+  )
+  if (
+    !incoming?.querySelector(":scope > main") ||
+    !next.documentElement.hasAttribute("data-docs-soft-navigation") ||
+    next.documentElement.dataset.docsPreset !== document.documentElement.dataset.docsPreset ||
+    next.documentElement.lang !== document.documentElement.lang ||
+    styleHrefs(next, nativeHeadStylesheets) !== styleHrefs(document, nativeHeadStylesheets) ||
+    !matchesBuild(next) ||
+    next.body.dataset.docsLabels !== document.body.dataset.docsLabels ||
+    externalControls(document) ||
+    externalControls(next) ||
+    currentNav.length !== nextNav.size ||
+    currentNav.some((node) => !nextNav.has(node.dataset.docsNav))
+  )
+    return
+
+  const state = preserve ? captureState(layout) : undefined
+  if (styleHrefs(next) !== styleHrefs(document)) {
+    const commitStyles = await prepareStylesheets(
+      next,
+      url,
+      signal,
+      stylesheets,
+      nativeHeadStylesheets,
+    )
+    if (!commitStyles) return
+    commitStyles()
+  }
+
+  return {
+    next,
+    state,
+    commit() {
+      for (const node of currentNav)
+        patchChildren(node, Array.from(nextNav.get(node.dataset.docsNav)!.childNodes))
+      // A rebuild may have changed the search index under the same URL.
+      let searchAttributesChanged = false
+      if (search && nextSearch)
+        for (const name of [
+          "data-docs-context",
+          "data-docs-search-scope",
+          "data-docs-search-product",
+          "data-docs-search-product-title",
+          "data-docs-search-index",
+        ]) {
+          const value = nextSearch.getAttribute(name)
+          if (value === search.getAttribute(name)) continue
+          searchAttributesChanged = true
+          if (value === null) search.removeAttribute(name)
+          else search.setAttribute(name, value)
+        }
+      if (state) applyOpenPanels(incoming, state)
+      for (const node of layout.querySelectorAll(pageRegion)) node.remove()
+      layout.append(...Array.from(incoming.querySelectorAll(pageRegion)))
+      const layoutName = incoming.getAttribute("data-layout")
+      if (layoutName === null) layout.removeAttribute("data-layout")
+      else layout.setAttribute("data-layout", layoutName)
+      for (const node of document.head.querySelectorAll(metadata)) node.remove()
+      document.head.append(...next.head.querySelectorAll(metadata))
+      const main = layout.querySelector("main")!
+      return { main, searchAttributesChanged }
+    },
+  }
+}
+
 const accordionHosts = "[data-docs-accordions]"
 
 /** What a refresh keeps from the page it replaces. */
@@ -36,7 +136,7 @@ function pageExamples(scope: ParentNode) {
   return groups
 }
 
-export function captureState(layout: HTMLElement): PageState {
+function captureState(layout: HTMLElement): PageState {
   const main = layout.querySelector("main")
   const active = document.activeElement
   let focus: PageState["focus"]
@@ -88,7 +188,7 @@ export function captureState(layout: HTMLElement): PageState {
 }
 
 /** Restore open content panels before mounting the incoming page. */
-export function applyOpenPanels(incoming: HTMLElement, state: PageState) {
+function applyOpenPanels(incoming: HTMLElement, state: PageState) {
   Array.from(incoming.querySelectorAll<HTMLElement>(accordionHosts)).forEach((host, index) => {
     const open = state.accordions[index]
     if (!open) return
@@ -129,7 +229,7 @@ export function restoreFocus(layout: HTMLElement, focus: PageState["focus"]) {
     target.focus({ preventScroll: true })
 }
 
-export async function prepareStylesheets(
+async function prepareStylesheets(
   next: Document,
   url: URL,
   signal: AbortSignal,

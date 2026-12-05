@@ -34,6 +34,13 @@ type SearchCommand = {
   Marked: typeof Marked
 }
 
+type SearchDraft = {
+  query: string
+  start: number | null
+  end: number | null
+  direction: "forward" | "backward" | "none" | null
+}
+
 function Search(props: {
   context: Record<string, string>
   localeDimension: string
@@ -44,6 +51,7 @@ function Search(props: {
   productTitle?: string
   navigate: (route: string, context?: Record<string, string>) => void
   command?: SearchCommand
+  draft?: SearchDraft
   onMount: (close: () => void) => void
 }) {
   const labels = readClientLabels()
@@ -203,7 +211,13 @@ function Search(props: {
         <SectionSearch
           label={labels.searchQuery}
           placeholder={fumadocs ? labels.search : labels.searchPlaceholder}
+          initialQuery={props.draft?.query}
           inputRef={(element) => {
+            const draft = props.draft
+            if (draft?.start != null && draft.end != null) {
+              const { start, end, direction } = draft
+              queueMicrotask(() => element.setSelectionRange(start, end, direction ?? undefined))
+            }
             if (uiSdk) element.addEventListener("keydown", closeFromInput, { capture: true })
           }}
           loading={labels.searchLoading}
@@ -406,6 +420,7 @@ export async function mountSearch(
   container: HTMLElement,
   navigate: (route: string, context?: Record<string, string>) => void,
   eager: boolean,
+  draft?: SearchDraft,
 ) {
   const command = eager ? await loadCommand().catch(() => undefined) : undefined
   function readContext() {
@@ -441,6 +456,7 @@ export async function mountSearch(
         productTitle={settings().productTitle}
         navigate={navigate}
         command={command}
+        draft={draft}
         onMount={(callback) => {
           close = callback
         }}
@@ -448,6 +464,10 @@ export async function mountSearch(
     ),
     container,
   )
+  if (draft) {
+    flush()
+    container.querySelector<HTMLButtonElement>('button[data-slot="dialog-trigger"]')?.click()
+  }
   return {
     close: () => close(),
     update: () => setSettings(readContext()),

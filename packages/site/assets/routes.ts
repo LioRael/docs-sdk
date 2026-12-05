@@ -1,32 +1,21 @@
 import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
 import { canonicalContextUrl, managerChange, scoped, withPageContext } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
-import { patchChildren } from "./navigation-tree.ts"
 
 const loadTransition = () => import("./route-transition.ts")
-const pageRegion = ":scope > [data-docs-page-region]"
-const externalControls = (page: Document) =>
-  Array.from(page.querySelectorAll("[data-docs-switcher]")).some(
-    (node) => !node.closest("main, [data-docs-nav]"),
-  )
-const metadata =
-  'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources], meta[data-docs-mermaid]'
-const stylesheets =
-  "link[data-docs-style], link[data-docs-native-style], link[data-docs-example-style]"
 const shellStylesheets = "link[data-docs-style]:not([data-docs-page-style])"
-const nativeHeadStylesheets = "link[data-docs-native-head-style]"
 const buildMeta = 'meta[name="docs-build"]'
 const clientScript = (page: Document) =>
   page.querySelector("script[data-docs-client]")?.getAttribute("src")
-const styleHrefs = (page: Document, selector = stylesheets) =>
+const styleHrefs = (page: Document) =>
   JSON.stringify(
-    Array.from(page.head.querySelectorAll(selector), (link) => link.getAttribute("href")),
+    Array.from(page.head.querySelectorAll(shellStylesheets), (link) => link.getAttribute("href")),
   )
 const identity = (page: Document) =>
   JSON.stringify([
     page.querySelector<HTMLMetaElement>(buildMeta)?.content,
     clientScript(page),
-    styleHrefs(page, shellStylesheets),
+    styleHrefs(page),
   ])
 
 /** How a page change treats history: a new entry, a browser traversal, or the displayed page updated in place. */
@@ -139,8 +128,8 @@ export function mountRoutes(options: {
       const address = file
         ? new URL((document.documentElement.dataset.docsRoot ?? "/") + file, url.origin).href
         : url.href
-      const transition = preserve ? loadTransition() : undefined
-      void transition?.catch(() => {})
+      const transition = loadTransition()
+      void transition.catch(() => {})
       const response = await fetch(address, {
         signal: controller.signal,
         headers: { Accept: "text/html" },
@@ -157,54 +146,17 @@ export function mountRoutes(options: {
       }
       const html = await response.text()
       if (controller.signal.aborted) return
-      const next = new DOMParser().parseFromString(html, "text/html")
-      const incoming = next.querySelector<HTMLElement>("[data-docs-layout]")
-      const nextSearch = next.querySelector("[data-docs-search]")
-      const search = document.querySelector("[data-docs-search]")
-      const currentNav = Array.from(document.querySelectorAll<HTMLElement>("[data-docs-nav]"))
-      const nextNav = new Map(
-        Array.from(next.querySelectorAll<HTMLElement>("[data-docs-nav]"), (node) => [
-          node.dataset.docsNav,
-          node,
-        ]),
+      const { prepareRoute, restoreFocus } = await transition
+      if (controller.signal.aborted) return
+      const route = await prepareRoute(html, layout!, url, controller.signal, preserve, (next) =>
+        refresh ? clientScript(next) === clientScript(document) : identity(next) === build,
       )
-      if (
-        !incoming?.querySelector(":scope > main") ||
-        !next.documentElement.hasAttribute("data-docs-soft-navigation") ||
-        next.documentElement.dataset.docsPreset !== document.documentElement.dataset.docsPreset ||
-        next.documentElement.lang !== document.documentElement.lang ||
-        styleHrefs(next, nativeHeadStylesheets) !== styleHrefs(document, nativeHeadStylesheets) ||
-        // A rebuild names a new revision and may restyle the page, but a new client script needs a reload.
-        (refresh ? clientScript(next) !== clientScript(document) : identity(next) !== build) ||
-        next.body.dataset.docsLabels !== document.body.dataset.docsLabels ||
-        externalControls(document) ||
-        externalControls(next) ||
-        currentNav.length !== nextNav.size ||
-        currentNav.some((node) => !nextNav.has(node.dataset.docsNav))
-      ) {
+      if (controller.signal.aborted) return
+      if (!route) {
         fallback()
         return
       }
-      const retained = transition && (await transition)
-      if (controller.signal.aborted) return
-      const state = retained?.captureState(layout!)
-      if (styleHrefs(next) !== styleHrefs(document)) {
-        const { prepareStylesheets } = retained ?? (await loadTransition())
-        if (controller.signal.aborted) return
-        const commitStyles = await prepareStylesheets(
-          next,
-          url,
-          controller.signal,
-          stylesheets,
-          nativeHeadStylesheets,
-        )
-        if (!commitStyles) {
-          fallback()
-          return
-        }
-        commitStyles()
-      }
-
+      const { next, state } = route
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
       options.beforeChange(preserve)
@@ -213,33 +165,8 @@ export function mountRoutes(options: {
         history.replaceState(history.state, "", url.href)
       entry = markEntry()
       displayed = url
-      for (const node of currentNav)
-        patchChildren(node, Array.from(nextNav.get(node.dataset.docsNav)!.childNodes))
-      // A rebuild may have changed the search index under the same URL.
-      let searchChanged = preferenceChanged || refresh
-      if (search && nextSearch)
-        for (const name of [
-          "data-docs-context",
-          "data-docs-search-scope",
-          "data-docs-search-product",
-          "data-docs-search-product-title",
-          "data-docs-search-index",
-        ]) {
-          const value = nextSearch.getAttribute(name)
-          if (value === search.getAttribute(name)) continue
-          searchChanged = true
-          if (value === null) search.removeAttribute(name)
-          else search.setAttribute(name, value)
-        }
-      if (state) retained!.applyOpenPanels(incoming, state)
-      for (const node of layout!.querySelectorAll(pageRegion)) node.remove()
-      layout!.append(...Array.from(incoming.querySelectorAll(pageRegion)))
-      const layoutName = incoming.getAttribute("data-layout")
-      if (layoutName === null) layout!.removeAttribute("data-layout")
-      else layout!.setAttribute("data-layout", layoutName)
-      for (const node of document.head.querySelectorAll(metadata)) node.remove()
-      document.head.append(...next.head.querySelectorAll(metadata))
-      const main = layout!.querySelector("main")!
+      const { main, searchAttributesChanged } = route.commit()
+      const searchChanged = preferenceChanged || refresh || searchAttributesChanged
       main.tabIndex = -1
       commitChoice?.()
       if (state) {
@@ -253,7 +180,7 @@ export function mountRoutes(options: {
         await options.afterChange(searchChanged || contextChange, refresh)
         if (controller.signal.aborted) return revision
         // Enhancers replace server markup, so focus and scroll return once they finish.
-        retained!.restoreFocus(layout!, state.focus)
+        restoreFocus(layout!, state.focus)
         restoreScroll()
         return revision
       }

@@ -6,16 +6,11 @@ import {
 } from "@docs-sdk-dev/solid/islands"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import components from "virtual:docs-components"
-import * as solidRuntime from "virtual:docs-solid-islands"
 
 const registry: Record<string, IslandLoader> = Object.fromEntries(
   Object.entries(components).map(([name, island]) => [
     name,
-    createComponentIslandLoader(
-      name,
-      async () => (await island.load()).default,
-      island.framework ? island.runtime : async () => solidRuntime,
-    ),
+    createComponentIslandLoader(name, async () => (await island.load()).default, island.runtime),
   ]),
 )
 
