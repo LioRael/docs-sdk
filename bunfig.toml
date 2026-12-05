@@ -31,8 +31,6 @@ ignorePatterns = [
   "/examples/code-modules/content/sources/lenso.modules.toml",
   # The upstream MDX contains expressions outside the formatter grammar.
   "/examples/fumadocs/content/support/terms.mdx",
-  # The migration report records the upstream inventories verbatim.
-  "/docs/framework-migration-receipts.md",
   "*.fixture",
   "*.snap",
 ]

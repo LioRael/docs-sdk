@@ -5,7 +5,6 @@
     {
       "name": "@docs-sdk-dev/cli",
       "version": "0.3.0",
-      "exports": [".", "./command", "./config", "./example-runtime", "./git-source", "./store"],
       "entries": {
         "@docs-sdk-dev/cli": {
           "Command": "3f0c8d59753ca8ff441a8b24e4397749751c68cc675c4aef23a859196018d7b5",
@@ -57,18 +56,6 @@
     {
       "name": "@docs-sdk-dev/core",
       "version": "0.3.0",
-      "exports": [
-        ".",
-        "./collection",
-        "./content",
-        "./content-json",
-        "./document-reader",
-        "./edit",
-        "./reader",
-        "./sitemap",
-        "./testing",
-        "./theme"
-      ],
       "entries": {
         "@docs-sdk-dev/core": {
           "Artifact": "50d0df6645eba8c288fb178daac2c639e902b6ebc2199e5c1ab5c00157f4d1bf",
@@ -500,7 +487,6 @@
     {
       "name": "@docs-sdk-dev/framework-solid",
       "version": "0.3.0",
-      "exports": [".", "./composition", "./search-ui"],
       "entries": {
         "@docs-sdk-dev/framework-solid": {
           "DocsProvider": "83e0a00c1839ec7fef5a1632c87d9215e780e556a0259362d363fce2d44c7c39",
@@ -536,7 +522,6 @@
     {
       "name": "@docs-sdk-dev/openapi",
       "version": "0.3.0",
-      "exports": ["."],
       "entries": {
         "@docs-sdk-dev/openapi": {
           "ApiOperation": "034467d26d32d46651716a02ccc0b725688f6d9ad87ffa9c5932456294d20443",
@@ -576,7 +561,6 @@
     {
       "name": "@docs-sdk-dev/site",
       "version": "0.3.0",
-      "exports": [".", "./config"],
       "entries": {
         "@docs-sdk-dev/site": {
           "DocsConfig": "ef53c240c42e79bc68e71475d31c546c3cf2fe07851ab894275889c680233738",
@@ -605,7 +589,6 @@
     {
       "name": "@docs-sdk-dev/solid",
       "version": "0.3.0",
-      "exports": [".", "./component-reference"],
       "entries": {
         "@docs-sdk-dev/solid": {
           "CodePresentation": "503a3150f7ca2a6fbdb7086b42d53ef0ba0518170c15788a288078409d6894f3",
@@ -629,7 +612,6 @@
     {
       "name": "@docs-sdk-dev/typescript",
       "version": "0.3.0",
-      "exports": ["."],
       "entries": {
         "@docs-sdk-dev/typescript": {
           "ComponentEntityIds": "7bfd16475922b4c92f50f3febd505ced8f25e1883e7d138562e68bc91e022e69",
@@ -664,7 +646,6 @@
     {
       "name": "create-docs-sdk",
       "version": "0.3.0",
-      "exports": ["."],
       "entries": {
         "create-docs-sdk": {
           "createProject": "515bffac39e6f8b75d3658248a860753d35d9413d4e3a2c0695055f46d927fbd"

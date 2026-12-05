@@ -77,4 +77,4 @@ console.log(start.value.markdown)
 console.log(button.value.markdown)
 ```
 
-Run `node read.mjs` from the project directory. Both outputs contain the accessibility guidance. The component page also lists the extracted label property. For consumer fixtures covering edition-specific reads, scoped references and independently installed dependencies, see the source-line index in `docs/design-audit/experience.md`.
+Run `node read.mjs` from the project directory. Both outputs contain the accessibility guidance. The component page also lists the extracted label property.

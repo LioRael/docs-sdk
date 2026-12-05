@@ -20,6 +20,19 @@ docs migrate fumadocs content/docs --source-base /docs --scope handbook --previe
 
 运行 `docs --help` 查看 CLI 支持的导入器。对于 Mintlify、Docusaurus、Starlight、VitePress、Nextra、GitBook 或 Lenso Docs，到[命令目录](/zh-CN/reference/cli/commands/)核对对应来源模式。格式诊断和映射支持各不相同。先做只读预览，再确认规划器在这个项目中能迁移哪些内容。
 
+## 导入 GitBook Git Sync 项目 [#import-a-gitbook-git-sync-project]
+
+以本地 Git Sync 工作树为来源。`.gitbook.yaml` 提供内容根目录、自定义 README、目录及重定向。将旧站点的部署路径传给 `--source-base`。
+
+```sh
+docs migrate gitbook book --scope kb --source-base /handbook --preview
+docs migrate gitbook book --scope kb --source-base /handbook --write --expected-plan <planRevision>
+```
+
+先查看预览诊断中不受支持的指令。应用后，将 `content/pages/kb/redirects.ts` 的导出合入现有配置。把 `migratedAssets` 登记到 `sources`，把 `migratedRedirects` 登记到 `redirects`，把 `migratedNavigation` 登记到 `site.navigation.views.sidebar`。构建后，沿旧路由验证附件和显式标题锚点。
+
+撤销时保留已复核的工作树，移除生成的配置导入，再用相同的迁移命令和 `--undo --expected-plan <planRevision>` 撤销。CLI 会核对生成文件的内容，并拒绝覆盖本地编辑。
+
 ## 迁移旧社交分享图设置 [#move-legacy-social-image-settings]
 
 继续用 `site.title` 和 `site.url` 标识项目及部署地址。已有 `site.image` 仍然有效。若想把图片移到内容侧，可将文件放在 `content/og.png`，或在 `content/metadata.ts` 用 `defineMetadata` 声明。需要保留图片现有的公开 URL 时，使用后者。修改面向爬虫的 URL 前，参考[元数据指南](/zh-CN/site/metadata/)，了解自动卡片和当前的公开索引策略。
