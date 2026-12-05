@@ -6,6 +6,8 @@ import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import type { Diagnostic } from "vscode-languageserver"
 
+type EditorDiagnostic = Omit<Diagnostic, "message"> & { message: string }
+
 /** A minimal LSP client: Content-Length framing, requests by ID and a log of published diagnostics. */
 function client(root: string) {
   const child = spawn(
@@ -64,7 +66,7 @@ function client(root: string) {
         send({ id, method, params })
       }),
     diagnostics: (uri: string, version: number) =>
-      new Promise<Diagnostic[]>((done, fail) => {
+      new Promise<EditorDiagnostic[]>((done, fail) => {
         const existing = published.find((item) => item.uri === uri && item.version === version)
         if (existing) return done(existing.diagnostics)
         const timer = setTimeout(
@@ -135,7 +137,7 @@ test(
       textDocument: { uri, languageId: "mdx", version: 1, text },
     })
     const first = await lsp.diagnostics(uri, 1)
-    const at = (diagnostics: Diagnostic[], code: string) =>
+    const at = (diagnostics: EditorDiagnostic[], code: string) =>
       diagnostics.filter((item) => item.code === code)
     const broken = at(first, "DOCS_LINK_BROKEN")
     assert.deepEqual(
@@ -144,6 +146,7 @@ test(
       JSON.stringify(first),
     )
     const missing = broken.find((item) => /\/guide\/missing\/ is not a page/.test(item.message))
+    assert.ok(missing)
     assert.equal(
       lines[6]!.slice(missing.range.start.character, missing.range.end.character),
       "/guide/missing/",
