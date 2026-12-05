@@ -10,12 +10,7 @@ import {
   type OperationEffect,
 } from "@docs-sdk-dev/core"
 import type { DocumentationServerEvents } from "@docs-sdk-dev/core/events"
-import {
-  createProtocolServer,
-  toolName,
-  type McpResponse,
-  type Message,
-} from "@docs-sdk-dev/node/internal/mcp"
+import { createProtocolServer, toolName, type Message } from "@docs-sdk-dev/node/internal/mcp"
 export { protocolVersions, toolName } from "@docs-sdk-dev/node/internal/mcp"
 import {
   audit,
@@ -52,6 +47,11 @@ export function createMcpServer(
   options: McpOptions,
   registry: readonly Operation<any, any, Host>[] = operations,
 ) {
+  const { server, tools } = projectMcpServer(options, registry)
+  return { handle: (message: Message) => server.handle(message), tools }
+}
+
+function projectMcpServer(options: McpOptions, registry: typeof operations) {
   const reads = options.allow.includes("read")
   const writes = options.allow.includes("write")
   const enabled = options.advanced
@@ -126,7 +126,7 @@ export function createMcpServer(
     },
     version,
   )
-  return { handle: server.handle, tools: () => available.map(server.describe) }
+  return { server, tools: () => available.map(server.describe) }
 }
 
 /** The read operations a published site can answer from its own files. */
@@ -170,6 +170,11 @@ export interface RemoteMcpOptions extends Omit<RemoteSiteOptions, "url"> {
  * verified against the site's artifact inventory. With `pin`, any other active publication is refused.
  */
 export function createRemoteMcpServer(options: RemoteMcpOptions) {
+  const { handle, ...remote } = remoteMcpServer(options)
+  return { handle: (message: Message) => handle(message), ...remote }
+}
+
+function remoteMcpServer(options: RemoteMcpOptions) {
   const site = openRemoteSite(options)
   const host: Host = { root: "", publication: site }
   const enabled = remoteOperationIds.map((id) => {
@@ -257,16 +262,18 @@ export function createRemoteMcpServer(options: RemoteMcpOptions) {
   }
 }
 
+type StdioResponse = import("@docs-sdk-dev/node/internal/mcp").McpResponse
+
 /** Serve one server on stdio until the client closes stdin. Only protocol messages go to stdout. */
 export async function serveStdio(
-  server: { handle(message: Message, signal?: AbortSignal): Promise<McpResponse | undefined> },
+  server: { handle(message: Message, signal?: AbortSignal): Promise<StdioResponse | undefined> },
   input: Readable = process.stdin,
   output: Writable = process.stdout,
 ) {
   const lines = createInterface({ input, crlfDelay: Infinity })
   const pending = new Set<Promise<void>>()
   const requests = new Map<string | number, { controller: AbortController; cancellable: boolean }>()
-  const send = (response: McpResponse) => output.write(JSON.stringify(response) + "\n")
+  const send = (response: StdioResponse) => output.write(JSON.stringify(response) + "\n")
   for await (const line of lines) {
     if (!line.trim()) continue
     let message: Message
@@ -322,7 +329,8 @@ export async function serveMcp(options: McpOptions) {
     !!options.extensions,
     options.allowProjectCode !== false,
   )
-  await serveStdio(createMcpServer(options, registry))
+  const { server } = projectMcpServer(options, registry)
+  await serveStdio(server)
 }
 
 /**
@@ -330,7 +338,7 @@ export async function serveMcp(options: McpOptions) {
  * a URL without a publication or a pin mismatch fails before the client connects. Logs go to stderr.
  */
 export async function serveRemoteMcp(options: RemoteMcpOptions) {
-  const server = createRemoteMcpServer(options)
+  const server = remoteMcpServer(options)
   const ready = await server.ready()
   for (const warning of ready.warnings) process.stderr.write(`docs-sdk mcp: ${warning}\n`)
   process.stderr.write(
