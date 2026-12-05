@@ -1,7 +1,14 @@
 import { posix } from "node:path"
 import { build, type PluginOption } from "vite"
-import { DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
-import type { BuildEntry, BuildProfile, BuildInput } from "@docs-sdk-dev/core/resources"
+import { DocsError, fromJsonSchema, isSourceAssetPath } from "@docs-sdk-dev/core"
+import {
+  resourceSource,
+  type BuildEntry,
+  type BuildProfile,
+  type BuildInput,
+  type ResourceSource,
+} from "@docs-sdk-dev/core/resources"
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import { staticChunkClosure, type StaticChunk } from "./chunk-closure.js"
 
 /** Bundle one profile at a time. Project sources come exclusively from the captured module map. */
@@ -130,4 +137,69 @@ export function viteBuildProfile(
       return { files, entries: compiled }
     },
   }
+}
+
+/** Publish a captured browser module as an Example with an authored Markdown fallback. */
+export function resourcePreview({
+  id,
+  sources,
+  markdown,
+  messages,
+  profile,
+  export: entry,
+}: {
+  id: string
+  sources: readonly ResourceSource[]
+  markdown?: string
+  messages?: string
+  profile?: Pick<BuildProfile, "id" | "version" | "inputs" | "runtime">
+  export?: string
+}) {
+  return defineExtension({
+    id: "presets/resource-preview/" + id,
+    version: "1",
+    sources: [
+      resourceSource({
+        id,
+        sources,
+        targets: [],
+        steps: [],
+        ...(messages && {
+          data: {
+            path: messages,
+            schema: fromJsonSchema<Record<string, { markdown: string }>>({
+              type: "object",
+              additionalProperties: {
+                type: "object",
+                additionalProperties: false,
+                required: ["markdown"],
+                properties: { markdown: { type: "string" } },
+              },
+            }),
+          },
+        }),
+        buildProfiles: [
+          viteBuildProfile({
+            id: "browser",
+            version: "1",
+            ...profile,
+            kind: "example",
+            match: {},
+            preview(input) {
+              const fallback = input.metadata?.markdown ?? markdown
+              if (typeof fallback !== "string" || !fallback.trim())
+                throw new DocsError(
+                  "DOCS_BUILD_PROFILE_INPUT",
+                  "A resource preview requires a Markdown fallback.",
+                  {
+                    source: input.file,
+                  },
+                )
+              return { markdown: fallback, export: entry }
+            },
+          }),
+        ],
+      }),
+    ],
+  })
 }

@@ -2,10 +2,10 @@
 
 本指南使用本手册随附的备份 API 契约。规范只包含一个列出备份记录的公开操作。[生成的操作参考](../reference/backup-api/list-backups.md)使用与下面示例相同的规范文件构建。
 
-```ts title="content/extensions/backup-api.extension.ts"
+```ts title="content/pages/reference/backup-api.extension.ts"
 import { apiReferencePreset } from "@docs-sdk-dev/openapi"
 
-export default apiReferencePreset("content/specifications/backup.openapi.json", {
+export default apiReferencePreset("content/pages/reference/backup.openapi.json", {
   scope: "reference/backup-api",
 })
 ```

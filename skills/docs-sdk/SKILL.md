@@ -19,6 +19,8 @@ Resolve the relevant package and version from the consuming workspace, then read
 
 Keep document identity, route, title and revision distinct. Record provenance for generated facts and reuse stable identities when pages move. Carry Context through resolution and surface unsupported, missing or ambiguous outcomes. Store semantic data only when a reader or contract needs to query or verify it. Use a host-owned transport, digest, clock or credential source where the API requires one.
 
+Keep stable identities in generated data. Put translated template or reference data in `@dimension=value/` folders and let the producer select it at build time.
+
 ## Verify the result
 
 For a producer, compile the affected records and verify documents, contracts, projection losses and actual published artifacts. For a consumer, exercise a pinned read or package export and an expected failure in the actual target environment. For edits or persistence, exercise stale inputs, retries and the resulting canonical records. Keep untrusted authoring code outside reader and browser paths.

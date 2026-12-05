@@ -119,15 +119,28 @@ test("a real project publishes only declared and validated resource variants for
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content"), { recursive: true })
   await writeFile(join(root, "content/greeting.txt"), "hello")
+  const metadata = JSON.stringify({ "snippet:hello": { title: "Greeting" } })
+  const overlay = JSON.stringify({
+    $overlay: [{ path: ["snippet:hello", "title"], value: "Uppercase greeting", from: "Greeting" }],
+  })
+  await mkdir(join(root, "content/@format=upper"), { recursive: true })
+  await writeFile(join(root, "content/greeting.data.json"), metadata)
+  await writeFile(join(root, "content/@format=upper/greeting.data.json"), overlay)
   await writeFile(
     join(root, "docs.config.ts"),
     `
 import { resourceSource } from "@docs-sdk-dev/core/resources"
+import { fromJsonSchema } from "@docs-sdk-dev/core"
 import { publish } from "@docs-sdk-dev/node/config"
 export default { publication: { targets: [publish.semantic()] }, sources: [resourceSource({
   id: "greetings", sources: [{id:"snippet:hello", context:{format:"plain"}, source:"content/greeting.txt"}],
   steps: [{id:"upper", kind:"snippet", version:"1", from:{format:"plain"}, to:{format:"upper"}, transform: text => text.toUpperCase(),validate: text => { if(text.includes("INVALID")) throw Error("Invalid greeting") }}],
-  targets: [{id:"snippet:hello",context:{format:"upper"}}]
+  targets: [{id:"snippet:hello",context:{format:"upper"}}],
+  data: {path:"content/greeting.data.json",schema:fromJsonSchema({
+    type:"object",additionalProperties:{
+      type:"object",required:["title"],additionalProperties:false,properties:{title:{type:"string"}}
+    }
+  })}
 })] }`,
   )
   const input = { provider: "greetings", id: "snippet:hello", context: { format: "upper" } }
@@ -175,6 +188,8 @@ export default { publication: { targets: [publish.semantic()] }, sources: [resou
   assert.ok(pinned.manifest.semantic)
   assert.equal(pinned.manifest.sources?.[0]?.adapter, "greetings")
   assert.deepEqual(pinned.manifest.sources?.[0]?.reads, [
+    { path: "content/@format=upper/greeting.data.json", revision: digest(overlay) },
+    { path: "content/greeting.data.json", revision: digest(metadata) },
     { path: "content/greeting.txt", revision: digest("hello") },
   ])
   assert.deepEqual(pinned.manifest.sources?.[0]?.records, [])
@@ -183,7 +198,17 @@ export default { publication: { targets: [publish.semantic()] }, sources: [resou
   const result = await facts.resolve("snippet:hello", { format: "upper" })
   assert.equal(result.status, "exact")
   if (result.status === "exact") {
-    assert.deepEqual(result.value.data, { text: "HELLO", steps: [{ id: "upper", version: "1" }] })
+    assert.deepEqual(result.value.data, {
+      text: "HELLO",
+      steps: [{ id: "upper", version: "1" }],
+      metadata: { title: "Uppercase greeting" },
+    })
+    assert.ok(
+      result.value.provenance.some(
+        ({ source, revision }) =>
+          source === "content/@format=upper/greeting.data.json" && revision === digest(overlay),
+      ),
+    )
     assert.equal(result.value.provenance[0]?.revision, digest("hello"))
   }
   assert.equal(

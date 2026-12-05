@@ -87,7 +87,7 @@ test("the SDK reference resolves installed package exports and publishes complet
       version: "1.2.0",
       type: "module",
       exports: {
-        ".": { types: "./index.d.ts" },
+        ".": { types: "./preferred.d.ts", default: "./index.js" },
         "./extras": { types: "./extras.d.ts" },
       },
     }),
@@ -128,6 +128,29 @@ export default { extensions: [sdkReference({ scope: "reference", modules: {
   })
   assert.equal(result.status, "ok")
   assert.match(JSON.stringify(result.result), /sdk-reference-fixture\/overloads\.d\.ts/)
+
+  await writeFile(
+    join(pkg, "overloads.d.ts"),
+    "export declare function lookup(id: number): boolean;",
+  )
+  const updated = await execute(root, { operation: "docs.build" })
+  assert.equal(updated.status, "ok", JSON.stringify(updated.diagnostics))
+  assert.match(
+    await readFile(join(root, "dist/site/content/reference/sdk/index.md"), "utf8"),
+    /lookup\(id: number\): boolean/,
+  )
+
+  // This file did not exist when TypeScript probed the re-export earlier.
+  await writeFile(
+    join(pkg, "preferred.d.ts"),
+    "export declare function lookup(id: number): bigint;",
+  )
+  const newDeclaration = await execute(root, { operation: "docs.build" })
+  assert.equal(newDeclaration.status, "ok", JSON.stringify(newDeclaration.diagnostics))
+  assert.match(
+    await readFile(join(root, "dist/site/content/reference/sdk/index.md"), "utf8"),
+    /lookup\(id: number\): bigint/,
+  )
 
   await writeFile(join(root, "docs.config.ts"), config.replace('["lookup"]', '["missing"]'))
   const missing = await execute(root, { operation: "docs.build" })

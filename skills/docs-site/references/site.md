@@ -20,7 +20,7 @@ For server-side public ranking providers, read “Use a search provider” in th
 
 For styling, consult the installed appearance guide. Change a token for an accent or spacing. Use a layout or full theme when the structure changes. Test a rendered page in the affected appearance and viewport.
 
-For generated pages, trace the source. Edit a declaration or input record when the facts changed. When one edition needs a lasting manual exception, check the installed scaffold preview and its projection losses before applying the reviewed revision.
+For generated pages, trace the source. Keep shared template data next to the template. Use a qualified `.data.json` field overlay for edition-specific copy, and review the named upstream field when the build reports `DOCS_OVERLAY_STALE`. Edit a declaration or input record when the facts changed. When one edition needs a lasting manual exception, check the installed scaffold preview and its projection losses before applying the reviewed revision.
 
 ## Review derived content
 

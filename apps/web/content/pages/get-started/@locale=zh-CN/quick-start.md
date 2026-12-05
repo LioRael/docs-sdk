@@ -1,5 +1,5 @@
 ---
-template: agent-task-zh-cn
+template: agent-task
 description: "为编码 Agent 选择一项任务，或按步骤手动安装。"
 ---
 

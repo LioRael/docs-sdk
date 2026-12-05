@@ -330,6 +330,37 @@ export function sourceSession(
               throw error
             }
           }),
+      memoizeDeclarations:
+        reuse &&
+        declaration &&
+        (async (key, extract) => {
+          const cacheKey = fingerprint([
+            reuse.declarationScope ?? reuse.hostRevision,
+            extraction.accessRevision ?? null,
+            source.sourceId ?? scope,
+            source.implementationRevision ?? null,
+            scope,
+            key,
+          ])
+          const read = context.readDeclaration!
+          const cached = reuse.cache.getDeclaration(cacheKey)
+          if (
+            cached &&
+            [...cached.inputs].every(([path, revision]) => read(path)?.revision === revision)
+          ) {
+            reuse.cache.saveDeclaration(cacheKey, cached)
+            return structuredClone(cached.value) as Awaited<ReturnType<typeof extract>>
+          }
+          const inputs = new Map<string, string | undefined>()
+          const value = await extract((path) => {
+            const input = read(path)
+            inputs.set(path, input?.revision)
+            return input
+          })
+          if (portableData(value, true))
+            reuse.cache.saveDeclaration(cacheKey, { value: structuredClone(value), inputs })
+          return value
+        }),
       async readSource(child, options) {
         if (dependsOn(child, source))
           throw new DocsError(

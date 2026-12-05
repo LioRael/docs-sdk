@@ -2,14 +2,14 @@
 
 生产端 CLI 和 Site 构建要求 Node.js 22.12 或更新版本。源码仓库用 Bun 进行工作区开发。消费者仍可使用现有包管理器。准确的依赖版本和 peer 版本见已安装的包清单。
 
-| 使用场景            | 运行时边界                                                         |
-| --------------- | ------------------------------------------------------------- |
-| 静态 Site         | Node 构建输出文件，由静态托管提供。                                          |
-| Site SSR        | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。 |
-| Solid Framework | 渲染 API 面向 Solid 2。检查所用运行时、渲染器和 UI SDK 软件包的 peer 要求。           |
-| 自定义宿主           | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。             |
-| Node 消费端        | Reader 的 Node 子路径相对于导入模块解析已安装的文档。                             |
-| 编译器或提供方         | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。          |
+| 使用场景 | 运行时边界 |
+| --- | --- |
+| 静态 Site | Node 构建输出文件，由静态托管提供。 |
+| Site SSR | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。 |
+| Solid Framework | 渲染 API 面向 Solid 2。检查所用运行时、渲染器和 UI SDK 软件包的 peer 要求。 |
+| 自定义宿主 | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。 |
+| Node 消费端 | Reader 的 Node 子路径相对于导入模块解析已安装的文档。 |
+| 编译器或提供方 | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。 |
 
 安装对应框架依赖后，Site 可以挂载声明的 Solid、React、Vue 或 Svelte 岛组件。页面的其余区域仍由 Site 渲染。岛组件只为局部代码接入框架，完整宿主适配器还管理更大的渲染边界。
 
@@ -31,12 +31,12 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 已核对的 Core、CLI 和 Site npm 发行版为 0.3.0，源码也声明 0.3.0。请从同一发行物选取全部运行时包。
 
-| 任务             | 公开 npm 0.3.0                                    | 当前源码发行版                       |
-| -------------- | ----------------------------------------------- | ----------------------------- |
-| 编辑 Markdown 草稿 | 使用 `@docs-sdk-dev/core/edit` 和 ContentStore。    | 同一入口通过了编辑和写入冲突测试。             |
-| 读取发布物          | 使用已安装的入口，例如 `@docs-sdk-dev/core/reader`，并检查其声明。 | 使用独立的 `@docs-sdk-dev/reader`。 |
-| 检查已写页面         | 使用 `docs check --json`，无效链接返回对应的源码位置。           | 同一命令返回了相同的通过状态与链接诊断。          |
-| 提供构建后的站点       | 托管静态产物。这个 CLI 发行版无 `docs start` 命令。             | 支持静态托管和请求时 Site SSR。          |
+| 任务 | 公开 npm 0.3.0 | 当前源码发行版 |
+| --- | --- | --- |
+| 编辑 Markdown 草稿 | 使用 `@docs-sdk-dev/core/edit` 和 ContentStore。 | 同一入口通过了编辑和写入冲突测试。 |
+| 读取发布物 | 使用已安装的入口，例如 `@docs-sdk-dev/core/reader`，并检查其声明。 | 使用独立的 `@docs-sdk-dev/reader`。 |
+| 检查已写页面 | 使用 `docs check --json`，无效链接返回对应的源码位置。 | 同一命令返回了相同的通过状态与链接诊断。 |
+| 提供构建后的站点 | 托管静态产物。这个 CLI 发行版无 `docs start` 命令。 | 支持静态托管和请求时 Site SSR。 |
 
 对照验证分别使用干净项目中安装的 npm tarball 与工作区构建，核对安装锁文件中的完整性值。用例覆盖保留原始换行的 Markdown 编辑、过期写入、固定的公开版本、配置导出和 Workbench 路由。
 

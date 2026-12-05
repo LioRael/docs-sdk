@@ -2,10 +2,10 @@
 
 This guide uses the backup API contract shipped with this manual. The spec contains a single public operation for listing backup records. Its [generated operation](../reference/backup-api/list-backups.md) is built from the same file used below.
 
-```ts title="content/extensions/backup-api.extension.ts"
+```ts title="content/pages/reference/backup-api.extension.ts"
 import { apiReferencePreset } from "@docs-sdk-dev/openapi"
 
-export default apiReferencePreset("content/specifications/backup.openapi.json", {
+export default apiReferencePreset("content/pages/reference/backup.openapi.json", {
   scope: "reference/backup-api",
 })
 ```

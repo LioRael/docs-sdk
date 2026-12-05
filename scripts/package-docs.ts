@@ -1,5 +1,6 @@
 import ts from "typescript"
 import { printDeclaration } from "./print-declaration.js"
+import { markdownParser } from "../packages/core/src/markdown-parser.js"
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, posix, resolve } from "node:path"
@@ -11,19 +12,13 @@ import { type SdkExport } from "@docs-sdk-dev/typescript"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
 import { capture, loadProject, pageTitles, project } from "../packages/node/src/project.ts"
 import manifest from "../packages/cli/package.json" with { type: "json" }
-import { apiModules } from "../apps/web/content/extensions/api-modules.js"
-import chineseDescriptions from "../apps/web/content/extensions/api-comments.zh-CN.json" with { type: "json" }
 import signatures from "./packed-api-signatures.json" with { type: "json" }
 
 const installedSignatures = new Map<string, readonly string[]>(Object.entries(signatures))
-const apiSpecifiers = new Map(
-  Object.entries(apiModules).map(([specifier, { id }]) => [id, specifier]),
-)
-const localizedApiDescriptions: Readonly<Record<string, string>> = chineseDescriptions
-
 function packageMarkdown(document: Document) {
-  const specifier = apiSpecifiers.get(document.identity.id)
-  if (document.identity.scope !== "reference/api" || !specifier) return documentMarkdown(document)
+  const specifier = document.meta?.moduleSpecifier
+  if (document.identity.scope !== "reference/api" || typeof specifier !== "string")
+    return documentMarkdown(document)
   // Keep names and offline anchors for the complete reference. The installed declaration is the source of full signatures.
   const signatureNames = new Set(installedSignatures.get(document.identity.id))
   const exports = document.entities?.filter((entity) => entity.type === "symbol") ?? []
@@ -49,9 +44,7 @@ function packageMarkdown(document: Document) {
         )
         return [
           `### ${data.name}`,
-          chinese
-            ? (localizedApiDescriptions[data.description] ?? data.description)
-            : data.description,
+          data.description,
           ...(signature
             ? [
                 `${fence}typescript
@@ -91,13 +84,30 @@ const packageGuidesByRole = {
   next: ["framework/hosts", "framework/hosts/next-native-preview"],
 } as const
 
+/** Preserve GFM tables while dropping alignment padding from installed reference guides. */
+export function compactReferenceTables(markdown: string) {
+  if (!markdown.includes("| ---") && !markdown.includes("| :---")) return markdown
+  const tables = markdownParser.parse(markdown).children.filter(({ type }) => type === "table")
+  let output = markdown
+  for (const { position } of tables.reverse()) {
+    const start = position?.start.offset
+    const end = position?.end.offset
+    if (start === undefined || end === undefined) continue
+    const lines = markdown.slice(start, end).split("\n")
+    lines[1] = lines[1]!.replace(/-{3,}/g, "---")
+    const table = lines.map((line) => line.replace(/[ \t]{2,}(?=\|)/g, " ")).join("\n")
+    output = output.slice(0, start) + table + output.slice(end)
+  }
+  return output
+}
+
 function installedMarkdown(
   document: Document,
   path: string,
   paths: ReadonlyMap<string, string>,
   subset?: ReadonlySet<string>,
 ) {
-  return packageMarkdown(document).replace(
+  const markdown = packageMarkdown(document).replace(
     /\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g,
     (original, route, fragment = "") => {
       const target = paths.get(route)
@@ -106,6 +116,9 @@ function installedMarkdown(
       return subset ? "](https://docs-sdk.dev" + route + fragment + ")" : original
     },
   )
+  return document.identity.scope === "reference" || document.identity.scope.startsWith("reference/")
+    ? compactReferenceTables(markdown)
+    : markdown
 }
 
 /** Compile the same sources used by the website. Keep only text in each installed manual. */

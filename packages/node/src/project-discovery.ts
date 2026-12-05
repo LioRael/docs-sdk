@@ -53,6 +53,7 @@ function localPageInputs(
       !/\.(?:mdx?|json|tsx?)$/.test(source)
     )
       return []
+    if (source.endsWith(".data.json")) return []
     let local = config?.map ? config.map({ file: source, path: original }) : original
     if (local === undefined) return []
     if (

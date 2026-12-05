@@ -1,3 +1,5 @@
+import { examples as discoverExamples, isConventionExample } from "@docs-sdk-dev/core/sources"
+import { isDocumentCollection, isDocumentView, type LocatedDocumentView } from "./document-views.js"
 import { isJsonValue } from "@docs-sdk-dev/reader/content-schema"
 import { isSource } from "@docs-sdk-dev/core/sources"
 import { localeDimension } from "@docs-sdk-dev/reader"
@@ -150,6 +152,7 @@ export type ProjectDefinition = Omit<
     }
   }
   outlineViews?: Readonly<Record<string, OutlineView>>
+  documentViews?: readonly LocatedDocumentView[]
   persistenceModules?: readonly string[]
   siteThemes?: readonly SiteThemeLayer[]
   outlineDefault?: string
@@ -253,7 +256,7 @@ export async function loadConfig(
 ): Promise<ProjectDefinition> {
   const declaration = typeof exported === "function" ? await exported({ environment }) : exported
   let config: DocsConfig =
-    isSourceView(declaration) || isComposedView(declaration)
+    isSourceView(declaration) || isComposedView(declaration) || isDocumentView(declaration)
       ? { views: [declaration] }
       : declaration
   if (!config || typeof config !== "object" || Array.isArray(config))
@@ -740,11 +743,12 @@ export async function loadConfig(
   const viewEntries = new Map<string, Located<ProjectViewDefinition>>()
   const viewSources = new Map<LinkedView, string>()
   const composed: import("@docs-sdk-dev/core").PageInput[] = []
+  const documentViews: LocatedDocumentView[] = []
   const seenViews = new Set<ProjectViewDefinition>()
   for (const { value, file, id: inferred } of viewLocations) {
     if (seenViews.has(value)) continue
     seenViews.add(value)
-    if (!isSourceView(value) && !isComposedView(value))
+    if (!isSourceView(value) && !isComposedView(value) && !isDocumentView(value))
       throw new DocsError("DOCS_RESOURCE_INVALID", "Define a source query or composed view.", {
         source: file,
       })
@@ -753,12 +757,20 @@ export async function loadConfig(
       throw new DocsError("DOCS_RESOURCE_INVALID", "Discover this view or supply its ID.", {
         source: file,
       })
+    const previous = viewEntries.get(id)
+    if (previous && !(isComposedView(previous.value) && isComposedView(value)))
+      throw new DocsError(
+        "DOCS_PROJECT_INVALID",
+        `Duplicate view ${id}. Previous definition: ${previous.file}.`,
+        { source: file },
+      )
     viewEntries.set(id, { value, file })
     if (isSourceView(value)) {
       const view = { ...value, id }
       views.push(view)
       viewSources.set(view, file)
-    } else composed.push(viewPage({ ...value, id }, file))
+    } else if (isDocumentView(value)) documentViews.push({ ...value, id, file })
+    else composed.push(viewPage({ ...value, id }, file))
   }
   const namedQueries = indexResources(
     "view",
@@ -867,6 +879,17 @@ export async function loadConfig(
   const authoredTemplates = replacements.size
     ? new Map(Array.from(templates, ([id, template]) => [id, effectiveTemplate(template)]))
     : templates
+  const documentCollections = indexResources(
+    "document collection",
+    [
+      ...local.documentCollections,
+      ...contributions((extension) => extension.collections?.filter(isDocumentCollection)),
+      ...locate(
+        Array.isArray(config.collections) ? config.collections.filter(isDocumentCollection) : [],
+      ),
+    ],
+    ({ value, id }) => value.id ?? id,
+  )
   const contractRules = [
     ...indexResources(
       "contract",
@@ -910,12 +933,18 @@ export async function loadConfig(
         "Declare collections as an array of Source-backed definitions.",
         { source, field: "collections" },
       )
-    const declared = configuredItems<SourceCollectionDefinition<any>>(
-      (e) => e.collections,
-      locate(config.collections),
+    const isSourceCollection = (
+      value: NonNullable<DocsConfig["collections"]>[number],
+    ): value is Parameters<typeof resolveCollection>[0] => !isDocumentCollection(value)
+    const declared = configuredItems(
+      (e) => e.collections?.filter(isSourceCollection),
+      locate(config.collections?.filter(isSourceCollection)),
       "collection",
       local.collections,
     )
+    for (const [id, { file }] of documentCollections)
+      if (declared.has(id))
+        throw new DocsError("DOCS_PROJECT_INVALID", `Duplicate collection ${id}.`, { source: file })
     const known = new Map(
       [...declared].map(([id, { value, file }]) => [value, resolveCollection(value, id, file)]),
     )
@@ -1017,6 +1046,7 @@ export async function loadConfig(
       Object.keys(dimensionValues.sources).length && {
         derivedDimensionSources: dimensionValues.sources,
       }),
+    ...(documentViews.length && { documentViews }),
     pages: [
       ...new Set([
         ...(config.pages ?? []),
@@ -1052,6 +1082,7 @@ export async function loadConfig(
       ...resourceRows("connection", connectionEntries),
       ...resourceRows("source", sourceNames),
       ...resourceRows("collection", prepared?.groups.owners ?? new Map()),
+      ...resourceRows("collection", documentCollections),
       ...resourceRows("view", viewEntries),
       ...resourceRows("navigation", navigationEntries),
       ...resourceRows("outline", outlineEntries),
@@ -1117,6 +1148,19 @@ export async function loadConfig(
         from,
         source: file,
       }))
+      const examplesPath = "content/examples/"
+      if (
+        !sourceNames.has("examples/content/examples") &&
+        files.some(
+          (file) =>
+            file.startsWith(examplesPath) && isConventionExample(file.slice(examplesPath.length)),
+        )
+      )
+        independent.push({
+          id: "examples/content/examples",
+          from: discoverExamples({ root: "content/examples" }),
+          source: examplesPath,
+        })
       const session = sourceSession(
         read,
         files,

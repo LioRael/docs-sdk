@@ -1,9 +1,11 @@
+import { isDocumentCollection, isDocumentView } from "./document-views.js"
 import { isSource } from "@docs-sdk-dev/core/sources"
 import { type OutlineDefinition } from "@docs-sdk-dev/reader"
 import { DocsError, type NavigationDefinition, type TemplateDefinition } from "@docs-sdk-dev/core"
 import type {
   Connection,
   SourceCollectionDefinition,
+  DocumentCollection,
   ProjectViewDefinition,
 } from "@docs-sdk-dev/core/authoring"
 import type { SourceInstance } from "@docs-sdk-dev/core/sources"
@@ -28,6 +30,7 @@ export async function loadProjectResources(
 ) {
   const resources = {
     collections: [] as Located<SourceCollectionDefinition<any>>[],
+    documentCollections: [] as Located<DocumentCollection>[],
     components: [] as Located<ComponentDefinition<any>>[],
     connections: [] as Located<Connection>[],
     contexts: [] as Located<PublishedContext>[],
@@ -86,6 +89,10 @@ export async function loadProjectResources(
         resources.sources.push({ value, file, id })
         break
       case "collection":
+        if (isDocumentCollection(value)) {
+          resources.documentCollections.push({ value, file, id })
+          break
+        }
         if (
           !object ||
           (!isSource(object.from) && !(Array.isArray(object.from) && object.from.every(isSource)))
@@ -98,7 +105,7 @@ export async function loadProjectResources(
         })
         break
       case "view": {
-        if (!isSourceView(value) && !isComposedView(value))
+        if (!isSourceView(value) && !isComposedView(value) && !isDocumentView(value))
           throw invalid("a source, composed or native page view")
         resources.views.push({ value, file, id })
         break

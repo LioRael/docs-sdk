@@ -35,6 +35,22 @@ export default defineView({
 
 两个模块均可省略显式 ID。为方便维护，也可以把相关文件放在同一个功能目录。例如，`content/handbook/featured.view.ts` 的限定 ID 是 `handbook/featured`。若未自定义路由，该视图将发布在 `/views/handbook/featured/`。需要在移动资源后保留 ID，或编程式宿主无法从路径推导 ID 时，可以显式指定。扩展或编程式配置导入已发现的定义时，仍使用同一个资源。
 
+## 列出项目已有文档
+
+把查询视图放在它列出的文档旁。 `query.documents` 查询已编译的文档，`files` 用来引入另一处维护的源文件。视图可以读取公开版本的标题、描述、元数据和规范路由。公开查询会排除匿名读者无权打开的文档。
+
+```ts title="content/guide/catalog.view.ts"
+import { defineView, query } from "@docs-sdk-dev/core/authoring"
+
+export default defineView({
+  from: query.documents({ scope: "guide", recursive: true }),
+  title: "指南目录",
+  sortBy: "title",
+  groupBy: "group",
+  route: "/guide/catalog/",
+})
+```
+
 ## 选择适配器 [#choose-an-adapter]
 
 TypeScript 适配器可发现库入口的导出，OpenAPI 适配器可读取服务描述。两者都能根据交付给使用者的同一构建产物生成文档。对于 Notion 等外部内容，请在生产端建立连接，限制允许发布的记录，并提供可复现的构建输入。凭据留在构建环境中。可以在 `.connection.ts` 中导出 `defineConnection({ ... })`，由不同的来源模块导入共享类型化连接配置。连接声明可为适配器携带选项，I/O 在适配器运行时发生。

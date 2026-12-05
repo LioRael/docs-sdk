@@ -95,6 +95,8 @@ Logo and font paths are relative to the declaration. Install the matching font p
 
 Place `metadata.ts` in a folder under `content/pages/` to supply defaults to that directory. Place it inside `@locale=zh-TW` or `@version=v2` to restrict it to those dimensions. A named declaration such as `installation.metadata.ts` scopes the settings to a document. You can also specify a scope, document, or context in the second argument to `defineMetadata`.
 
+To translate a metadata field, put a field overlay in a matching directory, such as `@locale=fr/installation.metadata.data.json`. The companion applies to the same scope or document as `installation.metadata.ts`. Pin the original field with `from` when the translation needs review after an upstream change.
+
 The resolver applies defaults from the broadest scope through edition and document overrides. Nested Open Graph, Twitter, and robots fields merge individually. Arrays replace earlier arrays. A field with `null` clears inherited values for that field. Markdown, MDX, and JSON can declare the fields in a `metadata` object. A TypeScript or TSX page can export `const metadata`. A local declaration wins over a normal external extension default at the same scope. If equally specific declarations supply different values for a field, the inspector identifies both files. Set their priority explicitly or narrow a selector to settle the conflict.
 
 ```ts

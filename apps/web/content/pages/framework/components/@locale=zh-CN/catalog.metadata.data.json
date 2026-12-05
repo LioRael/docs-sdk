@@ -1,0 +1,9 @@
+{
+  "$overlay": [
+    {
+      "path": ["description"],
+      "from": "Browse Docs SDK components by reader task and open their usage, source and API reference.",
+      "value": "按读者任务浏览 Docs SDK 组件，并查看用法、源码和 API 参考。"
+    }
+  ]
+}

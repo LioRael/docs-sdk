@@ -16,9 +16,17 @@
 
 ### DefinedExample
 
+### DocumentCollection
+
 ### DocumentExport
 
 稳定公开名称映射到跨版本的标识，也可限定到一个章节。
+
+### DocumentQuery
+
+### DocumentQueryRow
+
+### DocumentViewDefinition
 
 ### Entry
 
@@ -107,6 +115,7 @@ export interface SourceCollection<Data> {
 ### defineCollection
 
 ```typescript
+export declare function defineCollection(collection: DocumentCollection): DocumentCollection;
 export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollection<NoInfer<Data>>, "from" | "template"> & {
     from: From;
     scope: string;
@@ -152,6 +161,10 @@ export declare const defineDocument: <const Page extends PageInput>(page: Page) 
 
 ### defineExample
 
+### defineExampleSet
+
+Several named exports can share captured framework modules and their setup.
+
 ### defineMetadata
 
 声明 SEO 默认值，可选传入发布上下文和文档选择器。
@@ -196,15 +209,9 @@ export declare function defineTemplate<Data>(declaration: TemplateDeclaration<Da
 ### defineView
 
 ```typescript
-export declare function defineView<const Definition extends {
-    id?: string;
-    route?: string;
-    from?: never;
-    content: readonly unknown[];
-}>(definition: Definition): Definition;
-export declare function defineView<Value extends object>(definition: QueryDefinition<Value>): ReturnType<typeof queryView<Value, string, QueryDefinition<Value>>>;
-export declare function defineView<From extends object>(definition: QueryDefinition<SourceData<From>, From>): ReturnType<typeof queryView<SourceData<From>, From, QueryDefinition<SourceData<From>, From>>>;
-export declare function defineView<From extends object>(definition: InferredQueryDefinition<SourceData<From>, From>): ReturnType<typeof queryView<SourceData<From>, From, InferredQueryDefinition<SourceData<From>, From>>>;
+export declare const defineView: typeof defineReaderView & {
+    (definition: DocumentViewDefinition): DocumentViewDefinition;
+};
 ```
 
 ### doc
@@ -264,6 +271,8 @@ export declare function files(pattern: string, options?: {
 ### postTemplate
 
 ### projectExample
+
+### query
 
 ### reference
 

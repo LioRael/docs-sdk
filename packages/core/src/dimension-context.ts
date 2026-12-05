@@ -46,6 +46,7 @@ export function dimensionContext(
     url: axis.kind === "preference" ? axis.url !== false : false,
   }))
   const tabs = host?.grants.Tabs
+  const implicitKeys = keys.map(({ id }) => id)
   const conditional = dimensions.some((axis) => axis.when || axis.defaults || axis.valueConditions)
   const hasSelectionRules =
     conditional || !!(selection?.policy.profiles || selection?.policy.compatibility)
@@ -105,8 +106,8 @@ export function dimensionContext(
       ...host?.grants,
       Tabs: {
         ...tabs,
-        read: [...(tabs?.read ?? []), ...keys.map((key) => key.id)],
-        write: [...(tabs?.write ?? []), ...keys.map((key) => key.id)],
+        read: [...new Set([...(tabs?.read ?? []), ...implicitKeys])],
+        write: [...new Set([...(tabs?.write ?? []), ...implicitKeys])],
       },
     },
   }

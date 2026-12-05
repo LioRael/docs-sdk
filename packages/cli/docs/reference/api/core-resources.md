@@ -50,6 +50,8 @@ Each host supplies revision identifiers, never its private configuration or cred
 
 Declare which authored inputs and ordered transformations can satisfy the target variants.
 
+### dimensionDataPath
+
 ### discover
 
 ### discoverProjectResources
@@ -58,6 +60,12 @@ Discover project authoring modules from a captured inventory without loading the
 
 ### filePattern
 
+### parseDimensionData
+
 ### projectResourceFile
+
+### resolveDimensionData
+
+Resolve explicit edits at field granularity. Plain objects still describe complete variants.
 
 ### resourceSource

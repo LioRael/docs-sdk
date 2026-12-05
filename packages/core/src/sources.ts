@@ -23,6 +23,7 @@ export {
 } from "./cms-sources.js"
 export {
   examples,
+  isConventionExample,
   discover,
   type ExampleCandidate,
   type ExampleDiscovery,
@@ -30,3 +31,4 @@ export {
 export { githubReleases } from "./github-releases.js"
 
 export { hostedPages, type HostedPage } from "./hosted-pages.js"
+export { readDimensionData } from "./dimension-data.js"

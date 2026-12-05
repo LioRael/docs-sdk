@@ -2,15 +2,15 @@
 
 [Metadata and social previews](../site/metadata.md) shows file conventions and deployment support.
 
-| Export                             | Contract                                                                                                       |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `defineMetadata(value, selector?)` | Declares defaults for a scope, document, or dimension selection.                                               |
-| `MetadataInput`                    | Author input for title, description, canonical, Open Graph, Twitter, robots, indexing, and JSON-LD.            |
-| `MetadataLayer`                    | Authoring values paired with a selector and source.                                                            |
-| `resolveMetadata(options)`         | Resolves metadata across a public document set. Returns values, sources, diagnostics, and indexable documents. |
-| `ResolvedMetadata`                 | Serializable host contract for initial HTML metadata.                                                          |
-| `defineOgTemplate(definition)`     | Declares a named, versioned layout from document, properties, and captured resources.                          |
-| `defineOgRenderer(definition)`     | Declares a named, versioned PNG renderer for validated dimensions.                                             |
+| Export | Contract |
+| --- | --- |
+| `defineMetadata(value, selector?)` | Declares defaults for a scope, document, or dimension selection. |
+| `MetadataInput` | Author input for title, description, canonical, Open Graph, Twitter, robots, indexing, and JSON-LD. |
+| `MetadataLayer` | Authoring values paired with a selector and source. |
+| `resolveMetadata(options)` | Resolves metadata across a public document set. Returns values, sources, diagnostics, and indexable documents. |
+| `ResolvedMetadata` | Serializable host contract for initial HTML metadata. |
+| `defineOgTemplate(definition)` | Declares a named, versioned layout from document, properties, and captured resources. |
+| `defineOgRenderer(definition)` | Declares a named, versioned PNG renderer for validated dimensions. |
 
 ## Read and render custom metadata
 

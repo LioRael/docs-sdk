@@ -1,5 +1,5 @@
 ---
-template: agent-task-zh-cn
+template: agent-task
 data: { product: site }
 description: "选择部署方式和项目类型，再将任务复制给可以访问站点项目的 Agent。"
 ---

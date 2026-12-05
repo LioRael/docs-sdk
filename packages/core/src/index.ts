@@ -116,6 +116,7 @@ export {
   localeDimension,
 } from "@docs-sdk-dev/reader"
 export {
+  defineDimension,
   defineDimensions,
   fromNavigation,
   publishedDimensionValueIds,

@@ -1,0 +1,579 @@
+{
+  "$overlay": [
+    {
+      "path": ["title"],
+      "from": "Command catalog",
+      "value": "命令目录"
+    },
+    {
+      "path": ["description"],
+      "from": "Look up CLI commands, accepted arguments and their purpose.",
+      "value": "查找 CLI 命令、接受的参数及其用途。"
+    },
+    {
+      "path": ["command"],
+      "from": "Command",
+      "value": "命令"
+    },
+    {
+      "path": ["purpose"],
+      "from": "Purpose",
+      "value": "用途"
+    },
+    {
+      "path": ["summaries", "block.apply"],
+      "from": "Apply a reviewed Markdown or native JSON block replacement under the project source lock.",
+      "value": "在项目源文件锁保护下应用已复核的 Markdown 或原生 JSON 块替换。"
+    },
+    {
+      "path": ["summaries", "block.inspect"],
+      "from": "Locate authored blocks and nested paths in local Markdown or native JSON with exact UTF-16 source ranges. Pin subsequent pages to sourceRevision.",
+      "value": "定位本地 Markdown 或原生 JSON 的手写块及嵌套路径，返回确切 UTF-16 源范围。后续分页固定到 `sourceRevision`。"
+    },
+    {
+      "path": ["summaries", "block.preview"],
+      "from": "Preview exact source bytes for a block by revision-pinned position in local Markdown or native JSON. JSON also accepts block IDs.",
+      "value": "按固定修订版中的位置预览本地 Markdown 或原生 JSON 块的确切源字节。JSON 也接受块 ID。"
+    },
+    {
+      "path": ["summaries", "block.read"],
+      "from": "Read the exact authored Markdown block or native JSON value before editing. Repeat the selector with nextCursor to concatenate bounded UTF-8 chunks.",
+      "value": "编辑前读取确切的 Markdown 块或原生 JSON 值。带相同选择器和 `nextCursor` 重复请求，拼接分段的 UTF-8 文本。"
+    },
+    {
+      "path": ["summaries", "cli.dev"],
+      "from": "Build, serve the site, rebuild on every save and update open pages in place; a failed build shows its error on the page.",
+      "value": "构建并提供站点，保存后重新构建，并原地更新已打开的页面；构建失败时在页面上显示错误。"
+    },
+    {
+      "path": ["summaries", "cli.guide"],
+      "from": "Print the agent guide for the installed version.",
+      "value": "输出已安装版本的 Agent 指南。"
+    },
+    {
+      "path": ["summaries", "cli.init"],
+      "from": "Create a documentation project for the selected host.",
+      "value": "为所选宿主创建文档项目。"
+    },
+    {
+      "path": ["summaries", "cli.lsp"],
+      "from": "Serve a language server for Markdown and MDX pages on stdio: diagnostics as you type, completion of routes, anchors, components, props and entity IDs, hover and go to definition.",
+      "value": "在 stdio 上提供 Markdown 和 MDX 语言服务器，支持实时诊断、路由与锚点补全、组件和属性补全、实体 ID 补全、悬停和转到定义。"
+    },
+    {
+      "path": ["summaries", "cli.mcp"],
+      "from": "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write. `--remote` serves a deployed static site read-only, verified against its artifact inventory.",
+      "value": "通过 stdio 将操作提供为 MCP 工具。默认只读，由 `--allow` 增加写权限。`--remote` 对照产物清单验证已部署的静态站点，并提供只读查询。"
+    },
+    {
+      "path": ["summaries", "cli.op"],
+      "from": "Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin.",
+      "value": "按 ID 传入 JSON 并运行操作，输出结构化响应。用 `-` 从标准输入读取单个 JSON 输入。"
+    },
+    {
+      "path": ["summaries", "cli.operations"],
+      "from": "Print every operation's ID, version, effect and input and output schemas as JSON.",
+      "value": "以 JSON 输出各操作的 ID、版本、效果及输入输出 schema。"
+    },
+    {
+      "path": ["summaries", "cli.preview"],
+      "from": "Serve an existing publication without loading project code or rebuilding.",
+      "value": "提供已有发布物，无需执行项目代码或重新构建。"
+    },
+    {
+      "path": ["summaries", "cli.start"],
+      "from": "Serve a Site built with docs build --ssr, rendering pages on each request.",
+      "value": "运行由 `docs build --ssr` 构建的 Site，在每次请求时渲染页面。"
+    },
+    {
+      "path": ["summaries", "cli.verify-examples"],
+      "from": "Verify the checks declared by trusted documentation examples.",
+      "value": "验证受信任文档示例声明的检查。"
+    },
+    {
+      "path": ["summaries", "content.fix.apply"],
+      "from": "Apply exact reviewed link repairs to one authored file.",
+      "value": "对一个手写文件应用已复核的确切链接修复。"
+    },
+    {
+      "path": ["summaries", "content.fix.preview"],
+      "from": "Preview safe link repairs and report outstanding diagnostics.",
+      "value": "预览安全的链接修复，并报告尚未解决的诊断。"
+    },
+    {
+      "path": ["summaries", "content.mdx.apply"],
+      "from": "Apply a reviewed literal attribute edit to a locally owned MDX page under the source lock.",
+      "value": "在源文件锁保护下，应用已复核的本地 MDX 字面量属性改动。"
+    },
+    {
+      "path": ["summaries", "content.mdx.inspect"],
+      "from": "List a page of editable MDX elements and their source positions without rendering the page. Continue with nextOffset and expectedRevision.",
+      "value": "分页列出可编辑的 MDX 元素及源位置，无需渲染；用 `nextOffset` 和 `expectedRevision` 续读。"
+    },
+    {
+      "path": ["summaries", "content.mdx.preview"],
+      "from": "Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML.",
+      "value": "检查支持的 MDX 属性，或在 Markdown 和 HTML 中预览固定修订版的字面量改动。"
+    },
+    {
+      "path": ["summaries", "content.new.apply"],
+      "from": "Create the reviewed document on the captured source revision.",
+      "value": "在捕获的源修订版上创建已复核的文档。"
+    },
+    {
+      "path": ["summaries", "content.new.preview"],
+      "from": "Preview the file, identity and route of a new authored document.",
+      "value": "预览新文档的文件、标识和路由。"
+    },
+    {
+      "path": ["summaries", "content.refactor.apply"],
+      "from": "Apply a reviewed semantic refactor to the same project revision.",
+      "value": "将已复核的语义重构应用到同一个项目修订版。"
+    },
+    {
+      "path": ["summaries", "content.refactor.preview"],
+      "from": "Preview a semantic refactor with exact file edits, route changes and unresolved references.",
+      "value": "预览语义重构的确切文件编辑、路由变化和未解析引用。"
+    },
+    {
+      "path": ["summaries", "content.refactor.revert"],
+      "from": "Restore the exact before-bytes of a previously applied refactor.",
+      "value": "恢复此前应用重构前的确切字节。"
+    },
+    {
+      "path": ["summaries", "content.replace"],
+      "from": "Replace a locally owned native JSON document with reviewed UTF-8 text. Supply SHA-256 digests of the original and candidate bytes.",
+      "value": "用复核过的 UTF-8 文本替换本地原生 JSON 文档。提供原始与候选字节的 SHA-256 摘要。"
+    },
+    {
+      "path": ["summaries", "content.scaffold.apply"],
+      "from": "Create a reviewed source file without overwriting an existing page.",
+      "value": "创建已复核的源文件，保留现有页面。"
+    },
+    {
+      "path": ["summaries", "content.scaffold.preview"],
+      "from": "Compile and preview an authored Markdown page, native JSON document or pinned overlay for a generated edition.",
+      "value": "编译并预览手写 Markdown 页、原生 JSON 文档或生成版本的固定覆盖层。"
+    },
+    {
+      "path": ["summaries", "content.upgrade.apply"],
+      "from": "Recompute and apply the reviewed native JSON v2 upgrade under the source lock.",
+      "value": "在源锁保护下重新计算并应用复核过的原生 JSON v2 升级。"
+    },
+    {
+      "path": ["summaries", "content.upgrade.preview"],
+      "from": "Review the built-in native JSON v2 upgrade, including its source and candidate digests. Pass includeCandidate false to omit the complete candidate text.",
+      "value": "复核内置原生 JSON v2 升级及源和候选摘要。用 `includeCandidate: false` 省略完整候选文本。"
+    },
+    {
+      "path": ["summaries", "contracts.check"],
+      "from": "Check documentation contracts, optionally only for what changed since the last build.",
+      "value": "检查文档契约，可限定为上次构建后变化的内容。"
+    },
+    {
+      "path": ["summaries", "contracts.check.page"],
+      "from": "Read bounded pages of contract findings. Continue with the same request, the returned snapshotRevision as expectedSnapshot, and nextCursor.",
+      "value": "分页读取契约发现项。使用相同请求、作为 `expectedSnapshot` 的 `snapshotRevision` 及 `nextCursor` 续读。"
+    },
+    {
+      "path": ["summaries", "docs.audit"],
+      "from": "Audit captured documentation and optionally inspect rendered HTML from a verified Site publication.",
+      "value": "审计已捕获的文档，并可查看已验证 Site 发布物中渲染的 HTML。"
+    },
+    {
+      "path": ["summaries", "docs.build"],
+      "from": "Compile the project and publish HTML, Markdown, manifest and indexes atomically, optionally with a request-time Site renderer.",
+      "value": "编译项目并原子发布 HTML、Markdown、清单及索引，可选用请求时 Site 渲染器。"
+    },
+    {
+      "path": ["summaries", "docs.build.isolated"],
+      "from": "Build an independently pinned publication and caches in a fresh private run directory for verification.",
+      "value": "在全新的私有运行目录构建独立固定的发布物和缓存，供验证使用。"
+    },
+    {
+      "path": ["summaries", "docs.context"],
+      "from": "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Inspect a logical document to explain its scoped dimensions, editions, provenance and fallbacks.",
+      "value": "解析已发布项目或已安装包的公开文档导出。检查逻辑文档可了解其作用域维度、版本、出处和回退。"
+    },
+    {
+      "path": ["summaries", "docs.context.available-values"],
+      "from": "List compatible values for one axis while preserving the other selections.",
+      "value": "列出某一维度的兼容值，保留其他选择。"
+    },
+    {
+      "path": ["summaries", "docs.context.validate"],
+      "from": "Validate a choice against the project’s declared profiles and compatibility rules.",
+      "value": "根据项目声明的配置和兼容规则验证选择。"
+    },
+    {
+      "path": ["summaries", "docs.derivations"],
+      "from": "Report missing, untracked, stale, and current derived editions and their sources. Filter by target context or inspect the editions affected by a source.",
+      "value": "报告缺失、未追踪、过期及已同步的派生版本及其来源，可按目标上下文筛选，或查看某个来源影响的版本。"
+    },
+    {
+      "path": ["summaries", "docs.derivations.confirm"],
+      "from": "Acknowledge a reviewed batch after revalidating sources, targets, and the acknowledgement lock.",
+      "value": "重新验证来源、目标和确认文件后，写入一批已经复核的确认记录。"
+    },
+    {
+      "path": ["summaries", "docs.derivations.migrate"],
+      "from": "Export a derivation lock that preserves the source revisions recorded by a legacy publication.",
+      "value": "导出派生确认文件，保留旧发布物中记录的来源修订。"
+    },
+    {
+      "path": ["summaries", "docs.derivations.page"],
+      "from": "Read one page of derivations. Continue with the same filters, source snapshot and nextCursor.",
+      "value": "分页读取派生记录。继续读取时沿用筛选条件和源快照，并传入 nextCursor。"
+    },
+    {
+      "path": ["summaries", "docs.derivations.plan"],
+      "from": "Review the exact source and target revisions to acknowledge as a batch.",
+      "value": "核对要批量确认的来源和目标的具体修订。"
+    },
+    {
+      "path": ["summaries", "docs.diagnostics"],
+      "from": "Locate documentation problems and their evidence, waivers and available repair previews.",
+      "value": "找出文档问题及其证据、豁免和可用的修复预览。"
+    },
+    {
+      "path": ["summaries", "docs.diff"],
+      "from": "Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.",
+      "value": "比较两个已验证发布物的产物字节、路由、重定向、语义事实、证据及传递使用方。"
+    },
+    {
+      "path": ["summaries", "docs.diff.page"],
+      "from": "Read one page of publication changes. A continuation pins both verified inventories and the selected section.",
+      "value": "读取一页发布变更。续读请求固定两个已验证的清单和所选部分。"
+    },
+    {
+      "path": ["summaries", "docs.doctor"],
+      "from": "Report project configuration, installed CLI capabilities and publication availability without loading project code.",
+      "value": "报告项目配置、已安装 CLI 能力和发布物可用性，无需执行项目代码。"
+    },
+    {
+      "path": ["summaries", "docs.eval"],
+      "from": "Run the retrieval evaluation: does search find the expected section, in the asked edition, citing the expected source?",
+      "value": "评估检索是否在请求版本中命中预期章节并引用预期来源。"
+    },
+    {
+      "path": ["summaries", "docs.explain"],
+      "from": "Explain observed discovery, composition and provenance of public content.",
+      "value": "说明公开内容的实际发现、组合和出处。"
+    },
+    {
+      "path": ["summaries", "docs.history"],
+      "from": "List locally recorded static publications, the active revision and any recorded lock owner. For a bounded page, supply limit and continue with nextOffset and expectedHistoryRevision.",
+      "value": "列出本地记录的静态发布物、当前修订版及锁所有者。可用 `limit` 限制一页，再用 `nextOffset` 和 `expectedHistoryRevision` 续读。"
+    },
+    {
+      "path": ["summaries", "docs.impact"],
+      "from": "Explain changes to documents, sections, entities and their public asset links. Semantic mode compares facts and section content; files mode attributes changes to the published sources and asset links.",
+      "value": "说明文档、章节、实体及公开资源链接的变化。语义模式比较事实和章节内容，文件模式将变化归因到发布来源与资源链接。"
+    },
+    {
+      "path": ["summaries", "docs.impact.page"],
+      "from": "Read one page of an impact section. Continue with the same options, the returned current snapshot as expectedSnapshot, and nextCursor.",
+      "value": "读取一页影响报告中的指定部分。以相同选项、作为 `expectedSnapshot` 的当前快照和 `nextCursor` 续读。"
+    },
+    {
+      "path": ["summaries", "docs.migrate"],
+      "from": "Compile another documentation system's content into a Docs SDK migration plan: pages with IDs, routes and order, redirects for changed URLs, and located diagnostics for what does not carry over. Writes nothing.",
+      "value": "将其他文档系统的内容编译为 Docs SDK 迁移计划。列出页面 ID、路由、顺序、变更 URL 的重定向，以及无法迁移部分的带位置诊断。只读。"
+    },
+    {
+      "path": ["summaries", "docs.migrate.apply"],
+      "from": "Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.",
+      "value": "原子地将已复核的页面、元数据和重定向写到新目录。`expectedPlan` 强制使用已复核的字节，并识别幂等重试。"
+    },
+    {
+      "path": ["summaries", "docs.migrate.file"],
+      "from": "Read one candidate file from a pinned migration plan in bounded UTF-8 chunks. Repeat the same request with nextCursor and concatenate the text.",
+      "value": "将固定迁移计划中的一个候选文件按 UTF-8 分块读取。带 `nextCursor` 重复同一请求并拼接文本。"
+    },
+    {
+      "path": ["summaries", "docs.migrate.page"],
+      "from": "Review one section of a Fumadocs migration in pages. Pass the returned planRevision as expectedPlan when continuing or changing sections.",
+      "value": "分页复核 Fumadocs 迁移的一个部分。续读或切换部分时，将返回的 `planRevision` 传作 `expectedPlan`。"
+    },
+    {
+      "path": ["summaries", "docs.prepare-web"],
+      "from": "Compile the public Web publication and, with privateOutput, a separate server-only publication for request authorization.",
+      "value": "编译公开 Web 发布物；使用 `privateOutput` 时另编译仅供请求授权的服务端发布物。"
+    },
+    {
+      "path": ["summaries", "docs.project-types"],
+      "from": "Generate TypeScript declarations from the captured project without a publication.",
+      "value": "根据捕获的项目生成 TypeScript 声明，无需发布物。"
+    },
+    {
+      "path": ["summaries", "docs.projection.catalog"],
+      "from": "Read the declared delivery contracts of a pinned publication. Older publications return a null catalog.",
+      "value": "读取固定发布物声明的交付契约。旧发布物返回 `null` 目录。"
+    },
+    {
+      "path": ["summaries", "docs.projections"],
+      "from": "Describe the emitted HTML and Markdown for an exact edition in a pinned publication, including recorded projection losses.",
+      "value": "说明固定发布物中确切版本的 HTML 和 Markdown，包括记录的投影损失。"
+    },
+    {
+      "path": ["summaries", "docs.read.chunk"],
+      "from": "Read a bounded UTF-8 Markdown chunk of an exact document edition or section. Concatenate chunks in order. Repeat the selector with nextCursor until it is absent.",
+      "value": "按 UTF-8 分块读取确切文档版本或章节的 Markdown。保持顺序拼接，使用相同选择器和 `nextCursor` 直到没有下一页。"
+    },
+    {
+      "path": ["summaries", "docs.review"],
+      "from": "Review a pinned publication against current sources, organize maintenance tasks, and check the documentation quality gate.",
+      "value": "将固定发布物与当前来源对比，整理维护任务，并检查文档质量门禁。"
+    },
+    {
+      "path": ["summaries", "docs.rollback"],
+      "from": "Verify and activate a stored static publication with an expected-current revision.",
+      "value": "在当前修订与预期相符时，验证并激活已保存的静态发布物。"
+    },
+    {
+      "path": ["summaries", "docs.search"],
+      "from": "Find the sections that answer a question, ranked by BM25, in the editions the context allows. Use it when you do not know an entity ID; results include section and document IDs for docs_read and semantic_trace.",
+      "value": "在上下文允许的版本中用 BM25 排序，查找回答问题的章节。适合未知实体 ID 时使用。结果含供 `docs_read` 和 `semantic_trace` 使用的章节及文档 ID。"
+    },
+    {
+      "path": ["summaries", "docs.validate"],
+      "from": "Compile the project without writing output.",
+      "value": "编译项目，不写入输出。"
+    },
+    {
+      "path": ["summaries", "docs.verify"],
+      "from": "Verify every published artifact byte, optionally pin the inventory digest or compare a verified build directory.",
+      "value": "验证所有已发布产物的字节，也可固定清单摘要或比较已验证的构建目录。"
+    },
+    {
+      "path": ["summaries", "extension.skills"],
+      "from": "List version-matched Skills from enabled packages, or read a selected Skill as reference data.",
+      "value": "列出已启用包中与版本匹配的 Skill，或将指定 Skill 作为参考资料读取。"
+    },
+    {
+      "path": ["summaries", "fragment.apply"],
+      "from": "Commit reviewed shared Markdown against its project snapshot and candidate digest.",
+      "value": "对照项目快照和候选摘要，写入已复核的共享 Markdown。"
+    },
+    {
+      "path": ["summaries", "fragment.preview"],
+      "from": "Preview replacement Markdown for a single-source local fragment and compare compiled project pages.",
+      "value": "预览单一来源的本地片段替换 Markdown，并比较编译后的项目页面。"
+    },
+    {
+      "path": ["summaries", "module.publish"],
+      "from": "Publish declared public document exports to a local content-addressed release in dist/docs.",
+      "value": "将声明的公开文档导出发布为 `dist/docs` 下按内容寻址的本地发布版本。"
+    },
+    {
+      "path": ["summaries", "navigation.apply"],
+      "from": "Apply reviewed navigation bytes under the source lock, checking the project revision.",
+      "value": "核对项目修订版后，在源文件锁保护下写入已复核的导航字节。"
+    },
+    {
+      "path": ["summaries", "navigation.preview"],
+      "from": "Review the discovered page order for a local folder navigation edit.",
+      "value": "复核本地目录导航编辑的实际页面顺序。"
+    },
+    {
+      "path": ["summaries", "registry.apply"],
+      "from": "Install the reviewed registry item under the project lock.",
+      "value": "在项目锁保护下安装已复核的注册表条目。"
+    },
+    {
+      "path": ["summaries", "registry.list"],
+      "from": "List templates, source resources and extension modules from an installed package or a checked-out registry.",
+      "value": "列出已安装包或已检出注册表的模板、来源资源及扩展模块。"
+    },
+    {
+      "path": ["summaries", "registry.preview"],
+      "from": "Review a registry item before installation.",
+      "value": "安装前复核注册表条目。"
+    },
+    {
+      "path": ["summaries", "registry.source.apply"],
+      "from": "Install the reviewed source without overwriting local edits.",
+      "value": "安装已复核的来源，保留本地改动。"
+    },
+    {
+      "path": ["summaries", "registry.source.preview"],
+      "from": "Review source, dependencies and version of a local Site resource.",
+      "value": "复核本地 Site 资源的来源、依赖及版本。"
+    },
+    {
+      "path": ["summaries", "resources.coverage"],
+      "from": "Compare sparse requested contexts against declarations and optionally a pinned published semantic index.",
+      "value": "对照声明及可选的固定语义索引，比较只指定部分键的请求上下文。"
+    },
+    {
+      "path": ["summaries", "resources.materialize"],
+      "from": "Execute and validate one resource transformation against captured sources and return its output and provenance.",
+      "value": "用已捕获来源执行并验证一次资源转换，返回输出及出处。"
+    },
+    {
+      "path": ["summaries", "resources.plan"],
+      "from": "Explain the derivation path from captured resource declarations without running transformations.",
+      "value": "根据捕获的资源声明说明派生路径，无需执行转换。"
+    },
+    {
+      "path": ["summaries", "resources.validate"],
+      "from": "Validate a staged resource against its pinned plan and target contracts without rerunning transformations.",
+      "value": "对照固定方案和目标契约核验暂存资源，无需重跑转换。"
+    },
+    {
+      "path": ["summaries", "resources.variants"],
+      "from": "Read authored variants and explicitly requested publication targets.",
+      "value": "读取手写变体和显式请求的发布目标。"
+    },
+    {
+      "path": ["summaries", "semantic.entities"],
+      "from": "Discover published entity IDs, types and contexts by subject prefix or type. Read an ID with semantic.entity.",
+      "value": "按主题前缀或类型发现已发布的实体 ID、类型及上下文，再用 `semantic.entity` 读取指定 ID。"
+    },
+    {
+      "path": ["summaries", "semantic.entity"],
+      "from": "Resolve an entity variant for a context, with optional inline relations.",
+      "value": "解析给定上下文的实体变体，可选内联关联。"
+    },
+    {
+      "path": ["summaries", "semantic.relations"],
+      "from": "Page through incoming or outgoing relations in one published semantic index. Reuse nextCursor with the same entity, direction, type and context.",
+      "value": "分页读取语义索引中传入或传出的关系。同一个实体、方向、类型及上下文下复用 `nextCursor`。"
+    },
+    {
+      "path": ["summaries", "semantic.trace"],
+      "from": "Follow derivedFrom and contains from an entity to the facts it is built from. Each step has the entity's data and its source provenance (file, revision, lines).",
+      "value": "沿 `derivedFrom` 和 `contains` 从实体追溯到底层事实。每一步都返回实体数据及源文件、修订号和行号。"
+    },
+    {
+      "path": ["summaries", "sources.inspect"],
+      "from": "Inspect adapter inputs, source revisions, discovery probes and shared placements for one captured project.",
+      "value": "查看捕获项目的适配器输入、来源修订版、发现探测及共享编排。"
+    },
+    {
+      "path": ["summaries", "sources.restore"],
+      "from": "Restore a registered source cache from its tracked lock.",
+      "value": "根据追踪的锁定记录恢复已注册来源的缓存。"
+    },
+    {
+      "path": ["summaries", "sources.sync"],
+      "from": "Resolve a registered Git or HTTP JSON source and save its revision lock.",
+      "value": "解析已注册的 Git 或 HTTP JSON 来源，并保存修订锁。"
+    },
+    {
+      "path": ["summaries", "template.apply"],
+      "from": "Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild.",
+      "value": "输入保持不变时写入就绪方案中的候选字节，不触发构建。"
+    },
+    {
+      "path": ["summaries", "template.artifacts"],
+      "from": "Read a page of added, modified and removed delivery artifacts captured with template.plan artifactDiff.",
+      "value": "分页读取通过 `template.plan artifactDiff` 捕获的新增、修改和移除的交付产物。"
+    },
+    {
+      "path": ["summaries", "template.inputs"],
+      "from": "Page through the captured project paths and revisions a saved plan checks at apply. Includes the combined declared environment digest when present.",
+      "value": "分页读取保存方案在应用时检查的捕获路径与修订版；若存在还包含声明环境的合并摘要。"
+    },
+    {
+      "path": ["summaries", "template.inspect"],
+      "from": "Describe a template binding: sections, effective order, editable schema and consumers.",
+      "value": "说明模板绑定，包括章节、实际顺序、可编辑 schema 和使用方。"
+    },
+    {
+      "path": ["summaries", "template.inspect.page"],
+      "from": "Read bounded consumer rows for a template binding. Continue with the binding, returned snapshot as expectedSnapshot, and nextCursor.",
+      "value": "分页读取模板绑定的使用方。续读时传入绑定、作为 `expectedSnapshot` 的返回快照和 `nextCursor`。"
+    },
+    {
+      "path": ["summaries", "template.plan"],
+      "from": "Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.",
+      "value": "对照全部输出验证 `section.move` 并保存确切候选，需要提供检查时的快照。"
+    },
+    {
+      "path": ["summaries", "template.preview"],
+      "from": "Read a page of the saved document impact for a reviewed plan, including shared bindings.",
+      "value": "分页读取已复核方案保存的文档影响，包括共享绑定。"
+    },
+    {
+      "path": ["summaries", "template.read"],
+      "from": "Read saved before or after configuration bytes or a changed document's Markdown. Continue with the same selector and nextCursor.",
+      "value": "读取保存的变更前后配置字节，或已变更文档的 Markdown。用相同选择器和 `nextCursor` 续读。"
+    },
+    {
+      "path": ["summaries", "template.registry.apply"],
+      "from": "Install or upgrade a reviewed template in package or editable copy mode.",
+      "value": "以软件包或可编辑副本模式安装或升级已复核的模板。"
+    },
+    {
+      "path": ["summaries", "template.registry.list"],
+      "from": "List data templates declared by an installed npm package.",
+      "value": "列出已安装 npm 包声明的数据模板。"
+    },
+    {
+      "path": ["summaries", "template.registry.preview"],
+      "from": "Preview a template from an installed npm package and read its definition, version and revision.",
+      "value": "预览已安装 npm 包中的模板，读取定义、版本和修订号。"
+    },
+    {
+      "path": ["operations", "title"],
+      "from": "Operations and local MCP tools",
+      "value": "操作与本地 MCP 工具"
+    },
+    {
+      "path": ["operations", "description"],
+      "from": "Find built-in operations, their MCP names and required permissions.",
+      "value": "查找内置操作、对应的 MCP 名称和所需权限。"
+    },
+    {
+      "path": ["operations", "usage"],
+      "from": "Run `docs operations` in the installed project to read the input and output schemas. Pass the operation ID to `docs op`, or use the tool name in an MCP client.",
+      "value": "在安装了 CLI 的项目中运行 `docs operations`，可查看输入和输出 schema。将操作 ID 传给 `docs op`，或直接在 MCP 客户端使用工具名。"
+    },
+    {
+      "path": ["operations", "profiles"],
+      "from": "The default profile exposes Context and Check. The advanced profile is read-only with `--advanced` and grants write tools with `--advanced --allow read,write`. A server can further restrict project-code execution. Enabled extensions can add extra operations to the advanced profile.",
+      "value": "默认模式提供 Context 和 Check。`--advanced` 启用只读高级模式，`--advanced --allow read,write` 额外开放写入工具。服务器可进一步限制项目代码执行。启用的扩展也可以在高级模式中添加操作。"
+    },
+    {
+      "path": ["operations", "operation"],
+      "from": "Operation",
+      "value": "操作"
+    },
+    {
+      "path": ["operations", "tool"],
+      "from": "MCP tool",
+      "value": "MCP 工具"
+    },
+    {
+      "path": ["operations", "profile"],
+      "from": "Local profile",
+      "value": "本地模式"
+    },
+    {
+      "path": ["operations", "writes"],
+      "from": "Writes",
+      "value": "写入内容"
+    },
+    {
+      "path": ["operations", "default"],
+      "from": "Default",
+      "value": "默认"
+    },
+    {
+      "path": ["operations", "advanced"],
+      "from": "Advanced",
+      "value": "高级"
+    },
+    {
+      "path": ["operations", "writable"],
+      "from": "Advanced with write permission",
+      "value": "有写权限的高级模式"
+    },
+    {
+      "path": ["operations", "none"],
+      "from": "None",
+      "value": "无"
+    }
+  ]
+}

@@ -64,6 +64,8 @@ An adapter can opt into scalar predicate pushdown with `acceptsSelection: true`.
 
 Run `docs sources inspect` to view input paths, revisions, upstream Sources and emitted output revisions. An adapter using a `cache` policy with `inputs: "context"` promises deterministic records from tracked reads and options. Use its version to invalidate the cache when extraction changes. Treat cancellation as cooperative and pass the adapter's `signal` to long-running work. When a capture fails, inspect its diagnostics and the active lock before retrying. A failed candidate build leaves the prior publication available.
 
+An installed-declaration extractor can opt into the host’s `memoizeDeclarations`. Key the extraction by its implementation and options, return portable data, and read every declaration and package manifest through the supplied reader. The host revalidates successful and missing probes across builds. Resolve project data separately through the ordinary Source inputs.
+
 ## Publish GraphQL and AsyncAPI references [#schema-sources]
 
 The schema entries below are available in the workspace distribution. Check the package’s installed exports before using them. [Package compatibility](/reference/compatibility/)
