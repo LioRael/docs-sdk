@@ -1,0 +1,19 @@
+AGENTS.md
+  s_545c18c8a069cd::t_2b7b8c2a55f3d8 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "579ac0823c0eab81433cf41566038902d4c09560",
+  "prompts": {},
+  "sessions": {
+    "s_545c18c8a069cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a7-6b7f-7ac0-8bf6-17c0845cefb6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
