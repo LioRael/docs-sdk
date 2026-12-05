@@ -1,0 +1,8 @@
+{
+  "description": "Open-source documentation toolkit for publishing sites, embedding guides and retrieving source-backed Markdown.",
+  "cli": {
+    "command": "docs",
+    "package": "@docs-sdk-dev/cli",
+    "registry": "https://www.npmjs.com/package/@docs-sdk-dev/cli"
+  }
+}

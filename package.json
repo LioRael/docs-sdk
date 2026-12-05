@@ -19,7 +19,7 @@
     "build:types": "node node_modules/typescript-native/bin/tsc -b tsconfig.packages.json",
     "watch:packages": "tsdown --watch",
     "docs": "bun --silent run build:packages >&2 && node packages/cli/dist/cli.js",
-    "build": "bun --silent run docs build --root apps/web",
+    "build": "node apps/web/deployment/skills.mjs && bun --silent run docs build --root apps/web",
     "dev": "bun run docs dev --root apps/web",
     "docs:coverage": "node --import tsx scripts/check-official-coverage.ts",
     "check": "bun --silent run build:packages && bun check --no-script -p tsconfig.json",

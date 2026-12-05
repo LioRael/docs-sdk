@@ -30,7 +30,7 @@ test("local deployment adapters pin one publication and keep secured assets on N
       .replace("  access,", '  access,\n  redirects: [{ from: "/old/", to: "/guide/welcome/" }],')
       .replace(
         'title: "Field Station Handbook",',
-        'title: "Field Station Handbook", url: "https://example.test/docs/",',
+        'title: "Field Station Handbook", url: "https://example.test/docs/", agent: true,',
       ),
   )
   async function docs(...args: string[]) {
@@ -96,6 +96,23 @@ test("local deployment adapters pin one publication and keep secured assets on N
   assert.equal(secured.status, 200)
   assert.equal(secured.headers.get("cache-control"), "private, no-store")
 
+  const publicList = await fetch(site.url + "docs/api/v1/docs", { headers: { cookie } })
+  assert.equal(publicList.status, 200)
+  const catalog = await publicList.text()
+  assert.match(catalog, /"route":"\/docs\/guide\/welcome\/"/)
+  assert.doesNotMatch(catalog, /internal\/notes|silverwhistle/)
+  const privatePage = await fetch(
+    site.url + "docs/api/v1/docs/page?path=%2Fdocs%2Finternal%2Fnotes%2F",
+    { headers: { cookie } },
+  )
+  assert.equal(privatePage.status, 404)
+  assert.equal(privatePage.headers.get("content-type"), "application/problem+json")
+  assert.match(await (await fetch(site.url + "docs/guide/welcome.md")).text(), /plan a visit/)
+  assert.match(
+    await readFile(join(staticSite.publicDirectory, "llms.txt"), "utf8"),
+    /\/docs\/guide\/llms.txt/,
+  )
+
   // A second product can serve request-rendered help with only the verified public publication.
   const publication = await openPinnedReader(staticSite.inventoryRevision, {
     readBytes: (path) => readFile(join(staticSite.publicDirectory, path)),
@@ -155,6 +172,15 @@ test("local deployment adapters pin one publication and keep secured assets on N
     /rel="canonical" href="https:\/\/example.test\/docs\/guide\/welcome\//,
   )
 
+  const functionBase = "http://127.0.0.1:" + address.port + "/__docs_sdk_markdown"
+  const vercelCatalog = await fetch(functionBase + "?__docs_agent=/docs/api/v1/docs")
+  assert.equal(await vercelCatalog.text(), catalog)
+  const vercelMissing = await fetch(functionBase + "?__docs_missing=/docs/absent", {
+    headers: markdownHeaders,
+  })
+  assert.equal(vercelMissing.status, 404)
+  assert.match(await vercelMissing.text(), /\/docs\/llms.txt/)
+
   const { default: worker } = await import(
     pathToFileURL(join(cloudflare.directory, "worker.mjs")).href
   )
@@ -182,6 +208,13 @@ test("local deployment adapters pin one publication and keep secured assets on N
     result.headers.get("content-location"),
   )
   assert.match(await workerMarkdown.text(), /plan a visit/)
+  assert.equal(await (await workerRequest("docs/api/v1/docs")).text(), catalog)
+  const workerAlias = await workerRequest("docs/guide/welcome.md")
+  assert.equal(workerAlias.headers.get("content-type"), "text/markdown; charset=utf-8")
+  assert.match(await workerAlias.text(), /plan a visit/)
+  const workerMissing = await workerRequest("docs/absent", { headers: markdownHeaders })
+  assert.equal(workerMissing.status, 404)
+  assert.match(await workerMissing.text(), /\/docs\/llms.txt/)
   const workerHtml = await workerRequest(requestUrl)
   assert.equal(workerHtml.headers.get("vary"), "Accept")
   assert.equal(workerHtml.headers.get("content-type"), "text/html")

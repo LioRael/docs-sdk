@@ -83,6 +83,7 @@ jobs:
       - run: bun run build:packages
       - name: Build and profile the official Site
         run: |
+          node apps/web/deployment/skills.mjs
           node packages/cli/dist/cli.js build --root apps/web --profile --json > "$RUNNER_TEMP/site-build-profile.json"
           cat "$RUNNER_TEMP/site-build-profile.json"
       - run: node scripts/playground-inputs.mjs

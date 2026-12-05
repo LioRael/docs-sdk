@@ -1,3 +1,8 @@
+import {
+  agentDeliveryData,
+  agentNotFound,
+  createAgentDelivery,
+} from "@docs-sdk-dev/node/internal/deployment"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, resolve } from "node:path"
@@ -38,6 +43,8 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     )
   const base = manifest.basePath ?? ""
   const byRoute = new Map(manifest.documents.map((page) => [page.route, page]))
+  const agentData = manifest.agent ? agentDeliveryData(manifest) : undefined
+  const agent = agentData && createAgentDelivery(agentData)
   const pages = new Set(byRoute.keys())
   // Each public page's published Markdown, which a request preferring text/markdown receives at the page's route.
   const publication = createReader(manifest, (path) => readFile(join(directory, path), "utf8"))
@@ -69,7 +76,6 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     function methodNotAllowed() {
       response.writeHead(405, { allow: "GET, HEAD" }).end()
     }
-    if (!access && !reading) return methodNotAllowed()
     const target = request.url ?? "/"
     if (!target.startsWith("/") || target.startsWith("//") || /[\\\r\n]/.test(target)) {
       response.writeHead(400).end()
@@ -127,6 +133,29 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     const route = path.endsWith("/index.html") ? path.slice(0, -"index.html".length) : path
     const directoryRoute = route.endsWith("/") ? route : route + "/"
     const name = path.slice(1) + (path.endsWith("/") ? "index.html" : "")
+    const headers = new Headers()
+    if (request.headers.accept) headers.set("accept", request.headers.accept)
+    const incoming = new Request(url, { method: request.method, headers })
+    async function sendAgent(result: Response) {
+      response.writeHead(result.status, Object.fromEntries(result.headers))
+      response.end(result.body ? Buffer.from(await result.arrayBuffer()) : undefined)
+    }
+    if (
+      agent &&
+      (path === "/api" || path.startsWith("/api/") || !files.has(name) || path === "/")
+    ) {
+      const result = await agent(incoming, base + path, async (asset) => {
+        const artifact = decodeURIComponent(asset.slice(base.length + 1))
+        if (!files.has(artifact)) return new Response(null, { status: 404 })
+        return new Response(await readFile(join(directory, artifact)), {
+          headers: {
+            "content-type": publishedTypes[extname(artifact)] ?? "application/octet-stream",
+          },
+        })
+      })
+      if (result) return sendAgent(result)
+    }
+    if (!access && !reading) return methodNotAllowed()
     if (path.startsWith("/resource-assets/metadata/") && !files.has(name)) {
       if (!reading) return methodNotAllowed()
       const headers = new Headers()
@@ -167,7 +196,9 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     if (route === "/" && !manifest.documents.length)
       return redirect(302, base + "/manifest.json" + url.search)
     if (pages.has(route)) {
-      const page = prefersMarkdown(request.headers.accept) ? byRoute.get(route) : undefined
+      const page = prefersMarkdown(request.headers.accept)
+        ? (byRoute.get(route) ?? (agentData && route === "/" ? manifest.documents[0] : undefined))
+        : undefined
       const context =
         page &&
         sharedPageContext(page.identity.dimensions, url.searchParams.get("pm"), url.searchParams)
@@ -203,13 +234,19 @@ export async function openSiteRequestHandler(root: string, directory: string) {
             request,
             response,
             file,
-            publishedTypes[extname(name).toLowerCase()] ?? "application/octet-stream",
+            name === ".well-known/api-catalog" && agent
+              ? "application/linkset+json"
+              : (publishedTypes[extname(name).toLowerCase()] ?? "application/octet-stream"),
             info.size,
             cacheControl,
             cacheHeaders,
           )
         }
       }
+    }
+    if (agent) {
+      const result = agentNotFound(incoming, base, path.endsWith(".md"))
+      if (result) return sendAgent(result)
     }
     return html("/404.html", 404)
   }

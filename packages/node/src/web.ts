@@ -1,3 +1,5 @@
+import { isAgentApiPath } from "./agent-delivery.js"
+import { prepareAgentPublication } from "./agent-publication.js"
 import { digestCanonicalArray } from "./digest.js"
 import { projectDerivationOptions } from "./derivations.js"
 import { createDimensionInspector, localeDimension } from "@docs-sdk-dev/reader"
@@ -535,6 +537,10 @@ export function siteSettings(
   publicFiles?: readonly string[],
   hasStylesheet?: boolean,
 ) {
+  if (site?.agent !== undefined && typeof site.agent !== "boolean")
+    throw new DocsError("DOCS_SITE_INVALID", "site.agent must be a boolean.", {
+      field: "site.agent",
+    })
   const theme = resolveTheme(site?.theme)
   if (theme.cssMode === "replace" && hasStylesheet === false)
     throw new DocsError(
@@ -1366,6 +1372,37 @@ export async function writeOutputs(
       }
       manifest.projections.deliveries = deliveries
     }
+    if (web && site?.agent) {
+      for (const route of [
+        ...(accessDelivery?.documents ?? documents).map((page) => page.route),
+        ...(accessDelivery?.definition.redirects ?? manifest.redirects ?? []).map(
+          (rule) => rule.from,
+        ),
+      ])
+        if (isAgentApiPath(route))
+          throw new DocsError(
+            "DOCS_SITE_INVALID",
+            "The agent interface reserves /api and /api/v1/.",
+            {
+              source: route,
+            },
+          )
+      for (const path of snapshot?.publicAssets.keys() ?? [])
+        if (isAgentApiPath(path.slice("public".length)))
+          throw new DocsError(
+            "DOCS_SITE_INVALID",
+            "The agent interface reserves /api and /api/v1/.",
+            { source: path },
+          )
+      const agent = prepareAgentPublication(
+        manifest,
+        title,
+        site.url,
+        snapshot?.publicAssets ?? new Map(),
+      )
+      for (const [path, content] of agent)
+        await write(path, /\.md$|\.txt$/.test(path) ? markdown(content) : content)
+    }
     await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
     await write(
       "llms.txt",
@@ -1375,7 +1412,14 @@ export async function writeOutputs(
           title,
           localizedTitles(titles, policy.defaultLocale),
           "/llms-full.txt",
-        ),
+        ) +
+          (manifest.agent?.indexes.length
+            ? "\n## Focused indexes\n\n" +
+              manifest.agent.indexes
+                .map((path) => "- [" + path.split("/")[0] + "](/" + path + ")")
+                .join("\n") +
+              "\n"
+            : ""),
       ),
     )
     await write("llms-full.txt", llmsFullText(fullText, title))
@@ -1816,6 +1860,7 @@ export async function publish(
         ...(!plan.siteRestricted && {
           title: site.title,
           searchCode: site.searchCode,
+          agent: site.agent,
           labels: site.labels,
           context: site.context,
           image:
