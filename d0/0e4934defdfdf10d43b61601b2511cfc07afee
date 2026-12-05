@@ -1,0 +1,20 @@
+packages/cli/src/mcp.ts
+  s_279eb3c9b01ece::t_002fbde417e61e 13,50-54,129,265-266,269,276,332-333
+  s_279eb3c9b01ece::t_4faae9826fb2f0 173-177,341
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d00e4934defdfdf10d43b61601b2511cfc07afee",
+  "prompts": {},
+  "sessions": {
+    "s_279eb3c9b01ece": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2441b-a80d-7ed2-af6a-74b95c6efa95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
