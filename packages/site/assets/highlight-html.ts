@@ -8,7 +8,10 @@ import {
   type CodeAnnotator,
 } from "@docs-sdk-dev/web/code-block"
 import type { CodePresentation } from "@docs-sdk-dev/node/internal/site-build"
-import { projectedCodeBlocks } from "@docs-sdk-dev/node/internal/web-serving"
+import {
+  projectedCodeBlocks,
+  type ProjectedCodeBlock,
+} from "@docs-sdk-dev/node/internal/web-serving"
 import {
   defaults,
   encode,
@@ -63,13 +66,14 @@ export function highlightHtml(
   annotate?: {
     annotator?: CodeAnnotator
     annotations?: Readonly<Record<number, CodeAnnotations>>
+    blocks?: readonly ProjectedCodeBlock[]
     source?: string
   },
 ) {
   if (!html.includes("<pre><code") && !html.includes("<pre data-docs-twoslash")) return html
   let offset = 0
   const output: string[] = []
-  for (const block of projectedCodeBlocks(html)) {
+  for (const block of annotate?.blocks ?? projectedCodeBlocks(html)) {
     const rendered = render(block)
     if (rendered == null) continue
     output.push(html.slice(offset, block.start), rendered)
@@ -79,12 +83,7 @@ export function highlightHtml(
   output.push(html.slice(offset))
   return output.join("")
 
-  function render({
-    code,
-    language,
-    twoslash,
-    start,
-  }: ReturnType<typeof projectedCodeBlocks>[number]) {
+  function render({ code, language, twoslash, start }: ProjectedCodeBlock) {
     if (!language && !options.lineNumbers) return undefined
     const annotations =
       twoslash && language && annotate

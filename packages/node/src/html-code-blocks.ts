@@ -1,14 +1,16 @@
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5"
 
+export interface ProjectedCodeBlock {
+  start: number
+  end: number
+  code: string
+  language?: string
+  twoslash: boolean
+}
+
 /** Locate the text-only code blocks emitted by the Markdown projection. */
-export function projectedCodeBlocks(html: string) {
-  const blocks: {
-    start: number
-    end: number
-    code: string
-    language?: string
-    twoslash: boolean
-  }[] = []
+export function projectedCodeBlocks(html: string): ProjectedCodeBlock[] {
+  const blocks: ProjectedCodeBlock[] = []
   if (!html.includes("<pre")) return blocks
 
   function visit(parent: Html.ParentNode) {

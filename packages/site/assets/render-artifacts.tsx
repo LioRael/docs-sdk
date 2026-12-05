@@ -205,6 +205,7 @@ export function createArtifactRenderer({
     const html = highlightHtml(body, renderMath, assets.theme?.code, uiSdk, {
       annotator: assets.compileCode === false ? undefined : theme.annotateCode,
       annotations: body === artifact.html ? artifact.codeAnnotations : undefined,
+      blocks: assets.codeBlocks?.get(body),
       source: artifact.provenance[0]?.source,
     }).replace(
       /<details name="user-content-docs-disclosure-(\d+)"/g,

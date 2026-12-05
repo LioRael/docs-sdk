@@ -23,18 +23,30 @@ type RequestRender = { html: string; personalized: boolean }
 export type { SiteSsrInput } from "@docs-sdk-dev/node/internal/site-build"
 import type { SiteSsrInput } from "@docs-sdk-dev/node/internal/site-build"
 import type { AccessDefinition } from "@docs-sdk-dev/core/access"
+import {
+  projectedCodeBlocks,
+  type ProjectedCodeBlock,
+} from "@docs-sdk-dev/node/internal/web-serving"
 
 interface StoredPage {
   route: string
   document: number
   settings: [string, number][]
 }
+type StoredCodeBlocks = [
+  document: number,
+  section: number,
+  artifact: number,
+  blocks: ProjectedCodeBlock[],
+]
+
 interface ServerPublication {
   format: 1
   buildRevision: string
   protected?: boolean
   og?: SiteSsrInput["og"]
-  assets: Assets
+  assets: Omit<Assets, "codeBlocks">
+  codeBlocks?: StoredCodeBlocks[]
   documents: Document[]
   documentCount: number
   settings: unknown[]
@@ -77,10 +89,21 @@ function publication(input: SiteSsrInput, assets: Assets): ServerPublication {
         .map(([key, value]): [string, number] => [key, setting(value)]),
     }
   })
+  const codeBlocks: StoredCodeBlocks[] = []
+  const seen = new Set<string>()
+  for (const [page, document] of documents.entries())
+    for (const [section, row] of document.sections.entries())
+      for (const [artifact, { html }] of row.artifacts.entries()) {
+        if (!html.includes("<pre") || seen.has(html)) continue
+        seen.add(html)
+        codeBlocks.push([page, section, artifact, projectedCodeBlocks(html)])
+      }
+
   return {
     format: 1,
     buildRevision: input.revision,
     assets: { ...assets, compileCode: false },
+    ...(codeBlocks.length && { codeBlocks }),
     documentCount: input.documents.length,
     documents,
     settings,
@@ -212,6 +235,13 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
       migrations: Readonly<Record<string, PersistenceMigration>>
     }>
   }
+  const codeBlocks = new Map(
+    stored.codeBlocks?.map(([page, section, artifact, blocks]) => [
+      stored.documents[page]!.sections[section]!.artifacts[artifact]!.html,
+      blocks,
+    ]),
+  )
+  const publishedAssets = { ...stored.assets, codeBlocks }
   const documents = stored.documents.slice(0, stored.documentCount)
   const pages = new Map(
     stored.pages.map((page) => [
@@ -310,8 +340,8 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
     if (!page) return request ? Promise.resolve(undefined) : undefined
     const site = saveData ? { ...page.site, saveData } : page.site
     return request
-      ? renderPage(page.document, documents, stored.assets, site, request)
-      : htmlPage(page.document, documents, stored.buildRevision, stored.assets, site)
+      ? renderPage(page.document, documents, publishedAssets, site, request)
+      : htmlPage(page.document, documents, stored.buildRevision, publishedAssets, site)
   }
 
   function request(document: Document, visible: Document[], site: Site): string
@@ -327,7 +357,7 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
     site: Site,
     input?: RequestPreferences,
   ) {
-    const assets = { ...stored.assets, script: undefined }
+    const assets = { ...publishedAssets, script: undefined }
     return input
       ? renderPage(document, visible, assets, site, input)
       : htmlPage(document, visible, stored.buildRevision, assets, site)

@@ -2,6 +2,7 @@ import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 import type { OgImagesManifest } from "./og-images.js"
 import type { Document, IslandResource, SearchRecord } from "@docs-sdk-dev/core"
 import type { ResolvedTheme, SyntaxPalette, ThemeConfig } from "@docs-sdk-dev/core/theme"
+import type { ProjectedCodeBlock } from "./html-code-blocks.js"
 import type { Snapshot } from "./project.js"
 
 export interface CodePresentation {
@@ -29,6 +30,7 @@ export type SiteAssets = {
   featureStyles?: Record<string, SiteStyleFeature>
   diagramScript?: string
   compileCode?: false
+  codeBlocks?: ReadonlyMap<string, readonly ProjectedCodeBlock[]>
   nativeStyles?: Record<string, string[]>
   nativeScript?: string
 }
