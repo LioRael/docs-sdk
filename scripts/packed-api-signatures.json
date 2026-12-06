@@ -83,7 +83,7 @@
   "react-search": ["Search", "SearchDialog", "useSearchBehavior"],
   "react-dimension-picker": ["Dimension", "DimensionPicker", "useDimensionBehavior"],
   "react-theme": ["defineTheme", "defineTokens", "DocsLayout", "themeTokenStyles"],
-  "next-server": ["createDocs", "publicPublication", "openAccessPublication"],
+  "next-server": ["publicPublication", "openAccessPublication"],
   "solid-outline": [
     "Outline",
     "ScrollSpy",
