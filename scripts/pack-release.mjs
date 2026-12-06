@@ -72,7 +72,7 @@ for (const { name, version, exports: entries, bin, engines } of packages) {
     bytes: pkg.size,
     unpackedBytes: pkg.unpackedSize,
     integrity: pkg.integrity,
-    files: pkg.files,
+    files: /** @type {{ path: string, size: number }[]} */ (pkg.files),
     engines,
   })
 }

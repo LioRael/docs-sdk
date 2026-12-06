@@ -13,8 +13,12 @@ const digest = (bytes, algorithm) =>
   algorithm + "-" + createHash(algorithm).update(bytes).digest("base64")
 const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()
 const manifest = await readFile(path("packages.json"))
-const records = JSON.parse(manifest)
+const records =
+  /** @type {{ name: string, version: string, filename: string, bytes: number, integrity: string }[]} */ (
+    JSON.parse(manifest.toString("utf8"))
+  )
 if (!Array.isArray(records) || !records.length) throw new Error("Missing release archive records.")
+/** @type {Map<string, { path: string, integrity: string }>} */
 const archives = new Map()
 const filenames = new Set()
 for (const pkg of records) {
@@ -31,9 +35,9 @@ for (const pkg of records) {
   archives.set(release, { path: pkg.filename, integrity: digest(bytes, "sha256") })
 }
 
-const plan = JSON.parse(
-  await readFile(command === "seal" ? planFile : path("publish-plan.json"), "utf8"),
-)
+/** @typedef {{ name: string, version: string, kind: string, tarball?: { path: string, integrity: string } }} Release */
+const storedPlan = await readFile(command === "seal" ? planFile : path("publish-plan.json"), "utf8")
+const plan = /** @type {{ version: number, plan: Release[][] }} */ (JSON.parse(storedPlan))
 if (plan.version !== 1 || !Array.isArray(plan.plan)) throw new Error("Invalid Changesets plan.")
 for (const entry of plan.plan.flat()) {
   const release = entry.name + "@" + entry.version
@@ -46,16 +50,15 @@ for (const entry of plan.plan.flat()) {
     throw new Error("Publish plan points outside the verified archive set: " + release)
 }
 
-const planBytes =
-  command === "seal"
-    ? JSON.stringify(plan, null, 2) + "\n"
-    : await readFile(path("publish-plan.json"))
+const planBytes = command === "seal" ? JSON.stringify(plan, null, 2) + "\n" : storedPlan
 const record = { commit, packages: digest(manifest, "sha256"), plan: digest(planBytes, "sha256") }
 if (command === "seal") {
   await writeFile(path("publish-plan.json"), planBytes)
   await writeFile(path("verification.json"), JSON.stringify(record, null, 2) + "\n")
 } else {
-  const verification = JSON.parse(await readFile(path("verification.json"), "utf8"))
+  const verification = /** @type {Record<string, string>} */ (
+    JSON.parse(await readFile(path("verification.json"), "utf8"))
+  )
   if (Object.entries(record).some(([key, value]) => verification[key] !== value))
     throw new Error("Release artifact provenance or recorded integrity does not match.")
 }
