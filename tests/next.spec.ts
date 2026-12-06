@@ -734,7 +734,7 @@ test("React theme plugins add a banner, page actions, image zoom and Ask AI to N
   await page.goto(origin + "/guide/types")
 
   // Page actions copy the published Markdown.
-  const actions = page.locator("[data-docs-page-actions]")
+  const actions = page.locator('[data-docs-page-region="outline"] [data-docs-page-actions]')
   await actions.getByRole("button", { name: "Copy page" }).click()
   await expect(actions.getByRole("button", { name: "Copied" })).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("# Types in code")
