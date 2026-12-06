@@ -8,7 +8,7 @@ import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publicatio
 import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 
 export const publication = createCompiledPublication(data)
-const runtime = createDocsRuntime({ reader: publication })
+export const publicRuntime = createDocsRuntime({ reader: publication })
 const routes = new Map(publication.manifest.documents.map((entry) => [entry.route, entry]))
 
 export async function requestPublication(getRequest: () => Request, headers: Headers) {
@@ -37,7 +37,10 @@ export function resolvePage(
     ? session.reader.manifest.documents.find((entry) => entry.route === route)
     : routes.get(route)
   if (target)
-    return (session?.runtime ?? runtime).resolvePage({ identity: target.identity, match: "exact" })
+    return (session?.runtime ?? publicRuntime).resolvePage({
+      identity: target.identity,
+      match: "exact",
+    })
 }
 
 export async function readPage(

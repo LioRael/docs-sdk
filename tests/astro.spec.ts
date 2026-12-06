@@ -143,6 +143,12 @@ for (const [mode, restricted] of [
             expect(await denied.text()).not.toContain("Calibration is enabled")
           }
           const cookie = { cookie: "field-session=member" }
+          const search = base + "/search.json?q=Calibration"
+          const deniedSearch = await request.get(search)
+          expect(await deniedSearch.json()).toEqual([])
+          expect(deniedSearch.headers()["cache-control"]).toBe("private, no-store")
+          const authorizedSearch = await request.get(search, { headers: cookie })
+          expect(await authorizedSearch.text()).toContain("Member calibration")
           await page.context().addCookies([{ name: "field-session", value: "member", url: base }])
           const response = await page.goto(privatePage)
           expect(response?.status()).toBe(200)

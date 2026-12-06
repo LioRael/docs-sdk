@@ -17,7 +17,7 @@ export async function openAstroDocsRequest(
     options.publicRevision,
   )
   const reader = createCompiledPublication(publication)
-  const runtime = createDocsRuntime({ reader })
+  const runtime = createDocsRuntime({ reader, visibility: "protected", signal: request.signal })
   return {
     reader,
     runtime,
