@@ -1,0 +1,159 @@
+packages/astro/src/index.ts
+  s_6a569441ce4074::t_c4aaa3c55925ec 5
+  s_6a569441ce4074::t_b17525d705ad9e 1-4,6-16
+examples/astro/astro.config.mjs
+  s_6a569441ce4074::t_c4aaa3c55925ec 18
+  s_6a569441ce4074::t_43dbc2b8344c7d 1-17,19-24
+examples/astro/src/components/react-counter.tsx
+  s_6a569441ce4074::t_42592a2966a367 1
+  s_6a569441ce4074::t_a2d59113e125f8 2-7
+apps/web/content/pages/framework/hosts/astro.md
+  s_6a569441ce4074::t_b6d535dae5e233 1-54
+tests/astro.spec.ts
+  s_6a569441ce4074::t_b6d535dae5e233 101
+  s_6a569441ce4074::t_e0d7189e692ccb 3,80,105-116
+  s_6a569441ce4074::t_18d5510e4e4d3c 1-2,4-79,81-100,102-104,117-128
+apps/web/content/pages/framework/hosts.mdx
+  s_6a569441ce4074::t_92bc372c8266e7 10-11
+apps/web/content/pages/reference/api-modules.ts
+  s_6a569441ce4074::t_b6d535dae5e233 2
+apps/web/content/pages/reference/compatibility.md
+  s_6a569441ce4074::t_b6d535dae5e233 15
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_6a569441ce4074::t_b6d535dae5e233 14
+  s_6a569441ce4074::t_a77662b46cf389 9-13,15-17
+apps/web/content/pages/framework/hosts/@locale=zh-CN/astro.md
+  s_6a569441ce4074::t_b6d535dae5e233 1-54
+.changeset/config.json
+  s_08b4b7c7d226e4::t_6ab2c4fea0593c 20-21
+.github/workflows/ci.yml
+  s_6a569441ce4074::t_21379b95ecb218 68-70
+.gitignore
+  s_6a569441ce4074::t_abe488114b023c 7
+apps/web/content/products.navigation.ts
+  s_6a569441ce4074::t_e9020e4bc668ae 82
+bun.lock
+  s_6a569441ce4074::t_89b1bd3d7cf52f 90-111,236-250,472-474,476,497-550,559-560,563-564,567-568,573-574,577-580,591-598,601-604,615-638,683-684,729-730,907-908,911-948,1005-1006,1217-1218,1283-1284,1287-1294,1303-1308,1369-1374,1381-1382,1391-1392,1395-1396,1403-1404,1429-1430,1441-1442,1451-1453,1465-1474,1557-1558,1561-1566,1575-1576,1583-1584,1591-1596,1599-1602,1619-1620,1625-1626,1703-1710,1741-1742,1771-1772,1777-1778,1799-1800,1807-1808,1817-1820,1831-1832,1861-1862,1899,1903-1904,1947-1948,2039-2042,2047-2048,2051-2052,2055-2060,2063-2064,2067-2068,2075-2078,2087-2088,2091-2092,2097-2100,2115-2120,2135-2141,2177-2178,2227-2228,2245-2246,2253-2256,2261-2262,2299-2300,2317-2318,2331-2334,2339-2342,2353-2354,2381-2384,2387-2390,2395-2396,2417-2420,2433-2443,2471-2474,2479-2480,2499-2502,2509-2510,2513-2514,2525-2534,2543-2548,2551-2562,2565-2566,2577-2578,2595-2598,2611-2614,2617-2625,2635-2636,2645-2646,2657-2664,2699-2700
+examples/astro/docs/content/pages/guide/install.md
+  s_6a569441ce4074::t_fa062a588ade0e 1-11
+examples/astro/docs/content/pages/guide/interactive.mdx
+  s_6a569441ce4074::t_06628411406920 1-3
+examples/astro/docs/content/pages/index.md
+  s_6a569441ce4074::t_43ae5271643166 1-3
+examples/astro/docs/docs.config.ts
+  s_6a569441ce4074::t_481f3411a08bd4 1-3
+examples/astro/docs/public/checklist.txt
+  s_6a569441ce4074::t_4fca9c625bfd42 1
+examples/astro/package.json
+  s_6a569441ce4074::t_a4ce00851bc364 1-29
+examples/astro/src/components/solid-counter.tsx
+  s_6a569441ce4074::t_0d1c6674a38b46 1-7
+examples/astro/src/components/svelte-counter.svelte
+  s_6a569441ce4074::t_f01c28c3f34431 1-5
+examples/astro/src/components/vue-counter.vue
+  s_6a569441ce4074::t_2b8b91850c8a1e 1-9
+examples/astro/src/pages/[...slug].astro
+  s_6a569441ce4074::t_97feffe013e30e 1-33
+examples/astro/src/pages/markdown/[...slug].txt.ts
+  s_6a569441ce4074::t_91a4f2f51ca20f 1-12
+examples/astro/src/publication.ts
+  s_6a569441ce4074::t_2fd9ab025b4eee 1-35
+package.json
+  s_6a569441ce4074::t_e02d442dd602aa 48
+packages/astro/client.d.ts
+  s_08b4b7c7d226e4::t_deab7bfd151ab3 1
+packages/astro/docs/framework/hosts/astro.md
+  s_08b4b7c7d226e4::t_eb9a9533445e29 1-49
+packages/astro/docs/index.md
+  s_08b4b7c7d226e4::t_6b122fd3e55b12 1-6
+packages/astro/docs/zh-CN/framework/hosts/astro.md
+  s_08b4b7c7d226e4::t_c0ed4909f65fb0 1-49
+packages/astro/package.json
+  s_6a569441ce4074::t_9979a8b08d905a 1-45
+packages/astro/tsconfig.json
+  s_6a569441ce4074::t_8f45a91981a3ca 1-14
+packages/cli/docs/framework/hosts.md
+  s_08b4b7c7d226e4::t_46237a8bc8abfe 5-6
+packages/cli/docs/framework/hosts/astro.md
+  s_08b4b7c7d226e4::t_101ecfffbce89e 1-49
+packages/cli/docs/index.md
+  s_08b4b7c7d226e4::t_86f9f76429aef2 52,134
+packages/cli/docs/reference/api/astro.md
+  s_08b4b7c7d226e4::t_9cfbc5d94405b8 1-9
+packages/cli/docs/reference/api/module-index.md
+  s_08b4b7c7d226e4::t_12bd863b977f08 7
+packages/cli/docs/reference/compatibility.md
+  s_08b4b7c7d226e4::t_d46a531fa7987b 10
+packages/cli/docs/zh-CN/framework/hosts.md
+  s_08b4b7c7d226e4::t_8c5601d5ddafc9 5-6
+packages/cli/docs/zh-CN/framework/hosts/astro.md
+  s_08b4b7c7d226e4::t_5b603fcb16a898 1-49
+packages/cli/docs/zh-CN/index.md
+  s_08b4b7c7d226e4::t_e566097bda7d83 42,130
+packages/cli/docs/zh-CN/reference/api/astro.md
+  s_08b4b7c7d226e4::t_1cd2a82163d8a6 1-9
+packages/cli/docs/zh-CN/reference/api/module-index.md
+  s_08b4b7c7d226e4::t_5e9b8027894d58 7
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_08b4b7c7d226e4::t_f2d0c56bb14886 10
+packages/cli/skills/docs-framework/SKILL.md
+  s_08b4b7c7d226e4::t_9512d04878265f 3,12
+packages/cli/skills/docs-framework/references/integration.md
+  s_08b4b7c7d226e4::t_549f7905bf3cb3 9-10
+packages/next/docs/framework/hosts.md
+  s_08b4b7c7d226e4::t_1be434f1f6c228 5-6
+packages/next/docs/zh-CN/framework/hosts.md
+  s_08b4b7c7d226e4::t_c5eceb6d5eccab 5-6
+packages/react/docs/framework/hosts.md
+  s_08b4b7c7d226e4::t_dd10b436aee2cd 5-6
+packages/react/docs/zh-CN/framework/hosts.md
+  s_08b4b7c7d226e4::t_c6a640108f252a 5-6
+packages/solid/docs/framework/hosts.md
+  s_08b4b7c7d226e4::t_d3bb3686032d4a 5-6
+packages/solid/docs/zh-CN/framework/hosts.md
+  s_08b4b7c7d226e4::t_e83b28de9f3901 5-6
+packages/vite/package.json
+  s_6a569441ce4074::t_90cee24df2738d 40-43
+packages/vite/src/index.ts
+  s_6a569441ce4074::t_0587443a4a6236 31-32,116,206,209-213,256
+scripts/package-docs.ts
+  s_6a569441ce4074::t_e6ad63abd8c318 85
+scripts/test-astro-pack.ts
+  s_6a569441ce4074::t_31178a9293ba55 1-49
+skills/docs-framework/SKILL.md
+  s_6a569441ce4074::t_74f4e82b765859 3,12
+skills/docs-framework/references/integration.md
+  s_6a569441ce4074::t_dbca72d7d36b16 9-10
+tests/fixtures/official-documentation-registry.json
+  s_6a569441ce4074::t_46feb2756ff0be 5-9
+tsconfig.packages.json
+  s_08b4b7c7d226e4::t_303cb98cc2d5eb 27-29
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_6a569441ce4074::t_38bc494531b9f6 9-10
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_3c61dc9e938736 2-3,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3e3398a924f4c372d777fcb8718bf0aea7d1edde",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
