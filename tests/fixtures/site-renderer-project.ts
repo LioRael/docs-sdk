@@ -19,7 +19,7 @@ export async function writeSiteRendererProject(root: string, framework: "solid" 
       'export default { ArticleHeader: (props) => <div data-scope="react-folder">{props.children}</div> }',
     "content/field/manual.md": "# Field manual\n\n## Field steps\n\nFollow the prescribed checks.",
     "content/field/_theme.tsx": 'export default { Header: null, ArticleHeader: (props) => <div data-scope="flat">{props.children}</div> }',
-    "content/pages/overview.md": "# Overview\n\n[Read the controls guide](/interactions/)",
+    "content/pages/overview.md": "# Overview\n\n[Read the controls guide](/interactions/)\n\n[Read the scoped guide](/portable/)",
     "content/pages/portable.md":
       "# Portable guide\n\n[Back to overview](/overview/)\n\n## First\n\nRead the guide.\n\n## Second\n\nFollow the guide.",
     "content/pages/portable.theme.tsx": `

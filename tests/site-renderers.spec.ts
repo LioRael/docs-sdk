@@ -146,7 +146,9 @@ for (const framework of ["solid", "react"] as const) {
           await page.evaluate(() => {
             document.documentElement.dataset.testReadingSession = "active"
           })
-          await page.getByRole("link", { name: "Read the scoped guide" }).click()
+          const scopedGuide = page.getByRole("link", { name: "Read the scoped guide" })
+          await expect(scopedGuide).toBeVisible()
+          await scopedGuide.click()
           await expect(page.getByRole("heading", { name: "Portable guide" })).toBeVisible()
           await expect(page.getByText("Before portable article")).toBeVisible()
           await expect(page.getByText("After portable article")).toBeVisible()
