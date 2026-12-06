@@ -46,7 +46,7 @@ async function createStarter(target: string) {
     "bunfig.toml",
     "tsconfig.package.json",
     "tsconfig.packages.json",
-    "tsdown.config.mjs",
+    "tsdown.config.ts",
     "packages",
     "site",
     "content/templates/components.json",
