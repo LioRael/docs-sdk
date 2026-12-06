@@ -20,9 +20,17 @@ Import from `@docs-sdk-dev/reader/content-schema`. Inspect the installed entryâ€
 
 ### CustomBlockSchema
 
-### FragmentInclude
+### DocumentInputs
 
-### FragmentParameter
+### DocumentProp
+
+### DocumentStateDerivations
+
+### DocumentValueReference
+
+Serialized read of an explicitly bound document input.
+
+### FragmentInclude
 
 ### Inline
 
@@ -40,8 +48,6 @@ Import from `@docs-sdk-dev/reader/content-schema`. Inspect the installed entryâ€
 
 ### ParagraphBlock
 
-### ParameterValue
-
 ### TableAlignment
 
 ### ValueBlock
@@ -49,6 +55,8 @@ Import from `@docs-sdk-dev/reader/content-schema`. Inspect the installed entryâ€
 ### ValueReference
 
 ### bindArguments
+
+### documentPropsJsonSchema
 
 ### extensionAttributes
 
@@ -59,6 +67,10 @@ Computation arguments cross a JSON boundary. Limit work before serializing a pro
 ### isContentTree
 
 Validate data decoded from JSON before using it as document or fragment content.
+
+### isDocumentProps
+
+### isDocumentStateDerivations
 
 ### isJsonValue
 

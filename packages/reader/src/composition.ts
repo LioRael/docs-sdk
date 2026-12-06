@@ -156,10 +156,11 @@ export function composeContent(
   context: Context,
   extensions: Projections = {},
   reader?: Reader,
+  args?: Arguments,
 ) {
   return materialize(
     { id: origin.kind === "entity" ? origin.entity : origin.placement, context },
-    { content, origin },
+    { content, origin, args },
     reader ?? { resolve: () => ({ status: "not-found" as const }) },
     extensions,
   )
@@ -167,7 +168,7 @@ export function composeContent(
 
 function materialize(
   view: Pick<DocumentView, "id" | "context" | "links">,
-  root: FragmentInclude | { content: ContentTree; origin: BlockOrigin },
+  root: FragmentInclude | { content: ContentTree; origin: BlockOrigin; args?: Arguments },
   reader: Reader,
   extensions: Projections,
 ) {
@@ -183,7 +184,7 @@ function materialize(
       const fact = read(ref.key)
       return observed(readFactScalar(fact.data, ref.key, ref.select, view.id), fact.variantId)
     }
-    if (ref.kind === "param" && Object.hasOwn(args, ref.key) && !ref.select)
+    if (ref.kind === "props" && Object.hasOwn(args, ref.key) && !ref.select)
       return observed(args[ref.key]!)
     if (
       ref.kind === "context" &&
@@ -192,6 +193,18 @@ function materialize(
       !ref.select
     )
       return observed(view.context[ref.key]!)
+    if (ref.kind === "props") {
+      const field = ref.select ? ref.key + "." + ref.select : ref.key
+      let value: JsonValue | Arguments | undefined = args
+      for (const key of field.split(".")) {
+        if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) {
+          value = undefined
+          break
+        }
+        value = Array.isArray(value) ? value[Number(key)] : value[key]
+      }
+      if (value !== undefined) return observed(value)
+    }
     if (valueProvider) return valueProvider(ref, args, origin)
     throw new DocsError("DOCS_VALUE_MISSING", "No value provider for " + ref.key, {
       source: view.id,
@@ -239,12 +252,22 @@ function materialize(
   function include(
     { target: id, factRevision: pin, overrides, arguments: args }: FragmentInclude,
     overrideOrigin: BlockOrigin = { kind: "placement", placement: view.id },
+    parent?: Arguments,
   ) {
     const fact = target(id, pin)
     if (path.has(id)) throw new DocsError("DOCS_CONTENT_CYCLE", [...path, id].join(" -> "))
     if (!isContentTree(fact.data))
       throw new DocsError("DOCS_CONTENT_INVALID", `Invalid content tree in ${id}.`)
-    const parameters = bindArguments(id, fact.data.parameters, args)
+    const resolved =
+      args &&
+      parent &&
+      Object.fromEntries(
+        Object.entries(args).map(([name, input]) => [
+          name,
+          resolveAttrs(input, parent, overrideOrigin),
+        ]),
+      )
+    const parameters = bindArguments(id, fact.data.parameters, resolved ?? args)
     const owner: BlockOrigin = {
       kind: "entity",
       entity: id,
@@ -270,7 +293,7 @@ function materialize(
     path.delete(id)
   }
   function emit(block: InstanceBlock, parameters: Arguments, origin: BlockOrigin) {
-    if (block.type === "include") include(block, origin)
+    if (block.type === "include") include(block, origin, parameters)
     else if (block.type === "value") {
       const value = resolveValue(block.ref, parameters, origin)
       if (typeof value === "object" && value !== null)
@@ -362,7 +385,7 @@ function materialize(
       throw new DocsError("DOCS_CONTENT_INVALID", "Invalid structured content.", {
         source: view.id,
       })
-    const parameters = bindArguments(view.id, root.content.parameters)
+    const parameters = bindArguments(view.id, root.content.parameters, root.args)
     for (const block of root.content.blocks) {
       if (block.type === "slot")
         for (const child of block.fallback) emit(child, parameters, root.origin)

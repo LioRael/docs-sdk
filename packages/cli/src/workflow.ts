@@ -10,6 +10,7 @@ import {
   parsePageFrontmatter,
   scopeBreadcrumbs,
 } from "@docs-sdk-dev/core"
+import { documentPropsJsonSchema, isDocumentProps } from "@docs-sdk-dev/reader/content-schema"
 import { localizedTitles, localeDimension } from "@docs-sdk-dev/reader"
 import {
   captureExpected,
@@ -217,6 +218,17 @@ export async function explainProject(
   const source = publicSource(authored)
     ? authored
     : page.provenance.find(({ source }) => publicSource(source))?.source
+  const declaration = source && state.model.pages.find((input) => input.file === source)
+  const props = declaration ? (declaration.props ?? declaration.content?.parameters) : undefined
+  const reads = [
+    ...new Set(
+      page.sections.flatMap(({ artifacts }) =>
+        artifacts.flatMap(
+          ({ valueReads }) => valueReads?.map(({ ref }) => ref.kind + "." + ref.key) ?? [],
+        ),
+      ),
+    ),
+  ]
   const templateSource = page.template && state.definition.templates?.get(page.template.id)?.source
   const layout = page.nativeView?.layout ?? page.presentation?.layout
   const projectSource = discoverConfig(snapshot.files).entry
@@ -276,6 +288,19 @@ export async function explainProject(
           ? projectSource
           : undefined),
     },
+    ...((props ||
+      (declaration && (declaration.state || declaration.derivedState)) ||
+      reads.length) && {
+      documentValues: {
+        props: isDocumentProps(props) ? documentPropsJsonSchema(props) : undefined,
+        state: declaration && declaration.state ? Object.keys(declaration.state) : undefined,
+        derivedState:
+          declaration && declaration.derivedState
+            ? Object.keys(declaration.derivedState)
+            : undefined,
+        reads,
+      },
+    }),
     context: {
       dimensions: page.identity.dimensions,
       defaults: Object.keys(page.contextScope?.values ?? {}),

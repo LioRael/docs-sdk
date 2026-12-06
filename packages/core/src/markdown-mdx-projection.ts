@@ -1,6 +1,8 @@
 import {
   type Node,
   type ComponentNode,
+  type DocumentNode,
+  documentNode,
   parser,
   type Block,
   componentTreeNode,
@@ -304,6 +306,10 @@ export function projectMdx(
   components?: ComponentRegistry,
 ): Node {
   const project = (child: Node) => projectMdx(child, source, section, onElement, components)
+  if (["docsScope", "docsWhen"].includes(node.type)) {
+    const scope = node as unknown as DocumentNode
+    return documentNode({ ...scope, children: scope.children.map(project) })
+  }
   // Project components used inside a line, at any depth of formatting, such as a badge in a heading.
   const projectInline = (nodes: readonly Node[]): Node[] =>
     nodes.map((child) => {

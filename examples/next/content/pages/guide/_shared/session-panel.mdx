@@ -1,0 +1,15 @@
+---
+title: Session panel
+props:
+  label: { type: string }
+state:
+  radius: 8
+derivedState:
+  displayed: state.radius
+---
+
+## {{props.label}}
+
+Derived radius: {{state.displayed}}.
+
+<DocumentCounter bind:value="state.radius" />

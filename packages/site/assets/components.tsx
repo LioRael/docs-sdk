@@ -32,6 +32,7 @@ export function mount(
     }
   mountContentIslands(root, entries, {
     signal,
+    contextValues: context?.contentValues,
     preloader: scheduling?.preloader,
     resources:
       scheduling &&

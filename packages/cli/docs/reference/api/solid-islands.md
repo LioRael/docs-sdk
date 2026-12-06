@@ -33,3 +33,5 @@ Request an explicitly manual island from a host control, including across separa
 ### mountContentIslands
 
 ### readIslandPreview
+
+### selectBindingValue

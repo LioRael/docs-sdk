@@ -20,9 +20,10 @@ if (!page) return new Response("Documentation page not found", { status: 404, he
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "")
 const presented = { ...page, basePath, resourceBase: basePath }
 const controls = new Set(["tabs", "codeGroup", "packageInstall", "accordions"])
-const active = !session && !page.native && page.document.sections.some(({ artifacts }) =>
+const documentSession = page.document.identity.id === "document-session"
+const active = !session && !page.native && (documentSession || page.document.sections.some(({ artifacts }) =>
   artifacts.some(({ renderKinds }) => renderKinds?.some((kind) => controls.has(kind))),
-)
+))
 const isDemo = page.document.route === "/guide/interactive/"
 ---
 <!doctype html>

@@ -80,6 +80,7 @@ export function compileMarkdown(
   components?: ComponentRegistry,
   preparedTree?: ReturnType<typeof parseMdx>,
   renderPlan = false,
+  captureTree?: (tree: ReturnType<typeof parseMdx>) => void,
 ) {
   rejectUnscopedAccess(text, source)
   const isMdx = source.endsWith(".mdx")
@@ -88,7 +89,7 @@ export function compileMarkdown(
   const origins = renderPlan
     ? new Map<number, import("./render-plan.js").SemanticRenderOrigin>()
     : undefined
-  if (isMdx) {
+  if (isMdx || preparedTree) {
     tree.children = tree.children.map((node) =>
       projectMdx(
         node,
@@ -131,6 +132,7 @@ export function compileMarkdown(
       ),
     )
   }
+  captureTree?.(tree)
   const compiled = compileTree(text, source, tree, {
     section,
     headingLevel,
@@ -305,20 +307,23 @@ function prepareProjection(
   }
   // Fumadocs' custom heading ids: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `install`.
   const custom: (string | undefined)[] = []
+  const hiddenHeadings = new Set<number>()
   const outline = new Map<number, ProjectedOutline>()
   type ProjectionNode = {
     type: string
     children?: unknown
     position?: Node["position"]
     inline?: boolean
+    hidden?: boolean
     data?: {
       hProperties?: Record<string, unknown>
       docsOutline?: ProjectedOutline
     }
   }
   const semantic: { outline: ProjectedOutline; node: ProjectionNode }[] = []
-  const customId = (node: ProjectionNode) => {
-    const item = node.data?.docsOutline
+  const customId = (node: ProjectionNode, hidden = false) => {
+    hidden ||= node.type === "docsWhen" && !!node.hidden
+    const item = hidden ? undefined : node.data?.docsOutline
     if (
       item !== undefined &&
       (!item ||
@@ -360,10 +365,12 @@ function prepareProjection(
       const properties = (data.hProperties ??= {})
       if (data.docsOutline) outline.set(custom.length, data.docsOutline)
       properties.dataDocsHeadingIndex = custom.length
+      if (hidden) hiddenHeadings.add(custom.length)
       custom.push(match?.[1])
-    } else if (Array.isArray(node.children)) (node.children as { type: string }[]).forEach(customId)
+    } else if (Array.isArray(node.children))
+      (node.children as ProjectionNode[]).forEach((child) => customId(child, hidden))
   }
-  tree.children.forEach(customId)
+  tree.children.forEach((node) => customId(node))
   for (const node of tree.children) {
     if (section && node.type === "heading" && node.depth <= headingLevel) {
       throw new DocsError(
@@ -382,12 +389,16 @@ function prepareProjection(
   const markdown = portableText.trim()
   const start = portableText.length - portableText.trimStart().length
   function visibleBlocks(roots: ProjectionNode[]): ProjectionNode[] {
-    return roots.flatMap((node) => [
-      ...(isBlock(node as Node) || node.type === "listItem" || node.type === "tableRow"
-        ? [node]
-        : []),
-      ...(Array.isArray(node.children) ? visibleBlocks(node.children) : []),
-    ])
+    return roots.flatMap((node) =>
+      node.type === "docsWhen" && node.hidden
+        ? []
+        : [
+            ...(isBlock(node as Node) || node.type === "listItem" || node.type === "tableRow"
+              ? [node]
+              : []),
+            ...(Array.isArray(node.children) ? visibleBlocks(node.children) : []),
+          ],
+    )
   }
   const positions =
     !semantic.length || !changed
@@ -432,12 +443,13 @@ function prepareProjection(
     search: () => visibleMarkdownText(tree, false),
     web() {
       const hast = html.runSync(tree)
-      const { semanticEntries, ...anchors } = anchorElements(
+      const { semanticEntries, headingSourceIndexes, ...anchors } = anchorElements(
         hast as HastNode,
         custom,
         footnoteScope,
         semantic.map((item) => item.outline),
         source,
+        hiddenHeadings,
       )
       if (anchors.headings && !changed && !text.includes("\r")) {
         const first = text.indexOf(markdown)
@@ -455,7 +467,7 @@ function prepareProjection(
       }
       const decorated = outline.size
         ? anchors.headings?.flatMap((heading, i) => {
-            const item = outline.get(anchors.headingIndexes?.indexes[i] ?? i)
+            const item = outline.get(headingSourceIndexes[i] ?? i)
             if (!item) return []
             const { anchor: _anchor, level: _level, ...entry } = item
             return [{ ...entry, anchor: heading.id }]

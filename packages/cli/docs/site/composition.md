@@ -1,8 +1,8 @@
 # Reuse content across a site
 
-A support handbook may need the same recovery instructions in an operations guide and an onboarding guide. Give the instructions their own stable page or section. Link to it when readers can leave the current page. Include it when readers need the procedure inline and you can preserve its source and access policy.
+Give shared instructions a stable page or section. Include them when readers need them inline, preserving their source and access policy.
 
-Use a Template when pages share structure and differ by data. For example, each release can supply its own changes to a shared checklist with the same section IDs. A Collection groups or produces several documents. A View gives documents an ordered presentation, such as the three newest releases or a list filtered to database guides.
+Templates share structure. Collections group or generate pages. Views sort or filter pages.
 
 | What changes                                       | Where to edit                                     |
 | -------------------------------------------------- | ------------------------------------------------- |
@@ -11,6 +11,20 @@ Use a Template when pages share structure and differ by data. For example, each 
 | Which discovered records can produce documentation | The source selection or Collection predicate      |
 | Where readers find a guide                         | Folder metadata, a navigation placement or a View |
 | A rendering rule in one native host                | The host's View or theme renderer                 |
+
+## Include a reusable document
+
+In `_shared/demo.mdx`, add frontmatter for inputs and instance state.
+
+```yaml
+props: { label: { type: string } }
+state: { count: 0 }
+derivedState: { total: state.count }
+```
+
+Use `<Include src="./_shared/demo.mdx" with={{ label: "Demo" }} key="demo" />`. Published pages need defaults for required props. Use `bind:value="state.count"` on a registered control. Derived fields are read-only. Use [Context](../sdk/context.md) for shared values.
+
+Pinned package Includes accept `with` on exports with `component: true` or `component: { file }` for a shared MDX source. Register its controls in the consumer. Island mounts expose `snapshot()` and `restore(snapshot)` for local State.
 
 ## Generate a release guide
 

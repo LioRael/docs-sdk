@@ -789,6 +789,10 @@ export declare function doc(path: string, options?: {
 };
 ```
 
+### documentComponentPath
+
+Filesystem-safe artifact key scoped to both the resolved edition and the export name.
+
 ### documentEntityId
 
 ### documentKey

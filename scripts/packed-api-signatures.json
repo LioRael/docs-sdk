@@ -55,7 +55,7 @@
     "outlineViews",
     "outlineTree"
   ],
-  "reader-node": ["openPackageDocs", "findInstalledPackage", "createDocumentationResolver"],
+  "reader-node": ["openPackageDocs", "findInstalledPackage"],
   "linker": ["resolveIntegration", "compareIntegrationLocks", "resolveModuleImports"],
   "solid": ["DocsRuntime", "DocsProvider"],
   "solid-document": ["Document", "useCurrentDocument"],

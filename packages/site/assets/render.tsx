@@ -741,6 +741,9 @@ function defaultHtmlPage(
       </ul>
     )
   }
+  const conditionalOutline = document.sections.some((section) =>
+    section.artifacts.some((artifact) => artifact.html.includes("data-docs-when=")),
+  )
   const outlineLinks = () =>
     grouped(outline) ? renderOutline(outlineLayout(outline)) : outline.map(outlineLink)
   const publishedPage = site.dimensionManifest?.documents.find(({ key }) => key === document.key)
@@ -1219,8 +1222,13 @@ function defaultHtmlPage(
             data-docs-page-region={docsChrome.outlineRail["data-docs-page-region"]}
           >
             <aside class="outline" data-slot="docs-outline">
-              {outline.length > 1 && (
-                <nav aria-label={labels.onThisPage} data-docs-toc>
+              {(outline.length > 1 || conditionalOutline) && (
+                <nav
+                  aria-label={labels.onThisPage}
+                  data-docs-toc
+                  data-docs-conditional-outline={conditionalOutline ? "" : undefined}
+                  hidden={conditionalOutline && outline.length === 0}
+                >
                   <p>{labels.onThisPage}</p>
                   {outlineLinks()}
                 </nav>
@@ -1297,8 +1305,11 @@ function defaultHtmlPage(
                 </nav>
               )
             ) : (
-              <nav aria-label={labels.onThisPage}>
-                {outline.length > 0 && <p>{labels.onThisPage}</p>}
+              <nav
+                aria-label={labels.onThisPage}
+                data-docs-toc={conditionalOutline ? "" : undefined}
+              >
+                {(outline.length > 0 || conditionalOutline) && <p>{labels.onThisPage}</p>}
                 {outlineLinks()}
               </nav>
             )}

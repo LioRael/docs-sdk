@@ -311,6 +311,8 @@ The page a schema is chosen for, so a project can give each section its own fiel
 
 Minimal read interface. Both createSemanticReader and createSemanticLoader satisfy it.
 
+### IncludedMarkdown
+
 ### IndexTextCache
 
 Cache for derived build text. Use a separate namespace for each builder and compiler version.
@@ -609,6 +611,8 @@ Apply directory metadata to a producer record entering the same document compile
 ### auditReferenceCoverage
 
 Audit the host-selected pages and independent source inventory in one edition. Also check references to removed facts.
+
+### bindDocumentProps
 
 ### brokenLinks
 
@@ -1175,6 +1179,8 @@ a schema may still require or constrain them. Issues fail with `DOCS_PAGE_INVALI
 ### value
 
 ### valueToken
+
+### valueTokenPattern
 
 ### variantId
 

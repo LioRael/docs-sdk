@@ -11,16 +11,19 @@ export function useIslands(
   registry: Readonly<Record<string, IslandLoader>> | undefined,
   options: Omit<IslandOptions, "signal">,
 ) {
+  const mounted = useRef<
+    ReturnType<typeof import("@docs-sdk-dev/web/islands").mountContentIslands> | undefined
+  >(undefined)
   useEffect(() => {
     const surface = root.current
-    if (!registry || !surface?.querySelector("[data-docs-island]")) return
+    if (!surface?.querySelector("[data-docs-island], [data-docs-scope]")) return
     const lifetime = new AbortController()
     void import("@docs-sdk-dev/web/islands")
       .then(({ mountContentIslands }) => {
         if (lifetime.signal.aborted) return
-        mountContentIslands(
+        mounted.current = mountContentIslands(
           surface,
-          registry,
+          registry ?? {},
           { ...options, signal: lifetime.signal },
           (host, label, activate) => {
             const control = createRoot(host)
@@ -34,8 +37,12 @@ export function useIslands(
       .catch((error) => {
         if (!lifetime.signal.aborted) console.error("Could not start documentation islands.", error)
       })
-    return () => lifetime.abort()
+    return () => {
+      lifetime.abort()
+      mounted.current = undefined
+    }
   }, [root, registry, options])
+  return mounted
 }
 
 /** Attach a host-generated registry to the current document's own surface. */
@@ -48,6 +55,7 @@ export function RegisteredIslands({
   const context = useIslandContext()
   const options = useMemo(
     () => ({
+      contextValues: context?.contentValues,
       context:
         context &&
         ((name: string, wrapper: HTMLElement, signal: AbortSignal) =>

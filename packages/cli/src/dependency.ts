@@ -1,5 +1,5 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
-import { dirname, join, relative, resolve, sep } from "node:path"
+import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import {
   canonicalJson,
   createManifest,
@@ -7,15 +7,18 @@ import {
   sectionEntityId,
   encodeSemanticShards,
   documentMarkdown,
+  readPage,
   DocsError,
 } from "@docs-sdk-dev/core"
 import {
   decodeDocumentModule,
+  documentComponentPath,
   validateDocumentExports,
   type DocumentExport,
   type DocumentModule,
   type ModuleImport,
 } from "@docs-sdk-dev/reader/node"
+import { editableMdxElements } from "@docs-sdk-dev/core/edit"
 import { writeDocumentMarkdown } from "@docs-sdk-dev/node/internal/authoring"
 import { sealArtifacts, verifyArtifacts } from "@docs-sdk-dev/node/internal/publication"
 import {
@@ -68,7 +71,8 @@ export async function publishDocumentation(options: {
     exports: declaration?.exports,
     imports: options.imports ?? declaration?.imports,
   })
-  let compiled = await project(snapshot, projectDefinition).compile()
+  const model = project(snapshot, projectDefinition)
+  let compiled = await model.compile()
   const inputs = options.facts?.length
     ? { ...projectDefinition, entities: [...(projectDefinition.entities ?? []), ...options.facts] }
     : projectDefinition
@@ -225,10 +229,80 @@ export async function publishDocumentation(options: {
   )
   if (receipts?.length) manifest.sources = receipts
   if (semantic) manifest.semantic = semantic.pointer
+  const components = new Map<string, string>()
+  for (const [name, target] of Object.entries(module.exports)) {
+    if ("entity" in target || !target.component) continue
+    if (access || (target.section !== undefined && target.section !== "body"))
+      throw new DocsError(
+        "DOCS_PACKAGE_INCLUDE",
+        "Component exports require a public authored Markdown body.",
+        { field: name },
+      )
+    for (const doc of documents.filter(
+      ({ identity }) => documentEntityId(identity) === documentEntityId(target),
+    )) {
+      const source = target.component === true ? undefined : target.component.file
+      const captured = source && snapshot.files.get(source)
+      const page =
+        source && captured
+          ? readPage(
+              doc.identity.scope + "/" + basename(source),
+              captured.text,
+              source,
+              undefined,
+              true,
+            )
+          : source
+            ? undefined
+            : model.pages.find((page) => page.file === doc.provenance[0]?.source)
+      const entry = manifest.documents.find(({ key }) => key === doc.key)!
+      if (
+        !page ||
+        page.parts ||
+        page.content ||
+        page.nativeView ||
+        page.meta?.template ||
+        page.access ||
+        page.editionAccess ||
+        page.sectionAccess ||
+        page.inheritedAccess?.length ||
+        doc.contextVariants?.length ||
+        !page.file.endsWith(".mdx") ||
+        page.text === undefined ||
+        editableMdxElements(page.text, { allowCustomElements: true }).some(
+          ({ component, attributes }) =>
+            component === "Include" && !attributes.some(({ name }) => name === "package"),
+        )
+      )
+        throw new DocsError(
+          "DOCS_PACKAGE_INCLUDE",
+          "Export a self-contained MDX body without local Includes or a native view.",
+          { field: name },
+        )
+      const path = target.section
+        ? entry.sections.find(({ id }) => id === target.section)?.markdown
+        : entry.markdown
+      if (!path)
+        throw new DocsError("DOCS_PACKAGE_INCLUDE", "Missing component export body.", {
+          field: name,
+        })
+      components.set(
+        documentComponentPath(path, name),
+        canonicalJson({
+          markdown: page.text,
+          source: page.file,
+          ...(page.props && { props: page.props }),
+          ...(page.state && { state: page.state }),
+          ...(page.derivedState && { derivedState: page.derivedState }),
+        }) + "\n",
+      )
+    }
+  }
   const revision = digest(
     canonicalJson([
       module,
       manifest,
+      ...(components.size ? [[...components].sort()] : []),
       documents.map((document) => {
         const baseline = digest(documentMarkdown(document))
         return document.contextVariants?.length
@@ -255,6 +329,7 @@ export async function publishDocumentation(options: {
       const entry = manifest.documents[i]!
       await writeDocumentMarkdown(entry, doc, write)
     }
+    for (const [path, body] of components) await write(path, body)
     for (const shard of semantic?.files ?? []) await write(shard.path, shard.text)
     await write("module.json", canonicalJson(module) + "\n")
     await write("manifest.json", canonicalJson(manifest) + "\n")

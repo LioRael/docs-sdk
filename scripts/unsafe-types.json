@@ -32,7 +32,7 @@
     "packages/site": 42,
     "packages/solid": 1,
     "packages/typescript": 4,
-    "packages/web": 9,
+    "packages/web": 7,
     "scripts": 663,
     "tests": 429
   },

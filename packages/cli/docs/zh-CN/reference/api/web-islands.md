@@ -8,6 +8,8 @@
 
 将框架组件及其 DOM 运行时包装到通用的激活和绑定契约中。
 
+### DocumentSessionSnapshot
+
 ### IslandAdapter
 
 ### IslandInstance
@@ -56,9 +58,13 @@
 
 ### mountContentIslands
 
+### mountDocumentValues
+
 ### preloadIslandResources
 
 ### readIslandPreview
+
+### selectBindingValue
 
 ### selectIslandPreloads
 

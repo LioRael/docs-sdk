@@ -49,7 +49,13 @@ export function contextualMarkdown(
     return { from: node.position!.start.offset!, to: node.position!.end.offset! }
   }
   function visit(node: Node) {
-    if (isElement(node) && node.name === "When")
+    if (
+      isElement(node) &&
+      node.name === "When" &&
+      !node.attributes.some(
+        (attribute) => attribute.type === "mdxJsxAttribute" && attribute.name === "test",
+      )
+    )
       invalid("When must be inside ContextContent.", node)
     if (!isElement(node) || node.name !== "ContextContent") {
       if ("children" in node) node.children.forEach(visit)

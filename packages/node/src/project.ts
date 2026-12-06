@@ -44,6 +44,8 @@ import {
   type DiscoveredPage,
   applyFolderDefaults,
   type PageInput,
+  bindDocumentProps,
+  readPage,
   editionRoute,
   componentRegistry,
   semanticComponents,
@@ -58,6 +60,7 @@ import {
   documentEntityId,
   sectionMarkdown,
   documentMarkdown,
+  type IncludedMarkdown,
   sectionEntityId,
   checkEditionRoutes,
 } from "@docs-sdk-dev/core"
@@ -90,6 +93,7 @@ import { packageIncludes } from "./package-includes.js"
 import { createSemanticReader, documentKey, resolveContext } from "@docs-sdk-dev/reader"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"
 import { entryOverlays, generatedCompiler } from "./entry-overlays.js"
+import { type Arguments, type DocumentInputs } from "@docs-sdk-dev/reader/content-schema"
 import { selectFactValue } from "@docs-sdk-dev/reader/composition"
 export { pagesDirectory, snapshotFiles, navigationFiles, pageTitles } from "./project-discovery.js"
 
@@ -708,6 +712,8 @@ export function project(
     dimensionDefinitions?: NonNullable<
       Parameters<typeof createCompiler>[3]
     >["dimensionDefinitions"],
+    documentValues?: { props?: Arguments; state?: Arguments },
+    captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
   ) =>
     createCompiler(read, fragments, resolveLink, {
       sectionGeneration,
@@ -743,6 +749,7 @@ export function project(
       contextBridge: definition.site?.context,
       values: {
         ...definition.values,
+        ...documentValues,
         context: {
           ...Object.fromEntries(
             (definition.site?.context?.keys ?? []).map((key) => [key.id, key.default]),
@@ -751,6 +758,8 @@ export function project(
         },
       },
       renderPlan,
+      documentProps: documentValues?.props,
+      captureTree,
       dimensions,
       routes: { editions: style.editions, omit: style.omit },
       linkRevision,
@@ -1220,7 +1229,40 @@ export function project(
         documentKey({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }),
       ),
     )
+    const byFile = new Map(validated.map((page) => [page.file, page]))
+    const shared = new Map<string, PageInput>()
     for (const page of validated) register(page, { page })
+    function sharedPage(file: string) {
+      const cached = shared.get(file)
+      if (cached) return cached
+      if (!/^content\/(?:[^/]+\/)*_shared\/(?:[^/]+\/)*[^/]+\.mdx?$/.test(file)) return
+      const captured = snapshot.files.get(file)
+      if (!captured) return
+      const path = file.replace(/^content\/(?:pages\/)?/, "")
+      const page = readPage(
+        path.replace(/(^|\/)_shared(?=\/)/g, "$1shared"),
+        captured.text,
+        file,
+        undefined,
+        true,
+        (scope) => discovery.defaultsFor(scope, file),
+      )
+      if (
+        page.access ||
+        page.editionAccess ||
+        page.sectionAccess ||
+        page.inheritedAccess?.length ||
+        page.meta?.template ||
+        page.meta?.overlay
+      )
+        throw new DocsError(
+          "DOCS_CONTENT_REFERENCE",
+          "Shared source must be a public Markdown document.",
+          { source: file },
+        )
+      shared.set(file, page)
+      return page
+    }
     for (const group of outputs)
       for (const generated of group)
         if (!authoredKeys.has(generated.key)) register(generated.identity, { generated })
@@ -1228,9 +1270,15 @@ export function project(
       for (const pending of group ?? [])
         if (!authoredKeys.has(pending.key)) register(pending.identity, { pending })
     const completed = new Map<PageInput | Pending, Document>()
+    const compiledTrees = new WeakMap<Document, NonNullable<IncludedMarkdown["tree"]>[]>()
     type Node = PageInput | Pending
     const name = (node: Node) => ("file" in node ? node.file : node.key)
-    function scopeCompiler(node: Node, chain: readonly Node[]) {
+    function scopeCompiler(
+      node: Node,
+      chain: readonly Node[],
+      documentValues?: { props?: Arguments; state?: Arguments },
+      captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
+    ) {
       if (chain.includes(node))
         throw new DocsError(
           "DOCS_CONTENT_REFERENCE",
@@ -1239,17 +1287,54 @@ export function project(
         )
       return makeCompiler(
         async (target, context, source) => {
-          const found = resolveContext(local.get(target.ref) ?? [], context)
+          const at = { source, line: target.line }
+          const relative = /^\.\.?\//.test(target.ref)
+          const file = relative
+            ? posix.normalize(posix.join(posix.dirname(source), target.ref))
+            : undefined
+          const reusable = file !== undefined && !byFile.has(file) ? sharedPage(file) : undefined
+          const found = resolveContext<Member & { context: Record<string, string> }>(
+            file === undefined
+              ? (local.get(target.ref.replace(/^document:/, "")) ?? [])
+              : [byFile.get(file) ?? reusable].flatMap((page) =>
+                  page
+                    ? [
+                        { context: page.dimensions ?? {}, page } satisfies Member & {
+                          context: Record<string, string>
+                        },
+                      ]
+                    : [],
+                ),
+            context,
+          )
           if (found.status !== "exact")
-            throw new DocsError("DOCS_CONTENT_REFERENCE", target.ref + ": " + found.status, {
-              source,
-            })
+            throw new DocsError("DOCS_CONTENT_REFERENCE", target.ref + ": " + found.status, at)
           const { generated, pending, page } = found.value
+          if (target.args && !page)
+            throw new DocsError(
+              "DOCS_CONTENT_ARGUMENT",
+              "This target has no declared document props.",
+              at,
+            )
+          const trees: NonNullable<IncludedMarkdown["tree"]>[] = []
+          const preserveTree =
+            page &&
+            !page.parts &&
+            !page.content &&
+            !page.meta?.template &&
+            (!target.section || target.section === "body")
           const doc =
             generated ??
             (pending
               ? await compileEntry(pending, [...chain, node])
-              : await compilePage(page!, [...chain, node]))
+              : await compilePage(
+                  page!,
+                  [...chain, node],
+                  target.args,
+                  preserveTree ? (tree) => trees.push(structuredClone(tree)) : undefined,
+                  target.inputs,
+                  at,
+                ))
           const section = target.section && doc.sections.find((item) => item.id === target.section)
           if (target.section && !section)
             throw new DocsError(
@@ -1258,21 +1343,64 @@ export function project(
               { source },
             )
           const artifacts = (section ? [section] : doc.sections).flatMap((item) => item.artifacts)
+          const tree = artifacts.length === 1 ? trees[0] : undefined
+          if (
+            !tree &&
+            (target.inputs ||
+              artifacts.some((item) => item.islands?.length || item.embeddedExamples?.length))
+          )
+            throw new DocsError(
+              "DOCS_CONTENT_REFERENCE",
+              "This Include target cannot preserve its interactive content.",
+              at,
+            )
+          if (
+            reusable &&
+            (doc.accessOrigins?.length || artifacts.some((item) => item.access?.length))
+          )
+            throw new DocsError(
+              "DOCS_ACCESS_UNSUPPORTED",
+              "Shared sources cannot contain restricted sections.",
+              at,
+            )
+          if (tree && !section && !reusable)
+            tree.children.unshift({
+              type: "heading",
+              depth: 1,
+              children: [{ type: "text", value: doc.title }],
+            })
           return {
-            markdown: section ? sectionMarkdown(section) : documentMarkdown(doc),
+            markdown: section
+              ? sectionMarkdown(section)
+              : reusable
+                ? doc.sections.map(sectionMarkdown).join("\n")
+                : documentMarkdown(doc),
+            ...(tree && {
+              tree,
+              mountLink: (href: string) =>
+                href.startsWith("#") ? undefined : resolveLink(page!.file, href),
+            }),
             url: doc.route,
             references: artifacts.flatMap((item) => item.externalReferences ?? []),
+            valueReads: artifacts.flatMap((item) => item.valueReads ?? []),
             provenance: [...doc.provenance, ...artifacts.flatMap((item) => item.provenance)],
             losses: artifacts.flatMap((item) => item.losses ?? []),
-            derivedFrom: section
-              ? sectionEntityId(doc.identity, section.id)
-              : documentEntityId(doc.identity),
+            derivedFrom: reusable
+              ? undefined
+              : section
+                ? sectionEntityId(doc.identity, section.id)
+                : documentEntityId(doc.identity),
+            ...(reusable && {
+              dependencies: artifacts.flatMap((item) => item.derivedFrom ?? []),
+            }),
             dependencyContext: doc.identity.dimensions,
           }
         },
         resolveFact,
         facts,
         scoped?.definitions,
+        documentValues,
+        captureTree,
       )
     }
     async function compileEntry(entry: Pending, chain: readonly Node[] = []): Promise<Document> {
@@ -1293,10 +1421,37 @@ export function project(
       const path = source.replace(/\.template\.(?:[cm]?[jt]s|json)$/, ".data.json")
       return path === source ? undefined : path
     }
-    async function compilePage(page: PageInput, chain: readonly Node[] = []): Promise<Document> {
-      const cached = completed.get(page)
-      if (cached) return cached
-      const compiler = scopeCompiler(page, chain)
+    async function compilePage(
+      page: PageInput,
+      chain: readonly Node[] = [],
+      args?: Arguments,
+      captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
+      inputs?: DocumentInputs,
+      location?: { source: string; line?: number },
+    ): Promise<Document> {
+      const cached = !args && completed.get(page)
+      if (cached && (!captureTree || compiledTrees.has(cached))) {
+        for (const tree of compiledTrees.get(cached) ?? []) captureTree?.(tree)
+        return cached
+      }
+      const props = await bindDocumentProps(page, args, location)
+      const values = {
+        ...(props && { props }),
+        ...(page.state && { state: page.state }),
+      }
+      const trees: NonNullable<IncludedMarkdown["tree"]>[] = []
+      const compiler = scopeCompiler(
+        page,
+        chain,
+        values,
+        captureTree
+          ? (tree) => {
+              const captured = structuredClone(tree)
+              trees.push(captured)
+              captureTree(captured)
+            }
+          : undefined,
+      )
       const raw = page.text ?? snapshot.files.get(page.file)?.text
       const inherited = { ...page.dimensions, ...page.contextScope?.values }
       const axes = scoped?.definitions(page) ?? []
@@ -1334,6 +1489,8 @@ export function project(
         conditions ? { ...page, text: conditions.text } : page,
         compiler,
         current,
+        args,
+        inputs,
       )
       attachImports(document, page.file)
       if (variants.length) {
@@ -1359,13 +1516,16 @@ export function project(
               },
               compiler,
               context,
+              args,
+              inputs,
             )
             attachImports(variant, page.file)
             return { context, document: { ...variant, contextScope: document.contextScope } }
           }),
         )
       }
-      completed.set(page, document)
+      if (trees.length) compiledTrees.set(document, trees)
+      if (!args) completed.set(page, document)
       return document
     }
     const privateIds = new Set(definition.privateFacts?.map((fact) => fact.id))
@@ -1420,6 +1580,8 @@ export function project(
       page: (typeof validated)[number],
       compiler: ReturnType<typeof makeCompiler>,
       context: Record<string, string>,
+      args?: Arguments,
+      inputs?: DocumentInputs,
     ) {
       const native = nativeEntities.get(documentKey(page))
       if (page.meta && Object.hasOwn(page.meta, "template")) {
@@ -1480,7 +1642,7 @@ export function project(
         const [document] = await (host ? host.verifyResult(build) : build())
         return compiler.withNativeView(document!, page)
       }
-      const compiled = await compiler.page(page, native ? facts : undefined)
+      const compiled = await compiler.page(page, native ? facts : undefined, args, inputs)
       return native ? { ...compiled, entities: [native] } : compiled
     }
     for (const [index, entries] of discovered.entries()) {

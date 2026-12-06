@@ -72,6 +72,12 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
       kind: text,
       source: text,
       defaults: workflowItems,
+      documentValues: workflowOutput(["reads"], {
+        props: { type: "object" },
+        state: { type: "array", items: text },
+        derivedState: { type: "array", items: text },
+        reads: { type: "array", items: text },
+      }),
     }),
     async run(input: { target: string; expectedSnapshot?: string }, { root }: Host) {
       const { explainProject } = await import("./workflow.js")

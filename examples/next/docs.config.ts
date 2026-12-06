@@ -117,6 +117,14 @@ export default defineConfig({
   redirects: [{ from: "/old-start/", to: "/guide/start/" }],
   components: [
     defineComponent({
+      name: "DocumentCounter",
+      activation: "eager",
+      props: { value: { type: "number", required: true } },
+      web: "site/document-counter.ts",
+      markdown: () => "Increase the local radius.",
+    }),
+
+    defineComponent({
       name: "Counter",
       activation: "interaction",
       web: "site/counter.ts",

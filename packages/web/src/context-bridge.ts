@@ -28,6 +28,7 @@ export interface IslandContext {
     lifetime?: AbortSignal,
     identity?: ScopeIdentity,
   ): ContextController | undefined
+  contentValues?: (element: HTMLElement, lifetime: AbortSignal) => ContextController | undefined
   observeSelectors?(
     ids: readonly string[],
     publish: (values: Record<string, string>) => void,
@@ -179,6 +180,15 @@ export function createContextBridge(
     const owner = scope === root ? effective : scope
     if (owner !== root) lifetime?.addEventListener("abort", () => owner.dispose(), { once: true })
     return effective.bridge(grant)
+  }
+  bridge.contentValues = (element, lifetime) => {
+    if (options.signal.aborted || lifetime.aborted) return
+    const section = element.closest<HTMLElement>("[data-docs-context-section]")?.dataset
+      .docsContextSection
+    if (!section) return root.bridge({ read: [...keys] })
+    const scope = root.scope(placementOptions(undefined, { ...options.identity, section }))
+    lifetime.addEventListener("abort", () => scope.dispose(), { once: true })
+    return scope.bridge({ read: [...keys] })
   }
   bridge.observeSelectors = (ids, publish, placementInput) => {
     if (options.signal.aborted) return () => {}

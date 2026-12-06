@@ -13,6 +13,11 @@ export function visibleMarkdownText(
 ) {
   const words: string[] = []
   function visit(node: (typeof tree.children)[number]) {
+    if (
+      (node as { type: string; hidden?: boolean }).type === "docsWhen" &&
+      (node as { hidden?: boolean }).hidden
+    )
+      return
     if (node.type === "text" || node.type === "inlineCode" || (includeCode && node.type === "code"))
       words.push(node.value)
     else if (node.type === "image" || node.type === "imageReference") words.push(node.alt ?? "")

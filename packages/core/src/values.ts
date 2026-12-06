@@ -24,7 +24,8 @@ export type ValueProvider = (
 export interface ValueEnvironment {
   data?: JsonValue
   context?: Readonly<Record<string, JsonValue>>
-  params?: Readonly<Record<string, JsonValue>>
+  state?: Readonly<Record<string, JsonValue>>
+  props?: Readonly<Record<string, JsonValue>>
   resources?: Readonly<Record<string, JsonValue>>
   providers?: Readonly<Record<string, ValueProvider>>
   computed?: Readonly<Record<string, ValueProvider>>
@@ -48,8 +49,9 @@ export const value = {
     kind: "context",
     key: typeof key === "string" ? key : key.id,
   }),
+  state: (key: string): ValueReference => ({ kind: "state", key }),
   data: (key: string): ValueReference => ({ kind: "data", key }),
-  param: (key: string): ValueReference => ({ kind: "param", key }),
+  props: (key: string): ValueReference => ({ kind: "props", key }),
   entity: (key: string, select: string): ValueReference => ({ kind: "entity", key, select }),
   resource: (key: string, select?: string): ValueReference => ({ kind: "resource", key, select }),
   provider: (key: string, select?: string): ValueReference => ({ kind: "provider", key, select }),
@@ -81,10 +83,12 @@ export function parseValueReference(expression: string): ValueReference | undefi
     }
   }
   const m =
-    /^(context|data|param|entity|resource|provider|compute)([.:])([^#\s{}]+)(?:#([^#\s{}]+))?$/.exec(
+    /^(context|data|props|state|entity|resource|provider|compute)([.:])([^#\s{}]+)(?:#([^#\s{}]+))?$/.exec(
       expression.trim(),
     )
-  return m ? { kind: m[1] as Kind, key: m[3]!, ...(m[4] && { select: m[4] }) } : undefined
+  if (m) return { kind: m[1] as Kind, key: m[3]!, ...(m[4] && { select: m[4] }) }
+  const key = expression.trim()
+  return /^[A-Za-z_$][\w$-]*$/.test(key) ? { kind: "data", key } : undefined
 }
 const encodePart = (part: string) =>
   encodeURIComponent(part).replace(
@@ -117,16 +121,23 @@ export function valueToken(ref: ValueReference) {
     "}}"
   )
 }
-export const hasValueToken = (input: string) =>
-  /\{\{(?:context|data|param|entity|resource|provider|compute)[.:]|\{\{compute\(/.test(input)
+const explicitTokens =
+  /\{\{(compute\((?:[^"()]|"(?:[^"\\]|\\.)*")*\)(?:#[^{}]*)?|(?:context|data|props|state|entity|resource|provider|compute)[.:][^{}]*?|compute\([^{}]*?)\}\}/g
+const allTokens = /\{\{([A-Za-z_$][\w$-]*)\}\}/g
+export const valueTokenPattern = (bare = false) =>
+  new RegExp(bare ? explicitTokens.source + "|" + allTokens.source : explicitTokens.source, "g")
+export const hasValueToken = (input: string, bare = false) => valueTokenPattern(bare).test(input)
 export function interpolateValues(
   input: string,
   read: (reference: ValueReference) => JsonValue,
   location?: Location,
+  data?: ReadonlySet<string>,
 ) {
   return input.replace(
-    /\{\{(compute\((?:[^"()]|"(?:[^"\\]|\\.)*")*\)(?:#[^{}]*)?|(?:context|data|param|entity|resource|provider|compute)[.:][^{}]*?|compute\([^{}]*?)\}\}/g,
-    (_, expression: string) => {
+    valueTokenPattern(true),
+    (token, qualified: string | undefined, bare: string | undefined) => {
+      if (bare && !data?.has(bare)) return token
+      const expression = qualified ?? bare ?? ""
       const ref = parseValueReference(expression)
       if (!ref)
         throw new DocsError(
@@ -235,11 +246,13 @@ export function resolveValue(
         const data =
           kind === "context"
             ? env.context
-            : kind === "param"
-              ? env.params
-              : kind === "resource"
-                ? env.resources
-                : env.data
+            : kind === "props"
+              ? env.props
+              : kind === "state"
+                ? env.state
+                : kind === "resource"
+                  ? env.resources
+                  : env.data
         const base =
           data && typeof data === "object" && Object.hasOwn(data, key)
             ? (data as Record<string, JsonValue>)[key]!

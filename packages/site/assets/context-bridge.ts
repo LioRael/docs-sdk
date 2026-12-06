@@ -40,8 +40,12 @@ export async function createPageBridge(signal: AbortSignal) {
   if (signal.aborted) return
   const urlContract = {
     ...contract,
-    // Legacy Site Context controls were local unless declared as URL choices.
-    keys: contract.keys.map((key) => (key.url === undefined ? { ...key, url: false } : key)),
+    keys: contract.keys.map((key) => ({
+      ...key,
+      // A route reuses the reading session's project slots.
+      scope: key.scope ?? ("project" as const),
+      url: key.url ?? false,
+    })),
   }
   const session = createBrowserContextBridge(urlContract, {
     signal,
@@ -95,6 +99,13 @@ export async function createPageBridge(signal: AbortSignal) {
     bridge: session.bridge,
     activate() {
       session.activate()
+      if (
+        document.querySelector("[data-docs-scope]") &&
+        !document.querySelector("[data-docs-island]")
+      )
+        void import("@docs-sdk-dev/web/islands").then(({ mountDocumentValues }) =>
+          mountDocumentValues(document, signal, session.bridge.contentValues),
+        )
       void persistence.restore()
     },
   }

@@ -126,6 +126,7 @@ export function packageIncludes(
       return fail(target.package + "/" + target.export + ": " + item.status)
     if (item.kind !== "markdown")
       return fail("Include requires a document or section export: " + target.export)
+    const component = await result.readComponent(target.export, upstreamContext)
     const origin = target.package + "@" + result.software.version + "/"
     let url: string | undefined
     if (declaration.siteUrl) {
@@ -151,11 +152,12 @@ export function packageIncludes(
     }
     return {
       markdown: item.value.markdown,
+      ...(component && { component }),
       url,
       ...(mounted && { mountLink }),
       provenance: [
         ...(mounted ? [{ source: mounted.manifest, revision: mounted.revision }] : []),
-        { source: origin + target.export, revision: item.contentSha256 },
+        { source: origin + target.export, revision: component?.sha256 ?? item.contentSha256 },
         ...item.value.provenance.map((p) => ({ ...p, source: origin + p.source })),
       ],
       references: [

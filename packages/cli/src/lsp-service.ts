@@ -1,6 +1,6 @@
 import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
 import { realpath } from "node:fs/promises"
-import { isAbsolute, relative, resolve, sep } from "node:path"
+import { isAbsolute, posix, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   documentationDiagnostics,
@@ -11,12 +11,18 @@ import {
   isDocsError,
   markdownLinks,
   pageBodyOffset,
+  parsePageFrontmatter,
   semanticComponents,
   type ComponentDefinition,
   type Document,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
 import { checkContracts } from "@docs-sdk-dev/core"
+import {
+  isDocumentProps,
+  isDocumentStateDerivations,
+  record,
+} from "@docs-sdk-dev/reader/content-schema"
 import { createSemanticReader, semanticOutline } from "@docs-sdk-dev/reader"
 import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/project"
 import {
@@ -991,6 +997,53 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     }
     if (!isPage(open.file)) return { isIncomplete: false, items: [] }
 
+    function fields(text: string | undefined, source: string) {
+      try {
+        return text === undefined ? {} : parsePageFrontmatter(text.split("\n"), source).values
+      } catch {
+        return {}
+      }
+    }
+    const valueReference =
+      /(?:\{\{|\bref\(\s*["']|\b(?:ref|bind:[\w-]+)=["'])(props|state|context)\.([\w$.-]*)$/.exec(
+        prefix,
+      )
+    if (valueReference) {
+      const [, kind, query = ""] = valueReference
+      const { props, state, derivedState } = fields(open.text, open.file)
+      const choices =
+        kind === "props"
+          ? isDocumentProps(props)
+            ? Object.entries(props).map(([id, spec]) => ({ id, type: spec.type }))
+            : []
+          : kind === "state"
+            ? [
+                ...Object.entries(record(state) ? state : {}).map(([id, initial]) => ({
+                  id,
+                  type:
+                    initial === null ? "null" : Array.isArray(initial) ? "array" : typeof initial,
+                })),
+                ...(isDocumentStateDerivations(derivedState)
+                  ? Object.keys(derivedState).map((id) => ({ id, type: "derived · read-only" }))
+                  : []),
+              ]
+            : (project.definition?.site?.context?.keys ?? []).map(({ id, default: initial }) => ({
+                id,
+                type: typeof initial,
+              }))
+      return {
+        isIncomplete: false,
+        items: choices
+          .filter(({ id }) => id.startsWith(query))
+          .map(({ id, type }) => ({
+            label: id,
+            kind: 10,
+            detail: `${kind} · ${type}`,
+            textEdit: edit(position.character - query.length, id),
+          })),
+      }
+    }
+
     // Entity IDs in the frontmatter's references.
     const fence = frontmatterEnd(lines)
     if (position.line > 0 && position.line < fence) {
@@ -1082,6 +1135,37 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     const open_ = open.text.lastIndexOf("<", offset - 1)
     const inside = open_ === -1 || offset - open_ > 4000 ? "" : open.text.slice(open_, offset)
     const tag = /^<([A-Z][A-Za-z0-9]*)(\s[^]*)$/.exec(inside)
+    if (tag?.[1] === "Include" && !inside.includes(">")) {
+      const requested = /\b(?:src|ref)=["']([^"']+)["']/.exec(inside)?.[1]?.split("#")[0]
+      const partial = /\bwith=\{\{[\s\S]*?(?:^|[,{])\s*([\w$-]*)$/.exec(inside)
+      const argument = partial?.[1] ?? /\bwith=\{\{\s*([\w$-]*)$/.exec(inside)?.[1]
+      if (requested && argument !== undefined) {
+        const relative = requested.startsWith("./") || requested.startsWith("../")
+        const file = relative
+          ? posix.normalize(posix.join(posix.dirname(open.file), requested))
+          : project.model?.pages.find(
+              ({ scope, id }) => scope + "/" + id === requested.replace(/^document:/, ""),
+            )?.file
+        const captured = file && project.snapshot?.files.get(file)?.text
+        const selected = file && project.model?.pages.find((page) => page.file === file)
+        const props =
+          (selected && (selected.props ?? selected.content?.parameters)) ||
+          (file && fields(captured || undefined, file).props)
+        return {
+          isIncomplete: false,
+          items: isDocumentProps(props)
+            ? Object.entries(props)
+                .filter(([prop]) => prop.startsWith(argument) && !inside.includes(prop + ":"))
+                .map(([prop, spec]) => ({
+                  label: prop,
+                  kind: 10,
+                  detail: spec.type,
+                  textEdit: edit(position.character - argument.length, prop),
+                }))
+            : [],
+        }
+      }
+    }
     const definition = tag && !inside.includes(">") ? components.get(tag[1]!) : undefined
     if (!tag || !definition) return { isIncomplete: false, items: [] }
     const attributes = tag[2]!
