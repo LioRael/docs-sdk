@@ -5,7 +5,12 @@ import {
   inputConfig,
   webEnvironmentInput,
 } from "@docs-sdk-dev/node/internal/project-inputs"
-import { digest, materializeSnapshot, toolchainState } from "@docs-sdk-dev/node/internal/project"
+import {
+  digest,
+  materializeSnapshot,
+  scopedThemeFile,
+  toolchainState,
+} from "@docs-sdk-dev/node/internal/project"
 import {
   captureThemePackage,
   themePackageName,
@@ -162,16 +167,15 @@ export const withWeb: WithWeb = async (
     const scopedThemes = new Map<string, string>()
     const framework = site?.renderer ?? "solid"
     for (const [file, source] of webSnapshot.files) {
-      const match = /^((?:[^/]+\/)+(?:_theme|[^/]+\.theme))(?:\.(solid|react))?\.tsx$/.exec(file)
+      const theme = scopedThemeFile(file)
       if (
-        !match ||
+        !theme ||
         !authorRoots.has(file.split("/")[0]!) ||
         source.git ||
-        (match[2] && match[2] !== framework)
+        (theme.framework && theme.framework !== framework)
       )
         continue
-      const key = match[1]!
-      if (match[2] || !scopedThemes.has(key)) scopedThemes.set(key, file)
+      if (theme.framework || !scopedThemes.has(theme.key)) scopedThemes.set(theme.key, file)
     }
     const customMarkup =
       vite ||

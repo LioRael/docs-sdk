@@ -19,7 +19,12 @@ import {
   englishLabels,
   type Labels,
 } from "@docs-sdk-dev/web/labels"
-import { docsChrome, resolveDocsLayout, type RegionName } from "@docs-sdk-dev/web/theme"
+import {
+  docsChrome,
+  resolveDocsLayout,
+  type RegionName,
+  type ThemeSlot,
+} from "@docs-sdk-dev/web/theme"
 import {
   documentRendererProfile,
   mergeRenderers,
@@ -229,14 +234,16 @@ function documentShell({
       }),
     )
   }
-  const slot = (component: RegionName, children: ReactNode) => {
-    const Region = theme[component]
+  const renderRegion = (Region: ReactDocsTheme[RegionName], children: ReactNode) => {
     return Region === null
       ? null
       : Region
         ? createElement(Region, { ...region, children })
         : children
   }
+  const slot = (name: RegionName, children?: ReactNode) => renderRegion(theme[name], children)
+  const namedSlot = (name: ThemeSlot, children?: ReactNode) =>
+    renderRegion(theme.slots?.[name], children)
   const semantic = () =>
     createElement(Document.Content, {
       document,
@@ -295,11 +302,24 @@ function documentShell({
       items: outline,
       rail: defaultOutline,
       label: labels.onThisPage,
-      actions: slot("OutlineActions", outlineActions),
+      actions: namedSlot("outline.actions", slot("OutlineActions", outlineActions)),
     })
-    return defaultOutline && (outline.length || theme.OutlineActions || outlineActions)
-      ? createElement("div", docsChrome.outlineRail, contents)
-      : slot("Outline", contents)
+    const regions = createElement(
+      Fragment,
+      null,
+      namedSlot("outline.before"),
+      contents,
+      namedSlot("outline.after"),
+    )
+    return defaultOutline &&
+      (outline.length ||
+        theme.OutlineActions ||
+        outlineActions ||
+        theme.slots?.["outline.before"] ||
+        theme.slots?.["outline.after"] ||
+        theme.slots?.["outline.actions"])
+      ? createElement("div", docsChrome.outlineRail, regions)
+      : slot("Outline", regions)
   }
   const body =
     nativeLayout === false
@@ -316,12 +336,18 @@ function documentShell({
                       createElement(
                         "header",
                         docsChrome.header,
+                        namedSlot("header.start"),
+                        namedSlot("brand.before"),
                         products
                           ? productMenu(false)
                           : createElement(Link, { ...docsChrome.brand, children: siteTitle }),
+                        namedSlot("brand.after"),
                         primaryNavigation(),
-                        (search || headerActions) &&
-                          createElement("div", docsChrome.headerActions, search, headerActions),
+                        namedSlot(
+                          "header.end",
+                          (search || headerActions) &&
+                            createElement("div", docsChrome.headerActions, search, headerActions),
+                        ),
                         access && createElement(DocsAccess, { ...access, labels, theme }),
                         dimensionControls?.("header"),
                       ),
@@ -342,6 +368,7 @@ function documentShell({
                 createElement(
                   Document.Root,
                   null,
+                  namedSlot("article.before"),
                   !native && articleHeader(),
                   createElement(EditionNavigation, {
                     editions: navigation.editions,
@@ -352,34 +379,43 @@ function documentShell({
                   dimensionControls?.("document-header"),
                   content(),
                   pagination(),
+                  namedSlot("article.after"),
                 ),
               ),
             navigation: () =>
-              slot("Sidebar", [
-                dimensionControls?.("sidebar"),
-                createElement(NavigationTree, {
-                  key: "navigation",
-                  label: labels.documentationNavigation,
-                  menuLabel: labels.menu,
-                  ...(products
-                    ? {
-                        state: products.state,
-                        grouped: true,
-                        mobileIntro: createElement(
-                          Fragment,
-                          null,
-                          productMenu(true),
-                          productSections(true),
-                        ),
-                      }
-                    : sidebar
-                      ? { view: sidebar, documentKey: document.key }
-                      : { sections: navigation.sections }),
-                  link: Link,
-                  windowSize,
-                  mobile: surface === "page",
-                }),
-              ]),
+              slot(
+                "Sidebar",
+                createElement(
+                  Fragment,
+                  null,
+                  namedSlot("navigation.before"),
+                  dimensionControls?.("sidebar"),
+                  createElement(NavigationTree, {
+                    key: "navigation",
+                    label: labels.documentationNavigation,
+                    menuLabel: labels.menu,
+                    ...(products
+                      ? {
+                          state: products.state,
+                          grouped: true,
+                          mobileIntro: createElement(
+                            Fragment,
+                            null,
+                            productMenu(true),
+                            productSections(true),
+                          ),
+                        }
+                      : sidebar
+                        ? { view: sidebar, documentKey: document.key }
+                        : { sections: navigation.sections }),
+                    link: Link,
+                    windowSize,
+                    mobile: surface === "page",
+                  }),
+                  namedSlot("navigation.after"),
+                ),
+              ),
+
             outline: nativeLayout === "full" ? empty : desktopOutline,
           },
         })

@@ -13,7 +13,7 @@ import { SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { EditionNavigation } from "@docs-sdk-dev/react/navigation"
 import { uiSdkTheme } from "@docs-sdk-dev/react/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
-import { isStaticRegion } from "@docs-sdk-dev/web/theme"
+import { hasChangingShellSlots, isStaticRegion } from "@docs-sdk-dev/web/theme"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -159,10 +159,10 @@ function renderPage(
   const softNavigation =
     applicable &&
     !auth?.dynamic &&
-    !scoped &&
     !view &&
     !theme.Layout &&
     !theme.FullLayout &&
+    !hasChangingShellSlots(theme.slots) &&
     ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(
       (region) => region && !isStaticRegion(region),
     )
@@ -206,6 +206,7 @@ function renderPage(
         "data-docs-density": assets.theme?.density,
         "data-docs-contrast": assets.theme?.contrast,
         "data-docs-request-authorized": auth?.dynamic ? "" : undefined,
+        "data-docs-scoped-shell": scoped?.shell || undefined,
         "data-docs-soft-navigation": softNavigation ? "" : undefined,
       },
       element(
@@ -256,7 +257,11 @@ function renderPage(
         ...scopedStylesheets(scoped?.paths, assets.scopedStyles).map((href) =>
           element("link", { key: href, rel: "stylesheet", href, "data-docs-scoped-style": "" }),
         ),
-        scopeStyle && element("style", { dangerouslySetInnerHTML: { __html: scopeStyle } }),
+        scopeStyle &&
+          element("style", {
+            "data-docs-scoped-tokens": "",
+            dangerouslySetInnerHTML: { __html: scopeStyle },
+          }),
         element("link", {
           rel: "help",
           type: "text/plain",

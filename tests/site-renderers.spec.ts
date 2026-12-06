@@ -125,6 +125,7 @@ for (const framework of ["solid", "react"] as const) {
               ),
           ).toBe("#0c2238")
           await expect(page.locator("html")).toHaveCSS("--guide-scope-test", "applied")
+          await expect(page.locator("[data-header-controls] [data-docs-search]")).toHaveCount(1)
           await page.goto(url("/another/info/"))
           await expect(page.locator("head link[data-docs-scoped-style]")).toHaveCount(0)
           await expect(page.locator("html")).toHaveCSS("--guide-scope-test", "")
@@ -145,6 +146,18 @@ for (const framework of ["solid", "react"] as const) {
           await page.evaluate(() => {
             document.documentElement.dataset.testReadingSession = "active"
           })
+          await page.getByRole("link", { name: "Read the scoped guide" }).click()
+          await expect(page.getByRole("heading", { name: "Portable guide" })).toBeVisible()
+          await expect(page.getByText("Before portable article")).toBeVisible()
+          await expect(page.getByText("After portable article")).toBeVisible()
+          await expect(page.getByText("Base outline action")).toHaveCount(0)
+          await expect(page.locator("html")).toHaveCSS("--portable-scope-test", "applied")
+          await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#112233")
+          await expect(page.locator("html")).toHaveAttribute("data-test-reading-session", "active")
+          await page.getByRole("link", { name: "Back to overview", exact: true }).click()
+          await expect(page.locator("html")).toHaveCSS("--portable-scope-test", "")
+          await expect(page.locator("head [data-docs-scoped-tokens]")).toHaveCount(0)
+          await expect(page.locator("html")).toHaveAttribute("data-test-reading-session", "active")
           await page.getByRole("link", { name: "Read the controls guide" }).click()
           await expect(page.getByRole("heading", { name: "Controls", exact: true })).toBeVisible()
           await expect(page.locator("html")).toHaveAttribute("data-test-reading-session", "active")

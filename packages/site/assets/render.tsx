@@ -18,7 +18,12 @@ import { githubMark, siteDocumentLinks } from "./document-links.ts"
 import { planPageResources } from "./page-resources.ts"
 import { sidebarScrollScript } from "./sidebar-scroll.ts"
 import { productNavigation } from "@docs-sdk-dev/web/navigation"
-import { docsChrome, isStaticRegion } from "@docs-sdk-dev/web/theme"
+import {
+  docsChrome,
+  hasChangingShellSlots,
+  isStaticRegion,
+  type ThemeSlot,
+} from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import {
   documentRendererProfile,
@@ -39,7 +44,7 @@ import {
 import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/reader"
-import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
+import { dynamic, NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { editionParts, scopeBreadcrumbs } from "@docs-sdk-dev/core"
 import { type NavigationItem } from "@docs-sdk-dev/reader"
@@ -353,6 +358,10 @@ function defaultHtmlPage(
   const empty = () => null
   const regionComponent = (component: typeof theme.Header) =>
     component === null ? empty : (component ?? fallback)
+  const Slot = (props: { name: ThemeSlot; children?: JSX.Element }) => {
+    const Region = dynamic(() => regionComponent(theme.slots?.[props.name]))
+    return <Region {...region}>{props.children ?? null}</Region>
+  }
   const Header = regionComponent(theme.Header)
   const Sidebar = regionComponent(theme.Sidebar)
   const Outline = regionComponent(theme.Outline)
@@ -578,6 +587,8 @@ function defaultHtmlPage(
     )
   const headerContents = () => (
     <>
+      <Slot name="header.start" />
+      <Slot name="brand.before" />
       {products ? (
         <>
           {productBrand()}
@@ -594,6 +605,7 @@ function defaultHtmlPage(
           {site.title}
         </a>
       )}
+      <Slot name="brand.after" />
       {fumadocs && (
         <button
           type="button"
@@ -636,35 +648,37 @@ function defaultHtmlPage(
           </nav>
         )
       )}
-      {uiSdk ? (
-        <div class={docsChrome.headerActions.className}>
-          {quickstartHref && (
-            <a class="ui-quickstart" href={quickstartHref}>
-              {labels.quickstart}
-            </a>
-          )}
-          {languageControl()}
-          <div class="docs-header-preferences" data-docs-nav="header-preferences">
-            {dimensionControls("header")}
+      <Slot name="header.end">
+        {uiSdk ? (
+          <div class={docsChrome.headerActions.className}>
+            {quickstartHref && (
+              <a class="ui-quickstart" href={quickstartHref}>
+                {labels.quickstart}
+              </a>
+            )}
+            {languageControl()}
+            <div class="docs-header-preferences" data-docs-nav="header-preferences">
+              {dimensionControls("header")}
+            </div>
+            {!customLayout && searchControl()}
+            {repository && (
+              <a
+                class="ui-repository"
+                href={repository}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="GitHub"
+              >
+                <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+                  <path fill="currentColor" fill-rule="evenodd" d={githubMark} />
+                </svg>
+              </a>
+            )}
           </div>
-          {!customLayout && searchControl()}
-          {repository && (
-            <a
-              class="ui-repository"
-              href={repository}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="GitHub"
-            >
-              <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
-                <path fill="currentColor" fill-rule="evenodd" d={githubMark} />
-              </svg>
-            </a>
-          )}
-        </div>
-      ) : (
-        !customLayout && searchControl()
-      )}
+        ) : (
+          !customLayout && searchControl()
+        )}
+      </Slot>
       {auth && !auth.status && <DocsAccess {...auth} theme={theme} labels={labels} />}
       {!uiSdk && languageControl()}
       {fumadocs && sectionPicker(true)}
@@ -683,6 +697,7 @@ function defaultHtmlPage(
   )
   const sidebar = () => (
     <Sidebar {...region}>
+      <Slot name="navigation.before" />
       {dimensionControls("sidebar")}
       {fumadocs ? (
         <div id="docs-fumadocs-sidebar" class="sidebar" data-slot="docs-sidebar">
@@ -709,6 +724,7 @@ function defaultHtmlPage(
           {uiSdk && assets.script && <script innerHTML={sidebarScrollScript}></script>}
         </nav>
       )}
+      <Slot name="navigation.after" />
     </Sidebar>
   )
   const outlineLink = (item: (typeof outline)[number]) => <OutlineLink entry={item} />
@@ -1192,6 +1208,7 @@ function defaultHtmlPage(
   const articleMetadata = pageContextAttributes(document, site, contextPage, markdownHref, snapshot)
   const article = () => (
     <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
+      <Slot name="article.before" />
       {native ? (
         <>
           {editionNavigation()}
@@ -1202,6 +1219,7 @@ function defaultHtmlPage(
       )}
       {content()}
       {pagination()}
+      <Slot name="article.after" />
     </main>
   )
   const desktopOutline = () =>
@@ -1214,6 +1232,7 @@ function defaultHtmlPage(
             data-docs-page-region={docsChrome.outlineRail["data-docs-page-region"]}
           >
             <aside class="outline" data-slot="docs-outline">
+              <Slot name="outline.before" />
               {outline.length > 1 && (
                 <nav aria-label={labels.onThisPage} data-docs-toc>
                   <p>{labels.onThisPage}</p>
@@ -1221,47 +1240,50 @@ function defaultHtmlPage(
                 </nav>
               )}
               <div class="outline-actions">
-                <OutlineActions {...region}>
-                  {markdownHref && (
-                    <a href={markdownHref} target="_blank" rel="noreferrer">
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        aria-hidden="true"
-                      >
-                        <path d="M7 17 17 7M7 7h10v10" />
-                      </svg>
-                      {labels.openAsMarkdown}
-                    </a>
-                  )}
-                  {edit && (
-                    <a class="edit" href={edit}>
-                      {labels.editPage}
-                    </a>
-                  )}
-                  {outline.length > 1 && (
-                    <a class="back-to-top" href="#">
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="m8 12 4-4 4 4m-4-4v8" />
-                      </svg>
-                      {labels.backToTop}
-                    </a>
-                  )}
-                </OutlineActions>
+                <Slot name="outline.actions">
+                  <OutlineActions {...region}>
+                    {markdownHref && (
+                      <a href={markdownHref} target="_blank" rel="noreferrer">
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <path d="M7 17 17 7M7 7h10v10" />
+                        </svg>
+                        {labels.openAsMarkdown}
+                      </a>
+                    )}
+                    {edit && (
+                      <a class="edit" href={edit}>
+                        {labels.editPage}
+                      </a>
+                    )}
+                    {outline.length > 1 && (
+                      <a class="back-to-top" href="#">
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="m8 12 4-4 4 4m-4-4v8" />
+                        </svg>
+                        {labels.backToTop}
+                      </a>
+                    )}
+                  </OutlineActions>
+                </Slot>
               </div>
+              <Slot name="outline.after" />
             </aside>
           </div>
         ) : (
@@ -1297,16 +1319,19 @@ function defaultHtmlPage(
                 {outlineLinks()}
               </nav>
             )}
-            {!fumadocs && markdownHref && (
-              <a class="download" href={markdownHref}>
-                {labels.readAsMarkdown}
-              </a>
-            )}
-            {!fumadocs && edit && (
-              <a class="edit" href={edit}>
-                {labels.editPage}
-              </a>
-            )}
+            <Slot name="outline.actions">
+              {!fumadocs && markdownHref && (
+                <a class="download" href={markdownHref}>
+                  {labels.readAsMarkdown}
+                </a>
+              )}
+              {!fumadocs && edit && (
+                <a class="edit" href={edit}>
+                  {labels.editPage}
+                </a>
+              )}
+            </Slot>
+            <Slot name="outline.after" />
           </aside>
         )}
       </Outline>
@@ -1353,10 +1378,10 @@ function defaultHtmlPage(
   // static region adds the same markup on every page.
   const softNavigation =
     !auth?.dynamic &&
-    !scopedTheme &&
     builtIn &&
     !bare &&
     !customLayout &&
+    !hasChangingShellSlots(theme.slots) &&
     ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(
       (region) => region && !isStaticRegion(region),
     )
@@ -1375,6 +1400,7 @@ function defaultHtmlPage(
         data-docs-syntax-light={assets.theme?.code.light}
         data-docs-syntax-dark={assets.theme?.code.dark}
         data-docs-contrast={assets.theme?.contrast}
+        data-docs-scoped-shell={scopedTheme?.shell || undefined}
         data-docs-soft-navigation={softNavigation ? "" : undefined}
         data-docs-request-authorized={auth?.dynamic ? "" : undefined}
       >
@@ -1397,7 +1423,7 @@ function defaultHtmlPage(
           {scopedStylesheets(scopedTheme?.paths, assets.scopedStyles).map((href) => (
             <link rel="stylesheet" href={href} data-docs-scoped-style="" />
           ))}
-          {scopedStyles && <style innerHTML={scopedStyles} />}
+          {scopedStyles && <style data-docs-scoped-tokens innerHTML={scopedStyles} />}
           {markdownHref && (
             <link
               rel="alternate"
@@ -1521,18 +1547,21 @@ function defaultHtmlPage(
                           navigation: customLayout
                             ? () => (
                                 <Sidebar {...region}>
+                                  <Slot name="navigation.before" />
                                   <nav
                                     data-slot="docs-sidebar"
                                     aria-label={labels.documentationNavigation}
                                   >
                                     {navigationTree(false)}
                                   </nav>
+                                  <Slot name="navigation.after" />
                                 </Sidebar>
                               )
                             : navigationRegion,
                           outline: customLayout
                             ? () => (
                                 <Outline {...region}>
+                                  <Slot name="outline.before" />
                                   {outline.length > 0 && (
                                     <nav
                                       data-slot="docs-outline"
@@ -1550,11 +1579,14 @@ function defaultHtmlPage(
                                       )}
                                     </nav>
                                   )}
-                                  {theme.OutlineActions && (
+                                  {(theme.OutlineActions || theme.slots?.["outline.actions"]) && (
                                     <div class="outline-actions">
-                                      <OutlineActions {...region}>{null}</OutlineActions>
+                                      <Slot name="outline.actions">
+                                        <OutlineActions {...region}>{null}</OutlineActions>
+                                      </Slot>
                                     </div>
                                   )}
+                                  <Slot name="outline.after" />
                                 </Outline>
                               )
                             : desktopOutline,

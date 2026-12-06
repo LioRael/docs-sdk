@@ -6,6 +6,19 @@ import type { ThemeTokens } from "@docs-sdk-dev/core/theme"
 
 export type RegionName =
   "Header" | "Sidebar" | "Outline" | "OutlineActions" | "Footer" | "ArticleHeader" | "Pagination"
+export type ThemeSlot =
+  | "brand.before"
+  | "brand.after"
+  | "header.start"
+  | "header.end"
+  | "navigation.before"
+  | "navigation.after"
+  | "article.before"
+  | "article.after"
+  | "outline.before"
+  | "outline.after"
+  | "outline.actions"
+
 type AccessRegionName =
   "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"
 
@@ -102,6 +115,8 @@ export type NativeDocsTheme<Node> = Partial<
   Record<RegionName, ((props: ThemeRegionProps<Node>) => Node) | null>
 > &
   ThemeContent<Node> & {
+    /** Replace, wrap or remove individual parts of the default layout. */
+    slots?: Partial<Record<ThemeSlot, ((props: ThemeRegionProps<Node>) => Node) | null>>
     tokens?: ThemeTokens
     Layout?(props: DocsLayoutProps<Node>): Node
     FullLayout?(props: DocsLayoutProps<Node>): Node
@@ -167,6 +182,7 @@ export function composeNativeTheme<Node>(
   overrides: NativeDocsTheme<Node>,
 ): NativeDocsTheme<Node> {
   const theme = composeTheme<Node, NativeDocsTheme<Node>>(parent, overrides)
+  if (overrides.slots) theme.slots = { ...parent?.slots, ...overrides.slots }
   return overrides.tokens
     ? { ...theme, tokens: mergeTokens(parent?.tokens, overrides.tokens) }
     : theme
@@ -197,6 +213,17 @@ export function isStaticRegion(component: unknown) {
   return (
     typeof component === "function" &&
     (component as { [staticRegionKey]?: boolean })[staticRegionKey] === true
+  )
+}
+
+/** Slots outside the article and outline must remain stable during soft navigation. */
+export function hasChangingShellSlots<Node>(slots: NativeDocsTheme<Node>["slots"]) {
+  return Object.entries(slots ?? {}).some(
+    ([name, component]) =>
+      !!component &&
+      !name.startsWith("article.") &&
+      !name.startsWith("outline.") &&
+      !isStaticRegion(component),
   )
 }
 

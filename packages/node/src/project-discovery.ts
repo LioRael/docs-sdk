@@ -27,6 +27,11 @@ export async function prepareRouteSources(snapshot: Snapshot, read: ReadRouteSou
 const nativeViewInputs = new WeakMap<Snapshot, ReadonlyMap<string, readonly Provenance[]>>()
 const contentDeclarations =
   /^(?:collections|components|connections|contexts|contracts|extensions|sources|templates|views|resources|assets|evals|profiles)\//
+/** A native theme belongs to the rendering host even when it lives beside authored pages. */
+export function scopedThemeFile(file: string) {
+  const match = /^((?:[^/]+\/)+(?:_theme|[^/]+\.theme))(?:\.(solid|react))?\.tsx$/.exec(file)
+  if (match) return { key: match[1]!, framework: match[2] }
+}
 function createPageDiscovery(config?: ProjectDefinition["pageDiscovery"]) {
   const includes = config?.include?.map(filePattern)
   const excludes = config?.exclude?.map(filePattern)
@@ -55,6 +60,7 @@ function createPageDiscovery(config?: ProjectDefinition["pageDiscovery"]) {
       return
     if (
       projectResourceFile(source) ||
+      scopedThemeFile(source) ||
       source === "content/documentation.module.ts" ||
       !/\.(?:mdx?|json|tsx?)$/.test(source) ||
       source.endsWith(".data.json")
@@ -80,6 +86,7 @@ export function projectAuthoringPaths(config?: ProjectDefinition["pageDiscovery"
   const isAuthoring = (file: string) =>
     isPage(file) ||
     projectResourceFile(file) !== undefined ||
+    scopedThemeFile(file) !== undefined ||
     /^content\/.+\.(?:json|[cm]?[jt]sx?)$/.test(file) ||
     /^docs\.config\.[cm]?[jt]s$/.test(file) ||
     discover(file) !== undefined

@@ -16,6 +16,8 @@ import { createElement, Fragment, type ReactNode } from "react"
 import type { ContentRenderers, RendererProfile } from "@docs-sdk-dev/web/renderers"
 export { themeRenderers } from "@docs-sdk-dev/web/renderers"
 export { defineTokens, resolveTheme } from "@docs-sdk-dev/core/theme"
+export { staticRegion } from "@docs-sdk-dev/web/theme"
+
 export { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 export type { ContentRendererProps, ContentRenderers } from "@docs-sdk-dev/web/renderers"
 

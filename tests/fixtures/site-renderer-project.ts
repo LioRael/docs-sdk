@@ -20,6 +20,23 @@ export async function writeSiteRendererProject(root: string, framework: "solid" 
     "content/field/manual.md": "# Field manual\n\n## Field steps\n\nFollow the prescribed checks.",
     "content/field/_theme.tsx": 'export default { Header: null, ArticleHeader: (props) => <div data-scope="flat">{props.children}</div> }',
     "content/pages/overview.md": "# Overview\n\n[Read the controls guide](/interactions/)",
+    "content/pages/portable.md":
+      "# Portable guide\n\n[Back to overview](/overview/)\n\n## First\n\nRead the guide.\n\n## Second\n\nFollow the guide.",
+    "content/pages/portable.theme.tsx": `
+      import "./portable.css"
+      import { defineTheme } from "@docs-sdk-dev/${framework}/theme"
+      const base = defineTheme({ slots: {
+        "article.before": () => <p>Before portable article</p>,
+        "article.after": () => <p>After portable article</p>,
+        "outline.actions": () => <p>Base outline action</p>,
+      } })
+      export default defineTheme({
+        extends: base,
+        slots: { "outline.actions": null },
+        tokens: { colors: { accent: "#112233" } },
+      })
+    `,
+    "content/pages/portable.css": "html { --portable-scope-test: applied }",
     "content/pages/interactions.mdx": `# Controls
 
 <Tabs>
@@ -46,7 +63,7 @@ Account answer.
   Layout: ({ regions }) => <div data-custom-layout>{regions.header()}{regions.navigation()}{regions.article()}{regions.outline()}{regions.footer()}</div>,
 }`,
     "content/pages/guide/setup.theme.tsx":
-      'export default { OutlineActions: () => <a href="#configure-it">Setup shortcut</a>, tokens: { colors: { accent: "#0c2238" } } }',
+      'export default { slots: { "outline.actions": ({ children }) => <div>{children}<a href="#configure-it">Setup shortcut</a></div>, "header.end": ({ children }) => <div data-header-controls>{children}</div> }, tokens: { colors: { accent: "#0c2238" } } }',
   }
   if (framework === "react") {
     files["docs.config.ts"] = `

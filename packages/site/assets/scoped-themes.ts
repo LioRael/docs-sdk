@@ -9,7 +9,7 @@ export function createScopedThemes<Node>(
 ) {
   const cache = new Map<
     string,
-    { theme: NativeDocsTheme<Node>; tokens: boolean; paths: readonly string[] }
+    { theme: NativeDocsTheme<Node>; tokens: boolean; paths: readonly string[]; shell: string }
   >()
   return function themeFor(document: Document) {
     const source = editSource(document)
@@ -68,6 +68,19 @@ export function createScopedThemes<Node>(
         theme: composeThemes(base, ...selected),
         paths,
         tokens: selected.some((theme) => theme.tokens !== undefined),
+        shell: paths
+          .filter((_, index) => {
+            const layer = selected[index]!
+            return (
+              [layer.Header, layer.Sidebar, layer.Footer, layer.Pagination].some(
+                (region) => region !== undefined,
+              ) ||
+              Object.keys(layer.slots ?? {}).some(
+                (slot) => !slot.startsWith("article.") && !slot.startsWith("outline."),
+              )
+            )
+          })
+          .join(" "),
       }
       cache.set(key, scoped)
     }
@@ -86,6 +99,6 @@ export function scopedTokenStyles<Node>(
   scoped: ReturnType<ReturnType<typeof createScopedThemes<Node>>>,
   config?: ThemeConfig,
 ) {
-  if (!scoped?.tokens || config?.cssMode === "replace") return
+  if (!scoped?.tokens) return
   return themeTokenStyles(resolveTheme(config, scoped.theme.tokens))
 }
