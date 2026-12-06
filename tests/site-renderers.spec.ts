@@ -230,3 +230,61 @@ Account answer.
     }
   })
 }
+
+for (const renderer of ["solid", "react"] as const) {
+  test(`${renderer} scoped layouts can place conditional reading controls under a mount path`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    await mkdir(".docs-sdk", { recursive: true })
+    const root = await mkdtemp(resolve(".docs-sdk/site-reading-"))
+    let host: Awaited<ReturnType<typeof serveSite>> | undefined
+    try {
+      await mkdir(join(root, "content/pages"), { recursive: true })
+      await writeFile(
+        join(root, "docs.config.ts"),
+        `
+        export default {
+          site: { renderer: "${renderer}", url: "https://example.test/manual/" },
+          dimensions: {
+            runtime: { kind: "preference", label: "Runtime", values: ["node", "browser"], default: "node" },
+            detail: { kind: "preference", label: "Detail", values: ["brief", { id: "deep", when: { runtime: "browser" } }], default: "brief" },
+          },
+        }
+      `,
+      )
+      await writeFile(
+        join(root, "content/pages/guide.md"),
+        "# Mounted guide\n\n## Options\n\nPick a runtime.",
+      )
+      await writeFile(
+        join(root, "content/pages/guide.theme.tsx"),
+        `
+        export default {
+          Layout: ({ regions, dimensionControls }) => <div>
+            {regions.header()}
+            <aside aria-label="Custom reading options">{dimensionControls("tools", "runtime")}{dimensionControls("tools", "detail")}</aside>
+            {regions.article()}
+          </div>,
+        }
+      `,
+      )
+      await buildSite(root, { ssr: true })
+      host = await serveSite(root, { port: 0, host: "127.0.0.1" })
+      await page.goto(new URL("/manual/guide/", host.url).href)
+      await expect(page.getByRole("heading", { name: "Mounted guide" })).toBeVisible()
+      const tools = page.getByRole("complementary", { name: "Custom reading options" })
+      await tools.getByRole("combobox", { name: "Runtime" }).click()
+      await page.getByRole("option", { name: "browser" }).click()
+      await expect(page).toHaveURL(/[?&]ctx.runtime=browser/)
+      await tools.getByRole("combobox", { name: "Detail" }).click()
+      await page.getByRole("option", { name: "deep" }).click()
+      await expect(page).toHaveURL(/[?&]ctx.detail=deep/)
+      await page.reload()
+      await expect(tools.getByRole("combobox", { name: "Detail" })).toContainText("deep")
+    } finally {
+      await host?.close()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+}

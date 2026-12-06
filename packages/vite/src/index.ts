@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import { DocsError } from "@docs-sdk-dev/core"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
 import { publicationAssetBytes } from "@docs-sdk-dev/node/internal/publication"
-import { capture } from "@docs-sdk-dev/node/internal/project"
+import type { Snapshot } from "@docs-sdk-dev/node/internal/project"
 import { projectDeclarations } from "@docs-sdk-dev/node/internal/project"
 import { ignoredInput } from "@docs-sdk-dev/node/internal/project-inputs"
 import {
@@ -123,14 +123,15 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
   const updates = new WeakMap<HotUpdateOptions["read"], Promise<readonly ModuleId[]>>()
 
   async function compile() {
-    const snapshot = await capture(root)
+    let snapshot: Snapshot | undefined
     const emitted = new Map<string, Uint8Array>()
     let declarations: string | undefined
     const { nativeInputs, protectedNativeModules, ...publication } = await compileWebPublication(
       root,
-      snapshot.revision,
+      undefined,
       cache,
       (inputs) => {
+        snapshot = inputs.snapshot
         for (const [path, bytes] of publicationAssetBytes(inputs.definition, snapshot)) {
           const file = path.slice(1)
           if (!file.startsWith("protected-assets/") && !inputs.privateAssets?.includes(path))
@@ -140,6 +141,7 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
       },
       options.privateOutput,
     )
+    if (!snapshot) throw new Error("The Docs publication did not provide its captured inputs.")
     await verifyNativeWebInputs(root, { ...publication, nativeInputs, protectedNativeModules })
     for (const [path, asset] of Object.entries(publication.resources ?? {}))
       emitted.set(path, Buffer.from(asset.base64, "base64"))
@@ -224,7 +226,15 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
     })
   }
 
-  function publicationUpdate({ server, read }: HotUpdateOptions) {
+  function invalidate(server: ViteDevServer, names: readonly ModuleId[], timestamp: number) {
+    for (const { moduleGraph } of Object.values(server.environments))
+      for (const name of names) {
+        const module = moduleGraph.getModuleById("\0" + name)
+        if (module) moduleGraph.invalidateModule(module, undefined, timestamp, true)
+      }
+  }
+
+  function publicationUpdate({ server, read, timestamp }: HotUpdateOptions) {
     let update = updates.get(read)
     if (update) return update
     update = refresh
@@ -235,15 +245,13 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
         pending = undefined
         try {
           const next = await prepared()
-          return old?.modules === next.modules ? ids.slice(0, 2) : ids
+          const changed = old?.modules === next.modules ? ids.slice(0, 2) : ids
+          invalidate(server, changed, timestamp)
+          return changed
         } catch (error) {
           if (error instanceof DocsError && error.code.startsWith("DOCS_ACCESS_")) {
             previous = undefined
-            for (const { moduleGraph } of Object.values(server.environments))
-              for (const name of ids) {
-                const module = moduleGraph.getModuleById("\0" + name)
-                if (module) moduleGraph.invalidateModule(module)
-              }
+            invalidate(server, ids, timestamp)
           }
           throw error
         }

@@ -28,7 +28,7 @@ async function launch(root: string, framework: "react" | "next") {
       },
       stdio: ["ignore", "pipe", "pipe"],
     }),
-    origin: `http://localhost:${address.port}`,
+    origin: `http://${framework === "next" ? "127.0.0.1" : "localhost"}:${address.port}`,
   }
 }
 
@@ -92,6 +92,12 @@ for (const framework of ["react", "next"] as const) {
     const route = (name: string) => `${origin}/guide/${name}${framework === "react" ? "/" : ""}`
     try {
       await outputReady(child, framework)
+      await expect
+        .poll(
+          async () => (await request.get(route("live-author")).catch(() => undefined))?.status(),
+          { timeout: 30_000 },
+        )
+        .toBe(200)
       await page.goto(route("live-author"))
       await expect(page.getByRole("heading", { name: "First author revision" })).toBeVisible()
       await page.getByRole("button", { name: "Live count 0" }).click()
