@@ -227,11 +227,17 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
   }
 
   function invalidate(server: ViteDevServer, names: readonly ModuleId[], timestamp: number) {
-    for (const { moduleGraph } of Object.values(server.environments))
-      for (const name of names) {
+    for (const environment of Object.values(server.environments)) {
+      const { moduleGraph } = environment
+      const modules = names.flatMap((name) => {
         const module = moduleGraph.getModuleById("\0" + name)
-        if (module) moduleGraph.invalidateModule(module, undefined, timestamp, true)
-      }
+        return module ? [module] : []
+      })
+      for (const module of modules) moduleGraph.invalidateModule(module, undefined, timestamp, true)
+      // The edited content may have no module URL in the server runner's evaluated graph.
+      if (modules.length && environment.config.consumer === "server")
+        environment.hot.send({ type: "full-reload", path: "*" })
+    }
   }
 
   function publicationUpdate({ server, read, timestamp }: HotUpdateOptions) {
