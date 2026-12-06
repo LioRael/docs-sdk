@@ -24,6 +24,7 @@ export default defineConfig({
 | `site.url`             | 设置公开源站及可选的路径前缀。绝对 URL 启用站点地图和规范 URL。         |
 | `site.githubUrl`       | 在默认主题顶栏添加 GitHub 仓库链接。                                    |
 | `site.editUrl`         | 设置编辑链接模式，以 `{path}` 表示源文件。                              |
+| `site.renderer`        | 选择 Site 渲染框架，支持 `"solid"`（默认）和 `"react"`。                |
 | `site.theme`           | 设置外观、令牌、渲染器或布局。参阅[外观指南](/zh-CN/site/appearance/)。 |
 | `site.navigation`      | 控制侧栏范围、标题和具名导航视图。目录排序在 `_meta.json` 中配置。      |
 | `dimensions`、`scopes` | 全局或在指定作用域内声明文档版本。                                      |

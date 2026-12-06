@@ -483,6 +483,17 @@ ${dimensions}export default defineConfig({ ${mixed ? "dimensions, " : ""}compone
         if (assertBudgets && reactSite) {
           assert.ok(evidence.navigation.length > 0, "Missing React Site navigation evidence")
           assert.ok(!startup.some(({ status }) => status >= 400))
+          assert.ok(bootstrapGzip <= budget.bootstrapGzip, "React Site bootstrap gzip exceeded")
+          assert.ok(
+            totals.js.gzip + inlineGzip <= budget.startupGzip,
+            "React Site startup JS gzip exceeded",
+          )
+          assert.ok(
+            totals.js.requests <= budget.startupRequests,
+            "React Site startup JS requests exceeded",
+          )
+          assert.ok(totals.css.gzip <= budget.cssGzip, "React Site startup CSS gzip exceeded")
+
           for (const module of [
             ...publishedModules,
             ...graphs.server!.flatMap((chunk) => Object.keys(chunk.modules)),

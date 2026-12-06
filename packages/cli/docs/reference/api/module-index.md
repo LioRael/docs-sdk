@@ -5,6 +5,7 @@ These declarations describe the source distribution used to build this manual. C
 | Import path |
 | --- |
 | [`@docs-sdk-dev/astro`](astro.md) |
+| [`@docs-sdk-dev/astro/server`](astro-server.md) |
 | [`@docs-sdk-dev/cli`](cli.md) |
 | [`@docs-sdk-dev/cli/audit`](cli-audit.md) |
 | [`@docs-sdk-dev/cli/dependency`](cli-dependency.md) |

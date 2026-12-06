@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "kind": "document",
+  "title": "Default values",
+  "blocks": [{ "type": "markdown", "value": "The default request window is 30 seconds." }]
+}

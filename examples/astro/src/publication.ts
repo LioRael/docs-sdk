@@ -11,9 +11,9 @@ export const publication = createCompiledPublication(data)
 const runtime = createDocsRuntime({ reader: publication })
 const routes = new Map(publication.manifest.documents.map((entry) => [entry.route, entry]))
 
-export async function requestPublication(request: Request, headers: Headers) {
+export async function requestPublication(getRequest: () => Request, headers: Headers) {
   if (!data.accessRequired) return
-  const session = await openAstroDocsRequest(request, {
+  const session = await openAstroDocsRequest(getRequest(), {
     file: process.env.DOCS_ASTRO_PRIVATE_FILE ?? resolve("docs/.docs-sdk/private.json"),
     access,
     publicRevision: publication.manifest.buildRevision,

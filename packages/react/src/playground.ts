@@ -94,12 +94,14 @@ export function Playground({
   load,
   preload,
   resources,
+  inline = false,
 }: {
   name: string
   controls: ExampleControls
   load(): Promise<Example>
   preload?: IslandPreload
   resources?: IslandResource
+  inline?: boolean
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -123,7 +125,9 @@ export function Playground({
     return () => lifetime.abort()
   }, [resources, preload])
   const { values, set: setValue, reset } = usePlaygroundBehavior(controls)
-  const [open, setOpen] = useState(false)
+  const [expanded, setOpen] = useState(false)
+  const [attempt, retry] = useState(0)
+  const open = inline || expanded
   const [example, setExample] = useState<{ load: typeof load; component: Example }>()
   const [failed, setFailed] = useState(false)
   const Component = example?.load === load ? example.component : undefined
@@ -142,85 +146,82 @@ export function Playground({
     return () => {
       current = false
     }
-  }, [load, open, Component])
-  return createElement(
-    Collapsible,
-    { open, onOpenChange: setOpen },
-    createElement(CollapsibleTrigger, { ref: trigger }, "Run " + name),
+  }, [load, open, Component, attempt])
+  const body =
+    open &&
     createElement(
-      CollapsiblePanel,
-      null,
-      open &&
+      "div",
+      { className: "example-body", "aria-busy": !Component && !failed },
+      Component
+        ? createElement(Component, { ...controls.fixed, ...values })
+        : createElement(
+            "p",
+            { role: "status" },
+            failed && inline
+              ? createElement(Button, { onClick: () => retry(attempt + 1) }, "Retry example")
+              : failed
+                ? "The example failed to load. Close and reopen it to retry."
+                : "Loading example…",
+          ),
+      Component &&
+        controls.props.length > 0 &&
         createElement(
-          "div",
-          { className: "example-body", "aria-busy": !Component && !failed },
-          Component
-            ? createElement(Component, { ...controls.fixed, ...values })
-            : createElement(
-                "p",
-                { role: "status" },
-                failed
-                  ? "The example failed to load. Close and reopen it to retry."
-                  : "Loading example…",
-              ),
-          Component &&
-            createElement(
-              "fieldset",
-              { className: "playground-controls" },
-              createElement("legend", null, "Props"),
-              ...controls.props.map((control) => {
-                const value = values[control.name]
-                const set = (next: PlaygroundValue) => setValue(control.name, next)
-                if (control.kind === "boolean")
-                  return createElement(
-                    "label",
-                    { key: control.name, className: "control" },
-                    control.name,
-                    createElement(
-                      Switch,
-                      { checked: value === true, onCheckedChange: set },
-                      createElement(SwitchThumb),
-                    ),
-                  )
-                if (control.kind === "select")
-                  return createElement(
-                    Select,
-                    {
-                      key: control.name,
-                      value: typeof value === "string" ? value : null,
-                      onValueChange: (next) => set(typeof next === "string" ? next : undefined),
-                    },
-                    createElement(SelectLabel, null, control.name),
-                    createElement(SelectTrigger, null, createElement(SelectValue)),
-                    createElement(
-                      SelectContent,
-                      null,
-                      control.options?.map((option) =>
-                        createElement(SelectItem, { value: option, key: option }, option),
-                      ),
-                    ),
-                  )
-                return createElement(
-                  Field,
-                  { key: control.name, className: "control" },
-                  createElement(FieldLabel, null, control.name),
-                  createElement(Input, {
-                    type: control.kind === "number" ? "number" : "text",
-                    value: value === undefined ? "" : String(value),
-                    onValueChange: (next) =>
-                      set(
-                        control.kind === "number" ? (next === "" ? undefined : Number(next)) : next,
-                      ),
-                  }),
-                )
+          "fieldset",
+          { className: "playground-controls" },
+          createElement("legend", null, "Props"),
+          ...controls.props.map((control) => {
+            const value = values[control.name]
+            const set = (next: PlaygroundValue) => setValue(control.name, next)
+            if (control.kind === "boolean")
+              return createElement(
+                "label",
+                { key: control.name, className: "control" },
+                control.name,
+                createElement(
+                  Switch,
+                  { checked: value === true, onCheckedChange: set },
+                  createElement(SwitchThumb),
+                ),
+              )
+            if (control.kind === "select")
+              return createElement(
+                Select,
+                {
+                  key: control.name,
+                  value: typeof value === "string" ? value : null,
+                  onValueChange: (next) => set(typeof next === "string" ? next : undefined),
+                },
+                createElement(SelectLabel, null, control.name),
+                createElement(SelectTrigger, null, createElement(SelectValue)),
+                createElement(
+                  SelectContent,
+                  null,
+                  control.options?.map((option) =>
+                    createElement(SelectItem, { value: option, key: option }, option),
+                  ),
+                ),
+              )
+            return createElement(
+              Field,
+              { key: control.name, className: "control" },
+              createElement(FieldLabel, null, control.name),
+              createElement(Input, {
+                type: control.kind === "number" ? "number" : "text",
+                value: value === undefined ? "" : String(value),
+                onValueChange: (next) =>
+                  set(control.kind === "number" ? (next === "" ? undefined : Number(next)) : next),
               }),
-              createElement(
-                Button,
-                { className: "playground-reset", onClick: reset },
-                "Reset props",
-              ),
-            ),
+            )
+          }),
+          createElement(Button, { className: "playground-reset", onClick: reset }, "Reset props"),
         ),
-    ),
-  )
+    )
+  return inline
+    ? body
+    : createElement(
+        Collapsible,
+        { open, onOpenChange: setOpen },
+        createElement(CollapsibleTrigger, { ref: trigger }, "Run " + name),
+        createElement(CollapsiblePanel, null, body),
+      )
 }

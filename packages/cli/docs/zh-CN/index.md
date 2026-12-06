@@ -128,6 +128,7 @@
 ## 参考
 
 - [@docs-sdk-dev/astro](./reference/api/astro.md)
+- [@docs-sdk-dev/astro/server](./reference/api/astro-server.md)
 - [@docs-sdk-dev/cli](./reference/api/cli.md)
 - [@docs-sdk-dev/cli/audit](./reference/api/cli-audit.md)
 - [@docs-sdk-dev/cli/dependency](./reference/api/cli-dependency.md)

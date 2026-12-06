@@ -116,12 +116,22 @@ async function start() {
       jobs.push(
         import("./react-controls.ts").then(({ mountDimensions }) => mountDimensions(signal)),
       )
+    if (document.querySelector("[data-docs-example]"))
+      jobs.push(
+        import("./react-examples.ts").then(({ mountExamples }) =>
+          mountExamples(signal, session?.bridge),
+        ),
+      )
     if (document.querySelector("[data-docs-island]"))
       jobs.push(
         import("./react-islands.ts").then(({ mountIslands }) =>
           mountIslands(signal, session?.bridge),
         ),
       )
+    if (
+      document.querySelector('[data-docs-widget="api-request"], [data-docs-widget="external-page"]')
+    )
+      jobs.push(import("./react-widgets.ts").then(({ mountWidgets }) => mountWidgets(signal)))
     const diagram = document.querySelector<HTMLMetaElement>("meta[data-docs-mermaid]")
     if (diagram)
       jobs.push(import("./diagrams.ts").then(({ mount }) => mount(diagram.content, signal)))

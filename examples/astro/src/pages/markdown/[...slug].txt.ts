@@ -5,7 +5,7 @@ export const getStaticPaths = () => staticPaths().filter(({ params }) => params.
 
 export const GET: APIRoute = async ({ params, request }) => {
   const headers = new Headers({ "content-type": "text/plain; charset=utf-8" })
-  const session = await requestPublication(request, headers)
+  const session = await requestPublication(() => request, headers)
   const page = resolvePage(params.slug, session)
   const content = page?.status === "exact" ? await page.read() : undefined
   return content

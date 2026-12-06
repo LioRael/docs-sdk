@@ -221,6 +221,7 @@ export async function buildSiteAssets(
       ...(!react ? ["@docs-sdk-dev/solid/theme", "@ui-sdk/solid/button"] : []),
     ]
     const require = createRequire(join(projectRoot, "package.json"))
+    const adapterRequire = createRequire(import.meta.url)
     for (const dependency of required) {
       try {
         require.resolve(dependency)
@@ -232,6 +233,18 @@ export async function buildSiteAssets(
           error.code === "MODULE_NOT_FOUND"
         ))
           throw error
+        try {
+          adapterRequire.resolve(dependency)
+          continue
+        } catch (cause) {
+          if (!(
+            cause &&
+            typeof cause === "object" &&
+            "code" in cause &&
+            cause.code === "MODULE_NOT_FOUND"
+          ))
+            throw cause
+        }
         const name = dependency
           .split("/")
           .slice(0, dependency.startsWith("@") ? 2 : 1)

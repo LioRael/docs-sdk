@@ -72,18 +72,19 @@ export function createComponentIslandLoader(
     const [component, runtime] = await Promise.all([loadComponent(), loadRuntime()])
     if (!component) throw new Error("The declared component export is missing: " + name)
     return ({ host, props, children, inline, context, bindings }) => {
-      let inputs: Record<string, unknown> = { ...props, ...(context && { docsContext: context }) }
+      const bound: Record<string, unknown> = context ? { docsContext: context } : {}
       const bindingsForComponent = Object.entries(bindings ?? {})
       for (const [prop, binding] of bindingsForComponent) {
         if (!context && !binding.writable) continue
         if (!context) throw new Error("Missing context grant for " + name)
-        inputs[prop] = context.get(binding.key)
+        bound[prop] = context.get(binding.key)
         if (binding.writable) {
           const onChange = "on" + prop.charAt(0).toUpperCase() + prop.slice(1) + "Change"
-          inputs[onChange] = (value: import("@docs-sdk-dev/reader/content-schema").JsonValue) =>
+          bound[onChange] = (value: import("@docs-sdk-dev/reader/content-schema").JsonValue) =>
             context.set(binding.key, value)
         }
       }
+      let inputs: Record<string, unknown> = { ...props, ...bound }
       const dispose = runtime.mount(component, inputs, [...children], host, inline)
       const listeners: (() => void)[] = []
       function close() {
@@ -95,6 +96,7 @@ export function createComponentIslandLoader(
           for (const [prop, binding] of bindingsForComponent)
             listeners.push(
               context.subscribe(binding.key, (value) => {
+                bound[prop] = value
                 inputs = { ...inputs, [prop]: value }
                 dispose.update(inputs)
               }),
@@ -103,7 +105,13 @@ export function createComponentIslandLoader(
         close()
         throw error
       }
-      return { dispose: close }
+      return {
+        dispose: close,
+        update(next) {
+          inputs = { ...next, ...bound }
+          dispose.update(inputs)
+        },
+      }
     }
   }
 }

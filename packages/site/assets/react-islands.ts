@@ -3,20 +3,35 @@ import { createRoot } from "react-dom/client"
 import { useIslands } from "@docs-sdk-dev/react/client"
 import type { IslandContext } from "@docs-sdk-dev/web/context-bridge"
 import { createComponentIslandLoader } from "@docs-sdk-dev/web/island-adapter"
-import { createIslandPreloader, type IslandOptions } from "@docs-sdk-dev/web/islands"
+import {
+  createIslandPreloader,
+  type IslandLoader,
+  type IslandOptions,
+} from "@docs-sdk-dev/web/islands"
 import { readClientLabels, fill } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { mountedIslandResource, readIslandResources } from "./island-plan.ts"
 import modules from "virtual:docs-components"
 
+export const componentRegistry: Readonly<Record<string, IslandLoader>> = Object.fromEntries(
+  Object.entries(modules).map(([name, { load, runtime }]) => [
+    name,
+    createComponentIslandLoader(name, async () => (await load()).default as unknown, runtime),
+  ]),
+)
+
 export function mountIslands(signal: AbortSignal, context?: IslandContext) {
   const surface = document.querySelector("[data-docs-page]")
   if (!surface || signal.aborted) return
-  const registry = Object.fromEntries(
-    Object.entries(modules).map(([name, { load, runtime }]) => [
-      name,
-      createComponentIslandLoader(name, async () => (await load()).default as unknown, runtime),
-    ]),
-  )
+  mountIslandSurface(surface, componentRegistry, signal, context)
+}
+
+export function mountIslandSurface(
+  surface: Element,
+  registry: Readonly<Record<string, IslandLoader>>,
+  signal: AbortSignal,
+  context?: IslandContext,
+) {
+  if (signal.aborted) return
   const host = surface.appendChild(document.createElement("span"))
   const root = createRoot(host)
   const scope = { current: surface }

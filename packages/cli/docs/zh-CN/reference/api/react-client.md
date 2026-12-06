@@ -6,6 +6,8 @@
 
 ### Accordion
 
+### ApiRequestWidget
+
 ### BoundDimensionPicker
 
 ### CodeBlock
@@ -99,6 +101,11 @@ export declare function PersistenceProvider({ adapters, migrations, onError, chi
 ### activateContentIsland
 
 允许从宿主控件显式激活手动岛组件，也支持在分别打包的宿主模块间请求。
+
+### createAccordionBehavior
+
+Opens and closes items from outside the accordion: an "Expand all" button,
+a link to a question on the page or a test. Pass it as the `controller` option.
 
 ### createChoiceBehavior
 

@@ -209,7 +209,15 @@ try {
         "--no-fund",
         ...[...closure].map((name) => tarballs.get(name)!),
         ...(names.includes("cli") ? [join(scratch, creator!.filename)] : []),
-        ...(names.includes("site") ? ["@types/node@22.20.5"] : []),
+        ...(names.includes("site")
+          ? [
+              "@types/node@22.20.5",
+              "@solidjs/vite-plugin@3.0.1",
+              "@solidjs/web@2.0.3",
+              "@ui-sdk/solid@0.1.0-beta.24",
+              "solid-js@2.0.3",
+            ]
+          : []),
       ],
       root,
     )

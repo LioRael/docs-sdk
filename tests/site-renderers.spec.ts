@@ -1,5 +1,11 @@
+import {
+  copyReferencePublication,
+  expectReferencePublication,
+  referenceRoute,
+  referenceText,
+} from "./fixtures/reference-publication.js"
 import { expect, test } from "@playwright/test"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSite } from "../packages/site/src/build.ts"
 import { serveSite } from "../packages/site/src/site-server.ts"
@@ -58,6 +64,37 @@ Account answer.
           'export default { OutlineActions: () => <a href="#configure-it">Setup shortcut</a>, tokens: { colors: { accent: "#0c2238" } } }',
       }
       if (framework === "react") {
+        files["docs.config.ts"] = `
+          import { defineComponent, defineExample, schema, source } from "@docs-sdk-dev/core"
+          export default {
+            site: { title: "Framework guide", renderer: "react" },
+            components: [
+              defineComponent({ name: "VueCounter", framework: "vue", web: "site/vue-counter.vue", activation: "interaction", preload: "none", markdown: () => "Portable Vue counter." }),
+              defineComponent({ name: "SvelteCounter", framework: "svelte", web: "site/svelte-counter.svelte", activation: "interaction", preload: "none", markdown: () => "Portable Svelte counter." }),
+            ],
+            examples: [defineExample({
+              id: "react-preview",
+              source: source.module("site/preview.tsx", { export: "Preview" }),
+              execution: { framework: "react" },
+              propsSchema: schema.object({ label: schema.string() }),
+              initialProps: { label: "Preview" },
+              markdown: "Portable React preview.",
+            })],
+          }
+        `
+        files["site/preview.tsx"] = `
+          import { useState } from "react"
+          export function Preview({ label }) {
+            const [count, setCount] = useState(0)
+            return <button onClick={() => setCount(count + 1)}>{label} {count}</button>
+          }
+        `
+        files["content/pages/examples.mdx"] = '# Examples\n\n<Example ref="react-preview" />'
+        files["content/pages/counters.mdx"] =
+          "# Framework counters\n\n<VueCounter />\n\n<SvelteCounter />"
+        await mkdir(join(root, "site"), { recursive: true })
+        for (const file of ["vue-counter.vue", "svelte-counter.svelte"])
+          await cp(join("examples/astro/src/components", file), join(root, "site", file))
         files["content/extensions/page-actions.extension.ts"] =
           'import { defineExtension } from "@docs-sdk-dev/core/extensions"; export default defineExtension({ id: "project/actions", version: "1.0.0", siteThemes: [{ id: "page-actions", server: "@docs-sdk-dev/site/plugins/page-actions", package: true, export: "pageActions", factory: { options: { placement: "outline" } } }] })'
         files["content/views/counter.view.ts"] = `
@@ -81,6 +118,7 @@ Account answer.
         await mkdir(dirname(join(root, file)), { recursive: true })
         await writeFile(join(root, file), content)
       }
+      await copyReferencePublication(root)
       await buildSite(root, { ssr: true })
       const staticPage = await readFile(join(root, "dist/site/guide/setup/index.html"), "utf8")
       const scope = framework === "react" ? "react-folder" : "folder"
@@ -91,6 +129,10 @@ Account answer.
       if (framework === "react") expect(staticPage).toContain('data-docs-renderer="react"')
       server = await serveSite(root, { port: 0, host: "127.0.0.1" })
       const url = (path: string) => new URL(path, server!.url).href
+      await expectReferencePublication(page, url(referenceRoute))
+      expect(
+        await (await request.get(url("/content" + referenceRoute + "index.md"))).text(),
+      ).toContain(referenceText)
       await page.goto(url("/guide/setup/"))
       await expect(
         page.locator(`[data-scope="${scope}"]`).getByRole("heading", { name: "Setup" }),
@@ -136,6 +178,24 @@ Account answer.
       await page.getByRole("button", { name: "Account details" }).click()
       await expect(page.getByText("Account answer.")).toBeVisible()
       if (framework === "react") {
+        await page.goto(url("/examples/"))
+        await expect(page.getByText("Portable React preview.")).toBeVisible()
+        await page.getByRole("button", { name: "Preview 0" }).click()
+        await expect(page.getByRole("button", { name: "Preview 1" })).toBeVisible()
+        await page.getByRole("textbox", { name: "label" }).fill("Live")
+        await expect(page.getByRole("button", { name: "Live 1" })).toBeVisible()
+        await page.goto(url("/counters/"))
+        await expect(page.getByText("Portable Vue counter.")).toBeVisible()
+        await expect(page.getByText("Portable Svelte counter.")).toBeVisible()
+        await expect(page.getByRole("button", { name: "Vue count 0" })).toHaveCount(0)
+        await expect(page.getByRole("button", { name: "Svelte count 0" })).toHaveCount(0)
+        await page.getByRole("button", { name: /Open VueCounter/i }).click()
+        await page.getByRole("button", { name: "Vue count 0" }).click()
+        await expect(page.getByRole("button", { name: "Vue count 1" })).toBeVisible()
+        await expect(page.getByRole("button", { name: "Svelte count 0" })).toHaveCount(0)
+        await page.getByRole("button", { name: /Open SvelteCounter/i }).click()
+        await page.getByRole("button", { name: "Svelte count 0" }).click()
+        await expect(page.getByRole("button", { name: "Svelte count 1" })).toBeVisible()
         await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
         await page.goto(url("/another/info/"))
         await page.getByRole("button", { name: "Copy page" }).click({ timeout: 8000 })

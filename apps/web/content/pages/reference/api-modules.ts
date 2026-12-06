@@ -1,5 +1,6 @@
 export const apiModules = {
   "@docs-sdk-dev/astro": { id: "astro" },
+  "@docs-sdk-dev/astro/server": { id: "astro-server" },
   "@docs-sdk-dev/cli": { id: "cli" },
   "@docs-sdk-dev/cli/audit": { id: "cli-audit" },
   "@docs-sdk-dev/cli/dependency": { id: "cli-dependency" },
