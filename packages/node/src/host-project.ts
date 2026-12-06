@@ -30,3 +30,4 @@ export {
   type ProjectSymbol,
   projectSymbols,
 } from "./project-symbols.js"
+export { projectAuthoringPaths } from "./project-discovery.js"

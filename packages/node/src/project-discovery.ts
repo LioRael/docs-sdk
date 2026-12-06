@@ -1,4 +1,4 @@
-import { record } from "@docs-sdk-dev/reader/content-schema"
+import { isJsonValue, record } from "@docs-sdk-dev/reader/content-schema"
 import { type Snapshot } from "./project-snapshot.js"
 import type { PageDiscoveryInput, Provenance, AuthoredPageData } from "@docs-sdk-dev/core"
 import { type ProjectDefinition } from "./load-config.js"
@@ -18,21 +18,18 @@ const sourceInputs = new WeakMap<Snapshot, PageDiscoveryInput[]>()
 const nativeViewInputs = new WeakMap<Snapshot, ReadonlyMap<string, readonly Provenance[]>>()
 const contentDeclarations =
   /^(?:collections|components|connections|contexts|contracts|extensions|sources|templates|views|resources|assets|evals|profiles)\//
-function localPageInputs(
-  snapshot: Snapshot,
-  config?: ProjectDefinition["pageDiscovery"],
-): PageDiscoveryInput[] {
+function createPageDiscovery(config?: ProjectDefinition["pageDiscovery"]) {
   const includes = config?.include?.map(filePattern)
   const excludes = config?.exclude?.map(filePattern)
-  return [...snapshot.files].flatMap(([source, file]) => {
+  return (source: string) => {
     const standard = source.startsWith(pagesDirectory + "/")
     const direct =
       source.startsWith("content/") &&
       !standard &&
       !contentDeclarations.test(source.slice("content/".length))
     if (includes?.length ? !includes.some((pattern) => pattern.test(source)) : !standard && !direct)
-      return []
-    if (excludes?.some((pattern) => pattern.test(source))) return []
+      return
+    if (excludes?.some((pattern) => pattern.test(source))) return
     const original = source.slice(
       standard ? pagesDirectory.length + 1 : direct ? "content/".length : 0,
     )
@@ -46,16 +43,16 @@ function localPageInputs(
         ) ||
       (/^[._]/.test(posix.basename(original)) && !/(?:^|\/)_meta\.(?:json|ts)$/.test(original))
     )
-      return []
+      return
     if (
       projectResourceFile(source) ||
       source === "content/documentation.module.ts" ||
-      !/\.(?:mdx?|json|tsx?)$/.test(source)
+      !/\.(?:mdx?|json|tsx?)$/.test(source) ||
+      source.endsWith(".data.json")
     )
-      return []
-    if (source.endsWith(".data.json")) return []
-    let local = config?.map ? config.map({ file: source, path: original }) : original
-    if (local === undefined) return []
+      return
+    const local = config?.map ? config.map({ file: source, path: original }) : original
+    if (local === undefined) return
     if (
       !local ||
       local.split("/").some((part) => !part || part === "." || part === "..") ||
@@ -64,6 +61,33 @@ function localPageInputs(
       throw new DocsError("DOCS_PAGE_INVALID", "A discovery mapping needs a relative page path.", {
         source,
       })
+    return { local, original, standard }
+  }
+}
+
+export function projectAuthoringPaths(config?: ProjectDefinition["pageDiscovery"]) {
+  const discover = createPageDiscovery(config)
+  const isPage = (file: string) => /\.mdx?$/.test(file) && discover(file) !== undefined
+  const isAuthoring = (file: string) =>
+    isPage(file) ||
+    projectResourceFile(file) !== undefined ||
+    /^content\/.+\.(?:json|[cm]?[jt]sx?)$/.test(file) ||
+    /^docs\.config\.[cm]?[jt]s$/.test(file) ||
+    discover(file) !== undefined
+  return { isPage, isAuthoring }
+}
+
+function localPageInputs(
+  snapshot: Snapshot,
+  config?: ProjectDefinition["pageDiscovery"],
+  folderModules?: ReadonlyMap<string, string>,
+): PageDiscoveryInput[] {
+  const discover = createPageDiscovery(config)
+  return [...snapshot.files].flatMap(([source, file]) => {
+    const candidate = discover(source)
+    if (!candidate) return []
+    const { original, standard } = candidate
+    let { local } = candidate
     if (/(?<!\.doc)\.json$/.test(local) && !/(?:^|\/)_?meta\.json$/.test(local)) {
       let value: unknown
       try {
@@ -80,9 +104,12 @@ function localPageInputs(
       local = local.replace(/\.json$/, ".doc.json")
     }
     const path = pagesDirectory + "/" + local
+    const metadata = folderModules?.get(source)
     return [
       {
-        ...folderInput(path, file, source),
+        ...(metadata === undefined
+          ? folderInput(path, file, source)
+          : { path: path.replace(/\.ts$/, ".json"), text: metadata, source }),
         flat:
           !standard ||
           original
@@ -206,13 +233,53 @@ export const pageTitles = (snapshot: Snapshot) =>
     metadataOnly: true,
   }).titles
 
+async function loadFolderModules(snapshot: Snapshot, definition: ProjectDefinition, root: string) {
+  const modules = new Map<string, string>()
+  if (isPlainDirectory(definition)) return modules
+  const discover = createPageDiscovery(definition.pageDiscovery)
+  const executable: string[] = []
+  for (const [path, file] of snapshot.files) {
+    if (file.git || !/(?:^|\/)_?meta\.ts$/.test(path) || !discover(path)) continue
+    try {
+      folderInput(path, file)
+    } catch (error) {
+      if (!(error instanceof DocsError) || error.code !== "DOCS_PAGE_INVALID") throw error
+      executable.push(path)
+    }
+  }
+  if (!executable.length) return modules
+  const manifest: unknown = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
+  if (!record(manifest) || manifest.type !== "module") enableConfigModules()
+  const directory = await realpath(root)
+  const scope = await loaderFor(directory, snapshot, "docs-config-folders-")
+  await scope.use(
+    async (loader) => {
+      for (const path of executable) {
+        const loaded: unknown = await loader.import(
+          pathToFileURL(resolve(directory, path)).href,
+          import.meta.url + "?docs-config-entry",
+        )
+        const value = record(loaded) ? loaded.default : undefined
+        if (!record(value) || !isJsonValue(value))
+          throw new DocsError("DOCS_PAGE_INVALID", "Expected serializable folder metadata.", {
+            source: path,
+          })
+        modules.set(path, JSON.stringify(value))
+      }
+    },
+    () => verifyModuleInputs(scope, directory, snapshot),
+  )
+  return modules
+}
+
 export async function discoveredCodePages(
   snapshot: Snapshot,
   definition: ProjectDefinition,
   moduleDirectory: string,
 ) {
   const explicitFiles = new Set(definition.pages?.map(({ file }) => file))
-  const inputs = localPageInputs(snapshot, definition.pageDiscovery).filter(
+  const folderModules = await loadFolderModules(snapshot, definition, moduleDirectory)
+  const inputs = localPageInputs(snapshot, definition.pageDiscovery, folderModules).filter(
     ({ source }) => !source || !explicitFiles.has(source),
   )
   const paths = localAuthorCandidates(snapshot, inputs)

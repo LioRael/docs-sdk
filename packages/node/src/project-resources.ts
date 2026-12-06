@@ -1,3 +1,4 @@
+import { isJsonValue, type JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import { isDocumentCollection, isDocumentView } from "./document-views.js"
 import { isSource } from "@docs-sdk-dev/core/sources"
 import { type OutlineDefinition } from "@docs-sdk-dev/reader"
@@ -42,6 +43,7 @@ export async function loadProjectResources(
     ogTemplates: [] as Located<OgTemplateDefinition>[],
     sources: [] as Located<SourceInstance<any>>[],
     templates: [] as Located<TemplateDefinition<any>>[],
+    values: [] as (Located<Readonly<Record<string, JsonValue>>> & { directory: boolean })[],
     views: [] as Located<ProjectViewDefinition>[],
   }
   for (const candidate of candidates) {
@@ -79,6 +81,10 @@ export async function loadProjectResources(
         ? (value as Record<string, unknown>)
         : undefined
     switch (kind) {
+      case "value":
+        if (!object || !isJsonValue(object)) throw invalid("an object containing JSON values")
+        resources.values.push({ value: object, file, id, directory: "directory" in descriptor })
+        break
       case "template":
         if (!object || !Array.isArray(object.sections))
           throw invalid("a template from defineTemplate()")

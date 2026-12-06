@@ -26,6 +26,8 @@ export const lockfiles = [
 ] as const
 const standard = [
   "docs.config.ts",
+  "value.ts",
+  "value.json",
   "docs.access.ts",
   "content",
   "site",

@@ -696,6 +696,7 @@ export function createCompiler(
       revision?: string
     }
     values?: ValueEnvironment
+    namedValues?(source: string): Pick<ValueEnvironment, "named" | "namedOrigins">
     validateAccess?(rules: AccessRules, source: string): void
     recordAccessContexts?: boolean
     renderPlan?: boolean
@@ -807,6 +808,7 @@ export function createCompiler(
     const provenance: Provenance[] = []
     const entities = new Set<string>()
     const reads: import("./values.js").ValueObservation[] = []
+    const named = options.namedValues?.(source)
     function readValue(
       ref: ValueReference,
       line?: number,
@@ -817,6 +819,7 @@ export function createCompiler(
         ref,
         {
           ...options.values,
+          ...named,
           params: { ...options.values?.params, ...params },
           context: { ...options.values?.context, ...context, ...local },
         },

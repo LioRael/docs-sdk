@@ -157,6 +157,7 @@ export type ProjectDefinition = Omit<
   siteThemes?: readonly SiteThemeLayer[]
   outlineDefault?: string
   metadataLayers?: readonly MetadataLayer[]
+  valueLayers?: Awaited<ReturnType<typeof loadProjectResources>>["values"]
   connections?: ReadonlyMap<string, Connection>
   resourceOrigins?(): readonly ProjectResourceOrigin[]
   extensionActivations?: ReadonlyMap<string, "activation-file" | "project-declaration">
@@ -1039,6 +1040,7 @@ export async function loadConfig(
     ...(typeof config.site?.outline === "string" && { outlineDefault: config.site.outline }),
     ...(outlineEntries.size && { outlineViews: namedOutlines }),
     ...(metadataLayers.length && { metadataLayers }),
+    ...(local.values.length && { valueLayers: local.values }),
     ...(ogTemplates.length && { ogTemplates }),
     ...(ogRenderers.length && { ogRenderers }),
     ...(dimensionDeclarations.length && { dimensionDeclarations }),

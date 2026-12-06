@@ -17,7 +17,7 @@ import {
   itemsOf,
   stepsOf,
 } from "./markdown-components.js"
-import { parseMdx } from "./markdown-mdx.js"
+import { mdxNamedValue, parseMdx } from "./markdown-mdx.js"
 
 /**
  * List the MDX constructs in a document without compiling it, using the same rule as compilation (see `supported`). `lineOffset` accounts for lines a caller removed, such as
@@ -29,7 +29,7 @@ export function inspectMdx(
 ): MdxConstruct[] {
   const constructs: MdxConstruct[] = []
   const offset = options.lineOffset ?? 0
-  function visit(node: Jsx, insideSteps = false, item?: (node: Jsx) => boolean, topLevel = false) {
+  function visit(node: Jsx, insideSteps = false, item?: (node: Jsx) => boolean) {
     const line = node.position ? node.position.start.line + offset : undefined
     const endLine = node.position ? node.position.end.line + offset : undefined
     const span =
@@ -62,7 +62,7 @@ export function inspectMdx(
           ),
         }),
         supported:
-          !!bindingAttributes(node, topLevel) ||
+          !!bindingAttributes(node) ||
           supported(node) ||
           !!literalCode(node) ||
           !!codeGroup(node) ||
@@ -137,12 +137,12 @@ export function inspectMdx(
         line,
         endLine,
         ...span,
-        supported: false,
+        supported: node.type !== "mdxjsEsm" && !!mdxNamedValue(node.value ?? ""),
       })
     }
     if (Array.isArray(node.children)) node.children.forEach((child) => visit(child))
   }
-  for (const node of parseMdx(text).children) visit(node, false, undefined, true)
+  for (const node of parseMdx(text).children) visit(node)
   return constructs
 }
 

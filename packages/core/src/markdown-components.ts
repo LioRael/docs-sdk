@@ -1,3 +1,4 @@
+import type { JsonValue } from "./content-schema.js"
 import { type Node, type Block, type PropBindings } from "./markdown-renderer.js"
 import { codeTitle } from "./markdown-parser.js"
 import { packageInstallCommands } from "./package-install.js"
@@ -57,10 +58,16 @@ export function attributes(node: Pick<Jsx, "attributes">) {
   return values
 }
 /** Shape shared by MDX inspection, literal edits and compile-time resolution. */
-export function bindingAttributes(node: Jsx, topLevel: boolean) {
+export function bindingAttributes(node: Jsx) {
   if (node.children?.length) return null
-  const props = attributes(node)
-  if (!props || Object.keys(props).length !== node.attributes?.length) return null
+  const withAttribute =
+    node.name === "Include" && node.attributes?.find(({ name }) => name === "with")
+  const attrs = withAttribute
+    ? node.attributes!.filter((item) => item !== withAttribute)
+    : node.attributes
+  if (withAttribute && !includeParameters(node)) return null
+  const props = attributes({ attributes: attrs })
+  if (!props || Object.keys(props).length !== attrs?.length) return null
   const only = (...names: string[]) => Object.keys(props).every((key) => names.includes(key))
   if (node.name === "Value" && props.ref && only("ref", "select", "factRevision", "args"))
     return props
@@ -72,11 +79,12 @@ export function bindingAttributes(node: Jsx, topLevel: boolean) {
     return props
   if (node.name === "Reference" && props.entity && only("entity", "factRevision")) return props
   if (
-    topLevel &&
     node.name === "Include" &&
     node.type === "mdxJsxFlowElement" &&
-    ((props.ref && only("ref", "section") && (props.section === undefined || props.section)) ||
-      (props.package && props.export && only("package", "export")))
+    ((((props.ref && only("ref", "section")) ||
+      (props.src && only("src", "section") && /^\.\.?\//.test(props.src))) &&
+      (props.section === undefined || props.section)) ||
+      (!withAttribute && props.package && props.export && only("package", "export")))
   )
     return props
   return null
@@ -296,6 +304,33 @@ function attributeExpression(attribute: NonNullable<Jsx["attributes"]>[number]) 
     return
   const statement: unknown = value.data.estree.body[0]
   if (record(statement) && record(statement.expression)) return statement.expression
+}
+
+/** Evaluate static Include arguments without evaluating author code. */
+export function includeParameters(node: Jsx): Record<string, JsonValue> | undefined {
+  const attribute = node.attributes?.find(({ name }) => name === "with")
+  if (!attribute) return
+  let remaining = 512
+  function read(value: unknown, depth: number): JsonValue | undefined {
+    if (--remaining < 0 || depth > 24 || !record(value)) return
+    const scalar = literal(value)
+    if (scalar !== undefined) return scalar
+    if (value.type === "ArrayExpression" && Array.isArray(value.elements)) {
+      const items = (value.elements as unknown[]).map((item) => read(item, depth + 1))
+      return items.every((item) => item !== undefined) ? items : undefined
+    }
+    const members = objectEntries(value)
+    if (!members) return
+    const entries = new Map<string, JsonValue>()
+    for (const [key, bit] of members) {
+      const item = read(bit, depth + 1)
+      if (entries.has(key) || item === undefined) return
+      entries.set(key, item)
+    }
+    return Object.fromEntries(entries)
+  }
+  const result = read(attributeExpression(attribute), 0)
+  return record(result) ? result : undefined
 }
 
 /** Accept literals and template text without substitutions. */

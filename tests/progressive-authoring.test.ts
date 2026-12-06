@@ -300,6 +300,26 @@ test("generated documents and authored pages use the same folder authorization",
   )
 })
 
+test("trusted projects compose folder metadata with captured TypeScript imports", async (t) => {
+  const { root, write } = await fixture(t)
+  await write("package.json", '{"type":"module"}')
+  await write("docs.config.ts", "export default {}")
+  await write(
+    "content/guide/_shared.ts",
+    'export const guide = { title: "Imported guide", defaults: { layout: "full" } }',
+  )
+  await write(
+    "content/guide/_meta.ts",
+    'import { guide } from "./_shared"; export default { ...guide }',
+  )
+  await write("content/guide/start.md", "# Start\n\nGuide body.")
+  const snapshot = await capture(root)
+  const configuration = await loadProject(root, snapshot)
+  const model = project(snapshot, configuration)
+  const [document] = await model.compile()
+  assert.equal(document?.presentation?.layout, "full")
+})
+
 test("folder metadata modules are literal declarations", async (t) => {
   const { write, load } = await fixture(t)
   await write("content/guides/start.md", "# Start")

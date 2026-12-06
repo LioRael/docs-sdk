@@ -60,6 +60,7 @@ import {
   documentMarkdown,
   sectionEntityId,
   checkEditionRoutes,
+  isSourceAssetPath,
 } from "@docs-sdk-dev/core"
 import { type SourceAccess, sourceAccess } from "./source-access.js"
 import { type Snapshot, toolchainState, snapshotDigest } from "./project-snapshot.js"
@@ -258,12 +259,14 @@ export async function loadProject(
   }
   let definition = await verifyResult<ProjectDefinition>(async (loader) => {
     const importFile = async (path: string) =>
-      path.endsWith(".template.json")
-        ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
-        : loader.import(
-            pathToFileURL(resolve(moduleRoot, path)).href,
-            import.meta.url + "?docs-config-entry",
-          )
+      path === "value.json" || path.endsWith("/value.json") || path.endsWith(".value.json")
+        ? { default: JSON.parse(snapshot.files.get(path)!.text) }
+        : path.endsWith(".template.json")
+          ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
+          : loader.import(
+              pathToFileURL(resolve(moduleRoot, path)).href,
+              import.meta.url + "?docs-config-entry",
+            )
     const module = entry ? await importFile(entry) : {}
     const definition = await loadConfig(
       entry ? module.default : {},
@@ -701,6 +704,48 @@ export function project(
       })
     return schema
   }
+  const valueLayers = new Map<string, NonNullable<ProjectDefinition["valueLayers"]>[number]>()
+  for (const layer of definition.valueLayers ?? []) {
+    const owner = layer.directory
+      ? posix.dirname(layer.file)
+      : layer.file.replace(/\.value\.[^.]+$/, "")
+    const key = (layer.directory ? "directory:" : "file:") + owner
+    const previous = valueLayers.get(key)
+    if (previous)
+      throw new DocsError(
+        "DOCS_RESOURCE_CONFLICT",
+        "Value scope already declared by " + previous.file,
+        {
+          source: layer.file,
+        },
+      )
+    valueLayers.set(key, layer)
+  }
+  function namedValues(source: string) {
+    const directories = [posix.dirname(source)]
+    while (directories[0] !== ".") directories.unshift(posix.dirname(directories[0]!))
+    const named: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue> = {
+      ...definition.values?.named,
+    }
+    const namedOrigins = new Map(Object.entries(definition.values?.namedOrigins ?? {}))
+    const stem = source.replace(/(?:\.doc)?\.[^.]+$/, "")
+    for (const key of [
+      ...directories.map((directory) => "directory:" + directory),
+      "file:" + stem,
+    ]) {
+      const layer = valueLayers.get(key)
+      if (!layer) continue
+      for (const [name, value] of Object.entries(layer.value)) {
+        Object.defineProperty(named, name, { value, enumerable: true, configurable: true })
+        namedOrigins.set(name, {
+          source: layer.file,
+          revision: snapshot.files.get(layer.file)?.revision,
+        })
+      }
+    }
+    return { named, namedOrigins: Object.fromEntries(namedOrigins) }
+  }
+
   const makeCompiler = (
     resolveDocumentInclude?: ResolveDocumentInclude,
     resolveFact?: ResolveMdxFact,
@@ -708,6 +753,7 @@ export function project(
     dimensionDefinitions?: NonNullable<
       Parameters<typeof createCompiler>[3]
     >["dimensionDefinitions"],
+    params?: NonNullable<ProjectDefinition["values"]>["params"],
   ) =>
     createCompiler(read, fragments, resolveLink, {
       sectionGeneration,
@@ -743,6 +789,7 @@ export function project(
       contextBridge: definition.site?.context,
       values: {
         ...definition.values,
+        params: { ...definition.values?.params, ...params },
         context: {
           ...Object.fromEntries(
             (definition.site?.context?.keys ?? []).map((key) => [key.id, key.default]),
@@ -750,6 +797,7 @@ export function project(
           ...definition.values?.context,
         },
       },
+      ...(valueLayers.size > 0 && { namedValues }),
       renderPlan,
       dimensions,
       routes: { editions: style.editions, omit: style.omit },
@@ -1215,6 +1263,12 @@ export function project(
       group.push({ context: identity.dimensions ?? {}, ...target })
       local.set(ref, group)
     }
+    const localFiles = new Map<string, (typeof validated)[number][]>()
+    for (const page of validated) {
+      const pages = localFiles.get(page.file) ?? []
+      pages.push(page)
+      localFiles.set(page.file, pages)
+    }
     const authoredKeys = new Set(
       validated.map((page) =>
         documentKey({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }),
@@ -1227,10 +1281,24 @@ export function project(
     for (const group of discovered)
       for (const pending of group ?? [])
         if (!authoredKeys.has(pending.key)) register(pending.identity, { pending })
-    const completed = new Map<PageInput | Pending, Document>()
     type Node = PageInput | Pending
+    type IncludeParams = NonNullable<ProjectDefinition["values"]>["params"]
+    const completed = new Map<Node, Map<string, Document>>()
+    function remember(node: Node, params: IncludeParams) {
+      let entries = completed.get(node)
+      if (!entries) completed.set(node, (entries = new Map()))
+      const key = params ? canonicalJson(params) : ""
+      return {
+        read() {
+          return entries.get(key)
+        },
+        store(document: Document) {
+          entries.set(key, document)
+        },
+      }
+    }
     const name = (node: Node) => ("file" in node ? node.file : node.key)
-    function scopeCompiler(node: Node, chain: readonly Node[]) {
+    function scopeCompiler(node: Node, chain: readonly Node[], params: IncludeParams) {
       if (chain.includes(node))
         throw new DocsError(
           "DOCS_CONTENT_REFERENCE",
@@ -1239,22 +1307,44 @@ export function project(
         )
       return makeCompiler(
         async (target, context, source) => {
-          const found = resolveContext(local.get(target.ref) ?? [], context)
+          let candidates: ({ context: Record<string, string> } & Member)[] | undefined
+          const reference = "ref" in target ? target.ref : target.src
+          if ("ref" in target) candidates = local.get(target.ref)
+          else {
+            const path = posix.normalize(posix.join(posix.dirname(source), target.src))
+            if (!isSourceAssetPath(path) || /[?#]/.test(path))
+              throw new DocsError(
+                "DOCS_CONTENT_REFERENCE",
+                "Include src must resolve to a project file.",
+                { source },
+              )
+            candidates = localFiles.get(path)?.map((page) => ({
+              page,
+              context: page.dimensions ?? {},
+            }))
+          }
+          const found = resolveContext(candidates ?? [], context)
           if (found.status !== "exact")
-            throw new DocsError("DOCS_CONTENT_REFERENCE", target.ref + ": " + found.status, {
+            throw new DocsError("DOCS_CONTENT_REFERENCE", reference + ": " + found.status, {
               source,
             })
           const { generated, pending, page } = found.value
+          if (generated && target.params)
+            throw new DocsError(
+              "DOCS_CONTENT_REFERENCE",
+              "A precompiled Source document cannot accept Include arguments.",
+              { source },
+            )
           const doc =
             generated ??
             (pending
-              ? await compileEntry(pending, [...chain, node])
-              : await compilePage(page!, [...chain, node]))
+              ? await compileEntry(pending, [...chain, node], target.params)
+              : await compilePage(page!, [...chain, node], target.params))
           const section = target.section && doc.sections.find((item) => item.id === target.section)
           if (target.section && !section)
             throw new DocsError(
               "DOCS_CONTENT_REFERENCE",
-              "Missing section " + target.section + " in " + target.ref,
+              "Missing section " + target.section + " in " + reference,
               { source },
             )
           const artifacts = (section ? [section] : doc.sections).flatMap((item) => item.artifacts)
@@ -1273,12 +1363,18 @@ export function project(
         resolveFact,
         facts,
         scoped?.definitions,
+        params,
       )
     }
-    async function compileEntry(entry: Pending, chain: readonly Node[] = []): Promise<Document> {
-      const cached = completed.get(entry)
+    async function compileEntry(
+      entry: Pending,
+      chain: readonly Node[] = [],
+      params?: IncludeParams,
+    ): Promise<Document> {
+      const memo = remember(entry, params)
+      const cached = memo.read()
       if (cached) return cached
-      const compiler = scopeCompiler(entry, chain)
+      const compiler = scopeCompiler(entry, chain, params)
       const build = () =>
         entry.compile(
           entry.generated ? generatedCompiler(compiler, overlays, digest) : compiler,
@@ -1286,17 +1382,22 @@ export function project(
         )
       const document = await (host ? host.verifyResult(build) : build())
       attachImports(document, entry.key)
-      completed.set(entry, document)
+      memo.store(document)
       return document
     }
     function templateDataPath(source: string) {
       const path = source.replace(/\.template\.(?:[cm]?[jt]s|json)$/, ".data.json")
       return path === source ? undefined : path
     }
-    async function compilePage(page: PageInput, chain: readonly Node[] = []): Promise<Document> {
-      const cached = completed.get(page)
+    async function compilePage(
+      page: PageInput,
+      chain: readonly Node[] = [],
+      params?: IncludeParams,
+    ): Promise<Document> {
+      const memo = remember(page, params)
+      const cached = memo.read()
       if (cached) return cached
-      const compiler = scopeCompiler(page, chain)
+      const compiler = scopeCompiler(page, chain, params)
       const raw = page.text ?? snapshot.files.get(page.file)?.text
       const inherited = { ...page.dimensions, ...page.contextScope?.values }
       const axes = scoped?.definitions(page) ?? []
@@ -1365,7 +1466,7 @@ export function project(
           }),
         )
       }
-      completed.set(page, document)
+      memo.store(document)
       return document
     }
     const privateIds = new Set(definition.privateFacts?.map((fact) => fact.id))
@@ -1537,6 +1638,7 @@ export function project(
       assemblies &&
       !validated.some((page) => "parts" in page) &&
       !definition.values &&
+      !valueLayers.size &&
       !definition.site?.context &&
       !resolvePackageInclude &&
       componentsRevision !== undefined &&

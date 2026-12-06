@@ -1,7 +1,7 @@
 import { isComputeArguments } from "./content-schema.js"
-import { type Jsx, bindingAttributes } from "./markdown-components.js"
+import { type Jsx, bindingAttributes, includeParameters } from "./markdown-components.js"
 import { projectMdx } from "./markdown-mdx-projection.js"
-import { parseMdx } from "./markdown-mdx.js"
+import { mdxNamedValue, parseMdx } from "./markdown-mdx.js"
 import { parser, type Node } from "./markdown-renderer.js"
 import { type ProjectionLoss, DocsError } from "./model.js"
 import { mergeContentScope, contentScope } from "./source-reference.js"
@@ -99,7 +99,10 @@ export type ResolvePackageInclude = (
 ) => Promise<IncludedMarkdown>
 
 export type ResolveDocumentInclude = (
-  target: { ref: string; section?: string },
+  target: ({ ref: string } | { src: string }) & {
+    section?: string
+    params?: Readonly<Record<string, import("./content-schema.js").JsonValue>>
+  },
   context: Record<string, string>,
   source: string,
 ) => Promise<IncludedMarkdown>
@@ -299,6 +302,20 @@ export async function prepareIncludes(
     const name = element.name
     const line = node.position?.start.line
     if (readValue) {
+      if (element.type === "mdxTextExpression" || element.type === "mdxFlowExpression") {
+        const key = mdxNamedValue(element.value ?? "")
+        if (key) {
+          const value = interpolateValues(
+            "{{" + key + "}}",
+            (ref) => readValue(ref, line, scope?.values),
+            { source, line },
+          )
+          const text = { type: "text" as const, value, position: node.position }
+          return element.type === "mdxTextExpression"
+            ? text
+            : { type: "paragraph", children: [text], position: node.position }
+        }
+      }
       const project = (text: string) =>
         interpolateValues(text, (ref) => readValue(ref, line, scope?.values), { source, line })
       if (node.type === "text") node.value = project(node.value)
@@ -380,7 +397,7 @@ export async function prepareIncludes(
       (name === "Reference" || name === "APIReference" || name === "Value") &&
       element.type.startsWith("mdxJsx")
     ) {
-      const props = bindingAttributes(element, false)
+      const props = bindingAttributes(element)
       const key = name === "Value" ? "ref" : "entity"
       if (!props)
         throw new DocsError("DOCS_CONTENT_REFERENCE", "Expected literal " + name + " attributes.", {
@@ -470,28 +487,36 @@ export async function prepareIncludes(
     return node
   }
   tree.children = tree.children.map((node) => bind(node) as typeof node)
-  const blocks: typeof tree.children = []
-  for (const node of tree.children) {
+  async function expand(node: Node): Promise<Node[]> {
     const element = node as Jsx
     if (
       element.type !== "mdxJsxFlowElement" ||
       element.name !== "Include" ||
       components?.has("Include")
     ) {
-      blocks.push(node)
-      continue
+      if ("children" in node && Array.isArray(node.children)) {
+        const children: Node[] = []
+        for (const child of node.children) children.push(...(await expand(child)))
+        node.children = children as typeof node.children
+      }
+      return [node]
     }
     const at = { source, line: node.position?.start.line }
-    const props = bindingAttributes(element, true)
+    const props = bindingAttributes(element)
     let result: IncludedMarkdown
-    if (props?.ref) {
+    if (props?.ref || props?.src) {
       if (!resolveDocument)
         throw new DocsError(
           "DOCS_CONTENT_REFERENCE",
           "This host cannot compose local document references.",
           at,
         )
-      result = await resolveDocument({ ref: props.ref, section: props.section }, context, source)
+      const target = props.ref ? { ref: props.ref } : { src: props.src! }
+      result = await resolveDocument(
+        { ...target, section: props.section, params: includeParameters(element) },
+        context,
+        source,
+      )
     } else if (props?.package) {
       if (!resolve)
         throw new DocsError(
@@ -503,7 +528,7 @@ export async function prepareIncludes(
     } else
       throw new DocsError(
         "DOCS_CONTENT_REFERENCE",
-        "Include expects literal ref and optional section, or package and export.",
+        "Include expects a literal ref or relative src, with optional section, or package and export.",
         at,
       )
     rejectUnscopedAccess(result.markdown, source)
@@ -551,8 +576,10 @@ export async function prepareIncludes(
     }
     included.children.forEach(scope)
     receipts.push(result)
-    blocks.push(...included.children)
+    return included.children
   }
+  const blocks: typeof tree.children = []
+  for (const node of tree.children) blocks.push(...((await expand(node)) as typeof blocks))
   tree.children = blocks
   return { tree, receipts }
 }

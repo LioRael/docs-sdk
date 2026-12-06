@@ -24,6 +24,7 @@ import {
   digest,
   loadProject,
   project,
+  projectAuthoringPaths,
   snapshotFiles,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
@@ -86,14 +87,6 @@ interface OpenDocument {
 const severities = { error: 1, warning: 2, info: 3 } as const
 const ignored = (path: string) =>
   /(^|\/)(node_modules|dist|\.git|\.docs-sdk|test-results|playwright-report)(\/|$)/.test(path)
-const isPage = (file: string) =>
-  file.startsWith("content/") &&
-  /\.mdx?$/.test(file) &&
-  !/^content\/(?:assets|collections|components|connections|contexts|extensions|fixtures|outlines|resources|sources|templates|views)\//.test(
-    file,
-  )
-const isAuthoring = (file: string) =>
-  isPage(file) || /^content\/.+\.(?:json|[cm]?[jt]sx?)$/.test(file) || file === "docs.config.ts"
 const sourceOf = (document: Document) => document.provenance[0]?.source
 const external = /^(?:[a-z][a-z0-9+.-]*:|[/?#])/i
 
@@ -237,6 +230,9 @@ export async function createLanguageService(options: LanguageServiceOptions) {
   const resourceOperations = new Set(options.resourceOperations)
   let base: Promise<Base> | undefined
   let generation = 0
+  let paths = projectAuthoringPaths()
+  const isPage = (file: string) => paths.isPage(file)
+  const isAuthoring = (file: string) => paths.isAuthoring(file)
 
   const fileOf = (uri: string) => {
     if (!uri.startsWith("file:")) return undefined
@@ -256,6 +252,7 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     try {
       snapshot = await capture(root)
       const definition = await loadProject(root, snapshot)
+      paths = projectAuthoringPaths(definition.pageDiscovery)
       // A page that cannot be read is left out, so the rest of the site still gives routes, anchors and links.
       let files = snapshot
       let model: Model
@@ -318,7 +315,9 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     reason: "open" | "change" | "save",
   ): Promise<Diagnostic[]> {
     const file = open.file
-    if (!file || !isAuthoring(file)) return []
+    if (!file) return []
+    await current()
+    if (!isAuthoring(file)) return []
     const text = open.text
     const lines = lineIndex(text)
     const found: (Diagnostic & { precise?: boolean })[] = []
