@@ -1,0 +1,49 @@
+tests/dimension-role.test.ts
+  s_6a569441ce4074::t_7143d2753a24d1 15,115-129
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_6a569441ce4074::t_92bc372c8266e7 252-253
+  s_6a569441ce4074::t_3b3baf79130658 280
+packages/react/src/server.ts
+  s_6a569441ce4074::t_623c477dbebd43 288,290
+apps/web/content/pages/site/appearance.md
+  s_6a569441ce4074::t_92bc372c8266e7 253-254
+  s_6a569441ce4074::t_0fc0895fca00d5 281
+packages/react/src/page-actions.ts
+  s_6a569441ce4074::t_623c477dbebd43 20-21,51-53,55,74,86,92,97,103
+packages/react/src/navigation.ts
+  s_6a569441ce4074::t_623c477dbebd43 193,198,200,220-225
+packages/cli/docs/site/appearance.md
+  s_08b4b7c7d226e4::t_e93405180919e5 248-249,276
+packages/cli/docs/zh-CN/site/appearance.md
+  s_08b4b7c7d226e4::t_5fb1b2be717f49 248-249,276
+packages/site/assets/render.tsx
+  s_6a569441ce4074::t_b78c54f6f02eb3 1576-1580
+tests/theme.spec.ts
+  s_6a569441ce4074::t_64c8c5c3c68bcd 547,581-583
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_2a5051f6d02417 61,64,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "049b3e2b76bcd956cffca373b5f6bef219872a90",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
