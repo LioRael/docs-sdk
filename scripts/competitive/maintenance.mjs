@@ -293,13 +293,20 @@ if (process.env.BENCH_PREPARE_ONLY) {
         const answer = JSON.parse(query(root, op, app))
         assert.equal(answer.status, "exact")
       }
-      const pairing = JSON.parse(query(root, "pairing", app))
+      const pairing = /** @type {{
+        status: string
+        consumers: { from: string, results: number[] }[]
+        evidence: { status: string }[]
+        queries: { export: string }[]
+      }} */ (JSON.parse(query(root, "pairing", app)))
       assert.equal(pairing.status, "resolved")
       assert.equal(pairing.consumers[0].from, "apps/" + app)
       const guides = pairing.consumers[0].results.flatMap((index, position) =>
         pairing.evidence[index].status === "exact" ? [pairing.queries[position].export] : [],
       )
-      const { recipe } = JSON.parse(expected(scenario)[`examples/${app}/handoff.json`])
+      const { recipe } = /** @type {{ recipe: string }} */ (
+        JSON.parse(expected(scenario)[`examples/${app}/handoff.json`])
+      )
       assert.deepEqual(guides, recipe === "unavailable" ? [] : [recipe])
     }
     for (const [path, value] of Object.entries(expected(scenario)))
