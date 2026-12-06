@@ -9,7 +9,7 @@ Start in the package that owns the docs build. Read its scripts and project inst
 
 ## Read the installed contract
 
-Read the CLI version resolved by that package. Its `docs/index.md` links to the version-matched manual and `llms.txt` lists common commands. Start with one relevant page. When working offline, the CLI also carries this Skill under `skills/docs-site/` in releases that ship it. For older releases, use their own manual and confirm commands and flags with the installed executable. Check Site package exports for configuration APIs before copying an example from the current website.
+Read the CLI version resolved by that package. Use `docs guide` for local commands and the [official Site guide](https://docs-sdk.dev/site/) for the task. Check the installed CLI's flags and Site package exports before copying an example.
 
 ## Pick your workflow
 

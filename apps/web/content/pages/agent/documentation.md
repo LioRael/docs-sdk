@@ -11,7 +11,7 @@ Use Docs SDK to publish Markdown or MDX, embed documentation in an application, 
 
 ## Work on a Docs SDK project
 
-In the consuming workspace, use the [Skill for your product](/agent/skills/) to find the task workflow. Resolve versions from that workspace's lockfile and installed dependencies. Open an installed `@docs-sdk-dev/<package>/docs/index.md` when available, then read the guide for the change. Site and CLI tasks can also use the CLI's `docs/index.md` manual and `llms.txt` command guide.
+In the consuming workspace, use the [Skill for your product](/agent/skills/) to find the task workflow. Resolve versions from that workspace's lockfile and installed dependencies. Open an installed `@docs-sdk-dev/<package>/docs/index.md` when available, then read the guide for the change. For Site and CLI tasks, use the official guides and run `docs guide` for the installed commands.
 
 A Reader or Framework consumer can check its own installed docs, package exports and declaration files directly. For releases without a bundled guide, use the package's release README and declarations to confirm API names, signatures and host requirements from the website. Git-installed Skills may describe workflows added after your installed version.
 
@@ -26,10 +26,10 @@ docs context "How do I install the command line tools?"
 Context reports matching material and evidence from the publication. For a capability distributed as a package documentation export, resolve from its actual consumer:
 
 ```sh
-docs context --package @docs-sdk-dev/cli --export installation --from .
+docs context --package my-sdk --export getting-started --from .
 ```
 
-The package must declare that export. Earlier releases without a declaration still have their installed files.
+Replace `my-sdk` and `getting-started` with the installed package and its declared documentation export.
 
 For a task tied to a framework, include the preference when querying or reading. Put language, version, and other declared choices in the same request when the task needs them.
 

@@ -83,3 +83,11 @@ Each public document or section gets a page in the root navigation and search in
 For a published dependency, supply `{ package, version, inventoryRevision, scope }` in `modules` instead. A conflicting placement or missing explicitly named workspace package fails the build. Projects with a restricted `docs.inputs.json` include their workspace manifest directories in the snapshot.
 
 To publish an individual TypeScript declaration as a public fact, use `typescriptDeclarations` from `@docs-sdk-dev/typescript` in the adapter's `sources` array. For example, `typescriptDeclarations({ name: "colors", path: "types.d.ts", exports: { formatter: "Formatter" } })` publishes both the source page and an attributed `formatter` entity export for picocolors 1.1.1. The entity records the declaration text, source lines, source digest and TypeScript extractor version. Missing symbols and re-exports outside the selected file produce an explicit gap.
+
+For product workflows, install a Skill from the repository. The official guides cover configuration and integration.
+
+```sh
+npx skills@latest add LioRael/docs-sdk --skill docs-site
+```
+
+[Official Site guide](https://docs-sdk.dev/site/)

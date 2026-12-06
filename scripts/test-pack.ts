@@ -120,24 +120,10 @@ try {
       }
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
-        const manual = pkg.files.filter((file) => /^(docs|skills)\//.test(file.path))
+        assert.ok(paths.includes("llms.txt"), "Ship the command guide")
         assert.ok(
-          manual.every((file) => /\.(md|json)$/.test(file.path)),
-          "Ship text and the Reader inventory only",
-        )
-        assert.ok(paths.includes("docs/zh-CN/index.md"), "Ship the Simplified Chinese manual index")
-        const manualBudget = 1024 * 1024
-        const chineseBytes = manual
-          .filter((file) => file.path.startsWith("docs/zh-CN/"))
-          .reduce((sum, file) => sum + file.size, 0)
-        const defaultBytes = manual.reduce((sum, file) => sum + file.size, 0) - chineseBytes
-        assert.ok(
-          defaultBytes < manualBudget,
-          `Installed English manual, shared metadata and skills exceed 1 MiB: ${defaultBytes}`,
-        )
-        assert.ok(
-          chineseBytes < manualBudget,
-          `Installed Simplified Chinese manual exceeds 1 MiB: ${chineseBytes}`,
+          paths.every((path) => !/^(docs|skills)\//.test(path)),
+          "Install product Skills separately and use the official Site for CLI documentation",
         )
       }
       for (const path of [
@@ -1046,51 +1032,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
   assert.match(guide.markdown, /Serve the generated static files/)
   const shipped = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/llms.txt"), "utf8")
-  // The installed package carries the guides and the skill for its own version.
-  assert.match(
-    await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"),
-    /^# Docs SDK guides/,
-  )
-  const manual = docs(
-    headless,
-    "context",
-    "--package",
-    "@docs-sdk-dev/cli",
-    "--export",
-    "installation",
-    "--from",
-    ".",
-  )
-  assert.equal(manual.status, "exact")
-  assert.equal(
-    manual.software.version,
-    JSON.parse(
-      await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/package.json"), "utf8"),
-    ).version,
-  )
-  assert.match(manual.value.markdown, /npm create docs-sdk/)
-  const shippedSkills = join(headless, "node_modules/@docs-sdk-dev/cli/skills")
-  assert.deepEqual((await readdir(shippedSkills)).sort(), [
-    "docs-framework",
-    "docs-sdk",
-    "docs-site",
-  ])
-  for (const name of await readdir(shippedSkills)) {
-    assert.ok((await readdir(join(shippedSkills, name, "references"))).length)
-    assert.ok(
-      (await readFile(join(shippedSkills, name, "SKILL.md"), "utf8")).startsWith(
-        `---\nname: ${name}\n`,
-      ),
-    )
-  }
-  assert.match(
-    await readFile(
-      join(headless, "node_modules/@docs-sdk-dev/cli/docs/get-started/installation.md"),
-      "utf8",
-    ),
-    /^# Installation/,
-  )
-  const migrationDir = join(shippedSkills, "docs-site/references")
+  const migrationDir = join(checkout, "skills/docs-site/references")
   const migrationWorkflow = await readFile(join(migrationDir, "migrate.md"), "utf8")
   assert.ok(migrationWorkflow.includes("--preview > migration-plan.json"))
   assert.ok(migrationWorkflow.includes('--write --expected-plan "$revision"'))
@@ -1548,11 +1490,6 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   assert.match(
     await readFile(join(markdownOnly, "dist/site/index.html"), "utf8"),
     /Introduction · Documentation/,
-  )
-  assert.match(
-    await readFile(join(created, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"),
-    /^# Docs SDK guides/,
-    "AGENTS.md's paths exist",
   )
 
   const plugin = docs(created, "add", "page-actions")

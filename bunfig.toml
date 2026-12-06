@@ -23,7 +23,6 @@ ignorePatterns = [
   "pnpm-lock.yaml",
   "/packages/*/docs/",
   "/packages/cli/llms.txt",
-  "/packages/cli/skills/",
   # Preserve imported fixtures, source locations and digest-bearing snapshots
   "/tests/fixtures/",
   "/examples/runtime/content/snapshots/",
