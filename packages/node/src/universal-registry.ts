@@ -100,11 +100,14 @@ export async function installUniversalItem(
           filename,
           "Registry source files must be regular files inside the registry directory.",
         )
-      const bytes = await readFile(source, "utf8")
+      const bytes = await readFile(source)
+      const content = bytes.toString("utf8")
+      if (!Buffer.from(content).equals(bytes))
+        throw invalid(file.path, "Registry copy requires a UTF-8 source file.")
       sources.set(source, digest(bytes))
       if (expected.has(file.target))
         throw invalid(filename, "An item declares the same target twice: " + file.target)
-      expected.set(file.target, bytes)
+      expected.set(file.target, content)
     }
     const materialized = await loadRegistryItem(name, {
       cwd: registryDirectory,
@@ -171,10 +174,12 @@ export async function installUniversalItem(
     if (
       previous &&
       previous.state !== "reverted" &&
-      hash(previous.files) === review &&
       files.every(({ before, after }) => before === after)
-    )
-      return { file, review, pin, status: "already-current" }
+    ) {
+      const journal = new Map(previous.files.map((entry) => [entry.file, entry]))
+      const reviewed = files.map((entry) => journal.get(entry.file) ?? entry)
+      if (hash(reviewed) === review) return { file, review, pin, status: "already-current" }
+    }
     if (hash(files) !== review)
       throw invalid(filename, "Registry or target files changed. Review the current candidate.")
     if (files.every(({ before, after }) => before === after))

@@ -25,12 +25,16 @@ test("universal Registry files resolve dependencies and apply reviewed non-React
         item("setup", "content/setup.md", ["reference"]),
         item("reference", "content/reference.md"),
         item("outside", "../outside.md"),
+        item("binary", "content/binary.md"),
       ],
     }),
   )
   await writeFile(join(root, "registry/setup.md"), "# Setup\n\nShared instructions.\n")
   await writeFile(join(root, "registry/reference.md"), "# Reference\n\nExpected commands.\n")
   await writeFile(join(root, "registry/outside.md"), "Outside")
+  await writeFile(join(root, "registry/binary.md"), new Uint8Array([0xff]))
+  await mkdir(join(root, "content"))
+  await writeFile(join(root, "content/reference.md"), "# Reference\n\nExpected commands.\n")
   const command = (...args: string[]) =>
     execute(root, parseCommand("add", [...args, "--registry", "registry/catalog.json"])!)
   const listed = await command()
@@ -40,6 +44,7 @@ test("universal Registry files resolve dependencies and apply reviewed non-React
   const { review } = preview.result as { review: string }
   await assert.rejects(() => readFile(join(root, "content/setup.md")), { code: "ENOENT" })
   assert.notEqual((await command("outside")).status, "ok")
+  assert.notEqual((await command("binary")).status, "ok")
   const applied = await command("setup", "--apply", review)
   assert.equal(applied.status, "ok", JSON.stringify(applied.diagnostics))
   assert.equal(
