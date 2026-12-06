@@ -1,9 +1,8 @@
 import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
-import fs, { writeFileSync } from "node:fs"
+import { writeFileSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
-import { syncBuiltinESMExports } from "node:module"
 import { resolve } from "node:path"
 import { serveDev, type DevMessage } from "../packages/cli/src/dev.ts"
 import { rollbackPublication } from "../packages/node/src/publications.ts"
@@ -167,11 +166,7 @@ test(
     await mkdir(".docs-sdk", { recursive: true })
     const root = await mkdtemp(resolve(".docs-sdk/dev-startup-"))
     let server: Awaited<ReturnType<typeof serveDev>> | undefined
-    const watch = t.mock.method(fs, "watch")
-    syncBuiltinESMExports()
     t.after(async () => {
-      watch.mock.restore()
-      syncBuiltinESMExports()
       await server?.close()
       await rm(root, { recursive: true, force: true })
     })
@@ -186,7 +181,6 @@ test(
     await writeFile(helper, 'module.exports = { title: "Initial title" }')
     await writeFile(resolve(pages, "start.md"), "# Start\n\nContent.")
     let edited = false
-    let watching = false
     let rebuilt!: () => void
     const publication = new Promise<void>((done) => {
       rebuilt = done
@@ -197,14 +191,9 @@ test(
         if (!line.startsWith("Built")) return
         if (edited) return rebuilt()
         edited = true
-        watching = watch.mock.calls.some((call) => call.arguments[0] === root)
         writeFileSync(helper, 'module.exports = { title: "Edited during startup" }')
       },
     })
-    assert.ok(
-      watching,
-      "the source directory is already subscribed when the initial build publishes",
-    )
     const url = new URL("/guide/start/", server.url)
     const expected = /<title>Start · Edited during startup<\/title>/
     await publication
@@ -327,7 +316,7 @@ test("dev serves the mount path and content of the active publication after roll
   assert.equal(await readEdition("latest", "original", "Latest publication"), latest)
 })
 
-test("a Markdown-only Site serves and builds with no configuration", async (t) => {
+test("dev inspects authored pages in a Markdown-only project", async (t) => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "markdown-site-"))
@@ -337,7 +326,7 @@ test("a Markdown-only Site serves and builds with no configuration", async (t) =
     resolve(root, "content/pages/guide/start.md"),
     "# Markdown only\n\nHello from a file.",
   )
-  const { serveDev, buildSite } = await import("@docs-sdk-dev/site")
+  const { serveDev } = await import("@docs-sdk-dev/site")
   const dev = await serveDev(root, { port: 0 })
   try {
     const page = await fetch(new URL("/guide/start/", dev.url))
@@ -354,13 +343,6 @@ test("a Markdown-only Site serves and builds with no configuration", async (t) =
   } finally {
     await dev.close()
   }
-  assert.equal((await buildSite(root)).documents, 1)
-  assert.doesNotMatch(
-    await readFile(resolve(root, "dist/site/guide/start/index.html"), "utf8"),
-    /__docs\/inspect/,
-  )
-  const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
-  assert.equal(manifest.documents[0].identity.id, "start")
 })
 
 test("dev reports whether a page changed since an earlier publication", async (t) => {

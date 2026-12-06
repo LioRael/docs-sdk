@@ -1,11 +1,8 @@
-import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { capture, loadProject, project } from "../packages/node/src/project.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { publish } from "../packages/cli/src/web.ts"
 
 /** Links to a group's pages in the page's navigation (the sidebar), not in its pager or content. */
 const links = (html: string, group: string) => {
@@ -15,15 +12,17 @@ const links = (html: string, group: string) => {
 }
 
 test("published sidebars preserve reachability with full, section and window navigation", async () => {
-  const checkout = process.cwd()
-  await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
-  const root = await mkdtemp(resolve(checkout, ".docs-sdk/compact-"))
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/compact-"))
   try {
-    await copyPlayground(root)
-    await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
+    // Cross two 24-link windows and give the other section more than its entry link.
+    const largeGroup = 49
+    const smallGroup = 2
+    await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+    await writeFile(resolve(root, "content/pages/guide/getting-started.md"), "# Getting started")
     for (const [group, count] of [
-      ["a", 130],
-      ["b", 130],
+      ["a", largeGroup],
+      ["b", smallGroup],
     ] as const) {
       await mkdir(resolve(root, `content/pages/generated-${group}`), { recursive: true })
       for (let index = 0; index < count; index++)
@@ -32,23 +31,15 @@ test("published sidebars preserve reachability with full, section and window nav
           `# ${group.toUpperCase()} ${index}\n\nPage ${index} of ${group}.\n`,
         )
     }
-    const definition = resolve(root, "content/settings.ts")
-    await writeFile(
-      definition,
-      (await readFile(definition, "utf8")).replace(
-        /(navigation:\s*\{)\s*titles:/,
-        '$1 sidebar: "section", titles:',
-      ),
-    )
-    const snapshot = await capture(root)
-    const loaded = await loadProject(root, snapshot)
-    await publish(root, snapshot, await project(snapshot, loaded).compile(), {
-      site: loaded.site,
-      redirects: loaded.redirects,
-    })
+    const build = async (sidebar?: "section" | "window" | "all") => {
+      const config = { site: { navigation: { sidebar } } }
+      await writeFile(resolve(root, "docs.config.ts"), "export default " + JSON.stringify(config))
+      await buildSite(root)
+    }
+    await build("section")
 
     const page = await readFile(resolve(root, "dist/site/generated-a/page-5/index.html"), "utf8")
-    assert.equal(links(page, "a"), 130, "the current group is listed in full")
+    assert.equal(links(page, "a"), largeGroup, "the current group is listed in full")
     assert.equal(links(page, "b"), 1, "another group is one link")
     assert.match(
       page,
@@ -70,16 +61,7 @@ test("published sidebars preserve reachability with full, section and window nav
       "its own group stays listed",
     )
 
-    await writeFile(
-      definition,
-      (await readFile(definition, "utf8")).replace('sidebar: "section"', 'sidebar: "window"'),
-    )
-    const windowSnapshot = await capture(root)
-    const windowProject = await loadProject(root, windowSnapshot)
-    await publish(root, windowSnapshot, await project(windowSnapshot, windowProject).compile(), {
-      site: windowProject.site,
-      redirects: windowProject.redirects,
-    })
+    await build("window")
 
     // Follow the actual sidebar links from the first page through every boundary, with no search or script.
     const reached = new Set(["/generated-a/page-0/"])
@@ -97,54 +79,35 @@ test("published sidebars preserve reachability with full, section and window nav
       for (const sibling of siblings) reached.add(sibling)
       assert.equal(links(html, "b"), 1)
     }
-    assert.equal(reached.size, 130)
+    assert.equal(reached.size, largeGroup)
 
     // The built-in theme keeps the current section and links to the other sections in primary navigation.
-    await writeFile(
-      definition,
-      (await readFile(definition, "utf8")).replace('sidebar: "window", ', ""),
-    )
-    const plain = await capture(root)
-    const unset = await loadProject(root, plain)
-    await publish(root, plain, await project(plain, unset).compile(), {
-      site: unset.site,
-      redirects: unset.redirects,
-    })
+    await build()
     const scoped = await readFile(resolve(root, "dist/site/generated-a/page-5/index.html"), "utf8")
-    assert.deepEqual([links(scoped, "a"), links(scoped, "b")], [130, 0])
+    assert.deepEqual([links(scoped, "a"), links(scoped, "b")], [largeGroup, 0])
     assert.match(scoped, /<nav aria-label="Primary"[^>]*>[^]*?href="\/generated-b\/page-0\/"/)
 
-    await writeFile(
-      definition,
-      (await readFile(definition, "utf8")).replace(
-        "navigation: { titles:",
-        'navigation: { sidebar: "all", titles:',
-      ),
-    )
-    const allSnapshot = await capture(root)
-    const allProject = await loadProject(root, allSnapshot)
-    await publish(root, allSnapshot, await project(allSnapshot, allProject).compile(), {
-      site: allProject.site,
-      redirects: allProject.redirects,
-    })
+    await build("all")
     const everything = await readFile(
       resolve(root, "dist/site/generated-a/page-5/index.html"),
       "utf8",
     )
-    assert.deepEqual([links(everything, "a"), links(everything, "b")], [130, 130])
+    assert.deepEqual([links(everything, "a"), links(everything, "b")], [largeGroup, smallGroup])
   } finally {
     await rm(root, { recursive: true, force: true })
   }
 })
 
 test("nested scopes are folders, open only on the current page's path; header tabs are the top-level sections", async () => {
-  const checkout = process.cwd()
-  await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
-  const root = await mkdtemp(resolve(checkout, ".docs-sdk/folders-"))
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/folders-"))
   try {
-    await copyPlayground(root)
-    await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      'export default { site: { navigation: { titles: { reference: "API reference" } } } }',
+    )
     const pages = [
+      ["guide", "start", "Start"],
       ["reference/api/pets", "list-pets", "List pets"],
       ["reference/api/pets", "get-pet", "Get a pet"],
       ["reference/api/store", "order", "Order"],
@@ -161,12 +124,7 @@ test("nested scopes are folders, open only on the current page's path; header ta
       resolve(root, "content/pages/reference/api/pets/_meta.json"),
       JSON.stringify({ pages: ["list-pets", "get-pet"] }),
     )
-    const snapshot = await capture(root)
-    const loaded = await loadProject(root, snapshot)
-    await publish(root, snapshot, await project(snapshot, loaded).compile(), {
-      site: loaded.site,
-      redirects: loaded.redirects,
-    })
+    await buildSite(root)
 
     const html = await readFile(
       resolve(root, "dist/site/reference/api/pets/get-pet/index.html"),
@@ -189,11 +147,11 @@ test("nested scopes are folders, open only on the current page's path; header ta
     const tabs = /<nav aria-label="Primary"[^>]*>([^]*?)<\/nav>/.exec(html)![1]!
     assert.deepEqual(
       [...tabs.matchAll(/>([^<]+)<\/a>/g)].map((match) => match[1]),
-      ["Guide", "Sample components", "Sample API", "CLI", "Sample releases"],
+      ["Guide", "API reference"],
     )
     assert.match(
       tabs,
-      /<a aria-current="true" href="[^"]+">Sample API<\/a>/,
+      /<a aria-current="true" href="[^"]+">API reference<\/a>/,
       "the project's title names the section",
     )
   } finally {

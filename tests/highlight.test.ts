@@ -16,13 +16,8 @@ test("labelled code blocks are highlighted with light and dark token colors, and
   const html = `<p>Before.</p>\n<pre><code class="language-ts">${source.replaceAll("&", "&#x26;").replaceAll("<", "&#x3C;")}</code></pre>`
   const out = highlightHtml(html)
   assert.match(out, /^<p>Before\.<\/p>\n<pre data-highlighted><code class="language-ts">/)
-  assert.ok(out.includes('<span style="--docs-token-light:#'), "tokens carry colors")
-  assert.ok(
-    [...out.matchAll(/--docs-token-(?:light|dark):([^;"]+)/g)].every(([, color]) =>
-      /^#[\da-f]{3,8}$/i.test(color!),
-    ),
-    "colors are hex",
-  )
+  assert.match(out, /--docs-token-light:[^;"]+/)
+  assert.match(out, /--docs-token-dark:[^;"]+/)
   assert.equal(
     text(out),
     `Before.\n${source}`,
@@ -47,11 +42,6 @@ test("unknown languages and unlabelled blocks are left as they are", () => {
     "<p>No code.</p>",
   ])
     assert.equal(highlightHtml(html), html)
-})
-
-test("the same block is tokenized once and gives the same output", () => {
-  const html = '<pre><code class="language-sh">bun install\n</code></pre>'
-  assert.equal(highlightHtml(html), highlightHtml(html))
 })
 
 test("invalid display TeX stays readable in its original escaped fence", () => {

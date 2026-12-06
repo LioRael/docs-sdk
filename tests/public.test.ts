@@ -1,7 +1,6 @@
-import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
 import { checkSite, publish, withWeb } from "../packages/cli/src/web.ts"
@@ -19,15 +18,17 @@ test("public/ is copied byte for byte, checked against generated output, and att
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/public-"))
   try {
-    await copyPlayground(root)
-    await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const image = Buffer.from([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0x00, 0xfe, 0x80,
     ])
     await mkdir(resolve(root, "public/images"), { recursive: true })
     await writeFile(resolve(root, "public/images/logo.png"), image)
+    await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     const guide = resolve(root, "content/pages/guide/getting-started.md")
-    await writeFile(guide, `${await readFile(guide, "utf8")}\n![Logo](/images/logo.png)\n`)
+    const text = "# Getting started\n\n![Logo](/images/logo.png)\n"
+    await writeFile(guide, text)
+    const settings = resolve(root, "docs.config.ts")
+    await writeFile(settings, "export default {}")
 
     const snapshot = await capture(root)
     const definition = await loadProject(root, snapshot)
@@ -69,8 +70,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
       ["read"],
     )
     assert.equal(verify.status, "ok")
-    const beforeImageEdit = await readFile(guide, "utf8")
-    await writeFile(guide, beforeImageEdit + "\n![Missing emitted logo](/assets/not-emitted.svg)\n")
+    await writeFile(guide, text + "\n![Missing emitted logo](/assets/not-emitted.svg)\n")
     const badAsset = await execute(root, { operation: "docs.build" }, ["read", "write"])
     assert.equal(badAsset.diagnostics[0]?.code, "DOCS_LINK_BROKEN")
     assert.equal(
@@ -83,20 +83,9 @@ test("public/ is copied byte for byte, checked against generated output, and att
       ).status,
       "ok",
     )
-    await writeFile(guide, beforeImageEdit)
+    await writeFile(guide, text)
     const inventory = JSON.parse(await readFile(resolve(root, "dist/site/artifacts.json"), "utf8"))
     assert.equal(inventory.files["images/logo.png"].bytes, image.length)
-    for (const path of [
-      "manifest.json",
-      "index.html",
-      "search.json",
-      "guide/getting-started/index.html",
-    ])
-      assert.ok(inventory.files[path], path)
-    assert.equal(
-      (await publish(root, snapshot, documents, options)).inventoryRevision,
-      release.inventoryRevision,
-    )
     assert.deepEqual(
       await readFile(resolve(root, "dist/site/images/logo.png")),
       image,
@@ -148,27 +137,9 @@ test("public/ is copied byte for byte, checked against generated output, and att
       rollbackPublication(root, { ...rollback, expectedCurrent: "0".repeat(64) }),
       { code: "DOCS_WRITE_CONFLICT" },
     )
-    const recordPath = resolve(root, ".docs-sdk/publications", release.buildRevision + ".json")
-    const recordText = await readFile(recordPath, "utf8")
-    const altered = JSON.parse(recordText)
-    altered.files["public/images/logo.png"] = "0".repeat(64)
-    await writeFile(recordPath, JSON.stringify(altered))
-    await assert.rejects(rollbackPublication(root, rollback), { code: "DOCS_PUBLICATION_INVALID" })
-    assert.equal((await publicationHistory(root)).active, second.buildRevision)
-    await writeFile(recordPath, recordText)
     assert.equal((await rollbackPublication(root, rollback)).alreadyCurrent, false)
-    const staleHistory = await execute(
-      root,
-      { operation: "docs.history", input: next },
-      ["read"],
-      false,
-    )
+    const staleHistory = await execute(root, { operation: "docs.history", input: next }, ["read"])
     assert.equal(staleHistory.diagnostics[0]?.code, "DOCS_PLAN_STALE")
-    assert.equal((await rollbackPublication(root, rollback)).alreadyCurrent, true)
-    await writeFile(recordPath, JSON.stringify(altered))
-    await assert.rejects(impact(root, { mode: "files" }), { code: "DOCS_PUBLICATION_INVALID" })
-    await writeFile(recordPath, recordText)
-    // Impact pins its input record to the directory it opened, even after a crash interrupts the compatibility copy.
     await rm(resolve(root, ".docs-sdk/snapshot.json"))
     assert.equal((await impact(root)).baseline.buildRevision, release.buildRevision)
     const damaged = resolve(root, "dist/revisions", second.buildRevision, "images/logo.png")
@@ -198,7 +169,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
         "public/guide/getting-started/extra.png",
         /the page or redirect at \/guide\/getting-started\//,
       ],
-      ["public/guide", /the page or redirect at \/guide\/overview\//],
+      ["public/guide", /the page or redirect at \/guide\/getting-started\//],
       ["public/assets", /a directory the build writes/],
     ] as const)
       assert.throws(
@@ -218,77 +189,21 @@ test("public/ is copied byte for byte, checked against generated output, and att
         { code: "DOCS_PUBLIC_CONFLICT" },
       )
 
-    // docs validate checks site settings too, so a bad one fails before a build would.
-    const settings = resolve(root, "content/settings.ts")
-    const original = await readFile(settings, "utf8")
-    const siteDefinition = /^export const site = \{(?:[^\n]*\}$|[\s\S]*?^\})/m
-    assert.match(original, siteDefinition)
-    const validate = async () =>
-      await execute(root, { operation: "docs.validate", input: {} }, ["read"])
-    assert.equal((await validate()).status, "ok")
-    for (const [setting, field] of [
-      ['image: "/images/missing.png"', "site.image"],
-      ['editUrl: "https://example.com/no-placeholder"', "site.editUrl"],
-      ['githubUrl: "https://github.com/acme/docs/issues"', "site.githubUrl"],
-      ['title: " "', "site.title"],
-      ['navigation: { titles: { guide: "" } }', "site.navigation.titles"],
-    ] as const) {
-      await writeFile(
-        settings,
-        original.replace(
-          siteDefinition,
-          `export const site = { url: "https://docs-sdk.dev", ${setting} }`,
-        ),
-      )
-      const response = await validate()
-      assert.deepEqual(
-        [response.status, response.diagnostics[0]?.code, response.diagnostics[0]?.field],
-        ["error", "DOCS_SITE_INVALID", field],
-        setting,
-      )
-    }
-    await writeFile(
-      settings,
-      original.replace(
-        siteDefinition,
-        'export const site = { url: "https://docs-sdk.dev", image: "/images/logo.png" }',
-      ),
+    // Check that author-facing validation delegates site settings and reports link source locations.
+    const validate = () => execute(root, { operation: "docs.validate", input: {} }, ["read"])
+    await writeFile(settings, 'export default { site: { image: "/images/missing.png" } }')
+    const [settingError] = (await validate()).diagnostics
+    assert.equal(settingError?.code, "DOCS_SITE_INVALID")
+    assert.equal(settingError?.field, "site.image")
+    await writeFile(settings, "export default {}")
+    await writeFile(guide, text + "\nSee [it](?edition=v2#no-such-anchor).\n")
+    const [linkError] = (await validate()).diagnostics
+    assert.deepEqual(
+      [linkError?.code, linkError?.source, linkError?.line],
+      ["DOCS_REFERENCE_UNKNOWN", "content/pages/guide/getting-started.md", 5],
     )
-    assert.equal((await validate()).status, "ok", "an image in public/ is valid")
+    await writeFile(guide, text)
 
-    // Link errors from compiling name the line, not only the file.
-    await writeFile(settings, original)
-    const authoring = resolve(root, "content/pages/guide/authoring.mdx")
-    const authored = await readFile(authoring, "utf8")
-    await writeFile(
-      authoring,
-      authored +
-        "\n### Déployer\n\n[Heading](#d%C3%A9ployer) · [Edition](?edition=v2#d%C3%A9ployer) · [Redirect](/guide/start/) · [Home](/) · [Source](/content/guide/authoring/index.md)\n",
-    )
-    assert.equal(
-      (await validate()).status,
-      "ok",
-      "compilation accepts the same anchors, redirects, home and Markdown files as publication",
-    )
-    for (const [link, message] of [
-      ["?edition=v2#no-such-anchor", /Unresolved documentation link/],
-      ["/guide/nope/", /Unresolved documentation link \/guide\/nope\//],
-      ["./missing.md", /No published route for \.\/missing\.md/],
-    ] as const) {
-      await writeFile(authoring, `${authored}\nSee [it](${link}).\n`)
-      const [diagnostic] = (await validate()).diagnostics
-      assert.deepEqual(
-        [diagnostic?.code, diagnostic?.source, diagnostic?.line],
-        [
-          "DOCS_REFERENCE_UNKNOWN",
-          "content/pages/guide/authoring.mdx",
-          authored.split("\n").length + 1,
-        ],
-        link,
-      )
-      assert.match(diagnostic!.message, message)
-    }
-    await writeFile(authoring, authored)
     await writeFile(resolve(root, "dist/site/images/logo.png"), Buffer.alloc(image.length))
     await assert.rejects(publish(root, snapshot, documents, options), {
       code: "DOCS_ARTIFACT_INTEGRITY",

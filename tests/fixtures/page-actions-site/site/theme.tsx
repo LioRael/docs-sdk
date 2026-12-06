@@ -1,7 +1,8 @@
-import { defineTheme } from "@docs-sdk-dev/solid/theme"
 import { pageActionsTheme } from "@docs-sdk-dev/solid/page-actions"
 import "@docs-sdk-dev/solid/page-actions.css"
 
-export default defineTheme({
-  extends: pageActionsTheme({ url: "https://docs.example.test" }),
+export default pageActionsTheme({
+  placement: "outline",
+  url: "https://docs.example.test",
+  labels: { en: { copyPage: "Copy Markdown" } },
 })

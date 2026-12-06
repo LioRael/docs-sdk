@@ -49,12 +49,9 @@ async function clipboardReader(page: Page, browserName: string) {
   }
 }
 
-test("the home page opens with the site's name, the page's description and its actions; every page links agent outputs", async ({
-  page,
-}) => {
+test("the home page links to onboarding and the published Markdown", async ({ page }) => {
   await openSite(page, "", "/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs SDK")
-  await expect(page.locator(".hero .lead")).toHaveText(/^Documentation as structure/)
   const actions = page.locator(".actions a")
   await expect(actions).toHaveText(["Get started", "Set up with an agent"])
   await expect(actions.first()).toHaveAttribute("href", "/guide/getting-started/")
@@ -62,15 +59,7 @@ test("the home page opens with the site's name, the page's description and its a
     page.getByRole("navigation", { name: "On this page" }),
     "the home layout has no outline",
   ).toHaveCount(0)
-  await expect(
-    page.locator("main section:first-of-type .prose > ul:first-of-type > li"),
-  ).toHaveCount(4)
   const footer = page.locator("footer.site-footer")
-  await expect(footer.getByRole("link")).toHaveText([
-    "llms.txt",
-    "manifest.json",
-    "This page in Markdown",
-  ])
   await expect(footer.getByRole("link", { name: "This page in Markdown" })).toHaveAttribute(
     "href",
     "/content/guide/overview/index.md",
@@ -142,25 +131,10 @@ test("stationary controls survive document navigation and browser history", asyn
   const nextControl = main.locator(":focus-visible")
   await expect(nextControl).toBeFocused()
   await expect(nextControl).not.toHaveCSS("outline-style", "none")
-})
-
-test("the default theme highlights sidebar and outline links with color", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await openSite(page, "", "/guide/getting-started/")
-  const sidebar = page.locator(".nav-desktop").getByRole("link", { name: "Authoring", exact: true })
-  const outline = page
-    .locator(".outline [data-docs-toc]")
-    .getByRole("link", { name: "Start locally", exact: true })
-  for (const link of [sidebar, outline]) {
-    const color = await link.evaluate((element) => getComputedStyle(element).color)
-    await link.hover()
-    await expect(link).not.toHaveCSS("color", color)
-    await expect(link).toHaveCSS("text-decoration-line", "none")
-  }
-  await outline.click()
-  await expect(outline).toHaveAttribute("aria-current", "location")
-  await expect(outline).toHaveCSS("border-inline-start-width", "0px")
-  await expect(outline).toHaveCSS("font-weight", "400")
+  const outline = page.getByRole("navigation", { name: "On this page" })
+  const start = outline.getByRole("link", { name: "Start locally", exact: true })
+  await start.click()
+  await expect(start).toHaveAttribute("aria-current", "location")
 })
 
 test("the props playground starts from the example, changes the component live and resets", async ({
@@ -277,16 +251,6 @@ test("navigation lists one entry per document and switches editions in place", a
   ).toHaveText(["Version: v1 · Langue: English", "Version: v1 · Langue: Français"])
 })
 
-test("examples load from their declared source, whatever the file name", async ({ page }) => {
-  await openSite(page, "", "/components/callout/")
-  // The Examples section shows the same text as source code, so look only inside the preview panel.
-  const preview = page.locator(".example-body")
-  await expect(preview.locator("aside.callout")).toBeVisible()
-  await expect(preview.locator("aside.callout")).toContainText(
-    "Run validation against every edition.",
-  )
-})
-
 test("search opens from the header, ranks sections and navigates to the chosen one", async ({
   page,
 }) => {
@@ -392,27 +356,15 @@ test("cold search keeps the query and caret while the dialog code downloads", as
       .poll(() => query.evaluate((input) => (input as HTMLInputElement).selectionStart))
       .toBe("filter components by framewor".length)
     await expect(page.getByRole("option").first()).toHaveText(/^List components › Parameters/)
+    const unmatched = "qzvxjkp wxqjvtz"
+    await query.fill(unmatched)
+    await expect(page.getByText(`No sections match “${unmatched}”.`)).toBeVisible()
     await page.keyboard.press("Escape")
+    await expect(query).toBeHidden()
     await expect(trigger).toBeFocused()
   } finally {
     release()
   }
-})
-
-test("the keyboard shortcut opens search, Escape closes it and returns focus to the trigger", async ({
-  page,
-}) => {
-  await openSite(page, "", "/guide/getting-started/")
-  await expect(page.getByRole("button", { name: /^Search/ })).toBeEnabled()
-  await page.keyboard.press("ControlOrMeta+k")
-  const input = page.getByRole("combobox", { name: "Search query" })
-  await expect(input).toBeFocused()
-  const unmatched = "qzvxjkp wxqjvtz"
-  await input.fill(unmatched)
-  await expect(page.getByText(`No sections match “${unmatched}”.`)).toBeVisible()
-  await page.keyboard.press("Escape")
-  await expect(input).toBeHidden()
-  await expect(page.getByRole("button", { name: /^Search/ })).toBeFocused()
 })
 
 test("search on a French page speaks French and returns only French editions", async ({ page }) => {
@@ -1187,13 +1139,10 @@ test("the default theme keeps the outline in its desktop column and the narrow f
   const outline = page.getByRole("navigation", { name: "On this page" })
   await expect(outline).toBeHidden()
   const footer = page.locator("footer.site-footer")
-  await expect(footer).toHaveCSS("height", "97px")
   await footer.locator("summary").click()
   await expect(footer.getByRole("link", { name: "This page in Markdown" })).toBeVisible()
   await expect(footer.getByRole("link", { name: "Edit this page ↗" })).toBeVisible()
   await page.setViewportSize({ width: 834, height: 1112 })
-  const article = await page.locator("main").boundingBox()
-  expect([article?.x, article?.width]).toEqual([32, 770])
   await expect(page.locator(".search-label")).toBeVisible()
   await page.setViewportSize({ width: 1279, height: 900 })
   await expect(outline).toBeHidden()

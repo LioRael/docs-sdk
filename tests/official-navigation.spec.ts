@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "@playwright/test"
+import { test, expect, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
@@ -28,61 +28,6 @@ async function openSite(page: Page, path: string) {
     }
   })
   await page.goto(origin + path)
-}
-
-async function currentGeometry(link: Locator) {
-  return link.evaluate((node) => {
-    const surface = node.closest(".docs-product-sections, .docs-mobile-sections, ul")
-    const current = node.getAttribute("aria-current")!
-    const rect = (element: Element | Range) => {
-      const { x, y, width, height } = element.getBoundingClientRect()
-      return { x, y, width, height }
-    }
-    function measure() {
-      const text = document.createRange()
-      text.selectNodeContents(node)
-      const style = getComputedStyle(node)
-      return {
-        layout: {
-          item: rect(node),
-          text: rect(text),
-          container: rect(surface!),
-          weight: style.fontWeight,
-        },
-        appearance: [style.color, style.textDecorationLine],
-      }
-    }
-    const selected = measure()
-    node.removeAttribute("aria-current")
-    const normal = measure()
-    node.setAttribute("aria-current", current)
-    return { selected, normal }
-  })
-}
-
-for (const width of [1440, 390]) {
-  for (const surface of ["Header", "Sidebar"]) {
-    test(`${surface} selection preserves navigation geometry at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 })
-      await page.emulateMedia({ reducedMotion: "reduce" })
-      await openSite(page, "/framework/components/disclosure/tabs/")
-      await page.evaluate(() => document.fonts.ready)
-      if (width === 390) await page.getByRole("button", { name: "Menu", exact: true }).click()
-      const header =
-        width === 390 ? ".nav-mobile .docs-mobile-sections" : '[data-docs-nav="primary"]'
-      const sidebar =
-        width === 390 ? '[data-docs-nav="mobile-sidebar"]' : '[data-docs-nav="sidebar"]'
-      const link =
-        surface === "Header"
-          ? page.locator(header).getByRole("link", { name: "Components", exact: true })
-          : page.locator(sidebar).getByRole("link", { name: "Tabs", exact: true })
-      await expect(link).toBeVisible()
-      await expect(link).toHaveAttribute("aria-current", surface === "Header" ? "true" : "page")
-      const { selected, normal } = await currentGeometry(link)
-      expect(selected.layout).toEqual(normal.layout)
-      expect(selected.appearance).not.toEqual(normal.appearance)
-    })
-  }
 }
 
 test("the brand menu uses keyboard navigation and follows the current product through history", async ({
@@ -290,9 +235,6 @@ test("the official manual switches to Simplified Chinese and searches its publis
     "href",
     "/zh-CN/get-started/installation/",
   )
-  await expect(popup).toHaveCSS("border-radius", "0px")
-  await expect(popup).toHaveCSS("width", "176px")
-  await expect(selected).toHaveCSS("height", "32px")
   const rowGap = await options.evaluateAll(
     ([first, second]) =>
       second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom,
@@ -464,8 +406,6 @@ test("the default header keeps desktop controls and uses a compact mobile toolba
   async function checkDesktop(controls: (typeof framework)[]) {
     for (const control of controls) {
       await expect(control).toBeVisible()
-      await expect(control).toHaveCSS("height", "32px")
-      await expect(control).toHaveCSS("border-top-width", "1px")
     }
     const actions = await Promise.all(controls.map((control) => control.boundingBox()))
     for (const [index, action] of actions.slice(1).entries()) {

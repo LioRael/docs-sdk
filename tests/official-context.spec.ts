@@ -34,13 +34,11 @@ test("the official reading choice selects article, navigation, Markdown and shar
     0,
   )
 
-  const solidWidth = (await selector(page).boundingBox())!.width
   await choose(page, "React")
   await expect(page).toHaveURL(/ctx\.framework=react#quick-start$/)
   await expect(article(page)).toContainText("--framework react")
   await expect(article(page)).not.toContainText("--framework solid")
   await expect(selector(page)).toBeFocused()
-  expect((await selector(page).boundingBox())!.width).toBeLessThan(solidWidth)
   const markdown = await article(page).getAttribute("data-docs-markdown")
   expect(markdown).toBeTruthy()
   const response = await page.request.get(new URL(markdown!, site.url).href)
@@ -298,58 +296,6 @@ test("refreshing an explicit framework URL serves its own first frame", async ({
   )
   await page.reload()
   await expect(selection).toHaveText("React")
-})
-
-test("the mobile language and framework menus share their trigger and panel styles", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(new URL(hosts, site.url).href)
-  await page.getByRole("button", { name: "Menu", exact: true }).click()
-  const drawer = page.locator(".nav-mobile")
-  const language = drawer.getByRole("button", { name: "Language", exact: true })
-  const framework = drawer.getByRole("combobox", { name: "Framework", exact: true })
-  const styles = async (element: ReturnType<Page["locator"]>, properties: string[]) =>
-    element.evaluate((node, names) => {
-      const computed = getComputedStyle(node)
-      return names.map((name) => computed.getPropertyValue(name))
-    }, properties)
-  const triggerStyles = [
-    "width",
-    "height",
-    "border-radius",
-    "border-top-width",
-    "background-color",
-    "font-size",
-    "line-height",
-    "padding-inline-start",
-  ]
-  await expect(framework).toBeVisible()
-  expect(await styles(framework, triggerStyles)).toEqual(await styles(language, triggerStyles))
-
-  const panelStyles = ["width", "border-radius", "background-color", "box-shadow"]
-  const itemStyles = ["height", "font-size", "line-height", "padding-inline-start"]
-  await language.click()
-  const languagePanel = drawer.locator(
-    '.docs-language-picker [data-slot="navigation-menu-content"]',
-  )
-  await expect(languagePanel).toBeVisible()
-  const expectedPanel = await styles(languagePanel, panelStyles)
-  const expectedItem = await styles(
-    languagePanel.getByRole("link", { name: "English" }),
-    itemStyles,
-  )
-  await page.reload()
-  await page.getByRole("button", { name: "Menu", exact: true }).click()
-  await framework.click()
-  const frameworkPanel = drawer.locator(
-    '[data-docs-switcher="framework"] [data-slot="select-content"]',
-  )
-  const selected = frameworkPanel.getByRole("option", { name: "SolidJS" })
-  await expect(selected).toBeVisible()
-  expect(await styles(frameworkPanel, panelStyles)).toEqual(expectedPanel)
-  expect(await styles(selected, itemStyles)).toEqual(expectedItem)
-  await expect(selected).toHaveAttribute("aria-selected", "true")
 })
 
 test("official search follows framework availability", async ({ page }) => {

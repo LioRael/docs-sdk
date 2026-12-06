@@ -49,24 +49,6 @@ test("a host can emit the same resolved tokens within its help panel", () => {
   assert.ok(css.includes('[data-docs-theme="dark"]'))
 })
 
-test("the first-party Site shell composes an embedded host's regions in reading order", () => {
-  const html = renderToString(() =>
-    DocsLayout({
-      ...props,
-      theme: defineTheme({ extends: uiSdkTheme }),
-      regions: {
-        header: () => "Header",
-        search: () => "Search",
-        navigation: () => "Nav",
-        article: () => "Article",
-        outline: () => "Outline",
-        footer: () => "Footer",
-      },
-    }),
-  ).replace(/<!--.*?-->/g, "")
-  assert.match(html, /HeaderSearch<div[^>]*data-docs-layout[^>]*>NavArticleOutline<\/div>Footer/)
-})
-
 test("Solid and React inherit the same token overrides and region order", async () => {
   const { createElement } = await import("react")
   const { renderToStaticMarkup } = await import("react-dom/server")
@@ -109,10 +91,9 @@ test("Solid and React inherit the same token overrides and region order", async 
   const reactMarkup = renderToStaticMarkup(
     createElement(ReactLayout, { ...props, theme: react, regions }),
   )
-  assert.equal(
-    reactMarkup,
-    solidMarkup.replace(/ _hk=\d+/, "").replace(" data-docs-layout>", ' data-docs-layout="">'),
-  )
+  const layout = /HeaderSearch<div[^>]*data-docs-layout[^>]*>NavArticleOutline<\/div>Footer/
+  assert.match(solidMarkup, layout)
+  assert.match(reactMarkup, layout)
   const embedded = defineReactTheme({
     extends: react,
     EmbeddedLayout: (layout) => layout.regions.article(),

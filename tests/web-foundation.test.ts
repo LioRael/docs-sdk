@@ -347,13 +347,15 @@ test("React access slots render only the status and account supplied by the host
 test("the shared search store keeps stable snapshots and drops canceled and stale responses", async () => {
   const requests = new Map<string, { signal: AbortSignal; answer(values: string[]): void }>()
   const store = createSearchStore<string>({
-    search(text, { signal }) {
-      return new Promise((resolve) => requests.set(text, { signal, answer: resolve }))
-    },
+    initialQuery: "initial",
+    search: storeSearch,
   })
   const initial = store.snapshot()
+  assert.equal(initial.text, "initial")
   assert.equal(store.serverSnapshot(), initial)
   const first = store.query("old")
+  await store.start()
+  assert.equal(requests.has("initial"), false)
   const second = store.query("new")
   assert.equal(requests.get("old")!.signal.aborted, true)
   requests.get("old")!.answer(["obsolete"])
@@ -369,6 +371,14 @@ test("the shared search store keeps stable snapshots and drops canceled and stal
   assert.equal(store.snapshot().status, "idle")
   assert.deepEqual(store.snapshot().results, [])
   store.destroy()
+  const destroyed = createSearchStore({ initialQuery: "discarded", search: storeSearch })
+  destroyed.destroy()
+  await destroyed.start()
+  assert.equal(requests.has("discarded"), false)
+
+  function storeSearch(text: string, { signal }: { signal: AbortSignal }) {
+    return new Promise<string[]>((answer) => requests.set(text, { signal, answer }))
+  }
 })
 
 test("Solid Site and the native React host preserve the compiler's anchors and links", async (t) => {

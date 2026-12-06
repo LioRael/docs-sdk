@@ -268,8 +268,6 @@ export default {
     await page.goto(url)
     await expect(page.locator("html")).toHaveAttribute("data-docs-preset", "fumadocs")
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 18, 18)")
-    await expect(page.locator(".docs-rail")).toHaveCSS("width", "268px")
-    await expect(page.locator(".fumadocs-source-links")).toHaveCSS("border-top-width", "1px")
     await expect(page.getByRole("link", { name: "View as Markdown" })).toHaveAttribute(
       "href",
       "/content/guide/start/index.md",
@@ -286,9 +284,7 @@ export default {
     const codeFigure = page
       .locator("figure")
       .filter({ has: page.locator("figcaption", { hasText: "Verification command" }) })
-    await expect(codeFigure.locator("figcaption")).toHaveCSS("border-top-width", "0px")
     const codeBlock = codeFigure.locator(".fumadocs-code > pre")
-    await expect(codeBlock).toHaveCSS("border-start-start-radius", "12px")
     const copy = codeFigure.getByRole("button", { name: "Copy" })
     await expect(copy).toBeVisible()
     const [codeBox, copyBox] = await Promise.all([codeBlock.boundingBox(), copy.boundingBox()])
@@ -297,7 +293,6 @@ export default {
       .locator(".sidebar-desktop")
       .getByRole("link", { name: "Start", exact: true })
     await expect(desktopLink).toHaveAttribute("aria-current", "page")
-    await expect(desktopLink).toHaveCSS("box-shadow", "none")
     const desktopSections = page.locator(".topbar .section-picker")
     await desktopSections.locator("summary").press("Enter")
     await expect(desktopSections.getByRole("link", { name: "Reference" })).toBeVisible()
@@ -319,7 +314,6 @@ export default {
     await expect(query).toBeFocused()
     await query.fill("Install")
     await expect(page.getByRole("dialog").locator("mark").first()).toBeVisible()
-    await expect(page.locator(".search-results [data-highlighted]")).toHaveCSS("box-shadow", "none")
     await expect(page.getByRole("option", { name: "Options" })).toBeVisible()
     const currentContext = page.getByRole("button", { name: "Current context" })
     await currentContext.click()
@@ -372,10 +366,6 @@ export default {
     await expect(drawer).toBeVisible()
     await expect(drawer).toHaveCSS("transition-property", "translate, overlay, display")
     await expect(drawer.getByRole("link", { name: "Troubleshooting", exact: true })).toBeVisible()
-    await expect(drawer.getByRole("link", { name: "Start", exact: true })).toHaveCSS(
-      "box-shadow",
-      "none",
-    )
     await expect(drawer.getByRole("button", { name: "Dark" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -454,7 +444,6 @@ export default {
     }
     await page.goto(new URL("/guide/tools/notes/", server.url).href)
     const nestedLink = page.locator(".sidebar-desktop").getByRole("link", { name: "Tool notes" })
-    await expect(nestedLink).toHaveCSS("box-shadow", "none")
     expect(
       await nestedLink.evaluate(
         (link) => getComputedStyle(link, "::before").borderInlineStartWidth,

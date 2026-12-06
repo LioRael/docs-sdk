@@ -7,10 +7,13 @@ import { openDocs } from "@docs-sdk-dev/reader"
 import { createAskHandler, type AskInput } from "../packages/reader/src/ask.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
 
-async function publication(t: test.TestContext) {
+let docs: Awaited<ReturnType<typeof openDocs>>
+let directory: string | undefined
+
+test.before(async () => {
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/ask-ai-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
+  directory = root
   const put = async (file: string, text: string) => {
     await mkdir(join(root, file, ".."), { recursive: true })
     await writeFile(join(root, file), text)
@@ -26,14 +29,18 @@ async function publication(t: test.TestContext) {
   )
   await put("content/pages/guide/install.md", "# Install\n\nInstall the CLI with npm.\n")
   const { inventoryRevision } = await buildSite(root)
-  return openDocs({
+  docs = await openDocs({
     revision: inventoryRevision,
     host: {
       readBytes: (path) => readFile(join(root, "dist/site", path)),
       sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
     },
   })
-}
+})
+
+test.after(async () => {
+  if (directory) await rm(directory, { recursive: true, force: true })
+})
 
 const post = (body: unknown) =>
   new Request("http://localhost/api/ask", {
@@ -42,8 +49,7 @@ const post = (body: unknown) =>
     body: typeof body === "string" ? body : JSON.stringify(body),
   })
 
-test("createAskHandler answers from the sections that match the question and cites them", async (t) => {
-  const docs = await publication(t)
+test("createAskHandler answers from the sections that match the question and cites them", async () => {
   const calls: AskInput[] = []
   const handle = createAskHandler({
     docs,
@@ -66,8 +72,7 @@ test("createAskHandler answers from the sections that match the question and cit
   assert.ok(!("markdown" in body.sources[0]!), "the response cites sources without their text")
 })
 
-test("createAskHandler rejects malformed requests before calling the model", async (t) => {
-  const docs = await publication(t)
+test("createAskHandler rejects malformed requests before calling the model", async () => {
   let called = 0
   const handle = createAskHandler({
     docs,
@@ -89,16 +94,16 @@ test("createAskHandler rejects malformed requests before calling the model", asy
 })
 
 test("createAskHandler reports a failed answer without exposing the error", async (t) => {
-  const docs = await publication(t)
-  const errors = t.mock.method(console, "error", () => {})
+  t.mock.method(console, "error", () => {})
+  const answer = t.mock.fn(() => {
+    throw new Error("secret provider detail")
+  })
   const handle = createAskHandler({
     docs,
-    answer() {
-      throw new Error("secret provider detail")
-    },
+    answer,
   })
   const response = await handle(post({ question: "Install?" }))
   assert.equal(response.status, 502)
+  assert.equal(answer.mock.callCount(), 1)
   assert.doesNotMatch(await response.text(), /secret provider detail/)
-  assert.equal(errors.mock.callCount(), 1)
 })

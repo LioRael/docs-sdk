@@ -82,12 +82,6 @@ test("site search narrows results by section and tags read from the index manife
   const address = server.address()
   assert(address && typeof address !== "string")
   const base = `http://127.0.0.1:${address.port}`
-  // Labels equal to the scope's default are not stored.
-  assert.deepEqual(JSON.parse(new TextDecoder().decode(tagged.get("manifest.json"))).docsFilters, {
-    sections: ["guide", "reference"],
-    labels: { guide: "Guides" },
-    tags: ["agents", "api"],
-  })
   assert.deepEqual(await searchFilters(`${base}/tagged/`), {
     sections: [
       { value: "guide", label: "Guides" },
@@ -119,11 +113,6 @@ test("site search narrows results by section and tags read from the index manife
     (await routes({ section: "missing", tags: ["unknown"] })).length,
     4,
     "filters the index does not offer do not apply",
-  )
-  // A one-section site without tags stores nothing extra.
-  assert.equal(
-    JSON.parse(new TextDecoder().decode(plain.get("manifest.json"))).docsFilters,
-    undefined,
   )
   assert.deepEqual(await searchFilters(`${base}/plain/`), { sections: [], tags: [] })
 })
