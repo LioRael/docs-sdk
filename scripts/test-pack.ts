@@ -1623,7 +1623,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
 
   console.log(
-    "Packed Core, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.",
+    "Packed Core, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the CLI command guide, migrations from the repository Skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.",
   )
 } finally {
   await rm(scratch, { recursive: true, force: true })
