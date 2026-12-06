@@ -67,7 +67,7 @@ function query(root, operation, app) {
     return command("node", [cli, "context", "--batch", JSON.stringify(batch), "--root", root], root)
   }
   if (!apps.includes(app)) throw new Error("Choose atlas, harbor, or luna.")
-  if (operation === "recipe")
+  if (operation === "pairing")
     return command(
       "node",
       [
@@ -87,7 +87,7 @@ function query(root, operation, app) {
   const args = libraries.includes(operation)
     ? ["--package", operation, "--export", names[operation]]
     : null
-  if (!args) throw new Error("Choose vite, vitest, recipe, or check.")
+  if (!args) throw new Error("Choose vite, vitest, pairing, or check.")
   return command("node", [cli, "context", ...args, "--from", "apps/" + app, "--root", root], root)
 }
 async function broker(root, control) {
@@ -150,7 +150,7 @@ async function trial({ scenario, arm, round, label, root, enhanced, baseline }) 
   const prompt =
     task[scenario] +
     (enhanced
-      ? " Optional local Docs SDK tools: node context.mjs batch reads physical installation paths, verified Markdown and recipe evidence for all three apps in one call, or node context.mjs <vite|vitest|recipe> <app-name> or node context.mjs check. All ordinary source files remain available."
+      ? " Optional local Docs SDK tools: node context.mjs batch reads physical installation paths, verified Markdown and named pairing guides for all three apps in one call, or node context.mjs <vite|vitest|pairing> <app-name> or node context.mjs check. All ordinary source files remain available."
       : arm === "fumadocs-context7"
         ? " Context7's public versioned responses for these installations are available in context7.json. You may use all local sources."
         : " Use your native file tools.")
@@ -288,11 +288,20 @@ if (process.env.BENCH_PREPARE_ONLY) {
     const root = join(session, "preflight-" + scenario)
     await mkdir(root)
     await fixture(session, root, scenario, "site-context", captured)
-    for (const app of apps)
-      for (const op of [...libraries, "recipe"]) {
+    for (const app of apps) {
+      for (const op of libraries) {
         const answer = JSON.parse(query(root, op, app))
-        assert.equal(answer.status, op === "recipe" ? "resolved" : "exact")
+        assert.equal(answer.status, "exact")
       }
+      const pairing = JSON.parse(query(root, "pairing", app))
+      assert.equal(pairing.status, "resolved")
+      assert.equal(pairing.consumers[0].from, "apps/" + app)
+      const guides = pairing.consumers[0].results.flatMap((index, position) =>
+        pairing.evidence[index].status === "exact" ? [pairing.queries[position].export] : [],
+      )
+      const { recipe } = JSON.parse(expected(scenario)[`examples/${app}/handoff.json`])
+      assert.deepEqual(guides, recipe === "unavailable" ? [] : [recipe])
+    }
     for (const [path, value] of Object.entries(expected(scenario)))
       await writeFile(join(root, path), value)
     for (const arm of ["fumadocs", "site-context"]) {
