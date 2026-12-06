@@ -1,0 +1,21 @@
+scripts/release-artifacts.mjs
+  s_6a569441ce4074::t_9eaebe9cd06059 16-19,21,38-40,53,59-61
+scripts/pack-release.mjs
+  s_6a569441ce4074::t_9eaebe9cd06059 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6f038580305f431fdee66cf4caa93d8ef67cc079",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
