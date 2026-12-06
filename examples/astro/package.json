@@ -15,6 +15,7 @@
     "@astrojs/vue": "7.1.6",
     "@docs-sdk-dev/astro": "workspace:*",
     "@docs-sdk-dev/react": "workspace:*",
+    "@docs-sdk-dev/reader": "workspace:*",
     "@docs-sdk-dev/web": "workspace:*",
     "@solidjs/web": "2.0.3",
     "astro": "7.4.14",

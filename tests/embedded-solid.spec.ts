@@ -1,6 +1,10 @@
 import {
   copyReferencePublication,
+  expectReferenceFieldProjection,
+  expectReferenceMarkdown,
   expectReferencePublication,
+  expectReferenceSearch,
+  fieldContext,
   referenceIdentity,
   referenceRoute,
 } from "./fixtures/reference-publication.js"
@@ -91,15 +95,41 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
         resolve(pages, "details.md"),
         `# Dispatch details\n\nDetails for the ${audience} desk.\n`,
       )
-      await copyReferencePublication(folder)
+      await copyReferencePublication(folder, true)
       const { inventoryRevision } = await buildSite(folder)
-      return openPinnedReader(inventoryRevision, {
+      const publication = await openPinnedReader(inventoryRevision, {
         readBytes(path) {
           reads.push(audience)
           return readFile(resolve(folder, "dist/site", path))
         },
         sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
       })
+      const runtime = createDocsRuntime({ reader: publication })
+      try {
+        const reference = runtime.resolvePage({ identity: referenceIdentity, match: "exact" })
+        expect(reference.status).toBe("exact")
+        if (reference.status !== "exact") throw new Error("Missing Reference document")
+        expect(reference.document.route).toBe(referenceRoute)
+        expectReferenceMarkdown((await reference.read())!.markdown)
+        const selected = runtime.resolvePage({
+          identity: "guide/workflow",
+          context: fieldContext,
+          match: "exact",
+        })
+        expect(selected.status).toBe("exact")
+        if (selected.status !== "exact") throw new Error("Missing field projection")
+        expectReferenceFieldProjection((await selected.read())!.markdown)
+        expect(
+          runtime.resolvePage({
+            identity: "guide/reference-inputs/regions/europe/field-check",
+            match: "exact",
+          }).status,
+        ).toBe("unsupported-context")
+        expectReferenceSearch(await runtime.search("anemometer", { limit: 20 }))
+      } finally {
+        runtime.dispose()
+      }
+      return publication
     }
     const north = await build("north"),
       south = await build("south")

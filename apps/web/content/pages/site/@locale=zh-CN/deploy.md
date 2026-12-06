@@ -78,6 +78,8 @@ docs start --host 127.0.0.1 --port 4173
 
 需要在已有应用中渲染文档时，使用它的 [Framework SSR 路由](/zh-CN/framework/rendering/#render-a-guide-on-the-server)。应用可以共用同一份访问定义和会话存储。
 
+接管 HTTP 监听的 Node 宿主可以使用 `@docs-sdk-dev/site/server` 的 `openSiteFetchHandler(root)`。每个部署修订版打开一次处理器，再把宿主的 Web `Request` 交给它。保留返回的 `Response` 状态、响应头和正文流。处理器从部署根目录读取发布物清单和对应的私有 SSR 包。
+
 如果还在决定采用哪种部署方式，可以先看[发布方式指南](/zh-CN/site/deployment-guides/)。
 
 ## 验证页面加载性能 [#verify-page-load-performance]

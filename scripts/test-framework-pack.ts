@@ -1384,8 +1384,15 @@ The second panel remains addressable.
           headers: { cookie: preferenceCookie() },
         })
         assert.equal(personal.headers.get("cache-control"), "private, no-store")
-        assert.equal(personal.headers.get("vary"), "Cookie")
+        assert.equal(personal.headers.get("vary"), "Accept, Cookie")
         assert.match(await personal.text(), /"values":\{[^}]*"readingDensity":"compact"/)
+        const markdown = await fetch(origin + mounted + "/guide/capability/", {
+          headers: { accept: "text/markdown" },
+        })
+        assert.equal(markdown.status, 200)
+        assert.equal(markdown.headers.get("content-type"), "text/markdown; charset=utf-8")
+        assert.equal(markdown.headers.get("vary"), "Accept")
+        assert.match(await markdown.text(), /^# /m)
         const markup = await (await fetch(origin + mounted + "/guide/capability/")).text()
         assert.match(markup, /"values":\{[^}]*"readingDensity":"full"/)
         verifyDocument(markup)

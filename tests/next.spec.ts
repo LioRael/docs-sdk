@@ -1,4 +1,12 @@
-import { expectReferencePublication, referenceRoute } from "./fixtures/reference-publication.js"
+import {
+  expectConditionalDocument,
+  expectReferenceResponse,
+  expectReferenceRoutes,
+  expectReferenceSearch,
+  expectReferenceTabs,
+  fieldQuery,
+  referenceRoute,
+} from "./fixtures/reference-publication.js"
 import { test, expect } from "@playwright/test"
 import { execFile, spawn, type ChildProcess } from "node:child_process"
 import { once } from "node:events"
@@ -23,6 +31,7 @@ let scratch: string
 let server: ChildProcess
 let closed: Promise<unknown>
 let origin: string
+let serverErrors: Buffer[]
 
 test.beforeAll(async () => {
   test.setTimeout(240_000)
@@ -56,8 +65,8 @@ test.beforeAll(async () => {
     stdio: ["ignore", "pipe", "pipe"],
   })
   closed = once(server, "exit")
-  const errors: Buffer[] = []
-  server.stderr?.on("data", (chunk: Buffer) => errors.push(chunk))
+  serverErrors = []
+  server.stderr?.on("data", (chunk: Buffer) => serverErrors.push(chunk))
   const lines = createInterface({ input: server.stdout! })
   for await (const line of lines) {
     const found = /http:\/\/127\.0\.0\.1:\d+/.exec(line)?.[0]
@@ -66,7 +75,7 @@ test.beforeAll(async () => {
       break
     }
   }
-  expect(origin, Buffer.concat(errors).toString()).toBeTruthy()
+  expect(origin, Buffer.concat(serverErrors).toString()).toBeTruthy()
 })
 
 test.afterAll(async () => {
@@ -80,7 +89,16 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   request,
   page: browserPage,
 }) => {
-  await expectReferencePublication(browserPage, origin + referenceRoute)
+  await expectReferenceRoutes(browserPage, origin)
+  await browserPage.goto(origin + referenceRoute)
+  await expectReferenceTabs(browserPage)
+  await expectReferenceResponse(await request.get(origin + "/api/markdown/guide/reference"))
+  const fieldMarkdown = origin + "/api/markdown/guide/reference-inputs/regions/europe/field-check"
+  await expectConditionalDocument(
+    await request.get(fieldMarkdown),
+    await request.get(fieldMarkdown + fieldQuery),
+  )
+  expectReferenceSearch(await (await request.get(origin + "/api/search?q=anemometer")).json())
   const manifest = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
   expect(manifest.routes["/guide/start"].initialRevalidateSeconds).toBe(60)
   expect(Object.keys(manifest.routes).some((path) => path.includes("private"))).toBe(false)
@@ -183,7 +201,7 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
     request.get(privateUrl, caller),
   ])
   expect(denied.status()).toBe(404)
-  expect(permitted.status()).toBe(200)
+  expect(permitted.status(), Buffer.concat(serverErrors).toString()).toBe(200)
   expect(permitted.headers()["cache-control"]).toContain("no-store")
   const privateHtml = await permitted.text()
   expect(privateHtml).toContain(privateText)

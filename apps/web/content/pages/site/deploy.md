@@ -77,6 +77,8 @@ The server also answers agents that ask for Markdown. A request whose `Accept` h
 
 For a container, run `docs build --ssr` and `docs deploy node` during image creation. Include the returned `directory` together with the matching CLI, Site package and project runtime dependencies. Start with `docs start --root <directory> --host 0.0.0.0` on Node.js 22.12 or newer. Set the port through `PORT` or `--port`. Keep the server directory private. If you serve public HTML through a CDN separately, route requests for protected content to the Site server.
 
+A Node-based host that owns the HTTP listener can use `openSiteFetchHandler(root)` from `@docs-sdk-dev/site/server`. Open the handler once per deployed revision and pass it the host's Web `Request`. Return the `Response` with its status, headers and stream intact. The handler reads the public inventory and its matching private SSR bundle under the deployed root.
+
 To render documentation inside an existing application, use its [Framework SSR route](/framework/rendering/#render-a-guide-on-the-server). The application can reuse the same access definition and session store.
 
 ## Verify page load performance [#verify-page-load-performance]

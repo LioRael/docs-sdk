@@ -1,8 +1,13 @@
 import {
   copyReferencePublication,
-  expectReferencePublication,
+  expectConditionalDocument,
+  expectReferenceFieldResponse,
+  expectReferenceResponse,
+  expectReferenceRoutes,
+  expectReferenceSearch,
+  expectReferenceTabs,
+  fieldQuery,
   referenceRoute,
-  referenceText,
 } from "./fixtures/reference-publication.js"
 import { execFile, spawn } from "node:child_process"
 import { once } from "node:events"
@@ -38,15 +43,16 @@ for (const [mode, restricted] of [
         recursive: true,
         filter: (path) => !generated.has(basename(path)),
       })
-      await copyReferencePublication(join(root, "docs"))
+      await copyReferencePublication(join(root, "docs"), !restricted)
       if (restricted)
         await writeFile(
           join(root, "docs/content/pages/guide/member.md"),
           "---\naccess: member\n---\n# Member calibration\n\nCalibration is enabled for this member.\n",
         )
-      const env = {
+      const env: NodeJS.ProcessEnv = {
         ...process.env,
         DOCS_ASTRO_OUTPUT: mode,
+        NODE_ENV: mode === "dev" ? "development" : "production",
         ASTRO_TELEMETRY_DISABLED: "1",
         ...(restricted && { DOCS_ASTRO_PRIVATE: "1" }),
       }
@@ -115,10 +121,31 @@ for (const [mode, restricted] of [
             "https://example.test/handbook/guide/install/",
           )
         if (mode !== "dev") expect(scripts).toEqual([])
-        await expectReferencePublication(page, base + referenceRoute)
-        expect(await (await request.get(base + "/markdown/guide/reference.txt")).text()).toContain(
-          referenceText,
-        )
+        await expectReferenceRoutes(page, base)
+        await expectReferenceResponse(await request.get(base + "/markdown/guide/reference.txt"))
+        if (mode !== "static") {
+          const fieldMarkdown =
+            base + "/markdown/guide/reference-inputs/regions/europe/field-check.txt"
+          await expectConditionalDocument(
+            await request.get(fieldMarkdown),
+            await request.get(fieldMarkdown + fieldQuery),
+          )
+          if (!restricted)
+            await expectReferenceFieldResponse(
+              await request.get(base + "/markdown/guide/workflow.txt" + fieldQuery),
+            )
+          expectReferenceSearch(
+            await (await request.get(base + "/search.json?q=anemometer")).json(),
+          )
+        }
+        if (!restricted) {
+          await page.goto(base + referenceRoute)
+          await expectReferenceTabs(page)
+          await page.getByRole("button", { name: /search/i }).click()
+          await page.getByRole("combobox").fill("anemometer")
+          await expect(page.getByRole("option", { name: /Alpine station/i }).first()).toBeVisible()
+          await expect(page.getByRole("option", { name: /Coastal station/i }).first()).toBeVisible()
+        }
         await page.goto(install)
         expect(await (await request.get(base + "/checklist.txt")).text()).toBe("Pack batteries.\n")
         expect(await (await request.get(base + "/markdown/guide/install.txt")).text()).toContain(
@@ -170,13 +197,20 @@ for (const [mode, restricted] of [
         if (mode === "dev") {
           const file = join(root, "docs/content/pages/guide/install.md")
           const before = await readFile(file, "utf8")
+          expect(before).toContain("Choose the output directory")
           await writeFile(
             file,
             before.replace("Choose the output directory", "Confirm the survey directory"),
           )
           await expect
-            .poll(async () => (await request.get(install)).text(), { timeout: 30_000 })
-            .toContain("Confirm the survey directory")
+            .poll(
+              async () =>
+                (await (await request.get(install)).text()).includes(
+                  "Confirm the survey directory",
+                ),
+              { timeout: 30_000 },
+            )
+            .toBe(true)
         }
       } catch (error) {
         await test.info().attach("Astro server log", { body: logs, contentType: "text/plain" })

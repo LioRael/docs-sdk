@@ -16,6 +16,14 @@ export default defineConfig({
   output: server ? "server" : "static",
   adapter: server ? node({ mode: "standalone" }) : undefined,
   integrations: [
+    {
+      name: "field-guide-dev",
+      hooks: {
+        "astro:config:setup": ({ command, updateConfig }) => {
+          if (command === "dev") updateConfig({ output: "server" })
+        },
+      },
+    },
     docsAstro({ root: "./docs", ...(authorized && { privateOutput: ".docs-sdk/private.json" }) }),
     react({ include: ["**/react-*.tsx"] }),
     solid({ include: ["**/solid-*.tsx"] }),

@@ -14,6 +14,7 @@ import {
 import {
   isPublicationPath,
   localeDimension,
+  type Context,
   type Manifest,
   type PublishedMarkdownRead,
 } from "@docs-sdk-dev/reader"
@@ -254,7 +255,8 @@ export function createDocs(settings: {
       themeLabels: publication.readLabels?.(page.locale),
       basePath: basePath(publication),
       ...(native?.default && { native }),
-      ...pageContext,
+      // React Flight requires ordinary object prototypes for the compiled Context policy.
+      ...structuredClone(pageContext),
       ...(restricted && { private: true }),
       ...(resolvedMetadata && { metadata: resolvedMetadata }),
       ...(page.capabilities.resources && { resourceBase: basePath(publication) }),
@@ -277,8 +279,14 @@ export function createDocs(settings: {
     return page && excerpt ? { ...excerpt, buildRevision: page.revision } : null
   }
 
-  async function markdownFor(runtime: DocsRuntime, entry: PageEntry | undefined) {
-    return (await pageFor(runtime, entry)?.read())?.markdown
+  async function markdownFor(
+    runtime: DocsRuntime,
+    entry: PageEntry | undefined,
+    context?: Context,
+  ) {
+    if (!entry) return
+    const page = runtime.resolvePage({ identity: entry.identity, context, match: "exact" })
+    return page.status === "exact" ? (await page.read())?.markdown : undefined
   }
 
   function resourcePath(path: readonly string[]) {
@@ -365,8 +373,8 @@ export function createDocs(settings: {
       getAgentContext(slug: readonly string[], section?: string) {
         return contextFor(runtime, entryFor(slug).entry, section)
       },
-      getMarkdown(slug: readonly string[]) {
-        return markdownFor(runtime, entryFor(slug).entry)
+      getMarkdown(slug: readonly string[], context?: Context) {
+        return markdownFor(runtime, entryFor(slug).entry, context)
       },
       async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
         return runtime.facts.resolve(...args)
@@ -487,9 +495,9 @@ export function createDocs(settings: {
     async search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]) {
       return publicIndex(await settings.publicPublication()).runtime.search(text, options)
     },
-    async getMarkdown(slug: readonly string[]) {
+    async getMarkdown(slug: readonly string[], context?: Context) {
       const { lookup, entry } = await publicPage(slug)
-      return markdownFor(lookup.runtime, entry)
+      return markdownFor(lookup.runtime, entry, context)
     },
   }
 }

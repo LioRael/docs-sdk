@@ -3,6 +3,7 @@ import { DocsPage } from "@docs-sdk-dev/react/server"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import "@docs-sdk-dev/react/styles.css"
 import { readPage, requestPublication, staticPaths } from "../publication"
+import ReadingPage from "../components/react-reading-page"
 import ReactCounter from "../components/react-counter"
 import SolidCounter from "../components/solid-counter"
 import SvelteCounter from "../components/svelte-counter.svelte"
@@ -13,6 +14,11 @@ const session = await requestPublication(() => Astro.request, Astro.response.hea
 const page = await readPage(Astro.params.slug, session)
 if (!page) return new Response("Documentation page not found", { status: 404, headers: Astro.response.headers })
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "")
+const presented = { ...page, basePath, resourceBase: basePath }
+const controls = new Set(["tabs", "codeGroup", "packageInstall", "accordions"])
+const active = !session && page.document.sections.some(({ artifacts }) =>
+  artifacts.some(({ renderKinds }) => renderKinds?.some((kind) => controls.has(kind))),
+)
 const isDemo = page.document.route === "/guide/interactive/"
 ---
 <!doctype html>
@@ -23,7 +29,10 @@ const isDemo = page.document.route === "/guide/interactive/"
     {page.metadata ? <Fragment set:html={metadataHtml(page.metadata)} /> : <title>{page.document.title}</title>}
   </head>
   <body>
-    <DocsPage page={{ ...page, basePath, resourceBase: basePath }} siteTitle="Field guide" />
+    {active
+      ? <ReadingPage page={presented} staticSearch={Astro.isPrerendered} client:load />
+      : <DocsPage page={presented} siteTitle="Field guide" />}
+
     {isDemo && <section aria-label="Interactive examples">
       <ReactCounter client:visible />
       <SolidCounter client:visible />

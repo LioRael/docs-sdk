@@ -2838,6 +2838,10 @@
       "value": "主题插件，在围栏标有 `twoslash` 的代码块中显示 TypeScript 类型。读者把指针移到标识符上即可看到类型，查询的类型和代码块声明的错误显示在所在行下方。类型由 Twoslash 在构建时生成，页面不附带编译器。代码块出现未声明的错误时构建失败。需要在本包旁安装 `@docs-sdk-dev/typescript`。"
     },
     {
+      "path": ["descriptions", "symbol:reference/site-server/openSiteFetchHandler"],
+      "value": "为使用 Web Request 和 Response 的宿主打开绑定到单一发布修订版的 Site 处理器。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/site-server/openSiteRequestHandler"],
       "from": "Keep the publication and its private renderer on one revision for the server's lifetime.",
       "value": "服务端生命周期内，让发布物及其私有渲染器共用同一个修订版。"

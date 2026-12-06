@@ -11,12 +11,16 @@ import { createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import { DocsMetadata } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { hasPackageIslands, isSourceAssetPath } from "@docs-sdk-dev/core"
-import { isPublicationPath } from "@docs-sdk-dev/reader"
+import { isPublicationPath, sharedPageContext } from "@docs-sdk-dev/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"
 import { publicResourceAssetResponse } from "@docs-sdk-dev/node/publication"
-import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/web-serving"
+import {
+  createOgResourceHandler,
+  mountMarkdown,
+  prefersMarkdown,
+} from "@docs-sdk-dev/node/internal/web-serving"
 import { Page } from "./page.mjs"
 
 const dev = process.argv.includes("--dev")
@@ -29,7 +33,7 @@ async function openRuntime() {
     await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"),
   )
   const { manifest, documents, search, contexts, metadata, resources, og } = publication
-  const { readLabels, search: searchPublished } = createCompiledPublication(publication)
+  const { readLabels, reader, search: searchPublished } = createCompiledPublication(publication)
   const readOg = og && createOgResourceHandler(og)
   const base = manifest.basePath ?? ""
   const pages = new Map(documents.map((page) => [page.route, page]))
@@ -187,6 +191,22 @@ async function openRuntime() {
     if (redirect) return response.writeHead(308, { location: base + redirect }).end()
     const document = route === "/" ? landing : pages.get(route)
     if (!document) return response.writeHead(404).end("Document not found")
+    if (prefersMarkdown(request.headers.accept)) {
+      const context = sharedPageContext(
+        document.identity.dimensions,
+        searchParams.get("pm"),
+        searchParams,
+      )
+      const result = await reader.read(document.identity, undefined, undefined, context)
+      if (!result) {
+        response.writeHead(404, { vary: "Accept" }).end()
+        return
+      }
+      const markdown = base ? mountMarkdown(result.markdown, base) : result.markdown
+      response.writeHead(200, { "content-type": "text/markdown; charset=utf-8", vary: "Accept" })
+      response.end(request.method === "HEAD" ? undefined : markdown)
+      return
+    }
     const view = document.nativeView && views[document.nativeView.module]
     if (document.nativeView && !view) throw new Error("Missing native module for " + document.route)
     const native = view && (await import(new URL("server/" + view.server, bundleDirectory)))
@@ -333,7 +353,8 @@ async function openRuntime() {
     response
       .writeHead(200, {
         "content-type": "text/html; charset=utf-8",
-        ...(personalized && { "cache-control": "private, no-store", vary: "Cookie" }),
+        vary: personalized ? "Accept, Cookie" : "Accept",
+        ...(personalized && { "cache-control": "private, no-store" }),
       })
       .end(request.method === "HEAD" ? undefined : "<!doctype html>" + markup)
   }
