@@ -70,6 +70,8 @@ export function HelpArticle({ document }: { document: CompiledDocument }) {
 
 默认页面框架会使用[已发布的 `products` 视图](https://docs-sdk.dev/zh-CN/site/navigation/)组织产品切换、侧栏和相邻页面链接。搜索默认限定在当前产品内。入门项目会转发搜索对话框传入的可选 `product` 参数。自定义搜索端点可从请求授权后的发布物调用 `publication.search(query, { product })`。
 
+Solid 和 React 的 `/search-dialog` 入口都提供 `SearchDialog`，可接入当前出版物的搜索。同一框架的 `/access` 入口提供 `DocsAccess`，用于展示宿主选定的登录、拒绝、锁定或账户状态。在服务端完成授权后再创建 Runtime。
+
 ## 复用宿主会话
 
 使用 Docs Site 所用的同一份[访问定义](https://docs-sdk.dev/zh-CN/site/access/)。先编译公开和仅供服务端使用的输入，再构建应用。

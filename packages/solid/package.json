@@ -85,6 +85,21 @@
       "types": "./dist/islands.d.ts",
       "default": "./dist/islands.js"
     },
+    "./access": {
+      "types": "./dist/access.d.ts",
+      "browser": "./dist/access.browser.js",
+      "default": "./dist/access.js"
+    },
+    "./internal/search-dialog-client": {
+      "types": "./dist/search-dialog-client.d.ts",
+      "browser": "./dist/search-dialog-client.browser.js",
+      "default": "./dist/search-dialog-client.js"
+    },
+    "./search-dialog": {
+      "types": "./dist/search-dialog.d.ts",
+      "browser": "./dist/search-dialog.browser.js",
+      "default": "./dist/search-dialog.js"
+    },
     "./experience": {
       "types": "./dist/experience.d.ts",
       "browser": "./dist/experience.browser.js",

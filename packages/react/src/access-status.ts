@@ -1,4 +1,4 @@
-import { englishLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { englishLabels } from "@docs-sdk-dev/web/client-labels"
 import { createElement, type ReactNode } from "react"
 import { Button } from "@ui-sdk/react/button"
 import type { ThemeAccessProps } from "@docs-sdk-dev/web/theme"
@@ -24,7 +24,15 @@ export function DocsAccess({
   const action = (href: string, label: string) =>
     createElement(Button, { render: createElement("a", { href }) }, label)
   if (access.status === "denied")
-    return render("AccessDenied", createElement("p", null, labels.accessDeniedNotice))
+    return render(
+      "AccessDenied",
+      createElement(
+        "div",
+        { className: "docs-access-status" },
+        createElement("p", null, labels.accessDeniedNotice),
+        access.denied && action(access.denied, labels.accessOptions),
+      ),
+    )
   if (access.status === "locked") {
     const upgrade =
       access.upgrade && render("UpgradeRequired", action(access.upgrade, labels.accessUpgrade))

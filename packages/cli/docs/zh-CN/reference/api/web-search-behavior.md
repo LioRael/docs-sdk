@@ -6,6 +6,12 @@
 
 ### SearchBehaviorOptions
 
+### SearchDialogOptions
+
+### SearchDialogSearch
+
+### SearchDialogSource
+
 ### SearchSnapshot
 
 ### SectionSearchHit
@@ -19,6 +25,10 @@
 ### createSearchStore
 
 ### groupSectionSearchResults
+
+### searchDialogResults
+
+Run the dialog query against a host callback or its JSON search endpoint.
 
 ### searchHighlightParts
 

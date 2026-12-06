@@ -1,10 +1,14 @@
 import {
+  expectReferenceAgent,
   copyReferencePublication,
+  copyReferenceAccess,
+  privateReferenceText,
   expectReferenceFieldProjection,
   expectReferenceMarkdown,
   expectReferencePublication,
   expectReferenceSearch,
   fieldContext,
+  nativeReferenceRoute,
   referenceIdentity,
   referenceRoute,
 } from "./fixtures/reference-publication.js"
@@ -73,6 +77,7 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
   page,
   request,
 }) => {
+  test.setTimeout(120_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/private-solid-help-"))
   const vite = await createServer({
@@ -95,7 +100,7 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
         resolve(pages, "details.md"),
         `# Dispatch details\n\nDetails for the ${audience} desk.\n`,
       )
-      await copyReferencePublication(folder, true)
+      await copyReferencePublication(folder, { publicWorkflow: true, renderer: "solid" })
       const { inventoryRevision } = await buildSite(folder)
       const publication = await openPinnedReader(inventoryRevision, {
         readBytes(path) {
@@ -111,6 +116,13 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
         if (reference.status !== "exact") throw new Error("Missing Reference document")
         expect(reference.document.route).toBe(referenceRoute)
         expectReferenceMarkdown((await reference.read())!.markdown)
+        const native = runtime.resolvePage({ identity: "guide/field-console", match: "exact" })
+        expect(native.status).toBe("exact")
+        if (native.status !== "exact") throw new Error("Missing native page projection")
+        expect(native.document.route).toBe(nativeReferenceRoute)
+        expect((await native.read())?.markdown).toContain(
+          "The field console records one inspection per station.",
+        )
         const selected = runtime.resolvePage({
           identity: "guide/workflow",
           context: fieldContext,
@@ -184,7 +196,7 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       const response = await request.get(path, { headers })
       expect(response.status()).toBe(200)
       expect(response.headers()["cache-control"]).toBe("private, no-store")
-      expect(response.headers().vary).toBe("Authorization, Cookie")
+      expect(response.headers().vary).toBe("Authorization, Cookie, Accept")
       const html = await response.text()
       expect(html).toContain(`The ${own} dispatch manual.`)
       expect(html).not.toContain(`The ${other} dispatch manual.`)
@@ -196,6 +208,14 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       expect(await head.text()).toBe("")
       expect(reads).toEqual([])
     }
+    const agentHeaders = { Accept: "application/json" }
+    const agentUrl = host + referenceRoute
+    expect((await request.get(agentUrl, { headers: agentHeaders })).status()).toBe(403)
+    await expectReferenceAgent(
+      await request.get(agentUrl, {
+        headers: { ...agentHeaders, Authorization: "Bearer north" },
+      }),
+    )
     await page.setExtraHTTPHeaders({ Authorization: "Bearer north" })
     await expectReferencePublication(page, host + referenceRoute)
     await page.goto(path)
@@ -247,6 +267,7 @@ test("embedded Solid and plain React reuse a request-authorized Reader and the h
       page,
       "---\naccess: { all: [member, organization] }\n---\n\n# North handbook\n\nGlacier readiness briefing.\n",
     )
+    await copyReferenceAccess(root)
     const build = await buildPublication(root, undefined, {
       privateOutput: ".docs-sdk/handbook.private.json",
     })
@@ -282,10 +303,29 @@ test("embedded Solid and plain React reuse a request-authorized Reader and the h
     const react = createDocsRuntime({ reader: publication })
     expect(
       renderNativePage(
-        publication.readDocument(publication.manifest.documents[0]!),
+        publication.readDocument(
+          publication.manifest.documents.find(({ identity }) => identity.id === "handbook")!,
+        ),
         publication.manifest,
       ),
     ).toContain("Glacier readiness briefing")
+    const calibration = { scope: "private/members", id: "calibration" }
+    const help = createPrivateHelpHandler({
+      identity: () => calibration,
+      authorize,
+      href: () => "/help",
+      fallback: async () => new Response(null, { status: 404 }),
+    })
+    const denied = await help(route())
+    expect(denied.status).toBe(404)
+    const allowed = await help(route("help"))
+    expect(allowed.headers.get("cache-control")).toBe("private, no-store")
+    expect(await allowed.text()).toContain(privateReferenceText)
+    const authorizedPage = react.resolvePage({ identity: calibration, match: "exact" })
+    expect(authorizedPage.status).toBe("exact")
+    if (authorizedPage.status === "exact") {
+      expect((await authorizedPage.read())?.markdown).toContain(privateReferenceText)
+    }
     expect(await react.search("Glacier")).toHaveLength(1)
     expect((await react.facts.resolve("document:private/north/handbook")).status).toBe("exact")
     expect((await serve(route())).status).toBe(404)

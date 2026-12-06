@@ -285,7 +285,8 @@ export async function buildSiteAssets(
       projectPath,
     )
     async function buildPhase(target: SiteVitePhase["target"], config: InlineConfig) {
-      if (react) config.oxc = { jsx: { runtime: "automatic", importSource: "react" } }
+      if (react)
+        config.oxc = { jsx: { runtime: "automatic", importSource: "react", development: false } }
       const tailored = await customizeSiteVite(
         options.vite,
         {

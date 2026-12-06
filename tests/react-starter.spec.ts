@@ -1,4 +1,8 @@
 import {
+  expectReferenceAgent,
+  expectReferenceMetadata,
+  expectReferenceNativePage,
+  expectReferencePackageManager,
   copyReferencePublication,
   expectConditionalDocument,
   expectReferenceFieldResponse,
@@ -30,7 +34,7 @@ test("the generated React host serves readable SSR and activates native controls
   const directory = await mkdtemp(join(tmpdir(), "docs-react-host-"))
   try {
     await createProject(directory, { framework: "react" })
-    await copyReferencePublication(directory, true)
+    await copyReferencePublication(directory, { publicWorkflow: true })
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
     await appendFile(
       join(directory, "content/guide/introduction.md"),
@@ -152,6 +156,10 @@ export default defineConfig({ site: { title: "Docs" },
       await expectReferenceRoutes(page, origin!)
       await page.goto(origin + referenceRoute)
       await expectReferenceTabs(page)
+      await expectReferenceMetadata(page)
+      await expectReferenceAgent(await page.request.get(origin + "/_docs/agent" + referenceRoute))
+      await expectReferencePackageManager(page, origin!)
+      await expectReferenceNativePage(page, origin!)
       await expectReferenceResponse(
         await page.request.get(origin + referenceRoute, {
           headers: { accept: "text/markdown" },

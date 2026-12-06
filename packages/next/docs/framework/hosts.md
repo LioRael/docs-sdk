@@ -70,7 +70,7 @@ For a custom search surface, use `Search.Root`, `Search.Input`, `Search.Item` an
 
 Import search parts from `@docs-sdk-dev/react/search` and native code parts from `@docs-sdk-dev/react/content/client`.
 
-Use the published page and Context contract as the input for edition links, bound tabs and previews. Let the host router handle document links, keeping their `href` available in server-rendered HTML. Test the host's keyboard flow and narrow layout with the same document before adding custom controls. The host sets response headers and cache policy.
+Use the published page and Context contract as the input for edition links, bound tabs and previews. Let the host router handle document links, keeping their `href` available in server-rendered HTML. Test the host's keyboard flow and narrow layout with the same document before adding custom controls. The host sets response headers and cache policy. Mount the composed `SearchDialog` from the Solid or React `/search-dialog` entry and supply the current publication’s search. The matching `/access` entry exposes `DocsAccess` for displaying a host-selected sign-in, denied, locked or account state. Authorize requests on the server before creating the Runtime.
 
 A [published `products` view](https://docs-sdk.dev/site/navigation/#group-a-site-by-product) drives the default page shell. It scopes the sidebar, adjacent page links and initial search to the active product or section. The starters forward the optional `product` value from the search dialog. A custom search endpoint can pass that value to `publication.search(query, { product })` using the request’s authorized publication.
 

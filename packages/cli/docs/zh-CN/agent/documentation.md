@@ -40,3 +40,7 @@ docs read '{"scope":"framework","id":"hosts","dimensions":{"locale":"zh-CN"}}' -
 配置 MCP 客户端，用 `mcp --root /absolute/path/to/project` 启动已安装的 `docs` 命令。默认工具提供 Context 和 Check。Check 可以执行受信任的本地项目代码。可用模式见 [CLI 参考](../reference/cli.md)。如果当前版本支持远程读取，还可通过 `docs mcp --remote <site-url>` 向客户端提供已部署的发布物。
 
 如需通过程序读取官方手册的 Markdown，请参阅 [Docs SDK 文档 API](../developers.md)和 [Agent 指南](https://docs-sdk.dev/agent-instructions.md)。
+
+## 在应用中提供 Agent 上下文
+
+使用渲染页面的同一个 Runtime 解析文档。自定义服务端宿主可调用 `@docs-sdk-dev/web/runtime` 的 `readAgentContext(page, section)`，读取已发布的 Markdown 和版本号。受限文档应通过当前请求已获授权的 Reader 解析，成功和拒绝的响应都应带私有缓存响应头。[Astro 集成](../framework/hosts/astro.md) 提供了 Agent JSON 路由示例。

@@ -1,4 +1,4 @@
-import { readClientLabels, fill } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { readClientLabels, fill } from "@docs-sdk-dev/web/client-labels"
 import {
   mountContentIslands,
   createComponentIslandLoader,

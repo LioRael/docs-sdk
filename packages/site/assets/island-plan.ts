@@ -1,6 +1,6 @@
 import { resourcePreviewPlan } from "@docs-sdk-dev/web/resource-preview"
 import { exampleModuleKey, type Document } from "@docs-sdk-dev/core"
-import { selectedPageExample } from "@docs-sdk-dev/web/internal/page-resource-plan"
+import { selectedPageExample } from "@docs-sdk-dev/web/page-resource-plan"
 import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
 import {
   type IslandResource,

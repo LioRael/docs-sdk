@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client"
 import { CopyButton, CopyCode } from "@docs-sdk-dev/react/client"
 import { codeCopyText, displayedCode } from "@docs-sdk-dev/web/code-block"
 import { copyFeedback } from "@docs-sdk-dev/web/copy"
-import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { copyPageMarkdown } from "@docs-sdk-dev/web/page-actions"
 
 export function mountCopy(signal: AbortSignal) {

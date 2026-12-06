@@ -25,7 +25,7 @@ The preview searches this site's published section index. Enter a query and use 
 
 ## Anatomy
 
-`SectionSearch` renders an inline command interface with result slots. `Search` exposes Command and Dialog parts for a custom shell. React also exposes a composed `SearchDialog`.
+`SectionSearch` renders an inline command interface with result slots. `Search` exposes Command and Dialog parts for a custom shell. Solid and React expose a composed `SearchDialog` with a keyboard shortcut, focus management and section results. Import it from the framework’s `/search-dialog` entry. Pass an `endpoint` that returns a JSON array of section hits, or a `search` callback such as `(query, signal) => runtime.search(query, { signal })`. Pass `navigate` to use the application’s router.
 
 ## State, styling and accessibility
 
@@ -37,6 +37,6 @@ Pass each result’s route, including the section fragment, to the host router. 
 
 ## API reference
 
-[`@docs-sdk-dev/solid/search-ui`](../../../reference/api/solid-search-ui.md)
+[`@docs-sdk-dev/solid/search-ui`](../../../reference/api/solid-search-ui.md) · [Solid SearchDialog](../../../reference/api/solid-search-dialog.md)
 
 [Search behavior](../../behaviors/search.md).

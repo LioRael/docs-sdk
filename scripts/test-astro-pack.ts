@@ -46,6 +46,9 @@ try {
   assert.match(html, /https:\/\/example.test\/handbook\/guide\/install\//)
   assert.doesNotMatch(html, /<astro-island|<script\b(?!\s+type="application\/ld\+json")/)
   assert.match(markdown, /Choose the output directory/)
+  const agent = JSON.parse(await readFile(join(project, "dist/agent/guide/install.json"), "utf8"))
+  assert.match(agent.buildRevision, /^[a-f0-9]{64}$/)
+  assert.match(agent.markdown, /Choose the output directory/)
   assert.equal(await readFile(join(project, "dist/checklist.txt"), "utf8"), "Pack batteries.\n")
 
   const files = (
@@ -114,6 +117,14 @@ try {
     const allowed = await fetch(route, { headers })
     assert.equal(allowed.status, 200)
     assert.ok((await allowed.text()).includes(protectedText))
+    const agentRoute = origin + "/agent/guide/member.json"
+    const deniedAgent = await fetch(agentRoute)
+    assert.equal(deniedAgent.status, 404)
+    assert.equal(deniedAgent.headers.get("cache-control"), "private, no-store")
+    const allowedAgent = await fetch(agentRoute, { headers })
+    assert.equal(allowedAgent.status, 200)
+    assert.equal(allowedAgent.headers.get("cache-control"), "private, no-store")
+    assert.match((await allowedAgent.json()).markdown, /private field calibration/)
     const search = await fetch(origin + "/search.json?q=calibration", { headers })
     assert.match(await search.text(), /Field calibration/)
   } finally {

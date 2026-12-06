@@ -1,4 +1,9 @@
 import {
+  expectReferenceAccess,
+  expectReferenceAgent,
+  expectReferenceMetadata,
+  expectReferenceNativePage,
+  expectReferencePackageManager,
   copyReferencePublication,
   expectConditionalDocument,
   expectReferenceFieldResponse,
@@ -7,7 +12,10 @@ import {
   expectReferenceSearch,
   expectReferenceTabs,
   fieldQuery,
+  fieldRoute,
   referenceRoute,
+  privateReferenceRoute,
+  privateReferenceText,
 } from "./fixtures/reference-publication.js"
 import { execFile, spawn } from "node:child_process"
 import { once } from "node:events"
@@ -32,7 +40,7 @@ for (const [mode, restricted] of [
     page,
     request,
   }) => {
-    test.setTimeout(120_000)
+    test.setTimeout(mode === "dev" ? 240_000 : 120_000)
     const scratch = resolve(".docs-sdk")
     await mkdir(scratch, { recursive: true })
     const root = await mkdtemp(join(scratch, "astro-test-"))
@@ -43,12 +51,10 @@ for (const [mode, restricted] of [
         recursive: true,
         filter: (path) => !generated.has(basename(path)),
       })
-      await copyReferencePublication(join(root, "docs"), !restricted)
-      if (restricted)
-        await writeFile(
-          join(root, "docs/content/pages/guide/member.md"),
-          "---\naccess: member\n---\n# Member calibration\n\nCalibration is enabled for this member.\n",
-        )
+      await copyReferencePublication(join(root, "docs"), {
+        publicWorkflow: !restricted,
+        privateAccess: restricted,
+      })
       const env: NodeJS.ProcessEnv = {
         ...process.env,
         DOCS_ASTRO_OUTPUT: mode,
@@ -102,10 +108,10 @@ for (const [mode, restricted] of [
             async () => {
               if (server.exitCode !== null) throw new Error(logs || "Astro exited unexpectedly.")
               return (
-                await request.get(install, { timeout: 10_000 }).catch(() => undefined)
+                await request.get(install, { timeout: 20_000 }).catch(() => undefined)
               )?.status()
             },
-            { timeout: 60_000 },
+            { timeout: mode === "dev" ? 120_000 : 60_000 },
           )
           .toBe(200)
         const scripts: string[] = []
@@ -123,12 +129,19 @@ for (const [mode, restricted] of [
         if (mode !== "dev") expect(scripts).toEqual([])
         await expectReferenceRoutes(page, base)
         await expectReferenceResponse(await request.get(base + "/markdown/guide/reference.txt"))
+        await expectReferenceAgent(await request.get(base + "/agent/guide/reference.json"))
         if (mode !== "static") {
           const fieldMarkdown =
             base + "/markdown/guide/reference-inputs/regions/europe/field-check.txt"
           await expectConditionalDocument(
             await request.get(fieldMarkdown),
             await request.get(fieldMarkdown + fieldQuery),
+          )
+          expect((await request.get(base + fieldRoute)).status()).toBe(404)
+          const fieldHtml = await request.get(base + fieldRoute + fieldQuery)
+          expect(fieldHtml.status()).toBe(200)
+          expect(await fieldHtml.text()).toContain(
+            "Record the serial number before adjusting the sensor.",
           )
           if (!restricted)
             await expectReferenceFieldResponse(
@@ -141,10 +154,13 @@ for (const [mode, restricted] of [
         if (!restricted) {
           await page.goto(base + referenceRoute)
           await expectReferenceTabs(page)
+          await expectReferenceMetadata(page)
           await page.getByRole("button", { name: /search/i }).click()
           await page.getByRole("combobox").fill("anemometer")
           await expect(page.getByRole("option", { name: /Alpine station/i }).first()).toBeVisible()
           await expect(page.getByRole("option", { name: /Coastal station/i }).first()).toBeVisible()
+          await expectReferencePackageManager(page, base)
+          await expectReferenceNativePage(page, base)
         }
         await page.goto(install)
         expect(await (await request.get(base + "/checklist.txt")).text()).toBe("Pack batteries.\n")
@@ -161,37 +177,42 @@ for (const [mode, restricted] of [
           await expect(page.getByRole("button", { name: framework + " count 1" })).toBeVisible()
         }
         if (restricted) {
-          const privatePage = base + "/guide/member/"
-          const privateMarkdown = base + "/markdown/guide/member.txt"
+          const privatePage = base + privateReferenceRoute
+          const privateMarkdown = base + "/markdown/private/members/calibration.txt"
           for (const url of [privatePage, privateMarkdown]) {
             const denied = await request.get(url)
             expect(denied.status()).toBe(404)
             expect(denied.headers()["cache-control"]).toBe("private, no-store")
-            expect(await denied.text()).not.toContain("Calibration is enabled")
+            expect(await denied.text()).not.toContain(privateReferenceText)
           }
           const cookie = { cookie: "field-session=member" }
-          const search = base + "/search.json?q=Calibration"
+          const privateAgent = base + "/agent/private/members/calibration.json"
+          await expectReferenceAccess(
+            await request.get(privateAgent),
+            await request.get(privateAgent, { headers: cookie }),
+          )
+          const search = base + "/search.json?q=meteorograph"
           const deniedSearch = await request.get(search)
           expect(await deniedSearch.json()).toEqual([])
           expect(deniedSearch.headers()["cache-control"]).toBe("private, no-store")
           const authorizedSearch = await request.get(search, { headers: cookie })
-          expect(await authorizedSearch.text()).toContain("Member calibration")
+          expect(await authorizedSearch.text()).toContain("Calibration log")
           await page.context().addCookies([{ name: "field-session", value: "member", url: base }])
           const response = await page.goto(privatePage)
           expect(response?.status()).toBe(200)
           expect(response?.headers()["cache-control"]).toBe("private, no-store")
-          await expect(page.getByRole("heading", { name: "Member calibration" })).toBeVisible()
+          await expect(page.getByRole("heading", { name: "Calibration log" })).toBeVisible()
           await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/)
           const markdown = await request.get(privateMarkdown, { headers: cookie })
           expect(markdown.status()).toBe(200)
-          expect(await markdown.text()).toContain("Calibration is enabled")
+          expect(await markdown.text()).toContain(privateReferenceText)
           for (const url of [
             base + "/docs/.docs-sdk/private.json",
             base + "/@fs" + join(root, "docs/.docs-sdk/private.json"),
           ]) {
             const file = await request.get(url)
             expect(file.status()).not.toBe(200)
-            expect(await file.text()).not.toContain("Calibration is enabled")
+            expect(await file.text()).not.toContain(privateReferenceText)
           }
         }
         if (mode === "dev") {
@@ -204,11 +225,11 @@ for (const [mode, restricted] of [
           )
           await expect
             .poll(
-              async () =>
-                (await (await request.get(install)).text()).includes(
-                  "Confirm the survey directory",
-                ),
-              { timeout: 30_000 },
+              async () => {
+                const response = await request.get(install, { timeout: 20_000 }).catch(() => null)
+                return (await response?.text())?.includes("Confirm the survey directory")
+              },
+              { timeout: 60_000 },
             )
             .toBe(true)
         }

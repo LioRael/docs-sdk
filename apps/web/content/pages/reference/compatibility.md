@@ -21,6 +21,8 @@ The producer CLI and Site build run on Node.js 22.12 or later. The repository us
 
 The Site can mount declared Solid, React, Vue or Svelte component islands with the appropriate framework dependencies. The rest of the page continues to use the Site renderer. A framework island is a narrower integration than a complete host adapter.
 
+The Solid and React Frameworks both expose `/experience` for document surfaces, `/search-dialog` for command search and `/access` for account and access states. Astro’s static build emits public routes and artifacts. Use a server adapter when the application must resolve a request’s authorization or choose a conditional document from its URL. An embedded help panel can use the portable projection of a native page inside the host’s layout.
+
 ## Verify the installed distribution
 
 This manual describes the current source distribution. Registry releases can lag the source or differ by package. Check the app adapter or Reader by name before installing it, and confirm the relevant entry in the exact release. From the consuming workspace, use the installed package guides and public declarations for API details.
@@ -85,3 +87,5 @@ Verified example badges use `@docs-sdk-dev/solid/verified-examples.css`.
 React and Next hosts import `@docs-sdk-dev/react/banner.css`, `@docs-sdk-dev/react/page-actions.css`, `@docs-sdk-dev/react/image-zoom.css`, `@docs-sdk-dev/react/ask-ai.css` and `@docs-sdk-dev/react/verified-examples.css` with [the React plugins](/site/appearance/#use-the-plugins-in-react-and-next). The Solid and React stylesheets import the same shared files: `@docs-sdk-dev/web/banner.css`, `@docs-sdk-dev/web/page-actions.css`, `@docs-sdk-dev/web/image-zoom.css`, `@docs-sdk-dev/web/ask-ai.css` and `@docs-sdk-dev/web/verified-examples.css`.
 
 Twoslash types use `@docs-sdk-dev/solid/twoslash.css` on the Site and `@docs-sdk-dev/react/twoslash.css` in React and Next hosts. Both import the shared `@docs-sdk-dev/web/twoslash.css`. See [types in code blocks](/site/appearance/#show-types-in-code-blocks).
+
+Hosts that render a standalone API request panel can import `@docs-sdk-dev/web/api-request.css` for its shared layout and interaction styles.

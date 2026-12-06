@@ -32,7 +32,12 @@ import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
 import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
 import { type IslandResource } from "@docs-sdk-dev/web/islands"
 import { resourcePreviewCandidates } from "@docs-sdk-dev/web/resource-preview"
-import { createDocsRuntime, type DocsRuntime, type RuntimeReader } from "@docs-sdk-dev/web/runtime"
+import {
+  readAgentContext,
+  createDocsRuntime,
+  type DocsRuntime,
+  type RuntimeReader,
+} from "@docs-sdk-dev/web/runtime"
 import { toNextMetadata } from "./metadata.js"
 
 type PageEntry = Manifest["documents"][number]
@@ -275,8 +280,7 @@ export function createDocs(settings: {
     section?: string,
   ): Promise<(PublishedMarkdownRead & { buildRevision: string }) | null> {
     const page = pageFor(runtime, entry)
-    const excerpt = await page?.read(section)
-    return page && excerpt ? { ...excerpt, buildRevision: page.revision } : null
+    return page ? readAgentContext(page, section) : null
   }
 
   async function markdownFor(

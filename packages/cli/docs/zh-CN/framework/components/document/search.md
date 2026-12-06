@@ -25,7 +25,7 @@ export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: strin
 
 ## 部件结构
 
-`SectionSearch` 渲染带结果插槽的内联命令界面。`Search` 提供 Command 和 Dialog 部件，用于自定义界面框架。React 还提供已组合的 `SearchDialog`。
+`SectionSearch` 渲染带结果插槽的内联命令界面。`Search` 提供 Command 和 Dialog 部件，用于自定义界面框架。Solid 和 React 的 `/search-dialog` 入口都提供组合好的 `SearchDialog`，支持键盘快捷键、焦点管理和章节结果。传入返回章节命中数组的 JSON `endpoint`，或者传入 `(query, signal) => runtime.search(query, { signal })` 这样的 `search` 回调。通过 `navigate` 接入应用路由。
 
 ## 状态、样式和可访问性
 
@@ -37,6 +37,6 @@ export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: strin
 
 ## API 参考
 
-[`@docs-sdk-dev/solid/search-ui`](../../../reference/api/solid-search-ui.md)
+[`@docs-sdk-dev/solid/search-ui`](../../../reference/api/solid-search-ui.md) · [Solid SearchDialog](../../../reference/api/solid-search-dialog.md)
 
 [搜索行为](../../behaviors/search.md)。

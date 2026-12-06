@@ -6,6 +6,12 @@ Import from `@docs-sdk-dev/web/search-behavior`. Inspect the installed entry’s
 
 ### SearchBehaviorOptions
 
+### SearchDialogOptions
+
+### SearchDialogSearch
+
+### SearchDialogSource
+
 ### SearchSnapshot
 
 ### SectionSearchHit
@@ -19,6 +25,10 @@ Import from `@docs-sdk-dev/web/search-behavior`. Inspect the installed entry’s
 ### createSearchStore
 
 ### groupSectionSearchResults
+
+### searchDialogResults
+
+Run the dialog query against a host callback or its JSON search endpoint.
 
 ### searchHighlightParts
 

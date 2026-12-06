@@ -55,3 +55,5 @@ bun run dev
 ## 激活组件
 
 可以用 Astro 的 `client:*` 指令激活单个交互组件。使用 Docs SDK 组件声明时，[Vite 发布模块约定](../vite.md)会单独提供加载器，由宿主选择相应的编译器和激活时机。
+
+Astro 示例为同一篇文档提供 Markdown 和 Agent JSON，例如 `/handbook/markdown/guide/install.txt` 和 `/handbook/agent/guide/install.json`。服务端端点接受 `section` 参数。公开原生页面与布局可以从 `virtual:docs/modules` 在服务端加载。示例从完成授权的 Runtime 读取受限页面和 Agent 数据，并使用受限视图的可移植投影。

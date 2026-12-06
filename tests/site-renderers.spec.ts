@@ -1,4 +1,9 @@
 import {
+  expectReferenceAccess,
+  expectReferenceAgent,
+  expectReferenceMetadata,
+  expectReferenceNativePage,
+  expectReferencePackageManager,
   copyReferencePublication,
   expectConditionalDocument,
   expectReferenceFieldResponse,
@@ -9,6 +14,7 @@ import {
   fieldQuery,
   fieldRoute,
   referenceRoute,
+  privateReferenceRoute,
 } from "./fixtures/reference-publication.js"
 import { writeSiteRendererProject } from "./fixtures/site-renderer-project.js"
 import { startAstroSite } from "./fixtures/astro-site.js"
@@ -68,32 +74,28 @@ for (const framework of ["solid", "react"] as const) {
           const search = await request.get(url("/api/docs/search?q=anemometer"))
           expect(search.status()).toBe(200)
           expectReferenceSearch((await search.json()).results)
-          const privateUrl = url("/members/calibration/")
-          const denied = await request.get(privateUrl)
-          expect(denied.status()).toBe(404)
-          expect(denied.headers()["cache-control"]).toBe("private, no-store")
-          expect(await denied.text()).not.toContain("meteorograph")
-          const authorized = await request.get(privateUrl, {
-            headers: { cookie: "conformance=member" },
-          })
-          expect(authorized.status()).toBe(200)
-          expect(authorized.headers()["cache-control"]).toBe("private, no-store")
-          expect(await authorized.text()).toContain("An authorized meteorograph record.")
+          for (const path of [
+            privateReferenceRoute,
+            "/api/docs/agent?route=" + encodeURIComponent(privateReferenceRoute),
+          ]) {
+            await expectReferenceAccess(
+              await request.get(url(path)),
+              await request.get(url(path), { headers: { cookie: "conformance=member" } }),
+            )
+          }
           const agent = await request.get(
             url("/api/v1/docs/page?path=" + encodeURIComponent(referenceRoute)),
           )
-          expect(agent.status()).toBe(200)
-          expect(await agent.text()).toContain("station verifies the anemometer")
+          await expectReferenceAgent(agent)
           await page.goto(url(referenceRoute))
           await expectReferenceTabs(page)
           await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
             "href",
             "https://example.test" + referenceRoute,
           )
-          await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
-            "content",
-            "Reference",
-          )
+          await expectReferenceMetadata(page)
+          await expectReferencePackageManager(page, new URL(host.url).origin)
+          await expectReferenceNativePage(page, new URL(host.url).origin)
           await page.goto(url("/guide/setup/"))
           await expect(
             page.locator(`[data-scope="${scope}"]`).getByRole("heading", { name: "Setup" }),
@@ -290,7 +292,7 @@ test("Astro-backed Site builds a sealed static deployment and rebuilds the same 
   const project = await mkdtemp(resolve(".docs-sdk/astro-site-"))
   const hosts: { close(): Promise<unknown> }[] = []
   try {
-    await copyReferencePublication(project, true)
+    await copyReferencePublication(project, { publicWorkflow: true, renderer: "solid" })
     const mount = "/manual"
     await writeFile(
       join(project, "docs.config.ts"),

@@ -8,7 +8,7 @@ import {
   type IslandLoader,
   type IslandOptions,
 } from "@docs-sdk-dev/web/islands"
-import { readClientLabels, fill } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { readClientLabels, fill } from "@docs-sdk-dev/web/client-labels"
 import { mountedIslandResource, readIslandResources } from "./island-plan.ts"
 import modules from "virtual:docs-components"
 

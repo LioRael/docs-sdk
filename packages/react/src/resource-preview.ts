@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { englishLabels, type Labels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { englishLabels, type Labels } from "@docs-sdk-dev/web/client-labels"
 import type { ContentScope, Context, IslandPreload, ResourcePreview } from "@docs-sdk-dev/core"
 import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
 import { resolveContext } from "@docs-sdk-dev/reader"

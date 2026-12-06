@@ -13,6 +13,7 @@ import {
 import { Toggle } from "@ui-sdk/react/toggle"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 import {
+  searchDialogResults,
   searchHighlightParts,
   sectionSearchLabel,
   type SectionSearchHit,
@@ -23,16 +24,17 @@ import type { SearchDialogProps } from "./search-dialog.js"
 import { SearchTriggerText } from "./search-trigger-text.js"
 import { useThemeControls } from "./theme-controls.js"
 
-export function ActiveSearchDialog({
-  endpoint,
-  search,
-  navigate,
-  basePath = "",
-  label: suppliedLabel,
-  closeLabel: suppliedCloseLabel,
-  locale: suppliedLocale,
-  ...section
-}: SearchDialogProps): ReactNode {
+export function ActiveSearchDialog(props: SearchDialogProps): ReactNode {
+  const {
+    endpoint,
+    search,
+    navigate,
+    basePath = "",
+    label: suppliedLabel,
+    closeLabel: suppliedCloseLabel,
+    locale: suppliedLocale,
+    ...section
+  } = props
   const theme = useThemeControls()
   const label = suppliedLabel ?? theme?.labels.searchDocumentation ?? sectionSearchLabel
   const closeLabel = suppliedCloseLabel ?? theme?.labels.closeSearch ?? "Close search"
@@ -88,15 +90,17 @@ export function ActiveSearchDialog({
             ((hit, result, query) => renderDialogSearchResult(hit, result, query, locale)),
           search: async (text, signal) => {
             const activeProduct = limitToProduct.current ? product?.id : undefined
-            if (search) return search(text, signal, { locale, product: activeProduct })
-            const query = new URL(endpoint!, location.href)
-            query.searchParams.set("q", text)
-            if (locale) query.searchParams.set("locale", locale)
-            if (activeProduct) query.searchParams.set("product", activeProduct)
-            else if (product) query.searchParams.delete("product")
-            const response = await fetch(query, { signal })
-            if (!response.ok) throw new Error("Search request failed.")
-            return response.json() as Promise<readonly SectionSearchHit[]>
+            if (search)
+              return searchDialogResults({ search }, text, signal, {
+                locale,
+                product: activeProduct,
+              })
+            if (!activeProduct && product && endpoint) {
+              const url = new URL(endpoint, location.href)
+              url.searchParams.delete("product")
+              return searchDialogResults({ endpoint: url.href }, text, signal, { locale })
+            }
+            return searchDialogResults(props, text, signal, { locale, product: activeProduct })
           },
           renderFooter: product
             ? (text, refresh) =>

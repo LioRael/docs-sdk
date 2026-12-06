@@ -1,4 +1,9 @@
 import {
+  expectReferenceAccess,
+  expectReferenceAgent,
+  expectReferenceMetadata,
+  expectReferenceNativePage,
+  expectReferencePackageManager,
   expectConditionalDocument,
   expectReferenceResponse,
   expectReferenceRoutes,
@@ -89,9 +94,13 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   request,
   page: browserPage,
 }) => {
+  test.setTimeout(120_000)
   await expectReferenceRoutes(browserPage, origin)
   await browserPage.goto(origin + referenceRoute)
   await expectReferenceTabs(browserPage)
+  await expectReferenceAgent(await request.get(origin + "/api/agent/guide/reference"))
+  await expectReferenceMetadata(browserPage)
+  await expectReferenceNativePage(browserPage, origin)
   await expectReferenceResponse(await request.get(origin + "/api/markdown/guide/reference"))
   const fieldMarkdown = origin + "/api/markdown/guide/reference-inputs/regions/europe/field-check"
   await expectConditionalDocument(
@@ -196,6 +205,12 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect(oldRoute.headers.get("location")).toBe("/guide/start/")
   const privateUrl = origin + "/private/guide/confidential"
   const caller = cookie(privateToken)
+  for (const path of ["/private/members/calibration", "/api/agent/private/members/calibration"]) {
+    await expectReferenceAccess(
+      await request.get(origin + path),
+      await request.get(origin + path, caller),
+    )
+  }
   const [denied, permitted] = await Promise.all([
     request.get(privateUrl),
     request.get(privateUrl, caller),
@@ -546,19 +561,7 @@ test("React opens a scoped reference and edits and resets a lazy playground", as
 })
 
 test("the default package manager binding restores a supported URL choice", async ({ page }) => {
-  await page.goto(origin + "/guide/reference?pm=pnpm")
-  await expect(page.getByRole("tab", { name: "pnpm", exact: true })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  )
-  await expect(
-    page.getByRole("tabpanel").filter({ hasText: "pnpm add @docs-sdk-dev/next" }),
-  ).toBeVisible()
-  await page.getByRole("tab", { name: "Bun", exact: true }).click()
-  await expect(page).toHaveURL(/pm=bun$/)
-  await expect(
-    page.getByRole("tabpanel").filter({ hasText: "bun add @docs-sdk-dev/next" }),
-  ).toBeVisible()
+  await expectReferencePackageManager(page, origin)
 })
 
 test("Next emits bounded hints for its fixed public profile before activation", async ({

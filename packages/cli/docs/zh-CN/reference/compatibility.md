@@ -16,6 +16,8 @@
 
 安装对应框架依赖后，Site 可以挂载声明的 Solid、React、Vue 或 Svelte 岛组件。页面的其余区域仍由 Site 渲染。岛组件只为局部代码接入框架，完整宿主适配器还管理更大的渲染边界。
 
+Solid 和 React Framework 都提供 `/experience` 文档界面、`/search-dialog` 命令搜索和 `/access` 账户及访问状态。Astro 静态构建生成公开路由与产物。需要按请求授权或根据 URL 解析条件文档时，请使用服务端适配器。嵌入式帮助面板可以在宿主布局中使用原生页面的可移植投影。
+
 ## 核对已安装的发行版
 
 本手册介绍 Framework 2.0 的源码发行版。请将[公共模块索引](api/module-index.md)与项目中已安装的声明对照。CLI 随包提供的 `docs guide` 和 API 参考适用于该安装版本。
@@ -82,3 +84,5 @@ React 应用使用文档组件时，从宿主样式表入口导入 `@docs-sdk-de
 React 和 Next 宿主在使用 [React 插件](../site/appearance.md#use-the-plugins-in-react-and-next)时导入 `@docs-sdk-dev/react/banner.css`、`@docs-sdk-dev/react/page-actions.css`、`@docs-sdk-dev/react/image-zoom.css`、`@docs-sdk-dev/react/ask-ai.css` 和 `@docs-sdk-dev/react/verified-examples.css`。Solid 和 React 的样式表导入相同的共享文件：`@docs-sdk-dev/web/banner.css`、`@docs-sdk-dev/web/page-actions.css`、`@docs-sdk-dev/web/image-zoom.css`、`@docs-sdk-dev/web/ask-ai.css` 和 `@docs-sdk-dev/web/verified-examples.css`。
 
 Twoslash 类型在 Site 中使用 `@docs-sdk-dev/solid/twoslash.css`，在 React 和 Next 宿主中使用 `@docs-sdk-dev/react/twoslash.css`，两者都导入共享的 `@docs-sdk-dev/web/twoslash.css`。见[在代码块中显示类型](../site/appearance.md#show-types-in-code-blocks)。
+
+单独渲染 API 请求面板的宿主可以导入 `@docs-sdk-dev/web/api-request.css`，复用布局和交互样式。

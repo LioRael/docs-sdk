@@ -1,4 +1,4 @@
-import { cp, mkdir } from "node:fs/promises"
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { expect, type APIResponse, type Page } from "@playwright/test"
 
@@ -16,19 +16,34 @@ export const coastalRoute = "/guide/reference-inputs/regions/europe/coastal/"
 export const alpineText = "The Alpine station verifies the anemometer every 12 days."
 export const coastalText = "The Coastal station verifies the anemometer every 24 days."
 
-export async function copyReferencePublication(root: string, publicWorkflow = false) {
+export async function copyReferencePublication(
+  root: string,
+  { publicWorkflow = false, renderer = "react", privateAccess = false }: {
+    privateAccess?: boolean
+    publicWorkflow?: boolean
+    renderer?: "solid" | "react"
+  } = {},
+) {
   await Promise.all(
     [
       "content/pages/guide/reference.mdx",
       "content/pages/guide/reference-inputs",
       "content/outlines/reference.outline.ts",
       "content/extensions/reference-reading.extension.ts",
+      "content/views/field-console.view.ts",
+      "content/views/field-console.tsx",
     ].map(async (path) => {
       const target = join(root, path)
       await mkdir(dirname(target), { recursive: true })
       await cp(join("examples/next", path), target, { recursive: true })
     }),
   )
+  if (renderer === "solid") {
+    const file = join(root, "content/views/field-console.tsx")
+    const contents = await readFile(file, "utf8")
+    await writeFile(file, contents.replace("/** @jsxImportSource react */\n", ""))
+  }
+  if (privateAccess) await copyReferenceAccess(root)
   if (publicWorkflow)
     await cp(
       "tests/fixtures/reference-workflow.mdx",
@@ -53,6 +68,14 @@ export async function expectReferencePublication(page: Page, url: string) {
 export async function expectReferenceRoutes(page: Page, base: string) {
   await expectReferencePublication(page, base + referenceRoute + "#station-schedules")
   await expect(page.locator("#station-schedules")).toBeVisible()
+  const image = page.getByRole("img", { name: "Pressure dial" })
+  await expect(image).toBeVisible()
+  const source = await image.getAttribute("src")
+  expect(source).toBeTruthy()
+  const asset = await page.request.get(new URL(source!, page.url()).href)
+  expect(asset.status()).toBe(200)
+  expect(asset.headers()["content-type"]).toContain("image/svg+xml")
+  expect(await asset.text()).toContain("<title>Pressure instrument dial</title>")
   await expect(
     page
       .getByRole("navigation", { name: "On this page" })
@@ -130,4 +153,68 @@ export async function expectConditionalDocument(missing: APIResponse, selected: 
   expect(missing.status()).toBe(404)
   expect(selected.status()).toBe(200)
   expect(await selected.text()).toContain("Record the serial number before adjusting the sensor.")
+}
+
+
+export async function expectReferenceAgent(response: APIResponse) {
+  expect(response.status()).toBe(200)
+  const body = await response.json()
+  expect(body.buildRevision).toMatch(/^[a-f0-9]{64}$/)
+  expect((body.document ?? body).route).toMatch(/\/guide\/reference\/?$/)
+  expectReferenceMarkdown(body.markdown)
+}
+
+export async function expectReferenceMetadata(page: Page) {
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "Calibrate the published field instruments.",
+  )
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Reference")
+}
+
+export const nativeReferenceRoute = "/guide/field-console/"
+
+export async function expectReferenceNativePage(page: Page, base: string) {
+  expect((await page.goto(base + nativeReferenceRoute))?.status()).toBe(200)
+  const layout = page.locator('[data-field-console-layout="custom"]')
+  await expect(layout).toBeVisible()
+  const native = layout.locator('[data-field-console="native"]')
+  await expect(native).toContainText("The field console records one inspection per station.")
+}
+
+export const privateReferenceRoute = "/private/members/calibration/"
+export const privateReferenceText = "An authorized meteorograph record."
+
+export async function copyReferenceAccess(root: string) {
+  const path = "content/pages/private/members/calibration.md"
+  const target = join(root, path)
+  await mkdir(dirname(target), { recursive: true })
+  await cp(join("examples/next", path), target)
+}
+
+export async function expectReferenceAccess(denied: APIResponse, authorized: APIResponse) {
+  expect(denied.status()).toBe(404)
+  expect(denied.headers()["cache-control"]?.split(/,\s*/)).toEqual(expect.arrayContaining(["private", "no-store"]))
+  expect(await denied.text()).not.toContain(privateReferenceText)
+  expect(authorized.status()).toBe(200)
+  expect(authorized.headers()["cache-control"]?.split(/,\s*/)).toEqual(expect.arrayContaining(["private", "no-store"]))
+  expect(await authorized.text()).toContain(privateReferenceText)
+}
+
+export async function expectReferencePackageManager(page: Page, base: string) {
+  await page.goto(base + referenceRoute + "?pm=pnpm")
+  await expect(page.getByRole("tab", { name: "pnpm", exact: true })).toHaveAttribute(
+    "aria-selected", "true",
+  )
+  await page.getByRole("tab", { name: "Bun", exact: true }).click()
+  await expect(page).toHaveURL(/pm=bun$/)
+  const command = page.getByRole("tabpanel", { name: "Bun", exact: true })
+  await expect(command).toContainText("bun add @docs-sdk-dev/next")
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  await command.getByRole("button").press("Enter")
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("bun add @docs-sdk-dev/next")
+  await page.reload()
+  await expect(page.getByRole("tab", { name: "Bun", exact: true })).toHaveAttribute(
+    "aria-selected", "true",
+  )
 }

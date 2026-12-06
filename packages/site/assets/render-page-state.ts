@@ -8,7 +8,7 @@ import {
 import { createEditions, type Document, type Editions } from "@docs-sdk-dev/core"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import { clientLabelKeys, createThemeLabelReader, englishLabels } from "@docs-sdk-dev/web/labels"
-import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/internal/theme-labels"
+import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/theme-labels"
 import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 

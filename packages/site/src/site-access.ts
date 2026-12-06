@@ -30,7 +30,7 @@ import {
 import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/site-build"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 import { createDocs } from "@docs-sdk-dev/web/application"
-import type { RuntimeReader } from "@docs-sdk-dev/web/runtime"
+import { readAgentContext, type RuntimeReader } from "@docs-sdk-dev/web/runtime"
 import { hideProtectedPage, revalidateProtectedHistory } from "@docs-sdk-dev/web/protected-history"
 import { openSiteAccess, type openSiteSsr } from "./server-renderer.js"
 import { assetResponse, publishedTypes } from "./published-file.js"
@@ -357,15 +357,19 @@ export async function openSiteRequestAccess(
         const page =
           document &&
           scope.runtime!.resolvePage({ identity: document.identity, match: "exact", context })
-        const excerpt =
-          page?.status === "exact" &&
-          (await page.read(originalMarkdown?.section ?? query.get("section") ?? undefined, {
-            heading: originalMarkdown ? undefined : (query.get("heading") ?? undefined),
-          }))
-        if (!excerpt) return json({ error: "Not found" }, 404)
-        return operation === "agent"
-          ? json({ ...excerpt, buildRevision: stored.revision })
-          : send(excerpt.markdown, 200, "text/markdown; charset=utf-8")
+        if (page?.status !== "exact") return json({ error: "Not found" }, 404)
+        const section = originalMarkdown?.section ?? query.get("section") ?? undefined
+        const options = {
+          heading: originalMarkdown ? undefined : (query.get("heading") ?? undefined),
+        }
+        if (operation === "agent") {
+          const context = await readAgentContext(page, section, options)
+          return context ? json(context) : json({ error: "Not found" }, 404)
+        }
+        const excerpt = await page.read(section, options)
+        return excerpt
+          ? send(excerpt.markdown, 200, "text/markdown; charset=utf-8")
+          : json({ error: "Not found" }, 404)
       }
       return json({ error: "Not found" }, 404)
     } finally {

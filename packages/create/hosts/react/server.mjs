@@ -7,7 +7,11 @@ import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 import { createPageContextPresenter } from "@docs-sdk-dev/web/context-bridge"
-import { createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
+import {
+  createDocsRuntime,
+  createPublishedDocumentPresenter,
+  readAgentContext,
+} from "@docs-sdk-dev/web/runtime"
 import { DocsMetadata } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { hasPackageIslands, isSourceAssetPath } from "@docs-sdk-dev/core"
@@ -29,11 +33,13 @@ const reload =
   "new EventSource(new URL('events', document.currentScript.src)).addEventListener('change', () => location.reload())"
 
 async function openRuntime() {
-  const publication = JSON.parse(
-    await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"),
+  const publication = /** @type {import("@docs-sdk-dev/node/publication").WebPublication} */ (
+    JSON.parse(await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"))
   )
   const { manifest, documents, search, contexts, metadata, resources, og } = publication
-  const { readLabels, reader, search: searchPublished } = createCompiledPublication(publication)
+  const compiled = createCompiledPublication(publication)
+  const { readLabels, reader, search: searchPublished } = compiled
+  const runtime = createDocsRuntime({ reader: compiled })
   const readOg = og && createOgResourceHandler(og)
   const base = manifest.basePath ?? ""
   const pages = new Map(documents.map((page) => [page.route, page]))
@@ -155,6 +161,25 @@ async function openRuntime() {
       } finally {
         response.off("close", stop)
       }
+    }
+    if (pathname.startsWith("/_docs/agent/")) {
+      const pagePath = pathname.slice("/_docs/agent".length).replace(/\/$/, "") + "/"
+      const document = pages.get(pagePath)
+      const context =
+        document &&
+        sharedPageContext(document.identity.dimensions, searchParams.get("pm"), searchParams)
+      const page =
+        document && runtime.resolvePage({ identity: document.identity, match: "exact", context })
+      const section = searchParams.get("section") ?? undefined
+      const result = page?.status === "exact" ? await readAgentContext(page, section) : null
+      if (!result) {
+        response.writeHead(404).end()
+        return
+      }
+      response.writeHead(200, { "content-type": "application/json; charset=utf-8" })
+      const data = base ? { ...result, markdown: mountMarkdown(result.markdown, base) } : result
+      response.end(request.method === "HEAD" ? undefined : JSON.stringify(data))
+      return
     }
     if (pathname === "/_docs/search") {
       const query = searchParams.get("q")?.slice(0, 200) ?? ""

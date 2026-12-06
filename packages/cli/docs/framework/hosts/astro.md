@@ -40,7 +40,7 @@ cd examples/astro
 bun run dev
 ```
 
-Open [the interactive page](http://localhost:4321/handbook/guide/interactive/). The installation guide renders without page scripts. Its Markdown is available under `/handbook/markdown/guide/install.txt`.
+Open [the interactive page](http://localhost:4321/handbook/guide/interactive/). The installation guide renders without page scripts. Its Markdown is available at `/handbook/markdown/guide/install.txt`. The same page is available to an agent at `/handbook/agent/guide/install.json`. Server endpoints accept a `section` query to return a single section. The public reference fixture includes a native React page and layout loaded from `virtual:docs/modules` on the server.
 
 Run `bun run build` and `bun run preview` to serve the static build. Run `DOCS_ASTRO_OUTPUT=server bun run build` and `node dist/server/entry.mjs` to run the standalone Node adapter.
 
@@ -73,7 +73,7 @@ export async function resolveDocsRequest(
 }
 ```
 
-Call the helper with `Astro.request` and `Astro.response.headers` from a server route. Use the Docs route within the publication when Astro is mounted under a base path, as in the example. Keep protected routes on demand and pass `private: true` to the React page. Public assets kept under `public/` are served by the host. Place restricted resources in `protected-assets/` and serve them from an authorized endpoint.
+Call the helper with `Astro.request` and `Astro.response.headers` from a server route. Use the Docs route within the publication when Astro is mounted under a base path, as in the example. Keep protected routes on demand and pass `private: true` to the React page. The example renders protected author views through their portable projection and returns Agent JSON from the same authorized Runtime. Public assets kept under `public/` are served by the host. Place restricted resources in `protected-assets/` and serve them from an authorized endpoint.
 
 ## Activate components
 

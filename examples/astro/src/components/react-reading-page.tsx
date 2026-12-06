@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import type { ComponentProps } from "react"
 import { DocsPage } from "@docs-sdk-dev/react/server"
-import { SearchDialog } from "@docs-sdk-dev/react/internal/search-dialog"
+import { SearchDialog } from "@docs-sdk-dev/react/search-dialog"
 
 type Page = ComponentProps<typeof DocsPage>["page"]
 

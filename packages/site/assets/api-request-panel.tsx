@@ -1,4 +1,4 @@
-import "@docs-sdk-dev/web/internal/api-request.css"
+import "@docs-sdk-dev/web/api-request.css"
 
 import { For, Show, untrack } from "solid-js"
 import { render } from "@solidjs/web"

@@ -142,6 +142,10 @@ export declare function createPublishedDocumentPresenter(manifest: Manifest, opt
 };
 ```
 
+### readAgentContext
+
+Project an already selected page for an agent, using the same Reader and request scope.
+
 ### resolveDocument
 
 Strict resolution for document primitives supplied with an exact identity.

@@ -2,7 +2,7 @@ import { createElement, Fragment, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { Button } from "@ui-sdk/react/button"
 import { ApiRequestWidget } from "@docs-sdk-dev/react/client"
-import "@docs-sdk-dev/web/internal/api-request.css"
+import "@docs-sdk-dev/web/api-request.css"
 
 function ExternalPage({ title, url, scripts }: { title: string; url: string; scripts: boolean }) {
   const [open, setOpen] = useState(false)

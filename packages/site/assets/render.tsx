@@ -48,7 +48,8 @@ import DefaultPageLayout from "./registry/layout.tsx"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 import { editionTextFor as editionText, fill } from "@docs-sdk-dev/web/labels"
-import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
+import { AccessLink, DocsAccess } from "@docs-sdk-dev/solid/access"
+import { AccessSearch } from "./auth.tsx"
 import { type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
@@ -669,7 +670,7 @@ function defaultHtmlPage(
       ) : (
         !customLayout && searchControl()
       )}
-      {auth && !auth.status && <AccessActions auth={auth} theme={theme} labels={labels} />}
+      {auth && !auth.status && <DocsAccess {...auth} theme={theme} labels={labels} />}
       {!uiSdk && languageControl()}
       {fumadocs && sectionPicker(true)}
       {!uiSdk && dimensionControls("header")}
@@ -1090,7 +1091,7 @@ function defaultHtmlPage(
     )
   const content = () => (
     <>
-      {auth?.status && <AccessStatus auth={auth} theme={theme} labels={labels} />}
+      {auth?.status && <DocsAccess {...auth} theme={theme} labels={labels} />}
       {auth?.search && <AccessSearch search={auth.search} labels={labels} />}
       {applicable ? (
         nativeView ? (

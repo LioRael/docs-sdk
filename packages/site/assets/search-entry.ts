@@ -1,5 +1,5 @@
 import { ariaKeyshortcuts, registerShortcut } from "@ui-sdk/core/shortcuts"
-import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
 export function mountSearchEntry(

@@ -2,6 +2,8 @@
 
 Choose a task and starting point to give your coding agent. Build a site, integrate an application, or read and publish documentation from code.
 
+A standalone Docs Site uses Solid 2 by default. To select React, follow the [renderer setup](installation.md). Use the [Framework host guide](../framework/hosts.md) when your application owns the routes.
+
 ## What are you building?
 
 Build HTML and Markdown for a static host.

@@ -11,12 +11,16 @@ import VueCounter from "../components/vue-counter.vue"
 
 export const getStaticPaths = staticPaths
 const session = await requestPublication(() => Astro.request, Astro.response.headers)
-const page = await readPage(Astro.params.slug, session)
+const page = await readPage(
+  Astro.params.slug,
+  session,
+  Astro.isPrerendered ? undefined : Astro.request,
+)
 if (!page) return new Response("Documentation page not found", { status: 404, headers: Astro.response.headers })
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "")
 const presented = { ...page, basePath, resourceBase: basePath }
 const controls = new Set(["tabs", "codeGroup", "packageInstall", "accordions"])
-const active = !session && page.document.sections.some(({ artifacts }) =>
+const active = !session && !page.native && page.document.sections.some(({ artifacts }) =>
   artifacts.some(({ renderKinds }) => renderKinds?.some((kind) => controls.has(kind))),
 )
 const isDemo = page.document.route === "/guide/interactive/"

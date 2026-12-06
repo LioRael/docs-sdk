@@ -79,6 +79,8 @@ for (const framework of ["solid", "react"] as const) {
         import { render } from "@solidjs/web"
         import { DocsProvider } from "@docs-sdk-dev/solid"
         import { DocsPage, DocsEmbed, DocsPanel, DocsDialog } from "@docs-sdk-dev/solid/experience"
+        import { SearchDialog } from "@docs-sdk-dev/solid/search-dialog"
+        import { DocsAccess } from "@docs-sdk-dev/solid/access"
         import { createAgent } from "@ui-sdk/solid/agent"
         window.docsAgent = createAgent()
         render(() => h(DocsProvider, { runtime, get children() {
@@ -87,6 +89,8 @@ for (const framework of ["solid", "react"] as const) {
             h(DocsPanel, { identity: start.identity, content: { registry } }),
             h(DocsEmbed, { identity: start.identity, section: "setup" }),
             h(DocsDialog, { identity: start.identity, title: "Product help", trigger: "Open help", content: { registry } }),
+            h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
+            h(DocsAccess, { status: "denied", denied: "/plans/" }),
           ]
         } }), document.querySelector("main"))
       `
@@ -95,6 +99,8 @@ for (const framework of ["solid", "react"] as const) {
         import { createRoot } from "react-dom/client"
         import { DocsProvider } from "@docs-sdk-dev/react/client"
         import { DocsPage, DocsEmbed, DocsPanel, DocsDialog } from "@docs-sdk-dev/react/experience"
+        import { SearchDialog } from "@docs-sdk-dev/react/search-dialog"
+        import { DocsAccess } from "@docs-sdk-dev/react/access"
         import { createAgent } from "@ui-sdk/react/agent"
         window.docsAgent = createAgent()
         createRoot(document.querySelector("main")).render(h(DocsProvider, { runtime },
@@ -102,6 +108,8 @@ for (const framework of ["solid", "react"] as const) {
           h(DocsPanel, { identity: start.identity, content: { registry } }),
           h(DocsEmbed, { identity: start.identity, section: "setup" }),
           h(DocsDialog, { identity: start.identity, title: "Product help", trigger: "Open help", content: { registry } }),
+          h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
+          h(DocsAccess, { status: "denied", denied: "/plans/" }),
         ))
       `
       await writeFile(entry, source + adapter)
@@ -179,6 +187,26 @@ for (const framework of ["solid", "react"] as const) {
       await page.keyboard.press("Escape")
       await expect(dialog).not.toBeVisible()
       await expect(trigger).toBeFocused()
+
+      await expect(
+        page.getByText("Your account does not have access to this documentation."),
+      ).toBeVisible()
+      await expect(page.getByRole("link", { name: "Review access options" })).toHaveAttribute(
+        "href",
+        "/plans/",
+      )
+      const searchTrigger = page.getByRole("button", { name: "Find help" })
+      await searchTrigger.focus()
+      await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k")
+      const palette = page.getByRole("dialog", { name: "Find help" })
+      const input = palette.getByRole("combobox", { name: "Find help" })
+      await expect(input).toBeFocused()
+      await input.fill("other")
+      await palette.getByRole("option", { name: "Another topic" }).click()
+      await expect(palette).not.toBeVisible()
+      await expect
+        .poll(() => page.evaluate(() => Reflect.get(window, "searchSelection")))
+        .toBe("/help/other/#instructions")
     } finally {
       await rm(root, { recursive: true, force: true })
     }

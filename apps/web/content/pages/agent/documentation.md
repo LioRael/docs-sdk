@@ -47,3 +47,7 @@ A site whose theme composes [page actions](/site/appearance/#add-page-actions) o
 ## Connect an agent client
 
 Configure an MCP client to launch the installed `docs` executable with `mcp --root /absolute/path/to/project`. Its default tools provide Context and Check. Check can evaluate trusted local project code. Read the [CLI reference](/reference/cli/) for the available modes. A deployed publication can also be served with `docs mcp --remote <site-url>` when that version supports remote reads.
+
+## Expose Agent context from your application
+
+Resolve the document with the same Runtime as the page. In a custom server host, call `readAgentContext(page, section)` from `@docs-sdk-dev/web/runtime` to read the published Markdown and revision. For protected content, resolve the page from the request-authorized Reader and carry the private cache headers on both successful and denied responses. The [Astro integration](/framework/hosts/astro/) includes an Agent JSON route.

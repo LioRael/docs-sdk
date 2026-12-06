@@ -105,12 +105,10 @@ Account answer.
           policies: { member: (isMember) => isMember },
         })
       ` + files["docs.config.ts"]!.replace("export default {", "export default { access,")
-  files["content/pages/members/calibration.md"] =
-    "---\naccess: member\n---\n# Calibration log\n\nAn authorized meteorograph record.\n"
   for (const [file, content] of Object.entries(files)) {
     await mkdir(dirname(join(root, file)), { recursive: true })
     await writeFile(join(root, file), content)
   }
-  await copyReferencePublication(root)
+  await copyReferencePublication(root, { renderer: framework, privateAccess: true })
   await cp("apps/web/content/og.png", join(root, "content/pages/guide/reference.og.png"))
 }
