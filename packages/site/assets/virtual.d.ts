@@ -9,6 +9,9 @@ declare module "virtual:docs-examples" {
 declare module "virtual:docs-theme" {
   export const localPage:
     ((input: import("@docs-sdk-dev/site/adapter").SitePageRenderInput) => string) | undefined
+  export const scopedThemes: Readonly<
+    Record<string, import("@docs-sdk-dev/solid/theme").SolidDocsTheme>
+  >
   export const localLayout: typeof import("./registry/layout.tsx").default | undefined
   const theme: import("@docs-sdk-dev/solid/theme").SolidDocsTheme
   export default theme
@@ -125,4 +128,27 @@ declare module "virtual:docs-client-features" {
   export const persistence: (() => Promise<typeof import("./browser-persistence.ts")>) | undefined
   export const contextBridge: (() => Promise<typeof import("./context-bridge.ts")>) | undefined
   export const fumadocsToc: (() => Promise<typeof import("./fumadocs-toc.ts")>) | undefined
+}
+
+declare module "virtual:docs-react-theme" {
+  import type { ReactDocsTheme, DocsLayoutProps } from "@docs-sdk-dev/react/theme"
+  import type { ReactNode } from "react"
+  export const localPage:
+    ((input: import("@docs-sdk-dev/site/adapter").SitePageRenderInput) => string) | undefined
+  export const localLayout: ((props: DocsLayoutProps) => ReactNode) | undefined
+  export const scopedThemes: Readonly<Record<string, ReactDocsTheme>>
+  const theme: ReactDocsTheme
+  export default theme
+}
+
+declare module "virtual:docs-react-native-pages" {
+  import type { NativePageModule } from "@docs-sdk-dev/react/server"
+  const entries: Record<string, { key: string; page: NativePageModule }>
+  export default entries
+}
+
+declare module "virtual:docs-react-native-loaders" {
+  import type { NativePageModule } from "@docs-sdk-dev/react/server"
+  const loaders: Record<string, () => Promise<NativePageModule>>
+  export default loaders
 }

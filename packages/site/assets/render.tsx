@@ -1,7 +1,11 @@
 import { createNavigationRenderer } from "./render-navigation.tsx"
-import { resolvePageState } from "./render-page-state.ts"
+import {
+  privatePageHistoryScript,
+  pageContextAttributes,
+  resolvePageState,
+} from "./render-page-state.ts"
 import { createArtifactRenderer } from "./render-artifacts.tsx"
-import { dimensionValueIds, projectReadingChoices } from "@docs-sdk-dev/reader"
+import { dimensionValueIds } from "@docs-sdk-dev/reader"
 import { selectContextProjection } from "@docs-sdk-dev/reader"
 import { SearchTriggerContent } from "./search-trigger.tsx"
 import { escapeAttribute, nativeHeadAdditions } from "./render-html.ts"
@@ -38,7 +42,8 @@ import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { editionParts, editSource, scopeBreadcrumbs } from "@docs-sdk-dev/core"
 import { type NavigationItem } from "@docs-sdk-dev/reader"
-import theme, { localLayout, localPage } from "virtual:docs-theme"
+import baseTheme, { localLayout, localPage, scopedThemes } from "virtual:docs-theme"
+import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "./scoped-themes.ts"
 import DefaultPageLayout from "./registry/layout.tsx"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -48,8 +53,9 @@ import { type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
-export const nativeThemeTokens = theme.tokens
-export const nativeThemeAnnotator = theme.annotateCode
+export const nativeThemeTokens = baseTheme.tokens
+export const nativeThemeAnnotator = baseTheme.annotateCode
+const themeFor = createScopedThemes(baseTheme, scopedThemes)
 
 const homePages = new WeakMap<readonly Document[], Document | null>()
 
@@ -101,6 +107,9 @@ function defaultHtmlPage(
     navigation,
     outline,
   } = resolvePageState(inputDocument, documents, site, snapshot)
+  const scopedTheme = themeFor(canonicalDocument)
+  const theme = scopedTheme ? { ...baseTheme, ...scopedTheme.theme } : baseTheme
+  const scopedStyles = scopedTokenStyles(scopedTheme, assets.themeConfig)
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
   const viewState = (name: string) => {
@@ -177,13 +186,13 @@ function defaultHtmlPage(
       )
     )
   }
-  const dimensionControls = (placement: string, mobile = false) =>
+  const dimensionControls = (placement: string, name?: string, mobile = false) =>
     manifest &&
     dimensionState.definitions.map((axis) => {
       if (axis.name === localeKey && placement === "header" && headerLanguages.length) return null
       const regions =
         axis.presentation?.regions ?? (axis.kind === "edition" ? ["document-header"] : [])
-      if (!regions.includes(placement)) return null
+      if (name ? name !== axis.name : !regions.includes(placement)) return null
       const active = !!dimensionState.available[axis.name]?.length
       if (axis.kind === "edition") {
         if (!active) return null
@@ -317,7 +326,7 @@ function defaultHtmlPage(
       <div class="docs-mobile-switchers">
         {productBrand(true)}
         {languageControl(true)}
-        {dimensionControls("header", true)}
+        {dimensionControls("header", undefined, true)}
       </div>
     )
   const {
@@ -1184,35 +1193,7 @@ function defaultHtmlPage(
         </PageNavigation.Root>
       </Pagination>
     )
-  const preferences = manifest && projectReadingChoices(manifest.dimensionDeclarations)
-  const selectionPolicy = site.context?.dimensionSelection?.policy
-  const inlinePreferences =
-    selectionPolicy &&
-    projectReadingChoices([
-      { owner: { kind: "project" }, source: "", definitions: selectionPolicy.dimensions },
-    ])
-  const hasInlinePreferences =
-    preferences &&
-    inlinePreferences &&
-    Object.keys(preferences).length === Object.keys(inlinePreferences).length &&
-    Object.entries(preferences).every(
-      ([name, choice]) => JSON.stringify(choice) === JSON.stringify(inlinePreferences[name]),
-    )
-  const articleMetadata = {
-    "data-docs-markdown": markdownHref,
-    "data-docs-context-page": contextPage,
-    "data-docs-dimensions": manifest ? "" : undefined,
-    "data-docs-context-bridge": site.context ? JSON.stringify(site.context) : undefined,
-    "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
-    "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
-    "data-docs-persistence-id": site.persistenceId,
-    "data-docs-preferences":
-      preferences && !hasInlinePreferences ? JSON.stringify(preferences) : undefined,
-    "data-docs-edition": Object.keys(document.identity.dimensions).length
-      ? JSON.stringify(document.identity.dimensions)
-      : undefined,
-    "data-docs-edition-manager": document.identity.dimensions.packageManager,
-  }
+  const articleMetadata = pageContextAttributes(document, site, contextPage, markdownHref, snapshot)
   const article = () => (
     <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
       {native ? (
@@ -1376,6 +1357,7 @@ function defaultHtmlPage(
   // static region adds the same markup on every page.
   const softNavigation =
     !auth?.dynamic &&
+    !scopedTheme &&
     builtIn &&
     !bare &&
     !customLayout &&
@@ -1411,17 +1393,15 @@ function defaultHtmlPage(
               }
             />
           )}
-          {auth?.dynamic && (
-            <script
-              innerHTML={
-                'addEventListener("pagehide",()=>{document.documentElement.style.display="none"});addEventListener("pageshow",event=>{if(event.persisted)location.reload()});'
-              }
-            />
-          )}
+          {auth?.dynamic && <script innerHTML={privatePageHistoryScript} />}
           <script innerHTML={appearanceScript}></script>
           {pageResources.styles.map(({ href, feature }) => (
             <link rel="stylesheet" href={href} data-docs-style="" data-docs-page-style={feature} />
           ))}
+          {scopedStylesheets(scopedTheme?.paths, assets.scopedStyles).map((href) => (
+            <link rel="stylesheet" href={href} data-docs-scoped-style="" />
+          ))}
+          {scopedStyles && <style innerHTML={scopedStyles} />}
           {markdownHref && (
             <link
               rel="alternate"
@@ -1533,6 +1513,7 @@ function defaultHtmlPage(
                         locale={lang}
                         labels={labels}
                         navigation={navigation}
+                        dimensionControls={dimensionControls}
                         regions={{
                           header,
                           article,

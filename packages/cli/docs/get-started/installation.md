@@ -22,6 +22,8 @@ npm run build
 
 For static hosting, deploy the contents of `dist/site/`. For request-time rendering with the built-in Site server, follow [Deploy a site](../site/deploy.md#serve-the-site-at-request-time). The generated project records the compatible package versions and commands in its own `package.json`.
 
+The Site defaults to Solid 2. To create a Site that renders with React, run `npm create docs-sdk@latest handbook -- --renderer react`. In an existing Site, set `site: { renderer: "react" }` in `docs.config.ts` and install `@docs-sdk-dev/react`, `react` and `react-dom`. See [theme customization](../site/appearance.md) for project-owned JSX.
+
 ## Add docs to an existing repository
 
 From the repository root, run the same creator with a **new or empty** destination such as `apps/handbook`. Register that directory in the existing workspace if its glob does not already cover it. Install dependencies through the workspace root and run the handbook's scripts from the handbook directory. Keep the application's existing entry point, routes and build scripts.

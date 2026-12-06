@@ -4,6 +4,8 @@
 
 从 `create-docs-sdk` 导入。完整签名见已安装入口的 TypeScript 声明。
 
+### SiteRenderer
+
 ### StarterFramework
 
 ### createProject

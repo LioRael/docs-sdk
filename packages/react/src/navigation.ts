@@ -54,7 +54,12 @@ function sidebar(
 ) {
   return createElement(
     "nav",
-    { className: "sidebar", "data-slot": "docs-sidebar", "aria-label": label },
+    {
+      className: "sidebar",
+      "data-slot": "docs-sidebar",
+      "data-docs-nav": "sidebar",
+      "aria-label": label,
+    },
     mobile
       ? createElement(
           Fragment,

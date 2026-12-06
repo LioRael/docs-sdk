@@ -1,83 +1,21 @@
-import {
-  contextChoice,
-  observeBoundCase,
-  type IslandContext,
-} from "@docs-sdk-dev/web/context-bridge"
-import {
-  contentTabValue,
-  createContentTabsModel,
-  watchContentTabAnchor,
-} from "@docs-sdk-dev/web/choices"
+import type { IslandContext } from "@docs-sdk-dev/web/context-bridge"
+import { watchContentTabAnchor } from "@docs-sdk-dev/web/choices"
 import { ContentTabs } from "@docs-sdk-dev/solid/content/choices"
 import { createSignal } from "solid-js"
 import { render } from "@solidjs/web"
-import {
-  mayReadPageContext,
-  pageContext,
-  selectChoice,
-  supportedChoice,
-  watchPackageManager,
-} from "./package-manager.ts"
+import { mountBoundCases, prepareTabs } from "./tab-state.ts"
 
 const { Root: Tabs, List: TabsList, Panel: TabsPanel, Trigger: TabsTab } = ContentTabs
 
 function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandContext) {
-  const key = list.dataset.docsBoundKey
-  const install = list.hasAttribute("data-docs-package-install")
-  const preference = install ? "packageManager" : list.dataset.docsPreference
-  const choiceKey = key ?? preference
-  const binding =
-    choiceKey && mayReadPageContext("Tabs", choiceKey)
-      ? bridge?.(
-          "Tabs",
-          list.dataset.docsBoundScope ? JSON.parse(list.dataset.docsBoundScope) : undefined,
-          signal,
-          {
-            section: list.closest<HTMLElement>("[data-docs-context-section]")?.dataset
-              .docsContextSection,
-          },
-        )
-      : undefined
-  if (key && !binding) return
-  const panels = Array.from(list.children, (item, index) => {
-    const heading = item.firstElementChild
-    const label = heading?.textContent.trim() ?? ""
-    const value = contentTabValue(index, label, {
-      value: (item as HTMLElement).dataset.docsTabValue,
-      install,
-      preference,
-    })
-    return {
-      item,
-      label,
-      value,
-      nodes: Array.from(item.childNodes).filter((node) => node !== heading),
-    }
-  })
-  const model = createContentTabsModel(
-    panels,
-    choiceKey && binding
-      ? contextChoice(binding, choiceKey)
-      : preference
-        ? {
-            current: () => pageContext()[preference],
-            available: (value) => supportedChoice(preference, value),
-            select: (value) => selectChoice(preference, value),
-            subscribe(listener) {
-              const lifetime = new AbortController()
-              watchPackageManager(listener, lifetime.signal)
-              return () => lifetime.abort()
-            },
-          }
-        : undefined,
-  )
-  if (!model) return
+  const state = prepareTabs(list, signal, bridge)
+  if (!state) return
+  const { model, panels, code } = state
   const containers = new Map<string, HTMLElement>()
   const host = document.createElement("div")
   const fumadocs = document.documentElement.dataset.docsPreset === "fumadocs"
   host.className = "docs-tabs"
-  if (install || list.hasAttribute("data-docs-code-tabs"))
-    host.setAttribute("data-docs-code-tabs", "")
+  if (code) host.setAttribute("data-docs-code-tabs", "")
   list.before(host)
   const [value, setValue] = createSignal(model.selected())
   const dispose = render(() => {
@@ -127,26 +65,7 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
 }
 
 export function mount(signal: AbortSignal, bridge?: IslandContext) {
-  for (const panel of document.querySelectorAll<HTMLElement>("[data-docs-bound-case]")) {
-    const when = JSON.parse(panel.dataset.docsBoundCase!) as Record<string, string>
-    const context = bridge?.(
-      panel.dataset.docsBoundGrant ?? "Tabs",
-      panel.dataset.docsBoundScope ? JSON.parse(panel.dataset.docsBoundScope) : undefined,
-      signal,
-      {
-        section: panel.closest<HTMLElement>("[data-docs-context-section]")?.dataset
-          .docsContextSection,
-      },
-    )
-    if (context)
-      signal.addEventListener(
-        "abort",
-        observeBoundCase(context, when, (active) => {
-          panel.hidden = !active
-        }),
-        { once: true },
-      )
-  }
+  mountBoundCases(signal, bridge)
   for (const list of document.querySelectorAll<HTMLUListElement>("ul[data-docs-tabs]"))
     enhance(list, signal, bridge)
 }

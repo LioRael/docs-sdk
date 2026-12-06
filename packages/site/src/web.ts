@@ -153,11 +153,23 @@ export const withWeb: WithWeb = async (
           nativeView.module,
           !!nativeView.interactive || nativePages.get(nativeView.module) === true,
         )
+    const scopedThemes = new Map<string, string>()
+    const framework = site?.renderer ?? "solid"
+    for (const [file, source] of webSnapshot.files) {
+      const match =
+        /^(content\/pages\/(?:[^/]+\/)*(?:_theme|[^/]+\.theme))(?:\.(solid|react))?\.tsx$/.exec(
+          file,
+        )
+      if (!match || source.git || (match[2] && match[2] !== framework)) continue
+      const key = match[1]!
+      if (match[2] || !scopedThemes.has(key)) scopedThemes.set(key, file)
+    }
     const customMarkup =
       vite ||
       theme?.module ||
       theme?.clientModule ||
       themeLayers?.length ||
+      scopedThemes.size ||
       nativePages.size ||
       [
         "site/theme.tsx",
@@ -238,10 +250,12 @@ export const withWeb: WithWeb = async (
         : cache,
       {
         vite,
+        renderer: framework,
         dev,
         protected: !!access,
         themeConfig: theme,
         themePlugins: themeLayers,
+        scopedThemes: [...scopedThemes].sort(([a], [b]) => a.localeCompare(b)),
         components,
         [clientFeaturesOption]: [...features].sort(),
         persistenceModules,

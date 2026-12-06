@@ -26,6 +26,8 @@ npm run build
 
 使用静态托管时，部署 `dist/site/` 下的内容。若要用内置的 Site 服务器在收到请求时渲染页面，请阅读[部署站点](/zh-CN/site/deploy/#serve-the-site-at-request-time)。生成项目的 `package.json` 记录了兼容的软件包版本和可用命令。
 
+Site 默认使用 Solid 2。要生成使用 React 的 Site，运行 `npm create docs-sdk@latest handbook -- --renderer react`。已有 Site 可以在 `docs.config.ts` 中设置 `site: { renderer: "react" }`，并安装 `@docs-sdk-dev/react`、`react` 和 `react-dom`。查看[主题指南](/zh-CN/site/appearance/)以调整项目中的原生 JSX。
+
 ## 在现有仓库中添加文档
 
 在仓库根目录运行同一个创建命令，把目标换成 `apps/handbook` 这样的**新目录或空目录**。如果现有工作区的匹配规则没有包含这个目录，请把它加入工作区。从工作区根目录安装依赖，再到文档项目目录运行它的脚本。保留原应用的入口、路由和构建脚本。

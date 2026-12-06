@@ -179,7 +179,10 @@
     "./site.css": "./styles/site.css",
     "./internal/api-request.css": "./styles/api-request.css",
     "./internal/ui-sdk-document-components.css": "./styles/ui-sdk-document-components.css",
-    "./twoslash.css": "./styles/twoslash.css",
+    "./twoslash.css": {
+      "types": "./styles/twoslash.css.d.ts",
+      "default": "./styles/twoslash.css"
+    },
     "./page-actions.css": "./styles/page-actions.css",
     "./image-zoom.css": "./styles/image-zoom.css",
     "./banner.css": "./styles/banner.css",

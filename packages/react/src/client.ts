@@ -51,6 +51,7 @@ export {
   Accordion,
   CodeGroup,
   ContentTabs,
+  createAccordionBehavior,
   createChoiceBehavior,
   createDimensionBehavior,
 } from "./choices.js"

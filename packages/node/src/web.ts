@@ -537,6 +537,10 @@ export function siteSettings(
   publicFiles?: readonly string[],
   hasStylesheet?: boolean,
 ) {
+  if (site?.renderer !== undefined && site.renderer !== "solid" && site.renderer !== "react")
+    throw new DocsError("DOCS_SITE_INVALID", "Expected solid or react for site.renderer.", {
+      field: "site.renderer",
+    })
   if (site?.agent !== undefined && typeof site.agent !== "boolean")
     throw new DocsError("DOCS_SITE_INVALID", "site.agent must be a boolean.", {
       field: "site.agent",

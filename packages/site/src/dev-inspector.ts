@@ -1,7 +1,4 @@
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
-import { createComponent } from "solid-js"
-import { renderToString, ssrElement } from "@solidjs/web"
-import { Button } from "@ui-sdk/solid/button"
 import type { OgCacheObservation, PublishedMetadata } from "@docs-sdk-dev/node/internal/site-build"
 import {
   documentationDiagnostics,
@@ -329,18 +326,8 @@ export async function inspectPage(
   const previewUrl = publicationMetadata?.image
     ? (manifest.basePath ?? "") + "/" + publicationMetadata.image.path
     : previewImage?.url
-  const openImage =
-    previewUrl &&
-    renderToString(
-      () =>
-        createComponent(Button, {
-          render: (props) =>
-            ssrElement("a", { ...props, href: previewUrl }, "Open image", false) as never,
-        }),
-      { noScripts: true },
-    )
   const preview = previewUrl
-    ? `<figure><img src="${escape(previewUrl)}" alt="${escape(previewImage?.alt ?? "")}" referrerpolicy="no-referrer"><figcaption>${escape(metadata?.openGraph?.title ?? doc.title)}</figcaption>${openImage ?? ""}</figure>`
+    ? `<figure><img src="${escape(previewUrl)}" alt="${escape(previewImage?.alt ?? "")}" referrerpolicy="no-referrer"><figcaption>${escape(metadata?.openGraph?.title ?? doc.title)}</figcaption><a href="${escape(previewUrl)}">Open image</a></figure>`
     : "<p>No Open Graph image for this document.</p>"
   const impact =
     index &&

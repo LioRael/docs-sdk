@@ -93,6 +93,7 @@ export async function buildSiteAssets(
   examples: readonly string[] = [],
   cache?: { directory: string; toolchain: string },
   options: {
+    renderer?: "solid" | "react"
     vite?: SiteViteConfig
     dev?: boolean
     protected?: boolean
@@ -105,6 +106,7 @@ export async function buildSiteAssets(
     nativePages?: readonly NativeModule[]
     persistenceModules?: readonly string[]
     themePlugins?: readonly ThemePluginEntry[]
+    scopedThemes?: readonly (readonly [string, string])[]
     theme?: string
     themePackage?: string
     themeClientPackage?: string
@@ -116,8 +118,14 @@ export async function buildSiteAssets(
 ) {
   const server = join(stage, "server")
   const output = join(stage, "public")
-  const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
-  const client = fileURLToPath(new URL("../assets/client.tsx", import.meta.url))
+  const framework = options.renderer ?? "solid"
+  const react = framework === "react"
+  const renderer = fileURLToPath(
+    new URL(react ? "../assets/react-render.ts" : "../assets/render.tsx", import.meta.url),
+  )
+  const client = fileURLToPath(
+    new URL(react ? "../assets/react-client.ts" : "../assets/client.tsx", import.meta.url),
+  )
   const projectRoot = await realpath(root)
   if (options.vite) cache = undefined
   let devProxy: Readonly<Record<string, string>> | undefined
@@ -162,6 +170,7 @@ export async function buildSiteAssets(
     digest(
       JSON.stringify({
         format: 3,
+        renderer: framework,
         recordGraph,
         capturedModules: !!options.moduleSource,
         sourceRoot: !!options.prepareSourceRoot,
@@ -170,6 +179,7 @@ export async function buildSiteAssets(
         toolchain: cache.toolchain,
         theme: options.theme,
         themePlugins: options.themePlugins,
+        scopedThemes: options.scopedThemes,
         local: options.local,
         themePackage: options.themePackage,
         themeClientPackage: options.themeClientPackage,
@@ -204,7 +214,36 @@ export async function buildSiteAssets(
     status = "hit"
   } else {
     const { build } = vite
-    const { default: solid } = await import("@solidjs/vite-plugin")
+    const useSolid = !react || runtimes.has("solid")
+    const required = [
+      ...(react ? ["@docs-sdk-dev/react/server", "react", "react-dom/server"] : []),
+      ...(useSolid ? ["@solidjs/vite-plugin", "@solidjs/web", "solid-js"] : []),
+      ...(!react ? ["@docs-sdk-dev/solid/theme", "@ui-sdk/solid/button"] : []),
+    ]
+    const require = createRequire(join(projectRoot, "package.json"))
+    for (const dependency of required) {
+      try {
+        require.resolve(dependency)
+      } catch (error) {
+        if (!(
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === "MODULE_NOT_FOUND"
+        ))
+          throw error
+        const name = dependency
+          .split("/")
+          .slice(0, dependency.startsWith("@") ? 2 : 1)
+          .join("/")
+        throw new DocsError(
+          "DOCS_SITE_INVALID",
+          `Install ${name} to use this Site renderer and its configured islands.`,
+          { field: "site.renderer" },
+        )
+      }
+    }
+    const solid = useSolid ? (await import("@solidjs/vite-plugin")).default : undefined
     // Keep .cts in Vite’s CommonJS pipeline so module.exports is available to default imports.
     const solidOptions = { exclude: /\.cts$/ }
     const trackCss = !!slot || !!options.prepareSourceRoot
@@ -233,6 +272,7 @@ export async function buildSiteAssets(
       projectPath,
     )
     async function buildPhase(target: SiteVitePhase["target"], config: InlineConfig) {
+      if (react) config.oxc = { jsx: { runtime: "automatic", importSource: "react" } }
       const tailored = await customizeSiteVite(
         options.vite,
         {
@@ -299,7 +339,7 @@ export async function buildSiteAssets(
       ssr: {
         noExternal: [
           "katex",
-          "@docs-sdk-dev/solid",
+          react ? "@docs-sdk-dev/react" : "@docs-sdk-dev/solid",
           ...(options.themePlugins?.length ? ["@docs-sdk-dev/site"] : []),
           ...(options.themePackage
             ? [
@@ -315,15 +355,17 @@ export async function buildSiteAssets(
         trackCss && cssDependencies(modules),
         reactIslandsPlugin(options.components ?? {}),
         inputPlugin,
-        nativePagePlugin(nativePages, "server"),
+        nativePagePlugin(nativePages, "server", undefined, framework),
         examplePreviewsPlugin(examplePreviews),
-        solid({ ...solidOptions, ssr: hydrateNative }),
+        !react && solid?.({ ...solidOptions, ssr: hydrateNative }),
         themePlugin(
           options.theme,
           options.themePackage,
           false,
           options.local,
           options.themePlugins,
+          options.scopedThemes,
+          framework,
         ),
         persistencePlugin(options.persistenceModules ?? []),
         mathPlugin(!!options.math),
@@ -350,7 +392,7 @@ export async function buildSiteAssets(
         nativePagePlugin(nativePages, "client"),
         inputPlugin,
         ...frameworks,
-        solid(solidOptions),
+        solid?.(solidOptions),
         examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
         clientFeaturesPlugin(options[clientFeaturesOption]),
         componentsPlugin(options.components ?? {}),
@@ -374,14 +416,19 @@ export async function buildSiteAssets(
     if (hydrateNative) {
       // Solid's hydration exports share a module with its DOM runtime. A separate entry build keeps their bytes out of ordinary routes.
       const outDir = join(stage, "native-public")
-      const input = fileURLToPath(new URL("../assets/native-client.tsx", import.meta.url))
+      const input = fileURLToPath(
+        new URL(
+          react ? "../assets/react-native-client.ts" : "../assets/native-client.tsx",
+          import.meta.url,
+        ),
+      )
       await buildPhase("native", {
         base: "./",
         plugins: [
           trackCss && cssDependencies(modules),
-          nativePagePlugin(nativePages, "activation", staged),
+          nativePagePlugin(nativePages, "activation", staged, framework),
           inputPlugin,
-          solid({ ...solidOptions, ssr: true }),
+          !react && solid?.({ ...solidOptions, ssr: true }),
           modulesPlugin(modules, captured, staged),
         ],
         build: {
@@ -394,7 +441,7 @@ export async function buildSiteAssets(
         await readFile(join(outDir, ".vite/manifest.json"), "utf8"),
       )
       const entry = Object.values(nativeManifest).find((chunk) => chunk.isEntry)
-      if (!entry) throw new Error("Missing Solid native client entry in the Vite manifest.")
+      if (!entry) throw new Error("Missing native client entry in the Vite manifest.")
       await cp(join(outDir, "assets"), join(output, "assets"), { recursive: true })
       await writeFile(join(server, "native-client.txt"), "/" + entry.file)
     }
@@ -483,7 +530,7 @@ export async function buildSiteAssets(
   } = await import(pathToFileURL(join(server, "render.mjs")).href)
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find((chunk) => chunk.isEntry)
-  if (!clientEntry) throw new Error("Missing Solid client entry in the Vite manifest.")
+  if (!clientEntry) throw new Error("Missing Site client entry in the Vite manifest.")
   const nativeScript = hydrateNative
     ? await readFile(join(server, "native-client.txt"), "utf8")
     : undefined
@@ -546,6 +593,7 @@ export async function buildSiteAssets(
     serverManifest,
     nativePages.map(([file]) => file),
     Object.keys(examplePreviews),
+    options.scopedThemes?.map(([, path]) => path),
   )
   const featureNames: readonly SiteStyleFeature[] = [
     "twoslash",
@@ -603,6 +651,12 @@ export async function buildSiteAssets(
   }
   const nativeStyles = Object.fromEntries(
     Object.entries(stylePlan.native).map(([file, css]) => [file, css.map((path) => "/" + path)]),
+  )
+  const scopedStyles = Object.fromEntries(
+    (options.scopedThemes ?? []).flatMap(([key, path]) => {
+      const files = stylePlan.scoped[path]
+      return files?.length ? [[key, files.map((file) => "/" + file)]] : []
+    }),
   )
   if (css !== undefined && design.cssMode === "extend") await stylesheet(css)
   const built = new Set(
@@ -698,6 +752,7 @@ export async function buildSiteAssets(
     }),
   )
   const assets = {
+    ...(options.scopedThemes?.length && { themeConfig: options.themeConfig, scopedStyles }),
     script: "/" + clientEntry.file,
     styles: [...styles],
     featureStyles,

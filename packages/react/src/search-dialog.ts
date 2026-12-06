@@ -28,6 +28,7 @@ export type SearchDialogProps = Omit<SectionSearchProps, "search" | "navigate" |
   SearchDialogBackend & {
     basePath?: string
     closeLabel?: string
+    initialOpen?: boolean
     locale?: string
     navigate?: SectionSearchOptions["navigate"]
   }
@@ -91,6 +92,17 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
       },
     )
   }
+  useEffect(() => {
+    if (!props.initialOpen) return
+    void loadDialog().then(
+      ({ ActiveSearchDialog }) => {
+        if (alive.current) setActive(() => ActiveSearchDialog)
+      },
+      () => {
+        if (alive.current) setStatus("failed")
+      },
+    )
+  }, [props.initialOpen])
   useShortcut(Active ? null : searchShortcut, activate, { description: label })
   const hint = useShortcutHint(searchShortcut)
   if (Active) return createElement(Active, props)

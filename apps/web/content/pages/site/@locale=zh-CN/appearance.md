@@ -16,7 +16,7 @@ export default defineConfig({
 
 在浅色和深色模式下，分别检查链接、焦点指示和激活状态。用键盘和指针分别操作移动端菜单。
 
-要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。独立 Site 使用 Solid。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](/zh-CN/reference/api/site-config/)。
+要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。Site 默认使用 Solid 2，也可通过 `site.renderer` 选择 React。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](/zh-CN/reference/api/site-config/)。
 
 如果应用已有页面框架，可使用对应的[原生适配器](/zh-CN/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
 
@@ -35,6 +35,12 @@ export default defineConfig({
 ## 替换布局区域
 
 设计仍沿用主题的其余布局时，只覆盖具名区域。若宿主管理正文、导航、目录和工具的整体布局，可以替换整个布局。保留发布物中的可分享链接，并确保交互控件尚未加载时仍能阅读正文。滚动容器和正文锚点见[构建文档布局](/zh-CN/framework/custom-layout/)。
+
+## 按目录和文档定制主题
+
+在 `content/pages/guide/_theme.tsx` 中导出当前渲染框架的 `defineTheme`，即可为整个目录设置主题。构建时依次应用全局主题、从外到内的目录主题、所选的命名主题，以及与文档同名的主题。例如 `guide/setup.md` 可以用 `guide/setup.theme.tsx` 覆盖页内目录操作或整个 `Layout`。同一个主题可提供布局、插槽、内容渲染器、令牌和 CSS。
+
+在 `_meta.json` 或 `_meta.ts` 中使用 `defaults: { theme: "product" }`，或在文档 frontmatter 中使用 `theme: product`。Site 会从当前目录向上查找最近的 `product.theme.tsx`。当一个项目支持两个渲染框架时，使用 `_theme.solid.tsx`、`_theme.react.tsx` 或对应的 `product.theme.solid.tsx` 和 `product.theme.react.tsx`。Site 优先选择与当前渲染框架匹配的文件，通用文件适合共享令牌等不依赖 JSX 的配置。用 `_meta` 配置导航分组，在主题中用框架组件修改各个阅读区。
 
 ## 启用 Site 插件
 

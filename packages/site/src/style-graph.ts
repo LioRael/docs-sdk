@@ -104,8 +104,9 @@ export function rendererStylePlan(
   manifest: Readonly<Record<string, RendererChunk>>,
   nativePages: readonly string[],
   exampleEntries: readonly string[] = [],
+  scopedEntries: readonly string[] = [],
 ) {
-  const routes = new Set([...nativePages, ...exampleEntries])
+  const routes = new Set([...nativePages, ...exampleEntries, ...scopedEntries])
   function styles(entries: readonly string[], excluded: ReadonlySet<string>) {
     // Native views are selected by the compiled document. Other dynamic SSR imports may
     // come from arbitrary theme or extension code, so leave them with the owning entry.
@@ -125,5 +126,13 @@ export function rendererStylePlan(
       return css.length ? [[entry, css]] : []
     }),
   )
-  return { shell, native }
+  const scoped = Object.fromEntries(
+    scopedEntries.flatMap((entry) => {
+      const css = styles([entry], new Set([...nativePages, ...exampleEntries])).filter(
+        (file) => !shared.has(file),
+      )
+      return css.length ? [[entry, css]] : []
+    }),
+  )
+  return { shell, native, scoped }
 }

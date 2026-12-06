@@ -1318,7 +1318,9 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     "@docs-sdk-dev/core",
     "@docs-sdk-dev/site",
     "@docs-sdk-dev/solid",
+    "@solidjs/vite-plugin",
     "@solidjs/web",
+    "@ui-sdk/solid",
     "solid-js",
   ])
   // Resolve unreleased transitive SDK packages from their tarballs as a registry would.

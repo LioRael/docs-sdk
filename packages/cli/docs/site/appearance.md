@@ -12,7 +12,7 @@ export default defineConfig({
 
 Check the resulting links, focus indicators and active controls in both light and dark appearances. Try the mobile menu with the keyboard as well as a pointer.
 
-For a reusable set of tokens, export a preset with `defineTokens`. For structural changes, call `defineTheme` from the host’s Solid or React theme entry. The standalone Site uses Solid. A custom theme can supply renderers and replace a layout while retaining the same manifest, navigation data, search and Markdown output. Consult the [configuration declarations](../reference/api/site-config.md) for the distinction between a preset and a complete theme.
+For a reusable set of tokens, export a preset with `defineTokens`. For structural changes, call `defineTheme` from the host’s Solid or React theme entry. The Site defaults to Solid 2 and can select React with `site.renderer`. A custom theme can supply renderers and replace a layout while retaining the same manifest, navigation data, search and Markdown output. Consult the [configuration declarations](../reference/api/site-config.md) for the distinction between a preset and a complete theme.
 
 If an application already owns the shell, use its [native adapter](../framework/hosts.md). To offer an appearance control, import `ThemeSwitcher` from `@docs-sdk-dev/solid/appearance` or `@docs-sdk-dev/react/client`. The control follows the operating system until the reader chooses Light or Dark, and shares the Site's saved preference. Render `appearanceScript` from the adapter's `/theme` entry as an inline script in the document head before the stylesheets. It applies a saved choice before the first paint. If the host hydrates the root `html` element with React, set `suppressHydrationWarning` there because the script may update its theme attribute.
 
@@ -31,6 +31,12 @@ Every override must use a supported key, nonempty text and the placeholders the 
 ## Replace a region
 
 Override a named region when the new design still uses the rest of the theme layout. Replace the layout when your host owns how article, navigation, outline and tools fit together. Preserve shareable links through the publication and keep the article available before interactive controls load. See [Build a documentation layout](../framework/custom-layout.md) for scroll roots and article anchors.
+
+## Scope a theme to a folder or document
+
+Export the active framework’s `defineTheme` from `content/pages/guide/_theme.tsx` to customize that folder. The Site applies the global theme, each ancestor folder theme from outermost to innermost, a selected named theme, and the same-name document theme in that order. For example, `guide/setup.theme.tsx` can replace the outline actions or the entire `Layout` for `guide/setup.md`. A theme can supply layouts, slots, content renderers, tokens and CSS.
+
+Set `defaults: { theme: "product" }` in `_meta.json` or `_meta.ts`, or set `theme: product` in document frontmatter. The Site searches up the folder tree for the nearest `product.theme.tsx`. For projects that use both renderers, use `_theme.solid.tsx` and `_theme.react.tsx`, or `product.theme.solid.tsx` and `product.theme.react.tsx`. The renderer-specific file takes precedence over the unsuffixed file, which can hold shared configuration such as tokens. Use folder metadata to configure navigation groups, and native components in the theme to customize individual reading regions.
 
 ## Enable a Site plugin
 

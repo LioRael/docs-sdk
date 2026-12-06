@@ -1,3 +1,5 @@
+# Installation
+
 Use Node.js 22.12 or later. In a workspace that uses another package manager, install dependencies with that manager and keep its lockfile.
 
 ## Create a site
@@ -19,6 +21,8 @@ npm run build
 ```
 
 For static hosting, deploy the contents of `dist/site/`. For request-time rendering with the built-in Site server, follow [Deploy a site](https://docs-sdk.dev/site/deploy/#serve-the-site-at-request-time). The generated project records the compatible package versions and commands in its own `package.json`.
+
+The Site defaults to Solid 2. To create a Site that renders with React, run `npm create docs-sdk@latest handbook -- --renderer react`. In an existing Site, set `site: { renderer: "react" }` in `docs.config.ts` and install `@docs-sdk-dev/react`, `react` and `react-dom`. See [theme customization](https://docs-sdk.dev/site/appearance/) for project-owned JSX.
 
 ## Add docs to an existing repository
 

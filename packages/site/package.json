@@ -79,16 +79,11 @@
     "@docs-sdk-dev/core": "0.4.0",
     "@docs-sdk-dev/reader": "0.4.0",
     "@pierre/highlights": "0.5.2",
-    "@solidjs/vite-plugin": "3.0.1",
-    "@solidjs/web": "2.0.3",
     "@ui-sdk/core": "0.1.0-beta.24",
-    "@ui-sdk/solid": "0.1.0-beta.24",
     "@zbsearch/static": "4.0.4",
     "katex": "0.19.1",
     "lightningcss": "1.33.0",
-    "solid-js": "2.0.3",
     "vite": "8.3.8",
-    "@docs-sdk-dev/solid": "0.4.0",
     "parse5": "8.1.1",
     "@docs-sdk-dev/web": "0.4.0",
     "@docs-sdk-dev/typescript": "0.4.0",
@@ -98,10 +93,42 @@
     "docs-site": "./dist/cli.js"
   },
   "peerDependencies": {
-    "mermaid": "12.4.0"
+    "@docs-sdk-dev/react": "0.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "mermaid": "12.4.0",
+    "@docs-sdk-dev/solid": "0.4.0",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.3",
+    "@ui-sdk/solid": "0.1.0-beta.24",
+    "solid-js": "2.0.3"
   },
   "peerDependenciesMeta": {
+    "@docs-sdk-dev/react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
     "mermaid": {
+      "optional": true
+    },
+    "@docs-sdk-dev/solid": {
+      "optional": true
+    },
+    "@solidjs/vite-plugin": {
+      "optional": true
+    },
+    "@solidjs/web": {
+      "optional": true
+    },
+    "@ui-sdk/solid": {
+      "optional": true
+    },
+    "solid-js": {
       "optional": true
     }
   },

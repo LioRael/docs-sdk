@@ -21,6 +21,7 @@ export interface FolderDefaults {
   dimensions?: Readonly<Record<string, string | null>> | null
   dimensionDefinitions?: DimensionDefinitions | null
   layout?: "home" | "docs" | "full" | null
+  theme?: string | null
   context?: { values?: Readonly<Record<string, string | null>>; locked?: readonly string[] } | null
   navigation?: { hidden: boolean } | null
   components?: readonly string[] | null
@@ -54,6 +55,7 @@ const fields = new Set<ScopedDefaultField>([
   "dimensions",
   "dimensionDefinitions",
   "layout",
+  "theme",
   "context",
   "navigation",
   "components",
@@ -93,6 +95,8 @@ export function validateFolderDefaults(value: unknown, source: string): FolderDe
         case "template":
         case "metadataSchema":
           return text(setting)
+        case "theme":
+          return validName(setting)
         case "layout":
           return ["home", "docs", "full"].includes(setting as string)
         case "dimensions":
@@ -232,6 +236,7 @@ export function applyFolderDefaults<
   const meta = {
     ...(allowTemplate && values.template && { template: values.template }),
     ...(values.layout && { layout: values.layout }),
+    ...(values.theme && { theme: values.theme }),
     ...record.meta,
   }
   return {

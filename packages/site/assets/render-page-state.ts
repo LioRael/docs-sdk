@@ -1,5 +1,6 @@
 import {
   matchesCondition,
+  projectReadingChoices,
   selectContextProjection,
   localeDimension,
   localizedTitles,
@@ -31,6 +32,9 @@ const navigations = new WeakMap<
 >()
 
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
+
+export const privatePageHistoryScript =
+  'addEventListener("pagehide",()=>{document.documentElement.style.display="none"});addEventListener("pageshow",event=>{if(event.persisted)location.reload()});'
 
 export function resolvePageState(
   document: Document,
@@ -138,5 +142,44 @@ export function resolvePageState(
     clientLabels,
     navigation,
     outline,
+  }
+}
+
+export function pageContextAttributes(
+  document: Document,
+  site: SitePageRenderInput["site"],
+  contextPage?: string,
+  markdownHref?: string,
+  snapshot?: ContextSnapshot,
+) {
+  const manifest = site.dimensionManifest
+  const preferences = manifest && projectReadingChoices(manifest.dimensionDeclarations)
+  const selectionPolicy = site.context?.dimensionSelection?.policy
+  const inlinePreferences =
+    selectionPolicy &&
+    projectReadingChoices([
+      { owner: { kind: "project" }, source: "", definitions: selectionPolicy.dimensions },
+    ])
+  const hasInlinePreferences =
+    preferences &&
+    inlinePreferences &&
+    Object.keys(preferences).length === Object.keys(inlinePreferences).length &&
+    Object.entries(preferences).every(
+      ([name, choice]) => JSON.stringify(choice) === JSON.stringify(inlinePreferences[name]),
+    )
+  return {
+    "data-docs-markdown": markdownHref,
+    "data-docs-context-page": contextPage,
+    "data-docs-dimensions": manifest ? "" : undefined,
+    "data-docs-context-bridge": site.context ? JSON.stringify(site.context) : undefined,
+    "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
+    "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
+    "data-docs-persistence-id": site.persistenceId,
+    "data-docs-preferences":
+      preferences && !hasInlinePreferences ? JSON.stringify(preferences) : undefined,
+    "data-docs-edition": Object.keys(document.identity.dimensions).length
+      ? JSON.stringify(document.identity.dimensions)
+      : undefined,
+    "data-docs-edition-manager": document.identity.dimensions.packageManager,
   }
 }

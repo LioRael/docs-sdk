@@ -109,6 +109,7 @@ interface PageOptions {
   access?: Omit<DocsAccessProps, "theme">
   surface?: "page" | "embedded"
   labels?: Parameters<typeof labelsFor>[1]
+  articleAttributes?: Readonly<Record<`data-${string}`, string | undefined>>
   dimensionControls?: NonNullable<import("./theme.js").ThemeRegionProps["dimensionControls"]>
   islandPreviews?: IslandPreviews
 }
@@ -126,6 +127,7 @@ function documentShell({
   surface,
   labels,
   dimensionControls,
+  articleAttributes,
   islandPreviews,
 }: Omit<PageOptions, "labels"> &
   Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">> & { labels: Labels }) {
@@ -323,7 +325,11 @@ function documentShell({
             article: () =>
               createElement(
                 "main",
-                { ...docsChrome.article, id: surface === "page" ? "main" : undefined },
+                {
+                  ...articleAttributes,
+                  ...docsChrome.article,
+                  id: surface === "page" ? "main" : undefined,
+                },
                 createElement(
                   Document.Root,
                   null,
