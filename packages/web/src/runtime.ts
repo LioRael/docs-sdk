@@ -1,10 +1,10 @@
 import { factContext } from "@docs-sdk-dev/reader"
+import type { Document } from "@docs-sdk-dev/core"
 import {
   createNavigation,
   documentParts,
-  type Document,
   type NavigationOptions,
-} from "@docs-sdk-dev/core"
+} from "@docs-sdk-dev/core/internal/navigation"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { DocumentationEventData } from "@docs-sdk-dev/core/events"
 import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
@@ -31,7 +31,8 @@ import {
   type SearchQueryOptions,
   type SearchResult,
 } from "@docs-sdk-dev/reader/search"
-import { contextDimensionBindings } from "./context-bridge.js"
+import { contextDimensionBindings, type createPageContextPresenter } from "./context-bridge.js"
+import { contextParameter } from "./context-url.js"
 import { productSearchOptions } from "./product-search.js"
 import { awaitOperation, createReadCache } from "./runtime-loading.js"
 
@@ -140,6 +141,14 @@ export interface PageModel {
   document: PageEntry
   revision: string
   context: Context
+  reading: {
+    requested: Context
+    persisted?: Context
+    effective: Context
+    resolved: Context
+    locked?: Context
+    fallback?: Context
+  }
   access: RuntimeVisibility
   metadata?: ResolvedMetadata
   capabilities: {
@@ -183,6 +192,8 @@ export interface PageRequest {
   identity: Identity | string
   context?: Context
   fallback?: Context
+  persisted?: Context
+  locked?: Context
   match?: "edition" | "exact"
 }
 
@@ -248,7 +259,11 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
     )
   }
 
-  function page(document: PageEntry, requested?: Context): ResolvedDocument {
+  function page(
+    document: PageEntry,
+    reading: PageModel["reading"],
+    requested?: Context,
+  ): ResolvedDocument {
     let presentation: ReturnType<typeof present> | undefined
     const parts = () => (presentation ??= present(document, requested))
     async function loadCompiledDocument({ signal: request }: { signal?: AbortSignal } = {}) {
@@ -268,6 +283,7 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
       document,
       revision: manifest.buildRevision,
       context: requested ?? document.identity.dimensions,
+      reading,
       access: visibility,
       metadata:
         publication.metadata && Object.hasOwn(publication.metadata, document.key)
@@ -373,7 +389,7 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
 
   function resolvePage(request: PageRequest & { match: "exact" }): DocumentState
   function resolvePage(request: PageRequest): Exclude<PageResolution, { status: "denied" }>
-  function resolvePage({ identity, context, fallback, match }: PageRequest) {
+  function resolvePage({ identity, context, fallback, persisted, locked, match }: PageRequest) {
     signal.throwIfAborted()
     const target: Identity = typeof identity === "string" ? doc(identity) : identity
     const dimensions = {
@@ -381,9 +397,11 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
       ...target.dimensions,
       ...context,
     }
-    const result = selectDocument({ ...target, dimensions }, { match, fallback })
+    const result = selectDocument({ ...target, dimensions }, { match, fallback, persisted, locked })
     if (result.status !== "exact" && result.status !== "fallback") return result
-    return Object.assign(page(result.value, result.effective), { status: result.status })
+    return Object.assign(page(result.value, result.reading, result.effective), {
+      status: result.status,
+    })
   }
 
   return {
@@ -456,6 +474,53 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
       facts = undefined
     },
   }
+}
+
+/** Apply the same request preferences to Reader projections and the rendered Context. */
+export async function prepareRequestPage(
+  runtime: DocsRuntime,
+  entry: Manifest["documents"][number],
+  contract: PublishedContext | undefined,
+  presentContext: ReturnType<typeof createPageContextPresenter>,
+  options?: Parameters<typeof presentContext>[2],
+  explicit?: Context,
+) {
+  const presentation = await presentContext(entry.identity, contract, options)
+  const snapshot = presentation?.contextSnapshot
+  const names = contract?.dimensionSelection?.names
+  const dimensions = (
+    values: Readonly<Record<string, unknown>> | undefined,
+  ): Context | undefined => {
+    if (!values || !names) return
+    const pairs = Object.entries(values).flatMap<[string, string]>(([key, value]) =>
+      Object.hasOwn(names, key) && typeof value === "string" ? [[names[key]!, value]] : [],
+    )
+    return pairs.length ? Object.fromEntries<string>(pairs) : undefined
+  }
+  const url = options?.request && new URL(options.request.url)
+  const boundNames = new Set(Object.values(names ?? {}))
+  const unbound: Context | undefined = url
+    ? Object.fromEntries<string>(
+        runtime.reader.context(entry.identity).definitions.flatMap<[string, string]>((axis) => {
+          if (
+            axis.kind !== "preference" ||
+            axis.url === false ||
+            boundNames.has(axis.name) ||
+            Object.hasOwn(entry.identity.dimensions, axis.name)
+          )
+            return []
+          const value = url.searchParams.get(contextParameter(axis.name))
+          return value !== null && axis.values.includes(value) ? [[axis.name, value]] : []
+        }),
+      )
+    : undefined
+  const selection = runtime.resolvePage({
+    identity: entry.identity,
+    match: "exact",
+    context: { ...unbound, ...dimensions(snapshot?.requested), ...explicit },
+    persisted: dimensions(snapshot?.persisted),
+  })
+  return { page: selection.status === "exact" ? selection : undefined, presentation }
 }
 
 /** Strict resolution for document primitives supplied with an exact identity. */

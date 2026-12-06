@@ -34,11 +34,22 @@ const source = `
   const documents = [start, other]
   const runtime = createDocsRuntime({
     reader: {
-      manifest: { schemaVersion: 1, buildRevision: "surface-test", documents },
+      manifest: {
+        schemaVersion: 1, buildRevision: "surface-test", documents,
+        dimensionDeclarations: [{
+          owner: { kind: "project" },
+          source: "docs.config.ts",
+          definitions: {
+            density: { kind: "preference", default: "compact", values: ["compact", "comfortable"] },
+          },
+        }],
+      },
       readText: async () => { throw new Error("Expected compiled content") },
       readDocument: async (page) => documents.find(({ key }) => key === page.key),
       readContext: () => ({
         keys: [{ id: "density", default: "compact", values: ["compact", "comfortable"], url: true }],
+        dimensionBindings: { density: "project:density" },
+        dimensionSelection: { names: { density: "density" }, edition: {} },
         grants: { counter: { read: ["density"], write: ["density"] } },
       }),
       search: async (text, options) => text.startsWith("other") &&
@@ -48,6 +59,12 @@ const source = `
         : [],
     },
   })
+  window.readingResolutions = []
+  const resolvePage = runtime.resolvePage
+  runtime.resolvePage = (request) => {
+    window.readingResolutions.push(request)
+    return resolvePage(request)
+  }
   window.islandMounts = 0
   window.islandDisposals = 0
   const registry = { counter: async () => ({ host, context }) => {
@@ -88,7 +105,7 @@ for (const framework of ["solid", "react"] as const) {
             h(DocsPage, { identity: start.identity }),
             h(DocsPanel, { identity: start.identity, content: { registry } }),
             h(DocsEmbed, { identity: start.identity, section: "setup" }),
-            h(DocsDialog, { identity: start.identity, title: "Product help", trigger: "Open help", content: { registry } }),
+            h(DocsDialog, { identity: start.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
             h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
             h(DocsAccess, { status: "denied", denied: "/plans/" }),
           ]
@@ -107,7 +124,7 @@ for (const framework of ["solid", "react"] as const) {
           h(DocsPage, { identity: start.identity }),
           h(DocsPanel, { identity: start.identity, content: { registry } }),
           h(DocsEmbed, { identity: start.identity, section: "setup" }),
-          h(DocsDialog, { identity: start.identity, title: "Product help", trigger: "Open help", content: { registry } }),
+          h(DocsDialog, { identity: start.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
           h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
           h(DocsAccess, { status: "denied", denied: "/plans/" }),
         ))
@@ -135,6 +152,12 @@ for (const framework of ["solid", "react"] as const) {
         }),
       )
       await page.goto(origin)
+      const initialRequests = await page.evaluate(
+        () =>
+          (window as unknown as { readingResolutions: { match?: string }[] }).readingResolutions,
+      )
+      expect(initialRequests).toHaveLength(3)
+      expect(initialRequests.every(({ match }) => match !== "exact")).toBe(true)
       const full = page.locator("[data-docs-experience=page]")
       await expect(full.getByRole("heading", { name: "Start here", level: 1 })).toBeVisible()
       await expect(full.getByRole("progressbar", { name: "Reading progress" })).toBeVisible()
@@ -182,7 +205,7 @@ for (const framework of ["solid", "react"] as const) {
       expect(agentOpened).toBe(true)
       const dialog = page.getByRole("dialog", { name: "Product help" })
       await expect(
-        dialog.getByRole("button", { name: "Interactive instance: compact" }),
+        dialog.getByRole("button", { name: "Interactive instance: comfortable" }),
       ).toBeVisible()
       await page.keyboard.press("Escape")
       await expect(dialog).not.toBeVisible()

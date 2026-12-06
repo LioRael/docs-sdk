@@ -150,7 +150,7 @@ function ExperienceLayout(
           const { document } = current()
           return runtime().search(text, {
             signal,
-            context: document.identity.dimensions,
+            context: current().reading.effective,
             acceptDocument:
               props.searchScope === "document" ? (key) => key === document.key : undefined,
           })
@@ -265,7 +265,7 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
         </Show>
         <Document.Root
           surface={props.surface}
-          identity={exact()!.document.identity}
+          page={exact()!}
           activeAnchor={current().anchor}
           anchorPrefix={props.anchorPrefix}
           onAnchor={(anchor) => props.onAnchor?.(anchor)}

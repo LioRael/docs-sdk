@@ -104,6 +104,8 @@ interface PageOptions {
   siteTitle?: string
   link?: DocsLink
   search?: ReactNode
+  headerActions?: ReactNode
+  outlineActions?: ReactNode
   islands?: ReactNode
   footer?: ReactNode
   access?: Omit<DocsAccessProps, "theme">
@@ -121,6 +123,8 @@ function documentShell({
   siteTitle,
   link,
   search,
+  headerActions,
+  outlineActions,
   islands,
   footer,
   access,
@@ -227,7 +231,11 @@ function documentShell({
   }
   const slot = (component: RegionName, children: ReactNode) => {
     const Region = theme[component]
-    return Region ? createElement(Region, { ...region, children }) : children
+    return Region === null
+      ? null
+      : Region
+        ? createElement(Region, { ...region, children })
+        : children
   }
   const semantic = () =>
     createElement(Document.Content, {
@@ -287,9 +295,9 @@ function documentShell({
       items: outline,
       rail: defaultOutline,
       label: labels.onThisPage,
-      actions: slot("OutlineActions", null),
+      actions: slot("OutlineActions", outlineActions),
     })
-    return defaultOutline && (outline.length || theme.OutlineActions)
+    return defaultOutline && (outline.length || theme.OutlineActions || outlineActions)
       ? createElement("div", docsChrome.outlineRail, contents)
       : slot("Outline", contents)
   }
@@ -312,7 +320,8 @@ function documentShell({
                           ? productMenu(false)
                           : createElement(Link, { ...docsChrome.brand, children: siteTitle }),
                         primaryNavigation(),
-                        search && createElement("div", docsChrome.headerActions, search),
+                        (search || headerActions) &&
+                          createElement("div", docsChrome.headerActions, search, headerActions),
                         access && createElement(DocsAccess, { ...access, labels, theme }),
                         dimensionControls?.("header"),
                       ),

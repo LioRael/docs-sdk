@@ -1,5 +1,5 @@
 import type { Identity, Provenance } from "@docs-sdk-dev/core"
-import { editSource } from "@docs-sdk-dev/core"
+import { editSource } from "@docs-sdk-dev/core/internal/navigation"
 import { documentKey, type Manifest } from "@docs-sdk-dev/reader"
 import { fragmentAnchor, isPrimaryNavigation } from "./anchor-navigation.js"
 import type { DocsRuntime } from "./runtime.js"
@@ -201,7 +201,7 @@ export function documentLocationKey(identity: Identity | string) {
 }
 
 export async function readDocumentBody(
-  page: Extract<import("./runtime.js").DocumentState, { status: "exact" }>,
+  page: import("./runtime.js").ResolvedDocument,
   {
     section,
     prefix,

@@ -34,7 +34,7 @@ import { EditionNavigation, NavigationTree } from "./navigation.js"
 import { SectionSearch } from "./search.js"
 import { useDocsRuntime } from "./runtime.js"
 import { Reading } from "./reading.js"
-import { ContextSurface, type ContextSurfaceProps } from "./context.js"
+import { type ContextSurfaceProps } from "./context.js"
 
 export interface DocsExperienceProps {
   identity: Identity | string
@@ -66,7 +66,7 @@ function ExperienceLayout({
   ...props
 }: DocsExperienceProps & { surface: DocumentSurface; navigate(route: string): boolean }) {
   const runtime = useDocsRuntime()
-  const { document, locale, navigation, readContext } = useCurrentDocument()
+  const { document, locale, navigation, reading } = useCurrentDocument()
   const model = documentSurface(surface)
   const labels = labelsFor(locale)
   const view = runtime.reader.navigation(document.identity)?.view
@@ -115,7 +115,7 @@ function ExperienceLayout({
       search: (text, signal) =>
         runtime.search(text, {
           signal,
-          context: document.identity.dimensions,
+          context: reading.effective,
           acceptDocument:
             props.searchScope === "document" ? (key) => key === document.key : undefined,
         }),
@@ -163,18 +163,7 @@ function ExperienceLayout({
         },
       })
     : createElement(Fragment, null, sidebar(), article(), search(), outline())
-  const contract = readContext()
-  return contract
-    ? createElement(ContextSurface, {
-        key: document.key,
-        contract,
-        edition: document.identity.dimensions,
-        identity: document.identity,
-        persistence: props.persistence,
-        urlSync: props.urlSync ?? !model.local,
-        children: layout,
-      })
-    : layout
+  return layout
 }
 
 function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
@@ -235,7 +224,9 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
       }),
     createElement(Document.Root, {
       surface: props.surface,
-      identity: page.document.identity,
+      page,
+      persistence: props.persistence,
+      urlSync: props.urlSync ?? !model.local,
       activeAnchor: current.anchor,
       anchorPrefix: props.anchorPrefix,
       onAnchor: props.onAnchor,

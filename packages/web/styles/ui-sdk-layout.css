@@ -7,7 +7,7 @@
 }
 .docs-ui-panel [data-docs-layout] {
   display: grid;
-  gap: var(--docs-layout-gap, 1.5rem);
+  gap: var(--docs-layout-column-gap, 1.5rem);
   align-items: start;
 }
 .docs-ui-panel [data-docs-layout] > * {

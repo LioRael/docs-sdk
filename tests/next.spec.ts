@@ -242,6 +242,33 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect((await request.get(origin + "/guide/confidential")).status()).toBe(404)
 })
 
+test("request-time HTML, outline, Markdown and Agent share the requested reading context", async ({
+  browser,
+  request,
+}) => {
+  const article = "/guide/reference-inputs/regions/europe/field-check"
+  const scope = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const page = await scope.newPage()
+    expect((await page.goto(origin + article))?.status()).toBe(404)
+    expect((await page.goto(origin + article + fieldQuery))?.status()).toBe(200)
+    await expect(page.getByRole("heading", { name: "Field inspection" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Record the serial number" })).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: "Record the serial number", exact: true }),
+    ).toBeVisible()
+    const markdown = await request.get(origin + "/api/markdown" + article + fieldQuery)
+    const agent = await request.get(origin + "/api/agent" + article + fieldQuery)
+    expect(markdown.ok()).toBe(true)
+    expect(agent.ok()).toBe(true)
+    const body = await markdown.text()
+    expect(body).toContain("Record the serial number before adjusting the sensor.")
+    expect((await agent.json()).markdown).toBe(body)
+  } finally {
+    await scope.close()
+  }
+})
+
 test("Next enforces document, block, tenant and asset access across request endpoints", async ({
   request,
 }) => {

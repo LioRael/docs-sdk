@@ -31,7 +31,8 @@ import {
   type OutlineLayout,
   sourceLabel,
 } from "@docs-sdk-dev/web/document"
-import { createBrowserContextBridge } from "@docs-sdk-dev/web/context-bridge"
+import type { ResolvedDocument } from "@docs-sdk-dev/web/runtime"
+import { createBrowserContextBridge, readingContextSurface } from "@docs-sdk-dev/web/context-bridge"
 import {
   createBrowserPersistence,
   type BrowserPersistenceOptions,
@@ -43,7 +44,8 @@ import { Outline, ScrollSpy, type OutlineProjection } from "./outline.js"
 type Exact = Extract<DocumentState, { status: "exact" }>
 export type PublishedDocument = Exact["document"]
 type Section = PublishedDocument["sections"][number]
-const Current = createContext<Accessor<Exact>>()
+type SelectedDocument = ResolvedDocument & { status: "exact" | "fallback" }
+const Current = createContext<Accessor<SelectedDocument>>()
 export type DocumentRootProps = Parameters<typeof Root>[0]
 
 const AnchorPrefix = createContext<Accessor<string | undefined>>(() => undefined)
@@ -52,19 +54,38 @@ export function useCurrentDocument() {
   return useContext(Current)
 }
 
-function Root(props: {
-  identity: Identity | string
+type DocumentFrameProps = {
   children: JSX.Element
   anchorPrefix?: string
   scrollRoot?: HTMLElement
   surface?: DocumentSurface
   activeAnchor?: string
   onAnchor?(anchor: string): void
+}
+
+type IdentityRootProps = DocumentFrameProps & {
+  identity: Identity | string
   fallback?(state: Exclude<DocumentState, Exact>): JSX.Element
-}) {
-  const id = createUniqueId()
-  const surface = () => documentSurface(props.surface)
-  const prefix = () => props.anchorPrefix ?? (surface().local ? "docs-" + id : undefined)
+}
+
+function Root(props: IdentityRootProps | (DocumentFrameProps & { page: SelectedDocument })) {
+  if ("page" in props)
+    return (
+      <ResolvedDocumentRoot
+        state={props.page}
+        anchorPrefix={props.anchorPrefix}
+        scrollRoot={props.scrollRoot}
+        surface={props.surface}
+        activeAnchor={props.activeAnchor}
+        onAnchor={props.onAnchor}
+      >
+        {props.children}
+      </ResolvedDocumentRoot>
+    )
+  return <IdentityRoot {...props} />
+}
+
+function IdentityRoot(props: IdentityRootProps) {
   const state = useDocument(() => props.identity)
   const exact = () => {
     const result = state()
@@ -77,30 +98,49 @@ function Root(props: {
   return (
     <Show when={exact()} fallback={fallback()} keyed>
       {(result) => (
-        <Current value={() => result}>
-          <AnchorPrefix value={prefix}>
-            <article
-              data-docs-page=""
-              data-docs-anchor-prefix={prefix()}
-              data-docs-local={surface().local ? "" : undefined}
-              data-docs-target-anchor={props.activeAnchor}
-              data-docs-surface={surface().kind}
-              style={
-                surface().kind === "panel"
-                  ? { "max-block-size": "min(70dvh, 40rem)", overflow: "auto" }
-                  : undefined
-              }
-            >
-              {props.children}
-              <ScrollSpy
-                navigated={(anchor) => props.onAnchor?.(anchor)}
-                scrollRoot={props.scrollRoot}
-              />
-            </article>
-          </AnchorPrefix>
-        </Current>
+        <ResolvedDocumentRoot
+          state={result}
+          anchorPrefix={props.anchorPrefix}
+          scrollRoot={props.scrollRoot}
+          surface={props.surface}
+          activeAnchor={props.activeAnchor}
+          onAnchor={props.onAnchor}
+        >
+          {props.children}
+        </ResolvedDocumentRoot>
       )}
     </Show>
+  )
+}
+
+function ResolvedDocumentRoot(props: DocumentFrameProps & { state: SelectedDocument }) {
+  const id = createUniqueId()
+  const selected = createMemo(() => props.state)
+  const surface = () => documentSurface(props.surface)
+  const prefix = () => props.anchorPrefix ?? (surface().local ? "docs-" + id : undefined)
+  return (
+    <Current value={selected}>
+      <AnchorPrefix value={prefix}>
+        <article
+          data-docs-page=""
+          data-docs-anchor-prefix={prefix()}
+          data-docs-local={surface().local ? "" : undefined}
+          data-docs-target-anchor={props.activeAnchor}
+          data-docs-surface={surface().kind}
+          style={
+            surface().kind === "panel"
+              ? { "max-block-size": "min(70dvh, 40rem)", overflow: "auto" }
+              : undefined
+          }
+        >
+          {props.children}
+          <ScrollSpy
+            navigated={(anchor) => props.onAnchor?.(anchor)}
+            scrollRoot={props.scrollRoot}
+          />
+        </article>
+      </AnchorPrefix>
+    </Current>
   )
 }
 
@@ -127,7 +167,7 @@ function CompiledBody(props: {
     { kind: "compiled" }
   >["sections"]
   registry?: SurfaceIslandRegistry
-  page: Exact
+  page: SelectedDocument
   persistence?: BrowserPersistenceOptions
   urlSync?: boolean
 }) {
@@ -157,9 +197,12 @@ function CompiledBody(props: {
           if (persistence)
             lifetime.signal.addEventListener("abort", () => persistence.dispose(), { once: true })
           const contract = page.readContext()
+          const context = contract && readingContextSurface(contract, page.reading)
           const session =
-            contract &&
-            createBrowserContextBridge(contract, {
+            context &&
+            createBrowserContextBridge(context.contract, {
+              values: context.snapshot.values,
+              requested: context.snapshot.requested,
               signal: lifetime.signal,
               edition: page.document.identity.dimensions,
               identity: { scope: page.document.identity.scope, document: page.document.identity },

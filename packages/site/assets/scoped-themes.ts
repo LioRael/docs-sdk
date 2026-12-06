@@ -1,4 +1,4 @@
-import { DocsError, type Document } from "@docs-sdk-dev/core"
+import { DocsError, editSource, isSourceAssetPath, type Document } from "@docs-sdk-dev/core"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { composeThemes, type NativeDocsTheme } from "@docs-sdk-dev/web/theme"
@@ -12,38 +12,42 @@ export function createScopedThemes<Node>(
     { theme: NativeDocsTheme<Node>; tokens: boolean; paths: readonly string[] }
   >()
   return function themeFor(document: Document) {
-    const entry = document.provenance.find(
-      ({ layer, git, source }) => layer === "entry" && !git && source.startsWith("content/pages/"),
-    )?.source
+    const source = editSource(document)
+    const entry = source && isSourceAssetPath(source) ? source : undefined
     const parts = (
       entry ??
       ["content/pages", document.identity.scope, document.identity.id].filter(Boolean).join("/")
     ).split("/")
     const stem = parts.pop()!.replace(/\.(?:(?:doc|page|view)\.)?(?:mdx?|json|tsx?)$/, "")
-    const paths = []
-    for (let depth = 2; depth <= parts.length; depth++) {
-      const path = parts.slice(0, depth).join("/") + "/_theme"
-      if (Object.hasOwn(layers, path)) paths.push(path)
+    const paths: string[] = []
+    const add = (path: string) => {
+      if (Object.hasOwn(layers, path) && !paths.includes(path)) paths.push(path)
     }
+    const folders = (path: readonly string[]) => {
+      for (let depth = 1; depth <= path.length; depth++)
+        add(path.slice(0, depth).join("/") + "/_theme")
+    }
+    folders(parts)
     const named = document.meta?.theme
-    if (named !== undefined && named !== null && typeof named === "string") {
-      const path = Array.from(
-        { length: parts.length - 1 },
-        (_, index) => parts.slice(0, parts.length - index).join("/") + "/" + named + ".theme",
-      ).find((path) => Object.hasOwn(layers, path))
-      if (!path)
+    if (typeof named === "string") {
+      const origin = document.defaultOrigins?.findLast(({ field }) => field === "theme")?.source
+      const owner = origin && isSourceAssetPath(origin) ? origin.split("/").slice(0, -1) : parts
+      if (owner !== parts) folders(owner)
+      const candidates = Array.from(
+        { length: owner.length },
+        (_, index) => owner.slice(0, owner.length - index).join("/") + "/" + named + ".theme",
+      )
+      const namedPath = candidates.find((path) => Object.hasOwn(layers, path))
+      if (!namedPath)
         throw new DocsError(
           "DOCS_SITE_INVALID",
-          "The named scoped theme is not available for this page.",
-          {
-            source: entry,
-            field: "theme",
-          },
+          "The scoped theme " + named + " is unavailable for " + (entry ?? document.route) + ".",
+          { source: origin ?? entry, field: "theme" },
         )
-      paths.push(path)
+      add(namedPath)
     }
     const path = parts.join("/") + "/" + stem + ".theme"
-    if (Object.hasOwn(layers, path) && !paths.includes(path)) paths.push(path)
+    add(path)
     if (!paths.length) return
     const key = paths.join("\n")
     let scoped = cache.get(key)

@@ -52,6 +52,11 @@ for (const framework of ["solid", "react"] as const) {
       ] as const) {
         await test.step(name, async () => {
           const url = (path: string) => new URL(path, host.url).href
+          await page.goto(url("/field/manual/"))
+          await expect(
+            page.locator('[data-scope="flat"]').getByRole("heading", { name: "Field manual" }),
+          ).toBeVisible()
+          await expect(page.getByRole("link", { name: "GitHub", exact: true })).toHaveCount(0)
           await expectReferenceRoutes(page, new URL(host.url).origin)
           await expectReferenceResponse(
             await request.get(url(referenceRoute), {
@@ -89,6 +94,14 @@ for (const framework of ["solid", "react"] as const) {
           await expectReferenceAgent(agent)
           await page.goto(url(referenceRoute))
           await expectReferenceTabs(page)
+          await expect(page.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute(
+            "href",
+            "https://github.com/acme/docs",
+          )
+          await expect(page.getByRole("link", { name: /Edit this page/ }).first()).toHaveAttribute(
+            "href",
+            "https://github.com/acme/docs/edit/main/content/pages/guide/reference.mdx",
+          )
           await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
             "href",
             "https://example.test" + referenceRoute,

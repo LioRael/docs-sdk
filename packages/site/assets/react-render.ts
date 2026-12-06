@@ -20,6 +20,7 @@ import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build
 import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import base, { localLayout, localPage, scopedThemes } from "virtual:docs-react-theme"
 import nativePages from "virtual:docs-react-native-pages"
+import { githubMark, siteDocumentLinks } from "./document-links.ts"
 import { planPageResources } from "./page-resources.ts"
 import {
   privatePageHistoryScript,
@@ -76,6 +77,24 @@ function renderPage(
   const theme = scoped?.theme ?? baseTheme
   const scopeStyle = scopedTokenStyles(scoped, assets.themeConfig)
   const { auth } = site
+  const { edit, repository } = siteDocumentLinks(document, site)
+  const repositoryLink =
+    repository &&
+    element(
+      "a",
+      {
+        className: "ui-repository",
+        href: repository,
+        target: "_blank",
+        rel: "noreferrer",
+        "aria-label": "GitHub",
+      },
+      element(
+        "svg",
+        { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": true },
+        element("path", { fill: "currentColor", fillRule: "evenodd", d: githubMark }),
+      ),
+    )
   const view = document.nativeView
   const entry = view && !auth?.dynamic ? nativePages[view.module] : undefined
   const native = view?.interactive && entry ? interactiveView(entry.page, entry.key) : entry?.page
@@ -287,6 +306,9 @@ function renderPage(
               siteTitle: site.title,
               access: auth,
               search,
+              headerActions: repositoryLink,
+              outlineActions:
+                edit && element("a", { className: "edit", href: edit }, labels.editPage),
               dimensionControls,
               articleAttributes: region,
               footer: element(

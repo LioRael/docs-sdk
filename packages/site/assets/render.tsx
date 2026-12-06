@@ -14,6 +14,7 @@ export { scrollableTables } from "./render-html.ts"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { planIslands } from "./island-plan.ts"
+import { githubMark, siteDocumentLinks } from "./document-links.ts"
 import { planPageResources } from "./page-resources.ts"
 import { sidebarScrollScript } from "./sidebar-scroll.ts"
 import { productNavigation } from "@docs-sdk-dev/web/navigation"
@@ -40,7 +41,7 @@ import { OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
-import { editionParts, editSource, scopeBreadcrumbs } from "@docs-sdk-dev/core"
+import { editionParts, scopeBreadcrumbs } from "@docs-sdk-dev/core"
 import { type NavigationItem } from "@docs-sdk-dev/reader"
 import baseTheme, { localLayout, localPage, scopedThemes } from "virtual:docs-theme"
 import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "./scoped-themes.ts"
@@ -292,12 +293,7 @@ function defaultHtmlPage(
           : theme.Layout
   const home = document.presentation?.layout === "home"
   const actions = home ? (document.presentation?.actions ?? []) : []
-  const source = site.editUrl && editSource(document)
-  const edit = source
-    ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/"))
-    : undefined
-  const repository =
-    site.githubUrl ?? site.editUrl?.match(/^(https:\/\/github\.com\/[^/]+\/[^/]+)\/edit\//)?.[1]
+  const { edit, repository } = siteDocumentLinks(document, site)
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
   const scope = navigation.groups.find((group) => group.scope === document.identity.scope)?.label
   const fumadocs = assets.theme?.preset === "fumadocs"
@@ -354,13 +350,16 @@ function defaultHtmlPage(
     mobileSwitchers,
   })
   const fallback = (props: ThemeRegionProps) => <>{props.children}</>
-  const Header = theme.Header ?? fallback,
-    Sidebar = theme.Sidebar ?? fallback
-  const Outline = theme.Outline ?? fallback,
-    OutlineActions = theme.OutlineActions ?? fallback,
-    Footer = theme.Footer ?? fallback
-  const ArticleHeader = theme.ArticleHeader ?? fallback,
-    Pagination = theme.Pagination ?? fallback
+  const empty = () => null
+  const regionComponent = (component: typeof theme.Header) =>
+    component === null ? empty : (component ?? fallback)
+  const Header = regionComponent(theme.Header)
+  const Sidebar = regionComponent(theme.Sidebar)
+  const Outline = regionComponent(theme.Outline)
+  const OutlineActions = regionComponent(theme.OutlineActions)
+  const Footer = regionComponent(theme.Footer)
+  const ArticleHeader = regionComponent(theme.ArticleHeader)
+  const Pagination = regionComponent(theme.Pagination)
   const appearance = assets.theme?.appearance ?? "system"
   const region = {
     dimensionControls,
@@ -658,11 +657,7 @@ function defaultHtmlPage(
               aria-label="GitHub"
             >
               <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
-                <path
-                  fill="currentColor"
-                  fill-rule="evenodd"
-                  d="M8 .13c-4.42 0-8 3.6-8 8.07 0 3.57 2.3 6.58 5.47 7.65.4.08.55-.17.55-.39L6 13.96c-2.23.49-2.7-.95-2.7-.95-.35-.94-.88-1.18-.88-1.18-.73-.5.05-.5.05-.5.8.06 1.23.84 1.23.84.72 1.22 1.87.88 2.33.66.07-.52.28-.88.5-1.08-1.77-.19-3.64-.88-3.64-3.98 0-.88.32-1.6.82-2.16-.07-.2-.35-1.03.08-2.14 0 0 .68-.21 2.2.83a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.83 2.2-.83.45 1.11.17 1.94.09 2.14.52.56.82 1.28.82 2.16 0 3.1-1.87 3.78-3.66 3.98.3.26.54.74.54 1.5v2.21c0 .22.14.47.54.4A8.1 8.1 0 0 0 16 8.2 8 8 0 0 0 8 .13"
-                />
+                <path fill="currentColor" fill-rule="evenodd" d={githubMark} />
               </svg>
             </a>
           )}

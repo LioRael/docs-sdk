@@ -99,7 +99,7 @@ export interface ExampleStatusProps {
 }
 
 export type NativeDocsTheme<Node> = Partial<
-  Record<RegionName, (props: ThemeRegionProps<Node>) => Node>
+  Record<RegionName, ((props: ThemeRegionProps<Node>) => Node) | null>
 > &
   ThemeContent<Node> & {
     tokens?: ThemeTokens

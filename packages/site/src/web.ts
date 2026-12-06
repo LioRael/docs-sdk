@@ -1,3 +1,4 @@
+import { editSource } from "@docs-sdk-dev/core"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import {
   ignoredInput,
@@ -153,14 +154,22 @@ export const withWeb: WithWeb = async (
           nativeView.module,
           !!nativeView.interactive || nativePages.get(nativeView.module) === true,
         )
+    const authorRoots = new Set(["content"])
+    for (const document of documents) {
+      const source = editSource(document)
+      if (source?.includes("/")) authorRoots.add(source.split("/")[0]!)
+    }
     const scopedThemes = new Map<string, string>()
     const framework = site?.renderer ?? "solid"
     for (const [file, source] of webSnapshot.files) {
-      const match =
-        /^(content\/pages\/(?:[^/]+\/)*(?:_theme|[^/]+\.theme))(?:\.(solid|react))?\.tsx$/.exec(
-          file,
-        )
-      if (!match || source.git || (match[2] && match[2] !== framework)) continue
+      const match = /^((?:[^/]+\/)+(?:_theme|[^/]+\.theme))(?:\.(solid|react))?\.tsx$/.exec(file)
+      if (
+        !match ||
+        !authorRoots.has(file.split("/")[0]!) ||
+        source.git ||
+        (match[2] && match[2] !== framework)
+      )
+        continue
       const key = match[1]!
       if (match[2] || !scopedThemes.has(key)) scopedThemes.set(key, file)
     }

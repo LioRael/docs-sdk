@@ -4,7 +4,7 @@ import { copyReferencePublication } from "./reference-publication.js"
 
 export async function writeSiteRendererProject(root: string, framework: "solid" | "react") {
   const files: Record<string, string> = {
-    "docs.config.ts": `export default { site: { title: "Framework guide", url: "https://example.test", agent: true${framework === "react" ? ', renderer: "react"' : ""} } }`,
+    "docs.config.ts": `export default { site: { title: "Framework guide", url: "https://example.test", agent: true, editUrl: "https://github.com/acme/docs/edit/main/{path}"${framework === "react" ? ', renderer: "react"' : ""} } }`,
     "content/pages/guide/setup.md":
       "# Setup\n\n## Configure it\n\nInstall the toolkit.\n\n```text\nexample commands\n```",
     "content/pages/guide/_meta.json": '{ "defaults": { "theme": "guide-layout" } }',
@@ -17,6 +17,8 @@ export async function writeSiteRendererProject(root: string, framework: "solid" 
       'export default { ArticleHeader: (props) => <div data-scope="folder">{props.children}</div> }',
     "content/pages/guide/_theme.react.tsx":
       'export default { ArticleHeader: (props) => <div data-scope="react-folder">{props.children}</div> }',
+    "content/field/manual.md": "# Field manual\n\n## Field steps\n\nFollow the prescribed checks.",
+    "content/field/_theme.tsx": 'export default { Header: null, ArticleHeader: (props) => <div data-scope="flat">{props.children}</div> }',
     "content/pages/overview.md": "# Overview\n\n[Read the controls guide](/interactions/)",
     "content/pages/interactions.mdx": `# Controls
 
@@ -50,7 +52,7 @@ Account answer.
     files["docs.config.ts"] = `
           import { defineComponent, defineExample, schema, source } from "@docs-sdk-dev/core"
           export default {
-            site: { title: "Framework guide", renderer: "react", url: "https://example.test", agent: true },
+            site: { title: "Framework guide", renderer: "react", url: "https://example.test", agent: true, editUrl: "https://github.com/acme/docs/edit/main/{path}" },
             components: [
               defineComponent({ name: "VueCounter", framework: "vue", web: "site/vue-counter.vue", activation: "interaction", preload: "none", markdown: () => "Portable Vue counter." }),
               defineComponent({ name: "SvelteCounter", framework: "svelte", web: "site/svelte-counter.svelte", activation: "interaction", preload: "none", markdown: () => "Portable Svelte counter." }),
