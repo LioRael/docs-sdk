@@ -440,20 +440,20 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     "--against <dist-dir> --baseline-pin <sha256> [--expected-snapshot <sha256>] [--gate report|errors|strict] [--format markdown]",
     "docs.review",
     (args) => {
-      const flag = (name: string) => {
-        const index = args.indexOf(name)
-        return index < 0 ? undefined : (args[index + 1] ?? "")
-      }
-      return {
-        input: {
-          against: flag("--against"),
-          baselinePin: flag("--baseline-pin"),
-          ...(args.includes("--expected-snapshot") && {
-            expectedSnapshot: flag("--expected-snapshot"),
-          }),
-          ...(args.includes("--gate") && { gate: flag("--gate") }),
-        },
-      }
+      const {
+        positional,
+        input: { format, ...input },
+      } = workflowArgs(args, {
+        against: "against",
+        "baseline-pin": "baselinePin",
+        "expected-snapshot": "expectedSnapshot",
+        gate: "gate",
+        format: "format",
+      })
+      if (positional.length) throw new Error("Unexpected review argument: " + positional[0])
+      if (format !== undefined && format !== "markdown" && format !== "json" && format !== "text")
+        throw new Error("Expected --format markdown, json or text.")
+      return { input }
     },
   ),
   bind(
@@ -461,17 +461,23 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]",
     "docs.impact",
     (args) => {
-      const against = args.indexOf("--against"),
-        baselinePin = args.indexOf("--baseline-pin"),
-        snapshot = args.indexOf("--expected-snapshot")
-      return {
-        input: {
-          ...(args.includes("--files") && { mode: "files" }),
-          ...(against >= 0 && { against: args[against + 1] ?? "" }),
-          ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }),
-          ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }),
+      const {
+        positional,
+        input: { files, format, ...input },
+      } = workflowArgs(
+        args,
+        {
+          against: "against",
+          "baseline-pin": "baselinePin",
+          "expected-snapshot": "expectedSnapshot",
+          format: "format",
         },
-      }
+        { files: "files" },
+      )
+      if (positional.length) throw new Error("Unexpected impact argument: " + positional[0])
+      if (format !== undefined && format !== "markdown" && format !== "json" && format !== "text")
+        throw new Error("Expected --format markdown, json or text.")
+      return { input: { ...input, ...(files && { mode: "files" }) } }
     },
   ),
   {

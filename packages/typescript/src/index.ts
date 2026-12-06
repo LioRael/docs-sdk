@@ -125,9 +125,12 @@ export async function extractComponent(
     start: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
     end: file.getLineAndCharacterOfPosition(node.getEnd()).line + 1,
   })
-  const members = (name: string, seen: Set<string>): Member[] => {
-    if (seen.has(name)) fail(`${name} extends itself.`)
-    seen.add(name)
+  const active = new Set<string>()
+  const completed = new Set<string>()
+  const members = (name: string): Member[] => {
+    if (active.has(name)) fail(`${name} extends itself.`)
+    if (completed.has(name)) return []
+    active.add(name)
     const local = file.statements.find(
       (node) =>
         (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) &&
@@ -146,12 +149,17 @@ export async function extractComponent(
                 node.name.text === baseName,
             )
           // Bases from other modules (such as DOM attribute types) are not read; their props are left out, as before.
-          return declared ? members(baseName, seen) : []
+          return declared ? members(baseName) : []
         })
+      active.delete(name)
+      completed.add(name)
       return [...inherited, ...local.members.filter(isMember)]
     }
-    if (local && ts.isTypeAliasDeclaration(local) && ts.isTypeLiteralNode(local.type))
+    if (local && ts.isTypeAliasDeclaration(local) && ts.isTypeLiteralNode(local.type)) {
+      active.delete(name)
+      completed.add(name)
       return local.type.members.filter(isMember)
+    }
     return fail(`Expected ${name} to be a local interface or a type alias of an object type.`)
   }
   // Quoted names (`"aria-label"`) read as their text; computed names keep their source text.
@@ -167,7 +175,7 @@ export async function extractComponent(
       ? `${member.typeParameters ? `<${member.typeParameters.map((item) => item.getText(file)).join(", ")}>` : ""}(${member.parameters.map((item) => item.getText(file)).join(", ")}) => ${member.type?.getText(file) ?? "void"}`
       : (member.type?.getText(file) ?? "unknown")
   const properties = new Map<string, Member>()
-  for (const property of members(propsType, new Set())) properties.set(nameOf(property), property)
+  for (const property of members(propsType)) properties.set(nameOf(property), property)
   return {
     name: input.export,
     source: input.source,

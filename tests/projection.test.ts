@@ -484,6 +484,28 @@ test("bounded projection reuse evicts the least recently read entry", async () =
   assert.deepEqual(cache.stats(), { hits: 2, misses: 4, size: 2 })
 })
 
+test("warming a projection with an allowed component cannot bypass scoped component restrictions", async () => {
+  const { componentRegistry, createProjectionCache, defineComponent } =
+    await import("@docs-sdk-dev/core")
+  const render = componentRegistry([
+    defineComponent({
+      name: "PrivateNote",
+      markdown: () => "Scoped note.",
+    }),
+  ])
+  const file = "guide/entry.mdx"
+  const read = async () => ({ text: "<PrivateNote />", revision: "r" })
+  const options = { components: render, componentsRevision: "registry" }
+  const warm = createCompiler(read, createProjectionCache(), undefined, options)
+  const cold = createCompiler(read, createProjectionCache(), undefined, options)
+  const input = { scope: "guide", id: "entry", title: "Entry", file }
+  const allowed = await warm.page({ ...input, scopedComponents: ["PrivateNote"] })
+  assert.match(allowed.sections[0]!.artifacts[0]!.markdown, /Scoped note/)
+  const forbidden = { ...input, scopedComponents: [] }
+  await assert.rejects(cold.page(forbidden), { code: "DOCS_PROJECTION_MISSING" })
+  await assert.rejects(warm.page(forbidden), { code: "DOCS_PROJECTION_MISSING" })
+})
+
 test("nested MDX follows the migration rule and locates static reductions in the published manifest", async () => {
   const { inspectMdx } = await import("@docs-sdk-dev/core")
   const { parseContentMdx, projectContent } = await import("@docs-sdk-dev/core/content")

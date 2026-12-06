@@ -164,7 +164,12 @@ export type Content = (
       source?: string
       derivedFrom?: readonly string[]
     })
-) & { contextScope?: ContentScope; access?: AccessRule }
+) & {
+  contextScope?: ContentScope
+  access?: AccessRule
+  /** How this specific content was produced, independent of other facts in its source file. */
+  evidence?: Provenance["evidence"]
+}
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
   access?: AccessRule

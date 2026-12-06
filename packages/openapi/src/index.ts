@@ -1590,6 +1590,7 @@ const template = defineTemplate<Page>({
               .join("\n\n"),
             data.spec.source,
           ),
+          evidence: "extracted",
           derivedFrom: [data.api],
           outline: [
             {
@@ -1640,6 +1641,7 @@ const template = defineTemplate<Page>({
                   )
                   .map((value) => ({ type: "markdown" as const, value })),
               ],
+              evidence: "extracted",
               derivedFrom: [
                 api,
                 ...new Set(
@@ -1669,7 +1671,11 @@ const template = defineTemplate<Page>({
             ...exampleBlocks(media, data.text),
           ]
         })
-        return { ...markdown(lines.join("\n\n"), data.spec.source), derivedFrom: [...sources] }
+        return {
+          ...markdown(lines.join("\n\n"), data.spec.source),
+          evidence: "extracted",
+          derivedFrom: [...sources],
+        }
       },
     },
     {
@@ -1689,6 +1695,7 @@ const template = defineTemplate<Page>({
             : []
         return {
           ...markdown(blocks.join("\n\n"), data.spec.source),
+          evidence: "extracted",
           derivedFrom: [data.api, ...models.map((schema) => `schema:${data.scope}/${schema.name}`)],
         }
       },
@@ -1772,6 +1779,7 @@ const template = defineTemplate<Page>({
             ].map((value) => ({ type: "markdown" as const, value })),
           ],
           outline: [{ anchor: "responses", kind: "api-responses", reference: data.api }],
+          evidence: "extracted",
           derivedFrom: [data.api, ...models.map((schema) => `schema:${data.scope}/${schema.name}`)],
         }
       },

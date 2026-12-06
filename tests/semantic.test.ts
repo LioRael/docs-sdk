@@ -213,6 +213,36 @@ test("revisions are deterministic and change only with the facts they cover", as
   assert.notEqual(revision(first, "document:ui/widget"), revision(second, "document:ui/widget"))
 })
 
+test("extracted facts and authored prose can share a source without sharing revision policy", async () => {
+  const file = "ui/mixed.mdx"
+  const source = createCompiler(async () => ({ text: "", revision: "r" }))
+  const entity = {
+    ...component({}),
+    provenance: [{ source: file, evidence: "extracted" as const }],
+  }
+  async function revision(prose: string, generated: string) {
+    const doc = await source.page({
+      scope: "ui",
+      id: "mixed",
+      title: "Mixed content",
+      file,
+      parts: [
+        { markdown: prose, source: file },
+        { markdown: generated, source: file, evidence: "extracted" },
+      ],
+    })
+    const { index } = buildSemanticIndex([{ ...doc, entities: [entity] }], { digest })
+    const item = index.entities.find(({ id }) => id === "document:ui/mixed")!
+    return item.variants[0]!.data as { authored: string; contentRevision: string }
+  }
+  const first = await revision("Handwritten", "First extraction")
+  const generated = await revision("Handwritten", "Second extraction")
+  const authored = await revision("Edited prose", "Second extraction")
+  assert.equal(first.authored, generated.authored)
+  assert.notEqual(first.contentRevision, generated.contentRevision)
+  assert.notEqual(generated.authored, authored.authored)
+})
+
 test("document reader explains a miss instead of returning a different edition", async () => {
   const manifest = createManifest(await editions(() => [component({ version: "v1" })]), "build")
   const reader = createReader(manifest, async () => "")

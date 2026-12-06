@@ -247,3 +247,35 @@ test("official and qualified template shorthands use the existing review and pin
   )
   assert.throws(() => parseCommand("add", ["template", "faq", "--apply"]))
 })
+
+test("review and impact reject unknown, duplicate and incomplete arguments", () => {
+  for (const command of ["review", "impact"]) {
+    for (const args of [
+      ["--aginst", "dist"],
+      ["--against"],
+      ["--against", "one", "--against", "two"],
+      ["--format", "yaml"],
+      ["stray"],
+    ])
+      assert.throws(() => parseCommand(command, args), Error, command + " " + args.join(" "))
+  }
+  assert.deepEqual(
+    parseCommand("review", [
+      "--against",
+      "base",
+      "--baseline-pin",
+      review,
+      "--gate",
+      "strict",
+      "--format=markdown",
+    ]),
+    {
+      operation: "docs.review",
+      input: { against: "base", baselinePin: review, gate: "strict" },
+    },
+  )
+  assert.deepEqual(parseCommand("impact", ["--files", "--expected-snapshot", review]), {
+    operation: "docs.impact",
+    input: { mode: "files", expectedSnapshot: review },
+  })
+})

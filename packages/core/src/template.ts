@@ -1158,7 +1158,7 @@ export function createCompiler(
         ]),
         example: undefined,
         provenance: [
-          { source },
+          { source, ...(content.evidence && { evidence: content.evidence }) },
           assembly,
           ...values.provenance,
           ...result.dependencies.flatMap((dep) => dep.provenance),
@@ -1209,7 +1209,7 @@ export function createCompiler(
           )
         : undefined
     // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.
-    const usesRegistry = source.endsWith(".mdx") && !!components
+    const usesRegistry = source.endsWith(".mdx") && !!localComponents
     const reusable =
       !fallback &&
       !included &&
@@ -1222,9 +1222,15 @@ export function createCompiler(
       headingLevel,
       resolveLink ? options.linkRevision : null,
       footnoteScope,
-      usesRegistry ? options.componentsRevision : null,
+      usesRegistry
+        ? [
+            options.componentsRevision,
+            assembly.source,
+            [...localComponents!.keys()].sort(),
+            Object.entries(effective).sort(([a], [b]) => a.localeCompare(b)),
+          ]
+        : null,
       !!options.renderPlan,
-      ...(grouped ? [effective] : []),
     ])
     let rendered = reusable ? cache.get(key) : undefined
     if (!rendered) {
@@ -1318,7 +1324,11 @@ export function createCompiler(
         ...values.entities,
       ]),
       provenance: [
-        { source, ...(loaded.revision !== undefined && { revision: loaded.revision }) },
+        {
+          source,
+          ...(loaded.revision !== undefined && { revision: loaded.revision }),
+          ...(content.evidence && { evidence: content.evidence }),
+        },
         assembly,
         ...values.provenance,
         ...receipts.flatMap((item) => item.provenance),

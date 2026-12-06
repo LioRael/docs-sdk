@@ -356,8 +356,8 @@ try {
         console.log(JSON.stringify(documentationGapReport(request.input, response.result), null, 2))
       } else if (
         command === "review" &&
-        args.includes("--format") &&
-        args[args.indexOf("--format") + 1] === "markdown"
+        (args.includes("--format=markdown") ||
+          (args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown"))
       ) {
         const { documentationReviewMarkdown } = await import("./maintenance.js")
         process.stdout.write(
@@ -367,8 +367,8 @@ try {
         )
       } else if (
         command === "impact" &&
-        args.includes("--format") &&
-        args[args.indexOf("--format") + 1] === "markdown"
+        (args.includes("--format=markdown") ||
+          (args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown"))
       ) {
         const { impactMarkdown } = await import("./impact.js")
         process.stdout.write(
