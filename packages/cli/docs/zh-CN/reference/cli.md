@@ -71,7 +71,7 @@ for (const { source, target } of review.rows) {
 
 主要可执行命令是 `docs`，由 `@docs-sdk-dev/cli` 安装。`docs-site` 会通过 `@docs-sdk-dev/cli/command` 调用当前项目解析到的同一个 CLI。可通过该子路径转发命令。应用需要调用编译操作时，应使用带类型的 CLI 包入口。
 
-独立的 `create-docs-sdk` 用来生成入门项目。传入目标目录，可用 `--renderer solid|react` 选择 Site 渲染框架，或用 `--framework solid|react|next` 生成独立宿主。在生成的目录中安装依赖，再运行其开发脚本。各版本支持的宿主见[安装指南](../get-started/installation.md)。
+独立的 `create-docs-sdk` 用来生成入门项目。传入目标目录，可用 `--renderer solid|react` 选择 Site 渲染框架，或用 `--framework react|next` 生成独立宿主。已有的 `--framework solid` 选项也会生成默认的 Solid Site。在生成的目录中安装依赖，再运行其开发脚本。各版本支持的宿主见[安装指南](../get-started/installation.md)。
 
 ## 分发器选项
 

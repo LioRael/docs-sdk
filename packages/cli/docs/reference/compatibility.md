@@ -4,10 +4,12 @@ The producer CLI and Site build run on Node.js 22.12 or later. The repository us
 
 | Consumer | Runtime boundary |
 | --- | --- |
-| Static Site | A Node build emits files. A static host serves the result. |
+| Static Site | Build on Node and deploy to static hosting. Solid 2 is the default. Select React with `site.renderer`. |
 | Site SSR | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands. |
 | Solid Framework | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use. |
-| Astro | Uses Astro 7 and its Vite build to deliver a public Docs SDK publication. See [Astro integration](../framework/hosts/astro.md). |
+| React Framework | Render pages, embedded documentation and interactive components in a React 19 application that owns routing and layout. |
+| Next.js | App Router uses the React Framework for static pages and authorized request-time views of the same publication. |
+| Astro | Astro 7 owns static routes or request-time rendering and can activate islands from four frameworks. See [Astro integration](../framework/hosts/astro.md). |
 | Custom host | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication. |
 | Node consumer | The Reader's Node subpath resolves installed documentation relative to the importing module. |
 | Compiler or provider | Core handles framework-independent facts and projections. Install the TypeScript or OpenAPI provider only when the input requires it. |

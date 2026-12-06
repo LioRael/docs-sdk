@@ -4,10 +4,12 @@
 
 | 使用场景 | 运行时边界 |
 | --- | --- |
-| 静态 Site | Node 构建输出文件，由静态托管提供。 |
+| 静态 Site | 由 Node 构建后部署到静态托管。默认 Solid 2，可用 `site.renderer` 选择 React。 |
 | Site SSR | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。 |
 | Solid Framework | 渲染 API 面向 Solid 2。检查所用运行时、渲染器和 UI SDK 软件包的 peer 要求。 |
-| Astro | 使用 Astro 7 和对应的 Vite 构建交付公开 Docs SDK publication。详见 [Astro 集成](../../framework/hosts/astro.md)。 |
+| React Framework | 用 React 19 渲染页面、嵌入内容和交互组件，可由应用管理路由和布局。 |
+| Next.js | App Router 通过 React Framework 使用同一发布物，支持静态页面及受保护的请求级渲染。 |
+| Astro | Astro 7 托管静态页面或按请求渲染的页面，支持四个框架的 Islands。详见 [Astro 集成](../framework/hosts/astro.md)。 |
 | 自定义宿主 | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。 |
 | Node 消费端 | Reader 的 Node 子路径相对于导入模块解析已安装的文档。 |
 | 编译器或提供方 | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。 |
