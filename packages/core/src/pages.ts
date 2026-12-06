@@ -80,6 +80,7 @@ export interface DiscoveredPage {
   content?: ContentTree
   parts?: readonly Content[]
   placementRoute?: string
+  routeParameters?: Readonly<Record<string, string>>
   nativeView?: NativePageView
   provenance?: readonly Provenance[]
   sourceRevision?: string
@@ -103,6 +104,10 @@ export interface PageDiscoveryInput {
   navName?: string
   /** Place documents by file path while using a stable semantic scope for top-level documents. */
   flat?: boolean
+  parameterPath?: string
+  routeParameters?: NonNullable<DiscoveredPage["routeParameters"]>
+  routeAccess?: AccessRules
+  routeProvenance?: readonly Provenance[]
 }
 export type { PageReference } from "@docs-sdk-dev/reader"
 export interface PageDiscovery {
@@ -528,10 +533,14 @@ export function readFolderMetadata(text: string, source: string): Meta {
     fail(`${filename} holds an object.`, source)
   const meta = value as Record<string, unknown>
   for (const key of Object.keys(meta))
-    if (!["title", "pages", "defaults"].includes(key))
-      fail(`Unknown ${filename} field ${key}; it takes title, pages and defaults.`, source, {
-        field: key,
-      })
+    if (!["title", "pages", "defaults", "params"].includes(key))
+      fail(
+        `Unknown ${filename} field ${key}; it takes title, pages, defaults and params.`,
+        source,
+        {
+          field: key,
+        },
+      )
   if (meta.title !== undefined && !localized(meta.title))
     fail(
       'title is non-empty text, or text per locale such as {"en": "Guides", "fr": "Guides pratiques"}.',
@@ -587,8 +596,8 @@ export function discoverPages(
     metas.set(folder, { ...readFolderMetadata(text, source), source })
   }
   const defaultsCache = new Map<string, ResolvedFolderDefaults>()
-  function defaultsFor(scope: string, file?: string) {
-    const folder = file && foldersByFile.get(file)
+  function defaultsFor(scope: string, file?: string, concreteFolder?: string) {
+    const folder = concreteFolder ?? (file && foldersByFile.get(file))
     const layers = new Set<string>([""])
     for (const path of [folder ?? "", scope]) {
       let key = ""
@@ -610,7 +619,18 @@ export function discoverPages(
     }
     return result
   }
-  for (const { path, source = path, text, authored, flat, navName } of inputs) {
+  for (const {
+    path,
+    source = path,
+    text,
+    authored,
+    flat,
+    navName,
+    parameterPath,
+    routeParameters,
+    routeAccess,
+    routeProvenance,
+  } of inputs) {
     if (!path.startsWith(prefix)) continue
     const local = path.slice(prefix.length)
     if (
@@ -618,9 +638,28 @@ export function discoverPages(
       (!authored && !/(?:\.mdx?|\.doc\.json)$/.test(local))
     )
       continue
-    const folder = foldersByFile.get(source)!
+    const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
+    const page = readPage(local, text, source, authored, parameterPath ? false : flat, (scope) =>
+      defaultsFor(scope, source, folder),
+    )
+    let placementRoute = page.placementRoute
+    if (parameterPath && !placementRoute) {
+      const parts = parameterPath.slice(prefix.length).replace(pageSuffix, "").split("/")
+      const name = parts.pop()
+      const { directories } = dimensionDirectories(parts, (message) => fail(message, source))
+      if (name !== "index" || page.slug) directories.push(page.slug ?? name!)
+      placementRoute = "/" + directories.join("/") + "/"
+    }
     pages.push({
-      ...readPage(local, text, source, authored, flat, (scope) => defaultsFor(scope, source)),
+      ...page,
+      ...(placementRoute && { placementRoute }),
+      ...(routeParameters && { routeParameters }),
+      ...(routeAccess?.length && {
+        inheritedAccess: [...routeAccess, ...(page.inheritedAccess ?? [])],
+      }),
+      ...(routeProvenance?.length && {
+        provenance: [...(page.provenance ?? []), ...routeProvenance],
+      }),
       folder,
       name: navName ?? local.slice(folder.length ? folder.length + 1 : 0).replace(pageSuffix, ""),
     })

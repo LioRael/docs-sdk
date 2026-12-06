@@ -5,6 +5,11 @@ import { type ProjectDefinition } from "./load-config.js"
 import { filePattern, projectResourceFile } from "@docs-sdk-dev/core/resources"
 import { posix, resolve } from "node:path"
 import { DocsError, discoverPages } from "@docs-sdk-dev/core"
+import {
+  expandRouteParameters,
+  loadRouteParameters,
+  type ReadRouteSource,
+} from "./route-parameters.js"
 import { folderInput } from "./folder-metadata.js"
 import { inspectPageModules, authorModule, pageModuleData } from "./page-modules.js"
 import { digest } from "./digest.js"
@@ -15,6 +20,10 @@ import { pathToFileURL } from "node:url"
 /** The scoped content root. The flat content convention uses the same discovery and navigation pipeline. */
 export const pagesDirectory = "content/pages"
 const sourceInputs = new WeakMap<Snapshot, PageDiscoveryInput[]>()
+const routeSources = new WeakMap<Snapshot, Awaited<ReturnType<typeof loadRouteParameters>>>()
+export async function prepareRouteSources(snapshot: Snapshot, read: ReadRouteSource) {
+  routeSources.set(snapshot, await loadRouteParameters(snapshotFiles(snapshot), read))
+}
 const nativeViewInputs = new WeakMap<Snapshot, ReadonlyMap<string, readonly Provenance[]>>()
 const contentDeclarations =
   /^(?:collections|components|connections|contexts|contracts|extensions|sources|templates|views|resources|assets|evals|profiles)\//
@@ -216,13 +225,14 @@ export function discoveredProjectPages(
     files = [...files, ...candidateInput]
   }
   return discoverPages(
-    files
-      .filter(({ path }) => !metadataOnly || /(?:^|\/)(?:_?meta\.json|_meta\.ts)$/.test(path))
-      .map((file) =>
+    expandRouteParameters(
+      files.map((file) =>
         candidate && candidate.file === (file.source ?? file.path)
           ? { ...file, text: candidate.text }
           : file,
       ),
+      routeSources.get(snapshot),
+    ).filter(({ path }) => !metadataOnly || /(?:^|\/)(?:_?meta\.json|_meta\.ts)$/.test(path)),
     pagesDirectory,
     { generated: true },
   )

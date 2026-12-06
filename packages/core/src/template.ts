@@ -112,6 +112,7 @@ export interface PageInput {
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   slug?: string
   placementRoute?: string
+  routeParameters?: Readonly<Record<string, string>>
   meta?: Record<string, unknown>
   references?: Document["references"]
   derivedFrom?: Document["derivedFrom"]

@@ -1,3 +1,4 @@
+import type { ReadRouteSource } from "./route-parameters.js"
 import { examples as discoverExamples, isConventionExample } from "@docs-sdk-dev/core/sources"
 import { isDocumentCollection, isDocumentView, type LocatedDocumentView } from "./document-views.js"
 import { isJsonValue } from "@docs-sdk-dev/reader/content-schema"
@@ -170,6 +171,7 @@ export type ProjectDefinition = Omit<
   >
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
+  templateLayers?: readonly { id: string; file: string; directory: boolean }[]
   prepareSources?(
     read: ReadSource,
     files: readonly string[],
@@ -179,6 +181,7 @@ export type ProjectDefinition = Omit<
     readModule?: SourceContext["readMetadataModule"],
     snapshotRevisionWith?: SourceContext["snapshotRevisionWith"],
     generation?: SourceContext["generation"],
+    prepareRoutes?: (read: ReadRouteSource) => Promise<void>,
   ): Promise<{
     examples: import("@docs-sdk-dev/core").DefinedExample[]
     pages: import("@docs-sdk-dev/core").PageInput[]
@@ -678,6 +681,10 @@ export async function loadConfig(
     ],
     ({ value, id }) => value.id ?? id,
   )
+  const templateLayers = local.templates.flatMap(({ value, id, file, directory }) => {
+    const name = value.id ?? id
+    return name && templateEntries.has(name) ? [{ id: name, file, directory }] : []
+  })
   const templateOrigins = new Map(
     [...templateEntries].map(([id, { value, file }]) => [value, { id, source: file }]),
   )
@@ -1040,6 +1047,7 @@ export async function loadConfig(
     ...(typeof config.site?.outline === "string" && { outlineDefault: config.site.outline }),
     ...(outlineEntries.size && { outlineViews: namedOutlines }),
     ...(metadataLayers.length && { metadataLayers }),
+    ...(templateLayers.length && { templateLayers }),
     ...(local.values.length && { valueLayers: local.values }),
     ...(ogTemplates.length && { ogTemplates }),
     ...(ogRenderers.length && { ogRenderers }),
@@ -1144,6 +1152,7 @@ export async function loadConfig(
       readModule,
       snapshotRevisionWith,
       generation,
+      prepareRoutes,
     ) {
       const independent = [...sourceNames].map(([id, { value: from, file }]) => ({
         id,
@@ -1175,6 +1184,30 @@ export async function loadConfig(
         snapshotRevisionWith,
         generation,
       )
+      const routeModules = new Map(local.sources.map(({ file, value }) => [file, value]))
+      const consumers = new Set<string>()
+      await prepareRoutes?.(async (file, parents) => {
+        const from = routeModules.get(file)
+        if (!from)
+          throw new DocsError(
+            "DOCS_ROUTE_PARAMETERS",
+            "Use a captured project Source to enumerate this route.",
+            { source: file },
+          )
+        consumers.add(file)
+        const records = await session.routeRecords(from, file, parents)
+        return records.map((record) => ({
+          key: record.id,
+          slug: record.slug ?? record.id,
+          access: session.recordRules(record, record.source ?? file),
+          provenance: [
+            { source: file },
+            ...(record.source && record.source !== file ? [{ source: record.source }] : []),
+            ...(record.provenance ?? []),
+          ],
+        }))
+      })
+      const publishedInputs = independent.filter(({ source }) => !consumers.has(source))
       const registerPlacements = (effective: ReturnType<typeof resolveCollections>) => {
         const inputs = [...effective.groups.values()]
         const placements = viewCollections(effective.queryViews, [...inputs, ...independent])
@@ -1198,14 +1231,18 @@ export async function loadConfig(
       }
       const effective = resolveCollections()
       const { inputs, placements } = registerPlacements(effective)
-      const published = await session.publish(independent)
+      const published = await session.publish(publishedInputs)
       const direct = inputs.filter((item) => !item.template)
-      const privateFacts = independent.length
-        ? (await session.collect(independent, false, (record) => !record.document)).entities
+      const privateFacts = publishedInputs.length
+        ? (await session.collect(publishedInputs, false, (record) => !record.document)).entities
         : []
       prepared = { session, groups: effective }
       const collected = await session.collect(direct)
-      const standalone = await session.collect(independent, false, (record) => !!record.document)
+      const standalone = await session.collect(
+        publishedInputs,
+        false,
+        (record) => !!record.document,
+      )
       const templatedAssets = await session.collect(
         inputs.filter((collection) => collection.template),
         false,
@@ -1227,7 +1264,7 @@ export async function loadConfig(
         localeDimension(policy),
       )
       const examples = new Map<string, import("@docs-sdk-dev/core").DefinedExample>()
-      for (const collection of [...inputs, ...independent, ...placements]) {
+      for (const collection of [...inputs, ...publishedInputs, ...placements]) {
         const members = isSource(collection.from) ? [collection.from] : collection.from
         if (!members.some((source) => "exampleSource" in source && source.exampleSource)) continue
         for (const record of await session.select(collection))

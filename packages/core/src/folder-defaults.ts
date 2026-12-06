@@ -34,6 +34,15 @@ export interface FolderMetadata {
   title?: LocalizedText
   pages?: readonly (string | AutomaticPages)[]
   defaults?: FolderDefaults
+  params?: Readonly<
+    Record<
+      string,
+      | readonly (
+          string | { key: string; slug: string; parents?: Readonly<Record<string, string>> }
+        )[]
+      | { source: string }
+    >
+  >
 }
 
 export type ScopedDefaultField = keyof FolderDefaults

@@ -16,6 +16,7 @@ import {
   isPlainDirectory,
   discoveredCodePages,
   discoveredProjectPages,
+  prepareRouteSources,
   snapshotFiles,
   nativeViewProvenance,
 } from "./project-discovery.js"
@@ -261,7 +262,7 @@ export async function loadProject(
     const importFile = async (path: string) =>
       path === "value.json" || path.endsWith("/value.json") || path.endsWith(".value.json")
         ? { default: JSON.parse(snapshot.files.get(path)!.text) }
-        : path.endsWith(".template.json")
+        : path.endsWith(".template.json") || path.endsWith("/template.json")
           ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
           : loader.import(
               pathToFileURL(resolve(moduleRoot, path)).href,
@@ -429,6 +430,7 @@ export async function loadProject(
       },
       snapshotRevisionWith,
       { executor: generationExecutor, authority: access.revision, revision: hostRevision },
+      (read) => prepareRouteSources(snapshot, read),
     ),
   )
   const assets = prepared?.assets
@@ -591,10 +593,55 @@ export function project(
     definition.pageDiscovery,
     { explicitFiles: new Set(declaredPages.map(({ file }) => file)) },
   )
+  const scopedTemplates = new Map<
+    string,
+    NonNullable<ProjectDefinition["templateLayers"]>[number]
+  >()
+  for (const layer of definition.templateLayers ?? []) {
+    const owner = layer.directory
+      ? posix.dirname(layer.file)
+      : layer.file.replace(/\.template\.[^.]+$/, "")
+    const key = (layer.directory ? "directory:" : "file:") + owner
+    const previous = scopedTemplates.get(key)
+    if (previous)
+      throw new DocsError(
+        "DOCS_RESOURCE_CONFLICT",
+        "Template scope already declared by " + previous.file,
+        {
+          source: layer.file,
+        },
+      )
+    scopedTemplates.set(key, layer)
+  }
+  function applyTemplateConvention(page: PageInput): PageInput {
+    if (
+      page.meta?.template !== undefined ||
+      page.defaultOrigins?.some(({ field }) => field === "template")
+    )
+      return page
+    let match = scopedTemplates.get("file:" + page.file.replace(/(?:\.doc)?\.[^.]+$/, ""))
+    let directory = posix.dirname(page.file)
+    while (!match && directory !== ".") {
+      match = scopedTemplates.get("directory:" + directory)
+      directory = posix.dirname(directory)
+    }
+    return match
+      ? {
+          ...page,
+          meta: { data: {}, ...page.meta, template: match.id },
+          defaultOrigins: [
+            ...(page.defaultOrigins ?? []),
+            { field: "template", source: match.file, action: "set" },
+          ],
+        }
+      : page
+  }
   const authoredPages = [
-    ...discovery.pages.map(pageInput),
+    ...discovery.pages.map((page) => applyTemplateConvention(pageInput(page))),
     ...declaredPages.map((page) =>
-      applyFolderDefaults(page, discovery.defaultsFor(page.scope, page.file), page.file, true),
+      applyTemplateConvention(
+        applyFolderDefaults(page, discovery.defaultsFor(page.scope, page.file), page.file, true),
+      ),
     ),
   ]
   const requiredScopeRevision = digest(
@@ -616,7 +663,24 @@ export function project(
       style,
       page.placementRoute,
     )
-  const authorRoutes = new Map(pages.map((page) => [page.file, routeOfPage(page)]))
+  const authorRoutes = new Map(
+    pages.filter((page) => !page.routeParameters).map((page) => [page.file, routeOfPage(page)]),
+  )
+  const dynamicRoutes = new Map<string, PageInput[]>()
+  for (const page of pages) {
+    if (!page.routeParameters) continue
+    const candidates = dynamicRoutes.get(page.file) ?? []
+    candidates.push(page)
+    dynamicRoutes.set(page.file, candidates)
+  }
+  function routeMatches(current: PageInput["routeParameters"], target: PageInput) {
+    return (
+      !target.routeParameters ||
+      Object.entries(target.routeParameters).every(
+        ([key, value]) => current && Object.hasOwn(current, key) && current[key] === value,
+      )
+    )
+  }
   const mountedAssets = new Map<string, string>()
   for (const path of snapshot.publicAssets.keys()) {
     const git = snapshot.files.get(path)?.git
@@ -636,7 +700,16 @@ export function project(
     (definition.siteThemes?.length ?? 0) > 0 ||
     snapshot.files.has("site/renderers.tsx")
   const linkRevision = digest(
-    JSON.stringify([[...authorRoutes], [...mountedAssets], origins, renderPlan]),
+    JSON.stringify([
+      [...authorRoutes],
+      [...dynamicRoutes].map(([file, pages]) => [
+        file,
+        pages.map((page) => [page.routeParameters, routeOfPage(page)]),
+      ]),
+      [...mountedAssets],
+      origins,
+      renderPlan,
+    ]),
   )
   // Components run project code, so their projections are reused only while that code is unchanged.
   const components = componentRegistry(
@@ -657,11 +730,22 @@ export function project(
         )
       : undefined
   const resolvePackageInclude = packages?.include
-  const resolveLink = (source: string, url: string) => {
+  const resolveLink = (
+    source: string,
+    url: string,
+    routeParameters?: PageInput["routeParameters"],
+  ) => {
+    function routeForFile(file: string) {
+      const candidates = dynamicRoutes
+        .get(file)
+        ?.filter((target) => routeMatches(routeParameters, target))
+      if (candidates?.length === 1) return routeOfPage(candidates[0]!)
+      return authorRoutes.get(file)
+    }
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
     const sourceDirectory = posix.dirname(source)
-    let route = authorRoutes.get(posix.join(sourceDirectory, path))
+    let route = routeForFile(posix.join(sourceDirectory, path))
     const git = snapshot.files.get(source)?.git
     if (!route && !/%(?:2f|5c)/i.test(path)) {
       let decoded: string | undefined
@@ -671,7 +755,7 @@ export function project(
         /* Report an unresolved file link below. */
       }
       if (decoded !== undefined) {
-        route = authorRoutes.get(posix.join(sourceDirectory, decoded))
+        route = routeForFile(posix.join(sourceDirectory, decoded))
         if (!route && git)
           route = mountedAssets.get(`${git.source}:${posix.join(posix.dirname(git.path), decoded)}`)
       }
@@ -754,8 +838,9 @@ export function project(
       Parameters<typeof createCompiler>[3]
     >["dimensionDefinitions"],
     params?: NonNullable<ProjectDefinition["values"]>["params"],
+    routeParameters?: PageInput["routeParameters"],
   ) =>
-    createCompiler(read, fragments, resolveLink, {
+    createCompiler(read, fragments, (source, link) => resolveLink(source, link, routeParameters), {
       sectionGeneration,
       dimensionDefinitions,
       entryDefaults(scope, entry) {
@@ -790,6 +875,9 @@ export function project(
       values: {
         ...definition.values,
         params: { ...definition.values?.params, ...params },
+        ...(routeParameters && {
+          resources: { ...definition.values?.resources, route: { params: routeParameters } },
+        }),
         context: {
           ...Object.fromEntries(
             (definition.site?.context?.keys ?? []).map((key) => [key.id, key.default]),
@@ -1299,6 +1387,7 @@ export function project(
     }
     const name = (node: Node) => ("file" in node ? node.file : node.key)
     function scopeCompiler(node: Node, chain: readonly Node[], params: IncludeParams) {
+      const routeParameters = "file" in node ? node.routeParameters : undefined
       if (chain.includes(node))
         throw new DocsError(
           "DOCS_CONTENT_REFERENCE",
@@ -1318,10 +1407,13 @@ export function project(
                 "Include src must resolve to a project file.",
                 { source },
               )
-            candidates = localFiles.get(path)?.map((page) => ({
-              page,
-              context: page.dimensions ?? {},
-            }))
+            candidates = localFiles
+              .get(path)
+              ?.filter((page) => routeMatches(routeParameters, page))
+              .map((page) => ({
+                page,
+                context: page.dimensions ?? {},
+              }))
           }
           const found = resolveContext(candidates ?? [], context)
           if (found.status !== "exact")
@@ -1364,6 +1456,7 @@ export function project(
         facts,
         scoped?.definitions,
         params,
+        routeParameters,
       )
     }
     async function compileEntry(
@@ -1523,7 +1616,7 @@ export function project(
       context: Record<string, string>,
     ) {
       const native = nativeEntities.get(documentKey(page))
-      if (page.meta && Object.hasOwn(page.meta, "template")) {
+      if (page.meta?.template != null) {
         const { template: id, data, sections, sectionOrder } = page.meta
         const registered = typeof id === "string" && definition.templates?.get(id)
         if (!registered)
@@ -1669,6 +1762,7 @@ export function project(
                 : undefined
             return JSON.stringify([
               style,
+              page.routeParameters,
               linkRevision,
               page,
               sourceRevision,

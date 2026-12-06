@@ -300,6 +300,34 @@ test("generated documents and authored pages use the same folder authorization",
   )
 })
 
+test("directory and document templates use the nearest implicit declaration", async (t) => {
+  const { write, load } = await fixture(t)
+  await write(
+    "content/guide/template.json",
+    '{"id":"guide-default","sections":[{"id":"notice","markdown":"Directory notice"}]}',
+  )
+  await write(
+    "content/guide/intro.template.json",
+    '{"id":"intro-template","sections":[{"id":"notice","markdown":"Companion notice"}]}',
+  )
+  await write("content/guide/intro.md", "# Intro\n\nPage body.")
+  await write("content/guide/another.md", "# Another\n\nAnother body.")
+  await write(
+    "content/guide/standalone.md",
+    "---\ntemplate: null\n---\n# Standalone\n\nIndependent body.",
+  )
+  const documents = await (await load()).compile()
+  assert.equal(
+    documents.find(({ identity }) => identity.id === "intro")?.template?.id,
+    "intro-template",
+  )
+  assert.equal(
+    documents.find(({ identity }) => identity.id === "another")?.template?.id,
+    "guide-default",
+  )
+  assert.equal(documents.find(({ identity }) => identity.id === "standalone")?.template, undefined)
+})
+
 test("trusted projects compose folder metadata with captured TypeScript imports", async (t) => {
   const { root, write } = await fixture(t)
   await write("package.json", '{"type":"module"}')

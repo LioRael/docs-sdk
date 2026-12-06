@@ -42,7 +42,7 @@ export async function loadProjectResources(
     ogRenderers: [] as Located<OgRendererDefinition>[],
     ogTemplates: [] as Located<OgTemplateDefinition>[],
     sources: [] as Located<SourceInstance<any>>[],
-    templates: [] as Located<TemplateDefinition<any>>[],
+    templates: [] as (Located<TemplateDefinition<any>> & { directory: boolean })[],
     values: [] as (Located<Readonly<Record<string, JsonValue>>> & { directory: boolean })[],
     views: [] as Located<ProjectViewDefinition>[],
   }
@@ -88,7 +88,12 @@ export async function loadProjectResources(
       case "template":
         if (!object || !Array.isArray(object.sections))
           throw invalid("a template from defineTemplate()")
-        resources.templates.push({ value: object as unknown as TemplateDefinition<any>, file, id })
+        resources.templates.push({
+          value: object as unknown as TemplateDefinition<any>,
+          file,
+          id,
+          directory: "directory" in descriptor,
+        })
         break
       case "source":
         if (!isSource(value)) throw invalid("a configured Source")
