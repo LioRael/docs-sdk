@@ -757,8 +757,12 @@ export async function writeOutputs(
     selected.targets.has(item.target),
   )
   if (publishedSources?.length) manifest.sources = publishedSources
-  // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
-  const folders = snapshot ? pageTitles(snapshot) : {}
+  // The access plan already resolved titles from the full capture before public files were filtered.
+  const folders = accessDelivery
+    ? (accessDelivery.plan.navigationTitles ?? {})
+    : snapshot
+      ? pageTitles(snapshot)
+      : {}
   const folderTitles = accessDelivery
     ? Object.fromEntries(
         Object.entries(folders).filter(([scope]) =>
