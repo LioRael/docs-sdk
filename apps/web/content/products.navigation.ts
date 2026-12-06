@@ -79,6 +79,7 @@ export default defineNavigation([
             "framework/hosts",
             "framework/vite",
             "framework/hosts/next-native-preview",
+            "framework/hosts/astro",
           ),
         ),
         nav.group(

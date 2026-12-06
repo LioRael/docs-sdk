@@ -3,6 +3,11 @@
   "registry": "https://registry.npmjs.org",
   "packages": [
     {
+      "name": "@docs-sdk-dev/astro",
+      "version": null,
+      "entries": {}
+    },
+    {
       "name": "@docs-sdk-dev/cli",
       "version": "0.3.0",
       "entries": {

@@ -65,6 +65,9 @@ jobs:
       - name: Exercise the installed Solid and React Vite hosts
         run: DOCS_PACK_ARCHIVES="$RUNNER_TEMP/docs-release" node --import tsx scripts/test-vite-pack.ts
 
+      - name: Exercise the installed Astro integration
+        run: DOCS_PACK_ARCHIVES="$RUNNER_TEMP/docs-release" node --import tsx scripts/test-astro-pack.ts
+
       - name: Enforce the packed Site bundle and browser startup budgets
         if: matrix.installer == 'npm'
         env:

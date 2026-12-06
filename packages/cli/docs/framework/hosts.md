@@ -2,6 +2,8 @@
 
 Keep your semantic content, templates, source declarations and dimension policy in one Docs SDK project. [TypeScript content](../site/authoring.md#build-a-semantic-page-in-typescript) works across hosts. Write native TSX with your host's framework. Choose a host for routing, rendering and interactivity.
 
+For existing Astro projects, see [Astro integration](hosts/astro.md) for public static and server delivery.
+
 ## Quick start
 
 Start in a new directory and verify the generated project with its own scripts.

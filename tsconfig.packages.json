@@ -24,6 +24,9 @@
     },
     {
       "path": "./packages/vite"
+    },
+    {
+      "path": "./packages/astro"
     }
   ]
 }

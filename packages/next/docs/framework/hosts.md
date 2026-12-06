@@ -2,6 +2,8 @@
 
 Keep your semantic content, templates, source declarations and dimension policy in one Docs SDK project. [TypeScript content](https://docs-sdk.dev/site/authoring/#build-a-semantic-page-in-typescript) works across hosts. Write native TSX with your host's framework. Choose a host for routing, rendering and interactivity.
 
+For existing Astro projects, see [Astro integration](https://docs-sdk.dev/framework/hosts/astro/) for public static and server delivery.
+
 ## Quick start
 
 This Next.js adapter is available from the source workspace. Pack one Docs SDK checkout and use its starter and tarballs together.

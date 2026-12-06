@@ -1,4 +1,6 @@
 {
+  "@docs-sdk-dev/astro": "ab7111b33ac889f15a49b2754723a4d99ddef8a34ba672bdf5904a7f62e7fce6",
+  "@docs-sdk-dev/astro/client": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "@docs-sdk-dev/cli": "c3bb67893fc4d8cc2e840565f040bf07a88a0a7b04a4e3f7ce507b35faa1bd55",
   "@docs-sdk-dev/cli/audit": "3fad19bbb91c1ce43215e4ada7305574b8b611c1bff2b878174fa24ca6b5ac3d",
   "@docs-sdk-dev/cli/command": null,
@@ -141,7 +143,7 @@
   "@docs-sdk-dev/typescript": "a94a7d68805af3fc0240145e637da14bb1279a9503e9358dbb2ca67eed05784b",
   "@docs-sdk-dev/typescript/twoslash": "4a7dbd148978bfcb073e4f53496e6fae7c6bd3df5820a882600b059baa52817e",
   "@docs-sdk-dev/typescript/upgrade": "f25fa59215936e73ffa4de5581232f90fb658936ba38605e102bf0d62fdb6bf3",
-  "@docs-sdk-dev/vite": "9563f97475eff488b85cb31c541de33ceff59e737c4ebfcb6abf5c10455b0438",
+  "@docs-sdk-dev/vite": "816c27292d63e2c34c4d2026aa7617686aad6d17402bfe5621608b5b587e449f",
   "@docs-sdk-dev/vite/client": "9e954dbddfd41406bd9b8d872820fd28ebe10e0627c0b58ade3e0b8406bfac52",
   "@docs-sdk-dev/web/agent": "99eaa0655772cda3e45b0c4871b86c099bcf939c67889c421b1ecb1f8ef96641",
   "@docs-sdk-dev/web/anchor-navigation": "b448df36e8e8a1b481ff402d008b3aeb875b93085d2ecaf82ca8c19e8fa9d0b7",

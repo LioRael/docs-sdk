@@ -49,6 +49,7 @@ Read the guide for your task. The command guide is in `../llms.txt`. Offline Ski
 - [Document surfaces](./framework/surfaces.md)
 - [Vite integration](./framework/vite.md)
 - [Choose a Web host](./framework/hosts.md)
+- [Astro integration](./framework/hosts/astro.md)
 - [Next.js native preview](./framework/hosts/next-native-preview.md)
 - [Compose content primitives](./framework/content-primitives.md)
 - [Outline, reading and feedback](./framework/reading.md)
@@ -130,6 +131,7 @@ Read the guide for your task. The command guide is in `../llms.txt`. Offline Ski
 ## Reference
 
 - [Docs SDK Public TypeScript API](./reference/api.md)
+- [@docs-sdk-dev/astro](./reference/api/astro.md)
 - [@docs-sdk-dev/cli](./reference/api/cli.md)
 - [@docs-sdk-dev/cli/audit](./reference/api/cli-audit.md)
 - [@docs-sdk-dev/cli/dependency](./reference/api/cli-dependency.md)

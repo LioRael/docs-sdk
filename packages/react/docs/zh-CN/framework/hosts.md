@@ -2,6 +2,8 @@
 
 在同一个 Docs SDK 项目中维护语义内容、模板、来源声明和维度策略。[TypeScript 内容](https://docs-sdk.dev/zh-CN/site/authoring/#用-typescript-构建语义页面)可以跨宿主使用。原生 TSX 采用宿主的框架编写，再由宿主管理路由、渲染和交互。
 
+已有 Astro 项目可参考 [Astro 集成](https://docs-sdk.dev/zh-CN/framework/hosts/astro/)，用静态构建或服务端渲染交付公开文档。
+
 ## 快速启动
 
 React 适配器的本页 API 来自源码工作区。使用同一个 Docs SDK 源码快照打包并生成项目，然后在独立目录安装这些包。

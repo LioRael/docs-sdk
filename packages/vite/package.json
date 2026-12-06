@@ -37,6 +37,9 @@
     "@docs-sdk-dev/web": "0.4.0"
   },
   "peerDependencies": {
-    "vite": "8.3.8"
+    "vite": "^8.3.8"
+  },
+  "devDependencies": {
+    "vite": "8.4.1"
   }
 }

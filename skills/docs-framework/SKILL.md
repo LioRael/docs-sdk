@@ -1,6 +1,6 @@
 ---
 name: docs-framework
-description: Render or integrate Docs Framework inside a Solid, React or Next.js application. Use for native hosts, runtime and providers, document components, custom layouts, navigation, search, themes and browser islands.
+description: Render or integrate Docs Framework inside a Solid, React, Next.js or Astro application. Use for native hosts, runtime and providers, document components, custom layouts, navigation, search, themes and browser islands.
 ---
 
 # Build a documentation experience in your app
@@ -9,7 +9,7 @@ Start in the app that owns the route. Read its instructions, lockfile, framework
 
 ## Read first
 
-Resolve the installed `@docs-sdk-dev/solid`, `@docs-sdk-dev/react` or `@docs-sdk-dev/next` from the app. Open its `docs/index.md` when present and read the relevant guide. Shared application, rendering and runtime guides may be under `@docs-sdk-dev/web/docs/index.md`. For older packages, use their README, export maps and TypeScript declarations. Verify the imports on the installed version before adapting online documentation.
+Resolve the installed `@docs-sdk-dev/solid`, `@docs-sdk-dev/react`, `@docs-sdk-dev/next` or `@docs-sdk-dev/astro` from the app. Open its `docs/index.md` when present and read the relevant guide. Shared application, rendering and runtime guides may be under `@docs-sdk-dev/web/docs/index.md`. For older packages, use their README, export maps and TypeScript declarations. Verify the imports on the installed version before adapting online documentation.
 
 ## Pick your workflow
 

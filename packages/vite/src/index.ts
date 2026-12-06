@@ -28,6 +28,8 @@ export interface DocsPluginOptions {
   root?: string
   /** Generate authoring types under the project's .docs-sdk directory when enabled. */
   typegen?: boolean
+  /** Public mount path when the host uses a different Vite base for internal builds. */
+  base?: string
 }
 
 const adapterId = "virtual:docs/internal/island-adapter"
@@ -111,6 +113,7 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
   const cache = createWebPublicationCache()
   let config: ResolvedConfig
   let root: string
+  let base: string
   let pending: ReturnType<typeof compile> | undefined
   let previous: Awaited<ReturnType<typeof compile>> | undefined
   let refresh = Promise.resolve<readonly ModuleId[]>([])
@@ -141,7 +144,6 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
       (await realpath(config.publicDir).catch((error: NodeJS.ErrnoException) => {
         if (error.code !== "ENOENT") throw error
       }))
-    const base = new URL(config.base, "http://docs.local").pathname
     if (publication.manifest.basePath && publication.manifest.basePath !== base.replace(/\/$/, ""))
       throw new DocsError(
         "DOCS_SITE_INVALID",
@@ -201,12 +203,14 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
 
   function configureServer(server: ViteDevServer) {
     server.watcher.add(root)
-    if (config.base === "./") return
+    if (!options.base && config.base === "./") return
     server.middlewares.use((request, response, next) => {
       if (!previous || !["GET", "HEAD"].includes(request.method ?? "")) return next()
-      const url = new URL(request.url ?? "/", "http://docs.local")
-      if (!url.pathname.startsWith(config.base)) return next()
-      const encoded = url.pathname.slice(config.base.length)
+      // A host such as Astro may strip its public base before running Vite middleware.
+      const path = (options.base && request.originalUrl) || request.url || "/"
+      const url = new URL(path, "http://docs.local")
+      if (!url.pathname.startsWith(base)) return next()
+      const encoded = url.pathname.slice(base.length)
       const file = decodeAssetPath(encoded)
       if (!file) return next()
       const bytes = previous.emitted.get(file)
@@ -249,6 +253,7 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
     name: "docs-sdk",
     async configResolved(value) {
       config = value
+      base = new URL(options.base ?? value.base, "http://docs.local").pathname.replace(/\/?$/, "/")
       root = await realpath(resolve(config.root, options.root ?? "."))
     },
     configureServer,
