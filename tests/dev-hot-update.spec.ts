@@ -66,7 +66,9 @@ test("an edit updates the open page in place and keeps scroll, focus and open ac
   expect(scroll[1]).toBe(900)
   const before = await build(page)
 
+  const updated = dev.next()
   await appendFile(resolve(guide, "live.mdx"), "\nAppended live text.\n")
+  expect((await updated).type).toBe("built")
   await expect(page.getByText("Appended live text.")).toHaveCount(1)
   await expect.poll(() => build(page)).not.toBe(before)
   expect(await marked(page), "the document was not reloaded").toBe(true)
