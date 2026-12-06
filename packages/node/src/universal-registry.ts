@@ -116,6 +116,7 @@ export async function installUniversalItem(
     for (const { target, content } of materialized.files ?? []) {
       if (!target || typeof content !== "string" || expected.get(target) !== content)
         throw invalid(filename, "Registry loader did not return the reviewed source bytes.")
+      expected.delete(target)
       const previous = contents.get(target)
       if (previous !== undefined && previous !== content)
         throw invalid(
@@ -124,6 +125,8 @@ export async function installUniversalItem(
         )
       contents.set(target, content)
     }
+    if (expected.size)
+      throw invalid(filename, "Registry loader did not return every reviewed source file.")
     visiting.delete(name)
     visited.add(name)
   }
