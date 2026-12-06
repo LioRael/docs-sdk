@@ -140,8 +140,10 @@ try {
   } else if (command === "start") {
     const { positional, input } = utilityArgs({ port: "port", host: "host" })
     const port = String(input.port ?? process.env.PORT ?? "3000")
-    if (positional.length || !/^\d+$/.test(port) || Number(port) > 65535)
+    if (positional.length)
       throw new Error("Expected docs start [--host <address>] [--port <0–65535>].")
+    if (!/^\d+$/.test(port) || Number(port) > 65535)
+      throw new Error("Expected a TCP port from 0 to 65535.")
     const { serveSite } = await import("./site-server.js")
     const site = await serveSite(root, {
       port: Number(port),
