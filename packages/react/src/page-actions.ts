@@ -17,6 +17,8 @@ export interface PageActionsOptions {
   markdown?: (route: string) => string
   /** The actions to offer, in order. Defaults to copy, chatgpt and claude. */
   targets?: readonly PageActionTarget[]
+  /** Show actions below the title (default) or in the desktop outline. */
+  placement?: "article-header" | "outline"
   /** The text an assistant link starts the conversation with, given the Markdown URL. */
   prompt?: (url: string) => string
   /** Replacements for the action names, by locale or language, such as `{ fr: { copyPage: "Copier" } }`. */
@@ -46,8 +48,11 @@ const externalArrow = () =>
  */
 export function pageActionsTheme(options: PageActionsOptions = {}): ReactDocsTheme {
   const root = options.url?.replace(/\/+$/, "")
+  const inOutline = options.placement === "outline"
+  const region = inOutline ? "OutlineActions" : "ArticleHeader"
+  const actionClass = inOutline ? "outline-action" : "page-action"
   return {
-    ArticleHeader: (props: ThemeRegionProps): ReactNode => {
+    [region]: (props: ThemeRegionProps): ReactNode => {
       const { document } = props
       if (document.access || document.key === "404") return props.children
       const markdown = (options.markdown ?? defaultMarkdown)(document.route)
@@ -66,7 +71,7 @@ export function pageActionsTheme(options: PageActionsOptions = {}): ReactDocsThe
         createElement(
           "div",
           {
-            className: "page-actions",
+            className: inOutline ? "outline-page-actions" : "page-actions",
             "data-docs-page-actions": "",
             "data-docs-markdown": markdown,
           },
@@ -78,23 +83,24 @@ export function pageActionsTheme(options: PageActionsOptions = {}): ReactDocsThe
                   label: labels.copyPage,
                   copied: labels.copied,
                   failed: labels.copyFailed,
-                  className: "page-action",
+                  className: actionClass,
                 })
               : createElement(
                   "a",
                   {
                     key: action.id,
-                    className: "page-action",
+                    className: actionClass,
                     href: action.href,
                     target: "_blank",
                     rel: "noreferrer",
                   },
+                  inOutline && externalArrow(),
                   createElement(
                     "span",
                     null,
                     action.id === "chatgpt" ? labels.openInChatGpt : labels.openInClaude,
                   ),
-                  externalArrow(),
+                  !inOutline && externalArrow(),
                 ),
           ),
         ),

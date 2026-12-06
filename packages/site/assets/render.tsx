@@ -1573,6 +1573,11 @@ function defaultHtmlPage(
                                       )}
                                     </nav>
                                   )}
+                                  {theme.OutlineActions && (
+                                    <div class="outline-actions">
+                                      <OutlineActions {...region}>{null}</OutlineActions>
+                                    </div>
+                                  )}
                                 </Outline>
                               )
                             : desktopOutline,

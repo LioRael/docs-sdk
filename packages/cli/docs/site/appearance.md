@@ -245,6 +245,8 @@ See the [Twoslash plugin API](../reference/api/solid-twoslash.md) for every opti
 
 ## Use the plugins in React and Next
 
+Set `placement: "outline"` on `pageActionsTheme()` to move opt-in actions to the desktop outline. Use `markdown` to supply the host’s public Markdown path when it differs from the default Next endpoint.
+
 React and Next hosts import the banner, page actions, image zoom and Ask AI plugins from `@docs-sdk-dev/react`. They take the same options as the Solid plugins, render the same markup and share their stylesheets. Compose them with `composeThemes`, pass the theme to `DocsPage`, and import each plugin's stylesheet in the root layout:
 
 ```tsx title="lib/docs-page.tsx"
@@ -271,7 +273,7 @@ import "@docs-sdk-dev/react/image-zoom.css"
 import "@docs-sdk-dev/react/ask-ai.css"
 ```
 
-Copy page reads the Markdown the host serves at `/api/markdown/<route>`, which the Next starter's route handler provides. Set `markdown` to a function from route to URL when the host serves it elsewhere. React page actions always sit under the title, so they take no `placement`. When Next serves the site under a `basePath`, set `base` on `askAiTheme` so answer links keep it. Serve the endpoint from a route handler with `createAskHandler`.
+Copy page reads the Markdown the host serves at `/api/markdown/<route>`, which the Next starter's route handler provides. Set `markdown` to a function from route to URL when the host serves it elsewhere. When Next serves the site under a `basePath`, set `base` on `askAiTheme` so answer links keep it. Serve the endpoint from a route handler with `createAskHandler`.
 
 `verifiedExamplesTheme` from `@docs-sdk-dev/react/verified-examples` shows the same badges as on the Site, styled by `@docs-sdk-dev/react/verified-examples.css`. The publication carries the checks `docs verify-examples` recorded, so the React page renders each badge after its example without reading the semantic index.
 

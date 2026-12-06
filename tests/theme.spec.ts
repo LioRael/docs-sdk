@@ -544,6 +544,7 @@ test("a Site layout places the page regions independently and keeps a single wor
       import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
       export default {
         Header: ({ children }) => <div data-custom-header>{children}</div>,
+        OutlineActions: ({ children, document }) => <>{children}<a href="#main">Back to {document.title}</a></>,
         Layout: ({ regions, document, siteTitle, locale }) => (
           <div data-manual={document.route} lang={locale} aria-label={siteTitle}>
             <section data-area="find">{regions.search()}</section>
@@ -577,6 +578,9 @@ test("a Site layout places the page regions independently and keeps a single wor
     await expect(begin).toHaveCount(1)
     await expect(contents.getByRole("list")).toHaveCount(1)
     await expect(contents.locator("summary")).toHaveCount(0)
+    await expect(
+      plain.locator('[data-area="contents"]').getByRole("link", { name: "Back to Start" }),
+    ).toHaveAttribute("href", "#main")
     const chapter = plain
       .locator('[data-area="chapters"]')
       .getByRole("link", { name: "Recovery", exact: true })

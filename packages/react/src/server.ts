@@ -285,8 +285,9 @@ function documentShell({
       items: outline,
       rail: defaultOutline,
       label: labels.onThisPage,
+      actions: slot("OutlineActions", null),
     })
-    return defaultOutline && outline.length
+    return defaultOutline && (outline.length || theme.OutlineActions)
       ? createElement("div", docsChrome.outlineRail, contents)
       : slot("Outline", contents)
   }

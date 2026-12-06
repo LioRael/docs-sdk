@@ -249,6 +249,8 @@ await buildNext(process.argv.slice(2), ".next", output, options)
 
 ## 在 React 和 Next 中使用插件 [#use-the-plugins-in-react-and-next]
 
+在 `pageActionsTheme()` 中设置 `placement: "outline"`，可将启用的操作移到桌面端页内目录。宿主的公开 Markdown 路径与默认 Next 端点不同时，通过 `markdown` 提供对应路径。
+
 React 和 Next 宿主从 `@docs-sdk-dev/react` 导入公告横幅、页面操作、图片放大和 Ask AI 插件。它们的选项与 Solid 插件相同，渲染相同的标记，并共用样式表。用 `composeThemes` 组合插件，把主题传给 `DocsPage`，再在根布局中导入各插件的样式表：
 
 ```tsx title="lib/docs-page.tsx"
@@ -275,7 +277,7 @@ import "@docs-sdk-dev/react/image-zoom.css"
 import "@docs-sdk-dev/react/ask-ai.css"
 ```
 
-复制页面会读取宿主在 `/api/markdown/<route>` 提供的 Markdown，Next 起步项目的路由处理器已提供这个地址。如果宿主在其他地址提供 Markdown，将 `markdown` 设为从路由到 URL 的函数。React 页面操作始终位于标题下方，因此没有 `placement` 选项。Next 通过 `basePath` 提供站点时，为 `askAiTheme` 设置 `base`，让回答中的链接保留该路径。在路由处理器中用 `createAskHandler` 提供问答端点。
+复制页面会读取宿主在 `/api/markdown/<route>` 提供的 Markdown，Next 起步项目的路由处理器已提供这个地址。如果宿主在其他地址提供 Markdown，将 `markdown` 设为从路由到 URL 的函数。Next 通过 `basePath` 提供站点时，为 `askAiTheme` 设置 `base`，让回答中的链接保留该路径。在路由处理器中用 `createAskHandler` 提供问答端点。
 
 `@docs-sdk-dev/react/verified-examples` 中的 `verifiedExamplesTheme` 显示与 Site 相同的徽标，样式来自 `@docs-sdk-dev/react/verified-examples.css`。发布结果携带 `docs verify-examples` 记录的检查，因此 React 页面无需读取语义索引，就能在每个示例后显示徽标。
 
