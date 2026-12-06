@@ -87,4 +87,6 @@ export declare function createRequestContextSnapshot(contract: PublishedContext,
 
 ### observeBoundCase
 
+### readingContextSurface
+
 ### variantContextKeys

@@ -18,7 +18,28 @@ Place [reading preferences and feedback](reading.md) close to their article. The
 
 Use the shared tokens for typography, surfaces and state colors, and the framework's `defineTheme` for named regions and custom renderers. A Next server layout can apply generated token CSS before client controls hydrate. Put the smallest interactive part that needs browser state in a client component. Test its first render at a direct fragment URL in the two color schemes.
 
+## Customize individual theme slots
+
+Keep the default layout and change a specific slot with `defineTheme`. An omitted slot inherits the previous implementation. A component can replace the slot or render `children` to wrap its default content. Set a slot to `null` to remove its content.
+
+```tsx
+import { defineTheme, staticRegion } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  slots: {
+    "brand.after": staticRegion(() => <a href="/status/">Service status</a>),
+    "header.end": staticRegion(({ children }) => <div class="header-controls">{children}</div>),
+    "article.before": ({ document }) => <p>Guide {document.identity.id}</p>,
+    "outline.actions": null,
+  },
+})
+```
+
+For React, import the same APIs from `@docs-sdk-dev/react/theme`. Brand, header and navigation slots belong to the persistent Site shell. Use `staticRegion` for shell components whose markup stays the same between documents. Article and outline slots follow the selected document. The default Site can update page-local styles and tokens during soft navigation. Switching to a different shell or a custom layout can require a full page load.
+
 ## Scope a Site theme
+
+Set a region such as `Header` or `Outline` to `null` to hide it in that scope. Set a region to a component and render its children to wrap the inherited region.
 
 Export the active framework’s `defineTheme` from `content/pages/guide/_theme.tsx` to customize that folder. The Site applies the global theme, each ancestor folder theme from outermost to innermost, a selected named theme, and the same-name document theme in that order. For example, `guide/setup.theme.tsx` can replace the outline actions or the entire `Layout` for `guide/setup.md`. A theme can supply layouts, slots, content renderers, tokens and CSS.
 

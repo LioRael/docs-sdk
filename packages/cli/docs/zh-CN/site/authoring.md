@@ -2,13 +2,13 @@
 
 在文档内容目录中添加文件。例如，`content/guide/recovery.md` 会发布到 `/guide/recovery/`。运行 `docs dev` 预览 Docs Site。
 
-| 格式        | 用途                                           |
-| ----------- | ---------------------------------------------- |
-| `.md`       | 正文、代码示例、链接和图片                     |
+| 格式          | 用途                      |
+| ----------- | ----------------------- |
+| `.md`       | 正文、代码示例、链接和图片           |
 | `.mdx`      | 正文和受支持的内容组件，例如提示、选项卡和步骤 |
-| `.doc.json` | 由编辑器、集成工具或生成器写入的结构化内容     |
-| `.ts`       | 根据数据或共享片段构建类型安全的语义内容       |
-| `.tsx`      | 原生组件页面、语义模块，或兼具两者             |
+| `.doc.json` | 由编辑器、集成工具或生成器写入的结构化内容   |
+| `.ts`       | 根据数据或共享片段构建类型安全的语义内容    |
+| `.tsx`      | 原生组件页面、语义模块，或兼具两者       |
 
 可在项目配置中用 `pageDiscovery` 包含、排除或映射相对于项目根目录的路径。将辅助模块放在名称以下划线开头的目录，例如 `content/_components/`。每篇文档的每个版本应有且只有一个源文件。如果两个源文件解析到同一路由，请在源目录中解决冲突。
 
@@ -33,6 +33,54 @@ export default defineMeta({
 以离页面最近的目录为准。维度和上下文值按键合并。用 `null` 清除继承的普通设置，或按键移除某个维度或上下文值。版本目录的路径仍保留版本号或语言代码。引用列表和允许使用的组件列表会整组替换继承的值。具名的 `metadataSchema` 会从项目配置的 `metadataSchemas` 中选择一个 Standard Schema。
 
 页面必须通过每一层作用域的访问规则。上下文默认值必须使用已声明的键。设置 `locked` 后，下级无法修改该值。目录元数据可以收紧已有授权。要查看某个默认值来自哪里，运行 `docs explain /reference/recovery/`。
+
+## 共享构建期 Value
+
+用 `value.ts` 或 `value.json` 保存共享 JSON 值。根目录的文件适用于整个项目，`content/` 及父目录中的文件适用于其下的页面。`setup.value.json` 这样的配套文件只作用于同名的 `setup.md` 或 `setup.mdx`。同一个键由最近的声明替换，对象和 `null` 也遵循这条规则。
+
+```json title="content/guides/setup.value.json"
+{
+  "version": "1.2.3",
+  "registry": { "name": "npm" }
+}
+```
+
+正文可直接引用普通 Value，也可显式选择字段。MDX 中可以用 `<Value ref="registry#name" />` 读取字段。配置数据、阅读偏好和 Include 参数继续使用各自的显式命名空间。
+
+```markdown
+Install version {{version}} from {{registry#name}}.
+```
+
+TypeScript 文件默认导出相同的 JSON 结构，并使用项目可信的构建配置运行。它导入的文件受项目输入快照约束。出现在文档中的值也可能进入已发布的 Markdown、搜索和 Agent 输出。
+
+## 从动态目录生成页面
+
+将目录命名为 `[product]` 可声明路由参数。在该目录的 `_meta.json` 里列出允许的键。键用于组成稳定标识，URL 需要不同拼写时可以单独设置 slug。
+
+```json title="content/products/[product]/_meta.json"
+{
+  "params": {
+    "product": [{ "key": "toolkit", "slug": "ui" }, "cli"]
+  }
+}
+```
+
+嵌套目录可以用本地 Source 枚举记录。Source 从 `routeParameters` 读取父级的稳定键。源记录的 ID 成为稳定键，可选的 slug 成为 URL 路径段。
+
+```json title="content/products/[product]/[version]/_meta.json"
+{ "params": { "version": { "source": "./source.ts" } } }
+```
+
+```ts title="content/products/[product]/[version]/source.ts"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
+
+export default inlineSource(({ routeParameters }) => {
+  const id = routeParameters?.product === "toolkit" ? "v2" : "v1"
+  return [{ id, title: id, data: {} }]
+})
+```
+
+在目录内添加 `index.md` 作为入口，也可添加 `installation.md` 等具名页面。Source 返回空列表时，对应绑定不会生成页面。Markdown 中的 `{{resource.route#params.product}}` 读取当前产品的稳定键。同一绑定下页面之间的相对链接会跳转到生成后的 URL。Value、模板和元数据仍沿实际源文件所在目录解析。
 
 ## 编写正文
 

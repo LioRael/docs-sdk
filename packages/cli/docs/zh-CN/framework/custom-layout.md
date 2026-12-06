@@ -18,7 +18,28 @@
 
 用共享令牌配置排版、界面底色和状态色，用宿主框架的 `defineTheme` 定义具名区域和自定义渲染器。Next.js 的服务端布局可以在客户端控件水合前应用生成的令牌 CSS。只把需要浏览器状态的最小部分放进客户端组件。分别在浅色和深色外观下打开带片段的 URL，检查首次渲染。
 
+## 自定义主题插槽
+
+用 `defineTheme` 修改指定插槽，保留默认布局。省略的插槽继承上一层。传入组件可以替换插槽，也可以渲染 `children` 来包裹默认内容。把插槽设为 `null` 会移除其内容。
+
+```tsx
+import { defineTheme, staticRegion } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  slots: {
+    "brand.after": staticRegion(() => <a href="/status/">Service status</a>),
+    "header.end": staticRegion(({ children }) => <div class="header-controls">{children}</div>),
+    "article.before": ({ document }) => <p>Guide {document.identity.id}</p>,
+    "outline.actions": null,
+  },
+})
+```
+
+React 从 `@docs-sdk-dev/react/theme` 导入同一组 API。品牌、头部和导航插槽位于 Site 的持久布局中。组件在不同文档间渲染相同标记时，可用 `staticRegion` 标记。正文和目录插槽跟随当前文档。默认 Site 支持在软导航时更新页面作用域的样式和令牌。更换持久布局内容或使用自定义布局时，可能需要整页加载。
+
 ## 设置 Site 主题的作用域
+
+把 `Header` 或 `Outline` 等区域设为 `null`，可在当前作用域隐藏它。传入组件并渲染其子节点，可以包裹继承的区域。
 
 在 `content/pages/guide/_theme.tsx` 中导出当前渲染框架的 `defineTheme`，即可为整个目录设置主题。构建时依次应用全局主题、从外到内的目录主题、所选的命名主题，以及与文档同名的主题。例如 `guide/setup.md` 可以用 `guide/setup.theme.tsx` 覆盖页内目录操作或整个 `Layout`。同一个主题可提供布局、插槽、内容渲染器、令牌和 CSS。
 

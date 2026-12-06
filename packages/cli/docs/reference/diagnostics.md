@@ -14,6 +14,7 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_NEW_TITLE` | The scaffold title is empty, multiline or unsuitable for a heading. Supply one heading line. |
 | `DOCS_PROJECT_CODE_DENIED` | The operation would load or run trusted project code in a profile that forbids it. Keep the read-only mode or explicitly enable execution after reviewing the project. |
 | `DOCS_PROJECT_INVALID` | The project configuration, dimensions or component declarations are inconsistent. Inspect the reported entry against the applicable configuration schema. |
+| `DOCS_RESOURCE_CONFLICT` | Keep one Value or associated resource at the same scope and name. Move another definition to a different scope or remove the duplicate. |
 | `DOCS_RESOURCE_INVALID` | The resource declaration, view or derivation is missing a required ID, selector or source. Correct the declaration before selecting the variant. |
 | `DOCS_RESOURCE_UNKNOWN` | The resource provider or requested ID cannot be found. Register the owning provider and query a known resource identifier. |
 | `DOCS_RUN_DIRECTORY` | An execution workspace is not an eligible local private directory. Use an owned project-local run directory that will not be served publicly. |
@@ -126,6 +127,7 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_SOURCE_CONFLICT` | A Source record, view or enrichment join conflicts by field, identity or cardinality. Check the adapter inputs and matching dimensions. |
 | `DOCS_SOURCE_CYCLE` | Inspect the reported Source dependency chain and remove a dependency or extract a shared input. |
 | `DOCS_SOURCE_INVALID` | A captured source or adapter result is malformed. Fix the data format, declaration or record at the reported location, then capture again if needed. |
+| `DOCS_ROUTE_PARAMETERS` | Check the named parameter’s \_meta declaration, ancestor keys and Source records. Use unique path-safe keys and slugs, and keep each list finite. |
 | `DOCS_SOURCE_MISSING` | Check the capture and discovery rules or enable the owning Source. |
 | `DOCS_SOURCE_PERMISSION` | An adapter requested an input outside its explicit grant. Narrow the read or grant only the necessary path, origin or database in the producer. |
 | `DOCS_SOURCE_REFERENCE` | A declared source reference is malformed or names a disallowed path or export. Use a valid captured path and supported public export. |

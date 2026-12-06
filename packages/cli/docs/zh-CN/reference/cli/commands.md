@@ -93,7 +93,7 @@
 | `docs entity <id> [context-json] [--no-relations]` | 解析给定上下文的实体变体，可选内联关联。 |
 | `docs relations <id> [options-json]` | 分页读取语义索引中传入或传出的关系。同一个实体、方向、类型及上下文下复用 `nextCursor`。 |
 | `docs trace <id> [context-json] [--max-steps <count>] [--include-editions]` | 沿 `derivedFrom` 和 `contains` 从实体追溯到底层事实。每一步都返回实体数据及源文件、修订号和行号。 |
-| `docs context <query> [context-json \| --page <url>] \| --document <identity-json> [context-json] \| --batch <json> \| --package <name> --export <name> \| --intent <goal> --provider <name>... [--from <directory>] [--context <json>]` | 解析已发布项目或已安装包的公开文档导出。检查逻辑文档可了解其作用域维度、版本、出处和回退。 |
+| `docs context <query> [context-json \| --page <url>] \| --document <identity-json> [context-json] \| --batch <json> \| --package <name> --export <name> [--from <directory>] [--context <json>]` | 解析已发布项目或已安装包的公开文档导出。检查逻辑文档可了解其作用域维度、版本、出处和回退。 |
 | `docs search <query> [context-json] [--limit <count>] [--cursor <cursor>]` | 在上下文允许的版本中用 BM25 排序，查找回答问题的章节。适合未知实体 ID 时使用。结果含供 `docs_read` 和 `semantic_trace` 使用的章节及文档 ID。 |
 | `docs eval [dataset] [--run <isolated-run>] [--threshold <recall>] [--answers <file>] [--fix]` | 评估检索是否在请求版本中命中预期章节并引用预期来源。 |
 | `docs impact-page <request-json>` | 读取一页影响报告中的指定部分。以相同选项、作为 `expectedSnapshot` 的当前快照和 `nextCursor` 续读。 |

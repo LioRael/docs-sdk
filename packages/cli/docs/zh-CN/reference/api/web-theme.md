@@ -20,6 +20,8 @@
 
 ### ThemeRegionProps
 
+### ThemeSlot
+
 ### completeDocsRegions
 
 ### composeNativeTheme
@@ -33,6 +35,10 @@
 ### docsLayoutMode
 
 ### docsPageRegions
+
+### hasChangingShellSlots
+
+Slots outside the article and outline must remain stable during soft navigation.
 
 ### isStaticRegion
 

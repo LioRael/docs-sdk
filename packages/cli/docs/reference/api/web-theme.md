@@ -20,6 +20,8 @@ The recorded verification of one example on a page, for a theme's ExampleStatus.
 
 ### ThemeRegionProps
 
+### ThemeSlot
+
 ### completeDocsRegions
 
 ### composeNativeTheme
@@ -35,6 +37,10 @@ without rendering its children end the chain there.
 ### docsLayoutMode
 
 ### docsPageRegions
+
+### hasChangingShellSlots
+
+Slots outside the article and outline must remain stable during soft navigation.
 
 ### isStaticRegion
 

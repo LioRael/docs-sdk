@@ -54,6 +54,11 @@ export declare function defineTokens(preset: ThemePreset): ThemePreset;
 
 ### resolveTheme
 
+### staticRegion
+
+Mark a region component that renders the same markup on every page around its children, such as a site banner.
+Soft navigation keeps working with it, since nothing it adds changes between pages.
+
 ### themeRenderers
 
 ### themeTokenStyles

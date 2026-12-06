@@ -1,28 +1,21 @@
 # Resolve installed documentation with Linker
 
-Use Linker to choose a guide for software that is already installed. A recipe names an intent, a guide export, and the package versions and exports it requires. The consumer chooses which providers can supply recipes.
+Linker resolves the imports declared by an installed documentation module. Start from the directory that imports the software. Applications in the same repository can have different versions of an installed dependency.
 
 ```ts
-import { resolveIntegration } from "@docs-sdk-dev/linker"
+import { discoverDocumentation } from "@docs-sdk-dev/reader/node"
+import { resolveModuleImports } from "@docs-sdk-dev/linker"
 
-export async function findSetup(fromDirectory: string) {
-  const result = await resolveIntegration(fromDirectory, "configure-usb-backups", {
-    providers: ["@acme/backup-guide"],
-    context: { locale: "en" },
-  })
-  if (result.status === "exact") {
-    return { markdown: result.guide.value.markdown, lock: result.lock }
-  }
-  if (result.status === "ambiguous") {
-    throw new Error(
-      "Choose a guide from " + result.candidates.map((item) => item.provider).join(", "),
-    )
-  }
-  throw new Error(result.gaps.map((gap) => gap.package + ": " + gap.reason).join("\n"))
+export async function openBackupGuide(fromDirectory: string) {
+  const publication = await discoverDocumentation(fromDirectory, "@acme/backup")
+  if (publication.status !== "opened") return publication
+  const linked = await resolveModuleImports(publication)
+  if (linked.status !== "exact") return linked
+  return publication.readExport("setup", { locale: "en" })
 }
 ```
 
-Here `@acme/backup-guide` stands for an installed provider whose `docsSdkIntegrations` manifest entry offers this intent. Run from the package that imports the software. Two applications in one repository can resolve the same recipe against different installed versions.
+Use `docs context --package @acme/backup --export setup --from apps/web` to read the same named export from a consumer project.
 
 ## Publish an interface
 
@@ -32,13 +25,13 @@ Keep the installation and publication pins together. For remote data, grant an e
 
 ## Compare an upgrade
 
-Call `compareIntegrationLocks(previous, candidate)` to review what a selected recipe would change. Call `reviewDocumentationUpgrade` from `@docs-sdk-dev/linker/upgrade` with explicit before and after consumer directories, software versions and inventory digests to inspect exports, fact changes and documentation impact. Pass the requested context and migration or example exports where applicable.
+Call `reviewDocumentationUpgrade` from `@docs-sdk-dev/linker/upgrade` with explicit before and after consumer directories, software versions and inventory digests to inspect exports, fact changes and documentation impact. Pass the requested context and migration or example exports where applicable.
 
-A removed edition may be an upgrade finding even when the requested locale still works. Keep baseline and candidate installations separate until the review finishes. If results include a version conflict, missing export or ambiguous recipe, inspect those gaps before changing local pins.
+A removed edition may be an upgrade finding even when the requested locale still works. Keep baseline and candidate installations separate until the review finishes. If results include a version conflict or missing export, inspect those gaps before changing local pins.
 
 ## Pin documentation dependencies
 
-Keep a documentation lock when an application depends on particular installed guides, integration recipes or overlay results. Capture it from the same package directory that resolves the software. Check the stored lock in CI using the selection and provider allowlist from the host's trusted configuration.
+Keep a documentation lock when an application depends on particular installed publications or overlay results. Capture it from the same package directory that resolves the software. Check the stored lock in CI using the package selection from the host's trusted configuration.
 
 ```ts
 import { captureDocumentationLock, verifyDocumentationLock } from "@docs-sdk-dev/linker/lock"

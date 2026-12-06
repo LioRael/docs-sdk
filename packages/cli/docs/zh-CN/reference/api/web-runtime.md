@@ -50,6 +50,14 @@ export interface PageModel {
     document: PageEntry;
     revision: string;
     context: Context;
+    reading: {
+        requested: Context;
+        persisted?: Context;
+        effective: Context;
+        resolved: Context;
+        locked?: Context;
+        fallback?: Context;
+    };
     access: RuntimeVisibility;
     metadata?: ResolvedMetadata;
     capabilities: {
@@ -73,6 +81,8 @@ export interface PageRequest {
     identity: Identity | string;
     context?: Context;
     fallback?: Context;
+    persisted?: Context;
+    locked?: Context;
     match?: "edition" | "exact";
 }
 ```
@@ -141,6 +151,10 @@ export declare function createPublishedDocumentPresenter(manifest: Manifest, opt
     locale: string;
 };
 ```
+
+### prepareRequestPage
+
+Apply the same request preferences to Reader projections and the rendered Context.
 
 ### readAgentContext
 

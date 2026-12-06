@@ -14,4 +14,4 @@ Return a JSON lock only when every requested input can be resolved at this locat
 
 ### verifyDocumentationLock
 
-Authorize providers and select the actual project independently of the lock file.
+Select the actual project independently of the lock file.

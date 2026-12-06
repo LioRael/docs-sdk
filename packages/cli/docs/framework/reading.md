@@ -2,6 +2,8 @@
 
 Use plain links for the outline and a client binding to highlight the active location and follow nested scroll containers.
 
+When you already have a successful `runtime.resolvePage(...)` result, pass it as the `page` prop to the Solid or React client `Document.Root`. The Content, navigation and outline parts then use the same edition and effective preferences. To open an exact edition directly, pass its `identity` instead.
+
 ## Select an outline view
 
 ```ts

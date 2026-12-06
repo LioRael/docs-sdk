@@ -14,6 +14,7 @@
 | `DOCS_NEW_TITLE` | 生成页面的标题为空、包含多行或不适合作为标题。提供一行标题文本。 |
 | `DOCS_PROJECT_CODE_DENIED` | 此操作会在禁止执行项目代码的配置中加载或运行项目代码。保留只读模式，或审查项目后明确启用执行。 |
 | `DOCS_PROJECT_INVALID` | 项目配置、维度或组件声明不一致。根据适用的配置 schema 检查诊断所报条目。 |
+| `DOCS_RESOURCE_CONFLICT` | 同一作用域中的同名 Value 或配套资源只保留一个。把另一个定义移到不同作用域，或移除重复定义。 |
 | `DOCS_RESOURCE_INVALID` | 资源声明、视图或派生缺少必需的 ID、选择器或来源。修正声明后再选择变体。 |
 | `DOCS_RESOURCE_UNKNOWN` | 找不到资源提供方或请求的 ID。登记所属提供方并查询已有资源标识。 |
 | `DOCS_RUN_DIRECTORY` | 执行工作区不是合适的本地私有目录。选择由项目拥有且不会对外提供的运行目录。 |
@@ -126,6 +127,7 @@
 | `DOCS_SOURCE_CONFLICT` | Source 记录、视图或关联在字段、身份或基数上冲突。检查适配器输入和匹配维度。 |
 | `DOCS_SOURCE_CYCLE` | 检查报告中的 Source 依赖链，移除成环依赖或提取共享输入。 |
 | `DOCS_SOURCE_INVALID` | 捕获来源或适配器结果的格式无效。修复所报位置的数据格式、声明或记录，必要时重新捕获。 |
+| `DOCS_ROUTE_PARAMETERS` | 检查对应参数的 \_meta 声明、祖先参数键和 Source 记录。使用唯一且适合 URL 路径的键和 slug，并保证列表有限。 |
 | `DOCS_SOURCE_MISSING` | 检查捕获和发现规则，或启用所属的 Source。 |
 | `DOCS_SOURCE_PERMISSION` | 适配器请求了明确授权之外的输入。缩小读取范围，或仅在生产端授予所需路径、来源或数据库。 |
 | `DOCS_SOURCE_REFERENCE` | 声明的来源引用格式无效，或指向不允许的路径或导出。使用有效捕获路径和受支持的公开导出。 |
