@@ -177,7 +177,10 @@ export async function installUniversalItem(
       files.every(({ before, after }) => before === after)
     ) {
       const journal = new Map(previous.files.map((entry) => [entry.file, entry]))
-      const reviewed = files.map((entry) => journal.get(entry.file) ?? entry)
+      const reviewed = files.map((entry) => {
+        const prior = journal.get(entry.file)
+        return prior ? { ...entry, before: prior.before } : entry
+      })
       if (hash(reviewed) === review) return { file, review, pin, status: "already-current" }
     }
     if (hash(files) !== review)

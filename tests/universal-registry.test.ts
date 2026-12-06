@@ -61,4 +61,6 @@ test("universal Registry files resolve dependencies and apply reviewed non-React
   await writeFile(join(root, "content/setup.md"), "Local edit after review.\n")
   assert.notEqual((await command("setup", "--apply", review)).status, "ok")
   assert.equal(await readFile(join(root, "content/setup.md"), "utf8"), "Local edit after review.\n")
+  await writeFile(join(root, "registry/setup.md"), "Local edit after review.\n")
+  assert.notEqual((await command("setup", "--apply", review)).status, "ok")
 })
