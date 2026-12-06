@@ -1,0 +1,103 @@
+apps/web/docs.derivations.json
+  s_08b4b7c7d226e4::t_d57a9a8cb04c06 444,452,533,679,769,869
+packages/cli/docs/framework/custom-layout.md
+  s_805cd0a929eea5::t_95237a0f4ffe5c 21-39,42-43
+packages/cli/docs/framework/extensions.md
+  s_805cd0a929eea5::t_024a387150ecde 29-40
+packages/cli/docs/framework/reading.md
+  s_805cd0a929eea5::t_7b911c7ad2a881 5-6
+packages/cli/docs/reference/api/linker-lock.md
+  s_6a569441ce4074::t_ba08cd5b98039a 17
+packages/cli/docs/reference/api/next-server.md
+  s_6a569441ce4074::t_ab41cb8af759a7 34,690,693,695,710,1366,1369,1371,1385-1386,1400-1513
+packages/cli/docs/reference/api/react-document-client.md
+  s_6a569441ce4074::t_7821c387d72105 33
+packages/cli/docs/reference/api/react-server.md
+  s_6a569441ce4074::t_7fdca42cba4273 178-182
+packages/cli/docs/reference/api/react-theme.md
+  s_6a569441ce4074::t_a11ad03448d107 57-61
+packages/cli/docs/reference/api/solid-document.md
+  s_6a569441ce4074::t_705d5f86bf9c94 33
+packages/cli/docs/reference/api/web-context-bridge.md
+  s_6a569441ce4074::t_d92fb91704e133 90-91
+packages/cli/docs/reference/api/web-runtime.md
+  s_6a569441ce4074::t_86bc537d21858f 53-60,84-85,155-158
+packages/cli/docs/reference/api/web-theme.md
+  s_6a569441ce4074::t_6902f3925810d9 23-24,41-44
+packages/cli/docs/reference/cli/commands.md
+  s_6a569441ce4074::t_a6b6ffe972e290 96
+packages/cli/docs/reference/diagnostics.md
+  s_6a569441ce4074::t_76c7ff0eed0f75 17,130
+packages/cli/docs/sdk/linker.md
+  s_6a569441ce4074::t_2b4804ccb72d76 3,6-14,18,28,30,34
+packages/cli/docs/site/authoring.md
+  s_6a569441ce4074::t_7e8ef39a7fa2d8 37-84
+packages/cli/docs/zh-CN/framework/custom-layout.md
+  s_805cd0a929eea5::t_4b6aeec28dff1a 21-39,42-43
+packages/cli/docs/zh-CN/framework/extensions.md
+  s_805cd0a929eea5::t_e7ba8206dfcfe5 29-40
+packages/cli/docs/zh-CN/framework/reading.md
+  s_805cd0a929eea5::t_0f602218006384 5-6
+packages/cli/docs/zh-CN/reference/api/linker-lock.md
+  s_6a569441ce4074::t_4a1f56f011a07a 17
+packages/cli/docs/zh-CN/reference/api/next-server.md
+  s_6a569441ce4074::t_2e400efa1da956 33,689,692,694,709,1365,1368,1370,1384-1385,1399-1512
+packages/cli/docs/zh-CN/reference/api/react-document-client.md
+  s_6a569441ce4074::t_2a06ee039fa09f 33
+packages/cli/docs/zh-CN/reference/api/react-server.md
+  s_6a569441ce4074::t_7307b967098d86 177-181
+packages/cli/docs/zh-CN/reference/api/react-theme.md
+  s_6a569441ce4074::t_2a36c02c5e0b5c 57-61
+packages/cli/docs/zh-CN/reference/api/solid-document.md
+  s_6a569441ce4074::t_2ea77d0b3e4095 33
+packages/cli/docs/zh-CN/reference/api/web-context-bridge.md
+  s_6a569441ce4074::t_52f7df6e12d751 90-91
+packages/cli/docs/zh-CN/reference/api/web-runtime.md
+  s_6a569441ce4074::t_db4c30c161d36e 53-60,84-85,155-158
+packages/cli/docs/zh-CN/reference/api/web-theme.md
+  s_6a569441ce4074::t_44b0adcc876870 23-24,39-42
+packages/cli/docs/zh-CN/reference/cli/commands.md
+  s_805cd0a929eea5::t_0299cc3ef184ee 96
+packages/cli/docs/zh-CN/reference/diagnostics.md
+  s_6a569441ce4074::t_0cfae2806d7272 17,130
+packages/cli/docs/zh-CN/sdk/linker.md
+  s_805cd0a929eea5::t_4eb24a093030e7 3,6-14,18,28,30,34
+packages/cli/docs/zh-CN/site/authoring.md
+  s_805cd0a929eea5::t_27ebb1dd03d104 5-7,9-11,37-84
+packages/linker/docs/sdk/linker.md
+  s_6a569441ce4074::t_7534b124515b8f 3,6-14,18,28,30,34
+packages/linker/docs/zh-CN/sdk/linker.md
+  s_6a569441ce4074::t_bd5720d9b0224d 3,6-14,18,28,30,34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7cc2e254daf314638a86b43781b3eb3733d74e54",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_805cd0a929eea5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cc1-8ac4-7fe2-831d-8585208df4e4",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
