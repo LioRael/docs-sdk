@@ -1,0 +1,25 @@
+examples/astro/src/pages/search.json.ts
+  s_6a569441ce4074::t_2068aaf7f71941 1-11
+examples/astro/src/publication.ts
+  s_6a569441ce4074::t_63f6c76b94884f 11,40-43
+packages/astro/src/server.ts
+  s_6a569441ce4074::t_fc9b2cbee13bac 20
+tests/astro.spec.ts
+  s_6a569441ce4074::t_2c60dfd98fbda2 146-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83599f93e00feb2b142eabc671825ec51cf0bf90",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
