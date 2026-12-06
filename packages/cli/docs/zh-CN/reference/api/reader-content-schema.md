@@ -20,9 +20,17 @@
 
 ### CustomBlockSchema
 
-### FragmentInclude
+### DocumentInputs
 
-### FragmentParameter
+### DocumentProp
+
+### DocumentStateDerivations
+
+### DocumentValueReference
+
+Serialized read of an explicitly bound document input.
+
+### FragmentInclude
 
 ### Inline
 
@@ -40,8 +48,6 @@
 
 ### ParagraphBlock
 
-### ParameterValue
-
 ### TableAlignment
 
 ### ValueBlock
@@ -49,6 +55,8 @@
 ### ValueReference
 
 ### bindArguments
+
+### documentPropsJsonSchema
 
 ### extensionAttributes
 
@@ -59,6 +67,10 @@
 ### isContentTree
 
 在将 JSON 解码数据用作文档或片段内容前进行验证。
+
+### isDocumentProps
+
+### isDocumentStateDerivations
 
 ### isJsonValue
 

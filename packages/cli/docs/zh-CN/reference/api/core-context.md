@@ -95,6 +95,10 @@ export declare function contextBinding<T extends Json>(controller: ContextContro
 
 ### createContextStore
 
+### createDocumentStateStore
+
+Use the ordinary Context graph for instance-local values and read-only derived fields.
+
 ### createPersistenceRuntime
 
 ```typescript
@@ -139,3 +143,5 @@ export declare function definePersistenceAdapter<const Id extends string>(adapte
 ```
 
 ### dynamicContent
+
+### initialDocumentState

@@ -3,6 +3,9 @@ import {
   isContentTree,
   type ContentTree,
   type JsonValue,
+  type Arguments,
+  type DocumentStateDerivations,
+  isDocumentStateDerivations,
 } from "@docs-sdk-dev/reader/content-schema"
 
 import {
@@ -44,6 +47,51 @@ export {
 } from "@docs-sdk-dev/reader"
 type Json = JsonValue
 type Key<T extends Json> = ContextKey<T> | DerivedContextKey<T>
+
+/** Use the ordinary Context graph for instance-local values and read-only derived fields. */
+export function createDocumentStateStore(
+  state: Arguments = {},
+  derived?: DocumentStateDerivations,
+) {
+  if (derived !== undefined && !isDocumentStateDerivations(derived))
+    throw new DocsError("DOCS_CONTEXT_INVALID", "Derived State requires state references.")
+  const definitions: (ContextKey | DerivedContextKey)[] = Object.entries(state).map(
+    ([id, seed]) => ({ id, default: seed }),
+  )
+  for (const [id, reference] of Object.entries(derived ?? {})) {
+    const [, key, ...path] = reference.split(".")
+    definitions.push({
+      id,
+      dependencies: [key!],
+      compute({ get }) {
+        let value = get(key!)
+        for (const part of path) {
+          if (value === null || typeof value !== "object" || !Object.hasOwn(value, part))
+            return null
+          value = (Array.isArray(value) ? value[Number(part)] : value[part]) ?? null
+        }
+        return value
+      },
+    })
+  }
+  return createContextStore(definitions)
+}
+
+export function initialDocumentState(
+  state: Arguments | undefined,
+  derived?: DocumentStateDerivations,
+) {
+  if (!derived) return state
+  const store = createDocumentStateStore(state, derived)
+  try {
+    return {
+      ...state,
+      ...Object.fromEntries(Object.keys(derived).map((key) => [key, store.get(key)])),
+    }
+  } finally {
+    store.dispose()
+  }
+}
 
 /** Serializable contract explicitly published by a Site host for trusted, direct-DOM content. */
 export interface PublishedContext {

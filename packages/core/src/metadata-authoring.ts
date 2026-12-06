@@ -5,6 +5,9 @@ import type { MetadataInput, MetadataLayer, OgImageInput } from "./metadata.js"
 /** Authored page fields have dedicated consumers and are excluded from custom metadata. */
 export const pageFields = [
   "outline",
+  "props",
+  "state",
+  "derivedState",
   "availability",
   "title",
   "description",

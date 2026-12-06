@@ -89,16 +89,33 @@ type StructuredBlock = (
 export type JsonValue =
   null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 export interface ValueReference {
-  kind: "context" | "data" | "param" | "entity" | "resource" | "provider" | "compute"
+  kind: "context" | "data" | "props" | "state" | "entity" | "resource" | "provider" | "compute"
   key: string
   select?: string
   args?: JsonValue
+}
+/** Serialized read of an explicitly bound document input. */
+export type DocumentValueReference = Pick<ValueReference, "key" | "select"> & {
+  kind: "state" | "props" | "context"
+}
+export type DocumentInputs = Readonly<Record<string, DocumentValueReference>>
+export type DocumentStateDerivations = Readonly<Record<string, string>>
+export function isDocumentStateDerivations(value: unknown): value is DocumentStateDerivations {
+  return (
+    record(value) &&
+    Object.entries(value).every(
+      ([key, source]) =>
+        /^[\w$-]+$/.test(key) &&
+        typeof source === "string" &&
+        /^state\.[\w$-]+(?:\.[\w$-]+)*$/.test(source),
+    )
+  )
 }
 export function isValueReference(value: unknown): value is ValueReference {
   return (
     record(value) &&
     typeof value.kind === "string" &&
-    ["context", "data", "param", "entity", "resource", "provider", "compute"].includes(
+    ["context", "data", "props", "state", "entity", "resource", "provider", "compute"].includes(
       value.kind,
     ) &&
     typeof value.key === "string" &&
@@ -141,13 +158,13 @@ export interface ValueBlock {
   type: "value"
   ref: ValueReference
 }
-export type ParameterValue = string | number | boolean | null
-export interface FragmentParameter {
-  type: "string" | "number" | "boolean"
+export interface DocumentProp {
+  type: "string" | "number" | "boolean" | "null" | "object" | "array"
   nullable?: boolean
-  default?: ParameterValue
+  required?: boolean
+  default?: JsonValue
 }
-export type Arguments = Readonly<Record<string, ParameterValue>>
+export type Arguments = Readonly<Record<string, JsonValue>>
 export interface FragmentInclude {
   type: "include"
   target: string
@@ -174,7 +191,7 @@ export type ContentBlock = (
 export interface ContentTree {
   schemaVersion: 1
   blocks: ContentBlock[]
-  parameters?: Record<string, FragmentParameter>
+  parameters?: Record<string, DocumentProp>
 }
 export interface CustomBlockSchema {
   version: number
@@ -378,37 +395,87 @@ export function upgradeContentBlocks(
   return candidate
 }
 
-function matchesParameter(type: FragmentParameter["type"], nullable: boolean, value: unknown) {
-  return value === null
-    ? nullable
-    : typeof value === type && (type !== "number" || Number.isFinite(value))
+function matchesParameter(type: DocumentProp["type"], nullable: boolean, value: unknown) {
+  if (value === null) return nullable || type === "null"
+  if (type === "array") return Array.isArray(value) && isComputeArguments(value)
+  if (type === "object") return record(value) && isComputeArguments(value)
+  return typeof value === type && (type !== "number" || Number.isFinite(value))
 }
-function parameterSpec(value: unknown): value is FragmentParameter {
+function parameterSpec(value: unknown): value is DocumentProp {
   return (
     record(value) &&
-    (value.type === "string" || value.type === "number" || value.type === "boolean") &&
+    (value.type === "string" ||
+      value.type === "number" ||
+      value.type === "boolean" ||
+      value.type === "null" ||
+      value.type === "array" ||
+      value.type === "object") &&
+    (value.required === undefined || typeof value.required === "boolean") &&
     (value.nullable === undefined || typeof value.nullable === "boolean") &&
     (!Object.hasOwn(value, "default") ||
       matchesParameter(value.type, value.nullable === true, value.default))
   )
 }
+export function isDocumentProps(value: unknown): value is Record<string, DocumentProp> {
+  return (
+    record(value) &&
+    Object.entries(value).every(
+      ([name, spec]) => /^[A-Za-z_$][\w$-]*$/.test(name) && parameterSpec(spec),
+    )
+  )
+}
+export function documentPropsJsonSchema(specs: Readonly<Record<string, DocumentProp>>) {
+  return {
+    type: "object" as const,
+    additionalProperties: false,
+    required: Object.entries(specs)
+      .filter(([, spec]) => spec.required !== false && !Object.hasOwn(spec, "default"))
+      .map(([name]) => name),
+    properties: Object.fromEntries(
+      Object.entries(specs).map(([name, spec]) => [
+        name,
+        {
+          type: spec.nullable && spec.type !== "null" ? [spec.type, "null"] : spec.type,
+          ...(Object.hasOwn(spec, "default") && { default: spec.default }),
+        },
+      ]),
+    ),
+  }
+}
+function copyProp(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) {
+    const items = value.map(copyProp)
+    Object.freeze(items)
+    return items
+  }
+  return value && typeof value === "object"
+    ? Object.freeze(
+        Object.fromEntries(Object.entries(value).map(([key, item]) => [key, copyProp(item)])),
+      )
+    : value
+}
 export function bindArguments(
   id: string,
-  specs: Record<string, FragmentParameter> = {},
+  specs: Record<string, DocumentProp> = {},
   args: Arguments = {},
+  location: { source?: string; line?: number; field?: string } = {},
 ): Arguments {
-  const result: Record<string, ParameterValue> = Object.create(null)
+  const result: Record<string, JsonValue> = Object.create(null)
   for (const name of Object.keys(args))
     if (!Object.hasOwn(specs, name))
-      throw new DocsError("DOCS_CONTENT_ARGUMENT", `Unknown parameter ${name} in ${id}.`)
+      throw new DocsError("DOCS_CONTENT_ARGUMENT", `Unknown prop ${name} in ${id}.`, location)
   for (const [name, spec] of Object.entries(specs)) {
     const value = Object.hasOwn(args, name) ? args[name] : spec.default
+    if (value === undefined && !Object.hasOwn(args, name) && spec.required === false) continue
     if (value === undefined || !matchesParameter(spec.type, spec.nullable === true, value))
       throw new DocsError(
         "DOCS_CONTENT_ARGUMENT",
-        `Expected ${spec.type} for parameter ${name} in ${id}.`,
+        value === undefined
+          ? `Missing required prop ${name} in ${id}.`
+          : `Expected ${spec.type} for prop ${name} in ${id}.`,
+        location,
       )
-    result[name] = value
+    result[name] = copyProp(value)
   }
   return Object.freeze(result)
 }
@@ -416,11 +483,7 @@ export function bindArguments(
 /** Validate data decoded from JSON before using it as document or fragment content. */
 export function isContentTree(value: unknown): value is ContentTree {
   if (!record(value) || value.schemaVersion !== 1 || !Array.isArray(value.blocks)) return false
-  if (
-    value.parameters !== undefined &&
-    (!record(value.parameters) || !Object.values(value.parameters).every(parameterSpec))
-  )
-    return false
+  if (value.parameters !== undefined && !isDocumentProps(value.parameters)) return false
   const ids = new Set<string>()
   return (
     validBlocks(value.blocks, true) &&
@@ -522,14 +585,7 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
             block.target.startsWith("fragment:") &&
             (block.factRevision === undefined || typeof block.factRevision === "string") &&
             (block.arguments === undefined ||
-              (record(block.arguments) &&
-                Object.values(block.arguments).every(
-                  (value) =>
-                    value === null ||
-                    typeof value === "string" ||
-                    typeof value === "boolean" ||
-                    (typeof value === "number" && Number.isFinite(value)),
-                ))) &&
+              (record(block.arguments) && isComputeArguments(block.arguments))) &&
             (block.overrides === undefined ||
               (record(block.overrides) &&
                 Object.values(block.overrides).every((children) => validBlocks(children, false))))

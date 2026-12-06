@@ -87,7 +87,7 @@ test("items and dynamic callbacks read data, resources and fragment arguments wi
           context.get("pm"),
           read(value.data("name")),
           read(value.resource("demo", "label")),
-          read(value.param("unit")),
+          read(value.props("unit")),
         ].join(" "),
       ),
     ]),
@@ -98,7 +98,7 @@ test("items and dynamic callbacks read data, resources and fragment arguments wi
       context.options("pm").map((pm) => ({
         label: String(read(value.resource("demo", "label"))),
         value: pm,
-        content: content.paragraph(String(read(value.param("unit")))),
+        content: content.paragraph(String(read(value.props("unit")))),
       })),
   })
   const compile = async (grants: Record<string, { read: string[]; write?: string[] }>) => {
@@ -111,7 +111,7 @@ test("items and dynamic callbacks read data, resources and fragment arguments wi
         values: {
           data: { name: "Button" },
           resources: { demo: { label: "starter" } },
-          params: { unit: "px" },
+          props: { unit: "px" },
         },
       },
     )
@@ -130,7 +130,7 @@ test("items and dynamic callbacks read data, resources and fragment arguments wi
   assert.match(dynamic!.markdown, /npm Button starter px/)
   assert.match(dynamic!.html, /bun Button starter px/)
   assert.ok(dynamic!.valueReads?.some((r) => r.ref.kind === "resource" && r.ref.key === "demo"))
-  assert.ok(picker!.valueReads?.some((r) => r.ref.kind === "param" && r.ref.key === "unit"))
+  assert.ok(picker!.valueReads?.some((r) => r.ref.kind === "props" && r.ref.key === "unit"))
   await assert.rejects(compile({ ...grants, Dynamic: { read: [] } }), {
     code: "DOCS_CONTEXT_UNAUTHORIZED",
   })

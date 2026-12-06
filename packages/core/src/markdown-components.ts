@@ -1,4 +1,5 @@
 import { type Node, type Block, type PropBindings } from "./markdown-renderer.js"
+import { type JsonValue } from "./content-schema.js"
 import { codeTitle } from "./markdown-parser.js"
 import { packageInstallCommands } from "./package-install.js"
 import { type MediaBlock, isMediaBlock, record } from "./content-schema.js"
@@ -59,8 +60,11 @@ export function attributes(node: Pick<Jsx, "attributes">) {
 /** Shape shared by MDX inspection, literal edits and compile-time resolution. */
 export function bindingAttributes(node: Jsx, topLevel: boolean) {
   if (node.children?.length) return null
-  const props = attributes(node)
-  if (!props || Object.keys(props).length !== node.attributes?.length) return null
+  const attrs = node.attributes?.filter(
+    (attribute) => node.name !== "Include" || attribute.name !== "with",
+  )
+  const props = attributes({ attributes: attrs })
+  if (!props || Object.keys(props).length !== attrs?.length) return null
   const only = (...names: string[]) => Object.keys(props).every((key) => names.includes(key))
   if (node.name === "Value" && props.ref && only("ref", "select", "factRevision", "args"))
     return props
@@ -75,8 +79,11 @@ export function bindingAttributes(node: Jsx, topLevel: boolean) {
     topLevel &&
     node.name === "Include" &&
     node.type === "mdxJsxFlowElement" &&
-    ((props.ref && only("ref", "section") && (props.section === undefined || props.section)) ||
-      (props.package && props.export && only("package", "export")))
+    (((props.ref || props.src) &&
+      !(props.ref && props.src) &&
+      only("src", "ref", "section", "key") &&
+      (props.section === undefined || props.section)) ||
+      (props.package && props.export && only("package", "export", "key")))
   )
     return props
   return null
@@ -329,7 +336,15 @@ function objectEntries(node: unknown): [string, unknown][] | null {
     return null
   const entries: [string, unknown][] = []
   for (const property of node.properties as unknown[]) {
-    if (!record(property) || property.type !== "Property" || property.computed) return null
+    if (
+      !record(property) ||
+      property.type !== "Property" ||
+      property.computed ||
+      property.method ||
+      property.shorthand ||
+      property.kind !== "init"
+    )
+      return null
     const key =
       record(property.key) && property.key.type === "Identifier"
         ? property.key.name
@@ -338,6 +353,68 @@ function objectEntries(node: unknown): [string, unknown][] | null {
     entries.push([key, property.value])
   }
   return entries
+}
+function referenceLiteral(node: unknown) {
+  if (
+    record(node) &&
+    node.type === "CallExpression" &&
+    record(node.callee) &&
+    node.callee.type === "Identifier" &&
+    node.callee.name === "ref" &&
+    Array.isArray(node.arguments) &&
+    node.arguments.length === 1
+  ) {
+    const token = literal(node.arguments[0])
+    if (typeof token === "string") return token
+  }
+}
+export function conditionTest(element: Jsx): boolean | string | undefined {
+  const [test, ...rest] = element.attributes ?? []
+  if (element.type !== "mdxJsxFlowElement" || test?.name !== "test" || rest.length) return
+  const expression = attributeExpression(test)
+  const value = literal(expression)
+  return typeof value === "boolean" ? value : referenceLiteral(expression)
+}
+/** Parse Include input without evaluating the MDX expression. */
+export function includeArguments(
+  node: Jsx,
+  read: (ref: string, path: readonly string[]) => JsonValue,
+) {
+  const attrs = node.attributes?.filter((attribute) => attribute.name === "with") ?? []
+  if (!attrs.length) return {}
+  if (attrs.length !== 1) return
+  const entries = objectEntries(attributeExpression(attrs[0]!))
+  if (!entries) return
+  function json(node: unknown, path: readonly string[]): JsonValue | undefined {
+    if (!record(node) || path.length > 64) return
+    const value = literal(node)
+    if (value !== undefined) return value
+    if (node.type === "UnaryExpression" && node.operator === "-") {
+      const number = literal(node.argument)
+      if (typeof number === "number") return -number
+    }
+    const reference = referenceLiteral(node)
+    if (reference !== undefined) return read(reference, path)
+    if (node.type === "ArrayExpression" && Array.isArray(node.elements)) {
+      const items = node.elements.map((item: unknown, offset: number) =>
+        json(item, [...path, String(offset)]),
+      )
+      if (items.every((item) => item !== undefined)) return items
+    }
+    const object = objectEntries(node)
+    if (object) return fields(object, path)
+  }
+  function fields(entries: [string, unknown][], path: readonly string[]) {
+    const result: Record<string, JsonValue> = {}
+    Object.setPrototypeOf(result, null)
+    for (const [name, input] of entries) {
+      const value = json(input, [...path, name])
+      if (value === undefined || Object.hasOwn(result, name)) return
+      result[name] = value
+    }
+    return result
+  }
+  return fields(entries, [])
 }
 type TypeRow = {
   name: string

@@ -303,6 +303,8 @@ lines in diagnostics and provenance still point into the file.
 
 最小读取接口，`createSemanticReader` 和 `createSemanticLoader` 都符合。
 
+### IncludedMarkdown
+
 ### IndexTextCache
 
 缓存派生的构建文本。为各构建器和编译器版本分别使用命名空间。
@@ -580,6 +582,8 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 ### auditReferenceCoverage
 
 在同一版本中审计宿主选定的页面和独立来源清单，也会检查对已移除事实的引用。
+
+### bindDocumentProps
 
 ### brokenLinks
 
@@ -1094,6 +1098,8 @@ Authored page fields have dedicated consumers and are excluded from custom metad
 ### value
 
 ### valueToken
+
+### valueTokenPattern
 
 ### variantId
 

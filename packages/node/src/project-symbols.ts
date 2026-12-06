@@ -1,3 +1,11 @@
+import {
+  isComputeArguments,
+  isDocumentProps,
+  isDocumentStateDerivations,
+  record,
+} from "@docs-sdk-dev/reader/content-schema"
+import { initialDocumentState } from "@docs-sdk-dev/core/context"
+import { parsePageFrontmatter } from "@docs-sdk-dev/core"
 import { dimensionValueIds } from "@docs-sdk-dev/reader"
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import {
@@ -280,6 +288,56 @@ export function projectDeclarations(input: ProjectSymbolInput) {
     ids("section")
       .filter((section) => section.owner === document)
       .map((section) => section.id)
+  const authored = ids("document").flatMap(({ id, file }) => {
+    if (!file || !/\.mdx?$/.test(file)) return []
+    const captured = input.snapshot.files.get(file)?.text
+    if (captured === undefined) return []
+    const { values } = parsePageFrontmatter(captured.split("\n"), file)
+    const derived = isDocumentStateDerivations(values.derivedState)
+      ? values.derivedState
+      : undefined
+    const seed = record(values.state) && isComputeArguments(values.state) ? values.state : undefined
+    return [{ id, props: values.props, state: initialDocumentState(seed, derived), derived }]
+  })
+  const typeOf = (type: unknown) =>
+    type === "string" || type === "number" || type === "boolean" || type === "null"
+      ? type
+      : type === "array"
+        ? "JsonValue[]"
+        : "{ [key: string]: JsonValue }"
+  const documentProps = authored.flatMap(({ id, props }) =>
+    isDocumentProps(props)
+      ? [
+          `  ${JSON.stringify(id)}: { ${Object.entries(props)
+            .map(
+              ([name, spec]) =>
+                JSON.stringify(name) +
+                (spec.required === false || Object.hasOwn(spec, "default") ? "?" : "") +
+                ": " +
+                typeOf(spec.type) +
+                (spec.nullable && spec.type !== "null" ? " | null" : ""),
+            )
+            .join("; ")} }`,
+        ]
+      : [],
+  )
+  const documentState = authored.flatMap(({ id, state, derived }) =>
+    record(state)
+      ? [
+          `  ${JSON.stringify(id)}: { ${Object.entries(state)
+            .map(
+              ([name, initial]) =>
+                (derived && Object.hasOwn(derived, name) ? "readonly " : "") +
+                JSON.stringify(name) +
+                ": " +
+                typeOf(
+                  initial === null ? "null" : Array.isArray(initial) ? "array" : typeof initial,
+                ),
+            )
+            .join("; ")} }`,
+        ]
+      : [],
+  )
   const categories = [
     ["TemplateId", "template"],
     ["SourceId", "source"],
@@ -299,6 +357,14 @@ export function projectDeclarations(input: ProjectSymbolInput) {
     "}",
     "export type DocumentId = keyof DocumentSections",
     "export type SectionId<Id extends DocumentId> = DocumentSections[Id]",
+    "export interface DocumentInputs {",
+    ...documentProps,
+    "}",
+    "export type DocumentProps<Id extends keyof DocumentInputs> = DocumentInputs[Id]",
+    "export interface DocumentStates {",
+    ...documentState,
+    "}",
+    "export type DocumentState<Id extends keyof DocumentStates> = DocumentStates[Id]",
     `export type OutlineViewId = ${union(ids("outline").map(({ id }) => id))}`,
     ...categories.map(
       ([name, kind]) => `export type ${name} = ${union(ids(kind).map(({ id }) => id))}`,

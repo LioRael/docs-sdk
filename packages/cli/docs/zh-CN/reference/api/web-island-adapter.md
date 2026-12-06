@@ -31,3 +31,5 @@
 ### islandPreviewFingerprint
 
 ### readIslandPreview
+
+### selectBindingValue

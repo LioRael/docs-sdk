@@ -1,9 +1,25 @@
+import type { DocumentValueReference, JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import type { ComponentValue } from "@docs-sdk-dev/core"
 import type { ContextController } from "@docs-sdk-dev/core/context"
 
 export interface IslandMount {
   context?: ContextController
-  bindings?: Readonly<Record<string, { key: string; writable: boolean }>>
+  documentValue?(
+    reference: DocumentValueReference,
+    writable: boolean,
+  ):
+    | {
+        controller: ContextController
+        key: string
+        select?: string
+      }
+    | undefined
+  bindings?: Readonly<
+    Record<
+      string,
+      { key: string; writable: boolean; scope?: DocumentValueReference["kind"]; select?: string }
+    >
+  >
   signal: AbortSignal
   host: HTMLElement
   portalRoot?: Element | ShadowRoot
@@ -63,6 +79,15 @@ export interface ComponentIslandRuntime {
   ): (() => void) & { update(props: Record<string, unknown>): void }
 }
 
+export function selectBindingValue(value: JsonValue, path?: string): JsonValue {
+  if (!path) return value
+  for (const key of path.split(".")) {
+    if (value === null || typeof value !== "object" || !Object.hasOwn(value, key)) return null
+    value = (Array.isArray(value) ? value[Number(key)] : value[key]) ?? null
+  }
+  return value
+}
+
 export function createComponentIslandLoader(
   name: string,
   loadComponent: () => Promise<unknown>,
@@ -71,36 +96,53 @@ export function createComponentIslandLoader(
   return async () => {
     const [component, runtime] = await Promise.all([loadComponent(), loadRuntime()])
     if (!component) throw new Error("The declared component export is missing: " + name)
-    return ({ host, props, children, inline, context, bindings }) => {
+    return ({ host, props, children, inline, context, documentValue, bindings }) => {
       const bound: Record<string, unknown> = context ? { docsContext: context } : {}
-      const bindingsForComponent = Object.entries(bindings ?? {})
-      for (const [prop, binding] of bindingsForComponent) {
-        if (!context && !binding.writable) continue
-        if (!context) throw new Error("Missing context grant for " + name)
-        bound[prop] = context.get(binding.key)
-        if (binding.writable) {
+      const bindingsForComponent = Object.entries(bindings ?? {}).flatMap(([prop, binding]) => {
+        const resolved = binding.scope
+          ? documentValue?.(
+              { kind: binding.scope, key: binding.key, select: binding.select },
+              binding.writable,
+            )
+          : context && { controller: context, key: binding.key, select: binding.select }
+        if (!resolved && (binding.writable || binding.scope))
+          throw new Error("Missing binding grant for " + name)
+        return resolved ? [{ prop, writable: binding.writable, ...resolved }] : []
+      })
+      for (const { prop, writable, key, select, controller } of bindingsForComponent) {
+        bound[prop] = selectBindingValue(controller.get(key), select)
+        if (writable) {
           const onChange = "on" + prop.charAt(0).toUpperCase() + prop.slice(1) + "Change"
-          bound[onChange] = (value: import("@docs-sdk-dev/reader/content-schema").JsonValue) =>
-            context.set(binding.key, value)
+          bound[onChange] = (value: JsonValue) => controller.set(key, value)
         }
       }
       let inputs: Record<string, unknown> = { ...props, ...bound }
       const dispose = runtime.mount(component, inputs, [...children], host, inline)
       const listeners: (() => void)[] = []
+      let active = true
+      let pending = false
       function close() {
+        active = false
         for (const stop of listeners) stop()
         dispose()
       }
       try {
-        if (context)
-          for (const [prop, binding] of bindingsForComponent)
-            listeners.push(
-              context.subscribe(binding.key, (value) => {
-                bound[prop] = value
-                inputs = { ...inputs, [prop]: value }
-                dispose.update(inputs)
-              }),
-            )
+        for (const { prop, key, select, controller } of bindingsForComponent)
+          listeners.push(
+            controller.subscribe(key, (value) => {
+              const selected = selectBindingValue(value, select)
+              if (Object.is(bound[prop], selected)) return
+              bound[prop] = selected
+              inputs = { ...inputs, [prop]: selected }
+              if (pending) return
+              pending = true
+              queueMicrotask(() => {
+                if (!pending) return
+                pending = false
+                if (active) dispose.update(inputs)
+              })
+            }),
+          )
       } catch (error) {
         close()
         throw error
@@ -108,6 +150,7 @@ export function createComponentIslandLoader(
       return {
         dispose: close,
         update(next) {
+          pending = false
           inputs = { ...next, ...bound }
           dispose.update(inputs)
         },

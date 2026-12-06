@@ -143,7 +143,7 @@ function CompiledBody(props: {
         props.urlSync,
       ] as const,
     ([root, registry, , page, persistenceOptions, urlSync]) => {
-      if (!root || !registry || !root.querySelector("[data-docs-island]")) return
+      if (!root?.querySelector("[data-docs-island], [data-docs-scope]")) return
       const lifetime = new AbortController()
       void import("./islands.js")
         .then(({ mountContentIslands }) => {
@@ -167,8 +167,9 @@ function CompiledBody(props: {
               bindings: page.readContextBindings(),
               persistence,
             })
-          mountContentIslands(root, registry, {
+          mountContentIslands(root, registry ?? {}, {
             signal: lifetime.signal,
+            contextValues: session?.bridge.contentValues,
             portalRoot: () => root.closest("[data-docs-page]") ?? root,
             context: session
               ? (name, wrapper, signal) =>

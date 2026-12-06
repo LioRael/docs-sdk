@@ -1,3 +1,4 @@
+import { record } from "@docs-sdk-dev/reader/content-schema"
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import type { OgCacheObservation, PublishedMetadata } from "@docs-sdk-dev/node/internal/site-build"
 import {
@@ -61,9 +62,29 @@ async function inspectResources(
   const headResources: { href: string; reason: string }[] = []
   const hints = new Set<string>()
   let serialized: string | undefined
-  function visit(node: Html.ParentNode) {
+  const bindings: string[] = []
+  function visit(node: Html.ParentNode, instance = "Document") {
     for (const child of node.childNodes) {
       if (!("tagName" in child)) continue
+      const owner = attr(child, "data-docs-instance") ?? instance
+      const name = attr(child, "data-docs-component")
+      const raw = attr(child, "data-docs-bindings")
+      if (name && raw) {
+        const entries: unknown = JSON.parse(raw)
+        if (record(entries))
+          for (const [prop, binding] of Object.entries(entries))
+            if (record(binding) && typeof binding.key === "string")
+              bindings.push(
+                [
+                  owner,
+                  name + "." + prop,
+                  (typeof binding.scope === "string" ? binding.scope : "context") +
+                    "." +
+                    binding.key,
+                  binding.writable ? "read and write" : "read",
+                ].join(" · "),
+              )
+      }
       if (
         attr(child, "data-docs-island") !== undefined ||
         attr(child, "data-docs-example") !== undefined
@@ -97,7 +118,7 @@ async function inspectResources(
         serialized = child.childNodes.find(
           (node): node is Html.TextNode => node.nodeName === "#text",
         )?.value
-      visit(child)
+      visit(child, owner)
     }
   }
   visit(html)
@@ -111,7 +132,10 @@ async function inspectResources(
         "",
       )
     : ""
-  if (!entries.length) return head
+  const bound = bindings.length
+    ? "<h2>Document bindings</h2>" + list([...new Set(bindings)], "")
+    : ""
+  if (!entries.length) return head + bound
   const resources:
     | {
         revision: string
@@ -193,6 +217,7 @@ async function inspectResources(
   }
   return (
     head +
+    bound +
     "<h2>Island resources</h2>" +
     (resources ? "<small>Resource revision " + escape(resources.revision) + "</small>" : "") +
     list([...rows], "No executable islands in the publication.")

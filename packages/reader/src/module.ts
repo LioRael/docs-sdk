@@ -1,3 +1,9 @@
+import {
+  isDocumentProps,
+  isComputeArguments,
+  isDocumentStateDerivations,
+  record,
+} from "./content-schema.js"
 import { factContext } from "./document-reader.js"
 import type { PageReference } from "./references.js"
 import { documentEntityId, sectionEntityId, isEntityId, type Context } from "./semantic.js"
@@ -5,9 +11,16 @@ import { createSemanticLoader } from "./reader.js"
 import { openPinnedReader, type PublicationHost, type Manifest } from "./document-reader.js"
 
 /** A stable public name maps to an identity across editions, optionally restricted to one section. */
-export type DocumentExport = { scope: string; id: string; section?: string } | { entity: string }
+export type DocumentExport =
+  | { scope: string; id: string; section?: string; component?: true | { file: string } }
+  | { entity: string }
 export const isSoftwarePackageName = (name: string) =>
   /^(?:@[a-z0-9_~-][a-z0-9._~-]*\/)?[a-z0-9_~-][a-z0-9._~-]*$/i.test(name)
+/** Filesystem-safe artifact key scoped to both the resolved edition and the export name. */
+export function documentComponentPath(markdown: string, name: string) {
+  const key = Array.from(name, (character) => character.codePointAt(0)!.toString(36)).join("-")
+  return markdown + ".component-" + key + ".json"
+}
 export interface ModuleImport {
   package: string
   version: string
@@ -45,10 +58,18 @@ export function decodeDocumentModule(value: unknown): DocumentModule {
             !isEntityId(target.entity) ||
             "scope" in target ||
             "id" in target ||
-            "section" in target
+            "section" in target ||
+            "component" in target
           : !string(target.scope) ||
             !string(target.id) ||
-            (target.section !== undefined && !string(target.section))),
+            (target.section !== undefined && !string(target.section)) ||
+            (target.component !== undefined &&
+              target.component !== true &&
+              (!object(target.component) ||
+                typeof target.component.file !== "string" ||
+                !/^content\/(?:[\w-]+\/)*_shared\/(?:[\w-]+\/)*[\w.-]+\.mdx$/.test(
+                  target.component.file,
+                )))),
     )
   )
     throw new Error("Invalid version 1 document module or public export.")
@@ -141,6 +162,25 @@ export function compareDocumentExports(
       return [{ name, reason: "narrowed-to-section" }]
     return []
   })
+}
+
+function decodeDocumentComponent(value: unknown) {
+  if (
+    !record(value) ||
+    typeof value.markdown !== "string" ||
+    typeof value.source !== "string" ||
+    (value.derivedState !== undefined && !isDocumentStateDerivations(value.derivedState)) ||
+    (value.props !== undefined && !isDocumentProps(value.props)) ||
+    (value.state !== undefined && (!record(value.state) || !isComputeArguments(value.state)))
+  )
+    throw new Error("Invalid published document component.")
+  return {
+    markdown: value.markdown,
+    source: value.source,
+    props: value.props,
+    state: value.state,
+    derivedState: value.derivedState,
+  }
 }
 
 /** Open data supplied by the host. Browser, embedded, sidecar and HTTP readers use the same export and edition rules. */
@@ -240,6 +280,18 @@ export async function openDocumentModule(
         })
       }
       return consumers
+    },
+    async readComponent(name: string, dimensions: Record<string, string> = {}) {
+      const target = Object.hasOwn(module.exports, name) && module.exports[name]
+      if (!target || "entity" in target || !target.component) return
+      const selected = pinned.reader.resolveEdition({ ...target, dimensions })
+      if (selected.status !== "exact") return
+      const markdown = target.section
+        ? selected.value.sections.find(({ id }) => id === target.section)!.markdown
+        : selected.value.markdown
+      const path = documentComponentPath(markdown, name)
+      const input: unknown = JSON.parse(await pinned.readText(path))
+      return { ...decodeDocumentComponent(input), sha256: pinned.artifact(path).sha256 }
     },
     async readExport(name: string, dimensions: Record<string, string> = {}) {
       if (!Object.hasOwn(module.exports, name))

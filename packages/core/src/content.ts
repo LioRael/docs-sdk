@@ -20,7 +20,7 @@ export {
 } from "@docs-sdk-dev/reader/composition"
 
 export { isMediaBlock, type MediaBlock } from "./content-schema.js"
-export { isContentTree, upgradeCustomBlock } from "./content-schema.js"
+export { documentPropsJsonSchema, isContentTree, upgradeCustomBlock } from "./content-schema.js"
 export { parseContentMarkdown, parseContentMdx } from "./markdown.js"
 export { upgradeContentBlocks } from "./content-schema.js"
 export type {
@@ -33,8 +33,7 @@ export type {
   ListBlock,
   LiteralBlock,
   JsonValue,
-  ParameterValue,
-  FragmentParameter,
+  DocumentProp,
   FragmentInclude,
   ContentReference,
   CustomBlock,

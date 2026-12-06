@@ -9,7 +9,14 @@ import {
 import { LineCounter, parseDocument } from "yaml"
 import { decodePageEnvelope, parseContentJson } from "./content-json.js"
 import type { Content, NativePageView, Provenance } from "./model.js"
-import type { ContentTree } from "./content-schema.js"
+import {
+  isComputeArguments,
+  isDocumentProps,
+  isDocumentStateDerivations,
+  record,
+  type ContentTree,
+  type DocumentStateDerivations,
+} from "./content-schema.js"
 import { DocsError } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
@@ -46,6 +53,9 @@ import {
  * lines in diagnostics and provenance still point into the file.
  */
 export interface DiscoveredPage {
+  props?: import("./content-schema.js").ContentTree["parameters"]
+  state?: import("./content-schema.js").Arguments
+  derivedState?: DocumentStateDerivations
   access?: AccessRule
   availability?: Record<string, string>
   inheritedAccess?: AccessRules
@@ -303,6 +313,24 @@ export function readPage(
     if (setting === null) delete values[key]
     else values[key] = setting
   }
+  const props =
+    values.props === undefined
+      ? undefined
+      : isDocumentProps(values.props)
+        ? values.props
+        : invalid("props", "Declare each document prop with a type and an optional default.")
+  const state =
+    values.state === undefined
+      ? undefined
+      : record(values.state) && isComputeArguments(values.state)
+        ? values.state
+        : invalid("state", "Declare state as an object of initial JSON values.")
+  const derivedState =
+    values.derivedState === undefined
+      ? undefined
+      : isDocumentStateDerivations(values.derivedState)
+        ? values.derivedState
+        : invalid("derivedState", "Declare derived State as named state references.")
   const access = accessRules(values.access, source)[0]
   const editionAccess = accessRules(values.editionAccess, source)[0]
   for (const field of ["metadata", "openGraph", "twitter"] as const) {
@@ -450,6 +478,9 @@ export function readPage(
   return {
     scope: scope as string,
     id,
+    ...(props && { props }),
+    ...(state && { state }),
+    ...(derivedState && { derivedState }),
     ...(dimensionDefinitions && { dimensionDefinitions }),
     ...(values.availability !== undefined && {
       availability: values.availability as Record<string, string>,

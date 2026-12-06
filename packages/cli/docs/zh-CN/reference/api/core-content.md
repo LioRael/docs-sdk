@@ -32,11 +32,11 @@
 
 ### CustomBlockSchema
 
+### DocumentProp
+
 ### DocumentView
 
 ### FragmentInclude
-
-### FragmentParameter
 
 ### Inline
 
@@ -53,8 +53,6 @@
 ### MediaBlock
 
 ### ParagraphBlock
-
-### ParameterValue
 
 ### TableAlignment
 
@@ -83,6 +81,8 @@
 ### detachFragment
 
 将已解析实例复制到本地维护的字面量块中，并保留原始读取回执。
+
+### documentPropsJsonSchema
 
 ### isContentTree
 

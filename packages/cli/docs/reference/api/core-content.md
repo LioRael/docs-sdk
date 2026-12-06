@@ -32,11 +32,11 @@ Owner of content, including the caller that supplied a slot override.
 
 ### CustomBlockSchema
 
+### DocumentProp
+
 ### DocumentView
 
 ### FragmentInclude
-
-### FragmentParameter
 
 ### Inline
 
@@ -53,8 +53,6 @@ Owner of content, including the caller that supplied a slot override.
 ### MediaBlock
 
 ### ParagraphBlock
-
-### ParameterValue
 
 ### TableAlignment
 
@@ -83,6 +81,8 @@ Materialize an independently placed document. Includes and custom blocks read th
 ### detachFragment
 
 Copy the resolved instance into locally owned literal blocks, retaining a receipt for the original reads.
+
+### documentPropsJsonSchema
 
 ### isContentTree
 

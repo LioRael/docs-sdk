@@ -37,6 +37,7 @@ export function mountIslandSurface(
   const scope = { current: surface }
   const inventory = readIslandResources(document)
   const options: Omit<IslandOptions, "signal"> = {
+    contextValues: context?.contentValues,
     preloader: inventory && createIslandPreloader(document, { signal }),
     resources:
       inventory &&

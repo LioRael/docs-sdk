@@ -8,6 +8,8 @@ Import from `@docs-sdk-dev/web/islands`. Inspect the installed entry’s TypeScr
 
 Wrap a framework component and its DOM runtime in the common activation and binding contract.
 
+### DocumentSessionSnapshot
+
 ### IslandAdapter
 
 ### IslandInstance
@@ -56,9 +58,13 @@ Check the current browser connection before starting optional navigation work.
 
 ### mountContentIslands
 
+### mountDocumentValues
+
 ### preloadIslandResources
 
 ### readIslandPreview
+
+### selectBindingValue
 
 ### selectIslandPreloads
 
