@@ -1,0 +1,5 @@
+{
+  "params": {
+    "release": { "source": "./source.ts" }
+  }
+}

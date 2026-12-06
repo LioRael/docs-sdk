@@ -7,6 +7,8 @@ import {
   expectReferenceMarkdown,
   expectReferencePublication,
   expectReferenceSearch,
+  expectToolReleases,
+  toolReleases,
   fieldContext,
   nativeReferenceRoute,
   referenceIdentity,
@@ -157,6 +159,8 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       createPrivateHelpHandler({
         identity(pathname) {
           if (pathname === referenceRoute) return referenceIdentity
+          const release = toolReleases.find(({ route }) => route === pathname)
+          if (release) return release.identity
           const id = /^\/workspace\/help\/([a-z]+)$/.exec(pathname)?.[1]
           return id ? { scope: "help", id } : undefined
         },
@@ -218,6 +222,7 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
     )
     await page.setExtraHTTPHeaders({ Authorization: "Bearer north" })
     await expectReferencePublication(page, host + referenceRoute)
+    await expectToolReleases(page, host)
     await page.goto(path)
     await expect(page.getByRole("heading", { name: "Dispatch help" })).toBeVisible()
     await page

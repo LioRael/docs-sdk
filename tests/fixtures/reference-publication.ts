@@ -14,6 +14,19 @@ export const fieldContext = {
 export const fieldQuery = "?ctx.inspectionMode=field&ctx.inspectionDetail=calibration"
 export const coastalRoute = "/guide/reference-inputs/regions/europe/coastal/"
 export const alpineText = "The Alpine station verifies the anemometer every 12 days."
+export const toolReleases = [
+  {
+    route: "/guide/reference-inputs/tools/weather/v1/",
+    identity: { scope: "guide/reference-inputs/tools/weather-kit/v1", id: "index" },
+    text: "Field equipment: weather-kit v1.",
+  },
+  {
+    route: "/guide/reference-inputs/tools/survey/v2/",
+    identity: { scope: "guide/reference-inputs/tools/survey/v2", id: "index" },
+    text: "Field equipment: survey v2.",
+  },
+] as const
+export const unavailableRelease = "/guide/reference-inputs/tools/weather/v2/"
 export const coastalText = "The Coastal station verifies the anemometer every 24 days."
 
 export async function copyReferencePublication(
@@ -87,6 +100,16 @@ export async function expectReferenceRoutes(page: Page, base: string) {
   await expect(page.getByText(alpineText, { exact: true })).toBeVisible()
   expect((await page.goto(base + coastalRoute + "#interval"))?.status()).toBe(200)
   await expect(page.getByText(coastalText, { exact: true })).toBeVisible()
+  await expectToolReleases(page, base)
+}
+
+export async function expectToolReleases(page: Page, base: string) {
+  for (const release of toolReleases) {
+    expect((await page.goto(base + release.route))?.status()).toBe(200)
+    await expect(page.getByRole("heading", { name: "Tool release", exact: true })).toBeVisible()
+    await expect(page.getByRole("main").getByText(release.text, { exact: true })).toBeVisible()
+  }
+  expect((await page.request.get(base + unavailableRelease)).status()).toBe(404)
 }
 
 export function expectReferenceMarkdown(markdown: string) {
