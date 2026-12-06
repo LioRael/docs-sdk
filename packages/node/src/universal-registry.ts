@@ -1,0 +1,193 @@
+import { lstat, readFile, realpath } from "node:fs/promises"
+import { dirname, resolve, sep } from "node:path"
+import { canonicalJson, DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
+import { record } from "@docs-sdk-dev/reader/content-schema"
+import {
+  currentRefactorBytes,
+  readRefactorJournal,
+  writeRefactor,
+  type RefactorFile,
+} from "./refactor-write.js"
+import { digest } from "./digest.js"
+import { withSourceLock } from "./source-write.js"
+
+const schema = "https://ui.shadcn.com/schema/registry.json"
+const itemName = /^[a-z0-9][a-z0-9-]*$/
+const invalid = (source: string, description: string) =>
+  new DocsError("DOCS_REGISTRY_RESOURCE", description, { source })
+
+export async function openUniversalRegistry(root: string, filename: string | undefined) {
+  if (!filename || !filename.endsWith(".json") || !isSourceAssetPath(filename)) return
+  const directory = await realpath(root)
+  const path = await realpath(resolve(directory, filename))
+  if (!path.startsWith(directory + sep))
+    throw invalid(filename, "Registry manifest escapes the project.")
+  const text = await readFile(path, "utf8")
+  const declaration: unknown = JSON.parse(text)
+  if (!record(declaration) || declaration.$schema !== schema) return
+  if (declaration.include !== undefined)
+    throw invalid(filename, "Use one local Registry file with explicit items.")
+  const { loadRegistry } = await import("@shadcn/registry")
+  const registry = await loadRegistry({ cwd: directory, registryFile: path })
+  const names = new Set<string>()
+  for (const item of registry.items) {
+    if (!itemName.test(item.name) || names.has(item.name))
+      throw invalid(filename, "Use unique, lowercase Registry item names.")
+    names.add(item.name)
+  }
+  return { registry, directory, path, revision: digest(text), filename }
+}
+
+export async function installUniversalItem(
+  root: string,
+  input: { registry?: string; name: string; mode?: "copy" | "package" },
+  review?: string,
+) {
+  const opened = await openUniversalRegistry(root, input.registry)
+  if (!opened) return
+  const { directory, filename, path, registry, revision } = opened
+  if (input.mode === "package")
+    throw invalid(
+      filename,
+      "Install an executable extension with npm and import its public module.",
+    )
+  const entries = new Map(registry.items.map((item) => [item.name, item]))
+  const contents = new Map<string, string>()
+  const sources = new Map<string, string>()
+  const visiting = new Set<string>()
+  const visited = new Set<string>()
+  const { loadRegistryItem } = await import("@shadcn/registry")
+  const registryDirectory = dirname(path)
+  async function collect(name: string) {
+    if (visited.has(name)) return
+    const item = entries.get(name)
+    if (!item || visiting.has(name) || visiting.size >= 32 || visited.size >= 512)
+      throw invalid(
+        filename,
+        "Missing, cyclic, or excessive Registry dependencies at " + name + ".",
+      )
+    if (
+      (item.type !== "registry:item" && item.type !== "registry:file") ||
+      item.dependencies?.length ||
+      item.devDependencies?.length ||
+      item.extends ||
+      item.css ||
+      item.cssVars ||
+      item.tailwind ||
+      item.envVars
+    )
+      throw invalid(
+        filename,
+        "The item must declare copy-only universal files. Install software dependencies in the project separately.",
+      )
+    visiting.add(name)
+    for (const dependency of item.registryDependencies ?? []) await collect(dependency)
+    const expected = new Map<string, string>()
+    for (const file of item.files ?? []) {
+      if (
+        (file.type !== "registry:file" && file.type !== "registry:item") ||
+        !isSourceAssetPath(file.path) ||
+        !file.target ||
+        !isSourceAssetPath(file.target)
+      )
+        throw invalid(
+          filename,
+          "Every Registry file needs a relative source and an explicit project target.",
+        )
+      const source = resolve(registryDirectory, file.path)
+      if ((await realpath(source)) !== source || !(await lstat(source)).isFile())
+        throw invalid(
+          filename,
+          "Registry source files must be regular files inside the registry directory.",
+        )
+      const bytes = await readFile(source, "utf8")
+      sources.set(source, digest(bytes))
+      if (expected.has(file.target))
+        throw invalid(filename, "An item declares the same target twice: " + file.target)
+      expected.set(file.target, bytes)
+    }
+    const materialized = await loadRegistryItem(name, {
+      cwd: registryDirectory,
+      registryFile: path,
+    })
+    for (const { target, content } of materialized.files ?? []) {
+      if (!target || typeof content !== "string" || expected.get(target) !== content)
+        throw invalid(filename, "Registry loader did not return the reviewed source bytes.")
+      const previous = contents.get(target)
+      if (previous !== undefined && previous !== content)
+        throw invalid(
+          filename,
+          "Multiple Registry items produce different bytes for " + target + ".",
+        )
+      contents.set(target, content)
+    }
+    visiting.delete(name)
+    visited.add(name)
+  }
+  await collect(input.name)
+  if (!contents.size) throw invalid(filename, "This Registry item supplies no files.")
+  async function edits() {
+    const files: RefactorFile[] = []
+    for (const [file, after] of [...contents].sort(([a], [b]) => a.localeCompare(b)))
+      files.push({ file, before: await currentRefactorBytes(directory, file, "registry"), after })
+    return files
+  }
+  const hash = (files: readonly RefactorFile[]) =>
+    digest(canonicalJson([filename, revision, input.name, files]))
+  const pin = {
+    registry: filename,
+    package: registry.name,
+    revision,
+    name: input.name,
+    mode: "copy",
+  }
+  const file = [...contents.keys()][0]!
+  if (!review) {
+    const files = await edits()
+    return {
+      file,
+      files: files.map(({ file, before, after }) => ({ file, before, after })),
+      review: hash(files),
+      pin,
+      status: files.every(({ before, after }) => before === after)
+        ? "current"
+        : files.some(({ before }) => before !== null)
+          ? "upgrade"
+          : "new",
+    }
+  }
+  return withSourceLock(directory, async () => {
+    if (digest(await readFile(path)) !== revision)
+      throw invalid(filename, "Registry changed before apply. Review the new bytes.")
+    for (const [source, expected] of sources)
+      if (
+        (await realpath(source)) !== source ||
+        !(await lstat(source)).isFile() ||
+        digest(await readFile(source)) !== expected
+      )
+        throw invalid(filename, "A registry source changed before apply.")
+    const files = await edits()
+    const previous = await readRefactorJournal(directory, review)
+    if (
+      previous &&
+      previous.state !== "reverted" &&
+      hash(previous.files) === review &&
+      files.every(({ before, after }) => before === after)
+    )
+      return { file, review, pin, status: "already-current" }
+    if (hash(files) !== review)
+      throw invalid(filename, "Registry or target files changed. Review the current candidate.")
+    if (files.every(({ before, after }) => before === after))
+      return { file, review, pin, status: "already-current" }
+    await writeRefactor(
+      directory,
+      { review, snapshot: revision, files: files.filter(({ before, after }) => before !== after) },
+      false,
+      {
+        scope: "registry",
+        resumePending: true,
+      },
+    )
+    return { file, review, pin, status: "applied" }
+  })
+}

@@ -1,6 +1,6 @@
 import { lstat, mkdir, readFile, realpath, unlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import { createSource, replaceSource } from "./source-write.js"
 import { digest } from "./digest.js"
 
@@ -17,12 +17,21 @@ const missing = (error: NodeJS.ErrnoException) => {
   return undefined
 }
 
+type WriteScope = "refactor" | "registry"
+
 /** Validate ancestors separately so a missing destination can never be created through a symlink. */
-async function pathIn(root: string, file: string, makeParents = false) {
+async function pathIn(
+  root: string,
+  file: string,
+  makeParents = false,
+  scope: WriteScope = "refactor",
+) {
   if (
     !isSourceAssetPath(file) ||
     file.split("/").some((part) => excluded.has(part)) ||
-    (!/^(?:content\/|docs\.config\.)/.test(file) && !/\.[cm]?[jt]sx?$/.test(file))
+    (scope === "registry"
+      ? !/^(?:content|site|skills)\//.test(file)
+      : !/^(?:content\/|docs\.config\.)/.test(file) && !/\.[cm]?[jt]sx?$/.test(file))
   )
     throw new DocsError("DOCS_WRITE_CONFLICT", "Expected an owned project source.", {
       source: file,
@@ -49,13 +58,17 @@ async function pathIn(root: string, file: string, makeParents = false) {
   return path
 }
 
-export async function currentRefactorBytes(root: string, file: string): Promise<string | null> {
-  const path = await pathIn(await realpath(root), file)
+export async function currentRefactorBytes(
+  root: string,
+  file: string,
+  scope?: WriteScope,
+): Promise<string | null> {
+  const path = await pathIn(await realpath(root), file, false, scope)
   return (await readFile(path).catch(missing))?.toString("utf8") ?? null
 }
 
-async function write(root: string, { file, before, after }: RefactorFile) {
-  const path = await pathIn(root, file, before === null)
+async function write(root: string, { file, before, after }: RefactorFile, scope?: WriteScope) {
+  const path = await pathIn(root, file, before === null, scope)
   const current = await readFile(path).catch(missing)
   if (before === null ? current !== undefined : !current?.equals(Buffer.from(before)))
     throw new DocsError("DOCS_WRITE_CONFLICT", "Source bytes changed since review.", {
@@ -115,21 +128,26 @@ export async function writeRefactor(
   rootDirectory: string,
   journal: Omit<RefactorJournal, "state">,
   revert = false,
+  { resumePending = false, scope }: { resumePending?: boolean; scope?: WriteScope } = {},
 ) {
   const root = await realpath(rootDirectory)
   const directory = join(root, ".docs-sdk", "refactors")
   const log = join(directory, journal.review + ".json")
   await mkdir(directory, { recursive: true })
   const previous = await readFile(log, "utf8").catch(missing)
-  if (
-    previous &&
-    !revert &&
-    (await readRefactorJournal(root, journal.review))?.state !== "reverted"
-  )
-    throw new DocsError(
-      "DOCS_WRITE_CONFLICT",
-      "Inspect or revert the previous attempt before retrying.",
-    )
+  if (previous && !revert) {
+    const saved = await readRefactorJournal(root, journal.review)
+    const canResume =
+      resumePending &&
+      saved?.state === "pending" &&
+      saved.snapshot === journal.snapshot &&
+      canonicalJson(saved.files) === canonicalJson(journal.files)
+    if (saved?.state !== "reverted" && !canResume)
+      throw new DocsError(
+        "DOCS_WRITE_CONFLICT",
+        "Inspect or revert the previous attempt before retrying.",
+      )
+  }
   if (revert && !previous)
     throw new DocsError("DOCS_WRITE_CONFLICT", "This refactor has no review journal.")
   const edits = revert
@@ -139,7 +157,7 @@ export async function writeRefactor(
         .map(({ file, before, after }) => ({ file, before: after, after: before }))
     : [...journal.files].sort((a, b) => Number(a.after === null) - Number(b.after === null))
   for (const edit of edits) {
-    const current = await currentRefactorBytes(root, edit.file)
+    const current = await currentRefactorBytes(root, edit.file, scope)
     if (current !== edit.before && (!revert || current !== edit.after))
       throw new DocsError("DOCS_WRITE_CONFLICT", "Source bytes changed since review.", {
         source: edit.file,
@@ -157,9 +175,10 @@ export async function writeRefactor(
   const applied: RefactorFile[] = []
   try {
     for (const edit of edits) {
+      if (edit.before === edit.after) continue
       // Recovery can resume a reversion after a process interruption.
-      if (revert && (await currentRefactorBytes(root, edit.file)) === edit.after) continue
-      await write(root, edit)
+      if (revert && (await currentRefactorBytes(root, edit.file, scope)) === edit.after) continue
+      await write(root, edit, scope)
       applied.push(edit)
     }
     await replaceSource(
@@ -171,7 +190,7 @@ export async function writeRefactor(
   } catch (error) {
     try {
       for (const edit of applied.reverse())
-        await write(root, { file: edit.file, before: edit.after, after: edit.before })
+        await write(root, { file: edit.file, before: edit.after, after: edit.before }, scope)
       if (previous)
         await replaceSource(
           log,
