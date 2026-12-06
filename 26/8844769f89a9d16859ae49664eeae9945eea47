@@ -1,0 +1,45 @@
+scripts/test-pack.ts
+  s_6a569441ce4074::t_a8503d0b02988b 724-725
+packages/cli/src/operations-context.ts
+  s_6a569441ce4074::t_a8503d0b02988b 45,80,259
+scripts/competitive/maintenance.mjs
+  s_6a569441ce4074::t_7f9b66a36963ca 14,64,70-89,294
+scripts/competitive/maintenance-context.mjs
+  s_6a569441ce4074::t_7f9b66a36963ca 5,13,32
+packages/cli/src/operations-publication-management.ts
+  s_6a569441ce4074::t_64d42bb7e76b4c 87-90,134-137
+packages/cli/src/commands.ts
+  s_6a569441ce4074::t_a8503d0b02988b 391,667,999-1010,1013-1016
+tests/installed-documentation.test.ts
+  s_6a569441ce4074::t_9aba442ebee021 1-124
+scripts/packed-api-signatures.json
+  s_6a569441ce4074::t_a8503d0b02988b 59
+packages/linker/src/lock.ts
+  s_6a569441ce4074::t_a8503d0b02988b 3,16,47,57
+scripts/competitive/maintenance-fixture.mjs
+  s_6a569441ce4074::t_7f9b66a36963ca 96,132
+packages/cli/src/operations-migration.ts
+  s_6a569441ce4074::t_64d42bb7e76b4c 3,198-201,251-254,299-302,347-350
+packages/cli/src/operations-source-editing.ts
+  s_6a569441ce4074::t_64d42bb7e76b4c 117-120,157-158,197-200,227-230,254-257,298-301,323-326,356-359,384-387,409-412,436-439,474-477,516-519,543-544
+packages/linker/README.md
+  s_6a569441ce4074::t_7f9b66a36963ca 3,6-7,9-12,16,18
+packages/cli/src/cli.ts
+  s_6a569441ce4074::t_bbf1df5d16df8e 5,62-72,74-80,102-104,141-144,146-149,154-160,162,164,169-176,178-182,184-187,191-194,198-199,207-208,216-222,228-229,236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "268844769f89a9d16859ae49664eeae9945eea47",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
