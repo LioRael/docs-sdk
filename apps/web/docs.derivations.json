@@ -6,7 +6,7 @@
         "variant": "document:agent/documentation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "01d3c8c6fbdee00c9eb3226e114b73f560d3712b23ea1637c914d1d547e574aa"
+        "revision": "8dcb6946b7b63087e25fb94b57720abea901cf32ff7dd741d1156a148060b21a"
       }
     },
     "document:agent/overview@locale=zh-CN": {
@@ -22,8 +22,7 @@
         "variant": "document:agent/skills@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "9d8f51334424a9b9033992d1011c3e78316406b6e03f9b2eeac8b48448da91c0",
-        "verification": "unverifiable"
+        "revision": "ddf138dd24d16242a9f01f18fbdcdf05f40c9c4d60ded245832401ec337458ea"
       }
     },
     "document:agent/validation@locale=zh-CN": {
