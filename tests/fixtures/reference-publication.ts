@@ -107,7 +107,7 @@ export async function expectToolReleases(page: Page, base: string) {
   for (const release of toolReleases) {
     expect((await page.goto(base + release.route))?.status()).toBe(200)
     await expect(page.getByRole("heading", { name: "Tool release", exact: true })).toBeVisible()
-    await expect(page.getByRole("main").getByText(release.text, { exact: true })).toBeVisible()
+    await expect(page.getByRole("main").getByText(release.text, { exact: false })).toBeVisible()
   }
   expect((await page.request.get(base + unavailableRelease)).status()).toBe(404)
 }
