@@ -21,6 +21,7 @@ import { extname, join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import type { Manifest } from "@docs-sdk-dev/reader"
 
+import { packedRelease } from "./packed-install.ts"
 import { testInstalledExtension } from "./test-installed-extension.ts"
 import { checkLensoDocs } from "./check-lenso-docs.ts"
 
@@ -68,25 +69,9 @@ const disclosure = { scope: "components", id: "disclosure", dimensions: {} }
 const callout = { ...disclosure, id: "callout" }
 
 try {
-  const packed = Object.values<{
-    name: string
-    filename: string
-    version: string
-    files: { path: string; size: number }[]
-  }>(
-    JSON.parse(
-      run(
-        "npm",
-        [
-          "pack",
-          "--json",
-          "--pack-destination",
-          scratch,
-          ...packages.flatMap((name) => ["--workspace", "@docs-sdk-dev/" + name]),
-        ],
-        checkout,
-      ),
-    ),
+  const release = packedRelease(scratch)
+  const packed = release.filter(({ name }) =>
+    packages.some((pkg) => name === "@docs-sdk-dev/" + pkg),
   )
   assert.deepEqual(
     packed.map((pkg) => pkg.name).sort(),
@@ -165,21 +150,15 @@ try {
       ])
         assert.ok(paths.includes(path))
       assert.ok(paths.every((path) => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
-      return [pkg.name.split("/")[1]!, join(scratch, pkg.filename)] as const
+      return [pkg.name.split("/")[1]!, pkg.file] as const
     }),
   )
-  const [creator] = Object.values(
-    JSON.parse(
-      run(
-        "npm",
-        ["pack", "--json", "--pack-destination", scratch, "--workspace", "create-docs-sdk"],
-        checkout,
-      ),
-    ) as Record<string, { filename: string; files: { path: string }[] }>,
-  )
+  const creator = release.find(({ name }) => name === "create-docs-sdk")
+  if (!creator) throw new Error("Missing create-docs-sdk archive.")
+  const creatorArchive = creator.file
   assert.ok(
-    creator!.files.some((file) => file.path === "template/gitignore") &&
-      creator!.files.some((file) => file.path === "dist/cli.js"),
+    creator.files.some((file) => file.path === "template/gitignore") &&
+      creator.files.some((file) => file.path === "dist/cli.js"),
   )
   const localDependencies = new Map(
     await Promise.all(
@@ -208,7 +187,7 @@ try {
         "--no-audit",
         "--no-fund",
         ...[...closure].map((name) => tarballs.get(name)!),
-        ...(names.includes("cli") ? [join(scratch, creator!.filename)] : []),
+        ...(names.includes("cli") ? [creatorArchive] : []),
         ...(names.includes("site")
           ? [
               "@types/node@22.20.5",
@@ -1312,7 +1291,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   const creating = join(scratch, "creating")
   const started = performance.now()
   await createProject(creating)
-  run("npm", ["install", "--no-audit", "--no-fund", join(scratch, creator!.filename)], creating)
+  run("npm", ["install", "--no-audit", "--no-fund", creatorArchive], creating)
   const created = join(scratch, "created-docs")
   assert.match(
     run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch),
@@ -1343,7 +1322,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
         ]),
       ),
       overrides: {
-        "create-docs-sdk": "file:" + join(scratch, creator!.filename),
+        "create-docs-sdk": "file:" + creatorArchive,
         ...Object.fromEntries(
           [...tarballs]
             .filter(
@@ -1618,7 +1597,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     const overrides = Object.fromEntries(
       [...tarballs].map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path]),
     )
-    overrides["create-docs-sdk"] = "file:" + join(scratch, creator!.filename)
+    overrides["create-docs-sdk"] = "file:" + creatorArchive
     // The published Site starter installed Site alone. Its scripts now delegate to the installed CLI.
     for (const name of new Set([...Object.keys(project.dependencies), "@docs-sdk-dev/cli"])) {
       const replacement = overrides[name]
