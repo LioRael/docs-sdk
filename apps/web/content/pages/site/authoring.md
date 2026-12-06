@@ -39,6 +39,54 @@ Values from the closest folder win. Dimensions and context values merge by key. 
 
 Access rules from every enclosing scope must pass. A context default uses a declared key, and `locked` keeps descendants from changing that value. Folder metadata can narrow existing grants and never creates new grants. Use `docs explain /reference/recovery/` to see which source contributed a default.
 
+## Share build-time Values
+
+Put shared JSON values in `value.ts` or `value.json`. The root file applies to the project. A file under `content/` or any ancestor folder applies to its pages. A companion such as `setup.value.json` applies to `setup.md` or `setup.mdx`. The nearest declaration replaces each matching key, including objects and `null`.
+
+```json title="content/guides/setup.value.json"
+{
+  "version": "1.2.3",
+  "registry": { "name": "npm" }
+}
+```
+
+Use a bare reference in prose, or select a field explicitly. For MDX, use `<Value ref="registry#name" />` to read a field. Configured data, reading preferences and include parameters still use their explicit namespaces.
+
+```markdown
+Install version {{version}} from {{registry#name}}.
+```
+
+A TypeScript file default-exports the same JSON shape and runs with the project's trusted build configuration. Its imports are subject to the captured project inputs. Any value printed in a document can appear in the published Markdown, search, and agent output.
+
+## Generate pages from dynamic folders
+
+Name a folder `[product]` to give it a route parameter. List the allowed keys in that folder's `_meta.json`. A key is the stable identity component. Set a separate slug when the URL should use a different spelling.
+
+```json title="content/products/[product]/_meta.json"
+{
+  "params": {
+    "product": [{ "key": "toolkit", "slug": "ui" }, "cli"]
+  }
+}
+```
+
+A nested folder can enumerate records from a local Source. The Source receives the stable ancestor keys in `routeParameters`. Its record IDs become stable keys, and an optional record slug becomes the URL segment.
+
+```json title="content/products/[product]/[version]/_meta.json"
+{ "params": { "version": { "source": "./source.ts" } } }
+```
+
+```ts title="content/products/[product]/[version]/source.ts"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
+
+export default inlineSource(({ routeParameters }) => {
+  const id = routeParameters?.product === "toolkit" ? "v2" : "v1"
+  return [{ id, title: id, data: {} }]
+})
+```
+
+Put `index.md` inside the folder for its landing page, or add a named page such as `installation.md`. An empty Source result publishes no pages for that binding. In Markdown, `{{resource.route#params.product}}` reads the current stable product key. Relative links between pages in the same binding resolve to their generated URLs. The physical source file and nearby Values, templates and metadata still control authoring.
+
 ## Write prose
 
 ```markdown

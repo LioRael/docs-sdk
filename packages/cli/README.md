@@ -2,13 +2,13 @@
 
 `@docs-sdk-dev/cli` provides the `docs` executable for Node 22.12+. Create Markdown or MDX pages under `content/pages`. A root `docs.config.ts` can register reference collections, redirects and documentation contracts.
 
-| Command                                                             | Result                                                                                              |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `docs dev`                                                          | Preview the Site and rebuild after edits.                                                           |
-| `docs build`                                                        | Publish a local revision with the Solid adapter.                                                    |
-| `docs context "question" --page <url>`                              | Find applicable sections and source evidence using the shared page's edition.                       |
-| `docs context --package <name> --export <key> --from <directory>`   | Read the installed software version's public documentation export.                                  |
-| `docs check --changed`                                              | Check current source, with contract findings, affected editions and locations to edit.              |
+| Command                                                           | Result                                                                                 |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `docs dev`                                                        | Preview the Site and rebuild after edits.                                              |
+| `docs build`                                                      | Publish a local revision with the Solid adapter.                                       |
+| `docs context "question" --page <url>`                            | Find applicable sections and source evidence using the shared page's edition.          |
+| `docs context --package <name> --export <key> --from <directory>` | Read the installed software version's public documentation export.                     |
+| `docs check --changed`                                            | Check current source, with contract findings, affected editions and locations to edit. |
 
 Use `npm exec -- docs` to run the installed command. Every command accepts `--root <directory>`. Use native file tools for ordinary Markdown edits.
 

@@ -31,6 +31,18 @@ docs registry apply support --package @acme/docs-support --review <sha256>
 
 List, preview, and apply only read or write resource files. The extension runs during the next build, using the same discovery path as a handwritten activation. After upgrading the npm dependency, review and apply its new pin before building. Delete the generated `.extension.ts` file to disable it. For a checked-out registry, `--registry vendor/registry.json --mode copy` installs the reviewed local source. Give that source an `.extension.ts` target for automatic discovery.
 
+## Copy editable Registry items
+
+Use a local [shadcn Registry](https://ui.shadcn.com/docs/registry/api-reference) catalog to distribute editable text files, such as a Markdown guide or a JSON template. Use universal `registry:item` and `registry:file` entries with explicit file targets under `content/`, `site/` or `skills/`. A copied item can reference other items in the same catalog.
+
+```sh
+docs add --registry registry.json
+docs add getting-started --registry registry.json
+docs add getting-started --registry registry.json --apply <review>
+```
+
+The preview shows the target bytes and reports which files already exist. Apply checks the same catalog, source files and targets. Install executable extension dependencies through the package manager and import their public entry from your Docs project.
+
 ## Include a package document in a local view
 
 Create a local view when you want to include a document supplied by an installed package and add your own instructions. If the enabled extension publishes `views/release-notes`, create `content/views/release-guide.view.ts` and reference that document ID with `include(doc(...))`.
