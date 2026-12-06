@@ -88,7 +88,7 @@ async function startHost(
     await closed
   }
   try {
-    const deadline = Date.now() + 30_000
+    const deadline = Date.now() + 90_000
     while (Date.now() < deadline && server.exitCode === null) {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(5000),
