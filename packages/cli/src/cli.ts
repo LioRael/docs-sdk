@@ -2,7 +2,7 @@
 import { text as readText } from "node:stream/consumers"
 import { resolve } from "node:path"
 import type { OperationEffect, OperationRequest } from "@docs-sdk-dev/core"
-import { commands, help, parseCommand, usage, utilityCommands } from "./commands.js"
+import { commands, help, parseCommand, usage, utilityCommands, workflowArgs } from "./commands.js"
 import {
   formatDiagnostics,
   formatResult,
@@ -59,7 +59,25 @@ const failed = (result: unknown) =>
   "status" in result &&
   ["invalid", "incomplete", "fail"].includes(String(result.status))
 
+function utilityArgs(options: Readonly<Record<string, string>>, switches: readonly string[] = []) {
+  return workflowArgs(args, options, Object.fromEntries(switches.map((option) => [option, option])))
+}
+
+function allowedEffects(value: unknown, defaults: OperationEffect[]): OperationEffect[] {
+  if (value === undefined) return defaults
+  if (typeof value !== "string" || !/^(?:read(?:,write)?|write(?:,read)?)$/.test(value))
+    throw new Error("--allow accepts read, write, or both.")
+  return value.split(",") as OperationEffect[]
+}
+
 try {
+  if (
+    rootFlag !== -1 &&
+    (!argv[rootFlag + 1] ||
+      argv[rootFlag + 1]!.startsWith("--") ||
+      argv.lastIndexOf("--root") !== rootFlag)
+  )
+    throw new Error("Supply one project directory with --root.")
   if (command === "context" && args.includes("--help"))
     console.log(
       "Usage: docs context " +
@@ -81,7 +99,9 @@ try {
           : ""),
     )
   } else if (command === "guide") {
-    const guide = args.includes("--advanced")
+    const { positional, input } = utilityArgs({}, ["advanced"])
+    if (positional.length) throw new Error("Expected docs guide [--advanced].")
+    const guide = input.advanced
       ? (await import("./guide.js")).agentGuide(true)
       : (await import("./guide-summary.js")).shortAgentGuide()
     process.stdout.write(guide)
@@ -118,64 +138,65 @@ try {
     const preview = await servePreview(root, { port })
     process.stderr.write("Serving the existing publication at " + preview.url + "\n")
   } else if (command === "start") {
-    const { parseArgs } = await import("node:util")
-    const { values } = parseArgs({
-      args,
-      options: { port: { type: "string" }, host: { type: "string" } },
-    })
-    const port = values.port ?? process.env.PORT ?? "3000"
-    if (!/^\d+$/.test(port) || Number(port) > 65535)
-      throw new Error("Expected a TCP port from 0 to 65535.")
-    if (rootFlag !== -1 && (!argv[rootFlag + 1] || argv[rootFlag + 1]!.startsWith("--")))
-      throw new Error("--root takes a project directory.")
+    const { positional, input } = utilityArgs({ port: "port", host: "host" })
+    const port = String(input.port ?? process.env.PORT ?? "3000")
+    if (positional.length || !/^\d+$/.test(port) || Number(port) > 65535)
+      throw new Error("Expected docs start [--host <address>] [--port <0–65535>].")
     const { serveSite } = await import("./site-server.js")
-    const site = await serveSite(root, { port: Number(port), host: values.host })
+    const site = await serveSite(root, {
+      port: Number(port),
+      host: typeof input.host === "string" ? input.host : undefined,
+    })
     process.stderr.write("Serving Docs SDK with SSR at " + site.url + "\n")
   } else if (command === "dev") {
     if (args.includes("--no-project-code"))
       throw new Error("docs dev requires permission to execute project code.")
-    const portFlag = args.indexOf("--port")
-    const port = portFlag === -1 ? undefined : Number(args[portFlag + 1])
-    if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port < 65536))
-      throw new Error("--port takes a port number, such as 4173.")
+    const { positional, input } = utilityArgs({ port: "port" }, ["workbench"])
+    const port = input.port === undefined ? undefined : Number(input.port)
+    if (
+      positional.length ||
+      (port !== undefined && (!/^\d+$/.test(String(input.port)) || port > 65535))
+    )
+      throw new Error("Expected docs dev [--port <0–65535>] [--workbench].")
     const { serveDev } = await import("./dev.js")
-    await serveDev(root, { port, workbench: args.includes("--workbench") })
+    await serveDev(root, { port, workbench: input.workbench === true })
   } else if (command === "lsp") {
+    if (args.length) throw new Error("Expected docs lsp.")
     // Without --root, the editor's workspace folder names the project.
     const { serveLsp } = await import("./lsp.js")
     await serveLsp({ root: rootFlag === -1 ? undefined : root, cwd: root })
   } else if (command === "mcp") {
-    // Read-only unless the caller opts in: an agent should not get write tools by default.
-    const allowFlag = args.indexOf("--allow")
-    const remoteFlag = args.indexOf("--remote")
-    const pinFlag = args.indexOf("--pin")
-    if (remoteFlag !== -1) {
+    const { positional, input } = utilityArgs({ allow: "allow", remote: "remote", pin: "pin" }, [
+      "extensions",
+      "advanced",
+      "no-project-code",
+    ])
+    if (positional.length) throw new Error("Unexpected MCP argument.")
+    const allow = allowedEffects(input.allow, ["read"])
+    if (typeof input.remote === "string") {
       // A published site is always read-only and runs no project code.
-      const url = args[remoteFlag + 1]
-      if (!url || url.startsWith("--"))
-        throw new Error(
-          "--remote takes the URL the site is served from, such as https://example.com/docs/.",
-        )
-      if (allowFlag !== -1 && (args[allowFlag + 1] ?? "").split(",").includes("write"))
-        throw new Error("docs mcp --remote is read-only; it cannot allow write.")
-      const pin = pinFlag === -1 ? undefined : args[pinFlag + 1]
-      if (pinFlag !== -1 && !pin) throw new Error("--pin takes an artifacts.json SHA-256.")
+      if (allow.includes("write") || input.extensions || input.advanced || input["no-project-code"])
+        throw new Error("docs mcp --remote accepts a read-only publication and an optional pin.")
+      const pin = typeof input.pin === "string" ? input.pin : undefined
+      if (pin !== undefined && !/^[a-f0-9]{64}$/.test(pin))
+        throw new Error("--pin takes an artifacts.json SHA-256.")
       const { serveRemoteMcp } = await import("./mcp.js")
-      await serveRemoteMcp({ url, ...(pin !== undefined && { pin }) })
-    } else if (pinFlag !== -1) throw new Error("--pin applies to docs mcp --remote <site-url>.")
-    else {
+      await serveRemoteMcp({ url: input.remote, pin })
+    } else if (input.pin !== undefined) {
+      throw new Error("--pin applies to docs mcp --remote <site-url>.")
+    } else {
       const { serveMcp } = await import("./mcp.js")
       await serveMcp({
         root,
-        extensions: args.includes("--extensions"),
-        advanced: args.includes("--advanced"),
-        allowProjectCode: !args.includes("--no-project-code"),
-        allow: (allowFlag === -1 ? "read" : (args[allowFlag + 1] ?? "")).split(
-          ",",
-        ) as OperationEffect[],
+        extensions: input.extensions === true,
+        advanced: input.advanced === true,
+        allowProjectCode: input["no-project-code"] !== true,
+        allow,
       })
     }
   } else if (command === "operations") {
+    const { positional, input } = utilityArgs({}, ["extensions", "no-project-code"])
+    if (positional.length) throw new Error("Unexpected operations argument.")
     const { describeOperations } = await import("@docs-sdk-dev/core")
     const { projectOperations } = await import("./operations.js")
     console.log(
@@ -183,8 +204,8 @@ try {
         describeOperations(
           await projectOperations(
             root,
-            args.includes("--extensions"),
-            !args.includes("--no-project-code"),
+            input.extensions === true,
+            input["no-project-code"] !== true,
           ),
         ),
         null,
@@ -192,30 +213,27 @@ try {
       ),
     )
   } else if (command === "op") {
-    const allowFlag = args.indexOf("--allow")
-    const allow = (allowFlag === -1 ? "read,write" : (args[allowFlag + 1] ?? "")).split(
-      ",",
-    ) as OperationEffect[]
-    const positional = args.filter(
-      (arg, index) =>
-        arg !== "--no-project-code" &&
-        arg !== "--extensions" &&
-        (allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1)),
-    )
+    const { positional, input: flags } = utilityArgs({ allow: "allow" }, [
+      "extensions",
+      "no-project-code",
+    ])
+    if (!positional.length || positional.length > 2)
+      throw new Error("Expected docs op <id> [input-json|-].")
+    const allow = allowedEffects(flags.allow, ["read", "write"])
     const input =
       positional[1] === "-" ? JSON.parse(await readText(process.stdin)) : json(positional[1], {})
     const { execute, projectOperations } = await import("./operations.js")
     const registry = await projectOperations(
       root,
-      args.includes("--extensions"),
-      !args.includes("--no-project-code"),
+      flags.extensions === true,
+      flags["no-project-code"] !== true,
     )
     const response = await runCancellable(positional[0] ?? "", (signal) =>
       execute(
         root,
         { operation: positional[0] ?? "", input },
         allow,
-        !args.includes("--no-project-code"),
+        flags["no-project-code"] !== true,
         registry,
         signal,
       ),

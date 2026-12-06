@@ -721,10 +721,8 @@ try {
       "-e",
       `
     import assert from "node:assert/strict"
-    import { resolveIntegration } from "@docs-sdk-dev/linker"
-    const result = await resolveIntegration(process.cwd(), "integrate", { providers: ["absent-provider"] })
-    assert.equal(result.status, "no-applicable-guide")
-    assert.deepEqual(result.gaps, [{ package: "absent-provider", reason: "provider-missing" }])
+    import { resolveModuleImports } from "@docs-sdk-dev/linker"
+    assert.equal(typeof resolveModuleImports, "function")
     assert.throws(() => import.meta.resolve("@docs-sdk-dev/core"), { code: "ERR_MODULE_NOT_FOUND" })
   `,
     ],

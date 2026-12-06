@@ -11,6 +11,7 @@ import {
   apps,
   libraries,
   provider,
+  relayGuides,
   names,
   arms,
   scenarios,
@@ -60,18 +61,32 @@ function query(root, operation, app) {
       from: apps.map((app) => "apps/" + app),
       queries: [
         ...libraries.map((name) => ({ package: name, export: names[name] })),
-        { intent: "relay-handoff", providers: [provider] },
+        ...relayGuides.map((name) => ({ package: provider, export: name })),
       ],
     }
     return command("node", [cli, "context", "--batch", JSON.stringify(batch), "--root", root], root)
   }
   if (!apps.includes(app)) throw new Error("Choose atlas, harbor, or luna.")
-  const args =
-    operation === "recipe"
-      ? ["--intent", "relay-handoff", "--provider", provider]
-      : libraries.includes(operation)
-        ? ["--package", operation, "--export", names[operation]]
-        : null
+  if (operation === "recipe")
+    return command(
+      "node",
+      [
+        cli,
+        "context",
+        "--batch",
+        JSON.stringify({
+          view: "sources",
+          from: ["apps/" + app],
+          queries: relayGuides.map((name) => ({ package: provider, export: name })),
+        }),
+        "--root",
+        root,
+      ],
+      root,
+    )
+  const args = libraries.includes(operation)
+    ? ["--package", operation, "--export", names[operation]]
+    : null
   if (!args) throw new Error("Choose vite, vitest, recipe, or check.")
   return command("node", [cli, "context", ...args, "--from", "apps/" + app, "--root", root], root)
 }
@@ -276,10 +291,7 @@ if (process.env.BENCH_PREPARE_ONLY) {
     for (const app of apps)
       for (const op of [...libraries, "recipe"]) {
         const answer = JSON.parse(query(root, op, app))
-        assert.equal(
-          answer.status,
-          op === "recipe" && app === "harbor" ? "no-applicable-guide" : "exact",
-        )
+        assert.equal(answer.status, op === "recipe" ? "resolved" : "exact")
       }
     for (const [path, value] of Object.entries(expected(scenario)))
       await writeFile(join(root, path), value)

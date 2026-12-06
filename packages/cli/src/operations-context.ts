@@ -25,8 +25,6 @@ import { publicationFor, verifiedInventory, searchIndex } from "./operations-pub
 interface InstalledQuery {
   package?: string
   export?: string
-  intent?: string
-  providers?: string[]
   context?: Context
 }
 
@@ -44,7 +42,7 @@ async function installedDirectory(
   if (host.publication)
     throw new DocsError(
       "DOCS_CONTEXT_REMOTE",
-      "Installed packages and integration guides are read from a local project, not a published site.",
+      "Installed documentation are read from a local project, not a published site.",
       { field: "input" },
     )
   const base = await realpath(host.root)
@@ -79,18 +77,10 @@ async function installedContext(
       )
         throw new DocsError(
           "DOCS_LINKER_MISSING",
-          "Install @docs-sdk-dev/linker alongside the CLI to resolve document imports and integration guides.",
+          "Install @docs-sdk-dev/linker alongside the CLI to resolve document imports.",
         )
       throw error
     })
-  if (input.intent !== undefined) {
-    const linker = await loadLinker()
-    return linker.resolveIntegration(directory, input.intent, {
-      ...options,
-      context: requested,
-      providers: input.providers!,
-    })
-  }
   const { discoverDocumentation } = await import("@docs-sdk-dev/reader/node")
   const dependency = await discoverDocumentation(directory, input.package!, options)
   if (dependency.status !== "opened") return dependency
@@ -115,7 +105,6 @@ function sourceText(content: MarkdownEvidence) {
 
 function sourceView(result: InstalledResult) {
   if (result.status === "exact") {
-    if ("guide" in result) return { ...result, guide: sourceText(result.guide) }
     if ("kind" in result && result.kind === "markdown") return sourceText(result)
   }
   return result
@@ -177,11 +166,6 @@ const installedSelectors: JsonSchema[] = [
     additionalProperties: false,
     properties: { package: text, export: text, context },
   },
-  {
-    required: ["intent", "providers"],
-    additionalProperties: false,
-    properties: { intent: text, providers: paths, context },
-  },
 ]
 
 const contextBatch: JsonSchema = {
@@ -219,8 +203,6 @@ export const contextOperations: readonly HostOperation[] = [
         page: { ...text, description: "Shared Site URL or route in the local publication." },
         package: text,
         export: text,
-        intent: text,
-        providers: paths,
         from: {
           ...text,
           description: "Consumer directory inside the project. Defaults to the project root.",
@@ -244,11 +226,6 @@ export const contextOperations: readonly HostOperation[] = [
           additionalProperties: false,
           properties: { package: text, export: text, from: text, context },
         },
-        {
-          required: ["intent", "providers"],
-          additionalProperties: false,
-          properties: { intent: text, providers: paths, from: text, context },
-        },
       ],
     },
     output: { type: "object", required: ["status"], properties: { status: text } },
@@ -261,8 +238,6 @@ export const contextOperations: readonly HostOperation[] = [
         context?: Context
         package?: string
         export?: string
-        intent?: string
-        providers?: string[]
         from?: string
       },
       host: Host,
@@ -281,7 +256,7 @@ export const contextOperations: readonly HostOperation[] = [
       }
       if (input.batch) return batchContext(host, input.batch)
       let requested = input.context ?? {}
-      if (input.intent !== undefined || input.package !== undefined) {
+      if (input.package !== undefined) {
         return installedContext(await installedDirectory(host, input.from), input)
       }
       const { search, receipt, manifest, readText } = await searchIndex(host)

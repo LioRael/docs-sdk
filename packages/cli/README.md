@@ -8,7 +8,6 @@
 | `docs build`                                                        | Publish a local revision with the Solid adapter.                                                    |
 | `docs context "question" --page <url>`                              | Find applicable sections and source evidence using the shared page's edition.                       |
 | `docs context --package <name> --export <key> --from <directory>`   | Read the installed software version's public documentation export.                                  |
-| `docs context --intent <goal> --provider <name> --from <directory>` | Resolve a third-party integration guide. Install the optional `@docs-sdk-dev/linker` for this form. |
 | `docs check --changed`                                              | Check current source, with contract findings, affected editions and locations to edit.              |
 
 Use `npm exec -- docs` to run the installed command. Every command accepts `--root <directory>`. Use native file tools for ordinary Markdown edits.

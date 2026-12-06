@@ -388,7 +388,7 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
   {
     name: "context",
     arguments:
-      "<query> [context-json | --page <url>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]",
+      "<query> [context-json | --page <url>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> [--from <directory>] [--context <json>]",
     operation: "docs.context",
   },
   bind(
@@ -664,7 +664,7 @@ export const help = [
 const json = (value: string | undefined, fallback: unknown) =>
   value === undefined ? fallback : JSON.parse(value)
 
-function workflowArgs(
+export function workflowArgs(
   args: readonly string[],
   options: Readonly<Record<string, string>>,
   switches: Readonly<Record<string, string>> = {},
@@ -996,26 +996,24 @@ export function parseCommand(
           input: { query: args[0] ?? "", ...(args[1] && { context: json(args[1], {}) }) },
         }
       }
-      const input: Record<string, unknown> = {}
-      const providers: string[] = []
-      for (let i = 0; i < args.length; i += 2) {
-        const flag = args[i]!,
-          value = args[i + 1]
-        if (!value || value.startsWith("--")) throw new Error(`Missing value for ${flag}.`)
-        if (flag === "--provider") providers.push(value)
-        else {
-          const key = flag.slice(2)
-          if (
-            !["--package", "--export", "--from", "--context", "--intent"].includes(flag) ||
-            Object.hasOwn(input, key)
-          )
-            throw new Error(`Unexpected option ${flag}.`)
-          input[key] = flag === "--context" ? json(value, {}) : value
-        }
-      }
+      const { input, positional } = workflowArgs(args, {
+        package: "package",
+        export: "export",
+        from: "from",
+        context: "context",
+      })
+      if (
+        positional.length ||
+        typeof input.package !== "string" ||
+        typeof input.export !== "string"
+      )
+        throw new Error("Expected --package <name> and --export <name>.")
       return {
         operation: "docs.context",
-        input: { ...input, ...(providers.length && { providers }) },
+        input: {
+          ...input,
+          ...(typeof input.context === "string" && { context: json(input.context, {}) }),
+        },
       }
     }
     case "migrate": {

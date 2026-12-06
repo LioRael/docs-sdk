@@ -56,7 +56,7 @@
     "outlineTree"
   ],
   "reader-node": ["openPackageDocs", "findInstalledPackage", "createDocumentationResolver"],
-  "linker": ["resolveIntegration", "compareIntegrationLocks", "resolveModuleImports"],
+  "linker": ["resolveModuleImports"],
   "solid": ["DocsRuntime", "DocsProvider"],
   "solid-document": ["Document", "useCurrentDocument"],
   "react-document": ["Document", "DocumentDetails"],
