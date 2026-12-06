@@ -1,0 +1,94 @@
+packages/solid/src/experience.tsx
+  s_6a569441ce4074::t_ac5fc141a50795 268
+  s_6a569441ce4074::t_426a6666ec8e90 153
+packages/site/assets/scoped-themes.ts
+  s_6a569441ce4074::t_a7139f04c5488c 1,15-16
+  s_6a569441ce4074::t_baf9f02bd0b416 22-24,26-30,32-41,44-45,47,50
+packages/react/src/document-client.ts
+  s_6a569441ce4074::t_c1841c9e9c7958 28,37-38,49-81,88-89,91
+  s_6a569441ce4074::t_afb30b3111b55d 24,26,95-104,129-138,190
+packages/core/package.json
+  s_6a569441ce4074::t_64d42bb7e76b4c 32-35
+packages/web/src/theme.ts
+  s_6a569441ce4074::t_a7139f04c5488c 102
+tests/document-surfaces.spec.ts
+  s_6a569441ce4074::t_554178ca8e4e47 37-46,51-52,62-67,108,127,155-160,208
+packages/site/assets/react-render.ts
+  s_6a569441ce4074::t_f6df5210ea5da9 23,80-97,309-311
+packages/next/src/server.ts
+  s_6a569441ce4074::t_8331dda20634ad 206,213,217-219,331-351,365-366,370,374-376,391-392,395-396,456-467
+  s_6a569441ce4074::t_a6a7dde9b8f25a 36,270-274,277-284,390,394,473-475,522-526,535-538
+  s_6a569441ce4074::t_f5a28c2f57c142 224-226,468
+packages/web/src/document.ts
+  s_6a569441ce4074::t_142f3f9e4653ad 2,204
+examples/next/app/api/markdown/[...slug]/route.ts
+  s_6a569441ce4074::t_a6a7dde9b8f25a 5
+packages/solid/src/document.tsx
+  s_6a569441ce4074::t_c1841c9e9c7958 34-35,47-48,57,64-67,69-88,101-110,116-143,145
+  s_6a569441ce4074::t_e46d475af48340 144,146,170,200,202-205
+packages/site/assets/document-links.ts
+  s_6a569441ce4074::t_f6df5210ea5da9 1-23
+examples/next/app/private/[...slug]/page.tsx
+  s_6a569441ce4074::t_a6a7dde9b8f25a 6-9,14-24,28-29
+packages/web/src/context-bridge.ts
+  s_6a569441ce4074::t_9eaebe9cd06059 221-255,275
+tests/fixtures/site-renderer-project.ts
+  s_6a569441ce4074::t_a7139f04c5488c 20-21
+  s_6a569441ce4074::t_f6df5210ea5da9 7,55
+packages/web/styles/ui-sdk-layout.css
+  s_6a569441ce4074::t_f6df5210ea5da9 10
+packages/reader/src/document-selection.ts
+  s_6a569441ce4074::t_7c725e965b4984 32-33,50,54,81-82,86-88
+  s_6a569441ce4074::t_ac5fc141a50795 8-11,16-20,23-28,35,56-65,83-85
+packages/site/src/site-access.ts
+  s_6a569441ce4074::t_cf2a22f3977240 32,34,358-367
+packages/site/assets/render.tsx
+  s_6a569441ce4074::t_a7139f04c5488c 353-362
+  s_6a569441ce4074::t_f6df5210ea5da9 17,44,296,660
+packages/react/src/experience.ts
+  s_6a569441ce4074::t_c1841c9e9c7958 227
+  s_6a569441ce4074::t_554178ca8e4e47 69,118
+  s_6a569441ce4074::t_d643114527e82e 37,166,228-229
+packages/web/src/runtime.ts
+  s_6a569441ce4074::t_7c725e965b4984 144-151,195-196,286,392,400
+  s_6a569441ce4074::t_a6a7dde9b8f25a 34,262-266,402-404,479-490,497,517-523
+  s_6a569441ce4074::t_142f3f9e4653ad 494,496
+  s_6a569441ce4074::t_9eaebe9cd06059 491-493,495,498-504
+  s_6a569441ce4074::t_64d42bb7e76b4c 2,7
+  s_6a569441ce4074::t_6452fdcad49bc3 35,505-516,524-525
+packages/react/src/server.ts
+  s_6a569441ce4074::t_a7139f04c5488c 234-238
+  s_6a569441ce4074::t_f6df5210ea5da9 107-108,126-127,298,300,323-324
+tests/site-renderers.spec.ts
+  s_6a569441ce4074::t_a7139f04c5488c 55-59
+  s_6a569441ce4074::t_f6df5210ea5da9 97-104
+packages/site/src/web.ts
+  s_6a569441ce4074::t_a7139f04c5488c 1,157-161,165-172
+tests/next.spec.ts
+  s_6a569441ce4074::t_cf2a22f3977240 246-271
+  s_6a569441ce4074::t_afb75bfa10ae93 245
+examples/next/app/guide/reference-inputs/regions/europe/field-check/page.tsx
+  s_6a569441ce4074::t_8331dda20634ad 1-24
+examples/next/content/pages/guide/reference-inputs/regions/europe/field-check.md
+  s_6a569441ce4074::t_6d699adbff78b0 7-8
+packages/react/src/context.ts
+  s_6a569441ce4074::t_2519b05e11fe65 122-123
+tests/editor.spec.ts
+  s_6a569441ce4074::t_78b9e9b89205b5 286
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e65e37425868e227e81a3aa5d3e900284fbae940",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
