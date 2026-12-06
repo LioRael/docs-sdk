@@ -111,14 +111,15 @@ export default defineTheme({ extends: verifiedExamplesTheme(${show ?? ""}) })`,
       }),
     )
   }
-  const page = async (path = "guide/demo/index.html") => {
+  const page = async () => {
     const { directory } = await buildSite(root)
-    return readFile(join(root, directory, path), "utf8")
+    return readFile(join(root, directory, "guide/demo/index.html"), "utf8")
   }
 
   await theme()
   await report(["react", "solid"])
-  const verified = await page()
+  const initial = await buildSite(root)
+  const verified = await readFile(join(root, initial.directory, "guide/demo/index.html"), "utf8")
   assert.match(
     verified,
     /data-docs-example-status="demo"[^>]*data-status="passed"|data-status="passed"[^>]*data-docs-example-status="demo"/,
@@ -159,7 +160,10 @@ export default defineTheme({ extends: verifiedExamplesTheme(${show ?? ""}) })`,
     "a React theme without the plugin shows no badge",
   )
 
-  const localizedSite = await page("fr/guide/demo/index.html")
+  const localizedSite = await readFile(
+    join(root, initial.directory, "fr/guide/demo/index.html"),
+    "utf8",
+  )
   assert.match(localizedSite, /<span class="docs-example-badge">Contrôles confirmés<\/span>/)
   const localized = publication.documents.find((item) => item.route === "/fr/guide/demo/")!
   const presented = createPublishedDocumentPresenter(publication.manifest)(localized)

@@ -15,6 +15,8 @@ test("official examples compile as consumers of the public packages", async () =
     const modules = new Set<string>()
     let projectTypes: string | undefined
     const reactModules = new Set<string>()
+    const paths = new Set<string>()
+    const standalone = new Set<string>()
     for (const file of await readdir(pages, { recursive: true })) {
       if (!/\.mdx?$/.test(file)) continue
       const text = await readFile(join(pages, file), "utf8")
@@ -22,23 +24,22 @@ test("official examples compile as consumers of the public packages", async () =
         /^```(ts|tsx|typescript|js|javascript|json)((?:[ \t]+(?:react|twoslash|title="[^"\n]+"))*)[ \t]*\n([\s\S]*?)^```$/gm,
       )) {
         const [, language, info = "", source] = block
-        const label = info.match(/title="([^"\n]+)"/)
-        const title = label?.[1]
-        const react =
-          (label ? info.replace(label[0], "") : info).split(/\s+/).includes("react") ||
-          /@jsxImportSource\s+react\b/.test(source!) ||
-          ts
-            .preProcessFile(source!, true, true)
-            .importedFiles.some(({ fileName }) =>
-              /^(?:react(?:-dom)?|@docs-sdk-dev\/(?:react|next)|@ui-sdk\/react)(?:\/|$)/.test(
-                fileName,
-              ),
-            )
         const line = text.slice(0, block.index).split("\n").length
         if (language === "json") {
           assert.doesNotThrow(() => JSON.parse(source!), file + ":" + line)
           continue
         }
+        const imports = ts.preProcessFile(source!, true, true)
+        const label = info.match(/title="([^"\n]+)"/)
+        const title = label?.[1]
+        const react =
+          (label ? info.replace(label[0], "") : info).split(/\s+/).includes("react") ||
+          /@jsxImportSource\s+react\b/.test(source!) ||
+          imports.importedFiles.some(({ fileName }) =>
+            /^(?:react(?:-dom)?|@docs-sdk-dev\/(?:react|next)|@ui-sdk\/react)(?:\/|$)/.test(
+              fileName,
+            ),
+          )
         const ext =
           language === "tsx" ? "tsx" : ["js", "javascript"].includes(language!) ? "js" : "ts"
         const example = file.replaceAll("/", "-")
@@ -46,10 +47,18 @@ test("official examples compile as consumers of the public packages", async () =
         const path = named
           ? join(project, example, title)
           : join(project, example + "-" + line + "." + ext)
-        assert.ok(
-          !modules.has(path) && !reactModules.has(path),
-          "Duplicate example file " + title + " in " + file,
-        )
+        assert.ok(!paths.has(path), "Duplicate example file " + title + " in " + file)
+        paths.add(path)
+        if (
+          !named &&
+          imports.referencedFiles.length === 0 &&
+          !imports.importedFiles.some(({ fileName }) => /^[./#]/.test(fileName))
+        ) {
+          // Identical standalone snippets in translated guides use the same compiler inputs.
+          const key = JSON.stringify([react, ext, source])
+          if (standalone.has(key)) continue
+          standalone.add(key)
+        }
         await mkdir(dirname(path), { recursive: true })
         await writeFile(path, source!)
         if (source?.includes('from "./docs.generated.js"')) {
@@ -121,17 +130,24 @@ async function extractFrameworkSources(
   solidModules: Set<string>,
   reactModules: Set<string>,
 ) {
-  const bundles = new Map<string, string>()
+  const bundles = new Map<
+    string,
+    { directory: string; packages: Map<string, string>; entries: Map<string, string> }
+  >()
   for (const { example } of frameworkExamples.examples) {
     for (const variant of example.variants ?? []) {
       const files = variant.files ?? []
       const detail = `${variant.id} (${variant.context?.framework})`
       assert.ok(files.includes(variant.source), `${detail}: missing entry source`)
-      const bundleKey = JSON.stringify([files, variant.setup?.packages])
-      let directory = bundles.get(bundleKey)
-      if (!directory) {
-        directory = join(project, "preview-" + bundles.size)
-        bundles.set(bundleKey, directory)
+      const bundleKey = JSON.stringify([variant.framework, [...files].sort()])
+      let bundle = bundles.get(bundleKey)
+      if (!bundle) {
+        bundle = {
+          directory: join(project, "preview-" + bundles.size),
+          packages: new Map(),
+          entries: new Map(),
+        }
+        bundles.set(bundleKey, bundle)
         for (const file of files) {
           const source = await readFile(resolve("apps/web", file), "utf8")
           if (/\.tsx?$/.test(file)) {
@@ -149,23 +165,28 @@ async function extractFrameworkSources(
                   .split("/")
                   .slice(0, fileName[0] === "@" ? 2 : 1)
                   .join("/")
-                assert.ok(
-                  variant.setup?.packages.includes(packageName),
-                  `${detail}: ${file} imports undisclosed setup package ${packageName}`,
-                )
+                bundle.packages.set(packageName, file)
               }
             }
           }
-          const target = join(directory, file)
+          const target = join(bundle.directory, file)
           await mkdir(dirname(target), { recursive: true })
           await writeFile(target, source)
         }
       }
-      const entry = join(directory, `${variant.id}-${variant.context?.framework}.ts`)
-      await writeFile(
-        entry,
-        `export { ${variant.export} } from "./${variant.source.replace(/\.tsx?$/, "")}"\n`,
-      )
+      for (const [name, file] of bundle.packages)
+        assert.ok(
+          variant.setup?.packages.includes(name),
+          `${detail}: ${file} imports undisclosed setup package ${name}`,
+        )
+
+      const declaration = `export { ${variant.export} } from "./${variant.source.replace(/\.tsx?$/, "")}"\n`
+      let entry = bundle.entries.get(declaration)
+      if (!entry) {
+        entry = join(bundle.directory, `entry-${bundle.entries.size}.ts`)
+        bundle.entries.set(declaration, entry)
+        await writeFile(entry, declaration)
+      }
       const target = variant.framework === "react" ? reactModules : solidModules
       target.add(entry)
     }

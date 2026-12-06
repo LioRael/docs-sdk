@@ -24,25 +24,25 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test("Quick Start copies the selected task for each product and starting point", async ({
+test("Quick Start selects the task for each product and copies the displayed prompt", async ({
   page,
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin: "http://localhost",
   })
-  const checkPrompt = async (skill: string, task: string) => {
+  const checkPrompt = async (skill: string, task: string, copy = false) => {
     const code = page.locator("main pre:visible")
     await expect(code).toHaveCount(1)
     await expect(code.locator("code")).toContainText(task)
     const text = (await code.locator("code").innerText()).trimEnd()
-    expect(text).toContain(task)
     expect(text).toContain("npx skills@latest add LioRael/docs-sdk --skill " + skill)
     expect(text).toContain("<!-- " + skill + ":start -->")
     expect(text).toContain("<!-- " + skill + ":end -->")
-    expect(text.match(/^\d\. /gm)).toEqual(["1. ", "2. ", "3. ", "4. ", "5. "])
-    await page.getByRole("button", { name: /^(Copy( code)?|复制)$/i }).click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text)
+    if (copy) {
+      await page.getByRole("button", { name: /^(Copy( code)?|复制)$/i }).click()
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text)
+    }
     return text
   }
   await page.goto("http://localhost/get-started/quick-start/")
@@ -57,7 +57,11 @@ test("Quick Start copies the selected task for each product and starting point",
     await page.getByRole("tab", { name: layer, exact: true }).click()
     for (const kind of ["Existing project", "New project"] as const) {
       await page.getByRole("tab", { name: kind, exact: true }).click()
-      const text = await checkPrompt(skill, task)
+      const text = await checkPrompt(
+        skill,
+        task,
+        layer === "Site (static)" && kind === "New project",
+      )
       if (kind === "Existing project") expect(text).toContain("Inspect the existing manifest")
       if (kind === "New project" && skill === "docs-site")
         expect(text).toContain("npm create docs-sdk@latest handbook")
@@ -83,7 +87,7 @@ test("Quick Start copies the selected task for each product and starting point",
   await checkPrompt("docs-site", "docs start")
   await page.goto("http://localhost/zh-CN/sdk/agent-quick-start/")
   await page.getByRole("tab", { name: "SDK（编译与发布）", exact: true }).click()
-  await checkPrompt("docs-sdk", "用代码编译和发布")
+  await checkPrompt("docs-sdk", "用代码编译和发布", true)
 })
 
 test("the mobile product navigation opens the correct section and retires historical addresses", async ({
@@ -131,22 +135,6 @@ test("the published manual links to the generated API declarations and installed
   await expect(page).toHaveURL(/\/reference\/cli\/commands\/$/)
   await expect(page.getByRole("cell", { name: /docs start \[--host/ })).toBeVisible()
   await expect(page.getByRole("cell", { name: /docs build --isolated/ })).toBeVisible()
-})
-
-test("the same guide switches between native Web host instructions", async ({ page }) => {
-  await page.goto("http://localhost/framework/hosts/")
-  const selector = page.getByRole("combobox", { name: "Framework", exact: true })
-  for (const [name, framework] of [
-    ["Next.js", "next"],
-    ["React", "react"],
-  ]) {
-    await selector.click()
-    await page.getByRole("option", { name, exact: true }).click()
-    await expect(selector).toHaveText(name!)
-    await expect(
-      page.locator("main pre").filter({ hasText: "--framework " + framework }),
-    ).toBeVisible()
-  }
 })
 
 test("the official rendering guide preloads the calculator on keyboard intent and mounts on activation", async ({

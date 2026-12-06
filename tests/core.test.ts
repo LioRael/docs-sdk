@@ -165,19 +165,6 @@ test("moves sections outside partial order and preserves unrelated configuration
   assert.equal(JSON.parse(writeOrder('{"sections":{}}', ["a", "b"])).order[1], "b")
 })
 
-test("semantic MDX projects into web and Markdown from one tree", async () => {
-  const compile = createCompiler(async () => ({
-    text: "<Callout>\nRead the documentation.\n</Callout>",
-    revision: "test",
-  }))
-  const doc = await compile.page({ scope: "guide", id: "mdx", title: "MDX", file: "guide.mdx" })
-  assert.match(documentMarkdown(doc), /> Read the documentation\./)
-  assert.match(
-    doc.sections[0]!.artifacts[0]!.html,
-    /<blockquote data-docs-callout="" role="note">[\s\S]*Read the documentation/,
-  )
-})
-
 test("a description flows to the manifest and the document entity, and must be non-empty", async () => {
   const { buildSemanticIndex } = await import("@docs-sdk-dev/core")
   const { createHash } = await import("node:crypto")

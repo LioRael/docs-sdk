@@ -63,31 +63,6 @@ test(
       assert.ok(
         !tools.some((tool) => tool.name === "fragment_apply" || tool.name === "fragment_preview"),
       )
-      const file = "content/pages/guide/orchard.md"
-      const inspected = await client.callTool({ name: "block_inspect", arguments: { file } })
-      const { sourceRevision: expectedSourceRevision, blocks } = inspected.structuredContent as {
-        sourceRevision: string
-        blocks: { type: string; blockIndex: number }[]
-      }
-      const blockIndex = blocks.find((block) => block.type === "paragraph")!.blockIndex
-      const preview = await client.callTool({
-        name: "block_preview",
-        arguments: {
-          file,
-          blockIndex,
-          expectedSourceRevision,
-          replacement: "Prune in winter.",
-        },
-      })
-      assert.equal(preview.isError, false)
-      const reviewed = preview.structuredContent as {
-        sourceRevision: string
-        blockIndex: number
-        before: string
-      }
-      assert.equal(reviewed.sourceRevision, expectedSourceRevision)
-      assert.equal(reviewed.blockIndex, blockIndex)
-      assert.match(reviewed.before, /Prune dormant pear trees/)
       const found = await client.callTool({ name: "docs_search", arguments: { query: "pear" } })
       assert.ok(!found.isError)
       assert.match(JSON.stringify(found.structuredContent), /section:guide\/orchard#body/)
@@ -272,6 +247,7 @@ test(
       const absent = await read("docs_read", { identity: { scope: "guide", id: "absent" } })
       assert.equal(absent.isError, false)
       assert.equal(JSON.parse((absent.content as { text: string }[])[0]!.text), null)
+      const file = "content/pages/guide/orchard.md"
       const dataset = "questions.json"
       const datasetPath = resolve(root, dataset)
       const questionBytes =

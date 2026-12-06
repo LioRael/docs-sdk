@@ -250,6 +250,10 @@ test("typed Callouts and Steps project to every target; other forms stay unsuppo
     document.sections[0]!.artifacts[0]!.html,
     /<ol data-docs-steps="">\n<li>Pick colors\.<\/li>\n<li>Set the <strong>variables<\/strong>\.<\/li>\n<\/ol>/,
   )
+  assert.match(
+    document.sections[0]!.artifacts[0]!.html,
+    /<blockquote data-docs-callout="" role="note">[\s\S]*Restart\./,
+  )
   const adjacent = await page("<Steps>\n<Step>One.</Step>\n<Step>Two.</Step>\n</Steps>\n")
   assert.equal(
     documentMarkdown(adjacent),

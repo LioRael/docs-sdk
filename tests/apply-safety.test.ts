@@ -1,7 +1,6 @@
-import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { apply, inspect, plan } from "../packages/cli/src/templates.ts"
 
@@ -14,8 +13,22 @@ test("apply refuses malformed requests, unknown or altered plans, a held lock an
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const fixture = await mkdtemp(resolve(source, ".docs-sdk/apply-"))
   try {
-    await copyPlayground(fixture)
-    await symlink(resolve(source, "node_modules"), resolve(fixture, "node_modules"), "dir")
+    await cp("bun.lock", resolve(fixture, "bun.lock"))
+    await writeFile(resolve(fixture, "package.json"), '{"type":"module"}')
+    await writeFile(resolve(fixture, "order.json"), "{}\n")
+    await writeFile(
+      resolve(fixture, "docs.config.ts"),
+      `import { inlineSource } from "@docs-sdk-dev/core/sources"
+      export default { collections: [{
+        id: "components",
+        scope: "components",
+        templateConfig: "order.json",
+        from: inlineSource(() => [{ id: "button", title: "Button", data: {} }]),
+        template: { id: "reference", source: "docs.config.ts", sections: ["examples", "props"].map(id => ({
+          id, build: () => ({ markdown: id })
+        })) }
+      }] }`,
+    )
     const details = await inspect(fixture, "components")
     const target = resolve(fixture, details.editable!.file)
     const original = await readFile(target, "utf8")
