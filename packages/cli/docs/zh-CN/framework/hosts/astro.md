@@ -44,6 +44,14 @@ bun run dev
 
 执行 `bun run build` 后用 `bun run preview` 预览静态结果。执行 `DOCS_ASTRO_OUTPUT=server bun run build` 后用 `node dist/server/entry.mjs` 启动独立 Node 适配器。
 
-## 交付范围
+## 按请求提供受保护文档
 
-静态和服务器构建均编译公开内容。使用 Astro 的 `client:*` 指令激活独立的交互组件。项目使用 Docs SDK 组件声明时，可从 [Vite publication 模块](../../../framework/vite.md#add-docs-to-a-vite-application) 取得加载器，并在 Astro 宿主配置对应的编译器和激活逻辑。带 Docs SDK 请求级权限规则的项目请用 [Next.js 或 Site](../../../framework/hosts.md) 交付。
+将 Astro 的 `output` 设置为 `"server"`，配置部署适配器，并向 `docsAstro()` 传入 `privateOutput: ".docs-sdk/private.json"`。该路径相对于 Docs 项目。将生成文件部署在应用的服务端目录。虚拟发布、静态路由参数和浏览器组件注册表只包含公开内容。
+
+在 Astro 路由中，从 `@docs-sdk-dev/astro/server` 导入 `openAstroDocsRequest`。传入当前请求、服务端文件路径、构建时使用的 `defineAccess` 定义和公开发布的 `buildRevision`。通过返回的 `reader` 和 `runtime` 读取已授权的文档、Markdown 或搜索结果。成功与拒绝的响应都调用 `session.applyHeaders(headers)`。如果部署在路径前缀下，请使用发布中记录的路由解析文档。
+
+受保护路由按请求渲染，传给 React 页面时设置 `private: true`。宿主会直接提供 `public/` 中的文件。把限制访问的资源放在 `protected-assets/`，通过执行授权检查的端点提供。
+
+## 激活组件
+
+可以用 Astro 的 `client:*` 指令激活单个交互组件。使用 Docs SDK 组件声明时，[Vite 发布模块约定](../vite.md)会单独提供加载器，由宿主选择相应的编译器和激活时机。

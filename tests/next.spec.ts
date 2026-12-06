@@ -1,3 +1,4 @@
+import { expectReferencePublication, referenceRoute } from "./fixtures/reference-publication.js"
 import { test, expect } from "@playwright/test"
 import { execFile, spawn, type ChildProcess } from "node:child_process"
 import { once } from "node:events"
@@ -79,6 +80,7 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   request,
   page: browserPage,
 }) => {
+  await expectReferencePublication(browserPage, origin + referenceRoute)
   const manifest = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
   expect(manifest.routes["/guide/start"].initialRevalidateSeconds).toBe(60)
   expect(Object.keys(manifest.routes).some((path) => path.includes("private"))).toBe(false)

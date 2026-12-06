@@ -12,6 +12,8 @@ Import from `@docs-sdk-dev/node/publication`. Inspect the installed entry’s Ty
 
 ### WebResourceAsset
 
+### applyPrivatePublicationHeaders
+
 ### createWebPublicationView
 
 Run the existing Web projections over the authorized view before giving a request its Reader.

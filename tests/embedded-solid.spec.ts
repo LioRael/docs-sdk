@@ -1,3 +1,9 @@
+import {
+  copyReferencePublication,
+  expectReferencePublication,
+  referenceIdentity,
+  referenceRoute,
+} from "./fixtures/reference-publication.js"
 import { expect, test } from "@playwright/test"
 import { createServer } from "vite"
 import { createHash } from "node:crypto"
@@ -85,6 +91,7 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
         resolve(pages, "details.md"),
         `# Dispatch details\n\nDetails for the ${audience} desk.\n`,
       )
+      await copyReferencePublication(folder)
       const { inventoryRevision } = await buildSite(folder)
       return openPinnedReader(inventoryRevision, {
         readBytes(path) {
@@ -107,6 +114,7 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       "https://product.example",
       createPrivateHelpHandler({
         identity(pathname) {
+          if (pathname === referenceRoute) return referenceIdentity
           const id = /^\/workspace\/help\/([a-z]+)$/.exec(pathname)?.[1]
           return id ? { scope: "help", id } : undefined
         },
@@ -159,6 +167,7 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       expect(reads).toEqual([])
     }
     await page.setExtraHTTPHeaders({ Authorization: "Bearer north" })
+    await expectReferencePublication(page, host + referenceRoute)
     await page.goto(path)
     await expect(page.getByRole("heading", { name: "Dispatch help" })).toBeVisible()
     await page

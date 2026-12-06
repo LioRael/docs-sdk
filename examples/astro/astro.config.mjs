@@ -6,7 +6,8 @@ import svelte from "@astrojs/svelte"
 import vue from "@astrojs/vue"
 import { docsAstro } from "@docs-sdk-dev/astro"
 
-const server = process.env.DOCS_ASTRO_OUTPUT === "server"
+const authorized = process.env.DOCS_ASTRO_PRIVATE === "1"
+const server = process.env.DOCS_ASTRO_OUTPUT === "server" || authorized
 
 export default defineConfig({
   base: "/handbook",
@@ -15,7 +16,7 @@ export default defineConfig({
   output: server ? "server" : "static",
   adapter: server ? node({ mode: "standalone" }) : undefined,
   integrations: [
-    docsAstro({ root: "./docs" }),
+    docsAstro({ root: "./docs", ...(authorized && { privateOutput: ".docs-sdk/private.json" }) }),
     react({ include: ["**/react-*.tsx"] }),
     solid({ include: ["**/solid-*.tsx"] }),
     svelte(),

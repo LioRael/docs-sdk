@@ -12,6 +12,8 @@
 
 ### WebResourceAsset
 
+### applyPrivatePublicationHeaders
+
 ### createWebPublicationView
 
 给请求提供 Reader 前，先对已授权视图执行现有 Web 投影。

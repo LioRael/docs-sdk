@@ -30,6 +30,8 @@ export interface DocsPluginOptions {
   typegen?: boolean
   /** Public mount path when the host uses a different Vite base for internal builds. */
   base?: string
+  /** Request-only publication under the Docs project's .docs-sdk directory. */
+  privateOutput?: string
 }
 
 const adapterId = "virtual:docs/internal/island-adapter"
@@ -131,10 +133,12 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
       (inputs) => {
         for (const [path, bytes] of publicationAssetBytes(inputs.definition, snapshot)) {
           const file = path.slice(1)
-          if (!file.startsWith("protected-assets/")) emitted.set(file, bytes)
+          if (!file.startsWith("protected-assets/") && !inputs.privateAssets?.includes(path))
+            emitted.set(file, bytes)
         }
         if (options.typegen) declarations = projectDeclarations(inputs)
       },
+      options.privateOutput,
     )
     await verifyNativeWebInputs(root, { ...publication, nativeInputs, protectedNativeModules })
     for (const [path, asset] of Object.entries(publication.resources ?? {}))
@@ -255,6 +259,40 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
       config = value
       base = new URL(options.base ?? value.base, "http://docs.local").pathname.replace(/\/?$/, "/")
       root = await realpath(resolve(config.root, options.root ?? "."))
+      if (options.privateOutput) {
+        const destination = resolve(root, options.privateOutput)
+        for (const directory of [config.publicDir, resolve(config.root, config.build.outDir)]) {
+          if (!directory) continue
+          const actual = await realpath(directory).catch((error: NodeJS.ErrnoException) => {
+            if (error.code !== "ENOENT") throw error
+            return directory
+          })
+          const child = relative(actual, destination)
+          if (child !== ".." && !child.startsWith(".." + sep) && !isAbsolute(child))
+            throw new DocsError(
+              "DOCS_ACCESS_DELIVERY",
+              "Keep the private publication outside the host output and public directories.",
+            )
+        }
+      }
+    },
+    config(value) {
+      if (!options.privateOutput) return
+      const path = resolve(value.root ?? process.cwd(), options.root ?? ".", options.privateOutput)
+        .split(sep)
+        .join("/")
+        .replace(/[\[\]{}()*?!+]/g, "\\$&")
+      return {
+        server: {
+          fs: {
+            deny: [
+              ...(value.server?.fs?.deny ?? [".env", ".env.*", "*.{crt,pem}", "**/.git/**"]),
+              path,
+              path + ".*",
+            ],
+          },
+        },
+      }
     },
     configureServer,
     async hotUpdate(update) {

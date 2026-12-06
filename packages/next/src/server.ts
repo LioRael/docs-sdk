@@ -1,3 +1,4 @@
+import { applyPrivatePublicationHeaders } from "@docs-sdk-dev/node/publication"
 import "server-only"
 import type { Labels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { headers } from "next/headers.js"
@@ -138,20 +139,7 @@ const protectedMetadata: Metadata = {
 
 function privateResponse(body: BodyInit | null, init: ResponseInit = {}) {
   const result = new Headers(init.headers)
-  result.set("cache-control", "private, no-store")
-  const vary = new Set(
-    result
-      .get("vary")
-      ?.toLowerCase()
-      .split(/\s*,\s*/),
-  )
-  if (!vary.has("*")) {
-    vary.add("authorization")
-    vary.add("cookie")
-    result.set("vary", [...vary].join(", "))
-  }
-  result.delete("etag")
-  result.delete("last-modified")
+  applyPrivatePublicationHeaders(result)
   return new Response(body, { ...init, headers: result })
 }
 

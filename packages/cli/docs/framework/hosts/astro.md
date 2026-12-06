@@ -1,6 +1,6 @@
 # Astro integration
 
-Use `docsAstro()` in an existing Astro app to compile a Docs SDK project as a public Web publication. Astro still owns routes, layout and deployment. Read the publication through the same Reader and Framework APIs used by other hosts. Keep your Docs SDK content, resources and dimensions in their existing project.
+Use `docsAstro()` in an existing Astro app to compile a Docs SDK project as a Web publication. Astro still owns routes, layout and deployment. Read the publication through the same Reader and Framework APIs used by other hosts. Keep your Docs SDK content, resources and dimensions in their existing project.
 
 ## Configure the integration
 
@@ -44,6 +44,29 @@ Open [the interactive page](http://localhost:4321/handbook/guide/interactive/). 
 
 Run `bun run build` and `bun run preview` to serve the static build. Run `DOCS_ASTRO_OUTPUT=server bun run build` and `node dist/server/entry.mjs` to run the standalone Node adapter.
 
-## Delivery scope
+## Serve request-authorized documents
 
-The integration compiles public content in both static and server builds. Use Astro's `client:*` directives on individual interactive components. If you use Docs SDK component declarations, the [Vite publication module contract](../vite.md#add-docs-to-a-vite-application) provides separate loaders and leaves compiler selection and activation to your host. Set up request-authorized Docs SDK delivery through [Next.js or Site](../hosts.md) for projects with access rules.
+Set Astro's `output` to `"server"`, configure a deployment adapter, and pass `privateOutput: ".docs-sdk/private.json"` to `docsAstro()`. The path is relative to the Docs project. Deploy that file beside the application in a server-only location. The virtual publication, static parameters and browser registry continue to contain only public content.
+
+In the route, use the request and the same `defineAccess` definition used at build time. Open the filtered view before resolving a page, reading its Markdown or searching. Apply the private response headers to both successful and denied responses.
+
+```ts
+import { openAstroDocsRequest } from "@docs-sdk-dev/astro/server"
+import source from "virtual:docs/publication"
+import { access } from "../docs/docs.access"
+
+const session = await openAstroDocsRequest(Astro.request, {
+  file: process.env.DOCS_PRIVATE_FILE!,
+  access,
+  publicRevision: source.manifest.buildRevision,
+})
+session.applyHeaders(Astro.response.headers)
+const route = session.reader.manifest.documents.find((entry) => entry.route === "/guide/member/")
+const resolved = route && session.runtime.resolvePage({ identity: route.identity, match: "exact" })
+```
+
+Use the Docs route within the publication when Astro is mounted under a base path, as in the example. Keep protected routes on demand and pass `private: true` to the React page. Public assets kept under `public/` are served by the host. Place restricted resources in `protected-assets/` and serve them from an authorized endpoint.
+
+## Activate components
+
+Use Astro's `client:*` directives on individual interactive components. For Docs SDK component declarations, the [Vite publication module contract](../vite.md#add-docs-to-a-vite-application) provides separate loaders and leaves compiler selection and activation to the host.

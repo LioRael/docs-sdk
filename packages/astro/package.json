@@ -29,10 +29,17 @@
     },
     "./client": {
       "types": "./client.d.ts"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/vite": "0.4.0"
+    "@docs-sdk-dev/vite": "0.4.0",
+    "@docs-sdk-dev/core": "0.4.0",
+    "@docs-sdk-dev/node": "0.4.0",
+    "@docs-sdk-dev/web": "0.4.0"
   },
   "peerDependencies": {
     "astro": "^7.4.14",

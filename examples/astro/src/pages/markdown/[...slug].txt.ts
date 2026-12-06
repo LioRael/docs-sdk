@@ -1,12 +1,14 @@
 import type { APIRoute } from "astro"
-import { resolvePage, staticPaths } from "../../publication"
+import { requestPublication, resolvePage, staticPaths } from "../../publication"
 
 export const getStaticPaths = () => staticPaths().filter(({ params }) => params.slug)
 
-export const GET: APIRoute = async ({ params }) => {
-  const page = resolvePage(params.slug)
+export const GET: APIRoute = async ({ params, request }) => {
+  const headers = new Headers({ "content-type": "text/plain; charset=utf-8" })
+  const session = await requestPublication(request, headers)
+  const page = resolvePage(params.slug, session)
   const content = page?.status === "exact" ? await page.read() : undefined
   return content
-    ? new Response(content.markdown, { headers: { "content-type": "text/plain; charset=utf-8" } })
-    : new Response(null, { status: 404 })
+    ? new Response(content.markdown, { headers })
+    : new Response(null, { status: 404, headers })
 }

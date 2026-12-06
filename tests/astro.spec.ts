@@ -1,3 +1,9 @@
+import {
+  copyReferencePublication,
+  expectReferencePublication,
+  referenceRoute,
+  referenceText,
+} from "./fixtures/reference-publication.js"
 import { execFile, spawn } from "node:child_process"
 import { once } from "node:events"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -10,8 +16,14 @@ const run = promisify(execFile)
 const example = resolve("examples/astro")
 const bin = resolve("node_modules/astro/bin/astro.mjs")
 
-for (const mode of ["static", "server", "dev"] as const) {
-  test(`Astro ${mode} serves the publication under its base and activates four native islands`, async ({
+for (const [mode, restricted] of [
+  ["static", false],
+  ["server", false],
+  ["dev", false],
+  ["server", true],
+  ["dev", true],
+] as const) {
+  test(`Astro ${mode}${restricted ? " with request access" : ""} serves the publication under its base and activates four native islands`, async ({
     page,
     request,
   }) => {
@@ -26,7 +38,18 @@ for (const mode of ["static", "server", "dev"] as const) {
         recursive: true,
         filter: (path) => !generated.has(basename(path)),
       })
-      const env = { ...process.env, DOCS_ASTRO_OUTPUT: mode, ASTRO_TELEMETRY_DISABLED: "1" }
+      await copyReferencePublication(join(root, "docs"))
+      if (restricted)
+        await writeFile(
+          join(root, "docs/content/pages/guide/member.md"),
+          "---\naccess: member\n---\n# Member calibration\n\nCalibration is enabled for this member.\n",
+        )
+      const env = {
+        ...process.env,
+        DOCS_ASTRO_OUTPUT: mode,
+        ASTRO_TELEMETRY_DISABLED: "1",
+        ...(restricted && { DOCS_ASTRO_PRIVATE: "1" }),
+      }
       try {
         if (mode !== "dev")
           await run(process.execPath, [bin, "build", "--outDir", output], { cwd: root, env })
@@ -85,11 +108,18 @@ for (const mode of ["static", "server", "dev"] as const) {
         })
         await page.goto(install, { waitUntil: "networkidle" })
         await expect(page.getByRole("heading", { name: "Installation", level: 1 })).toBeVisible()
-        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-          "href",
-          "https://example.test/handbook/guide/install/",
-        )
+        if (restricted) await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
+        else
+          await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+            "href",
+            "https://example.test/handbook/guide/install/",
+          )
         if (mode !== "dev") expect(scripts).toEqual([])
+        await expectReferencePublication(page, base + referenceRoute)
+        expect(await (await request.get(base + "/markdown/guide/reference.txt")).text()).toContain(
+          referenceText,
+        )
+        await page.goto(install)
         expect(await (await request.get(base + "/checklist.txt")).text()).toBe("Pack batteries.\n")
         expect(await (await request.get(base + "/markdown/guide/install.txt")).text()).toContain(
           "Choose the output directory",
@@ -102,6 +132,34 @@ for (const mode of ["static", "server", "dev"] as const) {
           await expect(counter.locator("xpath=ancestor::astro-island")).not.toHaveAttribute("ssr")
           await counter.click()
           await expect(page.getByRole("button", { name: framework + " count 1" })).toBeVisible()
+        }
+        if (restricted) {
+          const privatePage = base + "/guide/member/"
+          const privateMarkdown = base + "/markdown/guide/member.txt"
+          for (const url of [privatePage, privateMarkdown]) {
+            const denied = await request.get(url)
+            expect(denied.status()).toBe(404)
+            expect(denied.headers()["cache-control"]).toBe("private, no-store")
+            expect(await denied.text()).not.toContain("Calibration is enabled")
+          }
+          const cookie = { cookie: "field-session=member" }
+          await page.context().addCookies([{ name: "field-session", value: "member", url: base }])
+          const response = await page.goto(privatePage)
+          expect(response?.status()).toBe(200)
+          expect(response?.headers()["cache-control"]).toBe("private, no-store")
+          await expect(page.getByRole("heading", { name: "Member calibration" })).toBeVisible()
+          await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/)
+          const markdown = await request.get(privateMarkdown, { headers: cookie })
+          expect(markdown.status()).toBe(200)
+          expect(await markdown.text()).toContain("Calibration is enabled")
+          for (const url of [
+            base + "/docs/.docs-sdk/private.json",
+            base + "/@fs" + join(root, "docs/.docs-sdk/private.json"),
+          ]) {
+            const file = await request.get(url)
+            expect(file.status()).not.toBe(200)
+            expect(await file.text()).not.toContain("Calibration is enabled")
+          }
         }
         if (mode === "dev") {
           const file = join(root, "docs/content/pages/guide/install.md")

@@ -96,6 +96,7 @@
         "@astrojs/svelte": "9.1.6",
         "@astrojs/vue": "7.1.6",
         "@docs-sdk-dev/astro": "workspace:*",
+        "@docs-sdk-dev/core": "workspace:*",
         "@docs-sdk-dev/react": "workspace:*",
         "@docs-sdk-dev/web": "workspace:*",
         "@solidjs/web": "2.0.3",
@@ -237,7 +238,10 @@
       "name": "@docs-sdk-dev/astro",
       "version": "0.4.0",
       "dependencies": {
+        "@docs-sdk-dev/core": "0.4.0",
+        "@docs-sdk-dev/node": "0.4.0",
         "@docs-sdk-dev/vite": "0.4.0",
+        "@docs-sdk-dev/web": "0.4.0",
       },
       "devDependencies": {
         "astro": "7.4.14",

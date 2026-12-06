@@ -1,3 +1,8 @@
+import {
+  copyReferencePublication,
+  expectReferencePublication,
+  referenceRoute,
+} from "./fixtures/reference-publication.js"
 import { test, expect } from "@playwright/test"
 import { execFile, spawn } from "node:child_process"
 import { once } from "node:events"
@@ -18,6 +23,7 @@ test("the generated React host serves readable SSR and activates native controls
   const directory = await mkdtemp(join(tmpdir(), "docs-react-host-"))
   try {
     await createProject(directory, { framework: "react" })
+    await copyReferencePublication(directory)
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
     await appendFile(
       join(directory, "content/guide/introduction.md"),
@@ -136,6 +142,7 @@ export default defineConfig({ site: { title: "Docs" },
       lines.close()
       const origin = /http:\/\/localhost:\d+/.exec(line)?.[0]
       expect(origin).toBeTruthy()
+      await expectReferencePublication(page, origin! + referenceRoute)
       const script = await page.request.get(origin! + "/_docs/client.js", {
         headers: { "accept-encoding": "gzip" },
       })

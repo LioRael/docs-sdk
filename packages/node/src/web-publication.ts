@@ -118,6 +118,7 @@ async function compilePublication(
     definition: ProjectDefinition
     documents: readonly Document[]
     index: SemanticIndex
+    privateAssets?: readonly string[]
   }) => void,
 ) {
   const snapshot = await captureExpected(root, expectedSnapshot)
@@ -142,7 +143,13 @@ async function compilePublication(
     { ...publicationOptions(definition), snapshot },
     cache?.entities.build,
   )
-  onCompiled?.({ snapshot, definition, documents: annotated, index })
+  onCompiled?.({
+    snapshot,
+    definition,
+    documents: annotated,
+    index,
+    privateAssets: plan?.privateAssets,
+  })
   // Recorded example verification travels with the artifact that shows each example, for a theme's ExampleStatus.
   const documents = plan ? annotated : attachExampleVerifications(annotated, index)
   if (plan?.privateAssets.some((path) => snapshot.publicAssets.has("public" + path)))
@@ -280,10 +287,22 @@ export async function compileWebPublication(
   expectedSnapshot?: string,
   cache?: WebPublicationCache,
   onCompiled?: Parameters<typeof compilePublication>[6],
+  privateOutput?: string,
 ): Promise<NativeWebPublication> {
-  return (
-    await compilePublication(root, expectedSnapshot, false, cache, false, undefined, onCompiled)
-  ).publication
+  const { publication, server } = await compilePublication(
+    root,
+    expectedSnapshot,
+    !!privateOutput,
+    cache,
+    false,
+    undefined,
+    onCompiled,
+  )
+  if (server && privateOutput) {
+    const destination = await privatePublicationPath(root, privateOutput)
+    await writeAtomically(destination, server)
+  }
+  return nativeBuildInput(publication, server)
 }
 
 function ordinaryWebPublication(
@@ -430,6 +449,41 @@ async function writeAtomically(file: string, value: WebPublication | PrivateWebP
   }
 }
 
+async function privatePublicationPath(root: string, requested: string, publicFile?: string) {
+  const rootPath = await realpath(root)
+  const privateOutput = resolve(rootPath, requested)
+  const folder = resolve(rootPath, ".docs-sdk")
+  const directory = dirname(privateOutput)
+  const inside = (path: string) => {
+    const child = relative(folder, path)
+    return child !== ".." && !child.startsWith(".." + sep) && !isAbsolute(child)
+  }
+  if (
+    !inside(directory) ||
+    (publicFile &&
+      resolve(await realpath(dirname(publicFile)), basename(publicFile)) === privateOutput)
+  )
+    throw new DocsError(
+      "DOCS_ACCESS_DELIVERY",
+      "Set privateOutput to a distinct file within the project's .docs-sdk directory.",
+    )
+  // Check the existing ancestors before creating directories so a symlink cannot direct this write elsewhere.
+  for (let ancestor = directory; inside(ancestor); ancestor = dirname(ancestor)) {
+    const current = await realpath(ancestor).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error
+      return undefined
+    })
+    if (current !== undefined && current !== ancestor)
+      throw new DocsError(
+        "DOCS_ACCESS_DELIVERY",
+        "Private output cannot be written through a symlink.",
+      )
+    if (ancestor === folder) break
+  }
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  return privateOutput
+}
+
 export async function writeWebPublication(
   root: string,
   output = ".docs-sdk/web-publication.json",
@@ -451,40 +505,10 @@ export async function writeWebPublication(
     true,
     options.annotateCode,
   )
-  let privateOutput: string | undefined
   await mkdir(dirname(file), { recursive: true })
-  if (server) {
-    const rootPath = await realpath(root)
-    privateOutput = resolve(rootPath, options.privateOutput!)
-    const folder = resolve(rootPath, ".docs-sdk")
-    const directory = dirname(privateOutput)
-    const inside = (path: string) => {
-      const child = relative(folder, path)
-      return child !== ".." && !child.startsWith(".." + sep) && !isAbsolute(child)
-    }
-    if (
-      !inside(directory) ||
-      resolve(await realpath(dirname(file)), basename(file)) === privateOutput
-    )
-      throw new DocsError(
-        "DOCS_ACCESS_DELIVERY",
-        "Set privateOutput to a distinct file within the project's .docs-sdk directory.",
-      )
-    // Check the existing ancestors before creating directories so a symlink cannot direct this write elsewhere.
-    for (let ancestor = directory; inside(ancestor); ancestor = dirname(ancestor)) {
-      const current = await realpath(ancestor).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT") throw error
-        return undefined
-      })
-      if (current !== undefined && current !== ancestor)
-        throw new DocsError(
-          "DOCS_ACCESS_DELIVERY",
-          "Private output cannot be written through a symlink.",
-        )
-      if (ancestor === folder) break
-    }
-    await mkdir(directory, { recursive: true, mode: 0o700 })
-  }
+  const privateOutput = server
+    ? await privatePublicationPath(root, options.privateOutput!, file)
+    : undefined
   await options.beforePublish?.(nativeBuildInput(publication, server))
   if (server && privateOutput) await writeAtomically(privateOutput, server)
   await writeAtomically(file, publication)
