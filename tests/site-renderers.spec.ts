@@ -184,7 +184,16 @@ Account answer.
         await expect(page.getByRole("button", { name: "Preview 1" })).toBeVisible()
         await page.getByRole("textbox", { name: "label" }).fill("Live")
         await expect(page.getByRole("button", { name: "Live 1" })).toBeVisible()
-        await page.goto(url("/counters/"))
+        await page.goto(url("/overview/"))
+        await page.waitForFunction(() => history.scrollRestoration === "manual")
+        await page.evaluate(() => {
+          document.documentElement.dataset.testReadingSession = "active"
+        })
+        await page.getByRole("link", { name: "Framework counters", exact: true }).first().click()
+        await expect(
+          page.getByRole("heading", { name: "Framework counters", exact: true }),
+        ).toBeVisible()
+        await expect(page.locator("html")).toHaveAttribute("data-test-reading-session", "active")
         await expect(page.getByText("Portable Vue counter.")).toBeVisible()
         await expect(page.getByText("Portable Svelte counter.")).toBeVisible()
         await expect(page.getByRole("button", { name: "Vue count 0" })).toHaveCount(0)

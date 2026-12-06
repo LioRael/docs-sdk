@@ -222,8 +222,14 @@ function renderPage(
               __html: JSON.stringify(resources.islands.resources).replaceAll("<", "\\u003c"),
             },
           }),
-        ...resources.styles.map(({ href }) =>
-          element("link", { key: href, rel: "stylesheet", href, "data-docs-style": "" }),
+        ...resources.styles.map(({ href, feature }) =>
+          element("link", {
+            key: href,
+            rel: "stylesheet",
+            href,
+            "data-docs-style": "",
+            "data-docs-page-style": feature,
+          }),
         ),
         ...(resources.nativeStyles ?? []).map((href) =>
           element("link", { key: href, rel: "stylesheet", href, "data-docs-native-style": "" }),

@@ -56,21 +56,29 @@ Set Astro's `output` to `"server"`, configure a deployment adapter, and pass `pr
 In the route, use the request and the same `defineAccess` definition used at build time. Open the filtered view before resolving a page, reading its Markdown or searching. Apply the private response headers to both successful and denied responses.
 
 ```ts
+import type { AccessDefinition } from "@docs-sdk-dev/core/access"
 import { openAstroDocsRequest } from "@docs-sdk-dev/astro/server"
 import source from "virtual:docs/publication"
-import { access } from "../docs/docs.access"
 
-const session = await openAstroDocsRequest(Astro.request, {
-  file: process.env.DOCS_PRIVATE_FILE!,
-  access,
-  publicRevision: source.manifest.buildRevision,
-})
-session.applyHeaders(Astro.response.headers)
-const route = session.reader.manifest.documents.find((entry) => entry.route === "/guide/member/")
-const resolved = route && session.runtime.resolvePage({ identity: route.identity, match: "exact" })
+export async function resolveDocsRequest(
+  request: Request,
+  headers: Headers,
+  file: string,
+  access: AccessDefinition,
+  route: string,
+) {
+  const session = await openAstroDocsRequest(request, {
+    file,
+    access,
+    publicRevision: source.manifest.buildRevision,
+  })
+  session.applyHeaders(headers)
+  const entry = session.reader.manifest.documents.find((item) => item.route === route)
+  return entry && session.runtime.resolvePage({ identity: entry.identity, match: "exact" })
+}
 ```
 
-Use the Docs route within the publication when Astro is mounted under a base path, as in the example. Keep protected routes on demand and pass `private: true` to the React page. Public assets kept under `public/` are served by the host. Place restricted resources in `protected-assets/` and serve them from an authorized endpoint.
+Call the helper with `Astro.request` and `Astro.response.headers` from a server route. Use the Docs route within the publication when Astro is mounted under a base path, as in the example. Keep protected routes on demand and pass `private: true` to the React page. Public assets kept under `public/` are served by the host. Place restricted resources in `protected-assets/` and serve them from an authorized endpoint.
 
 ## Activate components
 
