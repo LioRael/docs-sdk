@@ -34,9 +34,7 @@ export default defineConfig({
 
 ## 按目录和文档定制主题
 
-在 `content/pages/guide/_theme.tsx` 中导出当前渲染框架的 `defineTheme`，即可为整个目录设置主题。构建时依次应用全局主题、从外到内的目录主题、所选的命名主题，以及与文档同名的主题。例如 `guide/setup.md` 可以用 `guide/setup.theme.tsx` 覆盖页内目录操作或整个 `Layout`。同一个主题可提供布局、插槽、内容渲染器、令牌和 CSS。
-
-在 `_meta.json` 或 `_meta.ts` 中使用 `defaults: { theme: "product" }`，或在文档 frontmatter 中使用 `theme: product`。Site 会从当前目录向上查找最近的 `product.theme.tsx`。当一个项目支持两个渲染框架时，使用 `_theme.solid.tsx`、`_theme.react.tsx` 或对应的 `product.theme.solid.tsx` 和 `product.theme.react.tsx`。Site 优先选择与当前渲染框架匹配的文件，通用文件适合共享令牌等不依赖 JSX 的配置。用 `_meta` 配置导航分组，在主题中用框架组件修改各个阅读区。布局或插槽可以调用 `dimensionControls?.("sidebar", "packageManager")` 放置指定维度的控件。省略维度名时会渲染该区域配置的维度。
+目录默认值、命名主题和文档覆盖见 [Site 作用域布局](../framework/custom-layout.md#scope-a-site-theme)。
 
 ## 启用 Site 插件
 
