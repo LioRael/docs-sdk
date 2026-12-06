@@ -41,7 +41,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -69,9 +69,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -124,14 +124,14 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             };
-            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: import("@docs-sdk-dev/core").Context) => null | {
+            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: Context) => null | {
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -159,9 +159,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -221,7 +221,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -249,9 +249,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -311,7 +311,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -339,9 +339,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -401,7 +401,7 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
-                    availability?: import("@docs-sdk-dev/core").Context;
+                    availability?: Context;
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
@@ -429,9 +429,9 @@ export declare function createDocs(settings: {
                     };
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     markdown: string;
-                    contextDefaults?: import("@docs-sdk-dev/core").Context;
+                    contextDefaults?: Context;
                     contextVariants?: {
-                        context: import("@docs-sdk-dev/core").Context;
+                        context: Context;
                         markdown: string;
                         sections: {
                             id: string;
@@ -493,7 +493,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -521,9 +521,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -576,14 +576,14 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             }>;
-            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: import("@docs-sdk-dev/core").Context): null | undefined | {
+            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: Context): null | undefined | {
                 current: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 breadcrumbs: import("@docs-sdk-dev/reader").NavigationPlacement[];
                 previous: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 next: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 view: import("@docs-sdk-dev/reader").PublishedNavigation;
             };
-            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: import("@docs-sdk-dev/core").Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
+            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
             route(pathname: string): {
                 status: "redirect";
                 to: string;
@@ -598,7 +598,7 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
-                    availability?: import("@docs-sdk-dev/core").Context;
+                    availability?: Context;
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
@@ -626,9 +626,9 @@ export declare function createDocs(settings: {
                     };
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     markdown: string;
-                    contextDefaults?: import("@docs-sdk-dev/core").Context;
+                    contextDefaults?: Context;
                     contextVariants?: {
-                        context: import("@docs-sdk-dev/core").Context;
+                        context: Context;
                         markdown: string;
                         sections: {
                             id: string;
@@ -686,7 +686,7 @@ export declare function createDocs(settings: {
                 status: "not-found";
                 document?: undefined;
             };
-            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;
+            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: Context): Promise<PublishedMarkdownRead | null>;
         };
         getPage(slug: readonly string[]): Promise<PresentedPage | null>;
         getMetadata(slug: readonly string[]): Metadata;
@@ -694,8 +694,8 @@ export declare function createDocs(settings: {
         getAgentContext(slug: readonly string[], section?: string): Promise<(PublishedMarkdownRead & {
             buildRevision: string;
         }) | null>;
-        getMarkdown(slug: readonly string[]): Promise<string | undefined>;
-        resolveFact(id: string, context?: import("@docs-sdk-dev/core").Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
+        getMarkdown(slug: readonly string[], context?: Context): Promise<string | undefined>;
+        resolveFact(id: string, context?: Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
         search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]): Promise<import("@docs-sdk-dev/reader/search").SearchResult[]>;
         getResourceAsset(path: readonly string[]): Promise<Response>;
         getAsset(path: string): Promise<Response>;
@@ -717,7 +717,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -745,9 +745,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -800,14 +800,14 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             };
-            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: import("@docs-sdk-dev/core").Context) => null | {
+            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: Context) => null | {
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -835,9 +835,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -897,7 +897,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -925,9 +925,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -987,7 +987,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -1015,9 +1015,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -1077,7 +1077,7 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
-                    availability?: import("@docs-sdk-dev/core").Context;
+                    availability?: Context;
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
@@ -1105,9 +1105,9 @@ export declare function createDocs(settings: {
                     };
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     markdown: string;
-                    contextDefaults?: import("@docs-sdk-dev/core").Context;
+                    contextDefaults?: Context;
                     contextVariants?: {
-                        context: import("@docs-sdk-dev/core").Context;
+                        context: Context;
                         markdown: string;
                         sections: {
                             id: string;
@@ -1169,7 +1169,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability?: import("@docs-sdk-dev/core").Context;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -1197,9 +1197,9 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
-                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextDefaults?: Context;
                 contextVariants?: {
-                    context: import("@docs-sdk-dev/core").Context;
+                    context: Context;
                     markdown: string;
                     sections: {
                         id: string;
@@ -1252,14 +1252,14 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             }>;
-            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: import("@docs-sdk-dev/core").Context): null | undefined | {
+            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: Context): null | undefined | {
                 current: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 breadcrumbs: import("@docs-sdk-dev/reader").NavigationPlacement[];
                 previous: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 next: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 view: import("@docs-sdk-dev/reader").PublishedNavigation;
             };
-            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: import("@docs-sdk-dev/core").Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
+            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
             route(pathname: string): {
                 status: "redirect";
                 to: string;
@@ -1274,7 +1274,7 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
-                    availability?: import("@docs-sdk-dev/core").Context;
+                    availability?: Context;
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
@@ -1302,9 +1302,9 @@ export declare function createDocs(settings: {
                     };
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     markdown: string;
-                    contextDefaults?: import("@docs-sdk-dev/core").Context;
+                    contextDefaults?: Context;
                     contextVariants?: {
-                        context: import("@docs-sdk-dev/core").Context;
+                        context: Context;
                         markdown: string;
                         sections: {
                             id: string;
@@ -1362,7 +1362,7 @@ export declare function createDocs(settings: {
                 status: "not-found";
                 document?: undefined;
             };
-            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;
+            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: Context): Promise<PublishedMarkdownRead | null>;
         };
         getPage(slug: readonly string[]): Promise<PresentedPage | null>;
         getMetadata(slug: readonly string[]): Metadata;
@@ -1370,8 +1370,8 @@ export declare function createDocs(settings: {
         getAgentContext(slug: readonly string[], section?: string): Promise<(PublishedMarkdownRead & {
             buildRevision: string;
         }) | null>;
-        getMarkdown(slug: readonly string[]): Promise<string | undefined>;
-        resolveFact(id: string, context?: import("@docs-sdk-dev/core").Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
+        getMarkdown(slug: readonly string[], context?: Context): Promise<string | undefined>;
+        resolveFact(id: string, context?: Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
         search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]): Promise<import("@docs-sdk-dev/reader/search").SearchResult[]>;
         getResourceAsset(path: readonly string[]): Promise<Response>;
         getAsset(path: string): Promise<Response>;
@@ -1397,9 +1397,9 @@ export declare function createDocs(settings: {
     getAgentContext(slug: readonly string[], section?: string): Promise<(PublishedMarkdownRead & {
         buildRevision: string;
     }) | null>;
-    resolveFact(id: string, context?: import("@docs-sdk-dev/core").Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
+    resolveFact(id: string, context?: Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
     search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]): Promise<import("@docs-sdk-dev/reader/search").SearchResult[]>;
-    getMarkdown(slug: readonly string[]): Promise<string | undefined>;
+    getMarkdown(slug: readonly string[], context?: Context): Promise<string | undefined>;
 };
 ```
 

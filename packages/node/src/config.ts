@@ -123,6 +123,8 @@ export interface DocsConfig {
    * `url`, builds write sitemap.xml and canonical links with absolute page URLs.
    */
   site?: {
+    /** Framework used for native Site rendering. Defaults to Solid. */
+    renderer?: "solid" | "react"
     context?: import("@docs-sdk-dev/core/context").PublishedContext
     /** Stable project identity used for reading preferences across base path changes. */
     persistenceId?: string

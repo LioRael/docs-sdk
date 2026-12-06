@@ -4,6 +4,8 @@
 
 | 导入路径 |
 | --- |
+| [`@docs-sdk-dev/astro`](astro.md) |
+| [`@docs-sdk-dev/astro/server`](astro-server.md) |
 | [`@docs-sdk-dev/cli`](cli.md) |
 | [`@docs-sdk-dev/cli/audit`](cli-audit.md) |
 | [`@docs-sdk-dev/cli/dependency`](cli-dependency.md) |
@@ -47,11 +49,14 @@
 | [`@docs-sdk-dev/openapi`](openapi.md) |
 | [`@docs-sdk-dev/openapi/asyncapi`](openapi-asyncapi.md) |
 | [`@docs-sdk-dev/openapi/graphql`](openapi-graphql.md) |
+| [`@docs-sdk-dev/react/access`](react-access.md) |
+| [`@docs-sdk-dev/react/appearance`](react-appearance.md) |
 | [`@docs-sdk-dev/react/ask-ai`](react-ask-ai.md) |
 | [`@docs-sdk-dev/react/banner`](react-banner.md) |
 | [`@docs-sdk-dev/react/client`](react-client.md) |
 | [`@docs-sdk-dev/react/content`](react-content.md) |
 | [`@docs-sdk-dev/react/content/client`](react-content-client.md) |
+| [`@docs-sdk-dev/react/context`](react-context.md) |
 | [`@docs-sdk-dev/react/copy`](react-copy.md) |
 | [`@docs-sdk-dev/react/dimension-picker`](react-dimension-picker.md) |
 | [`@docs-sdk-dev/react/document`](react-document.md) |
@@ -66,6 +71,7 @@
 | [`@docs-sdk-dev/react/reading`](react-reading.md) |
 | [`@docs-sdk-dev/react/runtime`](react-runtime.md) |
 | [`@docs-sdk-dev/react/search`](react-search.md) |
+| [`@docs-sdk-dev/react/search-dialog`](react-search-dialog.md) |
 | [`@docs-sdk-dev/react/server`](react-server.md) |
 | [`@docs-sdk-dev/react/theme`](react-theme.md) |
 | [`@docs-sdk-dev/react/verified-examples`](react-verified-examples.md) |
@@ -94,6 +100,7 @@
 | [`@docs-sdk-dev/site/theme-plugins`](site-theme-plugins.md) |
 | [`@docs-sdk-dev/site/workbench-bundle`](site-workbench-bundle.md) |
 | [`@docs-sdk-dev/solid`](solid.md) |
+| [`@docs-sdk-dev/solid/access`](solid-access.md) |
 | [`@docs-sdk-dev/solid/appearance`](solid-appearance.md) |
 | [`@docs-sdk-dev/solid/ask-ai`](solid-ask-ai.md) |
 | [`@docs-sdk-dev/solid/banner`](solid-banner.md) |
@@ -123,6 +130,7 @@
 | [`@docs-sdk-dev/solid/sandbox-preview`](solid-sandbox-preview.md) |
 | [`@docs-sdk-dev/solid/search`](solid-search.md) |
 | [`@docs-sdk-dev/solid/search-behavior`](solid-search-behavior.md) |
+| [`@docs-sdk-dev/solid/search-dialog`](solid-search-dialog.md) |
 | [`@docs-sdk-dev/solid/search-ui`](solid-search-ui.md) |
 | [`@docs-sdk-dev/solid/theme`](solid-theme.md) |
 | [`@docs-sdk-dev/solid/twoslash`](solid-twoslash.md) |
@@ -139,11 +147,13 @@
 | [`@docs-sdk-dev/web/ask-ai`](web-ask-ai.md) |
 | [`@docs-sdk-dev/web/banner`](web-banner.md) |
 | [`@docs-sdk-dev/web/choices`](web-choices.md) |
+| [`@docs-sdk-dev/web/client-labels`](web-client-labels.md) |
 | [`@docs-sdk-dev/web/code-block`](web-code-block.md) |
 | [`@docs-sdk-dev/web/code-types`](web-code-types.md) |
 | [`@docs-sdk-dev/web/compiled-publication`](web-compiled-publication.md) |
 | [`@docs-sdk-dev/web/content-anchors`](web-content-anchors.md) |
 | [`@docs-sdk-dev/web/context-bridge`](web-context-bridge.md) |
+| [`@docs-sdk-dev/web/context-url`](web-context-url.md) |
 | [`@docs-sdk-dev/web/copy`](web-copy.md) |
 | [`@docs-sdk-dev/web/dimension`](web-dimension.md) |
 | [`@docs-sdk-dev/web/document`](web-document.md) |
@@ -157,6 +167,7 @@
 | [`@docs-sdk-dev/web/metadata`](web-metadata.md) |
 | [`@docs-sdk-dev/web/navigation`](web-navigation.md) |
 | [`@docs-sdk-dev/web/page-actions`](web-page-actions.md) |
+| [`@docs-sdk-dev/web/page-resource-plan`](web-page-resource-plan.md) |
 | [`@docs-sdk-dev/web/persistence`](web-persistence.md) |
 | [`@docs-sdk-dev/web/playground`](web-playground.md) |
 | [`@docs-sdk-dev/web/protected-history`](web-protected-history.md) |
@@ -164,9 +175,11 @@
 | [`@docs-sdk-dev/web/reference`](web-reference.md) |
 | [`@docs-sdk-dev/web/renderers`](web-renderers.md) |
 | [`@docs-sdk-dev/web/resource-preview`](web-resource-preview.md) |
+| [`@docs-sdk-dev/web/resource-scheduler`](web-resource-scheduler.md) |
 | [`@docs-sdk-dev/web/runtime`](web-runtime.md) |
 | [`@docs-sdk-dev/web/scroll-spy`](web-scroll-spy.md) |
 | [`@docs-sdk-dev/web/search-behavior`](web-search-behavior.md) |
 | [`@docs-sdk-dev/web/search-contract`](web-search-contract.md) |
 | [`@docs-sdk-dev/web/theme`](web-theme.md) |
+| [`@docs-sdk-dev/web/theme-labels`](web-theme-labels.md) |
 | [`@docs-sdk-dev/web/verified-examples`](web-verified-examples.md) |

@@ -2,9 +2,12 @@
 import { createProject, starterArgs } from "./index.js"
 
 try {
-  const { target, framework } = starterArgs(process.argv.slice(2))
-  if (!target) throw new Error("Usage: create-docs-sdk <folder> [--framework solid|react|next]")
-  await createProject(target, { framework })
+  const { target, framework, renderer } = starterArgs(process.argv.slice(2))
+  if (!target)
+    throw new Error(
+      "Usage: create-docs-sdk <folder> [--framework solid|react|next | --renderer solid|react]",
+    )
+  await createProject(target, { framework, renderer })
   process.stdout.write(
     [
       `Created ${target}.`,

@@ -22,6 +22,7 @@ import {
   type Identity,
   type Manifest,
   type OutlineProjection,
+  type PublishedMarkdownRead,
   type Resolution,
 } from "@docs-sdk-dev/reader"
 import {
@@ -460,4 +461,14 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
 /** Strict resolution for document primitives supplied with an exact identity. */
 export function resolveDocument(runtime: DocsRuntime, target: Identity | string): DocumentState {
   return runtime.resolvePage({ identity: target, match: "exact" })
+}
+
+/** Project an already selected page for an agent, using the same Reader and request scope. */
+export async function readAgentContext(
+  page: Pick<ResolvedDocument, "read" | "revision">,
+  section?: string,
+  options?: PageReadOptions,
+): Promise<(PublishedMarkdownRead & { buildRevision: string }) | null> {
+  const excerpt = await page.read(section, options)
+  return excerpt ? { ...excerpt, buildRevision: page.revision } : null
 }

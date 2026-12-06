@@ -232,3 +232,35 @@ export function createSearchStore<Hit, Filters = undefined>(
     },
   }
 }
+
+export type SearchDialogOptions = {
+  locale?: string
+  product?: string
+}
+
+export type SearchDialogSearch = (
+  text: string,
+  signal: AbortSignal,
+  options?: SearchDialogOptions,
+) => Promise<readonly SectionSearchHit[]>
+
+export type SearchDialogSource =
+  | { endpoint: string; search?: SearchDialogSearch }
+  | { endpoint?: string; search: SearchDialogSearch }
+
+/** Run the dialog query against a host callback or its JSON search endpoint. */
+export async function searchDialogResults(
+  source: SearchDialogSource,
+  text: string,
+  signal: AbortSignal,
+  { locale, product }: SearchDialogOptions = {},
+) {
+  if (source.search) return source.search(text, signal, { locale, product })
+  const url = new URL(source.endpoint!, location.href)
+  url.searchParams.set("q", text)
+  if (locale) url.searchParams.set("locale", locale)
+  if (product) url.searchParams.set("product", product)
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw new Error("Search request failed.")
+  return response.json() as Promise<readonly SectionSearchHit[]>
+}

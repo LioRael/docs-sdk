@@ -54,7 +54,12 @@ function sidebar(
 ) {
   return createElement(
     "nav",
-    { className: "sidebar", "data-slot": "docs-sidebar", "aria-label": label },
+    {
+      className: "sidebar",
+      "data-slot": "docs-sidebar",
+      "data-docs-nav": "sidebar",
+      "aria-label": label,
+    },
     mobile
       ? createElement(
           Fragment,
@@ -190,12 +195,14 @@ export function TableOfContents({
   items,
   label = "On this page",
   rail = false,
+  actions,
 }: {
   items: readonly OutlineItem[]
   label?: string
   rail?: boolean
+  actions?: ReactNode
 }) {
-  if (!items.length) return null
+  if (!items.length && !actions) return null
   const grouped = items.some((entry) => "group" in entry && entry.group)
   const contents = grouped
     ? outlineNav(label, rail && createElement("p", null, label), portableOutlineList(items))
@@ -215,7 +222,12 @@ export function TableOfContents({
             ),
           ),
         )
-  return createElement("aside", { className: "outline", "data-slot": "docs-outline" }, contents)
+  return createElement(
+    "aside",
+    { className: "outline", "data-slot": "docs-outline" },
+    items.length ? contents : null,
+    actions && createElement("div", { className: "outline-actions" }, actions),
+  )
 }
 
 export function MobileTableOfContents({

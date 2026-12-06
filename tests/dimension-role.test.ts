@@ -12,6 +12,7 @@ import { createSearch, splitSearchIndex } from "@docs-sdk-dev/reader/search"
 import { openDocs } from "@docs-sdk-dev/reader"
 import { defineSearch } from "@docs-sdk-dev/reader/retrieval"
 import { DocsPage } from "@docs-sdk-dev/react/server"
+import { pageActionsTheme } from "@docs-sdk-dev/react/page-actions"
 import { createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import { reportDerivations } from "../packages/node/src/derivations.ts"
 import { compileWebPublication } from "../packages/node/src/web-publication.ts"
@@ -111,6 +112,21 @@ export default pageActions({ targets: ["copy"] })`,
   assert.match(reactPage, /Guides pratiques/)
   assert.match(reactPage, /href="\/guide\/install\/"[^>]*hreflang="en"/i)
   assert.equal(present(english).locale, "en")
+  const outlineActions = renderToStaticMarkup(
+    createElement(DocsPage, {
+      page: { document: french, ...present(french), outline: [] },
+      theme: pageActionsTheme({
+        placement: "outline",
+        url: "https://docs.example.test",
+        markdown: (route) => `/content${route}index.md`,
+      }),
+    }),
+  )
+  assert.match(outlineActions, /data-docs-page-region="outline"/)
+  assert.match(outlineActions, /class="outline-actions"><div class="outline-page-actions"/)
+  assert.match(outlineActions, /data-docs-markdown="\/content\/fr\/guide\/install\/index.md"/)
+  assert.match(outlineActions, /href="https:\/\/chatgpt.com\//)
+  assert.doesNotMatch(outlineActions, /class="page-actions"/)
 
   const { directory, inventoryRevision } = await buildSite(root, { ssr: true })
   const docs = await openDocs({

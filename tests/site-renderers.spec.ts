@@ -1,0 +1,346 @@
+import {
+  expectReferenceAccess,
+  expectReferenceAgent,
+  expectReferenceMetadata,
+  expectReferenceNativePage,
+  expectReferencePackageManager,
+  copyReferencePublication,
+  expectConditionalDocument,
+  expectReferenceFieldResponse,
+  expectReferenceResponse,
+  expectReferenceRoutes,
+  expectReferenceSearch,
+  expectReferenceTabs,
+  fieldQuery,
+  fieldRoute,
+  referenceRoute,
+  privateReferenceRoute,
+} from "./fixtures/reference-publication.js"
+import { writeSiteRendererProject } from "./fixtures/site-renderer-project.js"
+import { startAstroSite } from "./fixtures/astro-site.js"
+import { expect, test } from "@playwright/test"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { join, resolve } from "node:path"
+import { buildSite } from "../packages/site/src/build.ts"
+import { serveSite } from "../packages/site/src/site-server.ts"
+
+for (const framework of ["solid", "react"] as const) {
+  test(`the ${framework} Site and Astro-backed Site deliver the same documentation and interactions`, async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.setTimeout(180_000)
+    await mkdir(".docs-sdk", { recursive: true })
+    const root = await mkdtemp(resolve(".docs-sdk/site-renderer-"))
+    let server: Awaited<ReturnType<typeof serveSite>> | undefined
+    let astro: Awaited<ReturnType<typeof startAstroSite>> | undefined
+    try {
+      await writeSiteRendererProject(root, framework)
+      await buildSite(root, { ssr: true })
+      const staticPage = await readFile(join(root, "dist/site/guide/setup/index.html"), "utf8")
+      const scope = framework === "react" ? "react-folder" : "folder"
+      expect(staticPage).toContain(`data-scope="${scope}"`)
+      expect(staticPage).toContain("Setup shortcut")
+      expect(staticPage).toContain('data-scope="named"')
+      expect(staticPage).toContain("data-docs-scoped-style")
+      if (framework === "react") expect(staticPage).toContain('data-docs-renderer="react"')
+      server = await serveSite(root, { port: 0, host: "127.0.0.1" })
+      astro = await startAstroSite(root, "server")
+      for (const [name, host] of [
+        ["Site", server],
+        ["Astro-backed Site", astro],
+      ] as const) {
+        await test.step(name, async () => {
+          const url = (path: string) => new URL(path, host.url).href
+          await expectReferenceRoutes(page, new URL(host.url).origin)
+          await expectReferenceResponse(
+            await request.get(url(referenceRoute), {
+              headers: { accept: "text/markdown" },
+            }),
+          )
+          await expectConditionalDocument(
+            await request.get(url(fieldRoute), { headers: { accept: "text/markdown" } }),
+            await request.get(url(fieldRoute + fieldQuery), {
+              headers: { accept: "text/markdown" },
+            }),
+          )
+          const manifest = await (await request.get(url("/manifest.json"))).json()
+          expect(manifest.documents).toContainEqual(
+            expect.objectContaining({
+              route: referenceRoute,
+              identity: { scope: "guide", id: "reference", dimensions: {} },
+            }),
+          )
+          const search = await request.get(url("/api/docs/search?q=anemometer"))
+          expect(search.status()).toBe(200)
+          expectReferenceSearch((await search.json()).results)
+          for (const path of [
+            privateReferenceRoute,
+            "/api/docs/agent?route=" + encodeURIComponent(privateReferenceRoute),
+          ]) {
+            await expectReferenceAccess(
+              await request.get(url(path)),
+              await request.get(url(path), { headers: { cookie: "conformance=member" } }),
+            )
+          }
+          const agent = await request.get(
+            url("/api/v1/docs/page?path=" + encodeURIComponent(referenceRoute)),
+          )
+          await expectReferenceAgent(agent)
+          await page.goto(url(referenceRoute))
+          await expectReferenceTabs(page)
+          await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+            "href",
+            "https://example.test" + referenceRoute,
+          )
+          await expectReferenceMetadata(page)
+          await expectReferencePackageManager(page, new URL(host.url).origin)
+          await expectReferenceNativePage(page, new URL(host.url).origin)
+          await page.goto(url("/guide/setup/"))
+          await expect(
+            page.locator(`[data-scope="${scope}"]`).getByRole("heading", { name: "Setup" }),
+          ).toBeVisible()
+          await expect(page.getByRole("link", { name: "Setup shortcut" })).toHaveAttribute(
+            "href",
+            "#configure-it",
+          )
+          expect(
+            await page
+              .locator("html")
+              .evaluate((root) =>
+                getComputedStyle(root).getPropertyValue("--docs-color-accent").trim(),
+              ),
+          ).toBe("#0c2238")
+          await expect(page.locator("html")).toHaveCSS("--guide-scope-test", "applied")
+          await page.goto(url("/another/info/"))
+          await expect(page.locator("head link[data-docs-scoped-style]")).toHaveCount(0)
+          await expect(page.locator("html")).toHaveCSS("--guide-scope-test", "")
+          await expect(page.getByRole("heading", { name: "Another project" })).toBeVisible()
+          await expect(page.locator("[data-custom-layout]")).toHaveCount(1)
+          await expect(page.locator("[data-scope]")).toHaveCount(0)
+          expect(
+            await page
+              .locator("html")
+              .evaluate((root) =>
+                getComputedStyle(root).getPropertyValue("--docs-color-accent").trim(),
+              ),
+          ).not.toBe("#0c2238")
+          expect(await (await request.get(url("/content/guide/setup/index.md"))).text()).toContain(
+            "Install the toolkit.",
+          )
+          await page.goto(url("/overview/"))
+          await page.evaluate(() => {
+            document.documentElement.dataset.testReadingSession = "active"
+          })
+          await page.getByRole("link", { name: "Read the controls guide" }).click()
+          await expect(page.getByRole("heading", { name: "Controls", exact: true })).toBeVisible()
+          await expect(page.locator("html")).toHaveAttribute("data-test-reading-session", "active")
+          await page.getByRole("tab", { name: "Second" }).click()
+          await expect(page.getByText("Second tab content.")).toBeVisible()
+          await expect(page.getByText("First tab content.")).toBeHidden()
+          await page.getByRole("button", { name: "Account details" }).click()
+          await expect(page.getByText("Account answer.")).toBeVisible()
+          if (framework === "react") {
+            await page.goto(url("/examples/"))
+            await expect(page.getByText("Portable React preview.")).toBeVisible()
+            await page.getByRole("button", { name: "Preview 0" }).click()
+            await expect(page.getByRole("button", { name: "Preview 1" })).toBeVisible()
+            await page.getByRole("textbox", { name: "label" }).fill("Live")
+            await expect(page.getByRole("button", { name: "Live 1" })).toBeVisible()
+            await page.goto(url("/overview/"))
+            await page.waitForFunction(() => history.scrollRestoration === "manual")
+            await page.evaluate(() => {
+              document.documentElement.dataset.testReadingSession = "active"
+            })
+            await page
+              .getByRole("link", { name: "Framework counters", exact: true })
+              .first()
+              .click()
+            await expect(
+              page.getByRole("heading", { name: "Framework counters", exact: true }),
+            ).toBeVisible()
+            await expect(page.locator("html")).toHaveAttribute(
+              "data-test-reading-session",
+              "active",
+            )
+            await expect(page.getByText("Portable Vue counter.")).toBeVisible()
+            await expect(page.getByText("Portable Svelte counter.")).toBeVisible()
+            await expect(page.getByRole("button", { name: "Vue count 0" })).toHaveCount(0)
+            await expect(page.getByRole("button", { name: "Svelte count 0" })).toHaveCount(0)
+            await page.getByRole("button", { name: /Open VueCounter/i }).click()
+            await page.getByRole("button", { name: "Vue count 0" }).click()
+            await expect(page.getByRole("button", { name: "Vue count 1" })).toBeVisible()
+            await expect(page.getByRole("button", { name: "Svelte count 0" })).toHaveCount(0)
+            await page.getByRole("button", { name: /Open SvelteCounter/i }).click()
+            await page.getByRole("button", { name: "Svelte count 0" }).click()
+            await expect(page.getByRole("button", { name: "Svelte count 1" })).toBeVisible()
+            await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+            await page.goto(url("/another/info/"))
+            await page.getByRole("button", { name: "Copy page" }).click({ timeout: 8000 })
+            await expect
+              .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+              .toContain("Unscoped guide.")
+            await page.getByRole("button", { name: "Copy", exact: true }).click({ timeout: 8000 })
+            await expect
+              .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+              .toContain("example commands")
+            await page.getByRole("button", { name: /Search/ }).click()
+            await page.getByRole("combobox").fill("toolkit")
+            await expect(
+              page.getByRole("option").filter({ hasText: "Setup" }).first(),
+            ).toBeVisible()
+            const manifest = JSON.parse(
+              await (await request.get(url("/manifest.json"))).text(),
+            ) as {
+              documents: { title: string; route: string }[]
+            }
+            const native = manifest.documents.find(({ title }) => title === "Counter page")
+            expect(native).toBeDefined()
+            await page.goto(url(native!.route))
+            await expect(page.locator("head link[data-docs-native-client]")).toHaveCount(1)
+            const counter = page.getByRole("button", { name: "Count 0" })
+            await expect(counter).toBeVisible()
+            await expect(page.getByText("Counter fallback.")).toBeVisible()
+            await expect(async () => {
+              await counter.click({ timeout: 1000 })
+              await expect(page.getByRole("button", { name: "Count 1" })).toBeVisible({
+                timeout: 650,
+              })
+            }).toPass({ timeout: 10_000 })
+          }
+        })
+      }
+    } catch (error) {
+      if (astro)
+        await testInfo.attach("Astro Site stderr and stdout", {
+          body: astro.logs(),
+          contentType: "text/plain",
+        })
+      throw error
+    } finally {
+      await astro?.close()
+      await server?.close()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+}
+
+for (const renderer of ["solid", "react"] as const) {
+  test(`${renderer} scoped layouts can place conditional reading controls under a mount path`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    await mkdir(".docs-sdk", { recursive: true })
+    const root = await mkdtemp(resolve(".docs-sdk/site-reading-"))
+    let host: Awaited<ReturnType<typeof serveSite>> | undefined
+    try {
+      await mkdir(join(root, "content/pages"), { recursive: true })
+      await writeFile(
+        join(root, "docs.config.ts"),
+        `
+        export default {
+          site: { renderer: "${renderer}", url: "https://example.test/manual/" },
+          dimensions: {
+            runtime: { kind: "preference", label: "Runtime", values: ["node", "browser"], default: "node" },
+            detail: { kind: "preference", label: "Detail", values: ["brief", { id: "deep", when: { runtime: "browser" } }], default: "brief" },
+          },
+        }
+      `,
+      )
+      await writeFile(
+        join(root, "content/pages/guide.md"),
+        "# Mounted guide\n\n## Options\n\nPick a runtime.",
+      )
+      await writeFile(
+        join(root, "content/pages/guide.theme.tsx"),
+        `
+        export default {
+          Layout: ({ regions, dimensionControls }) => <div>
+            {regions.header()}
+            <aside aria-label="Custom reading options">{dimensionControls("tools", "runtime")}{dimensionControls("tools", "detail")}</aside>
+            {regions.article()}
+          </div>,
+        }
+      `,
+      )
+      await buildSite(root, { ssr: true })
+      host = await serveSite(root, { port: 0, host: "127.0.0.1" })
+      await page.goto(new URL("/manual/guide/", host.url).href)
+      await expect(page.getByRole("heading", { name: "Mounted guide" })).toBeVisible()
+      const tools = page.getByRole("complementary", { name: "Custom reading options" })
+      await tools.getByRole("combobox", { name: "Runtime" }).click()
+      await page.getByRole("option", { name: "browser" }).click()
+      await expect(page).toHaveURL(/[?&]ctx.runtime=browser/)
+      await tools.getByRole("combobox", { name: "Detail" }).click()
+      await page.getByRole("option", { name: "deep" }).click()
+      await expect(page).toHaveURL(/[?&]ctx.detail=deep/)
+      await page.reload()
+      await expect(tools.getByRole("combobox", { name: "Detail" })).toContainText("deep")
+    } finally {
+      await host?.close()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+}
+
+test("Astro-backed Site builds a sealed static deployment and rebuilds the same source in dev", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(150_000)
+  await mkdir(".docs-sdk", { recursive: true })
+  const project = await mkdtemp(resolve(".docs-sdk/astro-site-"))
+  const hosts: { close(): Promise<unknown> }[] = []
+  try {
+    await copyReferencePublication(project, { publicWorkflow: true, renderer: "solid" })
+    const mount = "/manual"
+    await writeFile(
+      join(project, "docs.config.ts"),
+      'export default { site: { url: "https://example.test/manual/" } }',
+    )
+    const dev = await startAstroSite(project, "dev")
+    hosts.push(dev)
+    const origin = new URL(dev.url).origin + mount
+    await expectReferenceRoutes(page, origin)
+    await expectReferenceFieldResponse(
+      await request.get(origin + "/guide/workflow/" + fieldQuery, {
+        headers: { accept: "text/markdown" },
+      }),
+    )
+    const file = join(project, "content/pages/guide/reference.mdx")
+    const before = await readFile(file, "utf8")
+    const changed = "The revised settings belong to the field publication."
+    await writeFile(file, before + "\n" + changed + "\n")
+    await expect
+      .poll(async () => (await request.get(origin + referenceRoute)).text(), { timeout: 30_000 })
+      .toContain(changed)
+    const target = await page.goto(origin + referenceRoute)
+    expect(target?.status()).toBe(200)
+    await expect(page.getByText(changed)).toBeVisible()
+    await dev.close()
+    hosts.pop()
+
+    const siteInventory = await readFile(join(project, "dist/site/artifacts.json"))
+    const preview = await startAstroSite(project, "static")
+    hosts.push(preview)
+    const astroInventory = await readFile(join(preview.output, mount.slice(1), "artifacts.json"))
+    expect(astroInventory.equals(siteInventory), "Astro copies the sealed Site inventory").toBe(
+      true,
+    )
+    const { files } = JSON.parse(astroInventory.toString()) as { files: Record<string, unknown> }
+    for (const name of Object.keys(files)) {
+      const deployed = await readFile(join(preview.output, mount.slice(1), name))
+      const sealed = await readFile(join(project, "dist/site", name))
+      expect(deployed.equals(sealed), name).toBe(true)
+    }
+    await expectReferenceRoutes(page, new URL(preview.url).origin + mount)
+    await expectReferenceResponse(
+      await request.get(
+        new URL(mount + "/content" + referenceRoute + "index.md", preview.url).href,
+      ),
+    )
+  } finally {
+    await Promise.all(hosts.map((host) => host.close()))
+    await rm(project, { recursive: true, force: true })
+  }
+})

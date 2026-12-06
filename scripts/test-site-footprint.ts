@@ -54,6 +54,7 @@ const dependencies = {
 const scenarios: readonly (readonly [string, readonly Framework[]])[] = [
   ["minimal", []],
   ["markdown", []],
+  ["react-site", []],
   ...frameworks.map((framework) => [framework, [framework]] as const),
   ["mixed", frameworks],
 ] as const
@@ -263,6 +264,7 @@ try {
   browser = await chromium.launch()
   const results: Record<string, unknown> = {}
   for (const [scenario, used] of scenarios) {
+    const reactSite = scenario === "react-site"
     const project = join(scratch, scenario)
     await mkdir(join(project, "content"), { recursive: true })
     if (used.length) await mkdir(join(project, "site"))
@@ -278,6 +280,18 @@ try {
         type: "module",
         dependencies: {
           [site]: "file:" + published.get(site),
+          ...(reactSite
+            ? {
+                "@docs-sdk-dev/react": "file:" + published.get("@docs-sdk-dev/react"),
+                ...dependencies.react,
+              }
+            : {
+                "@docs-sdk-dev/solid": "file:" + published.get("@docs-sdk-dev/solid"),
+                "@solidjs/vite-plugin": "3.0.1",
+                "@solidjs/web": "2.0.3",
+                "@ui-sdk/solid": "0.1.0-beta.24",
+                "solid-js": "2.0.3",
+              }),
           ...Object.fromEntries(
             used.flatMap((framework) => Object.entries(dependencies[framework])),
           ),
@@ -317,6 +331,19 @@ try {
         ),
       ),
     }
+    if (assertBudgets) {
+      const foreign = reactSite
+        ? /^(?:@docs-sdk-dev\/solid|@solidjs\/|@ui-sdk\/solid|solid-js$)/
+        : /^(?:@docs-sdk-dev\/react|react(?:-dom)?$)/
+      if (!used.includes("react"))
+        for (const { name } of Object.values(installation.packages))
+          assert.ok(!name || !foreign.test(name), `${scenario} installs ${name}`)
+    }
+    if (reactSite)
+      await writeFile(
+        join(project, "docs.config.ts"),
+        'export default { site: { renderer: "react" } }',
+      )
     const declaration: string[] = []
     const tags: string[] = []
     for (const framework of used) {
@@ -453,7 +480,32 @@ ${dimensions}export default defineConfig({ ${mixed ? "dimensions, " : ""}compone
         const inlineGzip = inline.reduce((sum, script) => sum + script.gzip, 0)
         const bootstrapGzip = assets["/" + graph[entry]!.file]!.gzip
         console.log(scenario, mode, { ...totals, inlineGzip, bootstrapGzip })
-        if (assertBudgets) {
+        if (assertBudgets && reactSite) {
+          assert.ok(evidence.navigation.length > 0, "Missing React Site navigation evidence")
+          assert.ok(!startup.some(({ status }) => status >= 400))
+          assert.ok(bootstrapGzip <= budget.bootstrapGzip, "React Site bootstrap gzip exceeded")
+          assert.ok(
+            totals.js.gzip + inlineGzip <= budget.startupGzip,
+            "React Site startup JS gzip exceeded",
+          )
+          assert.ok(
+            totals.js.requests <= budget.startupRequests,
+            "React Site startup JS requests exceeded",
+          )
+          assert.ok(totals.css.gzip <= budget.cssGzip, "React Site startup CSS gzip exceeded")
+
+          for (const module of [
+            ...publishedModules,
+            ...graphs.server!.flatMap((chunk) => Object.keys(chunk.modules)),
+          ])
+            assert.ok(
+              !/node_modules\/(?:@solidjs\/|(?:@docs-sdk-dev|@ui-sdk)\/solid\/|solid-js\/)/.test(
+                module,
+              ),
+              module,
+            )
+        }
+        if (assertBudgets && !reactSite) {
           assert.ok(graphs.client!.length, "Missing Rolldown module attribution")
           for (const framework of frameworks) {
             const adapterFiles = graphs

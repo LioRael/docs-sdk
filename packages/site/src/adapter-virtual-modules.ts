@@ -79,8 +79,12 @@ export function nativePagePlugin(
   pages: readonly NativeModule[],
   target: "server" | "client" | "activation",
   staged?: ReadonlyMap<string, string>,
+  framework: "solid" | "react" = "solid",
 ): Plugin {
   const browser = target === "activation"
+  const pagesId = framework === "react" ? "virtual:docs-react-native-pages" : virtualNativePages
+  const loadersId =
+    framework === "react" ? "virtual:docs-react-native-loaders" : virtualNativeLoaders
   const nativeRenderer = fileURLToPath(new URL("../assets/native-view.tsx", import.meta.url))
   const routes = new Map(
     pages
@@ -110,15 +114,15 @@ export function nativePagePlugin(
     enforce: "pre",
     async resolveId(source, importer, options) {
       if (target === "server" && source === virtualNativeRenderer)
-        return routes.size ? nativeRenderer : "\0" + source
+        return framework === "solid" && routes.size ? nativeRenderer : "\0" + source
       if (
-        (target === "server" && source === virtualNativePages) ||
+        (target === "server" && source === pagesId) ||
         (target === "client" && source === virtualNativeClient) ||
-        (browser && source === virtualNativeLoaders)
+        (browser && source === loadersId)
       )
         return "\0" + source
       if (!browser || !importer) return
-      const entry = importer === "\0" + virtualNativeLoaders && routes.has(source)
+      const entry = importer === "\0" + loadersId && routes.has(source)
       if (!entry && !clientGraph.has(importer)) return
       if (isBuiltin(source) || privateModule.test(source))
         throw new DocsError(
@@ -163,7 +167,7 @@ export function nativePagePlugin(
     load(id) {
       if (id === "\0" + virtualNativeRenderer)
         return "export const nativePage = () => undefined; export const renderNativeView = () => undefined"
-      if (id === "\0" + virtualNativePages) {
+      if (id === "\0" + pagesId) {
         const entries = [...routes].map(
           ([path, key]) =>
             `import(${JSON.stringify(path)}).then(page => [${JSON.stringify(path.slice(1))}, { page, key: ${JSON.stringify(key)} }])`,
@@ -176,7 +180,7 @@ export function nativePagePlugin(
         return routes.size
           ? "export default source => import(/* @vite-ignore */ source)"
           : "export default undefined"
-      if (id === "\0" + virtualNativeLoaders)
+      if (id === "\0" + loadersId)
         return `export default {${[...routes]
           .map(
             ([path, key]) =>
@@ -522,12 +526,20 @@ export function mathPlugin(enabled: boolean): Plugin {
 
 export type ThemePluginEntry = import("@docs-sdk-dev/core/extensions").SiteThemeLayer
 
+const reactThemePlugins = new Map<string, readonly [string, string]>([
+  ["@docs-sdk-dev/site/plugins/page-actions", ["page-actions", "pageActionsTheme"]],
+  ["@docs-sdk-dev/site/plugins/image-zoom", ["image-zoom", "imageZoomTheme"]],
+  ["@docs-sdk-dev/site/plugins/ask-ai", ["ask-ai", "askAiTheme"]],
+] as const)
+
 export function themePlugin(
   file?: string,
   installed?: string,
   client = false,
   local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean },
   plugins: readonly ThemePluginEntry[] = [],
+  scoped: readonly (readonly [string, string])[] = [],
+  framework: "solid" | "react" = "solid",
 ): Plugin {
   if (
     file &&
@@ -538,7 +550,11 @@ export function themePlugin(
     throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", {
       source: file,
     })
-  const id = client ? "virtual:docs-theme-client" : virtualTheme
+  const id = client
+    ? "virtual:docs-theme-client"
+    : framework === "react"
+      ? "virtual:docs-react-theme"
+      : virtualTheme
   const virtual = "\0" + id
   return {
     name: "docs-sdk-theme",
@@ -573,6 +589,13 @@ export const themePluginClients = ${clients.length ? `[${clients.join(",")}]` : 
       const source = installed ?? (file && "/" + file)
       const base = source ? `import base from ${JSON.stringify(source)}` : "const base = {}"
       const entries = plugins.map(({ server, export: name, package: installed }, index) => {
+        const reactPlugin =
+          framework === "react" && installed ? reactThemePlugins.get(server) : undefined
+        if (reactPlugin) {
+          const [entry, exported] = reactPlugin
+          return `import { ${exported} as plugin${index} } from "@docs-sdk-dev/react/${entry}"
+import "@docs-sdk-dev/react/${entry}.css"`
+        }
         const entry = JSON.stringify(installed ? server : "/" + server)
         return name
           ? `import { ${name} as plugin${index} } from ${entry}`
@@ -583,8 +606,13 @@ export const themePluginClients = ${clients.length ? `[${clients.join(",")}]` : 
 const activeTheme = composeSiteTheme(base, [${plugins
             .map(({ id, server, factory }, index) => {
               const imported = `plugin${index}`
+              const options = JSON.stringify(factory?.options)
+              const markdown =
+                framework === "react" && server === "@docs-sdk-dev/site/plugins/page-actions"
               const layer = factory
-                ? `${imported}(${JSON.stringify(factory.options) ?? ""})`
+                ? markdown
+                  ? `${imported}({ ...${options ?? "{}"}, markdown: route => "/content" + route + "index.md" })`
+                  : `${imported}(${options ?? ""})`
                 : imported
               return `[${JSON.stringify(id)}, ${JSON.stringify(server)}, ${layer}]`
             })
@@ -592,7 +620,7 @@ const activeTheme = composeSiteTheme(base, [${plugins
         : "const activeTheme = base"
       const theme = local?.renderers
         ? `import renderers from "/site/renderers.tsx"
-import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { defineTheme } from "@docs-sdk-dev/${framework}/theme"
 export default defineTheme({ extends: activeTheme, renderers })`
         : "export default activeTheme"
       const layout = local?.layout
@@ -601,7 +629,16 @@ export default defineTheme({ extends: activeTheme, renderers })`
       const page = local?.page
         ? 'export { default as localPage } from "/site/render-page.ts"'
         : "export const localPage = undefined"
-      return [base, ...entries, composed, theme, layout, page].join("\n")
+      const scopedImports = scoped.map(
+        ([, path], index) =>
+          `const { default: scoped${index} } = await import(${JSON.stringify("/" + path)})`,
+      )
+      const scopedExport = `export const scopedThemes = Object.fromEntries([${scoped
+        .map(([key], index) => `[${JSON.stringify(key)}, scoped${index}]`)
+        .join(",")}])`
+      return [base, ...entries, composed, theme, layout, page, ...scopedImports, scopedExport].join(
+        "\n",
+      )
     },
   }
 }

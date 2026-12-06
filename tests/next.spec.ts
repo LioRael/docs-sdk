@@ -1,3 +1,17 @@
+import {
+  expectReferenceAccess,
+  expectReferenceAgent,
+  expectReferenceMetadata,
+  expectReferenceNativePage,
+  expectReferencePackageManager,
+  expectConditionalDocument,
+  expectReferenceResponse,
+  expectReferenceRoutes,
+  expectReferenceSearch,
+  expectReferenceTabs,
+  fieldQuery,
+  referenceRoute,
+} from "./fixtures/reference-publication.js"
 import { test, expect } from "@playwright/test"
 import { execFile, spawn, type ChildProcess } from "node:child_process"
 import { once } from "node:events"
@@ -22,6 +36,7 @@ let scratch: string
 let server: ChildProcess
 let closed: Promise<unknown>
 let origin: string
+let serverErrors: Buffer[]
 
 test.beforeAll(async () => {
   test.setTimeout(240_000)
@@ -55,8 +70,8 @@ test.beforeAll(async () => {
     stdio: ["ignore", "pipe", "pipe"],
   })
   closed = once(server, "exit")
-  const errors: Buffer[] = []
-  server.stderr?.on("data", (chunk: Buffer) => errors.push(chunk))
+  serverErrors = []
+  server.stderr?.on("data", (chunk: Buffer) => serverErrors.push(chunk))
   const lines = createInterface({ input: server.stdout! })
   for await (const line of lines) {
     const found = /http:\/\/127\.0\.0\.1:\d+/.exec(line)?.[0]
@@ -65,7 +80,7 @@ test.beforeAll(async () => {
       break
     }
   }
-  expect(origin, Buffer.concat(errors).toString()).toBeTruthy()
+  expect(origin, Buffer.concat(serverErrors).toString()).toBeTruthy()
 })
 
 test.afterAll(async () => {
@@ -79,6 +94,20 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   request,
   page: browserPage,
 }) => {
+  test.setTimeout(120_000)
+  await expectReferenceRoutes(browserPage, origin)
+  await browserPage.goto(origin + referenceRoute)
+  await expectReferenceTabs(browserPage)
+  await expectReferenceAgent(await request.get(origin + "/api/agent/guide/reference"))
+  await expectReferenceMetadata(browserPage)
+  await expectReferenceNativePage(browserPage, origin)
+  await expectReferenceResponse(await request.get(origin + "/api/markdown/guide/reference"))
+  const fieldMarkdown = origin + "/api/markdown/guide/reference-inputs/regions/europe/field-check"
+  await expectConditionalDocument(
+    await request.get(fieldMarkdown),
+    await request.get(fieldMarkdown + fieldQuery),
+  )
+  expectReferenceSearch(await (await request.get(origin + "/api/search?q=anemometer")).json())
   const manifest = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
   expect(manifest.routes["/guide/start"].initialRevalidateSeconds).toBe(60)
   expect(Object.keys(manifest.routes).some((path) => path.includes("private"))).toBe(false)
@@ -176,12 +205,18 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect(oldRoute.headers.get("location")).toBe("/guide/start/")
   const privateUrl = origin + "/private/guide/confidential"
   const caller = cookie(privateToken)
+  for (const path of ["/private/members/calibration", "/api/agent/private/members/calibration"]) {
+    await expectReferenceAccess(
+      await request.get(origin + path),
+      await request.get(origin + path, caller),
+    )
+  }
   const [denied, permitted] = await Promise.all([
     request.get(privateUrl),
     request.get(privateUrl, caller),
   ])
   expect(denied.status()).toBe(404)
-  expect(permitted.status()).toBe(200)
+  expect(permitted.status(), Buffer.concat(serverErrors).toString()).toBe(200)
   expect(permitted.headers()["cache-control"]).toContain("no-store")
   const privateHtml = await permitted.text()
   expect(privateHtml).toContain(privateText)
@@ -526,19 +561,7 @@ test("React opens a scoped reference and edits and resets a lazy playground", as
 })
 
 test("the default package manager binding restores a supported URL choice", async ({ page }) => {
-  await page.goto(origin + "/guide/reference?pm=pnpm")
-  await expect(page.getByRole("tab", { name: "pnpm", exact: true })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  )
-  await expect(
-    page.getByRole("tabpanel").filter({ hasText: "pnpm add @docs-sdk-dev/next" }),
-  ).toBeVisible()
-  await page.getByRole("tab", { name: "Bun", exact: true }).click()
-  await expect(page).toHaveURL(/pm=bun$/)
-  await expect(
-    page.getByRole("tabpanel").filter({ hasText: "bun add @docs-sdk-dev/next" }),
-  ).toBeVisible()
+  await expectReferencePackageManager(page, origin)
 })
 
 test("Next emits bounded hints for its fixed public profile before activation", async ({
@@ -734,7 +757,7 @@ test("React theme plugins add a banner, page actions, image zoom and Ask AI to N
   await page.goto(origin + "/guide/types")
 
   // Page actions copy the published Markdown.
-  const actions = page.locator("[data-docs-page-actions]")
+  const actions = page.locator('[data-docs-page-region="outline"] [data-docs-page-actions]')
   await actions.getByRole("button", { name: "Copy page" }).click()
   await expect(actions.getByRole("button", { name: "Copied" })).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("# Types in code")

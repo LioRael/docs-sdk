@@ -1,0 +1,114 @@
+import { cp, mkdir, writeFile } from "node:fs/promises"
+import { dirname, join } from "node:path"
+import { copyReferencePublication } from "./reference-publication.js"
+
+export async function writeSiteRendererProject(root: string, framework: "solid" | "react") {
+  const files: Record<string, string> = {
+    "docs.config.ts": `export default { site: { title: "Framework guide", url: "https://example.test", agent: true${framework === "react" ? ', renderer: "react"' : ""} } }`,
+    "content/pages/guide/setup.md":
+      "# Setup\n\n## Configure it\n\nInstall the toolkit.\n\n```text\nexample commands\n```",
+    "content/pages/guide/_meta.json": '{ "defaults": { "theme": "guide-layout" } }',
+    "content/pages/guide/guide-layout.theme.tsx":
+      'import "./guide-layout.css"; export default { Header: (props) => <div data-scope="named">{props.children}</div> }',
+    "content/pages/guide/guide-layout.css": "html { --guide-scope-test: applied }",
+    "content/pages/another/info.md":
+      "# Another project\n\n## Scope\n\nUnscoped guide.\n\n```text\nexample commands\n```",
+    "content/pages/guide/_theme.tsx":
+      'export default { ArticleHeader: (props) => <div data-scope="folder">{props.children}</div> }',
+    "content/pages/guide/_theme.react.tsx":
+      'export default { ArticleHeader: (props) => <div data-scope="react-folder">{props.children}</div> }',
+    "content/pages/overview.md": "# Overview\n\n[Read the controls guide](/interactions/)",
+    "content/pages/interactions.mdx": `# Controls
+
+<Tabs>
+<Tab title="First">
+
+First tab content.
+
+</Tab>
+<Tab title="Second">
+
+Second tab content.
+
+</Tab>
+</Tabs>
+
+<Accordions type="single">
+<Accordion id="account" title="Account details">
+
+Account answer.
+
+</Accordion>
+</Accordions>`,
+    "content/pages/another/info.theme.tsx": `export default {
+  Layout: ({ regions }) => <div data-custom-layout>{regions.header()}{regions.navigation()}{regions.article()}{regions.outline()}{regions.footer()}</div>,
+}`,
+    "content/pages/guide/setup.theme.tsx":
+      'export default { OutlineActions: () => <a href="#configure-it">Setup shortcut</a>, tokens: { colors: { accent: "#0c2238" } } }',
+  }
+  if (framework === "react") {
+    files["docs.config.ts"] = `
+          import { defineComponent, defineExample, schema, source } from "@docs-sdk-dev/core"
+          export default {
+            site: { title: "Framework guide", renderer: "react", url: "https://example.test", agent: true },
+            components: [
+              defineComponent({ name: "VueCounter", framework: "vue", web: "site/vue-counter.vue", activation: "interaction", preload: "none", markdown: () => "Portable Vue counter." }),
+              defineComponent({ name: "SvelteCounter", framework: "svelte", web: "site/svelte-counter.svelte", activation: "interaction", preload: "none", markdown: () => "Portable Svelte counter." }),
+            ],
+            examples: [defineExample({
+              id: "react-preview",
+              source: source.module("site/preview.tsx", { export: "Preview" }),
+              execution: { framework: "react" },
+              propsSchema: schema.object({ label: schema.string() }),
+              initialProps: { label: "Preview" },
+              markdown: "Portable React preview.",
+            })],
+          }
+        `
+    files["site/preview.tsx"] = `
+          import { useState } from "react"
+          export function Preview({ label }) {
+            const [count, setCount] = useState(0)
+            return <button onClick={() => setCount(count + 1)}>{label} {count}</button>
+          }
+        `
+    files["content/pages/examples.mdx"] = '# Examples\n\n<Example ref="react-preview" />'
+    files["content/pages/counters.mdx"] =
+      "# Framework counters\n\n<VueCounter />\n\n<SvelteCounter />"
+    await mkdir(join(root, "site"), { recursive: true })
+    for (const file of ["vue-counter.vue", "svelte-counter.svelte"])
+      await cp(join("examples/astro/src/components", file), join(root, "site", file))
+    files["content/extensions/page-actions.extension.ts"] =
+      'import { defineExtension } from "@docs-sdk-dev/core/extensions"; export default defineExtension({ id: "project/actions", version: "1.0.0", siteThemes: [{ id: "page-actions", server: "@docs-sdk-dev/site/plugins/page-actions", package: true, export: "pageActions", factory: { options: { placement: "outline" } } }] })'
+    files["content/views/counter.view.ts"] = `
+          import { defineView } from "@docs-sdk-dev/core/authoring"
+          import { content } from "@docs-sdk-dev/core/content"
+          export default defineView({
+            id: "counter", title: "Counter page",
+            content: [content.group([content.paragraph("Counter fallback.")])],
+            view: { module: "site/counter.tsx", interactive: true },
+          })
+        `
+    files["site/counter.tsx"] = `
+          import { useState } from "react"
+          export default function Counter({ children }) {
+            const [count, setCount] = useState(0)
+            return <section><button onClick={() => setCount(count + 1)}>Count {count}</button>{children}</section>
+          }
+        `
+  }
+  files["docs.config.ts"] =
+    `
+        import { defineAccess } from "@docs-sdk-dev/core/access"
+        const access = defineAccess({
+          context: (request) => request.headers.get("cookie") === "conformance=member",
+          policies: { member: (isMember) => isMember },
+        })
+      ` + files["docs.config.ts"]!.replace("export default {", "export default { access,")
+  for (const [file, content] of Object.entries(files)) {
+    await mkdir(dirname(join(root, file)), { recursive: true })
+    await writeFile(join(root, file), content)
+  }
+  await copyReferencePublication(root, { renderer: framework, privateAccess: true })
+  await cp("apps/web/content/og.png", join(root, "content/pages/guide/reference.og.png"))
+}

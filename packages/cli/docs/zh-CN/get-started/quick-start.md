@@ -2,6 +2,8 @@
 
 为编码 Agent 选择任务和项目类型。可以让 Agent 构建站点、接入应用，或从代码读取和发布文档。
 
+独立 Docs Site 默认使用 Solid 2。要选择 React，请按[安装指南](installation.md)设置渲染器。如果路由由应用负责，请参考 [Framework 宿主指南](../framework/hosts.md)。
+
 ## 你想构建什么？
 
 生成可部署到静态托管平台的 HTML 和 Markdown。

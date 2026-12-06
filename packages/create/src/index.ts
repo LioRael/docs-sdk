@@ -13,10 +13,12 @@ const template = fileURLToPath(new URL("../template/", import.meta.url))
 
 const hosts = fileURLToPath(new URL("../hosts/", import.meta.url))
 export type StarterFramework = "solid" | "react" | "next"
+export type SiteRenderer = "solid" | "react"
 
 export function starterArgs(args: readonly string[]) {
   const positionals: string[] = []
   let framework: StarterFramework | undefined
+  let renderer: SiteRenderer | undefined
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!
     if (arg === "--framework" && !framework) {
@@ -24,17 +26,32 @@ export function starterArgs(args: readonly string[]) {
       if (choice !== "solid" && choice !== "react" && choice !== "next")
         throw new Error("Expected --framework solid, react or next.")
       framework = choice
+    } else if (arg === "--renderer" && !renderer) {
+      const choice = args[++i]
+      if (choice !== "solid" && choice !== "react")
+        throw new Error("Expected --renderer solid or react.")
+      renderer = choice
     } else if (!arg.startsWith("-") && !positionals.length) positionals.push(arg)
-    else throw new Error("Expected one new or empty directory and an optional --framework.")
+    else
+      throw new Error(
+        "Expected one new or empty directory and an optional --framework or --renderer.",
+      )
   }
-  return { target: positionals[0], framework }
+  if (framework && renderer) throw new Error("Choose --framework or --renderer.")
+  return { target: positionals[0], framework, ...(renderer && { renderer }) }
 }
 
 /** Create a project in `target`; returns the files written, relative to it. */
 export async function createProject(
   target: string,
-  options: { name?: string; version?: string; framework?: StarterFramework } = {},
+  options: {
+    name?: string
+    version?: string
+    framework?: StarterFramework
+    renderer?: SiteRenderer
+  } = {},
 ) {
+  if (options.framework && options.renderer) throw new Error("Choose --framework or --renderer.")
   const directory = resolve(target)
   await mkdir(directory, { recursive: true })
   const existing = (await readdir(directory)).filter((name) => name !== ".git")
@@ -52,7 +69,11 @@ export async function createProject(
     const framework = options.framework
     await cp(join(hosts, framework), directory, { recursive: true })
     const packagePath = join(directory, "package.json")
-    const manifest = JSON.parse(await readFile(packagePath, "utf8"))
+    const manifest = JSON.parse(await readFile(packagePath, "utf8")) as {
+      dependencies: Record<string, string>
+      devDependencies: Record<string, string>
+      scripts: Record<string, string>
+    }
     manifest.dependencies = {
       "@docs-sdk-dev/cli": "{{version}}",
       "@docs-sdk-dev/core": "{{version}}",
@@ -93,6 +114,40 @@ export async function createProject(
           ".next/\nnext-env.d.ts\n*.tsbuildinfo\n/app/(docs-sdk-native)/\n",
       )
     }
+  }
+  if (options.renderer === "react") {
+    const packagePath = join(directory, "package.json")
+    const manifest = JSON.parse(await readFile(packagePath, "utf8")) as {
+      dependencies: Record<string, string>
+      devDependencies: Record<string, string>
+      scripts: Record<string, string>
+    }
+    delete manifest.dependencies["@docs-sdk-dev/solid"]
+    delete manifest.dependencies["@solidjs/vite-plugin"]
+    delete manifest.dependencies["@ui-sdk/solid"]
+    delete manifest.dependencies["@solidjs/web"]
+    delete manifest.dependencies["solid-js"]
+    Object.assign(manifest.dependencies, {
+      "@docs-sdk-dev/react": "{{version}}",
+      react: "19.3.1",
+      "react-dom": "19.3.1",
+    })
+    Object.assign(manifest.devDependencies, {
+      "@types/react": "19.3.3",
+      "@types/react-dom": "19.3.0",
+    })
+    await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")
+    const tsconfig = join(directory, "tsconfig.json")
+    const config = JSON.parse(await readFile(tsconfig, "utf8")) as {
+      compilerOptions: { jsx: string; jsxImportSource?: string }
+    }
+    config.compilerOptions.jsx = "react-jsx"
+    delete config.compilerOptions.jsxImportSource
+    await writeFile(tsconfig, JSON.stringify(config, null, 2) + "\n")
+    await writeFile(
+      join(directory, "docs.config.ts"),
+      'import { defineConfig } from "@docs-sdk-dev/site/config"\n\nexport default defineConfig({ site: { renderer: "react" } })\n',
+    )
   }
   const written: string[] = []
   async function fill(folder: string) {

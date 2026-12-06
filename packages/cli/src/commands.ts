@@ -551,7 +551,7 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
   },
   {
     name: "init",
-    arguments: "[new-or-empty-directory] [--framework solid|react|next]",
+    arguments: "[new-or-empty-directory] [--framework solid|react|next | --renderer solid|react]",
     summary: "Create a documentation project for the selected host.",
   },
   {

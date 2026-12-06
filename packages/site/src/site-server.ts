@@ -6,6 +6,8 @@ import {
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, resolve } from "node:path"
+import { Readable } from "node:stream"
+import { requestHeaders, writeWebResponse } from "./node-response.js"
 import {
   createReader,
   decodeArtifactInventory,
@@ -13,11 +15,12 @@ import {
   type Manifest,
 } from "@docs-sdk-dev/reader"
 import { inventoryPath } from "@docs-sdk-dev/node/internal/publication"
-import { prefersMarkdown, publishedTypes, sendAsset, sendHtml } from "./published-file.js"
+import { assetResponse, htmlResponse, prefersMarkdown, publishedTypes } from "./published-file.js"
 import { mountHtml } from "@docs-sdk-dev/node/internal/web-serving"
 
-/** Keep the publication and its private renderer on one revision for the server's lifetime. */
-export async function openSiteRequestHandler(root: string, directory: string) {
+/** Open a revision-pinned Site handler for hosts that serve Web Requests and Responses. */
+export async function openSiteFetchHandler(root: string, directory = resolve(root, "dist/site")) {
+  directory = await realpath(directory)
   const inventory = decodeArtifactInventory(await readFile(join(directory, inventoryPath)))
   const manifest: Manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"))
   if (
@@ -65,57 +68,42 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     }
   }
 
-  const access =
-    render.protected &&
-    (await (
-      await import("./site-access.js")
-    ).openSiteRequestAccess(privateDirectory, manifest, render))
+  const access = render.protected
+    ? await (
+        await import("./site-access.js")
+      ).openSiteRequestAccess(privateDirectory, manifest, render)
+    : undefined
 
-  async function respond(request: IncomingMessage, response: ServerResponse) {
+  async function respond(request: Request) {
     const reading = request.method === "GET" || request.method === "HEAD"
-    function methodNotAllowed() {
-      response.writeHead(405, { allow: "GET, HEAD" }).end()
-    }
-    const target = request.url ?? "/"
-    if (!target.startsWith("/") || target.startsWith("//") || /[\\\r\n]/.test(target)) {
-      response.writeHead(400).end()
-      return
-    }
-    const url = new URL(target, "http://localhost")
-    function redirect(status: number, location: string) {
-      response.writeHead(status, { location }).end()
-    }
+    const methodNotAllowed = () =>
+      new Response(null, { status: 405, headers: { allow: "GET, HEAD" } })
+    const url = new URL(request.url)
+    const redirect = (status: number, location: string) =>
+      new Response(null, { status, headers: { location } })
     if (base && (url.pathname === "/" || url.pathname === base) && reading)
       return redirect(302, base + "/" + url.search)
+
     async function html(route: string, status: number) {
-      const lifetime = new AbortController()
-      const stop = () => lifetime.abort()
-      response.once("close", stop)
-      try {
-        const rendered = await render(route, request.headers["save-data"] === "on", {
-          url,
-          signal: lifetime.signal,
-          cookie: request.headers.cookie,
-        })
-        if (response.destroyed) return
-        if (rendered === undefined) throw new Error("No renderer for the published route " + route)
-        const body = base ? mountHtml(rendered.html, base) : rendered.html
-        const protectedMiss = access && status === 404
-        await sendHtml(
-          request,
-          response,
-          status,
-          body,
-          protectedMiss || rendered.personalized ? "private, no-store" : "no-cache",
-          protectedMiss
-            ? "Authorization, Cookie, Save-Data"
-            : rendered.personalized
-              ? "Accept, Cookie, Save-Data"
-              : "Accept, Save-Data",
-        )
-      } finally {
-        response.off("close", stop)
-      }
+      const rendered = await render(route, request.headers.get("save-data") === "on", {
+        url,
+        signal: request.signal,
+        cookie: request.headers.get("cookie") ?? undefined,
+      })
+      if (rendered === undefined) throw new Error("No renderer for the published route " + route)
+      const body = base ? mountHtml(rendered.html, base) : rendered.html
+      const protectedMiss = access && status === 404
+      return htmlResponse(
+        request,
+        status,
+        body,
+        protectedMiss || rendered.personalized ? "private, no-store" : "no-cache",
+        protectedMiss
+          ? "Authorization, Cookie, Save-Data"
+          : rendered.personalized
+            ? "Accept, Cookie, Save-Data"
+            : "Accept, Save-Data",
+      )
     }
     if (base && !url.pathname.startsWith(base + "/"))
       return reading ? html("/404.html", 404) : methodNotAllowed()
@@ -123,28 +111,19 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     try {
       path = decodeURIComponent(url.pathname.slice(base.length))
     } catch {
-      response.writeHead(400).end()
-      return
+      return new Response(null, { status: 400 })
     }
     if (/[\\\u0000-\u001f]/.test(path) || /%(?:2f|5c)/i.test(url.pathname)) {
-      response.writeHead(400).end()
-      return
+      return new Response(null, { status: 400 })
     }
     const route = path.endsWith("/index.html") ? path.slice(0, -"index.html".length) : path
     const directoryRoute = route.endsWith("/") ? route : route + "/"
     const name = path.slice(1) + (path.endsWith("/") ? "index.html" : "")
-    const headers = new Headers()
-    if (request.headers.accept) headers.set("accept", request.headers.accept)
-    const incoming = new Request(url, { method: request.method, headers })
-    async function sendAgent(result: Response) {
-      response.writeHead(result.status, Object.fromEntries(result.headers))
-      response.end(result.body ? Buffer.from(await result.arrayBuffer()) : undefined)
-    }
     if (
       agent &&
       (path === "/api" || path.startsWith("/api/") || !files.has(name) || path === "/")
     ) {
-      const result = await agent(incoming, base + path, async (asset) => {
+      const result = await agent(request, base + path, async (asset) => {
         const artifact = decodeURIComponent(asset.slice(base.length + 1))
         if (!files.has(artifact)) return new Response(null, { status: 404 })
         return new Response(await readFile(join(directory, artifact)), {
@@ -153,26 +132,16 @@ export async function openSiteRequestHandler(root: string, directory: string) {
           },
         })
       })
-      if (result) return sendAgent(result)
+      if (result) return result
     }
     if (!access && !reading) return methodNotAllowed()
     if (path.startsWith("/resource-assets/metadata/") && !files.has(name)) {
       if (!reading) return methodNotAllowed()
-      const headers = new Headers()
-      const match = request.headers["if-none-match"]
-      if (match) headers.set("if-none-match", match)
-      const incoming = new Request(url, { method: request.method, headers })
-      const result = await og?.(path.slice(1), incoming)
-      if (result) {
-        response.writeHead(result.status, Object.fromEntries(result.headers))
-        response.end(result.body ? Buffer.from(await result.arrayBuffer()) : undefined)
-        return
-      }
-      response.writeHead(404, { "cache-control": "no-store" }).end()
-      return
+      const result = await og?.(path.slice(1), request)
+      return result ?? new Response(null, { status: 404, headers: { "cache-control": "no-store" } })
     }
-    if (access && (await access(request, response, url, path, directoryRoute, files.has(name))))
-      return
+    const restricted = await access?.(request, url, path, directoryRoute, files.has(name))
+    if (restricted) return restricted
     if (!reading) return methodNotAllowed()
     const destination = redirects.get(directoryRoute)
     if (destination !== undefined) {
@@ -196,7 +165,7 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     if (route === "/" && !manifest.documents.length)
       return redirect(302, base + "/manifest.json" + url.search)
     if (pages.has(route)) {
-      const page = prefersMarkdown(request.headers.accept)
+      const page = prefersMarkdown(request.headers.get("accept") ?? undefined)
         ? (byRoute.get(route) ?? (agentData && route === "/" ? manifest.documents[0] : undefined))
         : undefined
       const context =
@@ -204,18 +173,16 @@ export async function openSiteRequestHandler(root: string, directory: string) {
         sharedPageContext(page.identity.dimensions, url.searchParams.get("pm"), url.searchParams)
       const markdown = page && publication.projection(page.identity, context)?.markdown
       if (page && !markdown) {
-        response.writeHead(404, { "content-type": "text/plain; charset=utf-8", vary: "Accept" })
-        return response.end(
-          request.method === "HEAD"
-            ? undefined
-            : "Documentation unavailable in the selected context.",
+        return new Response(
+          request.method === "HEAD" ? null : "Documentation unavailable in the selected context.",
+          { status: 404, headers: { "content-type": "text/plain; charset=utf-8", vary: "Accept" } },
         )
       }
       if (markdown && files.has(markdown)) {
         const file = join(directory, markdown)
         const info = await stat(file)
         const { cacheControl, ...cacheHeaders } = assetCache(markdown)
-        return sendAsset(request, response, file, publishedTypes[".md"]!, info.size, cacheControl, {
+        return assetResponse(request, file, publishedTypes[".md"]!, info.size, cacheControl, {
           ...cacheHeaders,
           vary: "Accept, Save-Data",
           "content-location": base + "/" + markdown,
@@ -230,9 +197,8 @@ export async function openSiteRequestHandler(root: string, directory: string) {
         const info = await stat(file)
         if (info.isFile()) {
           const { cacheControl, ...cacheHeaders } = assetCache(name)
-          return sendAsset(
+          return assetResponse(
             request,
-            response,
             file,
             name === ".well-known/api-catalog" && agent
               ? "application/linkset+json"
@@ -245,26 +211,74 @@ export async function openSiteRequestHandler(root: string, directory: string) {
       }
     }
     if (agent) {
-      const result = agentNotFound(incoming, base, path.endsWith(".md"))
-      if (result) return sendAgent(result)
+      const result = agentNotFound(request, base, path.endsWith(".md"))
+      if (result) return result
     }
     return html("/404.html", 404)
   }
 
-  return (request: IncomingMessage, response: ServerResponse) => {
-    respond(request, response).catch((error) => {
-      console.error("Docs SDK request failed:", error)
+  return async (request: Request): Promise<Response> => {
+    try {
+      return await respond(request)
+    } catch (error) {
+      if (!request.signal.aborted) console.error("Docs SDK request failed:", error)
+      return new Response(request.method === "HEAD" ? null : "Internal server error", {
+        status: 500,
+        headers: access
+          ? { "cache-control": "private, no-store", vary: "Authorization, Cookie" }
+          : undefined,
+      })
+    }
+  }
+}
+
+/** Keep the publication and its private renderer on one revision for the server's lifetime. */
+export async function openSiteRequestHandler(root: string, directory: string) {
+  const fetch = await openSiteFetchHandler(root, directory)
+  async function handle(request: IncomingMessage, response: ServerResponse) {
+    const target = request.url ?? "/"
+    if (!target.startsWith("/") || target.startsWith("//") || /[\\\r\n]/.test(target)) {
+      response.writeHead(400).end()
+      return
+    }
+    const { localAddress = "localhost", localPort } = request.socket
+    const hostname = localAddress.includes(":") ? `[${localAddress}]` : localAddress
+    const origin = `http://${hostname}${localPort === undefined ? "" : ":" + localPort}`
+    const method = request.method ?? "GET"
+    if (["CONNECT", "TRACE", "TRACK"].includes(method)) {
+      response.writeHead(405, { allow: "GET, HEAD" }).end()
+      return
+    }
+    const lifetime = new AbortController()
+    const stop = () => {
+      if (!response.writableFinished) lifetime.abort()
+    }
+    response.once("close", stop)
+    const init = {
+      method,
+      headers: requestHeaders(request),
+      signal: lifetime.signal,
+      ...(method !== "GET" &&
+        method !== "HEAD" && {
+          body: Readable.toWeb(request),
+          duplex: "half",
+        }),
+    } as RequestInit
+    try {
+      const result = await fetch(new Request(new URL(target, origin), init))
+      await writeWebResponse(request, response, result)
+    } catch (error) {
+      if (response.destroyed) return
+      console.error("Docs SDK response failed:", error)
       if (response.headersSent) response.destroy()
-      else
-        response
-          .writeHead(
-            500,
-            access
-              ? { "cache-control": "private, no-store", vary: "Authorization, Cookie" }
-              : undefined,
-          )
-          .end("Internal server error")
-    })
+      else response.writeHead(500).end("Internal server error")
+    } finally {
+      response.off("close", stop)
+    }
+  }
+
+  return (request: IncomingMessage, response: ServerResponse) => {
+    void handle(request, response)
   }
 }
 

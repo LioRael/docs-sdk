@@ -50,6 +50,9 @@ export function capturedModules(
         importer === "\0" + virtualExamples ||
         importer === "\0" + virtualExamplePreviews ||
         importer === "\0" + virtualTheme ||
+        importer === "\0virtual:docs-react-theme" ||
+        importer === "\0virtual:docs-react-native-pages" ||
+        importer === "\0virtual:docs-react-native-loaders" ||
         importer === "\0" + virtualComponents ||
         importer === "\0" + virtualNativePages ||
         importer === "\0" + virtualNativeLoaders

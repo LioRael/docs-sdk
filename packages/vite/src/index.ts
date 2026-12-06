@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import { DocsError } from "@docs-sdk-dev/core"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
 import { publicationAssetBytes } from "@docs-sdk-dev/node/internal/publication"
-import { capture } from "@docs-sdk-dev/node/internal/project"
+import type { Snapshot } from "@docs-sdk-dev/node/internal/project"
 import { projectDeclarations } from "@docs-sdk-dev/node/internal/project"
 import { ignoredInput } from "@docs-sdk-dev/node/internal/project-inputs"
 import {
@@ -28,6 +28,10 @@ export interface DocsPluginOptions {
   root?: string
   /** Generate authoring types under the project's .docs-sdk directory when enabled. */
   typegen?: boolean
+  /** Public mount path when the host uses a different Vite base for internal builds. */
+  base?: string
+  /** Request-only publication under the Docs project's .docs-sdk directory. */
+  privateOutput?: string
 }
 
 const adapterId = "virtual:docs/internal/island-adapter"
@@ -111,6 +115,7 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
   const cache = createWebPublicationCache()
   let config: ResolvedConfig
   let root: string
+  let base: string
   let pending: ReturnType<typeof compile> | undefined
   let previous: Awaited<ReturnType<typeof compile>> | undefined
   let refresh = Promise.resolve<readonly ModuleId[]>([])
@@ -118,21 +123,25 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
   const updates = new WeakMap<HotUpdateOptions["read"], Promise<readonly ModuleId[]>>()
 
   async function compile() {
-    const snapshot = await capture(root)
+    let snapshot: Snapshot | undefined
     const emitted = new Map<string, Uint8Array>()
     let declarations: string | undefined
     const { nativeInputs, protectedNativeModules, ...publication } = await compileWebPublication(
       root,
-      snapshot.revision,
+      undefined,
       cache,
       (inputs) => {
+        snapshot = inputs.snapshot
         for (const [path, bytes] of publicationAssetBytes(inputs.definition, snapshot)) {
           const file = path.slice(1)
-          if (!file.startsWith("protected-assets/")) emitted.set(file, bytes)
+          if (!file.startsWith("protected-assets/") && !inputs.privateAssets?.includes(path))
+            emitted.set(file, bytes)
         }
         if (options.typegen) declarations = projectDeclarations(inputs)
       },
+      options.privateOutput,
     )
+    if (!snapshot) throw new Error("The Docs publication did not provide its captured inputs.")
     await verifyNativeWebInputs(root, { ...publication, nativeInputs, protectedNativeModules })
     for (const [path, asset] of Object.entries(publication.resources ?? {}))
       emitted.set(path, Buffer.from(asset.base64, "base64"))
@@ -141,7 +150,6 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
       (await realpath(config.publicDir).catch((error: NodeJS.ErrnoException) => {
         if (error.code !== "ENOENT") throw error
       }))
-    const base = new URL(config.base, "http://docs.local").pathname
     if (publication.manifest.basePath && publication.manifest.basePath !== base.replace(/\/$/, ""))
       throw new DocsError(
         "DOCS_SITE_INVALID",
@@ -201,12 +209,14 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
 
   function configureServer(server: ViteDevServer) {
     server.watcher.add(root)
-    if (config.base === "./") return
+    if (!options.base && config.base === "./") return
     server.middlewares.use((request, response, next) => {
       if (!previous || !["GET", "HEAD"].includes(request.method ?? "")) return next()
-      const url = new URL(request.url ?? "/", "http://docs.local")
-      if (!url.pathname.startsWith(config.base)) return next()
-      const encoded = url.pathname.slice(config.base.length)
+      // A host such as Astro may strip its public base before running Vite middleware.
+      const path = (options.base && request.originalUrl) || request.url || "/"
+      const url = new URL(path, "http://docs.local")
+      if (!url.pathname.startsWith(base)) return next()
+      const encoded = url.pathname.slice(base.length)
       const file = decodeAssetPath(encoded)
       if (!file) return next()
       const bytes = previous.emitted.get(file)
@@ -216,7 +226,21 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
     })
   }
 
-  function publicationUpdate({ server, read }: HotUpdateOptions) {
+  function invalidate(server: ViteDevServer, names: readonly ModuleId[], timestamp: number) {
+    for (const environment of Object.values(server.environments)) {
+      const { moduleGraph } = environment
+      const modules = names.flatMap((name) => {
+        const module = moduleGraph.getModuleById("\0" + name)
+        return module ? [module] : []
+      })
+      for (const module of modules) moduleGraph.invalidateModule(module, undefined, timestamp, true)
+      // The edited content may have no module URL in the server runner's evaluated graph.
+      if (modules.length && environment.config.consumer === "server")
+        environment.hot.send({ type: "full-reload", path: "*" })
+    }
+  }
+
+  function publicationUpdate({ server, read, timestamp }: HotUpdateOptions) {
     let update = updates.get(read)
     if (update) return update
     update = refresh
@@ -227,15 +251,13 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
         pending = undefined
         try {
           const next = await prepared()
-          return old?.modules === next.modules ? ids.slice(0, 2) : ids
+          const changed = old?.modules === next.modules ? ids.slice(0, 2) : ids
+          invalidate(server, changed, timestamp)
+          return changed
         } catch (error) {
           if (error instanceof DocsError && error.code.startsWith("DOCS_ACCESS_")) {
             previous = undefined
-            for (const { moduleGraph } of Object.values(server.environments))
-              for (const name of ids) {
-                const module = moduleGraph.getModuleById("\0" + name)
-                if (module) moduleGraph.invalidateModule(module)
-              }
+            invalidate(server, ids, timestamp)
           }
           throw error
         }
@@ -249,7 +271,42 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
     name: "docs-sdk",
     async configResolved(value) {
       config = value
+      base = new URL(options.base ?? value.base, "http://docs.local").pathname.replace(/\/?$/, "/")
       root = await realpath(resolve(config.root, options.root ?? "."))
+      if (options.privateOutput) {
+        const destination = resolve(root, options.privateOutput)
+        for (const directory of [config.publicDir, resolve(config.root, config.build.outDir)]) {
+          if (!directory) continue
+          const actual = await realpath(directory).catch((error: NodeJS.ErrnoException) => {
+            if (error.code !== "ENOENT") throw error
+            return directory
+          })
+          const child = relative(actual, destination)
+          if (child !== ".." && !child.startsWith(".." + sep) && !isAbsolute(child))
+            throw new DocsError(
+              "DOCS_ACCESS_DELIVERY",
+              "Keep the private publication outside the host output and public directories.",
+            )
+        }
+      }
+    },
+    config(value) {
+      if (!options.privateOutput) return
+      const path = resolve(value.root ?? process.cwd(), options.root ?? ".", options.privateOutput)
+        .split(sep)
+        .join("/")
+        .replace(/[\[\]{}()*?!+]/g, "\\$&")
+      return {
+        server: {
+          fs: {
+            deny: [
+              ...(value.server?.fs?.deny ?? [".env", ".env.*", "*.{crt,pem}", "**/.git/**"]),
+              path,
+              path + ".*",
+            ],
+          },
+        },
+      }
     },
     configureServer,
     async hotUpdate(update) {

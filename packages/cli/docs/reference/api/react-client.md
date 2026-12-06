@@ -6,6 +6,8 @@ Import from `@docs-sdk-dev/react/client`. Inspect the installed entry’s TypeSc
 
 ### Accordion
 
+### ApiRequestWidget
+
 ### BoundDimensionPicker
 
 ### CodeBlock
@@ -99,6 +101,11 @@ Attach a host-generated registry to the current document's own surface.
 ### activateContentIsland
 
 Request an explicitly manual island from a host control, including across separately bundled host modules.
+
+### createAccordionBehavior
+
+Opens and closes items from outside the accordion: an "Expand all" button,
+a link to a question on the page or a test. Pass it as the `controller` option.
 
 ### createChoiceBehavior
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | `docs start [--host <address>] [--port <port>]` | 运行由 `docs build --ssr` 构建的 Site，在每次请求时渲染页面。 |
 | `docs preview [--port <port>]` | 提供已有发布物，无需执行项目代码或重新构建。 |
-| `docs init [new-or-empty-directory] [--framework solid\|react\|next]` | 为所选宿主创建文档项目。 |
+| `docs init [new-or-empty-directory] [--framework solid\|react\|next \| --renderer solid\|react]` | 为所选宿主创建文档项目。 |
 | `docs dev [--port <port>] [--workbench]` | 构建并提供站点，保存后重新构建，并原地更新已打开的页面；构建失败时在页面上显示错误。 |
 | `docs op <id> [input-json\|-] [--extensions] [--allow read\|read,write] [--no-project-code]` | 按 ID 传入 JSON 并运行操作，输出结构化响应。用 `-` 从标准输入读取单个 JSON 输入。 |
 | `docs operations [--extensions]` | 以 JSON 输出各操作的 ID、版本、效果及输入输出 schema。 |

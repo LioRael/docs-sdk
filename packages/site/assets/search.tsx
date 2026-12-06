@@ -15,7 +15,7 @@ import {
 import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
 import { createSignal, flush, onCleanup, Show, untrack } from "solid-js"
-import { fill, readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { fill, readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
 let commandModule: Promise<typeof import("./search-command.tsx")> | undefined
@@ -76,7 +76,7 @@ function Search(props: {
   function prepareCommand() {
     if (commandModule) return
     const signal = preparation.signal
-    void import("@docs-sdk-dev/web/internal/resource-scheduler")
+    void import("@docs-sdk-dev/web/resource-scheduler")
       .then(({ scheduleResourceOperation }) => {
         if (signal.aborted || commandModule) return
         return scheduleResourceOperation(

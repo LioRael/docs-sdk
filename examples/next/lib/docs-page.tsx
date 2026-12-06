@@ -28,7 +28,7 @@ const siteTheme = defineTheme({
       message: "This example runs every opt-in plugin.",
       link: { href: "/guide/types/", text: "See types in code" },
     }),
-    pageActionsTheme(),
+    pageActionsTheme({ placement: "outline" }),
     imageZoomTheme(),
     askAiTheme({ endpoint: "/api/ask" }),
   ),

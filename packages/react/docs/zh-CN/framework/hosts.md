@@ -2,6 +2,8 @@
 
 在同一个 Docs SDK 项目中维护语义内容、模板、来源声明和维度策略。[TypeScript 内容](https://docs-sdk.dev/zh-CN/site/authoring/#用-typescript-构建语义页面)可以跨宿主使用。原生 TSX 采用宿主的框架编写，再由宿主管理路由、渲染和交互。
 
+已有 Astro 项目可参考 [Astro 集成](https://docs-sdk.dev/zh-CN/framework/hosts/astro/)，用静态构建或服务端渲染交付公开文档。
+
 ## 快速启动
 
 React 适配器的本页 API 来自源码工作区。使用同一个 Docs SDK 源码快照打包并生成项目，然后在独立目录安装这些包。
@@ -67,6 +69,8 @@ export function HelpArticle({ document }: { document: CompiledDocument }) {
 用发布的页面和 Context 契约作为版本链接、绑定选项卡与预览的输入。把文档链接交给宿主路由处理，同时让服务端 HTML 保留 `href`。添加自定义控件前，先用同一篇文档验证宿主的键盘操作和窄屏布局。响应头和缓存策略由宿主设置。接下来可[构建自定义文档布局](https://docs-sdk.dev/zh-CN/framework/custom-layout/)。
 
 默认页面框架会使用[已发布的 `products` 视图](https://docs-sdk.dev/zh-CN/site/navigation/)组织产品切换、侧栏和相邻页面链接。搜索默认限定在当前产品内。入门项目会转发搜索对话框传入的可选 `product` 参数。自定义搜索端点可从请求授权后的发布物调用 `publication.search(query, { product })`。
+
+Solid 和 React 的 `/search-dialog` 入口都提供 `SearchDialog`，可接入当前出版物的搜索。同一框架的 `/access` 入口提供 `DocsAccess`，用于展示宿主选定的登录、拒绝、锁定或账户状态。在服务端完成授权后再创建 Runtime。
 
 ## 复用宿主会话
 

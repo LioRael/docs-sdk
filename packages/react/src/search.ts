@@ -44,7 +44,7 @@ import {
   type SectionSearchSlots,
 } from "@docs-sdk-dev/web/search-behavior"
 import type { RuntimeSearchOptions } from "@docs-sdk-dev/web/runtime"
-import { fill } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { fill } from "@docs-sdk-dev/web/client-labels"
 import { useThemeControls } from "./theme-controls.js"
 import { useDocsSearch } from "./runtime.js"
 

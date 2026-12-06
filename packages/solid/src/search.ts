@@ -22,6 +22,7 @@ import { dynamic, type JSX } from "@solidjs/web"
 import type { createSearchBehavior } from "./search-behavior.js"
 export { createRuntimeSearchBehavior, createSearchBehavior } from "./search-behavior.js"
 export { SectionSearch, type SectionSearchProps } from "./search-ui.js"
+export { SearchDialog, type SearchDialogProps } from "@docs-sdk-dev/solid/search-dialog"
 export {
   createSearchStore,
   type SearchBehaviorOptions,

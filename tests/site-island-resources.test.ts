@@ -38,19 +38,23 @@ test("native stylesheet closures stay route-local while unknown SSR branches ret
         file: "renderer.js",
         isEntry: true,
         imports: ["shared"],
-        dynamicImports: ["one", "two", "theme"],
+        dynamicImports: ["one", "two", "theme", "scope"],
       },
       shared: { file: "shared.js", css: ["shared.css"] },
       theme: { file: "theme.js", css: ["theme.css"] },
+      scope: { file: "scope.js", imports: ["shared"], css: ["scope.css"] },
       one: { file: "one.js", imports: ["shared"], css: ["one.css"], dynamicImports: ["child"] },
       two: { file: "two.js", css: ["two.css"] },
       child: { file: "child.js", css: ["child.css"] },
     },
     ["one", "two"],
+    [],
+    ["scope"],
   )
   assert.deepEqual(result, {
     shell: ["shared.css", "theme.css"],
     native: { one: ["one.css", "child.css"], two: ["two.css"] },
+    scoped: { scope: ["scope.css"] },
   })
 })
 

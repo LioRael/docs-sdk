@@ -1,5 +1,6 @@
 ---
 outline: reference
+description: Calibrate the published field instruments.
 ---
 
 # Reference
@@ -7,6 +8,10 @@ outline: reference
 ## Settings
 
 The documented options belong to the publication.
+
+<Include ref="guide/reference-inputs/defaults" section="body" />
+
+See [project overrides](./reference-inputs/overrides.md) for precedence.
 
 <Tabs>
 <Tab title="Defaults">
@@ -23,6 +28,21 @@ Set a value explicitly for a project.
 </Tab>
 </Tabs>
 
+## Station schedules
+
+[Alpine station](./reference-inputs/regions/europe/alpine.md) and
+[Coastal station](./reference-inputs/regions/europe/coastal.md) share an inspection template.
+
+<Include ref="guide/reference-inputs/regions/europe/alpine" section="interval" />
+
+## Instruments
+
+<Include ref="guide/reference-inputs/instruments/pressure" section="identifier" />
+
 ## Package manager
 
 <PackageInstall packages="@docs-sdk-dev/next" />
+
+## Instrument diagram
+
+![Pressure dial](/resource-assets/reference-reading/pressure-dial.svg)

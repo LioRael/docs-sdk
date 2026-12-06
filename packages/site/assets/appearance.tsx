@@ -2,7 +2,7 @@ import { prefer, preference } from "./preference.ts"
 import { createSignal, onCleanup } from "solid-js"
 import { render } from "@solidjs/web"
 import { ThemeSwitcher } from "@docs-sdk-dev/solid/appearance"
-import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 
 export function mount(host: HTMLElement) {
   const labels = readClientLabels()

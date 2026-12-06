@@ -1,5 +1,5 @@
 import { appearanceIcons, appearanceValues } from "@docs-sdk-dev/web/appearance"
-import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { preference } from "./preference.ts"
 
 export function mountAppearanceEntry(host: HTMLElement, report: (error: unknown) => void) {

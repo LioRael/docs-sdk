@@ -4,6 +4,8 @@ dist/
 test-results/
 playwright-report/
 /apps/playground/packages/
+/examples/astro/.astro/
+/examples/astro-site/.astro/
 /examples/next/.next/
 /examples/next/next-env.d.ts
 /examples/next/tsconfig.tsbuildinfo

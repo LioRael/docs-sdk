@@ -209,7 +209,15 @@ try {
         "--no-fund",
         ...[...closure].map((name) => tarballs.get(name)!),
         ...(names.includes("cli") ? [join(scratch, creator!.filename)] : []),
-        ...(names.includes("site") ? ["@types/node@22.20.5"] : []),
+        ...(names.includes("site")
+          ? [
+              "@types/node@22.20.5",
+              "@solidjs/vite-plugin@3.0.1",
+              "@solidjs/web@2.0.3",
+              "@ui-sdk/solid@0.1.0-beta.24",
+              "solid-js@2.0.3",
+            ]
+          : []),
       ],
       root,
     )
@@ -1318,7 +1326,9 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     "@docs-sdk-dev/core",
     "@docs-sdk-dev/site",
     "@docs-sdk-dev/solid",
+    "@solidjs/vite-plugin",
     "@solidjs/web",
+    "@ui-sdk/solid",
     "solid-js",
   ])
   // Resolve unreleased transitive SDK packages from their tarballs as a registry would.

@@ -31,7 +31,15 @@
       "types": "./dist/resource-scheduler.d.ts",
       "default": "./dist/resource-scheduler.js"
     },
+    "./resource-scheduler": {
+      "types": "./dist/resource-scheduler.d.ts",
+      "default": "./dist/resource-scheduler.js"
+    },
     "./internal/theme-labels": {
+      "types": "./dist/theme-labels.d.ts",
+      "default": "./dist/theme-labels.js"
+    },
+    "./theme-labels": {
       "types": "./dist/theme-labels.d.ts",
       "default": "./dist/theme-labels.js"
     },
@@ -39,7 +47,15 @@
       "types": "./dist/page-resource-plan.d.ts",
       "default": "./dist/page-resource-plan.js"
     },
+    "./page-resource-plan": {
+      "types": "./dist/page-resource-plan.d.ts",
+      "default": "./dist/page-resource-plan.js"
+    },
     "./internal/labels-runtime": {
+      "types": "./dist/labels-runtime.d.ts",
+      "default": "./dist/labels-runtime.js"
+    },
+    "./client-labels": {
       "types": "./dist/labels-runtime.d.ts",
       "default": "./dist/labels-runtime.js"
     },
@@ -168,6 +184,10 @@
       "types": "./dist/context-url.d.ts",
       "default": "./dist/context-url.js"
     },
+    "./context-url": {
+      "types": "./dist/context-url.d.ts",
+      "default": "./dist/context-url.js"
+    },
     "./context-bridge": {
       "types": "./dist/context-bridge.d.ts",
       "default": "./dist/context-bridge.js"
@@ -178,8 +198,12 @@
     },
     "./site.css": "./styles/site.css",
     "./internal/api-request.css": "./styles/api-request.css",
+    "./api-request.css": "./styles/api-request.css",
     "./internal/ui-sdk-document-components.css": "./styles/ui-sdk-document-components.css",
-    "./twoslash.css": "./styles/twoslash.css",
+    "./twoslash.css": {
+      "types": "./styles/twoslash.css.d.ts",
+      "default": "./styles/twoslash.css"
+    },
     "./page-actions.css": "./styles/page-actions.css",
     "./image-zoom.css": "./styles/image-zoom.css",
     "./banner.css": "./styles/banner.css",

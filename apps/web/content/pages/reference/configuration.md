@@ -25,6 +25,7 @@ export default defineConfig({
 | `site.url`             | Sets the public origin and optional path prefix. An absolute URL enables the sitemap and canonical URLs.                   |
 | `site.githubUrl`       | Adds a GitHub repository link to the default theme header.                                                                 |
 | `site.editUrl`         | Sets the edit-link pattern. Include `{path}` for the source file.                                                          |
+| `site.renderer`        | Selects the Site renderer. Use `"solid"` (default) or `"react"`.                                                           |
 | `site.theme`           | Sets appearance, tokens, renderers or layout. Start with [appearance](/site/appearance/).                                  |
 | `site.navigation`      | Controls sidebar scope, titles and named navigation views. Folder ordering belongs in `_meta.json`.                        |
 | `dimensions`, `scopes` | Declare [editions and their source policies](/site/editions/) globally or within a scope.                                  |

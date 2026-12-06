@@ -284,3 +284,20 @@ export async function openWebPublicationView(
     resources,
   )
 }
+
+export function applyPrivatePublicationHeaders(result: Headers) {
+  result.set("cache-control", "private, no-store")
+  const vary = new Set(
+    result
+      .get("vary")
+      ?.toLowerCase()
+      .split(/\s*,\s*/),
+  )
+  if (!vary.has("*")) {
+    vary.add("authorization")
+    vary.add("cookie")
+    result.set("vary", [...vary].join(", "))
+  }
+  result.delete("etag")
+  result.delete("last-modified")
+}

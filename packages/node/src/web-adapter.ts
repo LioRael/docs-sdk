@@ -26,6 +26,7 @@ export type SiteAssets = {
     examples: Record<string, IslandResource>
   }
   theme?: SiteRenderTheme
+  themeConfig?: ThemeConfig
   script: string
   styles: string[]
   featureStyles?: Record<string, SiteStyleFeature>
@@ -33,6 +34,7 @@ export type SiteAssets = {
   compileCode?: false
   codeBlocks?: ReadonlyMap<string, readonly ProjectedCodeBlock[]>
   nativeStyles?: Record<string, string[]>
+  scopedStyles?: Record<string, string[]>
   nativeScript?: string
 }
 export interface SiteAuthPresentation {

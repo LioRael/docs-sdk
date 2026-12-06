@@ -18,6 +18,8 @@ const authorize = async (request: Request) =>
   )
 ```
 
+Request an authorized help route with `Accept: application/json` to read its Agent context, with an optional `section` query. The response carries the publication revision and the same cache policy as the HTML.
+
 React hosts use the same `createCompiledPublication` entry. Use `createDocsRuntime({ reader: publication })` to read sections, present navigation and outlines, search, and resolve facts against that view.
 
 To place multiple instances inside the host layout, compose the ready-made surfaces under the same provider:

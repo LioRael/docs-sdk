@@ -4,6 +4,8 @@
 
 Import from `create-docs-sdk`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
+### SiteRenderer
+
 ### StarterFramework
 
 ### createProject

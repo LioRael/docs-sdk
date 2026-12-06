@@ -1,5 +1,5 @@
 import type { ContextController, PublishedContext } from "@docs-sdk-dev/core/context"
-import { contextParameter } from "@docs-sdk-dev/web/internal/context-url"
+import { contextParameter } from "@docs-sdk-dev/web/context-url"
 import { projectReadingChoices, sharedPageContext } from "@docs-sdk-dev/reader"
 
 export let scoped:

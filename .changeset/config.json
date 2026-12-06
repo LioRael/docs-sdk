@@ -17,7 +17,8 @@
       "@docs-sdk-dev/react",
       "@docs-sdk-dev/next",
       "@docs-sdk-dev/node",
-      "@docs-sdk-dev/vite"
+      "@docs-sdk-dev/vite",
+      "@docs-sdk-dev/astro"
     ]
   ],
   "access": "public",

@@ -82,6 +82,7 @@ const packageGuidesByRole = {
   solid: ["framework/hosts", "framework/rendering", "framework/vite"],
   react: ["framework/hosts", "framework/rendering"],
   next: ["framework/hosts", "framework/hosts/next-native-preview"],
+  astro: ["framework/hosts/astro"],
 } as const
 
 /** Preserve GFM tables while dropping alignment padding from installed reference guides. */

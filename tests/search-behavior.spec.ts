@@ -338,6 +338,8 @@ test("Solid search hydrates its initial query and leaves the backend idle during
     await expect(page.getByRole("option", { name: "Guide › install" })).toBeVisible()
     await expect(page.locator("body")).toHaveAttribute("data-preserved-input", "true")
     await expect(page.locator("body")).toHaveAttribute("data-searches", "1")
+    await input.press("ArrowDown")
+    await expect(input).toHaveAttribute("aria-activedescendant", /.+/)
     await input.press("Enter")
     await expect(page.locator("body")).toHaveAttribute("data-route", "/guide/#install")
     expect(errors).toEqual([])

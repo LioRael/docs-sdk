@@ -1,6 +1,7 @@
 import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
 import { DocsError } from "@docs-sdk-dev/core"
-import { composeThemes, type SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
+import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
+import { composeThemes, type NativeDocsTheme } from "@docs-sdk-dev/web/theme"
 
 /** An opt-in Site theme layer with an optional list of required local plugin names. */
 export interface SiteThemePlugin {
@@ -19,16 +20,18 @@ export function defineThemePlugin(plugin: SiteThemePlugin): SiteThemePlugin {
   return plugin
 }
 
+type ThemePlugin<Node> = { theme: NativeDocsTheme<Node>; requires?: readonly string[] }
+
 /** Compose enabled layers in dependency order on top of the selected Site theme. */
-export function composeSiteTheme(
-  base: SolidDocsTheme,
+export function composeSiteTheme<Node>(
+  base: NativeDocsTheme<Node>,
   entries: readonly (readonly [
     id: string,
     source: string,
-    plugin: SiteThemePlugin | SolidDocsTheme,
+    plugin: ThemePlugin<Node> | NativeDocsTheme<Node>,
   ])[],
-): SolidDocsTheme {
-  const plugins = new Map<string, { source: string; plugin: SiteThemePlugin }>()
+): NativeDocsTheme<Node> {
+  const plugins = new Map<string, { source: string; plugin: ThemePlugin<Node> }>()
   for (const [id, source, value] of entries) {
     const invalid = () =>
       new DocsError("DOCS_SITE_INVALID", "Export a theme layer or defineThemePlugin descriptor.", {
@@ -49,7 +52,7 @@ export function composeSiteTheme(
       throw invalid()
     plugins.set(id, { source, plugin })
   }
-  const sorted: SolidDocsTheme[] = []
+  const sorted: NativeDocsTheme<Node>[] = []
   const resolved = new Set<string>()
   function visit(id: string, parents: readonly string[]) {
     if (resolved.has(id)) return

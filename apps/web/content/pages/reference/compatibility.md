@@ -7,16 +7,21 @@ description: "Check runtime requirements, package versions and the framework bou
 
 The producer CLI and Site build run on Node.js 22.12 or later. The repository uses Bun for workspace development. A consumer can install the packages with its existing package manager. Read the installed manifests for exact dependency and peer versions.
 
-| Consumer             | Runtime boundary                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Static Site          | A Node build emits files. A static host serves the result.                                                                            |
-| Site SSR             | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands. |
-| Solid Framework      | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use.                     |
-| Custom host          | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication.  |
-| Node consumer        | The Reader's Node subpath resolves installed documentation relative to the importing module.                                          |
-| Compiler or provider | Core handles framework-independent facts and projections. Install the TypeScript or OpenAPI provider only when the input requires it. |
+| Consumer             | Runtime boundary                                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Static Site          | Build on Node and deploy to static hosting. Solid 2 is the default. Select React with `site.renderer`.                                                |
+| Site SSR             | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands.                 |
+| Solid Framework      | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use.                                     |
+| React Framework      | Render pages, embedded documentation and interactive components in a React 19 application that owns routing and layout.                               |
+| Next.js              | App Router uses the React Framework for static pages and authorized request-time views of the same publication.                                       |
+| Astro                | Astro 7 owns static routes or request-time rendering and can activate islands from four frameworks. See [Astro integration](/framework/hosts/astro/). |
+| Custom host          | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication.                  |
+| Node consumer        | The Reader's Node subpath resolves installed documentation relative to the importing module.                                                          |
+| Compiler or provider | Core handles framework-independent facts and projections. Install the TypeScript or OpenAPI provider only when the input requires it.                 |
 
 The Site can mount declared Solid, React, Vue or Svelte component islands with the appropriate framework dependencies. The rest of the page continues to use the Site renderer. A framework island is a narrower integration than a complete host adapter.
+
+The Solid and React Frameworks both expose `/experience` for document surfaces, `/search-dialog` for command search and `/access` for account and access states. Astro’s static build emits public routes and artifacts. Use a server adapter when the application must resolve a request’s authorization or choose a conditional document from its URL. An embedded help panel can use the portable projection of a native page inside the host’s layout.
 
 ## Verify the installed distribution
 
@@ -82,3 +87,5 @@ Verified example badges use `@docs-sdk-dev/solid/verified-examples.css`.
 React and Next hosts import `@docs-sdk-dev/react/banner.css`, `@docs-sdk-dev/react/page-actions.css`, `@docs-sdk-dev/react/image-zoom.css`, `@docs-sdk-dev/react/ask-ai.css` and `@docs-sdk-dev/react/verified-examples.css` with [the React plugins](/site/appearance/#use-the-plugins-in-react-and-next). The Solid and React stylesheets import the same shared files: `@docs-sdk-dev/web/banner.css`, `@docs-sdk-dev/web/page-actions.css`, `@docs-sdk-dev/web/image-zoom.css`, `@docs-sdk-dev/web/ask-ai.css` and `@docs-sdk-dev/web/verified-examples.css`.
 
 Twoslash types use `@docs-sdk-dev/solid/twoslash.css` on the Site and `@docs-sdk-dev/react/twoslash.css` in React and Next hosts. Both import the shared `@docs-sdk-dev/web/twoslash.css`. See [types in code blocks](/site/appearance/#show-types-in-code-blocks).
+
+Hosts that render a standalone API request panel can import `@docs-sdk-dev/web/api-request.css` for its shared layout and interaction styles.

@@ -33,12 +33,12 @@ import {
 } from "@ui-sdk/solid/select"
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
 import type { ExampleControls, ExampleSetup, IslandPreload } from "@docs-sdk-dev/core"
+import { observeExampleContext } from "./example-context.ts"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
-import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
 import { ExampleResetIcon } from "./example-reset-icon.tsx"
-import { fill, readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { fill, readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import "./example-trace.css"
 
 type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
@@ -728,32 +728,6 @@ async function mountResource(
     },
   )
 }
-function observeExampleContext(
-  ids: readonly string[],
-  bridge: ContextBridge | undefined,
-  signal: AbortSignal,
-  publish: (context: Record<string, string>) => void,
-  placement?: {
-    identity?: ContextScopeIdentity
-    placement?: import("@docs-sdk-dev/core").ContentScope
-  },
-) {
-  let values: Record<string, string> = {}
-  const refresh = () => publish({ ...pageContext(), ...placement?.placement?.values, ...values })
-  if (bridge?.observeSelectors) {
-    const stop = bridge.observeSelectors(
-      ids,
-      (next) => {
-        values = next
-        refresh()
-      },
-      placement,
-    )
-    signal.addEventListener("abort", stop, { once: true })
-  } else refresh()
-  watchPackageManager(refresh, signal)
-}
-
 function mountVariants(
   element: HTMLElement,
   variants: WebVariant[],

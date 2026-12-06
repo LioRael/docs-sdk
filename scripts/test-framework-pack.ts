@@ -214,6 +214,14 @@ The authorization fixture contains a private inspection marker.
       assert.match(html, /Scoped inspection/)
       assert.match(html, /private inspection marker/)
       const { DocsEmbed, DocsPanel } = await import("@docs-sdk-dev/solid/experience")
+      const { SearchDialog } = await import("@docs-sdk-dev/solid/search-dialog")
+      const { DocsAccess } = await import("@docs-sdk-dev/solid/access")
+      const controls = await renderToStream(() => [
+        createComponent(SearchDialog, { label: "Search installed docs", endpoint: "/search" }),
+        createComponent(DocsAccess, { status: "denied", denied: "/plans" }),
+      ], { noScripts: true })
+      assert.match(controls, /Search installed docs/)
+      assert.ok(controls.includes('href="/plans"'))
       const renderSurface = runtime => renderToStream(
         () => createComponent(DocsProvider, { runtime, get children() {
           return [
@@ -238,6 +246,10 @@ The authorization fixture contains a private inspection marker.
       assert.equal(render(anonymous), "")
       const { DocsProvider } = await import("@docs-sdk-dev/react/client")
       const { DocsEmbed, DocsPanel } = await import("@docs-sdk-dev/react/experience")
+      const { SearchDialog } = await import("@docs-sdk-dev/react/search-dialog")
+      const { DocsAccess } = await import("@docs-sdk-dev/react/access")
+      assert.match(renderToStaticMarkup(createElement(SearchDialog, { label: "Search installed docs", endpoint: "/search" })), /Search installed docs/)
+      assert.ok(renderToStaticMarkup(createElement(DocsAccess, { status: "denied", denied: "/plans" })).includes('href="/plans"'))
       const renderSurface = reader => renderToStaticMarkup(
         createElement(DocsProvider, { runtime: createDocsRuntime({ reader }) },
           createElement(DocsPanel, { identity, anchorPrefix: "panel" }),
@@ -1384,8 +1396,15 @@ The second panel remains addressable.
           headers: { cookie: preferenceCookie() },
         })
         assert.equal(personal.headers.get("cache-control"), "private, no-store")
-        assert.equal(personal.headers.get("vary"), "Cookie")
+        assert.equal(personal.headers.get("vary"), "Accept, Cookie")
         assert.match(await personal.text(), /"values":\{[^}]*"readingDensity":"compact"/)
+        const markdown = await fetch(origin + mounted + "/guide/capability/", {
+          headers: { accept: "text/markdown" },
+        })
+        assert.equal(markdown.status, 200)
+        assert.equal(markdown.headers.get("content-type"), "text/markdown; charset=utf-8")
+        assert.equal(markdown.headers.get("vary"), "Accept")
+        assert.match(await markdown.text(), /^# /m)
         const markup = await (await fetch(origin + mounted + "/guide/capability/")).text()
         assert.match(markup, /"values":\{[^}]*"readingDensity":"full"/)
         verifyDocument(markup)

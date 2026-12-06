@@ -8,6 +8,12 @@
 
 ### SearchBehaviorOptions
 
+### SearchDialog
+
+Compose the command search with a native Solid dialog and a host-owned search source.
+
+### SearchDialogProps
+
 ### SearchSnapshot
 
 ### SectionSearch

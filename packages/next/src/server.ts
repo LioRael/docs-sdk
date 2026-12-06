@@ -1,3 +1,4 @@
+import { applyPrivatePublicationHeaders } from "@docs-sdk-dev/node/publication"
 import "server-only"
 import type { Labels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { headers } from "next/headers.js"
@@ -13,6 +14,7 @@ import {
 import {
   isPublicationPath,
   localeDimension,
+  type Context,
   type Manifest,
   type PublishedMarkdownRead,
 } from "@docs-sdk-dev/reader"
@@ -30,7 +32,12 @@ import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
 import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
 import { type IslandResource } from "@docs-sdk-dev/web/islands"
 import { resourcePreviewCandidates } from "@docs-sdk-dev/web/resource-preview"
-import { createDocsRuntime, type DocsRuntime, type RuntimeReader } from "@docs-sdk-dev/web/runtime"
+import {
+  readAgentContext,
+  createDocsRuntime,
+  type DocsRuntime,
+  type RuntimeReader,
+} from "@docs-sdk-dev/web/runtime"
 import { toNextMetadata } from "./metadata.js"
 
 type PageEntry = Manifest["documents"][number]
@@ -138,20 +145,7 @@ const protectedMetadata: Metadata = {
 
 function privateResponse(body: BodyInit | null, init: ResponseInit = {}) {
   const result = new Headers(init.headers)
-  result.set("cache-control", "private, no-store")
-  const vary = new Set(
-    result
-      .get("vary")
-      ?.toLowerCase()
-      .split(/\s*,\s*/),
-  )
-  if (!vary.has("*")) {
-    vary.add("authorization")
-    vary.add("cookie")
-    result.set("vary", [...vary].join(", "))
-  }
-  result.delete("etag")
-  result.delete("last-modified")
+  applyPrivatePublicationHeaders(result)
   return new Response(body, { ...init, headers: result })
 }
 
@@ -266,7 +260,8 @@ export function createDocs(settings: {
       themeLabels: publication.readLabels?.(page.locale),
       basePath: basePath(publication),
       ...(native?.default && { native }),
-      ...pageContext,
+      // React Flight requires ordinary object prototypes for the compiled Context policy.
+      ...structuredClone(pageContext),
       ...(restricted && { private: true }),
       ...(resolvedMetadata && { metadata: resolvedMetadata }),
       ...(page.capabilities.resources && { resourceBase: basePath(publication) }),
@@ -285,12 +280,17 @@ export function createDocs(settings: {
     section?: string,
   ): Promise<(PublishedMarkdownRead & { buildRevision: string }) | null> {
     const page = pageFor(runtime, entry)
-    const excerpt = await page?.read(section)
-    return page && excerpt ? { ...excerpt, buildRevision: page.revision } : null
+    return page ? readAgentContext(page, section) : null
   }
 
-  async function markdownFor(runtime: DocsRuntime, entry: PageEntry | undefined) {
-    return (await pageFor(runtime, entry)?.read())?.markdown
+  async function markdownFor(
+    runtime: DocsRuntime,
+    entry: PageEntry | undefined,
+    context?: Context,
+  ) {
+    if (!entry) return
+    const page = runtime.resolvePage({ identity: entry.identity, context, match: "exact" })
+    return page.status === "exact" ? (await page.read())?.markdown : undefined
   }
 
   function resourcePath(path: readonly string[]) {
@@ -377,8 +377,8 @@ export function createDocs(settings: {
       getAgentContext(slug: readonly string[], section?: string) {
         return contextFor(runtime, entryFor(slug).entry, section)
       },
-      getMarkdown(slug: readonly string[]) {
-        return markdownFor(runtime, entryFor(slug).entry)
+      getMarkdown(slug: readonly string[], context?: Context) {
+        return markdownFor(runtime, entryFor(slug).entry, context)
       },
       async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
         return runtime.facts.resolve(...args)
@@ -499,9 +499,9 @@ export function createDocs(settings: {
     async search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]) {
       return publicIndex(await settings.publicPublication()).runtime.search(text, options)
     },
-    async getMarkdown(slug: readonly string[]) {
+    async getMarkdown(slug: readonly string[], context?: Context) {
       const { lookup, entry } = await publicPage(slug)
-      return markdownFor(lookup.runtime, entry)
+      return markdownFor(lookup.runtime, entry, context)
     },
   }
 }

@@ -1,4 +1,4 @@
-import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 
 interface Mermaid {
   initialize(config: object): void

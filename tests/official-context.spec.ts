@@ -216,9 +216,6 @@ test("late font responses keep cold header and sidebar text in place", async ({ 
       waitUntil: "commit",
     })
     await fontRequested
-    // Simulate a response after the optional font's short block period. The page's FCP can
-    // occur while header text is still within that period.
-    await new Promise<void>((done) => setTimeout(done, 250))
     await expect
       .poll(() =>
         page.evaluate(() => performance.getEntriesByName("first-contentful-paint").length),
@@ -233,6 +230,11 @@ test("late font responses keep cold header and sidebar text in place", async ({ 
           return [x, y, width, height]
         }),
       )
+    await expect(page.locator(".docs-product-sections a").first()).toBeVisible()
+    // Start the delay after the text participates in layout. A preload can request the font
+    // before its optional display period starts.
+    await dimensions()
+    await new Promise<void>((done) => setTimeout(done, 250))
     const initial = await dimensions()
     resume()
     await page.evaluate(() => document.fonts.ready)

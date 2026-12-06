@@ -21,7 +21,7 @@ export interface ThemeAccessProps<Node> {
 }
 
 export interface ThemeRegionProps<Node> {
-  dimensionControls?(region: string): Node
+  dimensionControls?(region: string, name?: string): Node
   document: Document
   navigation: Navigation
   locale: string
@@ -84,6 +84,7 @@ export interface DocsLayoutProps<Node> {
   locale: string
   labels?: Labels
   siteTitle: string
+  dimensionControls?: ThemeRegionProps<Node>["dimensionControls"]
   regions: DocsRegions<Node>
 }
 

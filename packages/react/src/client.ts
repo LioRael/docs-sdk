@@ -51,6 +51,7 @@ export {
   Accordion,
   CodeGroup,
   ContentTabs,
+  createAccordionBehavior,
   createChoiceBehavior,
   createDimensionBehavior,
 } from "./choices.js"
@@ -71,6 +72,7 @@ export {
   visibleTreeRows,
   type InteractiveNavigationTreeProps,
 } from "./navigation-tree.js"
+export { ApiRequestWidget } from "./api-request-widget.js"
 export { Playground, VariantPlayground } from "./playground.js"
 export { ReferencePreview } from "./reference.js"
 export {

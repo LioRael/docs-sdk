@@ -87,9 +87,9 @@ try {
     process.stdout.write(guide)
   } else if (command === "init") {
     const { createProject, starterArgs } = await import("create-docs-sdk")
-    const { target, framework } = starterArgs(args)
+    const { target, framework, renderer } = starterArgs(args)
     const directory = resolve(root, target ?? ".")
-    const files = await createProject(directory, { framework })
+    const files = await createProject(directory, { framework, renderer })
     if (format === "text")
       console.log(`Created ${directory}. Install its dependencies, then run npm run dev.`)
     else console.log(JSON.stringify({ directory, files }, null, 2))

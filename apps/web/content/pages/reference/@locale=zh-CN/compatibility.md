@@ -6,16 +6,21 @@ description: "安装前核对运行时要求、软件包版本和框架边界。
 
 生产端 CLI 和 Site 构建要求 Node.js 22.12 或更新版本。源码仓库用 Bun 进行工作区开发。消费者仍可使用现有包管理器。准确的依赖版本和 peer 版本见已安装的包清单。
 
-| 使用场景        | 运行时边界                                                                           |
-| --------------- | ------------------------------------------------------------------------------------ |
-| 静态 Site       | Node 构建输出文件，由静态托管提供。                                                  |
-| Site SSR        | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。 |
-| Solid Framework | 渲染 API 面向 Solid 2。检查所用运行时、渲染器和 UI SDK 软件包的 peer 要求。          |
-| 自定义宿主      | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。          |
-| Node 消费端     | Reader 的 Node 子路径相对于导入模块解析已安装的文档。                                |
-| 编译器或提供方  | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。       |
+| 使用场景        | 运行时边界                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 静态 Site       | 由 Node 构建后部署到静态托管。默认 Solid 2，可用 `site.renderer` 选择 React。                                      |
+| Site SSR        | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。                               |
+| Solid Framework | 渲染 API 面向 Solid 2。检查所用运行时、渲染器和 UI SDK 软件包的 peer 要求。                                        |
+| React Framework | 用 React 19 渲染页面、嵌入内容和交互组件，可由应用管理路由和布局。                                                 |
+| Next.js         | App Router 通过 React Framework 使用同一发布物，支持静态页面及受保护的请求级渲染。                                 |
+| Astro           | Astro 7 托管静态页面或按请求渲染的页面，支持四个框架的 Islands。详见 [Astro 集成](/zh-CN/framework/hosts/astro/)。 |
+| 自定义宿主      | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。                                        |
+| Node 消费端     | Reader 的 Node 子路径相对于导入模块解析已安装的文档。                                                              |
+| 编译器或提供方  | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。                                     |
 
 安装对应框架依赖后，Site 可以挂载声明的 Solid、React、Vue 或 Svelte 岛组件。页面的其余区域仍由 Site 渲染。岛组件只为局部代码接入框架，完整宿主适配器还管理更大的渲染边界。
+
+Solid 和 React Framework 都提供 `/experience` 文档界面、`/search-dialog` 命令搜索和 `/access` 账户及访问状态。Astro 静态构建生成公开路由与产物。需要按请求授权或根据 URL 解析条件文档时，请使用服务端适配器。嵌入式帮助面板可以在宿主布局中使用原生页面的可移植投影。
 
 ## 核对已安装的发行版
 
@@ -83,3 +88,5 @@ React 应用使用文档组件时，从宿主样式表入口导入 `@docs-sdk-de
 React 和 Next 宿主在使用 [React 插件](/zh-CN/site/appearance/#use-the-plugins-in-react-and-next)时导入 `@docs-sdk-dev/react/banner.css`、`@docs-sdk-dev/react/page-actions.css`、`@docs-sdk-dev/react/image-zoom.css`、`@docs-sdk-dev/react/ask-ai.css` 和 `@docs-sdk-dev/react/verified-examples.css`。Solid 和 React 的样式表导入相同的共享文件：`@docs-sdk-dev/web/banner.css`、`@docs-sdk-dev/web/page-actions.css`、`@docs-sdk-dev/web/image-zoom.css`、`@docs-sdk-dev/web/ask-ai.css` 和 `@docs-sdk-dev/web/verified-examples.css`。
 
 Twoslash 类型在 Site 中使用 `@docs-sdk-dev/solid/twoslash.css`，在 React 和 Next 宿主中使用 `@docs-sdk-dev/react/twoslash.css`，两者都导入共享的 `@docs-sdk-dev/web/twoslash.css`。见[在代码块中显示类型](/zh-CN/site/appearance/#show-types-in-code-blocks)。
+
+单独渲染 API 请求面板的宿主可以导入 `@docs-sdk-dev/web/api-request.css`，复用布局和交互样式。

@@ -4,7 +4,7 @@
 | --- | --- |
 | `docs start [--host <address>] [--port <port>]` | Serve a Site built with docs build --ssr, rendering pages on each request. |
 | `docs preview [--port <port>]` | Serve an existing publication without loading project code or rebuilding. |
-| `docs init [new-or-empty-directory] [--framework solid\|react\|next]` | Create a documentation project for the selected host. |
+| `docs init [new-or-empty-directory] [--framework solid\|react\|next \| --renderer solid\|react]` | Create a documentation project for the selected host. |
 | `docs dev [--port <port>] [--workbench]` | Build, serve the site, rebuild on every save and update open pages in place; a failed build shows its error on the page. |
 | `docs op <id> [input-json\|-] [--extensions] [--allow read\|read,write] [--no-project-code]` | Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin. |
 | `docs operations [--extensions]` | Print every operation's ID, version, effect and input and output schemas as JSON. |

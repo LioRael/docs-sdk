@@ -76,7 +76,7 @@ for (const { source, target } of review.rows) {
 
 The main executable is `docs`, installed by `@docs-sdk-dev/cli`. The `docs-site` executable delegates to the same CLI resolved from the active project through `@docs-sdk-dev/cli/command`. Use this subpath for executable forwarding. An application that calls compiler operations should use the typed CLI package entry.
 
-The separate `create-docs-sdk` executable writes a starter project. Pass the destination folder and optionally `--framework solid|react|next`. Install dependencies inside the resulting folder, then use its development script. Follow [the installation guide](/get-started/installation/) for the current release's host support.
+The separate `create-docs-sdk` executable writes a starter project. Pass the destination folder and optionally `--renderer solid|react` for a Site or `--framework react|next` for a standalone framework host. The existing `--framework solid` option also creates the default Solid Site. Install dependencies inside the resulting folder, then use its development script. Follow [the installation guide](/get-started/installation/) for the current release's host support.
 
 ## Dispatcher options
 

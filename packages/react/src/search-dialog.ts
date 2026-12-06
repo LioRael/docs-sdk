@@ -6,28 +6,18 @@ import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 import {
   sectionSearchLabel,
-  type SectionSearchHit,
+  type SearchDialogSource,
   type SectionSearchOptions,
 } from "@docs-sdk-dev/web/search-behavior"
-import type { RuntimeSearchOptions } from "@docs-sdk-dev/web/runtime"
 import type { SectionSearchProps } from "./search.js"
 import { useThemeControls } from "./theme-controls.js"
 import { SearchTriggerText } from "./search-trigger-text.js"
 
-type SearchDialogSearch = (
-  text: string,
-  signal: AbortSignal,
-  options?: Pick<RuntimeSearchOptions, "locale" | "product">,
-) => Promise<readonly SectionSearchHit[]>
-
-type SearchDialogBackend =
-  | { endpoint: string; search?: SearchDialogSearch }
-  | { endpoint?: string; search: SearchDialogSearch }
-
 export type SearchDialogProps = Omit<SectionSearchProps, "search" | "navigate" | "inputId"> &
-  SearchDialogBackend & {
+  SearchDialogSource & {
     basePath?: string
     closeLabel?: string
+    initialOpen?: boolean
     locale?: string
     navigate?: SectionSearchOptions["navigate"]
   }
@@ -59,7 +49,7 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
     if (dialogModule || preparation.current) return
     const controller = new AbortController()
     preparation.current = controller
-    void import("@docs-sdk-dev/web/internal/resource-scheduler")
+    void import("@docs-sdk-dev/web/resource-scheduler")
       .then(({ scheduleResourceOperation }) =>
         scheduleResourceOperation(
           document,
@@ -91,6 +81,17 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
       },
     )
   }
+  useEffect(() => {
+    if (!props.initialOpen) return
+    void loadDialog().then(
+      ({ ActiveSearchDialog }) => {
+        if (alive.current) setActive(() => ActiveSearchDialog)
+      },
+      () => {
+        if (alive.current) setStatus("failed")
+      },
+    )
+  }, [props.initialOpen])
   useShortcut(Active ? null : searchShortcut, activate, { description: label })
   const hint = useShortcutHint(searchShortcut)
   if (Active) return createElement(Active, props)

@@ -1,7 +1,7 @@
 import { renderToStream } from "@solidjs/web"
 import type { Identity } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/reader"
-import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
+import { createDocsRuntime, readAgentContext } from "@docs-sdk-dev/web/runtime"
 import { type DocsRuntime, type RuntimeReader } from "@docs-sdk-dev/solid"
 import { ProductHelp } from "./help.tsx"
 
@@ -36,7 +36,8 @@ export function createPrivateHelpHandler(host: {
   fallback(request: Request): Promise<Response>
 }) {
   return async (request: Request) => {
-    const identity = host.identity(new URL(request.url).pathname)
+    const url = new URL(request.url)
+    const identity = host.identity(url.pathname)
     if (!identity) return host.fallback(request)
     if (request.method !== "GET" && request.method !== "HEAD")
       return new Response(null, { status: 405, headers: { ...privateHeaders, Allow: "GET, HEAD" } })
@@ -48,12 +49,20 @@ export function createPrivateHelpHandler(host: {
       signal: request.signal,
     })
     try {
-      if (runtime.reader.resolve(identity).status !== "exact")
-        return new Response(null, { status: 404, headers: privateHeaders })
-      const headers = { ...privateHeaders, "Content-Type": "text/html; charset=utf-8" }
-      if (request.method === "HEAD") return new Response(null, { headers })
+      const page = runtime.resolvePage({ identity, match: "exact" })
+      const headers = { ...privateHeaders, Vary: privateHeaders.Vary + ", Accept" }
+      if (page.status !== "exact") return new Response(null, { status: 404, headers })
+      if (request.headers.get("accept") === "application/json") {
+        const context = await readAgentContext(page, url.searchParams.get("section") ?? undefined)
+        if (!context) return new Response(null, { status: 404, headers })
+        return new Response(request.method === "HEAD" ? null : JSON.stringify(context), {
+          headers: { ...headers, "Content-Type": "application/json" },
+        })
+      }
+      const htmlHeaders = { ...headers, "Content-Type": "text/html; charset=utf-8" }
+      if (request.method === "HEAD") return new Response(null, { headers: htmlHeaders })
       const html = await renderRuntimeHelp(runtime, identity, host.href)
-      return new Response("<!doctype html>" + html, { headers })
+      return new Response("<!doctype html>" + html, { headers: htmlHeaders })
     } finally {
       runtime.dispose()
     }

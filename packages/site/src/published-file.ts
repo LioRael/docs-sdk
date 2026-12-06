@@ -1,6 +1,7 @@
 import { createReadStream } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
-import { pipeline } from "node:stream/promises"
+import { Readable } from "node:stream"
+import { requestHeaders, writeWebResponse } from "./node-response.js"
 import { constants, createBrotliCompress, createGzip } from "node:zlib"
 export { prefersMarkdown } from "@docs-sdk-dev/node/internal/web-serving"
 
@@ -59,7 +60,7 @@ function compression(encoding: Exclude<Encoding, "identity">) {
 }
 
 function representation(
-  request: IncomingMessage,
+  request: Pick<Request, "headers">,
   type: string,
   size: number,
   cacheControl: string,
@@ -72,7 +73,7 @@ function representation(
     !/(?:^|,)\s*no-transform\b/i.test(cacheControl) &&
     /^(?:text\/|application\/(?:json|javascript|xml)\b|image\/svg\+xml\b)/i.test(type)
   const encoding = negotiatesEncoding
-    ? preferredEncoding(request.headers["accept-encoding"], size)
+    ? preferredEncoding(request.headers.get("accept-encoding") ?? undefined, size)
     : "identity"
   const vary = extraHeaders?.vary
   const encodingVary = !vary
@@ -80,7 +81,7 @@ function representation(
     : /(?:^|,)\s*(?:Accept-Encoding|\*)\s*(?:,|$)/i.test(vary)
       ? vary
       : vary + ", Accept-Encoding"
-  const headers = {
+  const headers: Record<string, string> = {
     "content-type": type,
     "cache-control": cacheControl,
     ...extraHeaders,
@@ -89,10 +90,12 @@ function representation(
   return { encoding, headers, privateDelivery }
 }
 
-/** Deliver public request-time HTML with the same negotiation used for published text assets. */
-export async function sendHtml(
-  request: IncomingMessage,
-  response: ServerResponse,
+function webStream(data: Readable) {
+  return Readable.toWeb(data) as ReadableStream<Uint8Array>
+}
+
+export function htmlResponse(
+  request: Request,
   status: number,
   body: string,
   cacheControl: string,
@@ -106,29 +109,88 @@ export async function sendHtml(
     cacheControl,
     { vary },
   )
-  if (!encoding) {
-    response.writeHead(406, { ...headers, "cache-control": "no-store" }).end()
-    return
-  }
-  response.writeHead(status, {
-    ...headers,
-    ...(encoding === "identity" ? { "content-length": size } : { "content-encoding": encoding }),
+  if (!encoding)
+    return new Response(null, {
+      status: 406,
+      headers: { ...headers, "cache-control": "no-store" },
+    })
+  if (encoding === "identity") headers["content-length"] = String(size)
+  else headers["content-encoding"] = encoding
+  const output =
+    request.method === "HEAD"
+      ? null
+      : encoding === "identity"
+        ? body
+        : webStream(Readable.from([body]).pipe(compression(encoding)))
+  return new Response(output, {
+    status,
+    headers,
   })
-  if (request.method === "HEAD") response.end()
-  else if (encoding === "identity") response.end(body)
-  else {
-    const stream = compression(encoding)
-    const finished = pipeline(stream, response)
-    stream.end(body)
-    try {
-      await finished
-    } catch (error) {
-      if (!response.destroyed) throw error
-    }
-  }
 }
 
 /** Stream published bytes, including the single ranges used by browser media players. */
+export function assetResponse(
+  request: Pick<Request, "headers" | "method">,
+  file: string,
+  type: string,
+  size: number,
+  cacheControl: string,
+  extraHeaders?: Readonly<Record<string, string>>,
+) {
+  const media = /^(?:audio|video)\//.test(type)
+  const range =
+    media && request.method === "GET" && !request.headers.has("if-range")
+      ? /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "")
+      : null
+  const { encoding, headers, privateDelivery } = representation(request, type, size, cacheControl, {
+    ...extraHeaders,
+    ...(media && { "accept-ranges": "bytes" }),
+  })
+  if (!encoding) {
+    return new Response(null, { status: 406, headers: { ...headers, "cache-control": "no-store" } })
+  }
+  const validator = extraHeaders?.etag
+  if (
+    !privateDelivery &&
+    validator &&
+    request.headers
+      .get("if-none-match")
+      ?.split(",")
+      .some(
+        (tag) =>
+          tag.trim() === "*" || tag.trim().replace(/^W\//, "") === validator.replace(/^W\//, ""),
+      )
+  ) {
+    return new Response(null, { status: 304, headers })
+  }
+  const start = range ? (range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))) : 0
+  const end = range?.[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+  if (range && (!Number.isSafeInteger(start) || start > end))
+    return new Response(null, {
+      status: 416,
+      headers: { ...headers, "content-range": `bytes */${size}` },
+    })
+  const body = (() => {
+    if (request.method === "HEAD" || (size === 0 && encoding === "identity")) return null
+    const data = size === 0 ? createReadStream(file) : createReadStream(file, { start, end })
+    if (encoding === "identity") return webStream(data)
+    const encoded = compression(encoding)
+    data.on("error", (error) => encoded.destroy(error))
+    encoded.on("close", () => data.destroy())
+    return webStream(data.pipe(encoded))
+  })()
+  return new Response(body, {
+    status: range ? 206 : 200,
+    headers: {
+      ...headers,
+      ...(encoding === "identity"
+        ? { "content-length": String(end - start + 1) }
+        : { "content-encoding": encoding }),
+      ...(range && { "content-range": `bytes ${start}-${end}/${size}` }),
+    },
+  })
+}
+
 export async function sendAsset(
   request: IncomingMessage,
   response: ServerResponse,
@@ -138,55 +200,16 @@ export async function sendAsset(
   cacheControl: string,
   extraHeaders?: Readonly<Record<string, string>>,
 ) {
-  const media = /^(?:audio|video)\//.test(type)
-  const range =
-    media && request.method === "GET" && !request.headers["if-range"]
-      ? /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "")
-      : null
-  const { encoding, headers, privateDelivery } = representation(request, type, size, cacheControl, {
-    ...extraHeaders,
-    ...(media && { "accept-ranges": "bytes" }),
-  })
-  if (!encoding) {
-    response.writeHead(406, { ...headers, "cache-control": "no-store" }).end()
-    return
-  }
-  const validator = extraHeaders?.etag
-  if (
-    !privateDelivery &&
-    validator &&
-    request.headers["if-none-match"]
-      ?.split(",")
-      .some(
-        (tag) =>
-          tag.trim() === "*" || tag.trim().replace(/^W\//, "") === validator.replace(/^W\//, ""),
-      )
-  ) {
-    response.writeHead(304, headers).end()
-    return
-  }
-  const start = range ? (range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))) : 0
-  const end = range?.[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
-  if (range && (!Number.isSafeInteger(start) || start > end)) {
-    response.writeHead(416, { ...headers, "content-range": `bytes */${size}` })
-    response.end()
-    return
-  }
-  response.writeHead(range ? 206 : 200, {
-    ...headers,
-    ...(encoding === "identity"
-      ? { "content-length": end - start + 1 }
-      : { "content-encoding": encoding }),
-    ...(range && { "content-range": `bytes ${start}-${end}/${size}` }),
-  })
-  if (request.method === "HEAD" || (size === 0 && encoding === "identity")) {
-    response.end()
-    return
-  }
+  const result = assetResponse(
+    { method: request.method ?? "GET", headers: requestHeaders(request) },
+    file,
+    type,
+    size,
+    cacheControl,
+    extraHeaders,
+  )
   try {
-    const data = size === 0 ? createReadStream(file) : createReadStream(file, { start, end })
-    if (encoding === "identity") await pipeline(data, response)
-    else await pipeline(data, compression(encoding), response)
+    await writeWebResponse(request, response, result)
   } catch (error) {
     if (!response.destroyed) response.destroy(error instanceof Error ? error : undefined)
   }

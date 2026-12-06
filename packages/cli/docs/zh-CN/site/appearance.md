@@ -12,7 +12,7 @@ export default defineConfig({
 
 在浅色和深色模式下，分别检查链接、焦点指示和激活状态。用键盘和指针分别操作移动端菜单。
 
-要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。独立 Site 使用 Solid。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](../reference/api/site-config.md)。
+要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。Site 默认使用 Solid 2，也可通过 `site.renderer` 选择 React。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](../reference/api/site-config.md)。
 
 如果应用已有页面框架，可使用对应的[原生适配器](../framework/hosts.md)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
 
@@ -31,6 +31,10 @@ export default defineConfig({
 ## 替换布局区域
 
 设计仍沿用主题的其余布局时，只覆盖具名区域。若宿主管理正文、导航、目录和工具的整体布局，可以替换整个布局。保留发布物中的可分享链接，并确保交互控件尚未加载时仍能阅读正文。滚动容器和正文锚点见[构建文档布局](../framework/custom-layout.md)。
+
+## 按目录和文档定制主题
+
+目录默认值、命名主题和文档覆盖见 [Site 作用域布局](../framework/custom-layout.md#scope-a-site-theme)。
 
 ## 启用 Site 插件
 
@@ -245,6 +249,8 @@ await buildNext(process.argv.slice(2), ".next", output, options)
 
 ## 在 React 和 Next 中使用插件
 
+在 `pageActionsTheme()` 中设置 `placement: "outline"`，可将启用的操作移到桌面端页内目录。宿主的公开 Markdown 路径与默认 Next 端点不同时，通过 `markdown` 提供对应路径。
+
 React 和 Next 宿主从 `@docs-sdk-dev/react` 导入公告横幅、页面操作、图片放大和 Ask AI 插件。它们的选项与 Solid 插件相同，渲染相同的标记，并共用样式表。用 `composeThemes` 组合插件，把主题传给 `DocsPage`，再在根布局中导入各插件的样式表：
 
 ```tsx title="lib/docs-page.tsx"
@@ -271,7 +277,7 @@ import "@docs-sdk-dev/react/image-zoom.css"
 import "@docs-sdk-dev/react/ask-ai.css"
 ```
 
-复制页面会读取宿主在 `/api/markdown/<route>` 提供的 Markdown，Next 起步项目的路由处理器已提供这个地址。如果宿主在其他地址提供 Markdown，将 `markdown` 设为从路由到 URL 的函数。React 页面操作始终位于标题下方，因此没有 `placement` 选项。Next 通过 `basePath` 提供站点时，为 `askAiTheme` 设置 `base`，让回答中的链接保留该路径。在路由处理器中用 `createAskHandler` 提供问答端点。
+复制页面会读取宿主在 `/api/markdown/<route>` 提供的 Markdown，Next 起步项目的路由处理器已提供这个地址。如果宿主在其他地址提供 Markdown，将 `markdown` 设为从路由到 URL 的函数。Next 通过 `basePath` 提供站点时，为 `askAiTheme` 设置 `base`，让回答中的链接保留该路径。在路由处理器中用 `createAskHandler` 提供问答端点。
 
 `@docs-sdk-dev/react/verified-examples` 中的 `verifiedExamplesTheme` 显示与 Site 相同的徽标，样式来自 `@docs-sdk-dev/react/verified-examples.css`。发布结果携带 `docs verify-examples` 记录的检查，因此 React 页面无需读取语义索引，就能在每个示例后显示徽标。
 
