@@ -47,7 +47,15 @@ export async function startAstroSite(root: string, mode: "server" | "static" | "
 
 export function startNodeSite(root: string, mode: "start" | "dev" | "preview") {
   return startHost(
-    (port) => [site, mode, "--root", root, "--host", "127.0.0.1", "--port", String(port)],
+    (port) => [
+      site,
+      mode,
+      "--root",
+      root,
+      ...(mode === "start" ? ["--host", "127.0.0.1"] : []),
+      "--port",
+      String(port),
+    ],
     { ...process.env, NODE_ENV: mode === "dev" ? "development" : "production" },
     mode === "dev" ? "localhost" : "127.0.0.1",
   )
