@@ -98,12 +98,9 @@ export async function expectReferencePublication(
       exact: false,
     }),
   ).toBeVisible()
-  const defaultInstructions = main.getByText("The default configuration is ready to use.", {
-    exact: true,
-  })
-  await expect(defaultInstructions).toBeVisible()
-  if (!portableMarkdown)
-    await expect(main.getByRole("note").getByText("The default configuration is ready to use.")).toBeVisible()
+  const defaultInstructions = "The default configuration is ready to use."
+  if (portableMarkdown) await expect(snippet).toContainText(defaultInstructions)
+  else await expect(main.getByRole("note").getByText(defaultInstructions, { exact: true })).toBeVisible()
   await expect(main.getByText(alpineText, { exact: false })).toBeVisible()
   await expect(main.getByText("The identifier is BAR-16.", { exact: false })).toBeVisible()
 }
