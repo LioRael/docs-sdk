@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
@@ -55,4 +55,40 @@ test("content writes and atomic directory updates publish the final inputs", asy
   await writeFile(page, "Edited replacement")
   await waitForBuilds(ready + 3)
   assert.equal(built.at(-1), "Edited replacement")
+})
+
+test("atomic file replacement is observed without following external directory links", async (t) => {
+  const base = await mkdtemp(join(tmpdir(), "docs-watch-links-"))
+  let stop: (() => Promise<void>) | undefined
+  t.after(async () => {
+    await stop?.()
+    await rm(base, { recursive: true, force: true })
+  })
+
+  const root = join(base, "project")
+  const outside = join(base, "outside")
+  await mkdir(root)
+  await mkdir(outside)
+  const page = join(root, "page.md")
+  const externalPage = join(outside, "page.md")
+  await writeFile(page, "Initial")
+  await writeFile(externalPage, "External")
+  await symlink(outside, join(root, "linked"), process.platform === "win32" ? "junction" : "dir")
+
+  const built: string[] = []
+  stop = await watchProjectInputs(root, async () => {
+    built.push(await readFile(page, "utf8"))
+  })
+
+  const staged = join(base, "staged.md")
+  await writeFile(staged, "Replacement")
+  renameSync(staged, page)
+  for (let poll = 0; built.at(-1) !== "Replacement" && poll < 400; poll++) await delay(10)
+  assert.equal(built.at(-1), "Replacement")
+
+  await delay(250)
+  const settled = built.length
+  await writeFile(externalPage, "Edited external page")
+  await delay(250)
+  assert.equal(built.length, settled)
 })
