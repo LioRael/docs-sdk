@@ -1,0 +1,19 @@
+tests/fixtures/framework-api.snapshot.json
+  s_08b4b7c7d226e4::t_de7579a7a92b1b 4-5,13,33,37,39,41,45,55,60,63,83,90,92,98,123-124,126,169,175-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e4bfe308f43fc8682f11e5977bf25ff74f69298f",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
