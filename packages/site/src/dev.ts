@@ -616,9 +616,12 @@ export async function serveDev(
     },
     async close() {
       stopWatching()
+      const stopped = new Promise<void>((done) => server.close(() => done()))
       for (const response of clients) response.end()
+      clients.clear()
+      server.closeAllConnections()
       await proxy?.server.close()
-      await new Promise<void>((done) => server.close(() => done()))
+      await stopped
       await running
       await worker?.close()
     },
