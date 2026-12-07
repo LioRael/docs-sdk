@@ -62,7 +62,7 @@ import { staticChunkClosure } from "./chunk-closure.js"
 import type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/web/islands"
 import { annotateDocuments } from "@docs-sdk-dev/node/internal/site-build"
 import { prepareSiteSsrBundle, type SiteSsrInput, prepareSiteSsr } from "./server-renderer.js"
-import { searchFiles } from "./adapter-search.js"
+import { searchFiles, searchWriterRevision } from "./adapter-search.js"
 export { searchFiles, type SiteSearchRecord, type SearchFilterOptions } from "./adapter-search.js"
 
 export { openSiteSsr, type SiteSsrInput } from "./server-renderer.js"
@@ -709,6 +709,7 @@ export async function buildSiteAssets(
           .sort()
           .map(async (file) => [file, digest(await readFile(join(server, file)))]),
       ),
+      searchWriterRevision,
       clientEntry.file,
       assetDigests,
       [...styles],
