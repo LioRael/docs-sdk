@@ -1,0 +1,27 @@
+packages/core/src/example-convention.ts
+  s_6a569441ce4074::t_24c49d37d03c36 1-59
+packages/core/src/example-discovery.ts
+  s_6a569441ce4074::t_e5ba438ef33778 1
+packages/core/src/markdown-includes.ts
+  s_6a569441ce4074::t_fc8b4eefc3690a 1,31
+packages/core/src/markdown-mdx-projection.ts
+  s_6a569441ce4074::t_cc197524232b05 1,34
+packages/core/src/template.ts
+  s_6a569441ce4074::t_b7eb1e77aaadbd 1,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4e6a787f51552723d62a044f44a042d39e1a3779",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
