@@ -13,6 +13,7 @@ export {
   type PublishedMetadata,
 } from "./metadata-publication.js"
 export {
+  analyzePublicationSemantics,
   assetFiles,
   brokenLinkMessage,
   checkSite,

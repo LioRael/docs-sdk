@@ -15,6 +15,7 @@ import { documentPropsJsonSchema, isDocumentProps } from "@docs-sdk-dev/reader/c
 import { localizedTitles, localeDimension } from "@docs-sdk-dev/reader"
 import {
   captureExpected,
+  type Snapshot,
   digest,
   loadProject,
   pagesDirectory,
@@ -35,8 +36,7 @@ import { discoverConfig } from "@docs-sdk-dev/node/internal/project"
 import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
 import { projectSymbols } from "@docs-sdk-dev/node/internal/project"
 
-export async function inspectProject(root: string, expectedSnapshot?: string) {
-  const snapshot = await captureExpected(root, expectedSnapshot)
+async function inspectProject(root: string, snapshot: Snapshot) {
   const definition = await loadProject(root, snapshot)
   const model = project(snapshot, definition)
   const compiled = await model.compile({ checkLinks: false })
@@ -126,7 +126,7 @@ export async function explainProject(
       },
     }
   }
-  const state = await inspectProject(root, snapshot.revision)
+  const state = await inspectProject(root, snapshot)
   const publicSource = (source: string | undefined): source is string =>
     source !== undefined && isSourceAssetPath(source) && !state.privateSources.has(source)
   const route = target.startsWith("/") && !target.endsWith("/") ? target + "/" : target
@@ -478,7 +478,7 @@ export interface FixInput {
 }
 
 async function prepareFix(root: string, input: FixInput) {
-  const state = await inspectProject(root)
+  const state = await inspectProject(root, await captureExpected(root))
   const routes = new Map(state.documents.map((page) => [page.route, page]))
   const redirects = new Map(
     state.redirects.filter(({ to }) => routes.has(to)).map(({ from, to }) => [from, to]),

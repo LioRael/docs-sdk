@@ -1,6 +1,4 @@
-import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
 import {
-  buildSemanticIndex,
   checkContracts,
   documentationDiagnostics,
   isDocsError,
@@ -10,7 +8,7 @@ import {
 } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { assetFiles, checkSite, siteSettings } from "./web.js"
-import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
+import { captureExpected, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 import {
   compileProjectNavigation,
   planPublicationAccess,
@@ -18,7 +16,10 @@ import {
   publicPublicationAccess,
 } from "@docs-sdk-dev/node/internal/publication"
 
-import { prepareMetadata } from "@docs-sdk-dev/node/internal/site-build"
+import {
+  analyzePublicationSemantics,
+  prepareMetadata,
+} from "@docs-sdk-dev/node/internal/site-build"
 
 /** The same deterministic observations are available in CI, the workstation and an explicitly discovered agent operation. */
 export async function diagnose(root: string, expectedSnapshot?: string) {
@@ -70,12 +71,9 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
       if (!isDocsError(error)) throw error
       errors.push(error)
     }
-    const { index, diagnostics, derivations } = buildSemanticIndex(documents, {
-      digest,
-      registry: definition.registry,
-      entities: definition.entities,
-      derivations: projectDerivationOptions(snapshot, definition),
-      relations: definition.relations,
+    const { index, diagnostics, derivations } = analyzePublicationSemantics(documents, {
+      ...definition,
+      snapshot,
     })
     try {
       compileProjectNavigation(definition, documents, index, snapshot)

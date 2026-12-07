@@ -588,13 +588,11 @@ export function siteSettings(
   }
 }
 
-export function validateSemantics(
+export function analyzePublicationSemantics(
   documents: readonly Document[],
   {
     entities,
     relations,
-    contracts,
-    contractRules,
     registry,
     snapshot,
     dimensions,
@@ -606,8 +604,6 @@ export function validateSemantics(
     | "registry"
     | "entities"
     | "relations"
-    | "contracts"
-    | "contractRules"
     | "snapshot"
     | "dimensions"
     | "dimensionDeclarations"
@@ -616,7 +612,7 @@ export function validateSemantics(
   >,
   build = buildSemanticIndex,
 ) {
-  const { index, diagnostics, derivations } = build(documents, {
+  return build(documents, {
     digest,
     entities,
     relations,
@@ -632,6 +628,15 @@ export function validateSemantics(
           }),
         }),
   })
+}
+
+export function validateSemantics(
+  documents: readonly Document[],
+  options: Parameters<typeof analyzePublicationSemantics>[1] &
+    Pick<OutputOptions, "contracts" | "contractRules">,
+  build = buildSemanticIndex,
+) {
+  const { index, diagnostics, derivations } = analyzePublicationSemantics(documents, options, build)
   if (diagnostics.length) {
     const [first] = diagnostics
     throw new DocsError(first!.code, first!.message, {
@@ -640,8 +645,8 @@ export function validateSemantics(
     })
   }
   const report = checkContracts(index, createSemanticReader(index), {
-    config: contracts,
-    additionalContracts: contractRules,
+    config: options.contracts,
+    additionalContracts: options.contractRules,
     derivations: derivations?.rows,
   })
   const failed = report.findings.find(
