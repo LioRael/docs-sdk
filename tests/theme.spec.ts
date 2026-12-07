@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
 import { createServer } from "vite"
@@ -195,13 +195,18 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
 
     const file = resolve(root, "docs.config.ts")
     const config = await readFile(file, "utf8")
+    const pendingConfig = resolve(root, ".docs-sdk/theme-test-config.ts")
     for (const cssMode of ["replace-skin", "replace"]) {
       const next = server.next()
       await writeFile(
-        file,
+        pendingConfig,
         config.replace('appearance: "dark"', `cssMode: "${cssMode}", appearance: "dark"`),
       )
-      expect(await next).toMatchObject({ type: "built" })
+      await rename(pendingConfig, file)
+      const rebuild = await next
+      expect(rebuild, rebuild.type === "failed" ? rebuild.message : undefined).toMatchObject({
+        type: "built",
+      })
       const styles = links(await (await fetch(url)).text())
       const replacement = await staticContext.newPage()
       await replacement.goto(url)
