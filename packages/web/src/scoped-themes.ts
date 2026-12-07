@@ -1,4 +1,6 @@
-import { DocsError, editSource, isSourceAssetPath, type Document } from "@docs-sdk-dev/core"
+import type { Document } from "@docs-sdk-dev/core"
+import { editSource, isSourceAssetPath } from "@docs-sdk-dev/core/internal/navigation"
+import { DocsError } from "@docs-sdk-dev/reader"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { type NativeDocsTheme } from "./theme.js"

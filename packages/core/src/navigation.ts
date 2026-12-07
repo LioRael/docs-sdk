@@ -10,6 +10,7 @@ import {
 } from "@docs-sdk-dev/reader"
 import { createLocaleResolver, localeGroupKey } from "./locale-editions.js"
 import type { EditionPolicy } from "./editions.js"
+export { isSourceAssetPath } from "./source-path.js"
 import { createEditions, type EditionSwitcher } from "./edition-model.js"
 import {
   createDirectoryNavigation,
