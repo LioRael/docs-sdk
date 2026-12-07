@@ -4,7 +4,7 @@ import type { PageDiscoveryInput, Provenance, AuthoredPageData } from "@docs-sdk
 import { type ProjectDefinition } from "./load-config.js"
 import { filePattern, projectResourceFile } from "@docs-sdk-dev/core/resources"
 import { posix, resolve } from "node:path"
-import { DocsError, discoverPages } from "@docs-sdk-dev/core"
+import { DocsError, discoverPages, isNavigationDefinition } from "@docs-sdk-dev/core"
 import { isConventionExample } from "@docs-sdk-dev/core/sources"
 import {
   expandRouteParameters,
@@ -334,9 +334,15 @@ export function discoveredProjectPages(
   )
 }
 export function registerFolderNavigation(snapshot: Snapshot, definition: ProjectDefinition) {
-  const mayContainNavigation = ({ path, text }: { path: string; text: string }) =>
-    /(?:^|\/)_?meta\.json$/.test(path) &&
-    /"kind"\s*:\s*"(?:document|link|group|directory|query|collection|separator)"/.test(text)
+  const mayContainNavigation = ({ path, text }: { path: string; text: string }) => {
+    if (!/(?:^|\/)_?meta\.json$/.test(path)) return false
+    try {
+      const data: unknown = JSON.parse(text)
+      return record(data) && Array.isArray(data.pages) && data.pages.some(isNavigationDefinition)
+    } catch {
+      return false
+    }
+  }
   if (
     !discoveryState(snapshot).inputs.some(mayContainNavigation) &&
     !(

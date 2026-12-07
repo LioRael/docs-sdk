@@ -459,3 +459,17 @@ test("folder metadata uses the same navigation builders and serialized nodes as 
     message: /Duplicate navigation view guide\/navigation/,
   })
 })
+
+test("JSON folder navigation recognizes escaped property names", async (t) => {
+  const { root, put } = await fixture()
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await put("content/pages/guide/start.md", "# Start")
+  await put(
+    "content/pages/guide/_meta.json",
+    String.raw`{"pages":[{"ki\u006ed":"link","label":"More","href":"https://example.com/"}]}`,
+  )
+  const { manifest } = await compileWebPublication(root)
+  const page = manifest.documents.find(({ route }) => route === "/guide/start/")!
+  const reader = createReader(manifest, async () => "")
+  assert.equal(reader.navigation(page.identity)?.view.nodes[0]?.children?.[0]?.title, "More")
+})
