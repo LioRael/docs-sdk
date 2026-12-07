@@ -1,0 +1,529 @@
+packages/node/src/web-adapter.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 16
+examples/next/content/pages/guide/field-console.page.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-17
+packages/react/src/document-parts.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 26
+packages/site/src/site-access.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 32,34,358-367
+packages/react/src/navigation.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 90
+packages/core/src/metadata-authoring.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,15,62,77-86,88
+apps/web/content/pages/framework/@locale=zh-CN/custom-layout.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 11-29,43-63,66-69,72
+packages/core/src/markdown-mdx-projection.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 301-369,376,421-424,437-438,440
+tests/embedded-solid.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 10-11,162-163,225,253
+packages/node/src/config.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 49
+packages/core/src/markdown-context.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 26,30-33,43-72,79-89,92,115,117,144,149,154,158
+packages/core/src/resource-discovery.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 114-117,133,153-170,177-178,211
+tests/fixtures/framework-api.snapshot.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 2-6,8-37,39-76,78-79,81-146,148-157,159-161,163,165-173,175-177,180,182-189,191-203,205-207,209,211
+packages/core/src/frontmatter.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 54,69-76
+apps/web/content/pages/agent/skills.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 28,34
+packages/cli/README.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 5-11,86-93
+packages/node/src/project-symbols.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-3,41,137-139,181,367-371,418-433
+  s_e1ab9ab5e83c72::t_dbf0b70060db60 434
+tests/agent-evals/run.py
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 24,66,119
+scripts/bench-astro-site.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 112,187,189
+skills/docs-framework/SKILL.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 24
+packages/core/src/values.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 25-26,30,33,52,70-71,93,124,131-132,135,146-147,213-216,235,258-268,273-280
+packages/reader/src/document-selection.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 8-11,16-20,23-28,32-33,35,50,54,56-65,81-88
+packages/core/src/navigation-builder.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 15,26-30,41,366-387,394
+packages/linker/README.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,6-7,9-12,16,18
+scripts/competitive/maintenance.mjs
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 14,64,70-90,153,291-292,294,296-311
+packages/core/src/extensions.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 108
+packages/site/src/adapter-theme.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 6-12,23-25,28,38,55,94,97,100
+examples/next/content/pages/guide/reference-inputs/tools/[tool]/[release]/source.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-7
+packages/site/assets/sidebar-scroll.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1
+packages/next/src/server.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 36,206,213,217-219,224-226,270-274,277-284,331-351,365-366,370,374-376,390-392,394-396,456-468,473-475,522-526,535-538
+packages/node/src/project-resources.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,23,45-46,84-87,91-96,119-120
+packages/solid/src/theme.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 20,58-59,101
+packages/site/assets/tabs.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 16
+packages/react/docs/framework/rendering.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 53,57,68,72-73,75-76,78,95,98
+packages/node/package.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 99,101-102,105
+examples/next/app/guide/reference-inputs/regions/europe/field-check/page.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-24
+packages/openapi/src/index.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1593,1644,1674-1678,1698,1782
+packages/reader/src/content-schema.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 92-102,128-139
+tests/starter.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 35
+packages/site/assets/document-links.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-23
+apps/web/content/pages/agent/@locale=zh-CN/skills.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 33
+packages/create/src/index.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-2,45-51,53,64-79,168,172-174,176-185
+packages/site/src/dev-builder.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 63
+packages/node/src/registry-catalog.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 69-80
+tests/resource-discovery.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 21
+apps/web/content/pages/framework/custom-layout.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 12-30,44-64,67-70,73
+packages/react/src/document-client.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 24,26,28,37-38,49-81,88-89,91,95-104,115,130-139,190
+tests/fixtures/content-dx-package/index.mjs
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 14,16,18-19
+packages/solid/src/theme-definition.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 2-3,11,13-16
+examples/next/content/pages/guide/reference.meta.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1
+scripts/competitive/maintenance-context.mjs
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 5,13,32
+scripts/eval-content-dx.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 16,184-185,187,190,192-196
+packages/node/src/document-views.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 24,205,209,213
+apps/web/content/pages/framework/@locale=zh-CN/sources.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 36
+examples/next/app/layout.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 16-22
+apps/web/content/pages/reference/diagnostics.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 22,135
+packages/cli/src/lsp-service.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 33,47-48,241-243,263,326-328,1441-1481,1492
+packages/create/hosts/react/server.mjs
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 321
+apps/web/content/pages/framework/@locale=zh-CN/rendering.mdx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 79,90,94-95,97-98,100,117
+packages/cli/src/registry-install.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 2-6,21-22
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1291-1292
+packages/node/src/project-discovery.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,8-13,23-45,48-64,66-67,70,77-78,92,95,97-102,104-107,116-176,193,196-199,210,246,258-264,305-306,308-320,322-324,330-387,395-396,403-406,416-419,457-458,462-463
+tests/draft-publication.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-93
+apps/web/content/pages/framework/rendering.mdx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 76,80,91,95-96,98-99,101,118,121
+packages/cli/src/commands.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 391,443-456,464-473,475-480,667,758-762,768-779,781-785,803-805,807-810,812-816,818-823,825-835,837,839,841,845,850-859,864,869-871,930-940,945-947,950,952-958,960-963,982,993-1004,1007-1010,1014-1053,1057-1060,1062-1077,1079,1082,1087-1090,1117
+packages/core/package.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 32-35
+packages/solid/docs/zh-CN/framework/rendering.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 59,70,74-75,77-78,80,97
+packages/node/src/project.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 17,20,68,216,229,270-277,440-441,567,569-570,582-589,614-661,663,665-667,669,677-685,687-693,696-709,716,718-735,755-765,786-797,801,811,844-885,893-894,897,900,932-934,943,1050,1055,1059,1413-1418,1465-1479,1484,1487,1501-1515,1519,1531-1541,1572,1632,1637-1643,1645,1653,1668-1669,1674-1679,1681,1735,1762,1771,1830
+  s_e1ab9ab5e83c72::t_1337a37e490ea2 1941-1945,1963-1967,2005
+packages/react/src/server.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,23-29,114-115,133-134,148-151,160,206-208,244-249,251-253,304-305,313-315,317-332,349-350,354,356-364,384-386,389,393-444,453
+tests/apply-safety.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3-4,7-10,161-217
+  s_e1ab9ab5e83c72::t_9876e749e1c98d 218
+packages/cli/src/operations-publication-management.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 87-90,134-137
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 21,134
+packages/core/src/source.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 51-52,147
+packages/site/assets/copy.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 14-15,27
+packages/solid/src/experience.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 23-30,82-112,114,118,143-150,198,212-218,227-237,240,248-249,308,326
+packages/web/styles/ui-sdk-layout.css
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 8,11,14,18,33-34,46-48,52-57,62-63,67,69-70,75-80,91-96,101-106,111-118,125,135-136,141-142,147-148,155-160,173-177,181-182,186-188,192-196,209,214-215,231,554-555,585-586
+apps/web/content/pages/agent/@locale=zh-CN/documentation.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 9,24,27
+packages/cli/src/operations-migration.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,198-201,251-254,299-302,347-350
+scripts/framework-api-snapshot.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 9-13
+packages/web/styles/site.css
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,16-17,20-21,24-30,33-35,38-39,42-43,48-49,53-54,57-58,62-63,69-70,75,77-79,82-83,91-92,95-96,101-102,106-107,112,115-117,130-131,140,142,146,148,150,154-155,160-161,178-179,186-187,192-193,203-204,209-211,214-215,219-220,223-224,232-234,238-239,243-244,251-252,262-263,267,269,277-278,281-283,288,290-291,296-297,301-302,305-307,313-314,318-319,324,326-327,330-334,340-341,344-349,352-353,357,359-360,363,365-368,374-375,379-380,388-389,395,398-399,405-406,412-413,417-419,427-430,437-438,442-443,448-449,453-454,457-458,463-464,469-470,473-474,477-478,481-482,485-486,489-490,493-494,498-499,502-503,506-507,510-511,519-520,527-528,532-533,537-538,541-542,545-547,551-552,558-559,562,564-565,568,570,574-577,580-581,585-586,592,594-595,598-599,609-610,615-616,621,623-624,628-629,632-633,637-639,644-645,648-649,658-661,665-669,672-674,681-683,686,688,691-693,696-697,705-706,709-710,716-725,743-744,757-758,767-770,774-775,782-783,787,789,793,797,801,803,807,811,814-815,818,823,830,833,836-839,844,847,850,853,857-858,861,863,865,869-870,883-884,888-889,900-901,905-906,911-912,916-917,925-926,932-933,943-944,949-950,954-955,959-960,972-973,986-987,998-999,1010-1011,1014-1015,1019-1020,1023,1025,1029,1031,1034,1039-1040,1045-1048,1051-1053,1059-1061,1067-1069,1077,1079-1080,1089-1090,1099-1100,1113-1115,1119-1120,1123-1124,1130-1132,1136-1137,1143-1145,1148-1151,1154-1158,1163-1164,1169-1171,1174-1175,1178-1181,1185-1186,1189-1190,1204-1205,1209-1210,1213-1214,1217,1219-1220,1231-1232,1237-1238,1245-1246,1252-1253,1256-1257,1264-1265,1272-1275,1278-1281,1284-1288,1297-1301,1304-1305,1317-1320,1323,1325-1326,1329-1332,1335-1338,1343-1344,1354-1356,1359-1366,1371-1375,1387-1388,1391-1402,1406-1407,1418-1419,1423-1424,1434-1435,1439-1442,1445,1447,1451-1453,1459-1460,1463-1466,1474-1477,1481-1482,1487-1488,1493-1494,1504-1507,1512-1515,1519-1520,1532-1534,1539-1540,1549-1550,1554-1555,1559,1563-1569,1575-1582,1590-1592,1598-1603,1610-1612,1621,1625-1626,1629-1630,1633-1634,1637-1638,1642,1652,1657-1660,1664,1670-1675,1693-1694,1698,1702-1703,1707-1710,1719,1731,1735,1739,1745-1747,1751-1752,1763-1765
+tests/conditional-dimensions.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 118-149
+packages/site/assets/render.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-2,19,23-28,49,51,67,119-123,132,135,144,147,149-150,170,200-242,244-247,249-250,252-254,256,263,293,308,312-314,317,320,341,346,373-386,527,605-606,623,673-688,691,694,710-711,737,788,819,839-846,856-861,894,1213-1214,1217,1230-1231,1242-1288,1298,1324,1328-1340,1342,1384,1392,1407,1412,1435,1559-1569,1576-1577,1594,1596-1598,1601
+tests/reading-layouts.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 59
+tests/commands.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 250-319
+packages/cli/src/workflow.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 6,25,36,216,224-235,282-286,333-347
+tests/example-projections.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 13,91-92,94,98-103
+packages/web/src/theme.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,10-24,41-42,119,122-123,188-198,232-243,249-254,256-267,273-278,283-292
+  s_e1ab9ab5e83c72::t_4e6fd463e919e3 293
+examples/next/content/pages/guide/reference-inputs/tuples/[instrument]/[calibration]/index.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-3
+apps/web/site/theme.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,5-27
+packages/cli/src/check.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 85-87,105,118-120,181-183
+packages/site/assets/route-transition.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 9,11,40,42-43
+packages/linker/docs/sdk/linker.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,6-14,18,28,30,34
+tests/theme.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 5,42-46,49,52-53,129-131,134-137,148,155-160,167-170,180,192-193,217-307,361
+apps/web/content/pages/sdk/linker.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,8,11-19,23,33,35,39
+packages/web/styles/ui-sdk-document-components.css
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 2
+packages/create/template/README.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 16,30,57
+packages/site/src/adapter.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 575,582
+tests/experience.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 824-827,847-877
+  s_e1ab9ab5e83c72::t_36fb7c581212a1 878-879
+packages/core/src/semantic.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 175
+scripts/release-artifacts.mjs
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-65
+packages/web/docs/framework/rendering.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 55,59,70,74-75,77-78,80,97,100
+examples/next/content/pages/guide/reference-inputs/tuples/[instrument]/[calibration]/_meta.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1
+packages/vite/src/index.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,3,9,168-169
+tests/fixtures/reference-publication.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 17-34,48,52,60,108-119,237
+tests/route-parameters.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-175
+packages/reader/src/dimension-runtime.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-6,521-539,544-551,553-554,562,564,568-580,582,587-589
+packages/web/docs/zh-CN/framework/rendering.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 59,70,74-75,77-78,80,97
+apps/web/content/pages/framework/reading.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 11-12
+packages/core/src/authoring.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 35,142
+packages/site/assets/navigation.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 31
+tests/registered-examples.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 166,187-195,220,223,225,228-230,255,283,306,332
+packages/solid/README.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 128
+tests/workbench.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 40-42,44-51
+packages/core/src/pages.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 5,57,95-96,113,121-125,254,277,283,285-287,292-323,325,334-343,345-351,377-385,406-422,533,544,561,574-579,620-627,675-676,685-686,708-721,729-750,752-764,901-911,913,926
+packages/react/src/theme.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 4,9,19-20,39,45,66-67
+examples/next/content/pages/guide/reference-inputs/regions/europe/field-check.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 7-8
+packages/create/template/content/guide/writing.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 17,19
+packages/node/src/load-config.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-7,12,97-99,162,175,185-186,265,686-689,760-767,774,1034-1035,1045-1049,1139-1140,1160-1173,1185-1216,1241,1243-1244,1248-1252,1274-1279
+scripts/package-docs.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,5,36,38,40,42,44,56,102-105,107
+packages/react/docs/zh-CN/framework/rendering.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 57,68,72-73,75-76,78,95
+scripts/unsafe-types.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 5,7,9,25,30-31,34,36,44-45,47
+packages/core/src/theme.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 141,151,182,199,331,416
+packages/reader/src/navigation-view.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 5-11,13,109-122
+packages/cli/src/verify-example.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 381
+packages/linker/docs/zh-CN/sdk/linker.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,6-14,18,28,30,34
+packages/core/src/markdown-inspection.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 21,33,66,142,147
+packages/site/assets/scoped-themes.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,4,9,13,15-17,23-25,27-31,33-42,45-46,48-53,55-57,59,77,80-95,114
+starter/README.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 72,95
+tests/fixtures/notion-button/docs.config.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 8,138-147
+tests/projection.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 53-98,321-360,573-593
+  s_e1ab9ab5e83c72::t_2ac8a776925f2b 594
+packages/create/hosts/next/app/layout.js
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 10
+packages/site/src/web.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,8-13,44-56,175-179,183-191,235,299
+packages/reader/src/condition.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 55-84
+tests/agent-evals/README.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,5
+packages/node/src/snapshot-inputs.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 29-30
+packages/site/assets/search-trigger.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 25,28-29
+tests/lsp.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 7,107,126,145,156-166,506
+packages/node/src/build.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,47,66,113,117-119,188-195
+packages/core/src/project-resources.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 5,79-81
+packages/core/src/folder-defaults.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 18-23,30,40-46,51-52,74,99-108,129-130,202-208,278-285
+starter/AGENTS.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 12
+packages/node/src/web.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 579,758-763
+tests/site-style-planning.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 10
+examples/next/content/pages/guide/reference-inputs/tuples/[instrument]/[calibration]/source.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-16
+examples/next/content/pages/guide/reference-inputs/tools/[tool]/[release]/_meta.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-5
+apps/web/content/pages/framework/sources.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 37
+examples/next/content/pages/guide/reference-inputs/tools/[tool]/[release]/index.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-3
+packages/node/src/project-snapshot.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 96-102
+skills/docs-site/SKILL.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 12,21
+tests/installed-documentation.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-124
+apps/web/content/pages/framework/@locale=zh-CN/extensions.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 33-46,49,52-58
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 27
+examples/next/app/api/markdown/[...slug]/route.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 5
+tests/packaged-docs.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 8,39,75
+tests/universal-registry.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-119
+tests/contextual-markdown.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 72-110
+packages/node/src/source-views.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 14,18,78-82,90-91,93,303,310,313
+packages/cli/src/cli.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 5,62-72,74-80,102-104,141-144,148-151,156-162,164,166,171-178,180-184,186-189,193-196,200-201,209-210,218-224,230-231,238,379-380,390-391
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 41-98,101-104,206
+  s_e1ab9ab5e83c72::t_44b9e53cef92f7 207
+apps/web/content/pages/framework/@locale=zh-CN/reading.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 10-11
+apps/web/content/pages/site/appearance.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 40-41
+packages/core/src/markdown-mdx.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 38-42
+packages/web/styles/default-theme.css
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 2,7,11-14,18-19,23,30-31,37,40,44,47,50,53,57,60,66,69-70,78,85,88,91,94-95,108-109,116-117,127-128,138,144-145,149-151,157-159,164-167,173-176,182,189-191,194,197,205,208,211,214-216,223-225,228-230,234-236,242-244,252-254,258-260,264,270-271,274-277,280,285,298,302,307-308,311,314-320,325,331,334-335,344-345,348-349,352,356,361-364,368,376,379-381,384,387,391,396,403,411,418,426,429,432,438,443,447,451,454,458,467,473,476,480,488-490,493,501,504,517,520,523,527,530,534,541,548,551,554,561,567,572,575-576,579,583,585,590,595-596,611-612,623-624,636-639,642-645,648,652,655,661-664,667,672,675,679-680,684,691,694,697-699,702,708-712,718-723,728-733,740-741,753-754,764,772,775,779,791,795,799-806,812-815,820,824-827,835,844-846,849,852-854,857,860-861,866,871,879,882,885,890,893,896,902,907,913,917,920,925,932,937-940,946,950-952,955,961-962,965,970,973,978,988,991,994,997,1008-1010,1014-1016,1019,1022,1029-1030,1042-1044,1047-1050,1059-1060,1063-1064,1067-1069,1072-1074,1078-1081,1085-1088,1091,1101,1104,1107-1110,1116-1119,1123,1127,1132,1135,1141,1147,1150,1154,1157-1158,1163,1167,1174,1178,1182-1184,1193-1195,1199-1202,1206,1213-1216,1220-1223,1229,1237,1243-1245,1249,1260-1262,1268-1271,1277-1279,1283-1285,1289-1292,1298,1302,1306-1309,1314,1325,1332-1338,1342,1346-1348,1352-1354,1358-1360,1365-1368,1372,1378,1382,1392,1396-1397,1416-1418,1425-1428,1432-1433,1440-1441,1447,1457,1464-1467
+packages/node/src/folder-metadata.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 154
+packages/cli/src/lsp.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 63-66,90
+packages/solid/src/page-actions.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 51
+scripts/competitive/maintenance-fixture.mjs
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 96,132
+tests/editor.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 286
+packages/site/assets/client.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 230
+packages/site/src/theme-plugins.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 33,78
+packages/web/src/document.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 2,204
+tests/scoped-value.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-66
+tests/source-views.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 175,177-178,191,247,251,253-255,292-294,376-380
+tests/authored-view.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 17-18,35,38-40
+packages/reader/src/document-reader.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 206-208
+examples/next/content/pages/guide/reference-inputs/tools/[tool]/[release]/value.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1
+packages/cli/src/operations-source-editing.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 117-120,157-158,197-200,227-230,254-257,298-301,323-326,356-359,384-387,409-412,436-439,474-477,516-519,543-544
+packages/node/src/host-registry.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 21-25
+packages/node/src/host-project.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 32,34-36
+packages/cli/src/impact.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 54,409-419,425-428
+packages/web/src/context-bridge.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 231-265,285
+examples/next/content/pages/guide/reference-inputs/draft.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-7
+scripts/packed-install.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 19
+.github/workflows/publish.yml
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 41-43,52-82,86,109-114
+packages/linker/src/lock.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,16,47,57
+scripts/test-pack.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 24,72-74,123,125-126,139,142-144,146-147,176,710-711,1035,1234,1265,1535,1626
+tests/document-surfaces.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 37-46,51-52,62-67,96-102,111-112,114,123-127,135-136,138,166-171,173-179,202-204,227
+packages/core/src/template.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 106,138-139,501-514,528-530,535-550,552,643,645,653,661-663,791,798,803-810,918-919,926-932,934,937-939,941,985,1290,1315,1352,1366-1373,1473-1477,1495,1552-1559,1715,1844,1846-1847,1870-1874,1876-1878,1881,1884-1885,1993-2002,2007,2036,2038,2050,2142
+packages/node/src/source-session.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 96,98-100,200,202-206,238,303,354,393,399-405,506,769,986-1002
+tests/semantic-conventions.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 53-54,57
+packages/react/src/experience.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 32-33,38,70,74-88,90-98,119-129,147,158-171,173-174,179,186,188,196,198-199,208-209,254,271-273
+packages/solid/src/document.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 34-35,47-48,57,64-67,69-88,101-110,116-147,171,201,203-206
+skills/docs-site/references/site.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 23-24,38
+packages/solid/docs/framework/rendering.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 55,59,70,74-75,77-78,80,97,100
+packages/site/src/adapter-virtual-modules.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 606,620
+tests/framework-theme.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 4,107-141
+  s_e1ab9ab5e83c72::t_b9c573bf1866f1 142-143
+apps/playground/site/theme.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-17
+packages/web/src/islands.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 316-317,327
+packages/react/src/document.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 24-27
+README.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 48
+packages/web/src/runtime.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 2,7,34-35,144-151,195-196,262-266,286,392,400,402-404,479-523
+  s_e1ab9ab5e83c72::t_c03421d9647447 524-525
+skills/docs-site/references/access.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3
+packages/core/src/example-discovery.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 90-111,148
+tests/installed-theme.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,47,96-100,154-166
+tests/fixtures/astro-site.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 50-58,91
+tests/typescript.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 67-84
+tests/fixtures/theme-site/site/theme.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 14
+packages/react/src/context.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 122-123
+packages/site/assets/react-render.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,15,17,24,37,77-78,82-99,125-138,142,170,177,213,216,223,274-278,328-330
+apps/web/content/pages/agent/documentation.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 14,29,32
+packages/typescript/src/index.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 128-133,152,154-155,158-160,162,178
+tests/refactor.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 28-31,33-34,46-53,78-79,81-84
+tests/fixtures/site-renderer-project.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 7,9-20,31-50,77-84,90,120,122-124
+packages/node/src/workbench.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 12-13,17,22,25,27-30,34,48-51,53-59,88,93-109,115-125
+packages/react/src/page-actions.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 57-58
+.changeset/shared-reading-surfaces.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-13
+tests/progressive-authoring.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 303-350
+packages/node/src/source-write.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-15,18,22-96,101-122,126,134,163
+apps/web/content/pages/framework/extensions.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 34,36-50,53-59
+packages/core/src/model.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 167-172,175-176,226,345-346
+packages/node/src/route-parameters.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-451
+packages/cli/src/operations-context.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 45,80,259
+tests/value-reference.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 104-143
+packages/web/src/navigation.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 11-12
+packages/core/src/markdown-components.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1,61
+tests/scoped-dimension-publication.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 28-29
+apps/web/content/pages/sdk/@locale=zh-CN/linker.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 7,10-18,22,32,34,38
+tests/metadata-authoring.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 72-104,196,198-200
+scripts/pack-release.mjs
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 75
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 39-40
+examples/next/content/pages/guide/reference-inputs/tools/[tool]/_meta.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-5
+apps/web/content/pages/site/authoring.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 42-99,102-105,207
+  s_e1ab9ab5e83c72::t_c8c9f3ec1a1882 208
+packages/core/src/markdown.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 135-136,144
+apps/web/docs.derivations.json
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 9,25,443,451,532,540,548,678,768,860,868
+packages/solid/src/component-reference.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 329,341,350,358-362,384
+packages/node/src/universal-registry.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 1-314
+tests/create.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 4,33-61
+  s_e1ab9ab5e83c72::t_fc16de83bb1f2c 62-63
+AGENTS.md
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 17
+tests/example-discovery.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 70-72,75,100-101
+  s_e1ab9ab5e83c72::t_48f60756ece6a2 69
+tests/next.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 250-276,655
+tests/resource-discovery.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 129-130,204-205
+tests/semantic.test.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 216-245
+packages/node/src/refactor-write.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 3,11,21-22,24-29,33-35,62-69,72-77,79,84-91,130-137,150,157-169,176,179,197,199-204,216
+packages/core/src/theme-css.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 24,29-30
+tests/site-renderers.spec.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 44-45,57-61,74-93,119-126,150,168,172-185,239,288,292,294-300,309,313,324-333,336,347-359
+examples/next/app/private/[...slug]/page.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 6-9,14-24,28-29
+packages/cli/src/refactor.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 134-135,137,148-159,167-172,174,405-410,620-646,675,960-964
+packages/core/src/markdown-includes.ts
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 17,395-408,410,548,639,646-651,654,862,864-865
+packages/site/assets/search.tsx
+  s_e1ab9ab5e83c72::t_2401c01e4a1dcd 112-114,171
+bun.lock
+  s_e1ab9ab5e83c72::t_c5ce260deb4e7d 359,628-629,632-633,762-765,1090-1093,1110-1111,1412-1415,1424-1425,1430-1431,1466-1467,1482-1485,1490-1493,1504-1505,1614-1615,1628,1664-1667,1680-1681,1686-1687,1690-1691,1722-1723,1750-1751,1776-1777,1782-1783,1796-1797,1806-1807,1810-1811,1814-1815,1818-1819,1874-1875,1878-1879,1916-1917,1920-1921,1928-1933,1936,1958-1959,1966-1967,2004-2005,2008-2009,2070-2071,2154-2159,2186-2187,2196-2197,2208-2209,2214-2216,2228-2229,2232-2233,2238-2239,2246-2247,2264-2265,2278-2279,2284-2285,2334-2335,2372-2373,2450-2451,2454-2455,2470-2473,2476-2483,2500-2501,2506-2507,2530-2531,2542-2543,2560,2564-2565,2584-2585,2656-2659,2714-2719,2722-2723,2752-2755,2770-2773,2778-2779,2794-2797,2810-2817,2820-2823,2826-2831,2836-2837,2846-2847,2850-2851,2862-2873,2888-2889,2898-2899
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "94788d969d38fefeacea51096f60ce8523f38881",
+  "prompts": {},
+  "sessions": {
+    "s_e1ab9ab5e83c72": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24f47-afcc-7250-832b-19e7233b3158",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
