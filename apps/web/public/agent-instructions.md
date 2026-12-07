@@ -6,4 +6,4 @@ Use Docs SDK to publish Markdown or MDX as a documentation site, embed documenta
 
 Start with the [documentation index](https://docs-sdk.dev/llms.txt) for a known topic. Fetch the selected page with `Accept: text/markdown`. To enumerate the current publication and retrieve text programmatically, use the [Documentation API](https://docs-sdk.dev/developers/) and its [OpenAPI description](https://docs-sdk.dev/openapi.json). Cite the document's canonical route and use its localized route when a translation is required.
 
-For a local Docs SDK project, follow the [official Skills](https://docs-sdk.dev/agent/skills/) and the [CLI reference](https://docs-sdk.dev/reference/cli/). Use the consumer's lockfile and installed reference to confirm commands and imports before editing.
+For product documentation work, start with [the official product-docs Skill](https://docs-sdk.dev/agent/skills/). Use the technical Skills and [CLI reference](https://docs-sdk.dev/reference/cli/) for integration details. Use the consumer's lockfile and installed reference to confirm commands and imports before editing.

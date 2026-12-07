@@ -4,9 +4,9 @@ Edit pages in `content`. Generated references cite the source to edit. Keep reso
 
 Use `docs dev` for a preview. Use `docs context <question>` for edition-specific knowledge and `docs check --changed` to validate edits. Run `docs build` to generate the site.
 
-<!-- docs-site:start -->
+<!-- product-docs:start -->
 
-Follow the docs-site Skill and the manual for the installed release. Use `docs.config.ts` and `content/` conventions. Run the Site check and build after changes.
-<!-- docs-site:end -->
+Use product-docs when writing or maintaining product documentation. Check the product source and the official Docs SDK guide for the installed version. Follow content/ conventions and verify the affected publication. Use docs-site for Site mechanics if available.
+<!-- product-docs:end -->
 
-Install the official Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-site`. For request-time rendering, run `npm run build:ssr` and `npm start`.
+Install the official Skill with `npx skills@latest add LioRael/docs-sdk --skill product-docs`. For request-time rendering, run `npm run build:ssr` and `npm start`.

@@ -1,0 +1,15 @@
+# Establish the reader task and product facts
+
+Start with the user's request, published routes, and one real task from the intended audience. Distinguish a first-time user trying to finish setup from a maintainer debugging a deployed integration. For an existing manual, sample the entry route, a task guide and the relevant reference. Follow navigation and search to the target before proposing structural changes.
+
+| Question                      | Inspect                                                                                                | Confirm                                                                                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who uses the product and why? | Public positioning, shipped examples, support themes and workflows                                     | State the audience, expected starting state and observable outcome in one sentence.                                                                        |
+| What is public?               | Package exports, declaration files, command registration, published schemas and documented commitments | Import from the public entry, invoke the installed command or inspect the published schema. A symbol exported between internal files may still be private. |
+| What happens by default?      | Runtime paths, configuration resolution, assertions and integration fixtures                           | Run the smallest representative case using only documented setup. Try a boundary or realistic failure when it changes the reader's next action.            |
+| What has shipped?             | Product release tags, installed dependency and lockfile, registry artifact, changelog or deployed host | Compare the target artifact with the checkout. Mark preview instructions and version constraints where readers encounter them.                             |
+| What is missing or redundant? | Current guides and examples, task completion, search queries, navigation, feedback when available      | Record missing steps, duplicated facts, wrong examples and orphaned content. Prioritize broken tasks and misleading claims.                                |
+
+A test fixture can demonstrate a behavior without promising support for its helper functions. An unreleased branch can document a future release if the scope is explicit. A published package version alone does not prove a deployment has adopted it. If sources disagree, cite or retain the evidence nearest to the public behavior and qualify the remaining claim.
+
+For a narrow repair, trace the affected fact to one authoritative source and inspect its references. A broad inventory belongs to a site launch, overhaul or release review.

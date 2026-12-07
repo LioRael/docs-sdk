@@ -71,7 +71,7 @@ function prompt(copy: Copy, selected: Goal, host: Host, existing: boolean) {
   const product =
     selected === "framework" ? "framework" : selected.startsWith("site-") ? "site" : "sdk"
   const task = selected === "framework" ? copy.hosts[host] : copy.tasks[selected]
-  const name = `docs-${product}`
+  const name = product === "site" ? "product-docs" : `docs-${product}`
   const setup = existing ? copy.inspect : copy.newProjects[product]
   const extraSetup = existing ? (product === "site" ? copy.integrateSite : "") : task.scaffold
 

@@ -17,7 +17,7 @@
     "site-ssr": {
       "title": "Serve one real guide with Docs Site's request-time rendering.",
       "summary": "Serve the public site and its matching renderer from Node.js.",
-      "install": "Use Node.js 22.12+ and confirm docs --help lists build --ssr and start.",
+      "install": "Use Node.js 22.12+. Run docs build --help and docs start --help with the project-local CLI to confirm request-time support.",
       "run": "Write one real guide under content/. Run npm run check and docs build --ssr, then serve that revision with docs start using the project-local executable.",
       "verify": "Fetch the guide with curl and confirm its heading and body are in the response HTML. Keep the matching dist/site and dist/server revisions together for deployment. Report the verified route."
     },
@@ -65,7 +65,7 @@
     "sdk": "In a new directory run npm init -y."
   },
   "guidance": {
-    "site": "Follow the docs-site Skill and the manual for the installed release. Use docs.config.ts and content/ conventions. Run the Site check and build after changes.",
+    "site": "Use product-docs when writing or maintaining product documentation. Check the product source and the official Docs SDK guide for the installed version. Follow content/ conventions and verify the affected publication. Use docs-site for Site mechanics if available.",
     "framework": "Follow the docs-framework Skill. Use the host's native adapter and preserve its routing, layout, rendering and server/client boundaries. Run the host checks and build.",
     "sdk": "Follow the docs-sdk Skill and inspect the installed manual and public types. Preserve semantic identity and provenance. Test produced artifacts and error outcomes."
   },

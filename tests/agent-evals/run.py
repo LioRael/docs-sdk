@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -12,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 
+from product_docs import TASKS as PRODUCT_TASKS
 from tasks import DEFAULT_TASKS, DX_TASKS, SDK_TASKS, FRAMEWORK_TASKS, TASKS, WORKFLOW_TASKS, grade, prepare, snapshots
 
 HERE = Path(__file__).resolve().parent
@@ -51,7 +53,7 @@ def setup_modules(root, runtime, arm, old, skill):
     scope = modules / "@docs-sdk-dev"
     scope.mkdir()
     for package in (runtime / scope.name).iterdir():
-        if skill != "docs-site" and package.name in {"cli", "site", "create-docs-sdk"}:
+        if skill not in {"docs-site", "product-docs"} and package.name in {"cli", "site", "create-docs-sdk"}:
             continue
         dest = scope / package.name
         if arm == "A" or package.name == "cli":
@@ -76,7 +78,7 @@ def setup_modules(root, runtime, arm, old, skill):
         if binary.name not in {"docs", "docs-site"}:
             (bins / binary.name).symlink_to(binary)
             continue
-        if skill != "docs-site":
+        if skill not in {"docs-site", "product-docs"}:
             continue
         wrapper = bins / binary.name
         wrapper.write_text(
@@ -93,9 +95,12 @@ def run_case(case):
     case_dir = args.out / (task + "-" + arm)
     case_dir.mkdir(parents=True)
     root = Path(tempfile.mkdtemp(prefix="docs-sdk-consumer-")).resolve()
-    old = task == "old-version"
+    old = task in {"old-version", "product-old-version"}
     modules = args.runtime / ("old" if old else "current") / "node_modules"
-    skill = "docs-sdk" if task in SDK_TASKS else "docs-framework" if task in FRAMEWORK_TASKS else "docs-site"
+    if task in PRODUCT_TASKS:
+        skill = "product-docs"
+    else:
+        skill = "docs-sdk" if task in SDK_TASKS else "docs-framework" if task in FRAMEWORK_TASKS else "docs-site"
     bins = setup_modules(root, modules, arm, old, skill)
     prepare(root, task, args.runtime)
     initial = snapshots(root)
@@ -115,7 +120,7 @@ def run_case(case):
     )
     manual = (
         "Official guides ship in the installed product package's docs/ directory when available."
-        if skill != "docs-site"
+        if skill not in {"docs-site", "product-docs"}
         else "An offline snapshot of the official guides, when supplied, is under .reference/docs."
     )
     context = {
@@ -124,7 +129,10 @@ def run_case(case):
         "C": manual + " Use the official product Skill discoverable under the project .agents/skills directory.",
         "D": manual + " Use the previous official Skill discoverable under the project .agents/skills directory.",
     }
-    prompt = intro + context[arm] + "\n\n" + TASKS[task]
+    guidance = context[arm]
+    if task in PRODUCT_TASKS and arm == "C":
+        guidance = manual + " Read and apply .agents/skills/product-docs/SKILL.md before making changes."
+    prompt = intro + guidance + "\n\n" + TASKS[task]
     (case_dir / "prompt.txt").write_text(prompt)
     cmd = [
         "codex",
@@ -150,19 +158,26 @@ def run_case(case):
         (case_dir / "events.jsonl").open("w") as log,
         (case_dir / "stderr.log").open("w") as err,
     ):
-        try:
-            code = subprocess.run(
-                cmd,
-                check=False,
-                input=prompt,
-                env=env,
-                text=True,
-                stdout=log,
-                stderr=err,
-                timeout=args.seconds,
-            ).returncode
-        except subprocess.TimeoutExpired:
-            code = None
+        with subprocess.Popen(
+            cmd,
+            stdin=subprocess.PIPE,
+            env=env,
+            text=True,
+            stdout=log,
+            stderr=err,
+            start_new_session=True,
+        ) as process:
+            try:
+                process.communicate(input=prompt, timeout=args.seconds)
+                code = process.returncode
+            except subprocess.TimeoutExpired:
+                # The agent may have left a CLI build writing to the scratch workspace.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+                code = None
     elapsed = round(time.monotonic() - start, 2)
     builds = (
         [json.loads(line) for line in events_path.read_text().splitlines()]
@@ -211,6 +226,9 @@ def run_case(case):
         (e["usage"] for e in events if e.get("type") == "turn.completed"), None
     )
     simple = task in [
+        "product-small",
+        "product-repair",
+        "product-old-version",
         "new-site",
         "existing-host",
         "markdown",
