@@ -41,6 +41,19 @@ export const withWeb: WithWeb = async (
   dimensionInputs,
 ) => {
   const vite = siteViteConfig(site)
+  const localTheme = snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined
+  if (theme?.module && localTheme)
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "Import the installed theme in site/theme.tsx and extend it there, or keep site.theme.module as the only theme entry.",
+      { source: localTheme, field: "site.theme.module" },
+    )
+  if (theme?.clientModule && snapshot.files.has("site/theme-client.ts"))
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "Use one theme client entry. Import the installed client from site/theme-client.ts to customize it.",
+      { source: "site/theme-client.ts", field: "site.theme.clientModule" },
+    )
   // Vite manifest keys are relative to this stage. Keep the same depth for regular and isolated builds.
   await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
   const stage = await mkdtemp(resolve(root, ".docs-sdk/build-"))
@@ -283,8 +296,7 @@ export const withWeb: WithWeb = async (
         },
         themePackage: theme?.module,
         themeClientPackage: theme?.clientModule,
-        theme:
-          !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+        theme: localTheme,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map((pkg) => pkg.stage(directory)))

@@ -40,6 +40,7 @@ export async function copyReferencePublication(
   await Promise.all(
     [
       "content/pages/guide/reference.mdx",
+      "content/pages/guide/reference.meta.json",
       "content/pages/guide/reference-inputs",
       "content/outlines/reference.outline.ts",
       "content/extensions/reference-reading.extension.ts",

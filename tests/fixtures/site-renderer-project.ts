@@ -6,7 +6,18 @@ export async function writeSiteRendererProject(root: string, framework: "solid" 
   const files: Record<string, string> = {
     "docs.config.ts": `export default { site: { title: "Framework guide", url: "https://example.test", agent: true, editUrl: "https://github.com/acme/docs/edit/main/{path}"${framework === "react" ? ', renderer: "react"' : ""} } }`,
     "content/pages/guide/setup.md":
-      "# Setup\n\n## Configure it\n\nInstall the toolkit.\n\n```text\nexample commands\n```",
+      "---\ntitle: Setup\n---\n\n## Configure it\n\nInstall the toolkit.\n\n```text\nexample commands\n```",
+    "content/pages/guide/setup.render.tsx":
+      'export default function SetupBody(props) { return <section data-setup-body>{props.children}</section> }',
+    "content/pages/guide/setup.meta.json":
+      '{"title":"Setup default","description":"Install the toolkit with the setup checklist."}',
+    "content/pages/guide/orphan.render.tsx": 'export default () => <p>Unattached renderer</p>',
+    "content/pages/guide/selected.md": "---\ntheme: guide-layout\n---\n\n# Named theme",
+    "content/pages/guide/selected.theme.tsx":
+      'export default { ArticleHeader: () => <p>Automatic override</p> }',
+    "content/pages/guide/inherited.md": "---\ntheme: null\n---\n\n# Inherited theme",
+    "content/pages/guide/inherited.theme.tsx":
+      'export default { ArticleHeader: () => <p>Automatic override</p> }',
     "content/pages/guide/_meta.json": '{ "defaults": { "theme": "guide-layout" } }',
     "content/pages/guide/guide-layout.theme.tsx":
       'import "./guide-layout.css"; export default { Header: (props) => <div data-scope="named">{props.children}</div> }',
@@ -64,6 +75,13 @@ Account answer.
 }`,
     "content/pages/guide/setup.theme.tsx":
       'export default { slots: { "outline.actions": ({ children }) => <div>{children}<a href="#configure-it">Setup shortcut</a></div>, "header.end": ({ children }) => <div data-header-controls>{children}</div> }, tokens: { colors: { accent: "#0c2238" } } }',
+  }
+  if (framework === "solid") {
+    files["content/pages/guide/_setup-defaults.ts"] =
+      'export const description = "Install the toolkit with the setup checklist."'
+    files["content/pages/guide/setup.meta.ts"] =
+      'import { description } from "./_setup-defaults.ts"; export default { title: "Setup default", description }'
+    delete files["content/pages/guide/setup.meta.json"]
   }
   if (framework === "react") {
     files["docs.config.ts"] = `

@@ -37,6 +37,8 @@ Every override must use a supported key, nonempty text and the placeholders the 
 
 Override a named region when the new design still uses the rest of the theme layout. Replace the layout when your host owns how article, navigation, outline and tools fit together. Preserve shareable links through the publication and keep the article available before interactive controls load. See [Build a documentation layout](/framework/custom-layout/) for scroll roots and article anchors.
 
+To customize an installed theme, import it in `site/theme.tsx` and pass it as `extends` to `defineTheme` from your renderer's theme entry. To use a package theme directly, set `site.theme.module` in `docs.config.ts`. Choose one of these entries per project.
+
 ## Scope a theme to a folder or document
 
 See [scoped Site layouts](/framework/custom-layout/#scope-a-site-theme) for folder defaults, named themes, and per-document overrides.

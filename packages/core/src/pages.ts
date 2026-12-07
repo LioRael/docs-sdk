@@ -97,6 +97,7 @@ export interface AuthoredPageData {
   line?(field: string): number | undefined
 }
 export interface PageDiscoveryInput {
+  pageMetadata?: Provenance & { fields: Readonly<Record<string, unknown>> }
   path: string
   source?: string
   text: string
@@ -236,6 +237,7 @@ export function readPage(
   authored?: AuthoredPageData,
   flat = false,
   inheritedDefaults?: ResolvedFolderDefaults | ((scope: string) => ResolvedFolderDefaults),
+  pageMetadata?: PageDiscoveryInput["pageMetadata"],
 ): DiscoveredPage & { order: number } {
   const parts = path.replace(pageSuffix, "").split("/")
   const name = parts.pop()!
@@ -258,36 +260,53 @@ export function readPage(
       : undefined
   const lines = authored?.markdown?.split("\n") ?? (fields ? [] : content.split("\n"))
   const {
-    values: own,
+    values: sourceFields,
     end,
     line,
   } = fields
     ? { values: fields, end: 0, line: authored?.line ?? (() => 1) }
     : parsePageFrontmatter(lines, source)
+  const own = { ...pageMetadata?.fields, ...sourceFields }
   const invalid = (field: string, message: string): never =>
-    fail(message, source, { field, line: line(field) })
+    !Object.hasOwn(sourceFields, field) && pageMetadata && Object.hasOwn(pageMetadata.fields, field)
+      ? fail(message, pageMetadata.source, { field })
+      : fail(message, source, { field, line: line(field) })
   const inherited =
     typeof inheritedDefaults === "function"
       ? inheritedDefaults(typeof own.scope === "string" ? own.scope : scopeParts.join("/"))
       : inheritedDefaults
-  const explicit = Object.fromEntries(
-    Object.entries(own).filter(([key]) =>
-      [
-        "template",
-        "dimensions",
-        "dimensionDefinitions",
-        "layout",
-        "context",
-        "navigation",
-        "components",
-        "references",
-        "metadataSchema",
-        "outline",
-      ].includes(key),
-    ),
-  )
-  for (const field of ["context", "navigation", "components", "metadataSchema", "outline"] as const)
+  const scopedFields = (fields: Readonly<Record<string, unknown>>) =>
+    Object.fromEntries(
+      Object.entries(fields).filter(([key]) =>
+        [
+          "template",
+          "dimensions",
+          "dimensionDefinitions",
+          "layout",
+          "context",
+          "navigation",
+          "components",
+          "references",
+          "metadataSchema",
+          "outline",
+          "theme",
+        ].includes(key),
+      ),
+    )
+  const explicit = scopedFields(sourceFields)
+  const companion = pageMetadata && scopedFields(pageMetadata.fields)
+  for (const field of [
+    "context",
+    "navigation",
+    "components",
+    "metadataSchema",
+    "outline",
+    "theme",
+  ] as const) {
+    if (companion && Object.hasOwn(companion, field))
+      validateFolderDefaults({ [field]: companion[field] }, pageMetadata.source)
     if (Object.hasOwn(explicit, field)) validateFolderDefaults({ [field]: explicit[field] }, source)
+  }
   if (
     explicit.dimensions !== undefined &&
     explicit.dimensions !== null &&
@@ -296,11 +315,18 @@ export function readPage(
     invalid("dimensions", "dimensions maps names to values, such as { locale: fr }.")
   const hasDefaults =
     !!inherited?.origins.length ||
-    ["context", "navigation", "components", "metadataSchema", "outline"].some((key) =>
+    !!(companion && Object.keys(companion).length) ||
+    ["context", "navigation", "components", "metadataSchema", "outline", "theme"].some((key) =>
       Object.hasOwn(explicit, key),
     )
   const merged = hasDefaults
-    ? resolveFolderDefaults([{ source, defaults: explicit }], inherited)
+    ? resolveFolderDefaults(
+        [
+          ...(companion ? [{ source: pageMetadata.source, defaults: companion }] : []),
+          { source, defaults: explicit },
+        ],
+        inherited,
+      )
     : undefined
   const effective = merged?.values
   const values = { ...own }
@@ -492,7 +518,12 @@ export function readPage(
     ...(placementRoute && { placementRoute }),
     ...(authored?.parts && { parts: authored.parts }),
     ...(authored?.nativeView && { nativeView: authored.nativeView }),
-    ...(authored?.provenance && { provenance: authored.provenance }),
+    ...((authored?.provenance || pageMetadata) && {
+      provenance: [
+        ...(authored?.provenance ?? []),
+        ...(pageMetadata ? [{ source: pageMetadata.source, revision: pageMetadata.revision }] : []),
+      ],
+    }),
     ...(authored?.sourceRevision && { sourceRevision: authored.sourceRevision }),
     text: lines.map((item, index) => (blank.has(index) ? "" : item)).join("\n"),
     order: order as number,
@@ -630,6 +661,7 @@ export function discoverPages(
     routeParameters,
     routeAccess,
     routeProvenance,
+    pageMetadata,
   } of inputs) {
     if (!path.startsWith(prefix)) continue
     const local = path.slice(prefix.length)
@@ -639,8 +671,14 @@ export function discoverPages(
     )
       continue
     const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
-    const page = readPage(local, text, source, authored, parameterPath ? false : flat, (scope) =>
-      defaultsFor(scope, source, folder),
+    const page = readPage(
+      local,
+      text,
+      source,
+      authored,
+      parameterPath ? false : flat,
+      (scope) => defaultsFor(scope, source, folder),
+      pageMetadata,
     )
     let placementRoute = page.placementRoute
     if (parameterPath && !placementRoute) {

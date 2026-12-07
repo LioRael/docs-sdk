@@ -14,6 +14,7 @@ import {
   pageTitles,
   markPlainDirectory,
   isPlainDirectory,
+  bodyRenderer,
   discoveredCodePages,
   discoveredProjectPages,
   prepareRouteSources,
@@ -636,6 +637,11 @@ export function project(
         }
       : page
   }
+  function applyBodyRenderer(page: PageInput): PageInput {
+    if (page.nativeView) return page
+    const nativeView = bodyRenderer(snapshot, page.file)
+    return nativeView ? { ...page, nativeView } : page
+  }
   const authoredPages = [
     ...discovery.pages.map((page) => applyTemplateConvention(pageInput(page))),
     ...declaredPages.map((page) =>
@@ -643,7 +649,7 @@ export function project(
         applyFolderDefaults(page, discovery.defaultsFor(page.scope, page.file), page.file, true),
       ),
     ),
-  ]
+  ].map(applyBodyRenderer)
   const requiredScopeRevision = digest(
     canonicalJson(
       snapshotFiles(snapshot)
@@ -990,14 +996,16 @@ export function project(
         ? {
             template: page.meta?.template,
             layout: page.meta?.layout,
+            theme: page.meta?.theme,
             dimensions: page.dimensions,
             references: page.references,
           }
         : undefined,
+      source?.pageMetadata?.fields,
     )
     if (meta === undefined) return page
     const { meta: _previous, ...rest } = page as P & { meta?: unknown }
-    for (const field of ["template", "layout"] as const) {
+    for (const field of ["template", "layout", "theme"] as const) {
       if (!page.defaultOrigins?.some((origin) => origin.field === field)) continue
       if (page.meta?.[field] === undefined) delete meta[field]
       else meta[field] = page.meta[field]

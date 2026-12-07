@@ -238,19 +238,22 @@ export function expandRouteParameters(inputs: readonly PageDiscoveryInput[], loa
 export async function loadRouteParameters(
   inputs: readonly PageDiscoveryInput[],
   read: ReadRouteSource,
-): Promise<RouteLookup> {
+) {
   const resolved = new Map<string, readonly RouteChoice[]>()
   const keyFor = (file: string, parents: Bound) => JSON.stringify([file, parents])
   for (let depth = 0; ; depth++) {
     const pending = new Map<string, { file: string; parents: Bound }>()
-    expandRouteParameters(inputs, (file, parents) => {
+    const expanded = expandRouteParameters(inputs, (file, parents) => {
       const key = keyFor(file, parents)
       const choices = resolved.get(key)
       if (choices) return choices
       pending.set(key, { file, parents })
       return []
     })
-    if (!pending.size) break
+    if (!pending.size) {
+      const lookup: RouteLookup = (file, parents) => resolved.get(keyFor(file, parents)) ?? []
+      return { expanded, lookup }
+    }
     if (depth >= 32 || resolved.size + pending.size > 10000)
       throw new DocsError(
         "DOCS_ROUTE_PARAMETERS",
@@ -271,5 +274,4 @@ export async function loadRouteParameters(
         }),
       )
   }
-  return (file, parents) => resolved.get(keyFor(file, parents)) ?? []
 }

@@ -39,6 +39,8 @@ Values from the closest folder win. Dimensions and context values merge by key. 
 
 Access rules from every enclosing scope must pass. A context default uses a declared key, and `locked` keeps descendants from changing that value. Folder metadata can narrow existing grants and never creates new grants. Use `docs explain /reference/recovery/` to see which source contributed a default.
 
+Put page-specific defaults in a `guide.meta.ts` or `guide.meta.json` file beside `guide.md`. A TypeScript file default-exports a serializable object. Frontmatter overrides those defaults. Put access rules on the document or in folder metadata.
+
 ## Share build-time Values
 
 Put shared JSON values in `value.ts` or `value.json`. The root file applies to the project. A file under `content/` or any ancestor folder applies to its pages. A companion such as `setup.value.json` applies to `setup.md` or `setup.mdx`. The nearest declaration replaces each matching key, including objects and `null`.
@@ -189,6 +191,8 @@ export default function RetryGuide({ children }: NativePageProps) {
 ```
 
 ## Give an existing page a custom view
+
+Put `recovery.render.tsx` beside `recovery.md` to replace its body in Site or Next.js. The route, title, surrounding layout and portable content still come from the document. Render the original body with the component's `children` prop. Keep the document's heading anchors available in the rendered body.
 
 Attach a view to an existing source in `docs.config.ts`. The source keeps its route, title, editions and semantic body. The view renders the original body using `<Content />` in Solid or `children` in React.
 

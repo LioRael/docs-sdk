@@ -20,7 +20,14 @@ import {
   useCurrentDocument,
   type DocumentContentProps,
 } from "@docs-sdk-dev/solid/document"
-import { DocsLayout, uiSdkTheme, type SolidDocsTheme } from "./theme.js"
+import {
+  DocsLayout,
+  uiSdkTheme,
+  composeThemes,
+  type SolidDocsTheme,
+  type ThemeRegionProps,
+} from "./theme.js"
+import { resolveDocsLayout, type RegionName, type ThemeSlot } from "@docs-sdk-dev/web/theme"
 import { NavigationTree, createNavigationBehavior } from "./navigation.js"
 import { DimensionSwitcher } from "./context.js"
 import type { SurfaceDialogProps } from "./experience-dialog.js"
@@ -72,12 +79,43 @@ function ExperienceLayout(
     const value = runtime().reader.navigation(document.identity)?.view
     return value && createNavigationBehavior(value, document.key)
   })
+  const siteTitle = () => props.siteTitle ?? labels().documentationNavigation
+  const theme = createMemo(() => {
+    if (model().local) return props.theme
+    return props.theme ? composeThemes(uiSdkTheme, props.theme) : uiSdkTheme
+  })
+  const hasLayout = () => !!resolveDocsLayout(theme(), model().layout)
+  const passthrough = (props: ThemeRegionProps) => props.children
+  const empty = () => null
+  const Region = (
+    props: ({ name: RegionName; slot?: never } | { slot: ThemeSlot; name?: never }) & {
+      children?: JSX.Element
+    },
+  ) => {
+    const Component = dynamic(() => {
+      const active = theme()
+      const region = props.slot === undefined ? active?.[props.name] : active?.slots?.[props.slot]
+      return region === null ? empty : (region ?? passthrough)
+    })
+    return (
+      <Component
+        document={current().document}
+        visibility={current().access}
+        navigation={current().navigation}
+        locale={current().locale}
+        labels={labels()}
+        siteTitle={siteTitle()}
+      >
+        {props.children}
+      </Component>
+    )
+  }
   const articleHeader = () => (
-    <>
+    <Region name="ArticleHeader">
       <Document.Title level={model().local ? 2 : 1} />
       <Document.Description />
       <Document.Metadata />
-    </>
+    </Region>
   )
   const content = () => (
     <div data-docs-reading-content="">
@@ -102,7 +140,14 @@ function ExperienceLayout(
   )
   const outline = () => (
     <Show when={props.outline ?? model().outline}>
-      <Document.Outline label={labels().onThisPage} />
+      <Region name="Outline">
+        <Region slot="outline.before" />
+        <Document.Outline label={labels().onThisPage} />
+        <Region name="OutlineActions">
+          <Region slot="outline.actions" />
+        </Region>
+        <Region slot="outline.after" />
+      </Region>
     </Show>
   )
   const parts = () => {
@@ -164,9 +209,13 @@ function ExperienceLayout(
   )
   const navigation = () => (
     <Show when={(props.navigation ?? model().navigation) && view()}>
-      <nav aria-label={labels().documentationNavigation}>
-        <NavigationTree state={view()!} />
-      </nav>
+      <Region name="Sidebar">
+        <Region slot="navigation.before" />
+        <nav aria-label={labels().documentationNavigation}>
+          <NavigationTree state={view()!} />
+        </nav>
+        <Region slot="navigation.after" />
+      </Region>
     </Show>
   )
   const reading = () => [
@@ -175,12 +224,20 @@ function ExperienceLayout(
       <Reading.Progress label={labels().readingProgress} />
     ),
   ]
-  const article = () => [articleHeader(), editions(), reading(), content()]
-  const fallback = () => [navigation(), article(), search(), outline()]
-  const theme = () => props.theme ?? (model().local ? undefined : uiSdkTheme)
+  const header = () => <Region name="Header" />
+  const footer = () => <Region name="Footer" />
+  const article = () => [
+    <Region slot="article.before" />,
+    articleHeader(),
+    editions(),
+    reading(),
+    content(),
+    <Region slot="article.after" />,
+  ]
+  const fallback = () => [header(), navigation(), article(), search(), outline(), footer()]
 
   return (
-    <Show when={theme()} fallback={fallback()}>
+    <Show when={hasLayout()} fallback={fallback()}>
       <DocsLayout
         theme={theme()}
         surface={model().layout}
@@ -188,8 +245,8 @@ function ExperienceLayout(
         navigation={current().navigation}
         locale={current().locale}
         labels={labels()}
-        siteTitle={props.siteTitle ?? labels().documentationNavigation}
-        regions={{ article, articleHeader, content, search, outline, navigation }}
+        siteTitle={siteTitle()}
+        regions={{ header, article, articleHeader, content, search, outline, navigation, footer }}
       />
     </Show>
   )

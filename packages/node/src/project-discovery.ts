@@ -19,12 +19,29 @@ import { pathToFileURL } from "node:url"
 
 /** The scoped content root. The flat content convention uses the same discovery and navigation pipeline. */
 export const pagesDirectory = "content/pages"
-const sourceInputs = new WeakMap<Snapshot, PageDiscoveryInput[]>()
-const routeSources = new WeakMap<Snapshot, Awaited<ReturnType<typeof loadRouteParameters>>>()
-export async function prepareRouteSources(snapshot: Snapshot, read: ReadRouteSource) {
-  routeSources.set(snapshot, await loadRouteParameters(snapshotFiles(snapshot), read))
+interface ProjectDiscoveryState {
+  inputs: readonly PageDiscoveryInput[]
+  nativeViews?: ReadonlyMap<string, readonly Provenance[]>
+  routeSources?: Awaited<ReturnType<typeof loadRouteParameters>>
+  expanded?: readonly PageDiscoveryInput[]
+  titles?: ReturnType<typeof discoverPages>["titles"]
 }
-const nativeViewInputs = new WeakMap<Snapshot, ReadonlyMap<string, readonly Provenance[]>>()
+const discoveryStates = new WeakMap<Snapshot, ProjectDiscoveryState>()
+
+function discoveryState(snapshot: Snapshot): ProjectDiscoveryState {
+  const previous = discoveryStates.get(snapshot)
+  if (previous) return previous
+  const state: ProjectDiscoveryState = { inputs: localPageInputs(snapshot) }
+  discoveryStates.set(snapshot, state)
+  return state
+}
+
+export async function prepareRouteSources(snapshot: Snapshot, read: ReadRouteSource) {
+  const state = discoveryState(snapshot)
+  state.routeSources = await loadRouteParameters(state.inputs, read)
+  state.expanded = state.routeSources.expanded
+  state.titles = undefined
+}
 const contentDeclarations =
   /^(?:collections|components|connections|contexts|contracts|extensions|sources|templates|views|resources|assets|evals|profiles)\//
 /** A native theme belongs to the rendering host even when it lives beside authored pages. */
@@ -32,6 +49,17 @@ export function scopedThemeFile(file: string) {
   const match = /^((?:[^/]+\/)+(?:_theme|[^/]+\.theme))(?:\.(solid|react))?\.tsx$/.exec(file)
   if (match) return { key: match[1]!, framework: match[2] }
 }
+function bodyRendererFile(source: string) {
+  return source.replace(/(?:\.doc\.json|\.mdx?|\.json)$/, ".render.tsx")
+}
+
+export function bodyRenderer(snapshot: Snapshot, source: string) {
+  if (!/\.(?:mdx?|json)$/.test(source) || snapshot.files.get(source)?.git) return
+  const module = bodyRendererFile(source)
+  const captured = snapshot.files.get(module)
+  if (captured && !captured.git) return { module, semantic: true, bodyOnly: true } as const
+}
+
 function createPageDiscovery(config?: ProjectDefinition["pageDiscovery"]) {
   const includes = config?.include?.map(filePattern)
   const excludes = config?.exclude?.map(filePattern)
@@ -63,7 +91,9 @@ function createPageDiscovery(config?: ProjectDefinition["pageDiscovery"]) {
       scopedThemeFile(source) ||
       source === "content/documentation.module.ts" ||
       !/\.(?:mdx?|json|tsx?)$/.test(source) ||
-      source.endsWith(".data.json")
+      source.endsWith(".data.json") ||
+      source.endsWith(".render.tsx") ||
+      /\.meta\.(?:ts|json)$/.test(source)
     )
       return
     const local = config?.map ? config.map({ file: source, path: original }) : original
@@ -91,6 +121,38 @@ export function projectAuthoringPaths(config?: ProjectDefinition["pageDiscovery"
     /^docs\.config\.[cm]?[jt]s$/.test(file) ||
     discover(file) !== undefined
   return { isPage, isAuthoring }
+}
+
+function pageMetadata(snapshot: Snapshot, source: string, modules?: ReadonlyMap<string, string>) {
+  if (!/\.(?:mdx?|json|tsx?)$/.test(source) || /(?:^|\/)_?meta\.(?:ts|json)$/.test(source)) return
+  const stem = source.replace(/(?:\.doc\.json|\.[^.]+)$/, "")
+  const script = stem + ".meta.ts"
+  const json = stem + ".meta.json"
+  const scriptFile = snapshot.files.get(script)
+  const jsonFile = snapshot.files.get(json)
+  if (scriptFile && jsonFile)
+    throw new DocsError("DOCS_RESOURCE_CONFLICT", "Choose one metadata declaration for the page.", {
+      source,
+    })
+  const file = scriptFile ?? jsonFile
+  if (!file) return
+  const path = scriptFile ? script : json
+  const text = modules?.get(path) ?? folderInput(path, file).text
+  let fields: unknown
+  try {
+    fields = JSON.parse(text)
+  } catch {
+    fields = undefined
+  }
+  if (!record(fields))
+    throw new DocsError("DOCS_PAGE_INVALID", "Expected a page metadata object.", { source: path })
+  for (const field of ["access", "editionAccess", "sectionAccess"])
+    if (Object.hasOwn(fields, field))
+      throw new DocsError("DOCS_PAGE_INVALID", "Declare access on the document or its folder.", {
+        source: path,
+        field,
+      })
+  return { fields, source: path, revision: file.revision }
 }
 
 function localPageInputs(
@@ -126,6 +188,7 @@ function localPageInputs(
         ...(metadata === undefined
           ? folderInput(path, file, source)
           : { path: path.replace(/\.ts$/, ".json"), text: metadata, source }),
+        pageMetadata: pageMetadata(snapshot, source, folderModules),
         flat:
           !standard ||
           original
@@ -136,8 +199,7 @@ function localPageInputs(
     ]
   })
 }
-export const snapshotFiles = (snapshot: Snapshot) =>
-  sourceInputs.get(snapshot) ?? localPageInputs(snapshot)
+export const snapshotFiles = (snapshot: Snapshot) => discoveryState(snapshot).inputs
 
 /** Navigation edits inspect file declarations without running either project configuration or author modules. */
 export async function navigationFiles(snapshot: Snapshot) {
@@ -173,7 +235,7 @@ export function markPlainDirectory(project: ProjectDefinition, snapshot: Snapsho
 }
 
 export const isPlainDirectory = (project: ProjectDefinition) => plainDirectoryProjects.has(project)
-export const nativeViewProvenance = (snapshot: Snapshot) => nativeViewInputs.get(snapshot)
+export const nativeViewProvenance = (snapshot: Snapshot) => discoveryState(snapshot).nativeViews
 
 export function discoveredProjectPages(
   snapshot: Snapshot,
@@ -185,10 +247,13 @@ export function discoveredProjectPages(
     metadataOnly,
   }: { explicitFiles?: ReadonlySet<string>; metadataOnly?: boolean } = {},
 ) {
-  const standard = snapshotFiles(snapshot).filter(
-    ({ source }) => !source || !explicitFiles?.has(source),
-  )
-  let files: PageDiscoveryInput[] = standard
+  const state = discoveryState(snapshot)
+  const excludesInputs =
+    explicitFiles?.size && state.inputs.some(({ source }) => source && explicitFiles.has(source))
+  const standard = excludesInputs
+    ? state.inputs.filter(({ source }) => !source || !explicitFiles?.has(source))
+    : state.inputs
+  let files = standard
   if (
     allowDirectory &&
     !standard.length &&
@@ -229,34 +294,58 @@ export function discoveredProjectPages(
       },
       config,
     )
-    files = [...files, ...candidateInput]
+    const companion = pageMetadata(snapshot, candidate.file)
+    files = [...files, ...candidateInput.map((input) => ({ ...input, pageMetadata: companion }))]
   }
+  const expanded =
+    !candidate && files === state.inputs
+      ? (state.expanded ??= expandRouteParameters(files, state.routeSources?.lookup))
+      : expandRouteParameters(
+          candidate
+            ? files.map((file) =>
+                candidate.file === (file.source ?? file.path)
+                  ? { ...file, text: candidate.text }
+                  : file,
+              )
+            : files,
+          state.routeSources?.lookup,
+        )
   return discoverPages(
-    expandRouteParameters(
-      files.map((file) =>
-        candidate && candidate.file === (file.source ?? file.path)
-          ? { ...file, text: candidate.text }
-          : file,
-      ),
-      routeSources.get(snapshot),
-    ).filter(({ path }) => !metadataOnly || /(?:^|\/)(?:_?meta\.json|_meta\.ts)$/.test(path)),
+    metadataOnly
+      ? expanded.filter(({ path }) => /(?:^|\/)(?:_?meta\.json|_meta\.ts)$/.test(path))
+      : expanded,
     pagesDirectory,
     { generated: true },
   )
 }
 /** Folder titles from `_meta.json` files, by scope. */
-export const pageTitles = (snapshot: Snapshot) =>
-  discoveredProjectPages(snapshot, undefined, plainDirectorySnapshots.has(snapshot), undefined, {
-    metadataOnly: true,
-  }).titles
+export function pageTitles(snapshot: Snapshot) {
+  const state = discoveryState(snapshot)
+  return (state.titles ??= discoveredProjectPages(
+    snapshot,
+    undefined,
+    plainDirectorySnapshots.has(snapshot),
+    undefined,
+    { metadataOnly: true },
+  ).titles)
+}
 
 async function loadFolderModules(snapshot: Snapshot, definition: ProjectDefinition, root: string) {
   const modules = new Map<string, string>()
   if (isPlainDirectory(definition)) return modules
   const discover = createPageDiscovery(definition.pageDiscovery)
   const executable: string[] = []
+  const pageScripts = new Set(
+    [...snapshot.files.keys()]
+      .filter((path) => /\.(?:mdx?|json|tsx?)$/.test(path) && discover(path))
+      .map((path) => path.replace(/(?:\.doc\.json|\.[^.]+)$/, ".meta.ts")),
+  )
   for (const [path, file] of snapshot.files) {
-    if (file.git || !/(?:^|\/)_?meta\.ts$/.test(path) || !discover(path)) continue
+    if (
+      file.git ||
+      (!pageScripts.has(path) && (!/(?:^|\/)_?meta\.ts$/.test(path) || !discover(path)))
+    )
+      continue
     try {
       folderInput(path, file)
     } catch (error) {
@@ -278,7 +367,7 @@ async function loadFolderModules(snapshot: Snapshot, definition: ProjectDefiniti
         )
         const value = record(loaded) ? loaded.default : undefined
         if (!record(value) || !isJsonValue(value))
-          throw new DocsError("DOCS_PAGE_INVALID", "Expected serializable folder metadata.", {
+          throw new DocsError("DOCS_PAGE_INVALID", "Expected serializable metadata.", {
             source: path,
           })
         modules.set(path, JSON.stringify(value))
@@ -303,6 +392,10 @@ export async function discoveredCodePages(
   const views = [...(definition.pages?.map((page) => page.nativeView?.module) ?? [])].filter(
     (path): path is string => typeof path === "string",
   )
+  for (const source of [...inputs.map(({ source, path }) => source ?? path), ...explicitFiles]) {
+    const view = bodyRenderer(snapshot, source)
+    if (view) views.push(view.module)
+  }
   const moduleRoot =
     paths.length || views.length ? await realpath(moduleDirectory) : moduleDirectory
   const receipts = new Map<string, readonly Provenance[]>()
@@ -311,12 +404,11 @@ export async function discoveredCodePages(
     modules: views,
     receipts,
   })
-  if (receipts.size) nativeViewInputs.set(snapshot, receipts)
   if (!modules.size) {
-    sourceInputs.set(
-      snapshot,
-      inputs.filter((input) => !/\.tsx?$/.test(input.path)),
-    )
+    discoveryStates.set(snapshot, {
+      inputs: inputs.filter((input) => !/\.tsx?$/.test(input.path)),
+      nativeViews: receipts,
+    })
     return
   }
   const manifest: unknown = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
@@ -354,11 +446,11 @@ export async function discoveredCodePages(
     },
     () => verifyModuleInputs(scope, moduleRoot, snapshot),
   )
-  sourceInputs.set(
-    snapshot,
-    inputs.flatMap((input) => {
+  discoveryStates.set(snapshot, {
+    inputs: inputs.flatMap((input) => {
       const data = authored.get(input.source!)
       return data ? [{ ...input, authored: data }] : /\.tsx?$/.test(input.path) ? [] : [input]
     }),
-  )
+    nativeViews: receipts,
+  })
 }

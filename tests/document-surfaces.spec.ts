@@ -93,7 +93,13 @@ for (const framework of ["solid", "react"] as const) {
         framework === "solid"
           ? `
         import { createComponent as h } from "solid-js"
-        import { render } from "@solidjs/web"
+        import { dynamic, render } from "@solidjs/web"
+        import { defineTheme } from "@docs-sdk-dev/solid/theme"
+        const Region = dynamic(() => "div")
+        const theme = defineTheme({
+          ArticleHeader: (props) => Region({ get children() { return props.children }, "data-partial-header": "" }),
+          slots: { "outline.actions": () => "Custom outline action" },
+        })
         import { DocsProvider } from "@docs-sdk-dev/solid"
         import { DocsPage, DocsEmbed, DocsPanel, DocsDialog } from "@docs-sdk-dev/solid/experience"
         import { SearchDialog } from "@docs-sdk-dev/solid/search-dialog"
@@ -102,8 +108,8 @@ for (const framework of ["solid", "react"] as const) {
         window.docsAgent = createAgent()
         render(() => h(DocsProvider, { runtime, get children() {
           return [
-            h(DocsPage, { identity: start.identity }),
-            h(DocsPanel, { identity: start.identity, content: { registry } }),
+            h(DocsPage, { identity: start.identity, theme }),
+            h(DocsPanel, { identity: start.identity, theme, content: { registry } }),
             h(DocsEmbed, { identity: start.identity, section: "setup" }),
             h(DocsDialog, { identity: start.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
             h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
@@ -114,6 +120,11 @@ for (const framework of ["solid", "react"] as const) {
           : `
         import { createElement as h } from "react"
         import { createRoot } from "react-dom/client"
+        import { defineTheme } from "@docs-sdk-dev/react/theme"
+        const theme = defineTheme({
+          ArticleHeader: ({ children }) => h("div", { "data-partial-header": "" }, children),
+          slots: { "outline.actions": () => "Custom outline action" },
+        })
         import { DocsProvider } from "@docs-sdk-dev/react/client"
         import { DocsPage, DocsEmbed, DocsPanel, DocsDialog } from "@docs-sdk-dev/react/experience"
         import { SearchDialog } from "@docs-sdk-dev/react/search-dialog"
@@ -121,8 +132,8 @@ for (const framework of ["solid", "react"] as const) {
         import { createAgent } from "@ui-sdk/react/agent"
         window.docsAgent = createAgent()
         createRoot(document.querySelector("main")).render(h(DocsProvider, { runtime },
-          h(DocsPage, { identity: start.identity }),
-          h(DocsPanel, { identity: start.identity, content: { registry } }),
+          h(DocsPage, { identity: start.identity, theme }),
+          h(DocsPanel, { identity: start.identity, theme, content: { registry } }),
           h(DocsEmbed, { identity: start.identity, section: "setup" }),
           h(DocsDialog, { identity: start.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
           h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
@@ -159,7 +170,13 @@ for (const framework of ["solid", "react"] as const) {
       expect(initialRequests).toHaveLength(3)
       expect(initialRequests.every(({ match }) => match !== "exact")).toBe(true)
       const full = page.locator("[data-docs-experience=page]")
-      await expect(full.getByRole("heading", { name: "Start here", level: 1 })).toBeVisible()
+      await expect(full.locator("[data-docs-layout]")).toBeVisible()
+      await expect(
+        full
+          .locator("[data-partial-header]")
+          .getByRole("heading", { name: "Start here", level: 1 }),
+      ).toBeVisible()
+      await expect(full.getByText("Custom outline action")).toBeVisible()
       await expect(full.getByRole("progressbar", { name: "Reading progress" })).toBeVisible()
       const panel = page.locator("[data-docs-experience=panel]")
       const inline = page.locator("[data-docs-experience=inline]")
@@ -182,7 +199,9 @@ for (const framework of ["solid", "react"] as const) {
       const search = panel.getByRole("combobox", { name: "Search documentation" })
       await search.fill("other")
       await panel.getByRole("option", { name: "Another topic" }).click()
-      await expect(panel.getByRole("heading", { name: "Another topic" })).toBeVisible()
+      await expect(
+        panel.locator("[data-partial-header]").getByRole("heading", { name: "Another topic" }),
+      ).toBeVisible()
       await expect(inline.getByRole("heading", { name: "Start here" })).toBeVisible()
       await expect(page).toHaveURL(origin + "/")
       await panel.getByRole("button", { name: "Previous" }).click()

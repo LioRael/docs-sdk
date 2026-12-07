@@ -29,8 +29,10 @@ export function createScopedThemes<Node>(
     }
     folders(parts)
     const named = document.meta?.theme
+    const themeOrigin = document.defaultOrigins?.findLast(({ field }) => field === "theme")
+    const origin = themeOrigin?.source
+    const explicit = origin ? !/(?:^|\/)_?meta\.(?:ts|json)$/.test(origin) : named !== undefined
     if (typeof named === "string") {
-      const origin = document.defaultOrigins?.findLast(({ field }) => field === "theme")?.source
       const owner = origin && isSourceAssetPath(origin) ? origin.split("/").slice(0, -1) : parts
       if (owner !== parts) folders(owner)
       const candidates = Array.from(
@@ -47,7 +49,7 @@ export function createScopedThemes<Node>(
       add(namedPath)
     }
     const path = parts.join("/") + "/" + stem + ".theme"
-    add(path)
+    if (!explicit && themeOrigin?.action !== "clear") add(path)
     if (!paths.length) return
     const key = paths.join("\n")
     let scoped = cache.get(key)

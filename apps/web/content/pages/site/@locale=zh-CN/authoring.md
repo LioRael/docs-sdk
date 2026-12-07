@@ -38,6 +38,8 @@ export default defineMeta({
 
 页面必须通过每一层作用域的访问规则。上下文默认值必须使用已声明的键。设置 `locked` 后，下级无法修改该值。目录元数据可以收紧已有授权。要查看某个默认值来自哪里，运行 `docs explain /reference/recovery/`。
 
+在 `guide.md` 旁放置 `guide.meta.ts` 或 `guide.meta.json`，即可为单页设置默认值。TypeScript 文件默认导出可序列化对象。Frontmatter 优先于这些默认值。访问规则写在文档或目录元数据里。
+
 ## 共享构建期 Value [#share-build-time-values]
 
 用 `value.ts` 或 `value.json` 保存共享 JSON 值。根目录的文件适用于整个项目，`content/` 及父目录中的文件适用于其下的页面。`setup.value.json` 这样的配套文件只作用于同名的 `setup.md` 或 `setup.mdx`。同一个键由最近的声明替换，对象和 `null` 也遵循这条规则。
@@ -188,6 +190,8 @@ export default function RetryGuide({ children }: NativePageProps) {
 ```
 
 ## 为已有页面添加自定义视图
+
+将 `recovery.render.tsx` 放在 `recovery.md` 旁，即可在 Site 或 Next.js 里替换页面正文。路由、标题、外层布局和可移植内容仍由文档定义。通过组件的 `children` 属性渲染原正文，并保留文档的标题锚点。
 
 在 `docs.config.ts` 中将视图关联到已有源文件。源文件保留路由、标题、版本和语义正文。Solid 视图使用 `<Content />` 渲染原正文，React 视图则使用 `children`。
 

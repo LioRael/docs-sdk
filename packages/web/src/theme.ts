@@ -1,5 +1,6 @@
 import type { Labels } from "./labels-runtime.js"
 import type { Document } from "@docs-sdk-dev/core"
+import type { PageModel, RuntimeVisibility } from "./runtime.js"
 import type { Navigation } from "@docs-sdk-dev/core"
 import { composeTheme, type ThemeContent } from "./renderers.js"
 import type { ThemeTokens } from "@docs-sdk-dev/core/theme"
@@ -35,7 +36,8 @@ export interface ThemeAccessProps<Node> {
 
 export interface ThemeRegionProps<Node> {
   dimensionControls?(region: string, name?: string): Node
-  document: Document
+  document: Document | (PageModel["document"] & { access?: Document["access"] })
+  visibility?: RuntimeVisibility
   navigation: Navigation
   locale: string
   labels?: Labels

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, unlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
@@ -44,7 +44,7 @@ test("builds a package export and lazy client from the consumer, and detects edi
   )
   await writeFile(
     join(root, "site/theme.tsx"),
-    'throw new Error("local module shadowed");export default {}',
+    'throw new Error("conflicting local module executed");export default {}',
   )
   const manifest = {
     name: "@manual/theme",
@@ -93,6 +93,11 @@ test("builds a package export and lazy client from the consumer, and detects edi
       scripts,
     }
   }
+  await assert.rejects(build, {
+    code: "DOCS_SITE_INVALID",
+    location: { source: "site/theme.tsx", field: "site.theme.module" },
+  })
+  await unlink(join(root, "site/theme.tsx"))
   const first = await build()
   assert.match(first.html, /installed footer A/)
   assert.match(first.html, /nested helper A/)
@@ -146,6 +151,19 @@ test("builds a package export and lazy client from the consumer, and detects edi
     'export default {site:{theme:{module:"@manual/theme/private"}}}',
   )
   await assert.rejects(build, /private/)
+  await writeFile(join(root, "docs.config.ts"), "export default {}")
+  await writeFile(
+    join(root, "site/theme.tsx"),
+    `import base from "@manual/theme"
+    import { defineTheme } from "@docs-sdk-dev/solid/theme"
+    export default defineTheme({
+      extends: base,
+      slots: { "article.before": () => <p>Local article</p> },
+    })`,
+  )
+  const composed = await build()
+  assert.match(composed.html, /alternate export/)
+  assert.match(composed.html, /Local article/)
 })
 
 test("workspace theme capture excludes its own immutable Docs Site publications and retains distribution files", async (t) => {

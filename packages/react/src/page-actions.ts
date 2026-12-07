@@ -54,7 +54,8 @@ export function pageActionsTheme(options: PageActionsOptions = {}): ReactDocsThe
   return {
     [region]: (props: ThemeRegionProps): ReactNode => {
       const { document } = props
-      if (document.access || document.key === "404") return props.children
+      if (props.visibility === "protected" || document.access || document.key === "404")
+        return props.children
       const markdown = (options.markdown ?? defaultMarkdown)(document.route)
       const actions = pageActions({
         markdown,

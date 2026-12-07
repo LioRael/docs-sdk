@@ -339,6 +339,8 @@ export interface NativePageView {
   interactive?: boolean
   /** A body is the canonical portable content and must agree with its rendered headings. */
   semantic?: boolean
+  /** Replace the body while keeping the document's normal header and surrounding layout. */
+  bodyOnly?: boolean
 }
 
 export interface Document {

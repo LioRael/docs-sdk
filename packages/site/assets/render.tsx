@@ -1209,7 +1209,7 @@ function defaultHtmlPage(
   const article = () => (
     <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
       <Slot name="article.before" />
-      {native ? (
+      {native && !native.view.bodyOnly ? (
         <>
           {editionNavigation()}
           {dimensionControls("document-header")}

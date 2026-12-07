@@ -369,7 +369,7 @@ function documentShell({
                   Document.Root,
                   null,
                   namedSlot("article.before"),
-                  !native && articleHeader(),
+                  (!native || document.nativeView?.bodyOnly) && articleHeader(),
                   createElement(EditionNavigation, {
                     editions: navigation.editions,
                     switchers: navigation.switchers,

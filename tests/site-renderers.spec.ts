@@ -41,6 +41,8 @@ for (const framework of ["solid", "react"] as const) {
       const scope = framework === "react" ? "react-folder" : "folder"
       expect(staticPage).toContain(`data-scope="${scope}"`)
       expect(staticPage).toContain("Setup shortcut")
+      expect(staticPage).toContain("Install the toolkit with the setup checklist.")
+      expect(staticPage).toMatch(/data-setup-body[^]*id="configure-it"/)
       expect(staticPage).toContain('data-scope="named"')
       expect(staticPage).toContain("data-docs-scoped-style")
       if (framework === "react") expect(staticPage).toContain('data-docs-renderer="react"')
@@ -69,6 +71,26 @@ for (const framework of ["solid", "react"] as const) {
               headers: { accept: "text/markdown" },
             }),
           )
+          await page.goto(url("/guide/selected/"))
+          await expect(page.getByRole("heading", { level: 1, name: "Named theme" })).toBeVisible()
+          await expect(page.locator('[data-scope="named"]')).toBeVisible()
+          await page.goto(url("/guide/inherited/"))
+          await expect(
+            page.getByRole("heading", { level: 1, name: "Inherited theme" }),
+          ).toBeVisible()
+          await expect(page.locator('[data-scope="named"]')).toHaveCount(0)
+          await page.goto(url("/guide/setup/"))
+          await expect(
+            page.getByRole("heading", { level: 1, name: "Setup", exact: true }),
+          ).toBeVisible()
+          await expect(
+            page.locator("[data-setup-body]").getByRole("heading", { name: "Configure it" }),
+          ).toBeVisible()
+          expect((await request.get(url("/guide/orphan.render/"))).status()).toBe(404)
+          const setupMarkdown = await request.get(url("/guide/setup/"), {
+            headers: { accept: "text/markdown" },
+          })
+          expect(await setupMarkdown.text()).toContain("Install the toolkit.")
           const manifest = await (await request.get(url("/manifest.json"))).json()
           expect(manifest.documents).toContainEqual(
             expect.objectContaining({
