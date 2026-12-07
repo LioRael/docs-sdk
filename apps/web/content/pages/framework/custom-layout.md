@@ -89,6 +89,8 @@ For React, import the same APIs from `@docs-sdk-dev/react/theme`. Brand, header 
 
 The Site puts active edition, preference and language controls in `navigation.filters`. Set the slot to `null` to hide the automatic controls. Place a specific dimension with `dimensionControls?.("header", "framework")`. A token preset controls appearance. Select `site.theme.skin: "fumadocs"` to opt into the Fumadocs skin with the Solid renderer.
 
+In the default Site theme, use `navigation.drawer` for links and controls inside the mobile navigation menu. For example, `"navigation.drawer": ({ dimensionControls }) => dimensionControls?.("drawer", "framework")` adds the framework control there. A copy in another region uses the same reading selection.
+
 ## Scope a Site theme [#scope-a-site-theme]
 
 Set `presentation: { theme: "product", toc: false }` on a `nav.group` to apply the named theme and hide the visible table of contents for its documents. When a document appears in several sidebar groups, the first placement supplies its inherited presentation for every entry to that route. A document can override the inherited sidebar or table of contents in its own `presentation`. Its semantic outline remains available to readers and tools.

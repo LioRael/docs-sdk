@@ -327,8 +327,10 @@ for (const renderer of ["solid", "react"] as const) {
         "secondary.theme.tsx": 'export default { tokens: { colors: { accent: "#765432" } } }',
         "automatic.md":
           "# Automatic filters\n\n## One\n\nFirst option.\n\n## Two\n\nSecond option.",
-        "automatic.theme.tsx":
-          'export default { slots: { "article.actions": () => <a href="#two">Jump to the second option</a> } }',
+        "automatic.theme.tsx": `export default { slots: {
+          "article.actions": () => <a href="#two">Jump to the second option</a>,
+          "navigation.drawer": () => <a href="#one">Jump to the first option</a>,
+        } }`,
         "full.md": "---\nlayout: full\n---\n\n# Full-width filters",
         "disabled.md": "# Filters disabled",
         "disabled.theme.tsx": 'export default { slots: { "navigation.filters": null } }',
@@ -384,8 +386,15 @@ for (const renderer of ["solid", "react"] as const) {
         .getByRole("main")
         .getByRole("link", { name: "Jump to the second option" })
       await expect(articleAction).toHaveAttribute("href", "#two")
+      const drawer = page.locator(".nav-mobile")
+      const drawerAction = drawer.getByRole("link", { name: "Jump to the first option" })
+      await expect(drawerAction).toBeHidden()
       await expect(page.getByRole("combobox", { name: "Runtime" })).toHaveCount(1)
       await page.setViewportSize({ width: 390, height: 780 })
+      const trigger = drawer.locator(':scope > summary, [data-slot="collapsible-trigger"]').first()
+      await trigger.click()
+      await expect(drawerAction).toBeVisible()
+      await trigger.click()
       await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()
       await page.getByRole("combobox", { name: "Runtime" }).click()
       await expect(page.getByRole("option", { name: "browser" })).toBeVisible()

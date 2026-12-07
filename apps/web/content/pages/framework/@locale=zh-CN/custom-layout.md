@@ -88,6 +88,8 @@ React 从 `@docs-sdk-dev/react/theme` 导入同一组 API。品牌、头部和�
 
 Site 把当前可用的版本、偏好和语言控件放在 `navigation.filters` 中。将插槽设为 `null` 可以隐藏自动控件，通过 `dimensionControls?.("header", "framework")` 可以放置指定维度。令牌预设控制外观。Solid 站点可使用 `site.theme.skin: "fumadocs"` 选择 Fumadocs 外观。
 
+默认 Site 主题用 `navigation.drawer` 在移动端导航菜单中放置链接和控件。例如，`"navigation.drawer": ({ dimensionControls }) => dimensionControls?.("drawer", "framework")` 会在菜单中加入框架控件。它与其他区域中的同名控件共享阅读选择。
+
 ## 设置 Site 主题的作用域 [#scope-a-site-theme]
 
 在 `nav.group` 中设置 `presentation: { theme: "product", toc: false }`，可以为分组内的文档选择命名主题并隐藏页面上的目录。文档出现在多个侧栏分组时，无论读者如何进入该路由，都由第一个位置继承展示设置。文档可以在自己的 `presentation` 中覆盖侧栏或目录设置，语义大纲仍可由读者和工具读取。

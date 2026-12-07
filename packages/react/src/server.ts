@@ -424,12 +424,6 @@ function documentShell({
                         ? {
                             state: products.state,
                             grouped: true,
-                            mobileIntro: createElement(
-                              Fragment,
-                              null,
-                              productMenu(true),
-                              productSections(true),
-                            ),
                           }
                         : sidebar
                           ? { view: sidebar, documentKey: document.key }
@@ -437,6 +431,13 @@ function documentShell({
                       link: Link,
                       windowSize,
                       mobile: surface === "page",
+                      mobileIntro: createElement(
+                        Fragment,
+                        null,
+                        productMenu(true),
+                        namedSlot("navigation.drawer"),
+                        productSections(true),
+                      ),
                     }),
                   namedSlot("navigation.after"),
                 ),
