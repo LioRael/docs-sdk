@@ -4,9 +4,9 @@ import { createSemanticReader } from "@docs-sdk-dev/reader"
 import {
   capture,
   digest,
-  loadProject,
-  project,
+  prepareProjectAnalysis,
   projectPath,
+  replaceSnapshotInput,
 } from "@docs-sdk-dev/node/internal/project"
 import {
   checkSourceReview,
@@ -42,8 +42,8 @@ async function localFragment(root: string, { id, file, markdown }: FragmentEdit)
     })
   if (digest(source.text) !== source.revision)
     throw new DocsError("DOCS_EDIT_INVALID", "Source content must be UTF-8.", { source: file })
-  const path = await projectPath(root, file, ".md")
-  return { path, snapshot, source, candidateRevision: digest(markdown) }
+  await projectPath(root, file, ".md")
+  return { snapshot, source }
 }
 
 async function review(
@@ -51,10 +51,10 @@ async function review(
   { id, file, context, markdown }: FragmentEdit,
   { snapshot, source }: Awaited<ReturnType<typeof localFragment>>,
 ) {
-  async function inspect(text: string, candidate?: { file: string; text: string }) {
-    const definition = await loadProject(root, snapshot, candidate)
-    const documents = await project(snapshot, definition, candidate).compile()
-    const { index } = validateSemantics(documents, { ...definition, snapshot })
+  async function inspect(text: string, inputs = snapshot) {
+    const { definition, model } = await prepareProjectAnalysis(root, inputs)
+    const documents = await model.compile()
+    const { index } = validateSemantics(documents, { ...definition, snapshot: inputs })
     const result = createSemanticReader(index).resolve(id, context)
     const evidence = result.status === "exact" ? result.value.provenance : []
     if (
@@ -78,7 +78,9 @@ async function review(
   }
   const before = await inspect(source.text)
   const after =
-    source.text === markdown ? before : await inspect(markdown, { file, text: markdown })
+    source.text === markdown
+      ? before
+      : await inspect(markdown, replaceSnapshotInput(snapshot, file, markdown))
   if (before.variant !== after.variant)
     throw new DocsError("DOCS_EDIT_INVALID", "Candidate changed the selected fragment edition.")
   const changedRoutes = [...new Set([...before.pages.keys(), ...after.pages.keys()])]

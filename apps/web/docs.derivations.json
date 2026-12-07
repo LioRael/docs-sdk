@@ -545,7 +545,7 @@
         "variant": "document:framework/sources@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "caa77321f46714b1a5c39858053b563c8da5f1abb32aab0a5b18451aad4b9f58"
+        "revision": "9a46279d0875c05c31f9342d1153539ea7b186dfd506e1332a3351c3df863195"
       }
     },
     "document:framework/vite@locale=zh-CN": {
@@ -715,7 +715,7 @@
         "variant": "document:sdk/composition@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "827a4fbf2d951c5caeb04c4875c3edf8b84623b93f71b8d63d741f3b5847f307"
+        "revision": "f36b2ce7dbdc051a5c43bbe43b2dc14d4f527b084a6fc1465e366ec8648da47d"
       }
     },
     "document:sdk/content-model@locale=zh-CN": {

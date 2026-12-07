@@ -23,10 +23,10 @@ export default defineCollection({
 在视图中直接导入集合。将示例保存为 `content/views/featured.view.ts`。导入的来源定义可用的筛选和排序字段。
 
 ```ts title="content/views/featured.view.ts"
-import { defineView } from "@docs-sdk-dev/core/authoring"
+import { defineSourceView } from "@docs-sdk-dev/core/authoring"
 import handbook from "../collections/handbook.collection.js"
 
-export default defineView({
+export default defineSourceView({
   from: handbook,
   where: { title: "Start" },
   route: "/featured/",

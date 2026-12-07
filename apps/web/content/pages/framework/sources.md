@@ -24,10 +24,10 @@ The collection gets its ID and scope from `handbook.collection.ts`. Each matchin
 Import the collection directly into a view. Save this as `content/views/featured.view.ts`. The imported source supplies the allowed filter and sort fields.
 
 ```ts title="content/views/featured.view.ts"
-import { defineView } from "@docs-sdk-dev/core/authoring"
+import { defineSourceView } from "@docs-sdk-dev/core/authoring"
 import handbook from "../collections/handbook.collection.js"
 
-export default defineView({
+export default defineSourceView({
   from: handbook,
   where: { title: "Start" },
   route: "/featured/",

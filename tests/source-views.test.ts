@@ -2,7 +2,7 @@ import {
   defineCollection,
   defineConnection,
   defineTemplate,
-  defineView,
+  defineSourceView,
   files,
 } from "@docs-sdk-dev/core/authoring"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
@@ -28,7 +28,7 @@ test("a direct Source View publishes authored pages once in stable identities ac
   await file("content/handbook/start.md", "# Start\n\nFrom the original source.")
   await file("content/handbook/next.md", "# Next")
   const imports =
-    'import {defineCollection, defineView, files} from "@docs-sdk-dev/core/authoring"\n'
+    'import {defineCollection, defineSourceView, files} from "@docs-sdk-dev/core/authoring"\n'
   const source = 'const handbook = files("content/handbook/*.md")\n'
   const build = async () => {
     const result = await buildSite(root)
@@ -38,7 +38,9 @@ test("a direct Source View publishes authored pages once in stable identities ac
   }
   await file(
     "docs.config.ts",
-    imports + source + 'export default defineView({id:"handbook", from:handbook, sortBy:"title"})',
+    imports +
+      source +
+      'export default defineSourceView({id:"handbook", from:handbook, sortBy:"title"})',
   )
   const first = await build()
   assert.equal(first.documents.length, 2)
@@ -50,7 +52,7 @@ test("a direct Source View publishes authored pages once in stable identities ac
       `
 const featured = defineCollection({id:"curated", scope:"content/handbook", from:handbook, where:{title:"Start"}})
 export default {views:[
-  defineView({id:"one",from:featured}), defineView({id:"renamed",from:handbook,sortBy:"title"})
+  defineSourceView({id:"one",from:featured}), defineSourceView({id:"renamed",from:handbook,sortBy:"title"})
 ]}`,
   )
   const second = await build()
@@ -68,7 +70,7 @@ test("source-backed view types follow a collection even when discovery supplies 
     sections: { name: ({ data }) => data.title },
   })
   const collection = defineCollection({ from: source, template })
-  const view = defineView({
+  const view = defineSourceView({
     from: collection,
     sortBy: "title",
     where: { title: "Start", body: "" },
@@ -95,9 +97,9 @@ test("source-backed view types follow a collection even when discovery supplies 
   assert.equal(connection.repository, "demo/handbook")
 
   // @ts-expect-error The input records have no releaseDate.
-  defineView({ from: collection, sortBy: "releaseDate" })
+  defineSourceView({ from: collection, sortBy: "releaseDate" })
   // @ts-expect-error A title filter accepts text.
-  defineView({ from: collection, where: { title: 5 } })
+  defineSourceView({ from: collection, where: { title: 5 } })
 
   assert.throws(() => view.resolve(new Map()), /Supply a view ID/)
   const linked = { ...view, id: "overview" }

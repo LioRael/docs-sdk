@@ -8,15 +8,14 @@ import {
   documentMarkdown,
   type Document,
   resolveOrder,
-  createCompiler,
+  type ProjectionCache,
 } from "@docs-sdk-dev/core"
 import {
   capture,
   captureExpected,
   digest,
-  loadProject,
   materializeSnapshot,
-  project,
+  prepareProjectAnalysis,
   projectPath,
   replaceSnapshotInput,
   toolchainState,
@@ -91,8 +90,7 @@ function templateTargets(config?: PublicationConfig) {
 
 export async function inspect(root: string, id: string, expectedSnapshot?: string) {
   const snapshot = await captureExpected(root, expectedSnapshot)
-  const definition = await loadProject(root, snapshot)
-  const input = project(snapshot, definition)
+  const { definition, model: input } = await prepareProjectAnalysis(root, snapshot)
   const { collection, file, ids, config } = await input.binding(id)
   const docs = (await input.compile()).filter((document) => document.binding === id)
   const identifier = { type: "string", pattern: "^[a-z0-9]+(?:[.-][a-z0-9]+)*$" }
@@ -312,9 +310,10 @@ export async function plan(root: string, request: Request) {
         "DOCS_PLAN_INCOMPLETE",
         "Expected a Bun, npm, pnpm or Yarn lockfile to validate the toolchain.",
       )
-    const definition = await loadProject(root, snapshot)
-    const fragments: Parameters<typeof createCompiler>[1] = new Map()
-    const input = project(snapshot, definition, undefined, fragments)
+    const projections: ProjectionCache = new Map()
+    const { definition, model: input } = await prepareProjectAnalysis(root, snapshot, {
+      projections,
+    })
     const { collection, file, ids, config } = await input.binding(request.binding)
     if (!file)
       throw new DocsError(
@@ -345,10 +344,11 @@ export async function plan(root: string, request: Request) {
     await mkdir(state, { recursive: true })
     moduleDirectory = await mkdtemp(resolve(state, "candidate-"))
     await materializeSnapshot(moduleDirectory, candidateSnapshot, root)
-    const updatedDefinition = await loadProject(root, candidateSnapshot, undefined, false, {
-      moduleDirectory,
-    })
-    const updated = project(candidateSnapshot, updatedDefinition, undefined, fragments)
+    const { definition: updatedDefinition, model: updated } = await prepareProjectAnalysis(
+      root,
+      candidateSnapshot,
+      { moduleDirectory, projections },
+    )
     const after = await updated.compile()
     const shared = new Set([...input.bindingsForFile(file), ...updated.bindingsForFile(file)])
     const beforeByKey = new Map(before.map((document) => [document.key, document]))
@@ -712,9 +712,8 @@ export async function apply(root: string, id: string) {
         source: saved.file,
       })
     if (snapshot.revision !== saved.snapshot) throw stalePlan(saved, snapshot)
-    const { file } = await project(snapshot, await loadProject(root, snapshot)).binding(
-      saved.binding,
-    )
+    const { model } = await prepareProjectAnalysis(root, snapshot)
+    const { file } = await model.binding(saved.binding)
     if (file !== saved.file)
       throw new DocsError(
         "DOCS_WRITE_CONFLICT",

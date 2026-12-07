@@ -1,6 +1,6 @@
-import { defineView, query, type DocumentQueryRow } from "@docs-sdk-dev/core/authoring"
+import { defineDocumentView, query, type DocumentQueryRow } from "@docs-sdk-dev/core/authoring"
 
-export default defineView({
+export default defineDocumentView({
   id: "module-index",
   scope: "reference/api",
   route: "/reference/api/module-index/",

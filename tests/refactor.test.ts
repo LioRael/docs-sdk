@@ -195,6 +195,11 @@ test("resource and context renames edit authored declarations and references", a
       'import { defineTemplate } from "@docs-sdk-dev/core/authoring"\nexport default defineTemplate({ id: "reading", sections: [] })\n',
     "content/contexts/reader.context.ts":
       'import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"\nexport const choice = defineContextKey({ id: "choice", default: "morning" })\nexport default defineContext({ keys: [choice], grants: { Tabs: { read: ["choice"] } } })\n',
+    "content/views/featured.view.ts":
+      'import { defineSourceView, files } from "@docs-sdk-dev/core/authoring"\nexport default defineSourceView({ id: "featured", from: files("content/handbook/*.md") })\n',
+    "content/views/catalog.view.ts":
+      'import { defineDocumentView, query } from "@docs-sdk-dev/core/authoring"\nexport default defineDocumentView({ id: "catalog", from: query.documents({ scope: "guide" }), route: "/catalog/" })\n',
+    "content/handbook/start.md": "# Start\n",
     "content/_meta.json":
       '{"defaults":{"context":{"values":{"choice":"morning"},"locked":["choice"]}}}\n',
     "content/today.md": "---\ntemplate: reading\n---\n# Today\n\n{{context.choice}}\n",
@@ -225,6 +230,17 @@ test("resource and context renames edit authored declarations and references", a
     context.files.find((entry) => entry.file.endsWith(".context.ts"))!.after!,
     /read: \["choice-time"\]/,
   )
+  for (const name of ["featured", "catalog"]) {
+    const view = await previewRefactor(root, {
+      kind: "resource",
+      from: "view:" + name,
+      to: "recent",
+    })
+    assert.match(
+      view.files.find(({ file }) => file.endsWith(name + ".view.ts"))!.after!,
+      /id: "recent"/,
+    )
+  }
 })
 
 test("dimension rename changes declared values, edition folders, and inbound links", async (t) => {

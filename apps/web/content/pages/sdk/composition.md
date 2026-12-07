@@ -43,7 +43,7 @@ An explicit Collection supplies `load` and `template` for entries already owned 
 
 ## Place the results
 
-Use `defineView({ from: collection, where, sortBy })` to filter or order the same data. Use an Include in an authored document to compose the body of an existing document. When a document appears in two menus, keep its authoritative identity and route. The site [navigation guide](/site/navigation/) describes where placement fits.
+Use `defineSourceView({ from: collection, where, sortBy })` to filter or order the same data. Use an Include in an authored document to compose the body of an existing document. When a document appears in two menus, keep its authoritative identity and route. The site [navigation guide](/site/navigation/) describes where placement fits.
 
 Inherited Templates can add and reorder sections through `extendTemplate`. Publish shared instructions from a reference when multiple documents need the same wording. Run `docs explain` on the generated page to locate the contributing layers, then use `docs impact` to check dependent output before publishing.
 

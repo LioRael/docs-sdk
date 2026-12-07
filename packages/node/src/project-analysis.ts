@@ -48,6 +48,7 @@ export function analyzeProjectSemantics(
 type PageAssemblyCache = ReturnType<typeof import("./project.js").createPageAssemblyCache>
 type AnalysisOptions = {
   sourceHost?: SourceHostOptions
+  moduleDirectory?: string
   includeDrafts?: boolean
   renderPlan?: boolean
   projections?: ProjectionCache
@@ -62,6 +63,7 @@ export async function prepareProjectAnalysis(
   snapshot: Snapshot,
   {
     sourceHost,
+    moduleDirectory,
     includeDrafts,
     renderPlan,
     projections,
@@ -74,6 +76,7 @@ export async function prepareProjectAnalysis(
     sourceCache: sources,
     generationExecutor: sourceAssemblies?.generation,
     ...sourceHost,
+    moduleDirectory,
     includeDrafts,
   })
   let model: ReturnType<typeof project> | undefined

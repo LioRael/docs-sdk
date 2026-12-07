@@ -20,9 +20,9 @@ import {
   capture,
   captureExpected,
   digest,
-  loadProject,
   materializeSnapshot,
-  project,
+  prepareProjectAnalysis,
+  type project,
   projectRouteStyle,
   replaceSnapshotInput,
   sectionCompanion,
@@ -486,10 +486,9 @@ async function proveCandidate(root: string, snapshot: Snapshot, files: readonly 
           change.encoding ? Buffer.from(change.after, change.encoding) : change.after,
         )
     await materializeSnapshot(stage, candidate, root)
-    const definition = await loadProject(root, candidate, undefined, false, {
+    const { definition, model } = await prepareProjectAnalysis(root, candidate, {
       moduleDirectory: stage,
     })
-    const model = project(candidate, definition)
     const documents = await model.compile({ checkLinks: false })
     const { index } = validateSemantics(documents, {
       ...publicationOptions(definition),
@@ -510,8 +509,8 @@ const resourceConstructors: Record<string, readonly string[]> = {
   template: ["defineTemplate"],
   connection: ["defineConnection"],
   source: ["defineSource"],
-  collection: ["defineCollection", "defineExtractedCollection"],
-  view: ["defineView"],
+  collection: ["defineCollection", "defineExtractedCollection", "defineDocumentCollection"],
+  view: ["defineView", "defineSourceView", "defineDocumentView"],
   component: ["defineComponent"],
   context: ["defineContextKey", "defineDerivedContext"],
   extension: ["defineExtension"],
@@ -528,7 +527,7 @@ const dimensionOwners = [
 
 function renameDefinitions(
   snapshot: Snapshot,
-  definition: Awaited<ReturnType<typeof loadProject>>,
+  definition: Awaited<ReturnType<typeof prepareProjectAnalysis>>["definition"],
   model: Model,
   editor: Editor,
   input: RefactorInput,
@@ -729,7 +728,7 @@ function planDocument(
   editor: Editor,
   documents: readonly Document[],
   model: Model,
-  definition: Awaited<ReturnType<typeof loadProject>>,
+  definition: Awaited<ReturnType<typeof prepareProjectAnalysis>>["definition"],
   input: RefactorInput,
   findings: RefactorFinding[],
 ) {
@@ -807,8 +806,7 @@ export async function previewRefactor(root: string, input: RefactorInput) {
   if (input.redirect && input.kind !== "document" && input.kind !== "dimension")
     invalid("Redirects apply only to document routes.")
   const snapshot = await capture(root)
-  const definition = await loadProject(root, snapshot)
-  const model = project(snapshot, definition)
+  const { definition, model } = await prepareProjectAnalysis(root, snapshot)
   const documents = await model.compile({ checkLinks: false })
   const editor = planEditor(snapshot)
   const findings: RefactorFinding[] = []

@@ -226,6 +226,16 @@ type InferredQueryDefinition<Value extends object, From> = Omit<
   id?: string
 }
 
+type ViewSource = { kind: "docs-source" }
+
+/** Query captured records from a Source or a Source-backed collection. */
+export function defineSourceView<
+  From extends ViewSource | { from: ViewSource | readonly ViewSource[] },
+>(definition: InferredQueryDefinition<SourceData<From>, From>) {
+  return queryView<SourceData<From>, From, typeof definition>(definition)
+}
+
+/** @deprecated Compose document content in an authored document. */
 export function defineView<
   const Definition extends {
     id?: string

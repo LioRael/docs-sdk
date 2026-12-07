@@ -783,7 +783,7 @@
           "@docs-sdk-dev/core/sources#defineSource",
           "@docs-sdk-dev/core/authoring#defineCollection",
           "@docs-sdk-dev/core/authoring#defineTemplate",
-          "@docs-sdk-dev/core/authoring#defineView"
+          "@docs-sdk-dev/core/authoring#defineSourceView"
         ]
       }
     },
