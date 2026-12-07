@@ -1,11 +1,22 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
-import { appendFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import {
+  appendFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  utimes,
+  writeFile,
+} from "node:fs/promises"
 import { resolve } from "node:path"
 import test from "node:test"
 import { promisify } from "node:util"
 import { createProjectionCache, type Provenance } from "@docs-sdk-dev/core"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
+import { openBuildCache } from "../packages/node/src/projection-cache.ts"
 
 const cli = resolve("packages/cli/dist/cli.js")
 const run = promisify(execFile)
@@ -140,6 +151,63 @@ test("independent builds reuse search text and complete semantic shards", async 
   assert.equal(uncached.searchTextCache, undefined)
   assert.equal(uncached.semanticShardCache, undefined)
   assert.equal(uncached.inventoryRevision, recovered.inventoryRevision)
+})
+
+test("a byte-bounded cache persists recent entries when the complete cache exceeds the limit", async (t) => {
+  const workspace = resolve(".docs-sdk")
+  await mkdir(workspace, { recursive: true })
+  const root = await mkdtemp(resolve(workspace, "cache-byte-budget-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  const open = () =>
+    openBuildCache(root, "fixtures", (value): value is string => typeof value === "string")
+  const first = await open()
+  assert.ok(first)
+  // Count UTF-8 bytes, including entries with many non-ASCII characters.
+  const large = "文".repeat(6 * 1024 * 1024)
+  first.cache.set("older", large)
+  first.cache.set("newer", large)
+  first.cache.set("small", "retained")
+  await first.save()
+
+  const reopened = await open()
+  assert.ok(reopened)
+  assert.equal(reopened.cache.get("older"), undefined)
+  assert.equal(reopened.cache.get("newer"), large)
+  assert.equal(reopened.cache.get("small"), "retained")
+})
+
+test("native host builds reuse semantic entities from a separate Site build", async (t) => {
+  const workspace = resolve(".docs-sdk")
+  await mkdir(workspace, { recursive: true })
+  const root = await mkdtemp(resolve(workspace, "cross-host-entities-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(resolve(pages, "intro.md"), "# Intro\n\nConfigure the host.\n")
+  const first = await build(root, cli, true, true)
+  const entityFile = resolve(root, ".docs-sdk/cache/semantic-entities/v1.json")
+  const old = new Date("2025-01-01T00:00:00Z")
+  await utimes(entityFile, old, old)
+
+  const compile = (indexes: "on" | "off") =>
+    run(
+      process.execPath,
+      [
+        "--input-type=module",
+        "--eval",
+        `import { compileWebPublication } from "./packages/node/dist/web-publication.js"
+      console.log(JSON.stringify(await compileWebPublication(process.argv[1])))`,
+        root,
+      ],
+      {
+        env: { ...process.env, DOCS_SDK_INDEX_CACHE: indexes, DOCS_SDK_PROJECTION_CACHE: indexes },
+      },
+    )
+
+  const warm = await compile("on")
+  assert.equal((await stat(entityFile)).mtimeMs, +old)
+  assert.equal(warm.stdout, (await compile("off")).stdout)
+  assert.equal((await build(root, cli, true, true)).inventoryRevision, first.inventoryRevision)
 })
 
 test("a change in the installed compiler bytes invalidates the persistent projection cache", async (t) => {

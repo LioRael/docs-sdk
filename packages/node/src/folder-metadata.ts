@@ -1,107 +1,145 @@
 import { createRequire } from "node:module"
-import type { Expression } from "acorn"
+import type { Expression } from "typescript"
 import { DocsError } from "@docs-sdk-dev/core"
 
 const require = createRequire(import.meta.url)
+const helperModules = new Set([
+  "@docs-sdk-dev/site/config",
+  "@docs-sdk-dev/node/config",
+  "@docs-sdk-dev/core",
+])
 
 /** Read the captured declaration without executing a project or upstream module. */
 function staticMetadata(text: string, source: string) {
   try {
-    const { parse } = require("acorn") as typeof import("acorn")
-    const { transformSync } = require("esbuild") as typeof import("esbuild")
-    const code = transformSync(text, { loader: "ts", sourcefile: source }).code
-    const statements = parse(code, { ecmaVersion: "latest", sourceType: "module" }).body
+    const ts = require("typescript") as typeof import("typescript")
+    const filename = "_meta.ts"
+    const options = { noLib: true, noResolve: true, types: [], target: ts.ScriptTarget.ESNext }
+    const file = ts.createSourceFile(filename, text, options.target)
+    const program = ts.createProgram([filename], options, {
+      getSourceFile: (path) => (path === filename ? file : undefined),
+      getDefaultLibFileName: () => "",
+      writeFile() {},
+      getCurrentDirectory: () => "",
+      getCanonicalFileName: (path) => path,
+      useCaseSensitiveFileNames: () => true,
+      getNewLine: () => "\n",
+      fileExists: (path) => path === filename,
+      readFile: (path) => (path === filename ? text : undefined),
+    })
+    const issue = program.getSyntacticDiagnostics(file)[0]
+    if (issue) throw Error(ts.flattenDiagnosticMessageText(issue.messageText, "\n"))
+
     const helpers = new Set(["defineMeta"])
     const navigation = new Set(["nav"])
-    for (const statement of statements) {
-      if (statement.type === "ImportDeclaration") {
+    const bindings = new Set<string>()
+    let entry: Expression | undefined
+    for (const statement of file.statements) {
+      if (ts.isImportDeclaration(statement)) {
+        const { importClause, moduleSpecifier } = statement
+        if (importClause?.isTypeOnly) continue
+        const named = importClause?.namedBindings
         if (
-          ![
-            "@docs-sdk-dev/site/config",
-            "@docs-sdk-dev/node/config",
-            "@docs-sdk-dev/core",
-          ].includes(String(statement.source.value)) ||
-          !statement.specifiers.length
+          !ts.isStringLiteral(moduleSpecifier) ||
+          !helperModules.has(moduleSpecifier.text) ||
+          importClause?.name ||
+          !named ||
+          !ts.isNamedImports(named) ||
+          !named.elements.length
         )
           throw Error("Folder metadata imports only the defineMeta and nav helpers.")
-        for (const spec of statement.specifiers) {
+        for (const spec of named.elements) {
+          if (spec.isTypeOnly) continue
+          const imported = spec.propertyName ?? spec.name
           if (
-            spec.type !== "ImportSpecifier" ||
-            spec.imported.type !== "Identifier" ||
-            !["defineMeta", "nav"].includes(spec.imported.name)
+            (imported.text !== "nav" && imported.text !== "defineMeta") ||
+            bindings.has(spec.name.text)
           )
             throw Error("Folder metadata imports only the defineMeta and nav helpers.")
-          ;(spec.imported.name === "nav" ? navigation : helpers).add(spec.local.name)
+          bindings.add(spec.name.text)
+          ;(imported.text === "nav" ? navigation : helpers).add(spec.name.text)
         }
-      } else if (statement.type !== "ExportDefaultDeclaration")
+      } else if (ts.isExportAssignment(statement) && !statement.isExportEquals && !entry) {
+        entry = statement.expression
+      } else if (
+        !ts.isInterfaceDeclaration(statement) &&
+        !ts.isTypeAliasDeclaration(statement) &&
+        !ts.isEmptyStatement(statement)
+      ) {
         throw Error("Expected a default metadata declaration.")
+      }
     }
-    const entry = statements.find((statement) => statement.type === "ExportDefaultDeclaration")
-    let node = entry?.declaration
-    if (
-      node?.type === "CallExpression" &&
-      node.callee.type === "Identifier" &&
-      helpers.has(node.callee.name) &&
-      node.arguments.length === 1
-    ) {
-      const argument = node.arguments[0]!
-      if (argument.type !== "SpreadElement") node = argument
-    }
-    function literal(expr: Expression): unknown {
-      if (
-        expr.type === "Literal" &&
-        (expr.value === null || ["string", "number", "boolean"].includes(typeof expr.value))
+
+    function unwrap(expression: Expression): Expression {
+      while (
+        ts.isParenthesizedExpression(expression) ||
+        ts.isAsExpression(expression) ||
+        ts.isTypeAssertionExpression(expression) ||
+        ts.isSatisfiesExpression(expression) ||
+        ts.isNonNullExpression(expression)
       )
-        return expr.value
+        expression = expression.expression
+      return expression
+    }
+
+    function literal(expression: Expression): unknown {
+      const expr = unwrap(expression)
+      if (ts.isStringLiteral(expr)) return expr.text
+      if (ts.isNumericLiteral(expr)) return Number(expr.text)
+      if (expr.kind === ts.SyntaxKind.NullKeyword) return null
+      if (expr.kind === ts.SyntaxKind.TrueKeyword) return true
+      if (expr.kind === ts.SyntaxKind.FalseKeyword) return false
       if (
-        expr.type === "CallExpression" &&
-        !expr.optional &&
-        expr.callee.type === "MemberExpression" &&
-        !expr.callee.computed &&
-        !expr.callee.optional &&
-        expr.callee.object.type === "Identifier" &&
-        navigation.has(expr.callee.object.name) &&
-        expr.callee.property.type === "Identifier" &&
-        expr.callee.property.name === "auto" &&
+        ts.isCallExpression(expr) &&
+        !expr.questionDotToken &&
+        ts.isPropertyAccessExpression(expr.expression) &&
+        !expr.expression.questionDotToken &&
+        ts.isIdentifier(expr.expression.expression) &&
+        navigation.has(expr.expression.expression.text) &&
+        expr.expression.name.text === "auto" &&
         expr.arguments.length <= 1
       ) {
-        const argument = expr.arguments[0]
-        if (argument && argument.type !== "ObjectExpression")
+        const argument = expr.arguments[0] && unwrap(expr.arguments[0])
+        if (argument && !ts.isObjectLiteralExpression(argument))
           throw Error("Use a literal options object with nav.auto.")
-        const options = argument ? (literal(argument) as Record<string, unknown>) : {}
+        const options = argument ? fields(argument) : {}
         if (Object.keys(options).some((key) => key !== "sort"))
           throw Error("nav.auto accepts only a sort option.")
         return { kind: "auto", ...options }
       }
-      if (expr.type === "ArrayExpression")
-        return expr.elements.map((item) => {
-          if (!item || item.type === "SpreadElement") throw Error("Expected literal page names.")
-          return literal(item)
-        })
-      if (expr.type === "ObjectExpression") {
-        const keys = new Set<string>()
-        return Object.fromEntries(
-          expr.properties.map((prop) => {
-            if (prop.type !== "Property" || prop.computed || prop.method || prop.kind !== "init")
-              throw Error("Expected literal metadata fields.")
-            const key =
-              prop.key.type === "Identifier"
-                ? prop.key.name
-                : prop.key.type === "Literal"
-                  ? prop.key.value
-                  : undefined
-            if (typeof key !== "string") throw Error("Expected a metadata field name.")
-            if (keys.has(key)) throw Error("Duplicate metadata field " + key + ".")
-            keys.add(key)
-            return [key, literal(prop.value)]
-          }),
-        )
-      }
+      if (ts.isArrayLiteralExpression(expr)) return expr.elements.map(literal)
+      if (ts.isObjectLiteralExpression(expr)) return fields(expr)
       throw Error("Expected a literal metadata value or nav.auto().")
     }
-    if (node?.type !== "ObjectExpression")
+
+    function fields(object: import("typescript").ObjectLiteralExpression) {
+      const keys = new Set<string>()
+      return Object.fromEntries(
+        object.properties.map((property) => {
+          if (!ts.isPropertyAssignment(property)) throw Error("Expected literal metadata fields.")
+          const { name } = property
+          if (!ts.isIdentifier(name) && !ts.isStringLiteral(name))
+            throw Error("Expected a metadata field name.")
+          if (keys.has(name.text)) throw Error("Duplicate metadata field " + name.text + ".")
+          keys.add(name.text)
+          return [name.text, literal(property.initializer)]
+        }),
+      )
+    }
+
+    let node = entry && unwrap(entry)
+    if (
+      node &&
+      ts.isCallExpression(node) &&
+      !node.questionDotToken &&
+      ts.isIdentifier(node.expression) &&
+      helpers.has(node.expression.text) &&
+      node.arguments.length === 1
+    )
+      node = unwrap(node.arguments[0]!)
+    if (!node || !ts.isObjectLiteralExpression(node))
       throw Error("Export a metadata object or defineMeta({...}).")
-    return JSON.stringify(literal(node))
+    return JSON.stringify(fields(node))
   } catch (error) {
     throw new DocsError(
       "DOCS_PAGE_INVALID",

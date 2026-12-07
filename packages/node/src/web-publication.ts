@@ -39,6 +39,7 @@ import {
 import { prepareMetadata, webMetadataResources } from "./metadata-publication.js"
 import { annotateDocuments } from "./code-annotations.js"
 import { attachExampleVerifications } from "./example-verifications.js"
+import { openBuildCache, openProjectionCache } from "./projection-cache.js"
 import {
   compileProjectNavigation,
   planPublicationAccess,
@@ -121,7 +122,20 @@ async function compilePublication(
     privateAssets?: readonly string[]
   }) => void,
 ) {
-  const snapshot = await captureExpected(root, expectedSnapshot)
+  const [snapshot, projections, entityStore] = await Promise.all([
+    captureExpected(root, expectedSnapshot),
+    !cache && process.env.DOCS_SDK_PROJECTION_CACHE === "on"
+      ? openProjectionCache(root)
+      : undefined,
+    !cache && process.env.DOCS_SDK_INDEX_CACHE === "on"
+      ? openBuildCache(
+          root,
+          "semantic-entities",
+          (value): value is string => typeof value === "string",
+        )
+      : undefined,
+  ])
+  const entities = cache?.entities ?? (entityStore && createSemanticIndexBuilder(entityStore.cache))
   const sourceCache = cache?.assemblies.sources?.begin()
   const definition = await loadProject(root, snapshot, undefined, false, {
     sourceCache,
@@ -131,7 +145,7 @@ async function compilePublication(
     snapshot,
     definition,
     undefined,
-    cache?.projections,
+    cache?.projections ?? projections?.cache,
     cache?.assemblies,
     { renderPlan: true },
   ).compile()
@@ -141,7 +155,7 @@ async function compilePublication(
   const { index } = validateSemantics(
     annotated,
     { ...publicationOptions(definition), snapshot },
-    cache?.entities.build,
+    entities?.build,
   )
   onCompiled?.({
     snapshot,
@@ -150,6 +164,10 @@ async function compilePublication(
     index,
     privateAssets: plan?.privateAssets,
   })
+  async function commitCaches() {
+    await Promise.all([projections?.save(), entityStore?.save()])
+    await sourceCache?.commit()
+  }
   // Recorded example verification travels with the artifact that shows each example, for a theme's ExampleStatus.
   const documents = plan ? annotated : attachExampleVerifications(annotated, index)
   if (plan?.privateAssets.some((path) => snapshot.publicAssets.has("public" + path)))
@@ -217,7 +235,7 @@ async function compilePublication(
         cache,
       ),
     )
-    await sourceCache?.commit()
+    await commitCaches()
     return { publication }
   }
 
@@ -277,7 +295,7 @@ async function compilePublication(
   }
   const published = await withMetadata(publication, view)
   server.buildRevision = published.manifest.buildRevision
-  await sourceCache?.commit()
+  await commitCaches()
   return { publication: published, server }
 }
 

@@ -162,15 +162,27 @@ export async function openBuildCache<Value>(
       return value
     },
     set(key: string, value: Value) {
-      entries.set(hash(key), value)
+      const slot = hash(key)
+      entries.delete(slot)
+      entries.set(slot, value)
       if (entries.size > capacity) entries.delete(entries.keys().next().value!)
       changed = true
     },
   }
   async function save() {
     if (!changed) return
-    const body = JSON.stringify({ revision, entries: [...entries] })
-    if (Buffer.byteLength(body) + 65 > fileLimit) return
+    const prefix = '{"revision":' + JSON.stringify(revision) + ',"entries":['
+    const newest: string[] = []
+    let bytes = 65 + Buffer.byteLength(prefix) + 2
+    // Preserve useful entries when the byte budget fills before the entry-count limit.
+    for (const entry of [...entries].reverse()) {
+      const encoded = JSON.stringify(entry)
+      const cost = Buffer.byteLength(encoded) + (newest.length ? 1 : 0)
+      if (bytes + cost > fileLimit) continue
+      newest.push(encoded)
+      bytes += cost
+    }
+    const body = prefix + newest.reverse().join(",") + "]}"
     const temporary = join(directory, `.cache-${randomUUID()}.tmp`)
     try {
       await writeFile(temporary, hash(body) + "\n" + body, { mode: 0o600, flag: "wx" })

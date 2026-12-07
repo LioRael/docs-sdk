@@ -81,7 +81,7 @@ interface ServerSpec {
     input: unknown,
   ): Promise<{ code: string; severity: "error"; message: string }[]>
   /** The publication behind resources: the active one, or the one with this inventory SHA-256. Undefined before the first build. */
-  publication(inventoryRevision?: string): Promise<Publication | undefined>
+  publication(inventoryRevision?: string, resourceUri?: string): Promise<Publication | undefined>
 }
 
 export function createProtocolServer(
@@ -236,7 +236,7 @@ export function createProtocolServer(
         const pin = /^(.+)\?inventoryRevision=([a-f0-9]{64})$/.exec(uri)
         const resource = pin?.[1] ?? uri
         try {
-          const site = await spec.publication(pin?.[2])
+          const site = await spec.publication(pin?.[2], resource)
           // Resolve only recorded resource URIs, including for pinned reads.
           const pointer = site?.manifest.semantic
           if (site && pointer?.schemaVersion === 2 && resource.startsWith("docs://semantic/")) {

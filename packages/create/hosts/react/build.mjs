@@ -3,7 +3,10 @@ import { dirname, extname, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
 import { writePackageIslands } from "@docs-sdk-dev/node"
-import { readNativeWebPublication } from "@docs-sdk-dev/node/internal/web-build"
+import {
+  readNativeWebPublication,
+  writeWebPublication,
+} from "@docs-sdk-dev/node/internal/web-build"
 
 export async function buildReact() {
   const publicationFile = ".docs-sdk/web-publication.json"
@@ -87,5 +90,7 @@ export async function buildReact() {
   await writeFile(resolve(outdir, "views.json"), JSON.stringify(entries))
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]))
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  console.log(JSON.stringify(await writeWebPublication(process.cwd()), null, 2))
   await buildReact()
+}

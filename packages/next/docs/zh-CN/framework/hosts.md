@@ -27,7 +27,7 @@ npm run start
 
 运行[原生 App Router 预览](https://docs-sdk.dev/zh-CN/framework/hosts/next-native-preview/?ctx.framework=next)，查看 Server Action 如何通过已发布的运行时解析指南。
 
-生成的构建脚本会先运行 `docs prepare-web`，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `publicPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。在根布局导入 `@docs-sdk-dev/next/styles.css`，为包括 webpack 在内的构建加载默认样式。
+在项目根目录运行 `npm run build`。构建脚本会先编译 Docs SDK 发布物和原生路由，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `publicPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。在根布局导入 `@docs-sdk-dev/next/styles.css`，为包括 webpack 在内的构建加载默认样式。
 
 生成项目的 `npm run dev` 会调用 `@docs-sdk-dev/next/build` 的 `devNext`：内容文件变化时重新构建发布物，并启动 `next dev`。在根布局中渲染一次 `@docs-sdk-dev/next/server` 的 `<DocsDevRefresh docs={docs} />`，每次重新构建后，已打开的页面会原地刷新，并保留滚动位置和客户端状态。重新构建失败时，页面保留上一次成功的构建，并显示错误，直到修复生效。生产环境中该组件不渲染任何内容。如果某次重新构建时没有已打开的页面在接收通知，且根布局中没有 `DocsDevRefresh`，`devNext` 会提示一次如何添加。
 
@@ -36,6 +36,8 @@ npm run start
 Next 入门项目为公开原生页面生成 App Router 入口，使某个页面使用的客户端组件无需进入其他指南的初始脚本。已有 App Router 可以通过 `buildPublication` 和 `buildNext` 的 `NativeRoutes` 参数启用此功能。共享一个导出 `docs` 和 `renderDocsPage` 的宿主模块，再在兜底路由使用 `docs.generateStaticParams({ excludeNative: true })`。把 `app/(docs-sdk-native)` 留给生成的入口。
 
 在 `resourceSource({ buildProfiles })` 中注册资源构建配置。对于捕获的 JavaScript、TypeScript 和 CSS，可以用 `@docs-sdk-dev/next/build-profile` 的 `esbuildBuildProfile()`，也可以通过 `defineBuildProfile()` 自定义适配器。有可移植 Markdown 后备内容的配置可以通过 `Example` 引用提供受信任的交互预览。Next 入门项目提供发布后的资源，并在 `npm run build` 中检查预渲染 HTML。
+
+在以独立进程执行的宿主构建中，可以设置 `DOCS_SDK_PROJECTION_CACHE=on` 和 `DOCS_SDK_INDEX_CACHE=on`，让兼容的 Markdown 投影和语义实体跨进程复用。缓存位于项目的 `.docs-sdk/cache` 下。开发服务器可以使用自己的内存缓存。
 
 安装同一个 Docs SDK 发布版本或源码快照的包。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
 

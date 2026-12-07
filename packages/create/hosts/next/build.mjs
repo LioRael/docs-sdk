@@ -1,4 +1,8 @@
-import { buildNext } from "@docs-sdk-dev/next/build"
+import { buildNext, buildPublication } from "@docs-sdk-dev/next/build"
 import { nativeRoutes } from "./native-routes.mjs"
 
-await buildNext(process.argv.slice(2), ".next", ".docs-sdk/web-publication.json", nativeRoutes)
+const publication = ".docs-sdk/web-publication.json"
+console.log(
+  JSON.stringify(await buildPublication(process.cwd(), publication, nativeRoutes), null, 2),
+)
+await buildNext(process.argv.slice(2), ".next", publication, nativeRoutes)

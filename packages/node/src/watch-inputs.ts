@@ -8,49 +8,61 @@ export function watchInputs(
   includes: (path: string) => boolean,
   onChange: () => void,
 ) {
-  const watchers = new Map<string, { watcher: FSWatcher; inode: number }>()
+  const watchers = new Map<string, { watcher: FSWatcher; device: number; inode: number }>()
   let timer: NodeJS.Timeout | undefined
   let structuralChange = false
   let closed = false
+
+  function schedule(structural: boolean) {
+    // Keep the longer quiet period through the whole burst when an editor replaces a file.
+    structuralChange ||= structural
+    clearTimeout(timer)
+    timer = setTimeout(
+      () => {
+        structuralChange = false
+        onChange()
+      },
+      structuralChange ? 80 : 40,
+    )
+  }
 
   function refresh() {
     if (closed) return
     const seen = new Set<string>()
     function visit(directory: string) {
       const path = resolve(root, directory)
-      const stat = lstatSync(path, { throwIfNoEntry: false })
-      if (!stat?.isDirectory()) return
-      seen.add(directory)
-      if (watchers.get(directory)?.inode !== stat.ino) {
-        watchers.get(directory)?.watcher.close()
-        const watcher = watch(path, (kind, name) => {
-          if (closed || (name && !includes(join(directory, name.toString())))) return
-          // Known content writes can settle sooner. Keep the longer quiet period through
-          // the whole burst when an editor replaces a file or the directory tree changes.
-          structuralChange ||= kind !== "change" || !name
-          clearTimeout(timer)
-          timer = setTimeout(
-            () => {
-              structuralChange = false
-              onChange()
-            },
-            structuralChange ? 80 : 40,
-          )
-        })
-        watchers.set(directory, { watcher, inode: stat.ino })
-      }
-      for (const entry of readdirSync(path, { withFileTypes: true })) {
-        const child = join(directory, entry.name)
-        if (entry.isDirectory() && includes(child)) visit(child)
+      try {
+        const stat = lstatSync(path, { throwIfNoEntry: false })
+        if (!stat?.isDirectory()) return
+        const previous = watchers.get(directory)
+        if (previous?.inode !== stat.ino || previous.device !== stat.dev) {
+          const watcher = watch(path, (kind, name) => {
+            if (closed || (name && !includes(join(directory, name.toString())))) return
+            schedule(kind !== "change" || !name)
+          })
+          watcher.on("error", () => {
+            // A deleted directory can invalidate the watch asynchronously on Windows.
+            // The next rebuild refreshes subscriptions from the current input tree.
+            if (closed || watchers.get(directory)?.watcher !== watcher) return
+            watchers.delete(directory)
+            watcher.close()
+            schedule(true)
+          })
+          watchers.set(directory, { watcher, device: stat.dev, inode: stat.ino })
+          previous?.watcher.close()
+        }
+        const entries = readdirSync(path, { withFileTypes: true })
+        seen.add(directory)
+        for (const entry of entries) {
+          const child = join(directory, entry.name)
+          if (entry.isDirectory() && includes(child)) visit(child)
+        }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
+        // A concurrent rename can remove this entry. Keep refreshing its siblings.
       }
     }
-    try {
-      visit("")
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
-      // A concurrent rename removed an entry after enumeration. Its parent is already watched.
-      return
-    }
+    visit("")
     for (const [directory, { watcher }] of watchers)
       if (!seen.has(directory)) {
         watcher.close()
@@ -62,6 +74,7 @@ export function watchInputs(
     closed = true
     clearTimeout(timer)
     for (const { watcher } of watchers.values()) watcher.close()
+    watchers.clear()
   }
   return { refresh, close }
 }

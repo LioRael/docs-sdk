@@ -8,7 +8,7 @@ Choose the host for routing and rendering. Use the installed host guide or [Choo
 
 - Astro: add `docsAstro()` from `@docs-sdk-dev/astro` for a public Web publication. Compose Astro routes and layouts with `virtual:docs/publication` and use Astro’s renderer integrations for selective activation. Verify the deployed base, a deep link and a public asset in dev and the chosen production mode.
 
-When the app owns the producer, reuse its existing build pipeline to create the web publication. A version-matched starter can show one complete wiring. An existing host with a prepared artifact can run without an installed CLI.
+When the app owns the producer, reuse its existing build pipeline to create the web publication. Use `npm run build` or `npm run dev` in the generated React and Next projects. Those scripts prepare the publication from the project sources and run the host. An existing host with a prepared artifact can run without an installed CLI.
 
 The default Site, React, and Next.js shells use a discovered `products` view for product and section navigation. A custom React or Next.js search endpoint can forward the optional `product` filter to the authorized publication’s search. Test both a product-scoped search and a search across all visible products.
 

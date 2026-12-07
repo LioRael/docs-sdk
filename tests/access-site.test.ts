@@ -5,6 +5,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/pr
 import { join } from "node:path"
 import test from "node:test"
 import {
+  createManifest,
   planAccessView,
   publicAccessView,
   requestAccessView,
@@ -15,6 +16,8 @@ import { semanticOutline } from "@docs-sdk-dev/reader"
 import { content, projectContent } from "@docs-sdk-dev/core/content"
 import { createAccessSession, defineAccess } from "@docs-sdk-dev/core/access"
 import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-serving"
+import { servePublicationMcp } from "../packages/node/src/publication-mcp.ts"
+import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 import { buildSite } from "../packages/site/src/build.ts"
 import { serveSite } from "../packages/site/src/site-server.ts"
 import { publishDocumentation } from "../packages/cli/src/dependency.ts"
@@ -102,6 +105,131 @@ test("an authorized graph preserves registered relations and hides their denied 
     authorized.semantic.relations.map((relation) => relation.type),
     ["catalog/uses"],
   )
+})
+
+test("HTTP MCP resolves only the projections each request needs", async () => {
+  const document: Document = {
+    identity: { scope: "guide", id: "start", dimensions: {} },
+    key: '["guide","start",[]]',
+    route: "/guide/start/",
+    title: "Start",
+    mode: "markdown",
+    provenance: [],
+    omitted: [],
+    sections: [
+      {
+        id: "body",
+        title: "Body",
+        artifacts: [{ html: "<p>Example</p>", markdown: "Example", provenance: [] }],
+      },
+    ],
+  }
+  const source = createWebPublicationView(
+    {
+      documents: [document],
+      siteAllowed: true,
+      allowsAsset: () => true,
+      redirects: [],
+      entities: [],
+      relations: [],
+    },
+    "fixture",
+  )
+  const accessed: string[] = []
+  const publication = new Proxy(source, {
+    get(target, property, receiver) {
+      if (typeof property === "string") accessed.push(property)
+      return Reflect.get(target, property, receiver) as unknown
+    },
+  })
+  async function call(method: string, params: object = {}) {
+    accessed.length = 0
+    const response = await servePublicationMcp(
+      new Request("https://docs.example/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      }),
+      publication,
+    )
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get("cache-control"), "private, no-store")
+    return (await response.json()) as {
+      result: {
+        resources: { uri: string }[]
+        contents: { text: string; mimeType: string }[]
+      }
+    }
+  }
+
+  for (const method of ["initialize", "ping", "tools/list"]) {
+    assert.ok((await call(method)).result)
+    assert.deepEqual(accessed, ["manifest"])
+  }
+  const uri = "docs://site/" + source.manifest.documents[0]!.markdown
+  assert.match((await call("resources/read", { uri })).result.contents[0].text, /Example/)
+  assert.ok(accessed.includes("documents"))
+  assert.ok(!accessed.includes("search"))
+  assert.ok(!accessed.includes("semantic"))
+
+  const listing = await call("resources/list")
+  const semantic = listing.result.resources.find(({ uri }: { uri: string }) =>
+    uri.startsWith("docs://semantic/"),
+  )
+  assert.ok(semantic)
+  assert.ok(accessed.includes("semantic"))
+  assert.ok(!accessed.includes("documents"))
+  assert.ok(!accessed.includes("search"))
+  const read = await call("resources/read", { uri: semantic.uri })
+  assert.equal(read.result.contents[0].mimeType, "application/json")
+  assert.ok(!accessed.includes("documents"))
+  assert.ok(!accessed.includes("search"))
+})
+
+test("compiled Web hosts defer Markdown paths and preserve Context-specific document and section reads", async () => {
+  const identity = { scope: "guide", id: "setup", dimensions: {} }
+  const sections = (markdown: string) => [
+    {
+      id: "body",
+      title: "Setup",
+      artifacts: [{ markdown, html: "<p>Setup</p>", provenance: [] }],
+    },
+  ]
+  const base: Document = {
+    identity,
+    key: '["guide","setup",[]]',
+    title: "Setup",
+    route: "/guide/setup/",
+    mode: "markdown",
+    provenance: [],
+    omitted: [],
+    sections: sections("Default setup"),
+  }
+  const variant = { ...base, sections: sections("React setup") }
+  const document = {
+    ...base,
+    contextVariants: [{ context: { framework: "react" }, document: variant }],
+  }
+  const manifest = createManifest([document], "fixture")
+  const record = manifest.documents[0]!
+  let sectionReads = 0
+  manifest.documents[0] = new Proxy(record, {
+    get(target, property, receiver) {
+      if (property === "sections") sectionReads++
+      return Reflect.get(target, property, receiver) as unknown
+    },
+  })
+  const web = createCompiledPublication({ manifest, documents: [document] })
+  assert.equal(web.reader.lookup(identity)?.title, "Setup")
+  assert.equal(web.readDocument({ key: base.key }), document)
+  assert.equal(sectionReads, 0)
+
+  const projection = record.contextVariants![0]!
+  assert.equal(web.readDocument({ key: base.key, markdown: projection.markdown }), variant)
+  assert.match(await web.readText(projection.markdown), /React setup/)
+  assert.match(await web.readText(projection.sections[0]!.markdown), /React setup/)
+  assert.match(await web.readText(record.sections[0]!.markdown), /Default setup/)
+  assert.equal(sectionReads, 1)
 })
 
 test("outline links stay readable without disclosing a protected parent anchor or reference", async () => {

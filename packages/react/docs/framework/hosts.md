@@ -33,6 +33,8 @@ Custom renderers receive each canonical heading ID in `node.anchor`. Pass that I
 
 The React starter loads the search dialog when a reader first opens it.
 
+For independent host builds, set `DOCS_SDK_PROJECTION_CACHE=on` and `DOCS_SDK_INDEX_CACHE=on` in the build environment to reuse compatible Markdown projections and semantic entities across processes. The caches live under the project’s `.docs-sdk/cache` directory. Development servers can use their in-memory caches.
+
 Use packages from the same Docs SDK release or source checkout. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
 
 ## Compose a document
