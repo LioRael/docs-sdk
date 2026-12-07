@@ -15,6 +15,7 @@ import {
   markPlainDirectory,
   isPlainDirectory,
   bodyRenderer,
+  sectionCompanion,
   discoveredCodePages,
   discoveredProjectPages,
   prepareRouteSources,
@@ -98,7 +99,7 @@ import { packageIncludes } from "./package-includes.js"
 import { createSemanticReader, documentKey, resolveContext } from "@docs-sdk-dev/reader"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"
 import { entryOverlays, generatedCompiler } from "./entry-overlays.js"
-import { type Arguments, type DocumentInputs } from "@docs-sdk-dev/reader/content-schema"
+import { record, type Arguments, type DocumentInputs } from "@docs-sdk-dev/reader/content-schema"
 import { selectFactValue } from "@docs-sdk-dev/reader/composition"
 export { pagesDirectory, snapshotFiles, navigationFiles, pageTitles } from "./project-discovery.js"
 
@@ -698,6 +699,24 @@ export function project(
     if (page.nativeView) return page
     const nativeView = bodyRenderer(snapshot, page.file)
     return nativeView ? { ...page, nativeView } : page
+  }
+  const authoredSections = new Map<string, Map<string, string>>()
+  for (const [file, input] of snapshot.files) {
+    if (input.git) continue
+    const companion = sectionCompanion(file)
+    if (!companion) continue
+    const { owner, section } = companion
+    const files = authoredSections.get(owner) ?? new Map()
+    if (files.has(section))
+      throw new DocsError(
+        "DOCS_RESOURCE_CONFLICT",
+        "Choose one file for section " + section + ".",
+        {
+          source: file,
+        },
+      )
+    files.set(section, file)
+    authoredSections.set(owner, files)
   }
   const authoredPages = [
     ...discovery.pages.map((page) => applyTemplateConvention(pageInput(page))),
@@ -1898,11 +1917,29 @@ export function project(
                 sections: [{ id: "body", build: () => null }, ...registered.sections],
               }
             : registered
-        const config = validateConfig(
-          template.sections.map((section) => section.id),
-          { sections, order: sectionOrder },
-          page.file,
-        )
+        const ids = template.sections.map((section) => section.id)
+        if (sections !== undefined && !record(sections))
+          validateConfig(ids, { sections, order: sectionOrder }, page.file)
+        const overrides = record(sections) ? { ...sections } : {}
+        for (const [section, file] of authoredSections.get(
+          page.file.replace(/(?:\.doc)?\.[^.]+$/, ""),
+        ) ?? []) {
+          const declaration = Object.hasOwn(overrides, section) ? overrides[section] : undefined
+          if (declaration !== undefined && !record(declaration)) continue
+          const explicit = record(declaration) ? declaration : undefined
+          if (explicit?.replace !== undefined || explicit?.omit === true) continue
+          if (!explicit?.position && !ids.includes(section))
+            throw new DocsError(
+              "DOCS_TEMPLATE_INVALID_CONFIG",
+              "The template does not declare " + section + ". Give the new section a position.",
+              { source: file },
+            )
+          Object.defineProperty(overrides, section, {
+            value: { ...explicit, replace: { file } },
+            enumerable: true,
+          })
+        }
+        const config = validateConfig(ids, { sections: overrides, order: sectionOrder }, page.file)
         if (hasBody) {
           if (config.sections?.body)
             throw new DocsError(

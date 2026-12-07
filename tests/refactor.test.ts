@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join, dirname } from "node:path"
 import test, { type TestContext } from "node:test"
 import { fileURLToPath } from "node:url"
+import { compileWebPublication } from "@docs-sdk-dev/node/internal/web-build"
 import { applyRefactor, previewRefactor, revertRefactor } from "../packages/cli/src/refactor.js"
 
 const workspace = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -123,6 +124,43 @@ test("moved MDX rebases literal source blocks and composed document references",
     "applied",
   )
   assert.equal((await revertRefactor(root, preview.review)).status, "reverted")
+})
+
+test("a named section companion follows its document and retains its authoring origin", async (t) => {
+  const root = await fixture(t, {
+    "content/guide/template.ts": `
+      import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+      export default defineTemplate({ sections: { setup: "Default steps." } })
+    `,
+    "content/guide/start.md": "# Start\n\nBegin here.\n",
+    "content/guide/start.setup.section.mdx": "Use [the checklist](./checklist.txt).\n",
+    "content/guide/checklist.txt": "Connect the receiver.",
+  })
+  const publication = await compileWebPublication(root)
+  const documents = publication.documents
+  assert.equal(documents.length, 1)
+  const setup = documents[0]!.sections.find(({ id }) => id === "setup")!
+  assert.match(setup.artifacts[0]!.markdown, /the checklist/)
+  assert.doesNotMatch(setup.artifacts[0]!.markdown, /Default steps/)
+  assert.ok(
+    setup.artifacts[0]!.provenance.some(
+      ({ source }) => source === "content/guide/start.setup.section.mdx",
+    ),
+  )
+  const request = { kind: "document", from: "/guide/start/", to: "guide/recovery" } as const
+  const preview = await previewRefactor(root, request)
+  assert.equal(
+    preview.files.find(({ file }) => file === "content/guide/recovery.setup.section.mdx")?.after,
+    "Use [the checklist](./checklist.txt).\n",
+  )
+  assert.equal(
+    (await applyRefactor(root, { ...request, review: preview.review })).status,
+    "applied",
+  )
+  assert.equal((await compileWebPublication(root)).documents[0]!.route, "/guide/recovery/")
+  assert.equal((await revertRefactor(root, preview.review)).status, "reverted")
+  await writeFile(join(root, "content/guide/start.setup.section.md"), "Competing content.")
+  await assert.rejects(compileWebPublication(root), { code: "DOCS_RESOURCE_CONFLICT" })
 })
 
 test("a changed project rejects a reviewed move before editing", async (t) => {

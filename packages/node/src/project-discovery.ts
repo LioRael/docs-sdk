@@ -50,6 +50,12 @@ export function scopedThemeFile(file: string) {
   const match = /^((?:[^/]+\/)+(?:_theme|[^/]+\.theme))(?:\.(solid|react))?\.tsx$/.exec(file)
   if (match) return { key: match[1]!, framework: match[2] }
 }
+/** A section companion shares an authored document's stem and names one template section. */
+export function sectionCompanion(file: string) {
+  const match = /^(.+)\.([a-zA-Z0-9_-]+)\.section\.mdx?$/.exec(file)
+  return match && { owner: match[1]!, section: match[2]! }
+}
+
 function bodyRendererFile(source: string) {
   return source.replace(/(?:\.doc\.json|\.mdx?|\.json)$/, ".render.tsx")
 }
@@ -93,6 +99,7 @@ function createPageDiscovery(
     if (
       projectResourceFile(source) ||
       scopedThemeFile(source) ||
+      sectionCompanion(source) ||
       source === "content/documentation.module.ts" ||
       (mode === "example"
         ? !isConventionExample(original)

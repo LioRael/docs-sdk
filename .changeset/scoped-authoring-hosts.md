@@ -10,6 +10,6 @@
 "@docs-sdk-dev/cli": patch
 ---
 
-Add directory and page navigation files, captured code regions, and relative media and downloads. Generate project types at the same path across documentation hosts and expose a composable, opt-in Page Actions component for Solid and React.
+Add directory and page navigation files, template section companions, captured code regions, and relative media and downloads. Generate project types at the same path across documentation hosts and expose a composable, opt-in Page Actions component for Solid and React.
 
 Support request-authorized conditional reading projections across HTML, Markdown and Agent outputs. Load code line styling only where it is used.

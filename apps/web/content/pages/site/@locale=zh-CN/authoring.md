@@ -107,6 +107,8 @@ export default inlineSource(({ routeParameters }) => {
 
 Download the archive for the release you want to restore.
 
+使用模板的页面可在同目录按文档名和章节 ID 添加配套文件。例如，`recovery.setup.section.mdx` 替换 `recovery.md` 的 `setup` 章节。配套内容属于该文档，链接和资源以配套文件所在位置为准。文档在章节配置中显式设置的 `replace` 或 `omit` 优先。新增模板未声明的章节时，用 `position` 指定它与现有章节的相对位置。
+
 ## Check the archive
 
 Compare its SHA-256 digest with the checksum in the release notes.

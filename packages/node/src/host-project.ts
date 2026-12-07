@@ -33,4 +33,4 @@ export {
 } from "./project-symbols.js"
 export { projectAuthoringPaths } from "./project-discovery.js"
 
-export { scopedThemeFile } from "./project-discovery.js"
+export { scopedThemeFile, sectionCompanion } from "./project-discovery.js"

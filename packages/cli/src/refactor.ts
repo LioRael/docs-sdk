@@ -24,6 +24,7 @@ import {
   project,
   projectRouteStyle,
   replaceSnapshotInput,
+  sectionCompanion,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
 import { publicationOptions, validateSemantics } from "@docs-sdk-dev/node/internal/site-build"
@@ -657,7 +658,10 @@ function moveCompanions(
   const before = file.replace(sourceExtension, "")
   const after = destination.replace(sourceExtension, "")
   const companions = [...snapshot.files].filter(
-    ([path]) => path.startsWith(before) && documentCompanion.test(path.slice(before.length)),
+    ([path]) =>
+      path.startsWith(before) &&
+      (documentCompanion.test(path.slice(before.length)) ||
+        sectionCompanion(path)?.owner === before),
   )
   if (
     companions.length &&

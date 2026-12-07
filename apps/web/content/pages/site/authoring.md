@@ -108,6 +108,8 @@ For a callout, start a blockquote with `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`
 
 Download the archive for the release you want to restore.
 
+For a page that uses a template, name a nearby file with the document's stem and the section ID. For example, `recovery.setup.section.mdx` replaces the `setup` section of `recovery.md`. The companion is part of the document and uses its own path to resolve links and assets. An explicit `replace` or `omit` in the document's section configuration takes precedence. To add a section the template does not declare, give it a `position` beside an existing section.
+
 ## Check the archive
 
 Compare its SHA-256 digest with the checksum in the release notes.
