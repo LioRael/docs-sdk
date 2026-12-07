@@ -156,7 +156,7 @@ async function compilePublication(
     renderPlan: true,
   })
   const { definition } = analysis
-  const compiled = await analysis.model.compile()
+  const compiled = await analysis.compile()
   const annotated = annotateCode ? annotateDocuments(compiled, annotateCode) : compiled
   const { access: plan } = planProjectPublication(snapshot, annotated, definition)
   if (plan && !isRuntime) throw protectedPublication()

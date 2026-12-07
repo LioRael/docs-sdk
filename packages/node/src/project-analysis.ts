@@ -1,4 +1,4 @@
-import { loadProject, project, type SourceHostOptions } from "./project.js"
+import { normalizeProject, project, type SourceHostOptions } from "./project.js"
 import {
   buildSemanticIndex,
   type DerivationOptions,
@@ -74,23 +74,27 @@ export async function prepareProjectAnalysis(
   }: AnalysisOptions = {},
 ) {
   const sources = sourceAssemblies?.sources?.begin()
-  const definition = await loadProject(root, snapshot, undefined, includeModule, {
+  const normalized = await normalizeProject(root, snapshot, undefined, includeModule, {
     sourceCache: sources,
     generationExecutor: sourceAssemblies?.generation,
     ...sourceHost,
     moduleDirectory,
     includeDrafts,
   })
+  const definition = await normalized.prepareSources()
   let model: ReturnType<typeof project> | undefined
+  const assemble = () =>
+    (model ??= project(snapshot, definition, undefined, projections, assemblies, {
+      includeDrafts,
+      renderPlan,
+    }))
   return {
     snapshot,
     definition,
     get model() {
-      return (model ??= project(snapshot, definition, undefined, projections, assemblies, {
-        includeDrafts,
-        renderPlan,
-      }))
+      return assemble()
     },
+    compile: () => assemble().compile(),
     commitSources: () => sources?.commit(),
   }
 }

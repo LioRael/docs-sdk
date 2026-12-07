@@ -10,7 +10,7 @@ import {
   type CachedSource,
   type SourceCacheStore,
 } from "@docs-sdk-dev/node/sources"
-import { capture, digest, loadProject } from "../packages/node/src/project.ts"
+import { capture, digest, loadProject, normalizeProject } from "../packages/node/src/project.ts"
 
 test("independent providers share captured reads and retain their own source revisions and diagnostics", async () => {
   let reads = 0
@@ -126,7 +126,14 @@ export default { sources }
   )
   const snapshot = await capture(root)
   await writeFile(join(root, file), "later")
-  const first = await loadProject(root, snapshot)
+  const normalized = await normalizeProject(root, snapshot)
+  assert.equal(normalized.declarations.publishedSources, undefined)
+  assert.equal(normalized.declarations.entities?.length ?? 0, 0)
+  const [first, concurrent] = await Promise.all([
+    normalized.prepareSources(),
+    normalized.prepareSources(),
+  ])
+  assert.equal(first, concurrent)
   assert.equal(first.entities?.[0]?.data, "original")
   assert.deepEqual(first.publishedSources?.[0]?.reads, [
     { path: file, revision: digest("original") },

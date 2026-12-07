@@ -96,7 +96,7 @@ export async function buildSnapshot(
   })
   const { definition } = analysis
   projectLoaded?.()
-  const compile = () => analysis.model.compile()
+  const { compile } = analysis
   const deliver = (
     documents: Awaited<ReturnType<typeof compile>>,
     observeDocuments?: (previous: PublicationRecord, current: PublicationRecord) => Promise<void>,

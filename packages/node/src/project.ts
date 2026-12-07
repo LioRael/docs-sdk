@@ -259,13 +259,32 @@ export interface SourceHostOptions {
   signal?: AbortSignal
 }
 
+type ProjectLoadOptions = SourceHostOptions & {
+  declarationsOnly?: boolean
+  inspectSources?: boolean
+  moduleDirectory?: string
+  sourceCache?: SourceCacheTransaction
+  generationExecutor?: GenerationExecutor
+}
+
 export async function loadProject(
   root: string,
   snapshot: Snapshot,
   candidate?: { file: string; text: string },
   includeModule = false,
+  options: ProjectLoadOptions = {},
+): Promise<ProjectDefinition> {
+  const normalized = await normalizeProject(root, snapshot, candidate, includeModule, options)
+  return options.declarationsOnly ? normalized.declarations : normalized.prepareSources()
+}
+
+/** Load and validate trusted project declarations against one capture before running Sources. */
+export async function normalizeProject(
+  root: string,
+  snapshot: Snapshot,
+  candidate?: { file: string; text: string },
+  includeModule = false,
   {
-    declarationsOnly = false,
     inspectSources = false,
     includeDrafts,
     sourceCache,
@@ -273,14 +292,11 @@ export async function loadProject(
     sourceAccess: authorized,
     signal,
     moduleDirectory = root,
-  }: SourceHostOptions & {
-    declarationsOnly?: boolean
-    inspectSources?: boolean
-    moduleDirectory?: string
-    sourceCache?: SourceCacheTransaction
-    generationExecutor?: GenerationExecutor
-  } = {},
-): Promise<ProjectDefinition> {
+  }: Omit<ProjectLoadOptions, "declarationsOnly"> = {},
+): Promise<{
+  declarations: ProjectDefinition
+  prepareSources(): Promise<ProjectDefinition>
+}> {
   const { entry, extensions } = discoverConfig(snapshot.files)
   const moduleFile =
     includeModule && snapshot.files.has("content/documentation.module.ts")
@@ -308,7 +324,7 @@ export async function loadProject(
     markPlainDirectory(definition, snapshot)
     await discoveredCodePages(snapshot, definition, moduleDirectory)
     registerFolderNavigation(snapshot, definition)
-    return definition
+    return { declarations: definition, prepareSources: async () => definition }
   }
   if (JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module")
     enableConfigModules()
@@ -380,229 +396,241 @@ export async function loadProject(
     return definition
   })
   definition = loadThemeLabels(snapshot.files, definition, entry)
-  if (declarationsOnly) return definition
-  // Include importable local files even before a provider's first lazy import in this namespace.
-  // Project code can declare other inputs through the provider read contract.
-  const imported = currentScope.imports
-  const importable = [...snapshot.files].filter(
-    ([path]) =>
-      imported.has(path) ||
-      /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(
-        path,
-      ),
-  )
-  function hostKey(excluded?: ReadonlySet<string>) {
-    if (![...imported].every((path) => snapshot.files.has(path))) return
-    return digest(
-      JSON.stringify([
-        moduleRoot,
-        ...(snapshot.environment ? [snapshot.environment.revision] : []),
-        ...importable
-          .filter(([path]) => !excluded?.has(path) || imported.has(path))
-          .map(([path, file]) => [path, file.revision]),
-      ]),
+  let prepared: Promise<ProjectDefinition> | undefined
+  return {
+    declarations: definition,
+    prepareSources: () => (prepared ??= prepare()),
+  }
+
+  async function prepare(): Promise<ProjectDefinition> {
+    // Include importable local files even before a provider's first lazy import in this namespace.
+    // Project code can declare other inputs through the provider read contract.
+    const imported = currentScope.imports
+    const importable = [...snapshot.files].filter(
+      ([path]) =>
+        imported.has(path) ||
+        /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(
+          path,
+        ),
     )
-  }
-  const hostRevision = hostKey()
-  const revisions = new WeakMap<ReadonlySet<string>, { imports: string; revision?: string }>()
-  function collectionRevision(orderFiles: ReadonlySet<string>) {
-    if (!orderFiles.size) return hostRevision
-    const imports = JSON.stringify([...currentScope.imports].sort())
-    const previous = revisions.get(orderFiles)
-    if (previous?.imports === imports) return previous.revision
-    const revision = hostKey(orderFiles)
-    revisions.set(orderFiles, { imports, revision })
-    return revision
-  }
-  const host = {
-    root,
-    revision: hostRevision,
-    collectionRevision,
-    verifyResult,
-    generationExecutor,
-    authority: undefined as string | undefined,
-  }
-  const readCapturedInput: ReadSource = async (path) => {
-    if (candidate?.file === path)
-      return {
-        text: candidate.text,
-        bytes: () => Buffer.from(candidate.text),
-        revision: digest(candidate.text),
-      }
-    const input = snapshot.files.get(path)
-    if (!input)
-      throw new DocsError(
-        "DOCS_SOURCE_MISSING",
-        "Source input was absent in the project snapshot.",
-        { source: path },
+    function hostKey(excluded?: ReadonlySet<string>) {
+      if (![...imported].every((path) => snapshot.files.has(path))) return
+      return digest(
+        JSON.stringify([
+          moduleRoot,
+          ...(snapshot.environment ? [snapshot.environment.revision] : []),
+          ...importable
+            .filter(([path]) => !excluded?.has(path) || imported.has(path))
+            .map(([path, file]) => [path, file.revision]),
+        ]),
       )
-    return input
-  }
-  const spec = snapshot.files.get("docs.sources.json")?.text
-  const access = sourceAccess(spec ? JSON.parse(spec) : undefined, authorized)
-  host.authority = access.revision
-  const signals = [signal, access.timeoutMs && AbortSignal.timeout(access.timeoutMs)].filter(
-    (s): s is AbortSignal => !!s,
-  )
-  const extraction = createExtractionSession(readCapturedInput, {
-    ...access,
-    signal: signals.length ? AbortSignal.any(signals) : undefined,
-  })
-  const allowedFiles = Object.freeze([...snapshot.files.keys()].filter(access.allowsPath).sort())
-  extraction.check()
-  function snapshotRevisionWith(path: string, previousRevision?: string) {
-    const inputs = [...snapshot.files].flatMap(([file, input]) =>
-      file !== path ? [[file, input.revision]] : previousRevision ? [[file, previousRevision]] : [],
+    }
+    const hostRevision = hostKey()
+    const revisions = new WeakMap<ReadonlySet<string>, { imports: string; revision?: string }>()
+    function collectionRevision(orderFiles: ReadonlySet<string>) {
+      if (!orderFiles.size) return hostRevision
+      const imports = JSON.stringify([...currentScope.imports].sort())
+      const previous = revisions.get(orderFiles)
+      if (previous?.imports === imports) return previous.revision
+      const revision = hostKey(orderFiles)
+      revisions.set(orderFiles, { imports, revision })
+      return revision
+    }
+    const host = {
+      root,
+      revision: hostRevision,
+      collectionRevision,
+      verifyResult,
+      generationExecutor,
+      authority: undefined as string | undefined,
+    }
+    const readCapturedInput: ReadSource = async (path) => {
+      if (candidate?.file === path)
+        return {
+          text: candidate.text,
+          bytes: () => Buffer.from(candidate.text),
+          revision: digest(candidate.text),
+        }
+      const input = snapshot.files.get(path)
+      if (!input)
+        throw new DocsError(
+          "DOCS_SOURCE_MISSING",
+          "Source input was absent in the project snapshot.",
+          { source: path },
+        )
+      return input
+    }
+    const spec = snapshot.files.get("docs.sources.json")?.text
+    const access = sourceAccess(spec ? JSON.parse(spec) : undefined, authorized)
+    host.authority = access.revision
+    const signals = [signal, access.timeoutMs && AbortSignal.timeout(access.timeoutMs)].filter(
+      (s): s is AbortSignal => !!s,
     )
-    return snapshotDigest(inputs, snapshot.environment?.revision)
-  }
-  collectionHost.set(definition, host)
-  await discoveredCodePages(snapshot, definition, moduleDirectory)
-  if (definition.modules?.length)
-    definition.federation = await (
-      await import("./federation.js")
-    ).discoverFederation(root, snapshot, definition.modules)
-  if (!definition.prepareSources) {
-    registerFolderNavigation(snapshot, definition)
-    return definition
-  }
-  const prepared = await verifyResult((loader) =>
-    definition.prepareSources?.(
-      extraction.read,
-      allowedFiles,
-      inspectSources,
-      sourceCache && hostRevision
-        ? { cache: sourceCache, hostRevision, declarationScope: moduleRoot }
-        : undefined,
-      extraction,
-      async (path) => {
-        const input = snapshot.files.get(path)
-        if (!input || input.git || !/\.[cm]?[jt]s$/.test(path))
-          throw new DocsError(
-            "DOCS_DISCOVERY_METADATA",
-            "Expected a locally owned project metadata module.",
-            { source: path },
-          )
-        return (
-          await loader.import(
-            pathToFileURL(resolve(root, path)).href,
-            import.meta.url + "?docs-config-entry",
-          )
-        ).default
-      },
-      snapshotRevisionWith,
-      { executor: generationExecutor, authority: access.revision, revision: hostRevision },
-      (read) => prepareRouteSources(snapshot, read),
-      includeDrafts,
-    ),
-  )
-  const assets = prepared?.assets
-  const assetAccess = prepared?.assetAccess
-  const resourceExamples: DefinedExample[] = []
-  for (const entity of prepared?.entities ?? []) {
-    const bundle = (
-      entity.data as { bundle?: import("@docs-sdk-dev/core/resources").ResourceBundle } | null
-    )?.bundle
-    if (entity.type !== "example" || !bundle?.preview) continue
-    const exact = variantId(entity.id, entity.context)
-    const outputRevision = digest(
-      factPayload(entity.type, entity.data, entity.schemaVersion, entity.priority),
-    )
-    const files = [
-      bundle.entry,
-      bundle.preview.source,
-      ...(bundle.css ?? []),
-      ...(bundle.imports ?? []),
-    ]
-    const owners = (prepared?.published ?? []).filter(
-      (receipt) =>
-        receipt.facts?.some((fact) => fact.variant === exact && fact.revision === outputRevision) &&
-        files.every((path) => receipt.assets?.some((asset) => asset.path === path)),
-    )
-    if (owners.length !== 1)
-      throw new DocsError(
-        "DOCS_EXAMPLE_INVALID",
-        "An example preview and its bundle must have the same Source owner.",
-        { source: bundle.entry },
+    const extraction = createExtractionSession(readCapturedInput, {
+      ...access,
+      signal: signals.length ? AbortSignal.any(signals) : undefined,
+    })
+    const allowedFiles = Object.freeze([...snapshot.files.keys()].filter(access.allowsPath).sort())
+    extraction.check()
+    function snapshotRevisionWith(path: string, previousRevision?: string) {
+      const inputs = [...snapshot.files].flatMap(([file, input]) =>
+        file !== path
+          ? [[file, input.revision]]
+          : previousRevision
+            ? [[file, previousRevision]]
+            : [],
       )
-    const id = entity.id.slice("example:".length)
-    const markdown = bundle.preview.markdown
-    const css = bundle.css ?? []
-    const imports = bundle.imports && [...new Set([bundle.entry, ...bundle.imports])]
-    const preloadFiles = imports && [
-      ...imports.map((path) => ({
-        path,
-        kind: "module" as const,
-        bytes: assets!.get(path)!.byteLength,
-      })),
-      ...[...new Set(css)].map((path) => ({
-        path,
-        kind: "style" as const,
-        bytes: assets!.get(path)!.byteLength,
-      })),
-    ]
-    const revision =
-      preloadFiles &&
-      digest(JSON.stringify(preloadFiles.map(({ path }) => [path, digest(assets!.get(path)!)])))
-    const resource = {
-      id: entity.id,
-      entry: bundle.entry,
-      source: bundle.preview.source,
-      css,
-      export: bundle.preview.export ?? "mount",
-      ...(preloadFiles && { files: preloadFiles, revision }),
+      return snapshotDigest(inputs, snapshot.environment?.revision)
     }
-    const asset = {
-      markdown,
-      example: {
-        id,
-        source: bundle.sourceFile ?? entity.provenance[0]?.source ?? resource.source,
-        context: entity.context ?? {},
-        resource,
-        ...(bundle.preview.preload && { preload: bundle.preview.preload }),
-      },
+    collectionHost.set(definition, host)
+    await discoveredCodePages(snapshot, definition, moduleDirectory)
+    if (definition.modules?.length)
+      definition.federation = await (
+        await import("./federation.js")
+      ).discoverFederation(root, snapshot, definition.modules)
+    if (!definition.prepareSources) {
+      registerFolderNavigation(snapshot, definition)
+      return definition
     }
-    resourceExamples.push(groupExamples(id, markdown, [asset]))
-  }
-  const publicFacts = new Set(
-    Object.values(definition.module?.exports ?? {}).flatMap((ref) =>
-      "entity" in ref ? [ref.entity] : [],
-    ),
-  )
-  const discovered = (prepared?.examples ?? []).map((asset) =>
-    groupExamples(asset.example.id, asset, [asset]),
-  )
-  const resolved = {
-    ...definition,
-    ...((resourceExamples.length || discovered.length) && {
-      examples: [...(definition.examples ?? []), ...resourceExamples, ...discovered],
-    }),
-    entities: [
-      ...(definition.entities ?? []),
-      ...(prepared?.entities ?? []),
-      ...(prepared?.privateFacts.filter((fact) => publicFacts.has(fact.id)) ?? []),
-    ],
-    relations: [...(definition.relations ?? []), ...(prepared?.relations ?? [])],
-    ...(assets?.size && { sourceAssets: assets }),
-    ...(prepared?.navigationViews && {
-      site: {
-        ...definition.site,
-        navigation: {
-          ...definition.site?.navigation,
-          views: { ...definition.site?.navigation?.views, ...prepared.navigationViews },
+    const prepared = await verifyResult((loader) =>
+      definition.prepareSources?.(
+        extraction.read,
+        allowedFiles,
+        inspectSources,
+        sourceCache && hostRevision
+          ? { cache: sourceCache, hostRevision, declarationScope: moduleRoot }
+          : undefined,
+        extraction,
+        async (path) => {
+          const input = snapshot.files.get(path)
+          if (!input || input.git || !/\.[cm]?[jt]s$/.test(path))
+            throw new DocsError(
+              "DOCS_DISCOVERY_METADATA",
+              "Expected a locally owned project metadata module.",
+              { source: path },
+            )
+          return (
+            await loader.import(
+              pathToFileURL(resolve(root, path)).href,
+              import.meta.url + "?docs-config-entry",
+            )
+          ).default
         },
-      },
-    }),
-    ...(prepared && {
-      publishedSources: prepared.published,
-      pages: [...(definition.pages ?? []), ...prepared.pages],
-      privateFacts: prepared.privateFacts,
-    }),
-    ...(assetAccess?.size && { inheritedAssetAccess: assetAccess }),
+        snapshotRevisionWith,
+        { executor: generationExecutor, authority: access.revision, revision: hostRevision },
+        (read) => prepareRouteSources(snapshot, read),
+        includeDrafts,
+      ),
+    )
+    const assets = prepared?.assets
+    const assetAccess = prepared?.assetAccess
+    const resourceExamples: DefinedExample[] = []
+    for (const entity of prepared?.entities ?? []) {
+      const bundle = (
+        entity.data as { bundle?: import("@docs-sdk-dev/core/resources").ResourceBundle } | null
+      )?.bundle
+      if (entity.type !== "example" || !bundle?.preview) continue
+      const exact = variantId(entity.id, entity.context)
+      const outputRevision = digest(
+        factPayload(entity.type, entity.data, entity.schemaVersion, entity.priority),
+      )
+      const files = [
+        bundle.entry,
+        bundle.preview.source,
+        ...(bundle.css ?? []),
+        ...(bundle.imports ?? []),
+      ]
+      const owners = (prepared?.published ?? []).filter(
+        (receipt) =>
+          receipt.facts?.some(
+            (fact) => fact.variant === exact && fact.revision === outputRevision,
+          ) && files.every((path) => receipt.assets?.some((asset) => asset.path === path)),
+      )
+      if (owners.length !== 1)
+        throw new DocsError(
+          "DOCS_EXAMPLE_INVALID",
+          "An example preview and its bundle must have the same Source owner.",
+          { source: bundle.entry },
+        )
+      const id = entity.id.slice("example:".length)
+      const markdown = bundle.preview.markdown
+      const css = bundle.css ?? []
+      const imports = bundle.imports && [...new Set([bundle.entry, ...bundle.imports])]
+      const preloadFiles = imports && [
+        ...imports.map((path) => ({
+          path,
+          kind: "module" as const,
+          bytes: assets!.get(path)!.byteLength,
+        })),
+        ...[...new Set(css)].map((path) => ({
+          path,
+          kind: "style" as const,
+          bytes: assets!.get(path)!.byteLength,
+        })),
+      ]
+      const revision =
+        preloadFiles &&
+        digest(JSON.stringify(preloadFiles.map(({ path }) => [path, digest(assets!.get(path)!)])))
+      const resource = {
+        id: entity.id,
+        entry: bundle.entry,
+        source: bundle.preview.source,
+        css,
+        export: bundle.preview.export ?? "mount",
+        ...(preloadFiles && { files: preloadFiles, revision }),
+      }
+      const asset = {
+        markdown,
+        example: {
+          id,
+          source: bundle.sourceFile ?? entity.provenance[0]?.source ?? resource.source,
+          context: entity.context ?? {},
+          resource,
+          ...(bundle.preview.preload && { preload: bundle.preview.preload }),
+        },
+      }
+      resourceExamples.push(groupExamples(id, markdown, [asset]))
+    }
+    const publicFacts = new Set(
+      Object.values(definition.module?.exports ?? {}).flatMap((ref) =>
+        "entity" in ref ? [ref.entity] : [],
+      ),
+    )
+    const discovered = (prepared?.examples ?? []).map((asset) =>
+      groupExamples(asset.example.id, asset, [asset]),
+    )
+    const resolved = {
+      ...definition,
+      ...((resourceExamples.length || discovered.length) && {
+        examples: [...(definition.examples ?? []), ...resourceExamples, ...discovered],
+      }),
+      entities: [
+        ...(definition.entities ?? []),
+        ...(prepared?.entities ?? []),
+        ...(prepared?.privateFacts.filter((fact) => publicFacts.has(fact.id)) ?? []),
+      ],
+      relations: [...(definition.relations ?? []), ...(prepared?.relations ?? [])],
+      ...(assets?.size && { sourceAssets: assets }),
+      ...(prepared?.navigationViews && {
+        site: {
+          ...definition.site,
+          navigation: {
+            ...definition.site?.navigation,
+            views: { ...definition.site?.navigation?.views, ...prepared.navigationViews },
+          },
+        },
+      }),
+      ...(prepared && {
+        publishedSources: prepared.published,
+        pages: [...(definition.pages ?? []), ...prepared.pages],
+        privateFacts: prepared.privateFacts,
+      }),
+      ...(assetAccess?.size && { inheritedAssetAccess: assetAccess }),
+    }
+    collectionHost.set(resolved, host)
+    registerFolderNavigation(snapshot, resolved)
+    return resolved
   }
-  collectionHost.set(resolved, host)
-  registerFolderNavigation(snapshot, resolved)
-  return resolved
 }
 
 /** Run producer callbacks under the same tracked module scope that loaded the declaration. */
