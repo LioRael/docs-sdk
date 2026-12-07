@@ -5,6 +5,7 @@ import assert from "node:assert/strict"
 import { readFile, readdir } from "node:fs/promises"
 import { createCompiler, documentMarkdown } from "@docs-sdk-dev/core"
 import { commands, operations, parseCommand, utilityCommands } from "@docs-sdk-dev/cli"
+import { decodeTypegen } from "../packages/cli/src/commands.ts"
 import { cliCommands, cliReference } from "../apps/playground/content/cli-reference.ts"
 
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
@@ -354,4 +355,20 @@ test("starter and migration options honor the literal argument separator", () =>
     operation: "docs.migrate.apply",
     input: { from: "vitepress", target: "destination" },
   })
+})
+
+test("type generation dispatch and the command decoder agree on literal arguments", () => {
+  assert.deepEqual(decodeTypegen(["--", "--project"]), {
+    project: false,
+    directory: "--project",
+    pin: undefined,
+  })
+  assert.deepEqual(decodeTypegen(["--project", "--no-project-code"]), { project: true })
+  assert.deepEqual(parseCommand("typegen", ["--project"]), {
+    operation: "docs.project-types",
+  })
+  assert.throws(() => decodeTypegen(["--project", "--pin", review]))
+  assert.throws(() => decodeTypegen(["--project", "--project"]))
+  assert.throws(() => parseCommand("sync", ["--unexpected"]))
+  assert.throws(() => parseCommand("audit", ["--site", "--site"]))
 })

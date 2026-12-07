@@ -74,7 +74,8 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     }
   }),
   bind("typegen", "--project", "docs.project-types", (args) => {
-    if (args.length !== 1 || args[0] !== "--project") throw new Error("Expected typegen --project.")
+    const { positional, input } = workflowArgs(args, {}, { project: "project" })
+    if (positional.length || input.project !== true) throw new Error("Expected typegen --project.")
     return {}
   }),
   {
@@ -822,6 +823,25 @@ export function decodeOperationSwitches(command: string | undefined, args: reado
   }
 }
 
+/** Decide whether typegen reads an installed publication using the same option syntax as project type generation. */
+export function decodeTypegen(args: readonly string[]) {
+  const {
+    positional: [directory, ...rest],
+    input,
+  } = workflowArgs(args, { pin: "pin" }, { project: "project", "no-project-code": "noProjectCode" })
+  if (input.project === true) {
+    if (directory || input.pin !== undefined) throw new Error("Expected docs typegen --project.")
+    return { project: true as const }
+  }
+  if (rest.length || input.noProjectCode || (input.pin !== undefined && !directory))
+    throw new Error("Expected docs typegen [publication-dir [--pin <inventory-sha256>]].")
+  return {
+    project: false as const,
+    directory,
+    pin: typeof input.pin === "string" ? input.pin : undefined,
+  }
+}
+
 /** The operation request a command spells, or null when the command does not name an operation. */
 export function parseCommand(
   name: string | undefined,
@@ -837,12 +857,12 @@ export function parseCommand(
     return binding.decode(args)
   }
   switch (name) {
-    case "audit":
-      if (args.length > 1 || (args.length && args[0] !== "--site"))
-        throw new Error("Expected audit [--site].")
-      return { operation: "docs.audit", input: args.length ? { site: true } : {} }
+    case "audit": {
+      const { positional, input } = workflowArgs(args, {}, { site: "site" })
+      if (positional.length) throw new Error("Expected audit [--site].")
+      return { operation: "docs.audit", input }
+    }
     case "sync":
-      if (args.length !== 1) throw new Error("Expected docs sync <registered-source>.")
       return parseCommand("sources", ["sync", ...args])
     case "upgrade":
       if (args[0] === "source" || args[0] === "template") return parseCommand("add", args)
@@ -947,8 +967,10 @@ export function parseCommand(
       }
     }
     case "sources": {
-      const [action, source, ...rest] = args
-      if (action === "inspect" && args.length === 1)
+      const {
+        positional: [action, source, ...rest],
+      } = workflowArgs(args, {})
+      if (action === "inspect" && source === undefined)
         return { operation: "sources.inspect", input: {} }
       if (
         (action !== "sync" && action !== "restore") ||

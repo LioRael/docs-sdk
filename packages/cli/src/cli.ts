@@ -6,6 +6,7 @@ import {
   commands,
   decodeInvocation,
   decodeOperationSwitches,
+  decodeTypegen,
   help,
   parseCommand,
   usage,
@@ -78,6 +79,7 @@ try {
       Object.fromEntries(switches.map((option) => [option, option])),
     )
   }
+  const typegen = command === "typegen" && !invocation.help ? decodeTypegen(args) : undefined
   if (command === "context" && invocation.help)
     console.log(
       "Usage: docs context " +
@@ -119,19 +121,10 @@ try {
     )
     console.log(JSON.stringify(result, null, 2))
     if (result.status === "fail") process.exitCode = 1
-  } else if (command === "typegen" && !args.includes("--project")) {
-    const {
-      positional: [directory, ...rest],
-      input,
-    } = utilityArgs({ pin: "pin" })
-    if (rest.length || (input.pin !== undefined && !directory))
-      throw new Error("Expected docs typegen [publication-dir [--pin <inventory-sha256>]].")
+  } else if (typegen?.project === false) {
     const { referenceTypes } = await import("./reference-types.js")
     process.stdout.write(
-      await referenceTypes(
-        resolve(root, directory ?? "dist/site"),
-        typeof input.pin === "string" ? input.pin : undefined,
-      ),
+      await referenceTypes(resolve(root, typegen.directory ?? "dist/site"), typegen.pin),
     )
   } else if (command === "preview") {
     const { positional, input } = utilityArgs({ port: "port" })
