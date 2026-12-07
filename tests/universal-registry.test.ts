@@ -70,6 +70,7 @@ test("an HTTPS Registry resolves pinned non-React file bytes through the CLI", a
   t.after(() => rm(root, { recursive: true, force: true }))
   const origin = "https://docs.example.test/r/"
   const catalog = origin + "registry.json"
+  const shared = "https://docs.example.test/shared/reference.json"
   const entry = (name: string, target: string, content: string, dependencies?: string[]) => ({
     type: "registry:item",
     name,
@@ -77,7 +78,7 @@ test("an HTTPS Registry resolves pinned non-React file bytes through the CLI", a
     ...(dependencies && { registryDependencies: dependencies }),
   })
   const entries = [
-    entry("setup", "content/setup.md", "# Setup\n", ["reference"]),
+    entry("setup", "content/setup.md", "# Setup\n", ["reference", shared]),
     entry("reference", "content/reference.md", "# Reference\n"),
     entry("outside", "../outside.md", "Outside"),
   ]
@@ -92,6 +93,7 @@ test("an HTTPS Registry resolves pinned non-React file bytes through the CLI", a
       },
     ],
     ...entries.map((value) => [origin + value.name + ".json", value] as const),
+    [shared, entry("reference", "content/shared.md", "# Shared reference\n")],
   ])
   t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) => {
     assert.equal(init.redirect, "error")
@@ -105,15 +107,29 @@ test("an HTTPS Registry resolves pinned non-React file bytes through the CLI", a
   const preview = await command("setup")
   assert.equal(preview.status, "ok", JSON.stringify(preview.diagnostics))
   const { review } = preview.result as { review: string }
-  documents.set(origin + "reference.json", entry("reference", "content/reference.md", "Changed"))
+  const original = documents.get(shared)
+  documents.set(shared, entry("reference", "content/shared.md", "Changed"))
   assert.notEqual((await command("setup", "--apply", review)).status, "ok")
   await assert.rejects(readFile(join(root, "content/setup.md")), { code: "ENOENT" })
-  documents.set(origin + "reference.json", entries[1])
+  documents.set(shared, original)
   const applied = await command("setup", "--apply", review)
   assert.equal(applied.status, "ok", JSON.stringify(applied.diagnostics))
   assert.equal(await readFile(join(root, "content/reference.md"), "utf8"), "# Reference\n")
   assert.equal(await readFile(join(root, "content/setup.md"), "utf8"), "# Setup\n")
+  assert.equal(await readFile(join(root, "content/shared.md"), "utf8"), "# Shared reference\n")
   const replay = await command("setup", "--apply", review)
   assert.equal((replay.result as { status: string }).status, "already-current")
   assert.notEqual((await command("outside")).status, "ok")
+  documents.set(
+    shared,
+    entry("reference", "content/shared.md", "# Shared reference\n", [origin + "setup.json"]),
+  )
+  assert.match(JSON.stringify((await command("setup")).diagnostics), /cyclic/)
+  documents.set(
+    shared,
+    entry("reference", "content/shared.md", "# Shared reference\n", [
+      "https://another.example.test/r/untrusted.json",
+    ]),
+  )
+  assert.match(JSON.stringify((await command("setup")).diagnostics), /same-origin HTTPS/)
 })

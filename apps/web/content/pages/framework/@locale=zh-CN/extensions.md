@@ -40,7 +40,7 @@ docs add getting-started --registry registry.json
 docs add getting-started --registry registry.json --apply <review>
 ```
 
-同一组命令也接受以 `/registry.json` 结尾的 HTTPS 清单地址。将每个条目发布为同目录下的独立 JSON 文件，并在其中包含要复制的文本内容。复核记录包含清单和读取到的每个依赖条目。
+同一组命令也接受以 `/registry.json` 结尾的 HTTPS 清单地址。将每个条目发布为同目录下的独立 JSON 文件，并在其中包含要复制的文本内容。清单内的依赖可直接写条目名，也可以用同源的 HTTPS 绝对地址引用其他目录下的条目。复核记录会锁定清单及每个依赖条目的原始内容。
 
 预览显示目标文件内容及现有文件。应用时会重新核对清单、源文件和目标文件。可执行扩展的依赖通过包管理器安装，再从 Docs 项目导入公开入口。
 

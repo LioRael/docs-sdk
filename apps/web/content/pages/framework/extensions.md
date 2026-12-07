@@ -41,7 +41,7 @@ docs add getting-started --registry registry.json
 docs add getting-started --registry registry.json --apply <review>
 ```
 
-A published HTTPS catalog ending in `/registry.json` can use the same commands. Publish each named item as a sibling JSON file containing its text files. The review includes the catalog and every dependency retrieved from it.
+A published HTTPS catalog ending in `/registry.json` can use the same commands. Publish each named item as a sibling JSON file containing its text files. Use a plain item name for a dependency in that catalog or an absolute HTTPS item URL on the same origin. The review pins the exact catalog and dependency bytes.
 
 The preview shows the target bytes and reports which files already exist. Apply checks the same catalog, source files and targets. Install executable extension dependencies through the package manager and import their public entry from your Docs project.
 

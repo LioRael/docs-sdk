@@ -136,27 +136,36 @@ export async function installUniversalItem(
   const visiting = new Set<string>()
   const visited = new Set<string>()
   const registryDirectory = path && dirname(path)
-  async function collect(name: string) {
-    if (visited.has(name)) return
-    const declaration = entries.get(name)
-    if (!declaration || visiting.has(name) || visiting.size >= 32 || visited.size >= 512)
-      throw invalid(
-        filename,
-        "Missing, cyclic, or excessive Registry dependencies at " + name + ".",
-      )
-    let item: RegistryItem = declaration
-    if (origin) {
-      const remote = await remoteJson(new URL(name + ".json", origin))
+  async function collect(name: string, address?: URL) {
+    const catalogAddress = origin && new URL(name + ".json", origin)
+    const url = address ?? catalogAddress
+    const key = address && address.href !== catalogAddress?.href ? address.href : name
+    if (visited.has(key)) return
+    const declaration = key === name ? entries.get(name) : undefined
+    if (
+      (key === name && !declaration) ||
+      visiting.has(key) ||
+      visiting.size >= 32 ||
+      visited.size + visiting.size >= 512
+    )
+      throw invalid(filename, "Missing, cyclic, or excessive Registry dependencies at " + key + ".")
+    let item: RegistryItem
+    if (url) {
+      const remote = await remoteJson(url)
       const { registryItemSchema } = await import("@shadcn/registry/schema")
       const parsed = registryItemSchema.safeParse(remote.value)
-      if (!parsed.success || parsed.data.name !== name || parsed.data.type !== declaration.type)
+      if (
+        !parsed.success ||
+        parsed.data.name !== name ||
+        (declaration && parsed.data.type !== declaration.type)
+      )
         throw invalid(
-          filename,
-          "The published item does not match its catalog entry: " + name + ".",
+          url.href,
+          "The published item does not match its address or catalog entry: " + name + ".",
         )
       item = parsed.data
-      remoteItems.set(name, remote.revision)
-    }
+      remoteItems.set(key, remote.revision)
+    } else item = declaration!
     if (
       (item.type !== "registry:item" && item.type !== "registry:file") ||
       item.dependencies?.length ||
@@ -171,8 +180,31 @@ export async function installUniversalItem(
         filename,
         "The item must declare copy-only universal files. Install software dependencies in the project separately.",
       )
-    visiting.add(name)
-    for (const dependency of item.registryDependencies ?? []) await collect(dependency)
+    visiting.add(key)
+    for (const dependency of item.registryDependencies ?? []) {
+      if (itemName.test(dependency)) {
+        await collect(dependency)
+        continue
+      }
+      const address = URL.parse(dependency)
+      const name = address?.pathname
+        .split("/")
+        .at(-1)
+        ?.match(/^([a-z0-9][a-z0-9-]*)\.json$/)?.[1]
+      if (
+        !origin ||
+        !address ||
+        address.protocol !== "https:" ||
+        address.origin !== origin.origin ||
+        address.username ||
+        address.password ||
+        address.search ||
+        address.hash ||
+        !name
+      )
+        throw invalid(filename, "Expected a Registry item name or a same-origin HTTPS item URL.")
+      await collect(name, address)
+    }
     const expected = new Map<string, string>()
     for (const file of item.files ?? []) {
       if (
@@ -230,8 +262,8 @@ export async function installUniversalItem(
         )
       contents.set(target, content)
     }
-    visiting.delete(name)
-    visited.add(name)
+    visiting.delete(key)
+    visited.add(key)
   }
   await collect(input.name)
   if (!contents.size) throw invalid(filename, "This Registry item supplies no files.")
