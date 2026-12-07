@@ -158,7 +158,7 @@ test("fixed Git history publishes readable commit editions and an RSS feed from 
   const { execFileSync } = await import("node:child_process")
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/git-feed-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 3 }))
   const repository = resolve(root, ".docs-sdk/upstream")
   await mkdir(repository, { recursive: true })
   const git = (...args: string[]) =>
