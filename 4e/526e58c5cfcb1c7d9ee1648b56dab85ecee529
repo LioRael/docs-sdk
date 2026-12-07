@@ -1,0 +1,41 @@
+apps/web/content/pages/framework/custom-layout.md
+  s_6a569441ce4074::t_f2c0255f4682b9 44-70
+packages/create/hosts/react/server.mjs
+  s_6a569441ce4074::t_fac32c7094caab 29,66
+packages/create/hosts/next/site/theme.mjs
+  s_6a569441ce4074::t_fac32c7094caab 1-3
+packages/create/hosts/next/lib/docs-page.js
+  s_6a569441ce4074::t_fac32c7094caab 10,20
+packages/create/hosts/react/README.md
+  s_6a569441ce4074::t_fac32c7094caab 11-12
+scripts/test-framework-pack.ts
+  s_6a569441ce4074::t_c94305e101ba14 862,866,1183
+packages/create/hosts/react/site/theme.mjs
+  s_6a569441ce4074::t_fac32c7094caab 1-3
+packages/create/hosts/next/README.md
+  s_6a569441ce4074::t_fac32c7094caab 13-14
+packages/create/hosts/react/page.mjs
+  s_6a569441ce4074::t_fac32c7094caab 5,11
+packages/create/template/README.md
+  s_6a569441ce4074::t_fac32c7094caab 30
+apps/web/content/pages/framework/@locale=zh-CN/custom-layout.md
+  s_6a569441ce4074::t_f2c0255f4682b9 43-69
+packages/create/hosts/next/app/layout.js
+  s_6a569441ce4074::t_fac32c7094caab 7,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4e526e58c5cfcb1c7d9ee1648b56dab85ecee529",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
