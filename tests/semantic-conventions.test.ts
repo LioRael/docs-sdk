@@ -50,11 +50,11 @@ export default {
   await put(
     "content/pages/guide/examples/catalog.collection.ts",
     `
-import { defineCollection, query } from "@docs-sdk-dev/core/authoring"
-export default defineCollection({
+import { query, type DocumentCollection } from "@docs-sdk-dev/core/authoring"
+export default {
   from: query.documents({ scope: "guide", recursive: true }),
   sortBy: "title",
-})
+} satisfies DocumentCollection
 `,
   )
   await put(

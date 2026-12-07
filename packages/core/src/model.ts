@@ -172,6 +172,8 @@ export type Content = (
 }
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
+  /** Insert a new section before or after a section declared by the template or inherited configuration. */
+  position?: { before: string; after?: never } | { after: string; before?: never }
   access?: AccessRule
   before?: Contents | null
   replace?: Content | false | null
@@ -221,6 +223,7 @@ export interface Template<Data> {
     >
 }
 interface EntryMetadata {
+  draft?: boolean
   availability?: Record<string, string>
   access?: AccessRule
   editionAccess?: AccessRule

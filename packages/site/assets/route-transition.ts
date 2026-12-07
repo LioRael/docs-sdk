@@ -37,7 +37,7 @@ export async function prepareRoute(
   if (
     !incoming?.querySelector(":scope > main") ||
     !next.documentElement.hasAttribute("data-docs-soft-navigation") ||
-    next.documentElement.dataset.docsPreset !== document.documentElement.dataset.docsPreset ||
+    next.documentElement.dataset.docsSkin !== document.documentElement.dataset.docsSkin ||
     next.documentElement.lang !== document.documentElement.lang ||
     next.documentElement.dataset.docsScopedShell !==
       document.documentElement.dataset.docsScopedShell ||

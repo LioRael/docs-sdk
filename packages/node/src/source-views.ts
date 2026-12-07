@@ -11,15 +11,11 @@ import {
   type Provenance,
 } from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/reader"
-import type {
-  ComposedViewDefinition,
-  SourceCollection,
-  SourceViewDefinition,
-} from "@docs-sdk-dev/core/authoring"
+import type { SourceCollection, SourceViewDefinition } from "@docs-sdk-dev/core/authoring"
 import type { SourceInstance } from "@docs-sdk-dev/core/sources"
 import { localizedText, variantId } from "@docs-sdk-dev/reader"
 import { matchesFields } from "@docs-sdk-dev/reader/collection"
-import type { ComposedView, SourceView } from "./config.js"
+import type { SourceView } from "./config.js"
 import type { sourceSession } from "./source-session.js"
 
 export function isSourceView(value: unknown): value is SourceViewDefinition {
@@ -35,17 +31,6 @@ export function isSourceView(value: unknown): value is SourceViewDefinition {
         "from" in value.from &&
         (isSource(value.from.from) ||
           (Array.isArray(value.from.from) && value.from.from.every((source) => isSource(source))))))
-  )
-}
-
-export function isComposedView(value: unknown): value is ComposedViewDefinition {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    (!("id" in value) || value.id === undefined || typeof value.id === "string") &&
-    !("from" in value) &&
-    "content" in value &&
-    Array.isArray(value.content)
   )
 }
 
@@ -90,7 +75,11 @@ export function validateNativePresentation(
   })
 }
 
-export function viewPage(view: ComposedView, source: string): PageInput {
+export function queryPage(
+  view: Pick<PageInput, "id" | "dimensions" | "dimensionDefinitions"> &
+    Partial<Pick<PageInput, "scope" | "title" | "placementRoute" | "parts">>,
+  file: string,
+): PageInput {
   const namespace = view.id.split("/")
   const id = namespace.pop()!
   return {
@@ -98,16 +87,10 @@ export function viewPage(view: ComposedView, source: string): PageInput {
     scope: view.scope ?? ["views", ...namespace].join("/"),
     ...(view.dimensionDefinitions && { dimensionDefinitions: view.dimensionDefinitions }),
     title: view.title ?? view.id,
-    ...(view.metadata && { metadata: view.metadata }),
-    ...(view.meta && { meta: view.meta }),
-    ...(view.showMetadata && { showMetadata: view.showMetadata }),
-    ...(view.derivedFrom !== undefined && { derivedFrom: view.derivedFrom }),
-    file: source,
-    parts: view.content,
+    file,
+    parts: view.parts,
     dimensions: view.dimensions,
-    placementRoute: view.route,
-    ...(view.view && { nativeView: { ...view.view, semantic: true } }),
-    ...(view.access !== undefined && { access: view.access }),
+    placementRoute: view.placementRoute,
   }
 }
 
@@ -317,17 +300,17 @@ export async function placeSourceViews(
           }
         }
         direct.pages.push(
-          viewPage(
+          queryPage(
             {
               id: view.id,
               title:
                 view.title === undefined
                   ? undefined
                   : localizedText(view.title, dimensions[localeKey], defaultLocale),
-              route: view.route,
+              placementRoute: view.route,
               dimensions,
               dimensionDefinitions: view.dimensionDefinitions,
-              content: [
+              parts: [
                 {
                   schemaVersion: 1,
                   blocks,

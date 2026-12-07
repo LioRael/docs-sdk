@@ -38,6 +38,8 @@ import {
 import { previewRefactor, type RefactorInput } from "./refactor.js"
 
 import type {
+  CodeAction,
+  CodeActionParams,
   CompletionList,
   Hover,
   Position,
@@ -1352,6 +1354,47 @@ export async function createLanguageService(options: LanguageServiceOptions) {
       invalidate()
   }
 
+  async function codeActions(params: CodeActionParams): Promise<CodeAction[]> {
+    if (!versionedEdits) return []
+    const uri = params.textDocument.uri
+    const open = documents.get(uri)
+    if (!open?.file || !isPage(open.file)) return []
+    const base = await current()
+    if (documents.get(uri) !== open) return []
+    const lines = lineIndex(open.text)
+    return params.context.diagnostics.flatMap((diagnostic) => {
+      if (diagnostic.source !== "docs-sdk" || diagnostic.code !== "DOCS_LINK_BROKEN") return []
+      const link = linkAt(open, lines.offset(diagnostic.range.start))
+      if (!link?.range || link.range.end !== lines.offset(diagnostic.range.end) || link.media)
+        return []
+      const resolved = target(base, open, link.url)
+      if (!resolved?.fragment) return []
+      const anchors = anchorsOf(resolved.document)
+      if (anchors.has(resolved.fragment)) return []
+      const folded = resolved.fragment.toLowerCase()
+      const matches = [...anchors.keys()].filter((anchor) => anchor.toLowerCase() === folded)
+      if (matches.length !== 1) return []
+      const anchor = matches[0]!
+      const newText = link.url.slice(0, link.url.indexOf("#") + 1) + encodeURIComponent(anchor)
+      return [
+        {
+          title: "Use #" + anchor,
+          kind: "quickfix",
+          isPreferred: true,
+          diagnostics: [diagnostic],
+          edit: {
+            documentChanges: [
+              {
+                textDocument: { uri, version: open.version },
+                edits: [{ range: lines.range(link.range.start, link.range.end), newText }],
+              },
+            ],
+          },
+        },
+      ]
+    })
+  }
+
   async function prepareRename(params: TextDocumentPositionParams) {
     const target = versionedEdits && (await renameTarget(params))
     return target ? { range: target.range, placeholder: target.id } : null
@@ -1362,6 +1405,7 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     hover,
     definition,
     references,
+    codeActions,
     prepareRename,
     rename,
     open,

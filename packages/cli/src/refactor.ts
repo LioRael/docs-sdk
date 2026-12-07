@@ -131,7 +131,10 @@ function planEditor(snapshot: Snapshot) {
   }
   const move = (before: string, after: string) => {
     if (before === after) invalid("Choose a new source destination.", before)
+    const planned = moves.get(before)
+    if (planned === after) return
     if (
+      planned !== undefined ||
       !isSourceAssetPath(after) ||
       snapshot.files.has(after) ||
       [...moves.values()].includes(after)
@@ -142,8 +145,18 @@ function planEditor(snapshot: Snapshot) {
     moves.set(before, after)
   }
   function finish() {
-    for (const [file, destination] of moves)
-      files.set(destination, rewrite(snapshot.files.get(file)!.text, edits.get(file) ?? []))
+    const binary = new Set<string>()
+    for (const [file, destination] of moves) {
+      const source = snapshot.files.get(file)!
+      if (!isEditable(source)) {
+        binary.add(file)
+        binary.add(destination)
+        files.set(
+          destination,
+          Buffer.from(source.bytes?.() ?? Buffer.from(source.text)).toString("base64"),
+        )
+      } else files.set(destination, rewrite(source.text, edits.get(file) ?? []))
+    }
     for (const [file, replacements] of edits)
       if (!moves.has(file)) files.set(file, rewrite(snapshot.files.get(file)!.text, replacements))
     for (const file of moves.keys()) files.set(file, null)
@@ -151,8 +164,14 @@ function planEditor(snapshot: Snapshot) {
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([file, after]): RefactorFile => ({
         file,
-        before: snapshot.files.get(file)?.text ?? null,
+        before:
+          binary.has(file) && snapshot.files.has(file)
+            ? Buffer.from(
+                snapshot.files.get(file)!.bytes?.() ?? Buffer.from(snapshot.files.get(file)!.text),
+              ).toString("base64")
+            : (snapshot.files.get(file)?.text ?? null),
         after,
+        ...(binary.has(file) && { encoding: "base64" as const }),
       }))
       .filter((entry) => entry.before !== entry.after)
   }
@@ -383,7 +402,12 @@ async function proveCandidate(root: string, snapshot: Snapshot, files: readonly 
     let candidate: Snapshot = { ...snapshot, files: new Map(snapshot.files) }
     for (const change of files)
       if (change.after === null) candidate.files.delete(change.file)
-      else candidate = replaceSnapshotInput(candidate, change.file, change.after)
+      else
+        candidate = replaceSnapshotInput(
+          candidate,
+          change.file,
+          change.encoding ? Buffer.from(change.after, change.encoding) : change.after,
+        )
     await materializeSnapshot(stage, candidate, root)
     const definition = await loadProject(root, candidate, undefined, false, {
       moduleDirectory: stage,
@@ -593,6 +617,33 @@ function documentMatches(document: Document, from: string) {
   )
 }
 
+const documentCompanion =
+  /^\.(?:meta\.(?:ts|json)|metadata\.(?:ts|data\.json)|theme\.(?:(?:solid|react)\.)?tsx|render\.tsx|template\.(?:ts|json)|value\.(?:ts|json)|navigation\.(?:ts|json)|og\.(?:png|jpe?g|webp|avif|svg))$/
+
+function moveCompanions(
+  snapshot: Snapshot,
+  editor: Editor,
+  pages: readonly { file: string }[],
+  file: string,
+  destination: string,
+) {
+  const before = file.replace(sourceExtension, "")
+  const after = destination.replace(sourceExtension, "")
+  const companions = [...snapshot.files].filter(
+    ([path]) => path.startsWith(before) && documentCompanion.test(path.slice(before.length)),
+  )
+  if (
+    companions.length &&
+    pages.some((page) => page.file !== file && page.file.replace(sourceExtension, "") === before)
+  )
+    invalid("More than one document owns the same companion files.", file)
+  for (const [path, input] of companions) {
+    if (input.git || digest(input.bytes?.() ?? input.text) !== input.revision)
+      invalid("This document companion is read-only.", path)
+    editor.move(path, after + path.slice(before.length))
+  }
+}
+
 function planDocument(
   snapshot: Snapshot,
   editor: Editor,
@@ -621,6 +672,7 @@ function planDocument(
     const destination = destinationFor(file, input.to)
     // Document identity is kept as authored metadata when the filename or placement changes.
     editor.move(file, destination.file)
+    moveCompanions(snapshot, editor, model.pages, file, destination.file)
     for (const edit of writeDocumentFields(
       { file, text: source.text },
       {
@@ -905,7 +957,11 @@ async function allBytesMatch(
 ) {
   return (
     await Promise.all(
-      files.map(async (change) => (await currentRefactorBytes(root, change.file)) === change[side]),
+      files.map(
+        async (change) =>
+          (await currentRefactorBytes(root, change.file, undefined, change.encoding)) ===
+          change[side],
+      ),
     )
   ).every(Boolean)
 }

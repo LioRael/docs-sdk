@@ -209,6 +209,7 @@ const collectionHost = new WeakMap<
 >()
 
 export interface SourceHostOptions {
+  includeDrafts?: boolean
   sourceAccess?: SourceAccess
   signal?: AbortSignal
 }
@@ -221,6 +222,7 @@ export async function loadProject(
   {
     declarationsOnly = false,
     inspectSources = false,
+    includeDrafts,
     sourceCache,
     generationExecutor = createGenerationExecutor(),
     sourceAccess: authorized,
@@ -432,6 +434,7 @@ export async function loadProject(
       snapshotRevisionWith,
       { executor: generationExecutor, authority: access.revision, revision: hostRevision },
       (read) => prepareRouteSources(snapshot, read),
+      includeDrafts,
     ),
   )
   const assets = prepared?.assets
@@ -557,8 +560,10 @@ export function project(
   candidate?: { file: string; text: string },
   fragments?: Parameters<typeof createCompiler>[1],
   assemblies?: ReturnType<typeof createPageAssemblyCache>,
-  options?: { renderPlan?: boolean },
+  options?: { renderPlan?: boolean; includeDrafts?: boolean },
 ) {
+  const includeDrafts = options?.includeDrafts === true
+  const draftFiles = new Set<string>()
   const restrictions = new AsyncLocalStorage<ReadonlySet<string>>()
   // An unsaved page an editor compiles with `draft` replaces the file for that compilation only.
   const drafts = new AsyncLocalStorage<{ file: string; text: string }>()
@@ -570,6 +575,14 @@ export function project(
       })
     const draft = drafts.getStore()
     if (draft?.file === source) return { text: draft.text, revision: digest(draft.text) }
+    if (draftFiles.has(source))
+      throw new DocsError(
+        "DOCS_CONTENT_REFERENCE",
+        "A published document cannot include a draft file.",
+        {
+          source,
+        },
+      )
     if (candidate?.file === source)
       return { text: candidate.text, revision: digest(candidate.text) }
     const file = snapshot.files.get(source) ?? definition.federation?.inputs.get(source)
@@ -657,17 +670,46 @@ export function project(
         .map(({ source, text }) => [source, text]),
     ),
   )
-  const pages = authoredPages.some((page) => page.nativeView)
-    ? validateNativePresentation(authoredPages, snapshot.files, nativeViewProvenance(snapshot))
+  for (const page of authoredPages)
+    if (page.draft !== undefined && typeof page.draft !== "boolean")
+      throw new DocsError("DOCS_PAGE_INVALID", "draft must be a boolean.", {
+        source: page.file,
+        field: "draft",
+      })
+  const draftPages = includeDrafts ? [] : authoredPages.filter((page) => page.draft)
+  const visiblePages = draftPages.length
+    ? authoredPages.filter((page) => !page.draft)
     : authoredPages
+  const visibleFiles = new Set(visiblePages.map(({ file }) => file))
+  for (const { file } of draftPages)
+    if (!visibleFiles.has(file) && /\.(?:mdx?|doc\.json)$/.test(file)) draftFiles.add(file)
+  const draftRefs = new Set(draftPages.map(({ scope, id }) => scope + "/" + id))
+  const pages = visiblePages.some((page) => page.nativeView)
+    ? validateNativePresentation(visiblePages, snapshot.files, nativeViewProvenance(snapshot))
+    : visiblePages
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const style = projectRouteStyle(definition, discoverConfig(snapshot.files).entry)
+  const axes = editionPolicy(definition.editions)?.axes
+  for (const page of pages)
+    for (const name of Object.keys(page.routeDimensions ?? {})) {
+      const axis = axes?.[name]
+      if (!axis || axis.kind === "preference")
+        throw new DocsError(
+          "DOCS_ROUTE_PARAMETERS",
+          "Route parameters can bind declared edition dimensions only.",
+          {
+            source: page.file,
+            field: name,
+          },
+        )
+    }
   const routeOfPage = (page: PageInput) =>
     editionRoute(
       { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} },
       page.slug ?? page.id,
       style,
       page.placementRoute,
+      page.routeDimensions,
     )
   const authorRoutes = new Map(
     pages.filter((page) => !page.routeParameters).map((page) => [page.file, routeOfPage(page)]),
@@ -707,6 +749,7 @@ export function project(
     snapshot.files.has("site/renderers.tsx")
   const linkRevision = digest(
     JSON.stringify([
+      options?.includeDrafts ?? false,
       [...authorRoutes],
       [...dynamicRoutes].map(([file, pages]) => [
         file,
@@ -849,6 +892,7 @@ export function project(
     createCompiler(read, fragments, (source, link) => resolveLink(source, link, routeParameters), {
       sectionGeneration,
       dimensionDefinitions,
+      includeDrafts,
       entryDefaults(scope, entry) {
         if ("file" in entry) return entry
         return applyFolderDefaults(
@@ -1424,10 +1468,19 @@ export function project(
               }))
           }
           const found = resolveContext(candidates ?? [], context)
-          if (found.status !== "exact")
-            throw new DocsError("DOCS_CONTENT_REFERENCE", reference + ": " + found.status, {
-              source,
-            })
+          if (found.status !== "exact") {
+            const draft =
+              "ref" in target
+                ? draftRefs.has(target.ref)
+                : draftFiles.has(posix.normalize(posix.join(posix.dirname(source), target.src)))
+            throw new DocsError(
+              "DOCS_CONTENT_REFERENCE",
+              draft
+                ? "A published document cannot include a draft: " + reference
+                : reference + ": " + found.status,
+              { source },
+            )
+          }
           const { generated, pending, page } = found.value
           if (generated && target.params)
             throw new DocsError(

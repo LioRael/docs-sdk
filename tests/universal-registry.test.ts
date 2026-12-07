@@ -64,3 +64,56 @@ test("universal Registry files resolve dependencies and apply reviewed non-React
   await writeFile(join(root, "registry/setup.md"), "Local edit after review.\n")
   assert.notEqual((await command("setup", "--apply", review)).status, "ok")
 })
+
+test("an HTTPS Registry resolves pinned non-React file bytes through the CLI", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-published-registry-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const origin = "https://docs.example.test/r/"
+  const catalog = origin + "registry.json"
+  const entry = (name: string, target: string, content: string, dependencies?: string[]) => ({
+    type: "registry:item",
+    name,
+    files: [{ type: "registry:file", path: name + ".md", target, content }],
+    ...(dependencies && { registryDependencies: dependencies }),
+  })
+  const entries = [
+    entry("setup", "content/setup.md", "# Setup\n", ["reference"]),
+    entry("reference", "content/reference.md", "# Reference\n"),
+    entry("outside", "../outside.md", "Outside"),
+  ]
+  const documents = new Map<string, unknown>([
+    [
+      catalog,
+      {
+        $schema: "https://ui.shadcn.com/schema/registry.json",
+        name: "docs-fixtures",
+        homepage: origin,
+        items: entries.map(({ name, type }) => ({ name, type })),
+      },
+    ],
+    ...entries.map((value) => [origin + value.name + ".json", value] as const),
+  ])
+  t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) => {
+    assert.equal(init.redirect, "error")
+    const value = documents.get(String(url))
+    return value === undefined ? new Response(null, { status: 404 }) : Response.json(value)
+  })
+  const command = (...args: string[]) =>
+    execute(root, parseCommand("add", [...args, "--registry", catalog])!)
+  const listed = await command()
+  assert.equal(listed.status, "ok", JSON.stringify(listed.diagnostics))
+  const preview = await command("setup")
+  assert.equal(preview.status, "ok", JSON.stringify(preview.diagnostics))
+  const { review } = preview.result as { review: string }
+  documents.set(origin + "reference.json", entry("reference", "content/reference.md", "Changed"))
+  assert.notEqual((await command("setup", "--apply", review)).status, "ok")
+  await assert.rejects(readFile(join(root, "content/setup.md")), { code: "ENOENT" })
+  documents.set(origin + "reference.json", entries[1])
+  const applied = await command("setup", "--apply", review)
+  assert.equal(applied.status, "ok", JSON.stringify(applied.diagnostics))
+  assert.equal(await readFile(join(root, "content/reference.md"), "utf8"), "# Reference\n")
+  assert.equal(await readFile(join(root, "content/setup.md"), "utf8"), "# Setup\n")
+  const replay = await command("setup", "--apply", review)
+  assert.equal((replay.result as { status: string }).status, "already-current")
+  assert.notEqual((await command("outside")).status, "ok")
+})

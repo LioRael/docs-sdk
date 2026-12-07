@@ -279,3 +279,41 @@ test("review and impact reject unknown, duplicate and incomplete arguments", () 
     input: { mode: "files", expectedSnapshot: review },
   })
 })
+
+test("workflow commands reject extra arguments, duplicate flags and missing values", () => {
+  for (const [command, args] of [
+    ["check", ["--unknown"]],
+    ["check", ["--changed", "--changed"]],
+    ["build", ["--ssr", "--ssr"]],
+    ["build", ["--expected-snapshot", "--profile"]],
+    ["validate", ["typo"]],
+    ["diagnostics", ["--unexpected"]],
+    ["deploy", ["static", "--revision", "--hybrid"]],
+    ["sources", ["inspect", "unexpected"]],
+    ["sources", ["sync"]],
+    ["sources", ["restore", "source", "unexpected"]],
+    ["module", ["publish", "--expected-snapshot"]],
+    ["preview", ["plan", "1.5"]],
+    ["migrate", ["fumadocs", "--preview", "--preview"]],
+    ["migrate", ["fumadocs", "--scope", "--preview"]],
+    ["migrate", ["fumadocs", "source", "unexpected"]],
+  ] as const)
+    assert.throws(() => parseCommand(command, args), command + " " + args.join(" "))
+})
+
+test("aliases accept inline option values and keep strict duplicate checks", () => {
+  assert.deepEqual(parseCommand("add", ["--registry=https://example.test/r/registry.json"]), {
+    operation: "registry.list",
+    input: { registry: "https://example.test/r/registry.json" },
+  })
+  assert.deepEqual(parseCommand("add", ["source", "helper", "--mode=copy", "--apply=token"]), {
+    operation: "registry.apply",
+    input: { name: "helper", package: "@docs-sdk-dev/site", mode: "copy", review: "token" },
+  })
+  assert.deepEqual(parseCommand("context", ["--changed", "--base=main"]), {
+    operation: "contracts.check",
+    input: { changed: true, base: "main" },
+  })
+  assert.throws(() => parseCommand("derivations", ["--require-current", "--require-current"]))
+  assert.throws(() => parseCommand("add", ["template", "starter", "--apply=A", "--apply=B"]))
+})

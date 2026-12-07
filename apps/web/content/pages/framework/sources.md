@@ -34,7 +34,7 @@ export default defineView({
 })
 ```
 
-Neither module needs an explicit ID. Put related files under one feature directory if that is easier to maintain. For example, `content/handbook/featured.view.ts` has the qualified ID `handbook/featured`. A composed view with that ID and no custom route publishes at `/views/handbook/featured/`. Add an explicit ID when you want to keep it after moving the resource, or when a programmatic host has no file path to infer it from. Importing a discovered definition into an extension or programmatic configuration reuses the same resource.
+Neither module needs an explicit ID. Put related files under one feature directory if that is easier to maintain. For example, `content/handbook/featured.view.ts` has the qualified ID `handbook/featured`. Add an explicit ID when you want to keep it after moving the resource, or when a programmatic host has no file path to infer it from. Importing a discovered definition into an extension or programmatic configuration reuses the same resource.
 
 ## List documents already in the project
 

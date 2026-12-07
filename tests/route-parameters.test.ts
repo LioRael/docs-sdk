@@ -73,6 +73,9 @@ test("dynamic directories publish only valid parent bindings and retain identity
     "/products/ui/v1/installation/",
   ])
   const ui = docs.find(({ route }) => route === "/products/ui/v1/")!
+  assert.equal(ui.navigationDirectory ?? ui.identity.scope, "products/kit/v1")
+  const cli = docs.find(({ route }) => route === "/products/cli/v3/")!
+  assert.equal(cli.navigationDirectory ?? cli.identity.scope, "products/cli/v2")
   assert.match(documentMarkdown(ui), /\[Install\]\(\/products\/ui\/v1\/installation\/\)/)
   assert.match(
     documentMarkdown(docs.find(({ route }) => route === "/products/ui/v1/installation/")!),
@@ -82,4 +85,91 @@ test("dynamic directories publish only valid parent bindings and retain identity
   const renamed = (await compile()).find(({ route }) => route === "/products/web-ui/v1/")
   assert.deepEqual(renamed?.identity, ui.identity)
   assert.equal(renamed?.key, ui.key)
+})
+
+test("a leaf Source enumerates complete tuples and publishes sibling pages from the same records", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/route-tuples-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const leaf = "content/catalog/[product]/[release]"
+  await mkdir(join(root, leaf), { recursive: true })
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(join(root, leaf, "_meta.json"), '{"routeTuples":{"source":"./source.ts"}}')
+  await writeFile(
+    join(root, leaf, "source.ts"),
+    `
+    import { inlineSource } from "@docs-sdk-dev/core/sources"
+    let calls = 0
+    export default inlineSource(({ routeParameters }) => {
+      if (Object.keys(routeParameters).length || ++calls > 1) throw new Error("Expected one unrestricted tuple enumeration.")
+      return [
+        { id: "ui-one", title: "UI one", data: { params: { product: { key: "kit", slug: "ui" }, release: "v1" } } },
+        { id: "cli-two", title: "CLI two", data: { params: { product: "cli", release: "v2" } } },
+      ]
+    })
+  `,
+  )
+  await writeFile(
+    join(root, leaf, "index.md"),
+    "# Release\n\nRead the [install guide](./install.md).",
+  )
+  await writeFile(
+    join(root, leaf, "install.md"),
+    "# Install\n\nEdition {{resource.route#params.release}}.",
+  )
+  const snapshot = await capture(root)
+  const docs = await project(snapshot, await loadProject(root, snapshot)).compile()
+  assert.deepEqual(docs.map(({ route }) => route).sort(), [
+    "/catalog/cli/v2/",
+    "/catalog/cli/v2/install/",
+    "/catalog/ui/v1/",
+    "/catalog/ui/v1/install/",
+  ])
+  assert.match(
+    documentMarkdown(docs.find(({ route }) => route === "/catalog/ui/v1/")!),
+    /\/catalog\/ui\/v1\/install\//,
+  )
+})
+
+test("an explicit route edition controls URL placement while preserving one document identity", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/route-editions-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const versions = join(root, "content/reference/[release]")
+  await mkdir(versions, { recursive: true })
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `
+    export default { dimensions: { version: { kind: "edition", values: ["v1", "v2"], default: "v1" } } }
+  `,
+  )
+  await writeFile(
+    join(versions, "_meta.json"),
+    JSON.stringify({
+      params: {
+        release: { dimension: "version", values: ["v1", { key: "v2", slug: "current" }] },
+      },
+    }),
+  )
+  await writeFile(join(versions, "index.md"), "# Reference\n\nRead the [setup guide](./setup.md).")
+  await writeFile(
+    join(versions, "setup.md"),
+    "# Setup\n\nEdition {{resource.route#params.release}}.",
+  )
+  const snapshot = await capture(root)
+  const docs = await project(snapshot, await loadProject(root, snapshot)).compile()
+  assert.deepEqual(docs.map(({ route }) => route).sort(), [
+    "/reference/current/",
+    "/reference/current/setup/",
+    "/reference/v1/",
+    "/reference/v1/setup/",
+  ])
+  const v1 = docs.find(({ route }) => route === "/reference/v1/setup/")!
+  const v2 = docs.find(({ route }) => route === "/reference/current/setup/")!
+  assert.deepEqual(v1.identity, { scope: "reference", id: "setup", dimensions: { version: "v1" } })
+  assert.deepEqual(v2.identity, { scope: "reference", id: "setup", dimensions: { version: "v2" } })
+  assert.match(
+    documentMarkdown(docs.find(({ route }) => route === "/reference/current/")!),
+    /\/reference\/current\/setup\//,
+  )
 })

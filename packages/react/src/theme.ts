@@ -1,12 +1,12 @@
 export { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import {
   completeDocsRegions,
-  composeNativeTheme,
-  composeThemes as composeNativeThemes,
+  composeThemeLayers,
   docsChrome,
   docsLayoutMode,
   docsPageRegions,
   resolveDocsLayout,
+  staticRegion,
   type DocsLayoutProps as LayoutProps,
   type DocsRegions as Regions,
   type NativeDocsTheme,
@@ -36,13 +36,13 @@ export const defineThemeProfile = (
 
 /** Compose theme plugins in order: renderers merge and later plugins wrap earlier ones' regions. */
 export const composeThemes = (...themes: readonly ReactDocsTheme[]): ReactDocsTheme =>
-  composeNativeThemes<ReactNode>(...themes)
+  composeThemeLayers<ReactNode>(createElement, themes)
 
 export function defineTheme({
   extends: parent,
   ...overrides
 }: ReactDocsTheme & { extends?: ReactDocsTheme }): ReactDocsTheme {
-  return composeNativeTheme<ReactNode>(parent, overrides)
+  return parent ? composeThemes(parent, overrides) : overrides
 }
 
 function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
@@ -63,8 +63,8 @@ function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
 }
 
 export const uiSdkTheme = defineTheme({
-  Layout: (props) => pageLayout(props),
-  FullLayout: (props) => pageLayout(props, true),
+  Layout: staticRegion((props: DocsLayoutProps) => pageLayout(props)),
+  FullLayout: staticRegion((props: DocsLayoutProps) => pageLayout(props, true)),
 })
 
 export function DocsLayout({

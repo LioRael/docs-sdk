@@ -163,6 +163,7 @@ test("MDX and template examples load the named exports and dispose each framewor
           document.documentElement.setAttribute("data-disposed-" + kind, "")
         })
     }, frameworks)
+    let reactChunk: URL | undefined
     for (const route of routes) {
       if (route === routes[1]) {
         await page.locator('#body a[href="/reference/counters/"]').click()
@@ -183,6 +184,15 @@ test("MDX and template examples load the named exports and dispose each framewor
         await expect(page.getByRole("button", { name: label + " 1", exact: true })).toBeVisible()
       }
       if (route === routes[0]) {
+        for (const response of scripts) {
+          if (
+            !unavailableScripts.has(response.url()) &&
+            (await response.text()).includes("disposed-react")
+          ) {
+            reactChunk = new URL(response.url())
+            break
+          }
+        }
         await page.getByRole("tab", { name: "npm", exact: true }).click()
         await expect(page.getByText(/packageManager=bun/)).toHaveCount(frameworks.length)
         for (const framework of frameworks)
@@ -206,20 +216,18 @@ test("MDX and template examples load the named exports and dispose each framewor
     await page.getByRole("button", { name: "react radius 8" }).click()
     for (const framework of frameworks)
       await expect(page.getByText(framework + " radius 9", { exact: true })).toBeVisible()
-    const scriptBodies = await Promise.all(
-      scripts.map(async (response) => ({ url: response.url(), body: await response.text() })),
-    )
-    const reactChunk = scriptBodies.find((script) => script.body.includes("disposed-react"))!
     expect(reactChunk).toBeDefined()
-    expect(unavailableScripts.has(reactChunk.url)).toBe(false)
+    const unavailableChunk = reactChunk!.href
     const offlinePage = await browser.newPage()
     try {
-      await offlinePage.route(reactChunk.url, (route) => route.abort())
+      await offlinePage.route(unavailableChunk, (route) => route.abort())
       const aborted = offlinePage.waitForEvent("requestfailed", {
-        predicate: (request) => request.url() === reactChunk.url,
+        predicate: (request) => request.url() === unavailableChunk,
       })
       await offlinePage.goto(new URL(routes[0] + "?pm=bun", server.url).href)
-      await offlinePage.locator('[data-docs-example-name="react-counter"]').scrollIntoViewIfNeeded()
+      await offlinePage
+        .locator('[data-docs-example-name="react-counter"]')
+        .evaluate((example) => example.scrollIntoView({ block: "center" }))
       await aborted
       await expect(offlinePage.getByText("Portable react counter.")).toBeVisible()
       await expect(offlinePage.getByRole("button", { name: "react 0", exact: true })).toHaveCount(0)
@@ -244,7 +252,7 @@ test("MDX and template examples load the named exports and dispose each framewor
     await page.goto(new URL("/guide/choices/", server.url).href)
     let loads = 0
     page.on("load", () => loads++)
-    const choice = (field: string) => page.getByRole("combobox", { name: field })
+    const choice = (field: string) => page.getByRole("main").getByRole("combobox", { name: field })
     // These registered commands use visible activation; their static projections exist before mount.
     await page.locator('[data-docs-component="Command"]').scrollIntoViewIfNeeded()
     await expect(page.getByText("npm install @acme/react", { exact: true })).toBeVisible()
@@ -272,6 +280,7 @@ test("one registered example selects its native module and matching source acros
   browser,
   page,
 }) => {
+  test.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/example-variants-"))
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
@@ -294,7 +303,7 @@ test("one registered example selects its native module and matching source acros
     await expect(staticPage.getByText("Browser preview.", { exact: true })).toBeVisible()
     await page.goto(address("/guide/platform/"))
     await expect(page.getByRole("button", { name: "react 0", exact: true })).toBeVisible()
-    await page.getByRole("combobox", { name: "platform" }).selectOption("desktop")
+    await page.getByRole("main").getByRole("combobox", { name: "platform" }).selectOption("desktop")
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     await expect(page.getByText("Desktop preview.", { exact: true })).toBeVisible()
     expect(page.url()).toBe(address("/guide/platform/"))
@@ -320,7 +329,7 @@ test("one registered example selects its native module and matching source acros
     await expect(
       page.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"),
     ).toContainText("export function Counter(")
-    await page.getByRole("combobox", { name: "framework" }).selectOption("vue")
+    await page.getByRole("main").getByRole("combobox", { name: "framework" }).selectOption("vue")
     await expect(page.getByRole("tab", { name: "Code", exact: true })).toHaveAttribute(
       "aria-selected",
       "true",

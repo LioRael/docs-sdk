@@ -46,7 +46,7 @@ export {
 } from "./publication-targets.js"
 
 import type { Connection, ProjectViewDefinition } from "@docs-sdk-dev/core/authoring"
-export type { ComposedView, SourceView, ViewModule } from "@docs-sdk-dev/core/authoring"
+export type { SourceView, ViewModule } from "@docs-sdk-dev/core/authoring"
 
 export interface DocsConfig {
   access?: AccessDefinition

@@ -59,10 +59,14 @@ export default defineTheme({
 
 React 从 `@docs-sdk-dev/react/theme` 导入同一组 API。品牌、头部和导航插槽位于 Site 的持久布局中。组件在不同文档间渲染相同标记时，可用 `staticRegion` 标记。正文和目录插槽跟随当前文档。默认 Site 支持在软导航时更新页面作用域的样式和令牌。更换持久布局内容或使用自定义布局时，可能需要整页加载。
 
+Site 把当前可用的版本、偏好和语言控件放在 `navigation.filters` 中。将插槽设为 `null` 可以隐藏自动控件，通过 `dimensionControls?.("header", "framework")` 可以放置指定维度。令牌预设控制外观。Solid 站点可使用 `site.theme.skin: "fumadocs"` 选择 Fumadocs 外观。
+
 ## 设置 Site 主题的作用域 [#scope-a-site-theme]
+
+在 `nav.group` 中设置 `presentation: { theme: "product", toc: false }`，可以为分组内的文档选择命名主题并隐藏页面上的目录。文档出现在多个侧栏分组时，无论读者如何进入该路由，都由第一个位置继承展示设置。文档可以在自己的 `presentation` 中覆盖侧栏或目录设置，语义大纲仍可由读者和工具读取。
 
 把 `Header` 或 `Outline` 等区域设为 `null`，可在当前作用域隐藏它。传入组件并渲染其子节点，可以包裹继承的区域。
 
 在 `content/pages/guide/_theme.tsx` 中导出当前渲染框架的 `defineTheme`，即可为整个目录设置主题。构建时依次应用全局主题、从外到内的目录主题、所选的命名主题，以及与文档同名的主题。例如 `guide/setup.md` 可以用 `guide/setup.theme.tsx` 覆盖页内目录操作或整个 `Layout`。同一个主题可提供布局、插槽、内容渲染器、令牌和 CSS。
 
-在 `_meta.json` 或 `_meta.ts` 中使用 `defaults: { theme: "product" }`，或在文档 frontmatter 中使用 `theme: product`。Site 会从当前目录向上查找最近的 `product.theme.tsx`。文档显式选择的主题优先于同名主题文件。将文档的 `theme` 设为 `null` 会保留全局和目录主题，并跳过命名主题和同名主题。当一个项目支持两个渲染框架时，使用 `_theme.solid.tsx`、`_theme.react.tsx` 或对应的 `product.theme.solid.tsx` 和 `product.theme.react.tsx`。Site 优先选择与当前渲染框架匹配的文件，通用文件适合共享令牌等不依赖 JSX 的配置。用 `_meta` 配置导航分组，在主题中用框架组件修改各个阅读区。布局或插槽可以调用 `dimensionControls?.("sidebar", "packageManager")` 放置指定维度的控件。省略维度名时会渲染该区域配置的维度。
+在 `_meta.json` 或 `_meta.ts` 中使用 `defaults: { theme: "product" }`，或在文档 frontmatter 中使用 `theme: product`。Site 会从当前目录向上查找最近的 `product.theme.tsx`。文档显式选择的主题优先于同名主题文件。将文档的 `theme` 设为 `null` 会保留全局和目录主题，并跳过命名主题和同名主题。当一个项目支持两个渲染框架时，使用 `_theme.solid.tsx`、`_theme.react.tsx` 或对应的 `product.theme.solid.tsx` 和 `product.theme.react.tsx`。Site 优先选择与当前渲染框架匹配的文件，通用文件适合共享令牌等不依赖 JSX 的配置。用 `_meta` 配置导航分组，在主题中用框架组件修改各个阅读区。布局或插槽可以调用 `dimensionControls?.("sidebar", "packageManager")` 放置指定维度的控件。调用 `dimensionControls?.("navigation.filters")` 可一起渲染当前可用的控件。

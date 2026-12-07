@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto"
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { dirname } from "node:path"
 import { dimensionValueIds } from "@docs-sdk-dev/reader"
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import {
@@ -27,6 +30,7 @@ export interface ProjectSymbol {
   line?: number
   title?: string
   route?: string
+  routes?: readonly string[]
   values?: readonly Literal[]
   props?: Readonly<Record<string, ComponentProp>>
   componentSchema?: unknown
@@ -122,6 +126,9 @@ export function projectSymbols(
       const chosen = !prior.file && symbol.file ? symbol : prior
       symbols.set(key, {
         ...chosen,
+        ...(symbol.routes || prior.routes
+          ? { routes: [...new Set([...(prior.routes ?? []), ...(symbol.routes ?? [])])] }
+          : {}),
         ...(symbol.values || prior.values
           ? { values: [...new Set([...(prior.values ?? []), ...(symbol.values ?? [])])] }
           : {}),
@@ -163,6 +170,7 @@ export function projectSymbols(
       id,
       title: document.title,
       route: document.route,
+      routes: [document.route],
       file: origin?.source,
       line: origin?.range?.start,
     })
@@ -298,6 +306,11 @@ export function projectDeclarations(input: ProjectSymbolInput) {
     ...ids("document").map(({ id }) => `  ${JSON.stringify(id)}: ${union(sections(id))}`),
     "}",
     "export type DocumentId = keyof DocumentSections",
+    "export interface DocumentRoutes {",
+    ...ids("document").map(({ id, routes }) => `  ${JSON.stringify(id)}: ${union(routes ?? [])}`),
+    "}",
+    "export type DocumentRoute<Id extends DocumentId = DocumentId> = DocumentRoutes[Id]",
+    `export type DocumentScope = ${union([...new Set(ids("document").map(({ id }) => id.slice(0, id.lastIndexOf("/"))))])}`,
     "export type SectionId<Id extends DocumentId> = DocumentSections[Id]",
     `export type OutlineViewId = ${union(ids("outline").map(({ id }) => id))}`,
     ...categories.map(
@@ -335,4 +348,21 @@ export function projectDeclarations(input: ProjectSymbolInput) {
     "export type ComponentProps<Name extends keyof Components> = Components[Name]",
     "",
   ].join("\n")
+}
+
+export async function writeProjectDeclarations(path: string, declarations: string) {
+  if (
+    (await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error
+    })) === declarations
+  )
+    return
+  const pending = path + "." + randomUUID()
+  await mkdir(dirname(path), { recursive: true })
+  try {
+    await writeFile(pending, declarations, { flag: "wx" })
+    await rename(pending, path)
+  } finally {
+    await rm(pending, { force: true })
+  }
 }

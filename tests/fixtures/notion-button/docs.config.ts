@@ -5,7 +5,7 @@ import { resourceSource } from "@docs-sdk-dev/core/resources"
 import { value } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
 import { defineContextKey } from "@docs-sdk-dev/core/context"
-import { doc, include, defineView } from "@docs-sdk-dev/core/authoring"
+import { doc, include, defineDocument } from "@docs-sdk-dev/core/authoring"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 // The server supplies a captured Notion API transport. The browser never imports this module.
@@ -135,5 +135,14 @@ export default defineConfig({
       ],
     }),
   ],
-  views: [defineView({ id: "button", route: "/walkthrough/button/", content: body })],
+  pages: [
+    defineDocument({
+      id: "button",
+      scope: "views",
+      title: "button",
+      file: "docs.config.ts",
+      placementRoute: "/walkthrough/button/",
+      parts: body,
+    }),
+  ],
 })

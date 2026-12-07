@@ -112,6 +112,7 @@ function ResolvedDocumentRoot({
         {
           ...props,
           "data-docs-page": "",
+          "data-docs-theme-scope": "",
           "data-docs-anchor-prefix": prefix,
           "data-docs-local": model.local ? "" : undefined,
           "data-docs-surface": model.kind,
@@ -163,7 +164,6 @@ function RenderCompiledBody({
             section: wrapper.closest<HTMLElement>("[data-docs-context-section]")?.dataset
               .docsContextSection,
           })),
-      portalRoot: (wrapper: HTMLElement) => wrapper.closest("[data-docs-page]") ?? wrapper,
     }),
     [context, sections],
   )

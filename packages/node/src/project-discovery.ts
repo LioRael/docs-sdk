@@ -5,6 +5,7 @@ import { type ProjectDefinition } from "./load-config.js"
 import { filePattern, projectResourceFile } from "@docs-sdk-dev/core/resources"
 import { posix, resolve } from "node:path"
 import { DocsError, discoverPages } from "@docs-sdk-dev/core"
+import { isConventionExample } from "@docs-sdk-dev/core/sources"
 import {
   expandRouteParameters,
   loadRouteParameters,
@@ -60,7 +61,10 @@ export function bodyRenderer(snapshot: Snapshot, source: string) {
   if (captured && !captured.git) return { module, semantic: true, bodyOnly: true } as const
 }
 
-function createPageDiscovery(config?: ProjectDefinition["pageDiscovery"]) {
+function createPageDiscovery(
+  config?: ProjectDefinition["pageDiscovery"],
+  mode: "page" | "example" = "page",
+) {
   const includes = config?.include?.map(filePattern)
   const excludes = config?.exclude?.map(filePattern)
   return (source: string) => {
@@ -90,13 +94,16 @@ function createPageDiscovery(config?: ProjectDefinition["pageDiscovery"]) {
       projectResourceFile(source) ||
       scopedThemeFile(source) ||
       source === "content/documentation.module.ts" ||
-      !/\.(?:mdx?|json|tsx?)$/.test(source) ||
+      (mode === "example"
+        ? !isConventionExample(original)
+        : isConventionExample(original) || !/\.(?:mdx?|json|tsx?)$/.test(source)) ||
       source.endsWith(".data.json") ||
       source.endsWith(".render.tsx") ||
       /\.meta\.(?:ts|json)$/.test(source)
     )
       return
-    const local = config?.map ? config.map({ file: source, path: original }) : original
+    const local =
+      mode === "page" && config?.map ? config.map({ file: source, path: original }) : original
     if (local === undefined) return
     if (
       !local ||
@@ -108,6 +115,13 @@ function createPageDiscovery(config?: ProjectDefinition["pageDiscovery"]) {
       })
     return { local, original, standard }
   }
+}
+
+/** Find colocated examples without reclassifying framework-suffixed files as page modules. */
+export function colocatedExamplePath(config?: ProjectDefinition["pageDiscovery"]) {
+  const discover = createPageDiscovery(config, "example")
+  return (file: string) =>
+    file.startsWith("content/examples/") ? undefined : discover(file)?.original
 }
 
 export function projectAuthoringPaths(config?: ProjectDefinition["pageDiscovery"]) {
@@ -146,12 +160,6 @@ function pageMetadata(snapshot: Snapshot, source: string, modules?: ReadonlyMap<
   }
   if (!record(fields))
     throw new DocsError("DOCS_PAGE_INVALID", "Expected a page metadata object.", { source: path })
-  for (const field of ["access", "editionAccess", "sectionAccess"])
-    if (Object.hasOwn(fields, field))
-      throw new DocsError("DOCS_PAGE_INVALID", "Declare access on the document or its folder.", {
-        source: path,
-        field,
-      })
   return { fields, source: path, revision: file.revision }
 }
 

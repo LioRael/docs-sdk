@@ -117,14 +117,11 @@ Account answer.
       await cp(join("examples/astro/src/components", file), join(root, "site", file))
     files["content/extensions/page-actions.extension.ts"] =
       'import { defineExtension } from "@docs-sdk-dev/core/extensions"; export default defineExtension({ id: "project/actions", version: "1.0.0", siteThemes: [{ id: "page-actions", server: "@docs-sdk-dev/site/plugins/page-actions", package: true, export: "pageActions", factory: { options: { placement: "outline" } } }] })'
-    files["content/views/counter.view.ts"] = `
-          import { defineView } from "@docs-sdk-dev/core/authoring"
+    files["content/pages/views/counter.page.tsx"] = `
           import { content } from "@docs-sdk-dev/core/content"
-          export default defineView({
-            id: "counter", title: "Counter page",
-            content: [content.group([content.paragraph("Counter fallback.")])],
-            view: { module: "site/counter.tsx", interactive: true },
-          })
+          export { default } from "../../../site/counter.js"
+          export const meta = { id: "counter", title: "Counter page", interactive: true }
+          export const body = content.group([content.paragraph("Counter fallback.")])
         `
     files["site/counter.tsx"] = `
           import { useState } from "react"

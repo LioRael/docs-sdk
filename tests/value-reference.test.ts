@@ -101,6 +101,46 @@ test("providers declare stable references and report nested missing values and c
     location: at,
   })
 })
+test("one trusted computation resolves legacy providers and parameterized calls with the same dependencies", () => {
+  const at = { source: "guide.mdx", line: 4 }
+  const environment: import("@docs-sdk-dev/core").ValueEnvironment = {
+    data: { version: "2" },
+    computed: {
+      release: ({ args, select }, read) => ({
+        value:
+          select === "name"
+            ? String(args ?? "v") + read(value.data("version"))
+            : { name: String(args ?? "v") + read(value.data("version")) },
+        provenance: [{ source: "docs.config.ts" }],
+      }),
+      cycle: (_, read) => ({ value: read(value.provider("cycle")) }),
+    },
+  }
+  const legacy = resolveValue(value.provider("release", "name"), environment, at)
+  const compute = resolveValue({ ...value.compute("release"), select: "name" }, environment, at)
+  assert.equal(legacy.value, "v2")
+  assert.equal(compute.value, legacy.value)
+  assert.deepEqual(compute.provenance, legacy.provenance)
+  assert.deepEqual(compute.reads?.slice(0, -1), legacy.reads?.slice(0, -1))
+  const prefixed = resolveValue(value.compute("release", "edition-"), environment, at)
+  assert.deepEqual(prefixed.value, { name: "edition-2" })
+  assert.equal(
+    resolveValue(
+      value.provider("release"),
+      {
+        ...environment,
+        providers: { release: () => ({ value: "existing" }) },
+      },
+      at,
+    ).value,
+    "existing",
+  )
+  assert.throws(() => resolveValue(value.compute("cycle"), environment, at), {
+    code: "DOCS_VALUE_CYCLE",
+    location: at,
+  })
+})
+
 test("writable MDX bindings require site authorization at the actual source line", async () => {
   const components = componentRegistry([
     { name: "Slider", props: { value: { type: "number" } }, markdown: () => "Slider" },

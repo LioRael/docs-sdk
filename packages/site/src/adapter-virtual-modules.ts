@@ -603,6 +603,7 @@ import "@docs-sdk-dev/react/${entry}.css"`
       })
       const composed = entries.length
         ? `import { composeSiteTheme } from "@docs-sdk-dev/site/theme-plugins"
+import { composeThemes as composeRendererThemes } from "@docs-sdk-dev/${framework}/theme"
 const activeTheme = composeSiteTheme(base, [${plugins
             .map(({ id, server, factory }, index) => {
               const imported = `plugin${index}`
@@ -616,7 +617,7 @@ const activeTheme = composeSiteTheme(base, [${plugins
                 : imported
               return `[${JSON.stringify(id)}, ${JSON.stringify(server)}, ${layer}]`
             })
-            .join(",")}])`
+            .join(",")}], composeRendererThemes)`
         : "const activeTheme = base"
       const theme = local?.renderers
         ? `import renderers from "/site/renderers.tsx"

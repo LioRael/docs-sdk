@@ -50,14 +50,13 @@ Keep prose and code available as static HTML and Markdown. An island mounts an i
 
 ### Pass a declared context value to generated content
 
-This configuration builds a view whose two panels follow the same writable runtime key. A published reader can switch between them locally. Markdown readers get the panel selected for their context.
+Bind both panels to a writable runtime key. Readers can switch panels. Markdown uses the active value.
 
 ```ts
 import { value } from "@docs-sdk-dev/core"
-import { defineView } from "@docs-sdk-dev/core/authoring"
+import { defineDocument } from "@docs-sdk-dev/core/authoring"
 import { content } from "@docs-sdk-dev/core/content"
 import { defineContextKey } from "@docs-sdk-dev/core/context"
-import { defineConfig } from "@docs-sdk-dev/site/config"
 
 const runtime = defineContextKey({
   id: "runtime",
@@ -66,15 +65,17 @@ const runtime = defineContextKey({
   writable: true,
 })
 
-export default defineConfig({
+export default {
   site: {
     context: { keys: [runtime], grants: { Tabs: { read: ["runtime"], write: ["runtime"] } } },
   },
-  views: [
-    defineView({
+  pages: [
+    defineDocument({
       id: "read-help",
+      scope: "views",
+      file: "docs.config.ts",
       title: "Read the help article",
-      content: [
+      parts: [
         content.tabs({
           bind: value.bind(value.context(runtime)),
           items: ({ context }) =>
@@ -91,10 +92,10 @@ export default defineConfig({
       ],
     }),
   ],
-})
+}
 ```
 
-The publisher evaluates each branch. Grant the component that changes the selection write access to the key. Other placements can bind to it.
+Grant write access to the component that changes the key. Other bindings can use the same selection.
 
 ### Mount a small island
 

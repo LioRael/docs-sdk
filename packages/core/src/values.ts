@@ -28,6 +28,7 @@ export interface ValueEnvironment {
   context?: Readonly<Record<string, JsonValue>>
   params?: Readonly<Record<string, JsonValue>>
   resources?: Readonly<Record<string, JsonValue>>
+  /** Legacy entries for existing `provider` references. Prefer `computed` for new computations. */
   providers?: Readonly<Record<string, ValueProvider>>
   computed?: Readonly<Record<string, ValueProvider>>
 }
@@ -199,7 +200,10 @@ export function resolveValue(
           throw new DocsError("DOCS_VALUE_MISSING", "This host cannot resolve entity " + key, at)
         result = entity(key, select)
       } else if (kind === "provider" || kind === "compute") {
-        const registry = kind === "provider" ? env.providers : env.computed
+        const registry =
+          kind === "provider" && env.providers && Object.hasOwn(env.providers, key)
+            ? env.providers
+            : env.computed
         if (!registry || !Object.hasOwn(registry, key))
           throw new DocsError("DOCS_VALUE_MISSING", "Unknown value provider " + key, at)
         function argument(input: JsonValue): JsonValue {
@@ -218,7 +222,7 @@ export function resolveValue(
               : reference
           result = registry[key]!(invocation, read)
         } catch (error) {
-          if (kind !== "compute") throw error
+          if (registry === env.providers) throw error
           if (error instanceof DocsError) {
             if (error.location.source) throw error
             throw new DocsError(

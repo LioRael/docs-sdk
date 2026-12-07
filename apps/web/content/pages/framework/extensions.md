@@ -41,24 +41,22 @@ docs add getting-started --registry registry.json
 docs add getting-started --registry registry.json --apply <review>
 ```
 
+A published HTTPS catalog ending in `/registry.json` can use the same commands. Publish each named item as a sibling JSON file containing its text files. The review includes the catalog and every dependency retrieved from it.
+
 The preview shows the target bytes and reports which files already exist. Apply checks the same catalog, source files and targets. Install executable extension dependencies through the package manager and import their public entry from your Docs project.
 
-## Include a package document in a local view
+## Include a package document in a local page [#include-a-package-document-in-a-local-view]
 
-Create a local view when you want to include a document supplied by an installed package and add your own instructions. If the enabled extension publishes `views/release-notes`, create `content/views/release-guide.view.ts` and reference that document ID with `include(doc(...))`.
+Create a local document to include a page supplied by an installed package and add your own instructions. If the enabled extension publishes `views/release-notes`, create `content/pages/guide/release-guide.page.ts` and reference that document ID with `include(doc(...))`.
 
 ```ts
-import { defineView, doc, include } from "@docs-sdk-dev/core/authoring"
+import { doc, include } from "@docs-sdk-dev/core/authoring"
 
-export default defineView({
-  id: "release-guide",
-  title: "Deployment release guide",
-  route: "/guide/release-guide/",
-  content: [
-    include(doc("views/release-notes")),
-    { markdown: "Confirm the release in your deployment log." },
-  ],
-})
+export const meta = { title: "Deployment release guide" }
+export default [
+  include(doc("views/release-notes")),
+  { markdown: "Confirm the release in your deployment log." },
+]
 ```
 
 Use the package's documented ID or the document's `identity` in the published `manifest.json`. The new page includes the current release notes at each build and has its own URL. Update any local references before disabling an extension that supplies their target.

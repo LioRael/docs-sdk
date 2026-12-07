@@ -4,7 +4,7 @@ import { spawn } from "node:child_process"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
-import type { Diagnostic } from "vscode-languageserver"
+import type { CodeAction, Diagnostic, TextDocumentEdit } from "vscode-languageserver"
 
 type EditorDiagnostic = Omit<Diagnostic, "message"> & { message: string }
 
@@ -104,7 +104,7 @@ test(
     const init = await lsp.request("initialize", {
       processId: null,
       rootUri: null,
-      capabilities: {},
+      capabilities: { workspace: { workspaceEdit: { documentChanges: true } } },
     })
     assert.equal(init.serverInfo.name, "docs-sdk")
     assert.ok(
@@ -123,7 +123,7 @@ test(
       "---",
       "# Start",
       "",
-      "See [missing](/guide/missing/), [setup](/guide/other/#setup-steps), [nope](/guide/other/#nope) and [file](./nowhere.md).",
+      "See [missing](/guide/missing/), [setup](/guide/other/#setup-steps), [nope](/guide/other/#nope), [Caps](/guide/other/#SETUP-STEPS) and [file](./nowhere.md).",
       "",
       '<Since version="0.4" />',
       "",
@@ -142,7 +142,7 @@ test(
     const broken = at(first, "DOCS_LINK_BROKEN")
     assert.deepEqual(
       broken.map((item) => item.range.start.line),
-      [6, 6],
+      [6, 6, 6],
       JSON.stringify(first),
     )
     const missing = broken.find((item) => /\/guide\/missing\/ is not a page/.test(item.message))
@@ -153,6 +153,17 @@ test(
       "the range is the link destination",
     )
     assert.ok(broken.some((item) => /#nope names a section or heading/.test(item.message)))
+    const actions = (await lsp.request("textDocument/codeAction", {
+      textDocument: { uri },
+      range: { start: { line: 6, character: 0 }, end: { line: 6, character: lines[6]!.length } },
+      context: { diagnostics: broken, only: ["quickfix"] },
+    })) as CodeAction[]
+    assert.equal(actions.length, 1)
+    const edit = actions[0]!.edit?.documentChanges?.[0] as TextDocumentEdit
+    assert.deepEqual(edit.textDocument, { uri, version: 1 })
+    const firstEdit = edit.edits[0]
+    assert.ok(firstEdit && "newText" in firstEdit)
+    assert.equal(firstEdit.newText, "/guide/other/#setup-steps")
     const relative = at(first, "DOCS_REFERENCE_UNKNOWN")
     assert.equal(relative.length, 1)
     assert.equal(
@@ -492,7 +503,7 @@ test("project declarations are optional type-only files and exclude protected co
     import { defineExtension } from "@docs-sdk-dev/core/extensions"
     export default defineExtension({
       id: "fixtures/member", version: "1.0.0",
-      views: [{ id: "private-notes", title: "Private notes", access: "member", content: [{ markdown: "Protected." }] }],
+      pages: [{ id: "private-notes", title: "Private notes", scope: "views", access: "member", parts: [{ markdown: "Protected." }] }],
     })
   `,
   )

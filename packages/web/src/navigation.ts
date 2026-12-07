@@ -8,6 +8,8 @@ import {
 import { type Navigation } from "@docs-sdk-dev/core"
 import { isPrimaryNavigation } from "./anchor-navigation.js"
 
+export { navigationPresentation } from "@docs-sdk-dev/reader"
+
 export function firstDirectoryRoute(node: NavigationNode): string | undefined {
   if (node.items[0]) return node.items[0].route
   for (const child of node.children) {

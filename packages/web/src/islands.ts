@@ -277,6 +277,8 @@ export function mountContentIslands(
         reportState("activating")
         abortMount = new AbortController()
         const lifetime = AbortSignal.any([signal, abortMount.signal])
+        const scope = wrapper.closest("[data-docs-theme-scope], [data-docs-page], [data-docs-root]")
+        const portalRoot = scope === doc.documentElement ? doc.body : scope
         const mounted = await mount({
           host,
           props,
@@ -284,7 +286,7 @@ export function mountContentIslands(
           inline,
           signal: lifetime,
           bindings,
-          portalRoot: options.portalRoot?.(wrapper) ?? shadow,
+          portalRoot: options.portalRoot?.(wrapper) ?? shadow ?? portalRoot ?? undefined,
           context: options.context?.(name, wrapper, lifetime),
         })
         const instance = typeof mounted === "function" ? { dispose: mounted } : mounted

@@ -2,7 +2,15 @@ import { DocsError } from "./model.js"
 import { matchesCondition, type Condition } from "./condition.js"
 import type { Context } from "./semantic.js"
 
+export interface NavigationPresentation {
+  theme?: string | null
+  toc?: boolean
+  outlineActions?: boolean
+  sidebar?: string | false
+}
+
 export interface NavigationPlacement {
+  presentation?: NavigationPresentation
   id: string
   title: string
   kind: string
@@ -97,4 +105,18 @@ export function navigationPath(view: PublishedNavigation, documentKey: string, p
     previous: position > 0 ? links[position - 1] : undefined,
     next: position >= 0 ? links[position + 1] : undefined,
   }
+}
+
+/** Merge presentations along the canonical sidebar placement, irrespective of the entry URL. */
+export function navigationPresentation(
+  views: Readonly<Record<string, PublishedNavigation>> | undefined,
+  documentKey: string,
+): NavigationPresentation {
+  const sidebar = views?.sidebar
+  if (!sidebar) return {}
+  const { breadcrumbs } = navigationPath(sidebar, documentKey)
+  return Object.assign(
+    {},
+    ...breadcrumbs.map((placement) => placement.presentation),
+  ) as NavigationPresentation
 }

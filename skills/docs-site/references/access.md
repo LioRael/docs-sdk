@@ -1,6 +1,6 @@
 # Configure access control
 
-Read `docs/site/access.md` from the installed CLI package for authoring and deployment. For an embedded host, also read `docs/framework/hosts.md`. Check the installed exports before implementing access on an older release.
+Read the [official access guide](https://docs-sdk.dev/site/access/) for authoring and deployment. For an embedded host, also read the [framework hosts guide](https://docs-sdk.dev/framework/hosts/). Check the installed exports before implementing access on an older release.
 
 1. Resolve the host’s authenticated session in the server-side `defineAccess` context. Derive roles, subscriptions and tenant membership from that trusted session. Use Dimensions only to select content.
 2. Write a named rule at the narrowest content boundary that owns the restriction. A parent rule still applies. Verify actual authored Markdown, MDX, JSON or TypeScript declarations, and verify transclusion sources and attachment paths.

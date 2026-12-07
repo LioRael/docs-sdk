@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
+import { createServer } from "vite"
 import { serveDev } from "../packages/cli/src/dev.ts"
 
 test("a consumer's theme survives SSG, dev reloads, storage changes and disabled scripts", async ({
@@ -38,12 +39,18 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
       ).trim(),
     ).toBe("present")
     await expect(staticPage.locator(".layout")).toHaveCSS("display", "grid")
-    await expect(staticPage.locator(".layout")).toHaveCSS("grid-template-columns", /240px 700px/)
+    await expect(staticPage.locator(".layout")).toHaveCSS(
+      "grid-template-columns",
+      /^240px [0-9.]+px 180px$/,
+    )
+    await expect(staticPage.locator("main")).toHaveCSS("--docs-layout-content-width", "700px")
     await expect(staticPage.locator(".prose a")).toHaveCSS("color", "rgb(66, 96, 144)")
     await expect(staticPage.locator("code")).toHaveCSS("font-family", /Courier/)
+    await expect(staticPage.locator("html")).toHaveAttribute("data-docs-preset", "manual")
     await expect(staticPage.locator("html")).toHaveAttribute("data-docs-density", "compact")
     await expect(staticPage.locator("html")).toHaveAttribute("data-docs-contrast", "increased")
-    await expect(staticPage.locator(".sidebar")).toHaveCSS("top", "24px")
+    await expect(staticPage.locator(".sidebar")).toHaveCSS("--docs-layout-sticky-offset", "24px")
+    await expect(staticPage.locator(".sidebar")).toHaveCSS("top", "88px")
     await expect(staticPage.locator(".prose p").first()).toHaveCSS("margin-bottom", "19px")
     await expect(staticPage.locator("a[data-manual-link=en]")).toHaveAttribute("href", "#install")
     await expect(staticPage.locator("h3[data-manual-heading]")).toHaveAttribute("id", "commands")
@@ -119,14 +126,15 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
       "page",
     )
     await customNav.getByRole("link", { name: "Start" }).click()
-    const picker = page.getByRole("combobox", { name: "Appearance" })
-    await expect(picker).toHaveText("Dark")
+    const picker = page.getByRole("group", { name: "Appearance" })
+    const english = (name: string) => picker.getByRole("button", { name, exact: true })
+    await expect(english("Dark")).toHaveAttribute("aria-pressed", "true")
     const other = await context.newPage()
     await other.goto(url)
-    await picker.focus()
-    await picker.press("Enter")
-    await page.getByRole("option", { name: "System" }).click()
-    await expect(other.getByRole("combobox", { name: "Appearance" })).toHaveText("System")
+    await english("System").click()
+    await expect(
+      other.getByRole("group", { name: "Appearance" }).getByRole("button", { name: "System" }),
+    ).toHaveAttribute("aria-pressed", "true")
     await other.emulateMedia({ colorScheme: "light" })
     await expect(other.locator("body")).toHaveCSS("background-color", "rgb(252, 252, 252)")
     await other.route("**/*.js", (route) => route.abort())
@@ -137,24 +145,29 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     const pageErrors: string[] = []
     page.on("pageerror", (error) => pageErrors.push(error.message))
     await page.goto(setup)
-    await expect(picker).toHaveText("System")
+    await expect(english("System")).toHaveAttribute("aria-pressed", "true")
     await page
       .getByRole("navigation", { name: "Language" })
       .getByRole("link", { name: "Français" })
       .click()
     await expect(page).toHaveURL(/\/reference\/version\/v1\/locale\/fr\/setup\/$/)
     await expect(page.locator("main header")).toHaveAttribute("data-locale", "fr")
-    const frenchPicker = page.getByRole("combobox", { name: "Apparence" })
-    await expect(frenchPicker).toHaveText("Système")
-    await frenchPicker.press("Enter")
-    await page.getByRole("option", { name: "Clair", exact: true }).click()
+    const frenchPicker = page.getByRole("group", { name: "Apparence" })
+    await expect(frenchPicker.getByRole("button", { name: "Système" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+    await frenchPicker.getByRole("button", { name: "Clair", exact: true }).click()
     await page
       .getByRole("navigation", { name: "Version", exact: true })
       .getByRole("link", { name: "v2" })
       .click()
     await expect(page).toHaveURL(/\/reference\/version\/v2\/locale\/fr\/setup\/$/)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Installation pour v2")
-    await expect(frenchPicker).toHaveText("Clair")
+    await expect(frenchPicker.getByRole("button", { name: "Clair" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
     await expect(customNav.getByRole("link", { name: "Installation pour v2" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -164,7 +177,7 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
       .getByRole("link", { name: "English" })
       .click()
     await expect(page).toHaveURL(/\/reference\/version\/v2\/locale\/en\/setup\/$/)
-    await expect(picker).toHaveText("Light")
+    await expect(english("Light")).toHaveAttribute("aria-pressed", "true")
     await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "light")
     expect(pageErrors).toEqual([])
 
@@ -176,9 +189,8 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
       }),
     )
     await page.goto(url)
-    await expect(picker).toHaveText("Dark")
-    await picker.press("Enter")
-    await page.getByRole("option", { name: "Light", exact: true }).click()
+    await expect(english("Dark")).toHaveAttribute("aria-pressed", "true")
+    await english("Light").click()
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(252, 252, 252)")
 
     const next = server.next()
@@ -198,6 +210,97 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     // Close live-reload connections before waiting for the dev server to drain.
     await Promise.all([context.close(), staticContext.close()])
     await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("embedded Docs themes scope controls and an island portal to each instance", async ({
+  page,
+}) => {
+  const root = await mkdtemp(resolve(".docs-sdk/theme-embedded-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
+  try {
+    await writeFile(
+      resolve(root, "index.html"),
+      `
+        <button data-slot="button">Host action</button>
+        <main><h2>Host heading</h2></main>
+        <section id="north" data-docs-page data-docs-theme-scope data-docs-theme="light">
+          <div data-docs-island data-docs-component="Popup" data-docs-props="{}" data-docs-activation="eager"></div>
+        </section>
+        <section id="south" data-docs-page data-docs-theme-scope data-docs-theme="dark">
+          <div data-docs-island data-docs-component="Popup" data-docs-props="{}" data-docs-activation="eager"></div>
+        </section>
+        <script type="module" src="/main.ts"></script>
+      `,
+    )
+    await writeFile(
+      resolve(root, "main.ts"),
+      `
+        import "@docs-sdk-dev/web/site.css"
+        import "@docs-sdk-dev/web/default-theme.css"
+        import "@docs-sdk-dev/web/ui-sdk-layout.css"
+        import { mountContentIslands } from "@docs-sdk-dev/web/islands"
+        import { resolveTheme } from "@docs-sdk-dev/core/theme"
+        import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
+
+        const tokens = document.createElement("style")
+        tokens.textContent = themeTokenStyles(resolveTheme({ tokens: { colors: {
+          elevated: "#ffefd5", focus: "#000080",
+        }, shape: { panelRadius: "12px" } } }), "#north")
+        tokens.textContent += themeTokenStyles(resolveTheme({ tokens: { colors: {
+          elevated: "#203450", focus: "#eca721",
+        }, shape: { panelRadius: "4px" } } }), "#south")
+        document.head.append(tokens)
+
+        mountContentIslands(document, {
+          Popup: async () => ({ host, portalRoot }) => {
+            const popup = document.createElement("div")
+            popup.dataset.slot = "popover-content"
+            popup.popover = "auto"
+            popup.textContent = "Scoped popup"
+            portalRoot.append(popup)
+            const name = portalRoot.id
+            popup.id = name + "-popup"
+            const trigger = document.createElement("button")
+            trigger.dataset.slot = "button"
+            trigger.setAttribute("popovertarget", popup.id)
+            trigger.textContent = "Open " + name
+            host.append(trigger)
+            return () => popup.remove()
+          },
+        }, { signal: new AbortController().signal }, () => () => {})
+      `,
+    )
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    const host = page.getByRole("button", { name: "Host action" })
+    await expect(host).toHaveCSS("display", "inline-block")
+    const hostHeading = page.getByRole("heading", { name: "Host heading" })
+    expect(
+      await hostHeading.evaluate((heading) => getComputedStyle(heading, "::after").content),
+    ).toBe("none")
+    for (const [id, color, radius] of [
+      ["north", "rgb(255, 239, 213)", "12px"],
+      ["south", "rgb(32, 52, 80)", "4px"],
+    ]) {
+      const trigger = page.getByRole("button", { name: "Open " + id })
+      const popup = page.locator(`#${id} > [popover]`)
+      await expect(trigger).toHaveCSS("display", "inline-flex")
+      await trigger.click()
+      await expect(popup).toBeVisible()
+      await expect(popup).toHaveCSS("background-color", color!)
+      await expect(popup).toHaveCSS("border-radius", radius!)
+      await page.keyboard.press("Escape")
+      await expect(popup).toBeHidden()
+    }
+  } finally {
+    await server.close()
     await rm(root, { recursive: true, force: true })
   }
 })
@@ -255,7 +358,7 @@ test("Fumadocs builds a desktop rail and a keyboard-accessible mobile outline", 
       resolve(root, "docs.config.ts"),
       `import { componentReference } from "@docs-sdk-dev/solid/component-reference"
 export default {
-  site: { title: "Field manual", theme: { preset: "fumadocs", appearance: "dark" } },
+  site: { title: "Field manual", theme: { preset: "fumadocs", skin: "fumadocs", appearance: "dark" } },
   collections: [componentReference({ id: "components", scope: "components", entries: [{
     id: "callout", title: "Callout", data: { source: "site/card.tsx", export: "Callout", example: "site/examples/callout.tsx",
       summary: "Highlight a prerequisite.", accessibility: "Read the title and description in order." },

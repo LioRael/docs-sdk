@@ -30,6 +30,7 @@ export function composeSiteTheme<Node>(
     source: string,
     plugin: ThemePlugin<Node> | NativeDocsTheme<Node>,
   ])[],
+  compose: (...themes: readonly NativeDocsTheme<Node>[]) => NativeDocsTheme<Node> = composeThemes,
 ): NativeDocsTheme<Node> {
   const plugins = new Map<string, { source: string; plugin: ThemePlugin<Node> }>()
   for (const [id, source, value] of entries) {
@@ -74,5 +75,5 @@ export function composeSiteTheme<Node>(
     resolved.add(id)
   }
   for (const id of plugins.keys()) visit(id, [])
-  return composeThemes(base, ...sorted)
+  return compose(base, ...sorted)
 }

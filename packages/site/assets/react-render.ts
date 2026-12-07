@@ -1,3 +1,4 @@
+import { navigationPresentation } from "@docs-sdk-dev/web/navigation"
 import { createElement as element, Fragment, type ReactElement } from "react"
 import { renderToStaticMarkup, renderToString } from "react-dom/server"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
@@ -11,7 +12,7 @@ import {
 } from "@docs-sdk-dev/react/server"
 import { SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { EditionNavigation } from "@docs-sdk-dev/react/navigation"
-import { uiSdkTheme } from "@docs-sdk-dev/react/theme"
+import { composeThemes, uiSdkTheme } from "@docs-sdk-dev/react/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { hasChangingShellSlots, isStaticRegion } from "@docs-sdk-dev/web/theme"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
@@ -33,7 +34,7 @@ export { loadPersistenceModules } from "virtual:docs-persistence"
 export const nativeThemeTokens = base.tokens
 export const nativeThemeAnnotator = base.annotateCode
 const baseTheme = localLayout ? { ...base, Layout: localLayout } : base
-const themeFor = createScopedThemes(baseTheme, scopedThemes)
+const themeFor = createScopedThemes(baseTheme, scopedThemes, composeThemes)
 
 export function htmlPage(...args: Parameters<typeof renderPage>) {
   if (!localPage) return renderPage(...args)
@@ -73,7 +74,8 @@ function renderPage(
     localeKey,
     applicable,
   } = resolvePageState(input, documents, site, snapshot)
-  const scoped = themeFor(canonicalDocument)
+  const group = navigationPresentation(navigation.views, canonicalDocument.key)
+  const scoped = themeFor(canonicalDocument, group.theme)
   const theme = scoped?.theme ?? baseTheme
   const scopeStyle = scopedTokenStyles(scoped, assets.themeConfig)
   const { auth } = site
@@ -120,15 +122,24 @@ function renderPage(
     dimensionState.definitions.some((axis) => axis.id === id && axis.url !== false) ? [key] : [],
   )
   const editionLabels = editionTextFor(labels)
-  const dimensionControls = (placement: string, name?: string) =>
-    dimensionState.definitions.flatMap<ReactElement>((axis) => {
-      if (name ? axis.name !== name : !axis.presentation?.regions.includes(placement)) return []
-      if (axis.kind === "edition") {
-        const switcher = navigation.switchers?.find(({ dimension }) => dimension === axis.name)
+  const dimensionControls = (placement: string, name?: string) => {
+    if (!name && placement !== "navigation.filters") return null
+    const names = name
+      ? [name]
+      : [
+          ...new Set([
+            ...dimensionState.definitions.map((axis) => axis.name),
+            ...(navigation.switchers ?? []).map((dimension) => dimension.dimension),
+          ]),
+        ]
+    return names.flatMap<ReactElement>((key) => {
+      const axis = dimensionState.definitions.find((axis) => axis.name === key)
+      if (!axis || axis.kind === "edition") {
+        const switcher = navigation.switchers?.find(({ dimension }) => dimension === key)
         return switcher
           ? [
               element(EditionNavigation, {
-                key: axis.id,
+                key,
                 editions: [],
                 switchers: [switcher],
                 text: editionLabels,
@@ -156,6 +167,7 @@ function renderPage(
         ),
       ]
     })
+  }
   const softNavigation =
     applicable &&
     !auth?.dynamic &&
@@ -198,8 +210,10 @@ function renderPage(
         lang,
         dir: direction,
         "data-docs-root": "/",
+        "data-docs-theme-scope": "",
         "data-docs-renderer": "react",
         "data-docs-preset": assets.theme?.preset,
+        "data-docs-skin": assets.theme?.skin === "fumadocs" ? "fumadocs" : undefined,
         "data-docs-appearance-default": assets.theme?.appearance,
         "data-docs-theme":
           assets.theme?.appearance === "system" ? undefined : assets.theme?.appearance,

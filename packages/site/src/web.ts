@@ -232,7 +232,7 @@ export const withWeb: WithWeb = async (
       features.add("persistence")
     }
     if (dimensions || site?.context || customMarkup || access) features.add("contextBridge")
-    if (theme?.preset === "fumadocs" || customMarkup) features.add("fumadocsToc")
+    if (theme?.skin === "fumadocs" || customMarkup) features.add("fumadocsToc")
     const markers = {
       accordions: "data-docs-accordions",
       tabs: /data-docs-(?:tabs|bound-case)/,

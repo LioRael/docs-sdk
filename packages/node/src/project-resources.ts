@@ -20,7 +20,7 @@ import {
   type OgTemplateDefinition,
 } from "@docs-sdk-dev/core"
 import { projectResourceFile } from "@docs-sdk-dev/core/resources"
-import { isComposedView, isSourceView } from "./source-views.js"
+import { isSourceView } from "./source-views.js"
 
 export type ResourceCandidate = NonNullable<ReturnType<typeof projectResourceFile>>
 export type Located<T> = { value: T; file: string; id?: string }
@@ -116,8 +116,8 @@ export async function loadProjectResources(
         })
         break
       case "view": {
-        if (!isSourceView(value) && !isComposedView(value) && !isDocumentView(value))
-          throw invalid("a source, composed or native page view")
+        if (!isSourceView(value) && !isDocumentView(value))
+          throw invalid("a source or document query")
         resources.views.push({ value, file, id })
         break
       }

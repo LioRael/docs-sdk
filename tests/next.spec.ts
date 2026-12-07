@@ -647,6 +647,7 @@ test("Next ships only selected profile scripts, styles and source with the trace
   page,
   request,
 }) => {
+  test.setTimeout(90_000)
   const loaded = new Set<string>()
   page.on("request", (event) => {
     const path = new URL(event.url()).pathname

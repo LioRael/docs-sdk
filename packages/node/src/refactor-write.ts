@@ -8,6 +8,7 @@ export interface RefactorFile {
   file: string
   before: string | null
   after: string | null
+  encoding?: "base64"
 }
 
 const excluded = new Set([".git", ".docs-sdk", "node_modules", "dist"])
@@ -62,21 +63,32 @@ export async function currentRefactorBytes(
   root: string,
   file: string,
   scope?: WriteScope,
+  encoding: "utf8" | "base64" = "utf8",
 ): Promise<string | null> {
   const path = await pathIn(await realpath(root), file, false, scope)
-  return (await readFile(path).catch(missing))?.toString("utf8") ?? null
+  return (await readFile(path).catch(missing))?.toString(encoding) ?? null
 }
 
-async function write(root: string, { file, before, after }: RefactorFile, scope?: WriteScope) {
+async function write(
+  root: string,
+  { file, before, after, encoding }: RefactorFile,
+  scope?: WriteScope,
+) {
   const path = await pathIn(root, file, before === null, scope)
   const current = await readFile(path).catch(missing)
-  if (before === null ? current !== undefined : !current?.equals(Buffer.from(before)))
+  if (before === null ? current !== undefined : !current?.equals(Buffer.from(before, encoding)))
     throw new DocsError("DOCS_WRITE_CONFLICT", "Source bytes changed since review.", {
       source: file,
     })
   if (after === null) await unlink(path)
-  else if (before === null) await createSource(path, after)
-  else await replaceSource(path, file, digest(before), after)
+  else if (before === null) await createSource(path, Buffer.from(after, encoding))
+  else
+    await replaceSource(
+      path,
+      file,
+      digest(Buffer.from(before, encoding)),
+      Buffer.from(after, encoding),
+    )
 }
 
 export interface RefactorJournal {
@@ -115,7 +127,14 @@ export async function readRefactorJournal(
         !("before" in entry) ||
         (entry.before !== null && typeof entry.before !== "string") ||
         !("after" in entry) ||
-        (entry.after !== null && typeof entry.after !== "string"),
+        (entry.after !== null && typeof entry.after !== "string") ||
+        ("encoding" in entry &&
+          (entry.encoding !== "base64" ||
+            [entry.before, entry.after].some(
+              (value) =>
+                typeof value === "string" &&
+                Buffer.from(value, "base64").toString("base64") !== value,
+            ))),
     )
   )
     throw new DocsError("DOCS_WRITE_CONFLICT", "The refactor journal does not match its review.")
@@ -154,10 +173,10 @@ export async function writeRefactor(
     ? journal.files
         .slice()
         .reverse()
-        .map(({ file, before, after }) => ({ file, before: after, after: before }))
+        .map((edit) => ({ ...edit, before: edit.after, after: edit.before }))
     : [...journal.files].sort((a, b) => Number(a.after === null) - Number(b.after === null))
   for (const edit of edits) {
-    const current = await currentRefactorBytes(root, edit.file, scope)
+    const current = await currentRefactorBytes(root, edit.file, scope, edit.encoding)
     if (current !== edit.before && (!revert || current !== edit.after))
       throw new DocsError("DOCS_WRITE_CONFLICT", "Source bytes changed since review.", {
         source: edit.file,
@@ -177,7 +196,11 @@ export async function writeRefactor(
     for (const edit of edits) {
       if (edit.before === edit.after) continue
       // Recovery can resume a reversion after a process interruption.
-      if (revert && (await currentRefactorBytes(root, edit.file, scope)) === edit.after) continue
+      if (
+        revert &&
+        (await currentRefactorBytes(root, edit.file, scope, edit.encoding)) === edit.after
+      )
+        continue
       await write(root, edit, scope)
       applied.push(edit)
     }
@@ -190,7 +213,7 @@ export async function writeRefactor(
   } catch (error) {
     try {
       for (const edit of applied.reverse())
-        await write(root, { file: edit.file, before: edit.after, after: edit.before }, scope)
+        await write(root, { ...edit, before: edit.after, after: edit.before }, scope)
       if (previous)
         await replaceSource(
           log,

@@ -11,6 +11,7 @@ import { record } from "@docs-sdk-dev/reader/content-schema"
 
 const parameter = /^\[([a-z][a-z0-9-]*)\]$/
 const segment = /^[a-z0-9][a-z0-9.-]*$/
+const editionValue = /^[a-zA-Z0-9][a-zA-Z0-9.-]*$/
 const suffix = /(?:\.doc\.json|\.[cm]?[jt]sx?|\.mdx?)$/
 
 type Bound = Readonly<Record<string, string>>
@@ -18,12 +19,15 @@ export type RouteChoice = {
   key: string
   slug: string
   access?: AccessRules
+  parameters?: unknown
   provenance?: readonly Provenance[]
 }
 type Choice = RouteChoice & { parents?: Bound }
 export type ReadRouteSource = (file: string, parents: Bound) => Promise<readonly RouteChoice[]>
 type RouteLookup = (file: string, parents: Bound) => readonly RouteChoice[]
-type Declaration = { source: string } & ({ choices: readonly Choice[] } | { module: string })
+type Declaration = { source: string; dimension?: string } & (
+  { choices: readonly Choice[] } | { module: string }
+)
 
 function choices(value: unknown, name: string, source: string): Declaration {
   const invalid = () =>
@@ -35,24 +39,38 @@ function choices(value: unknown, name: string, source: string): Declaration {
         field: "params." + name,
       },
     )
-  if (record(value) && Object.keys(value).length === 1 && typeof value.source === "string") {
+  const dimension = record(value) ? value.dimension : undefined
+  if (dimension !== undefined && (typeof dimension !== "string" || !segment.test(dimension)))
+    throw invalid()
+  if (
+    record(value) &&
+    typeof value.source === "string" &&
+    Object.keys(value).every((key) => key === "source" || key === "dimension")
+  ) {
     const path = value.source.startsWith("./")
       ? posix.join(posix.dirname(source), value.source)
       : value.source
     if (!isSourceAssetPath(path)) throw invalid()
-    return { source, module: path }
+    return { source, module: path, dimension }
   }
+  if (
+    record(value) &&
+    typeof dimension === "string" &&
+    Object.keys(value).every((key) => key === "values" || key === "dimension")
+  )
+    value = value.values
   if (!Array.isArray(value)) throw invalid()
   if (value.length > 10000) throw invalid()
   return {
     source,
+    dimension,
     choices: (value as readonly unknown[]).map((item) => {
       if (typeof item === "string" && segment.test(item)) return { key: item, slug: item }
       if (
         !record(item) ||
         typeof item.key !== "string" ||
         typeof item.slug !== "string" ||
-        !segment.test(item.key) ||
+        !(dimension ? editionValue : segment).test(item.key) ||
         !segment.test(item.slug) ||
         Object.keys(item).some((key) => !["key", "slug", "parents"].includes(key)) ||
         (item.parents !== undefined &&
@@ -68,16 +86,59 @@ function choices(value: unknown, name: string, source: string): Declaration {
   }
 }
 
+type BoundChoices = Readonly<Record<string, Pick<RouteChoice, "key" | "slug">>>
+
+function routeTuple(parameters: unknown, names: readonly string[], source: string): BoundChoices {
+  const invalid = () =>
+    new DocsError(
+      "DOCS_ROUTE_PARAMETERS",
+      "A route tuple must define path-safe keys and slugs for " + names.join(", ") + ".",
+      { source, field: "data.params" },
+    )
+  if (!record(parameters) || Object.keys(parameters).length !== names.length) throw invalid()
+  return Object.fromEntries(
+    names.map((name) => {
+      const choice = parameters[name]
+      if (typeof choice === "string" && segment.test(choice))
+        return [name, { key: choice, slug: choice }]
+      if (
+        !record(choice) ||
+        Object.keys(choice).length !== 2 ||
+        typeof choice.key !== "string" ||
+        typeof choice.slug !== "string" ||
+        !segment.test(choice.key) ||
+        !segment.test(choice.slug)
+      )
+        throw invalid()
+      return [name, { key: choice.key, slug: choice.slug }]
+    }),
+  )
+}
+
 /** Expand captured inputs into the same concrete paths that ordinary pages and folder defaults use. */
 export function expandRouteParameters(inputs: readonly PageDiscoveryInput[], load?: RouteLookup) {
   if (!inputs.some(({ path }) => path.includes("["))) return inputs
   const metadata = new Map<string, Map<string, Declaration>>()
+  const tupleSources = new Map<string, { source: string; module: string }>()
   for (const input of inputs) {
     if (!/(?:^|\/)_(?:meta)\.json$/.test(input.path)) continue
     const source = input.source ?? input.path
-    const { params } = readFolderMetadata(input.text, source)
-    if (params === undefined) continue
+    const { params, routeTuples } = readFolderMetadata(input.text, source)
     const folder = posix.dirname(input.path)
+    if (routeTuples !== undefined) {
+      const declaration = choices(routeTuples, "routeTuples", source)
+      if (!("module" in declaration) || declaration.dimension || tupleSources.has(folder))
+        throw new DocsError(
+          "DOCS_ROUTE_PARAMETERS",
+          "Declare one Source for the leaf route tuples.",
+          {
+            source,
+            field: "routeTuples",
+          },
+        )
+      tupleSources.set(folder, declaration)
+    }
+    if (params === undefined) continue
     if (!record(params))
       throw new DocsError("DOCS_ROUTE_PARAMETERS", "Map route parameter names to finite lists.", {
         source,
@@ -96,6 +157,7 @@ export function expandRouteParameters(inputs: readonly PageDiscoveryInput[], loa
     )
   }
   const memo = new Map<string, readonly Choice[]>()
+  const tuples = new Map<string, readonly RouteChoice[]>()
   const output: PageDiscoveryInput[] = []
   let expanded = 0
   let visited = 0
@@ -114,8 +176,10 @@ export function expandRouteParameters(inputs: readonly PageDiscoveryInput[], loa
       keys: string[],
       slugs: string[],
       bound: Bound,
+      editions: Bound,
       access: AccessRules,
       provenance: readonly Provenance[],
+      tuple?: BoundChoices,
     ) {
       if (++visited > 100000)
         throw new DocsError("DOCS_ROUTE_PARAMETERS", "Route enumeration exceeds its work budget.", {
@@ -136,6 +200,7 @@ export function expandRouteParameters(inputs: readonly PageDiscoveryInput[], loa
           path: concrete,
           parameterPath: url,
           routeParameters: bound,
+          ...(Object.keys(editions).length && { routeDimensions: editions }),
           routeAccess: access,
           routeProvenance: provenance,
         })
@@ -144,7 +209,16 @@ export function expandRouteParameters(inputs: readonly PageDiscoveryInput[], loa
       const physical = path[index]!
       const name = parameter.exec(physical)?.[1]
       if (!name) {
-        visit(index + 1, [...keys, physical], [...slugs, physical], bound, access, provenance)
+        visit(
+          index + 1,
+          [...keys, physical],
+          [...slugs, physical],
+          bound,
+          editions,
+          access,
+          provenance,
+          tuple,
+        )
         return
       }
       if (Object.hasOwn(bound, name))
@@ -163,11 +237,35 @@ export function expandRouteParameters(inputs: readonly PageDiscoveryInput[], loa
           { source },
         )
       const declaration = candidates[0]
+      if (tuple) {
+        const choice = tuple[name]!
+        visit(
+          index + 1,
+          [...keys, choice.key],
+          [...slugs, choice.slug],
+          { ...bound, [name]: choice.key },
+          editions,
+          access,
+          provenance,
+          tuple,
+        )
+        return
+      }
       if (!declaration)
         throw new DocsError(
           "DOCS_ROUTE_PARAMETERS",
           "Declare a finite list for [" + name + "] in _meta.",
           { source },
+        )
+      const { dimension } = declaration
+      if (dimension && Object.hasOwn(editions, dimension))
+        throw new DocsError(
+          "DOCS_ROUTE_PARAMETERS",
+          "Multiple parameters bind the same dimension.",
+          {
+            source: declaration.source,
+            field: "params." + name,
+          },
         )
       const cacheKey = JSON.stringify([owner, Object.entries(bound)])
       let selected = memo.get(cacheKey)
@@ -198,7 +296,7 @@ export function expandRouteParameters(inputs: readonly PageDiscoveryInput[], loa
             })
           )
             return false
-          if (!segment.test(choice.key) || !segment.test(choice.slug))
+          if (!(dimension ? editionValue : segment).test(choice.key) || !segment.test(choice.slug))
             throw new DocsError(
               "DOCS_ROUTE_PARAMETERS",
               "A route Source record needs a path-safe ID and slug.",
@@ -219,17 +317,93 @@ export function expandRouteParameters(inputs: readonly PageDiscoveryInput[], loa
       for (const choice of selected)
         visit(
           index + 1,
-          [...keys, choice.key],
+          dimension
+            ? index === path.length - 1
+              ? [...keys, "index"]
+              : keys
+            : [...keys, choice.key],
           [...slugs, choice.slug],
           {
             ...bound,
             [name]: choice.key,
           },
+          dimension ? { ...editions, [dimension]: choice.key } : editions,
           [...access, ...(choice.access ?? [])],
           [...provenance, { source: declaration.source }, ...(choice.provenance ?? [])],
         )
     }
-    visit(0, [], [], {}, [], [])
+    const leaf = directories
+      .map((_, index) => tupleSources.get(directories.slice(0, index + 1).join("/")))
+      .filter((declaration) => declaration !== undefined)
+    if (leaf.length > 1)
+      throw new DocsError(
+        "DOCS_ROUTE_PARAMETERS",
+        "Multiple leaf Source declarations own this route.",
+        { source },
+      )
+    const declaration = leaf[0]
+    if (!declaration) {
+      visit(0, [], [], {}, {}, [], [])
+      continue
+    }
+    if (!load)
+      throw new DocsError(
+        "DOCS_ROUTE_PARAMETERS",
+        "The route Source is unavailable in this snapshot.",
+        {
+          source: declaration.module,
+        },
+      )
+    let supplied = tuples.get(declaration.module)
+    if (!supplied) {
+      supplied = load(declaration.module, {})
+      tuples.set(declaration.module, supplied)
+    }
+    const names = path.flatMap((part) => parameter.exec(part)?.[1] ?? [])
+    if (new Set(names).size !== names.length)
+      throw new DocsError("DOCS_ROUTE_PARAMETERS", "Repeated route parameter in a leaf tuple.", {
+        source,
+      })
+    for (const [index, segment] of path.entries()) {
+      const name = parameter.exec(segment)?.[1]
+      if (!name) continue
+      const parent = path.slice(0, index).join("/")
+      const separate =
+        metadata.get(parent)?.get(name) ?? metadata.get(posix.join(parent, segment))?.get(name)
+      if (separate)
+        throw new DocsError(
+          "DOCS_ROUTE_PARAMETERS",
+          "A route tuple and a parameter declaration cannot both own [" + name + "].",
+          { source: separate.source },
+        )
+    }
+    const keysSeen = new Set<string>()
+    const slugsSeen = new Set<string>()
+    for (const item of supplied) {
+      const tuple = routeTuple(item.parameters, names, declaration.module)
+      const keysIdentity = JSON.stringify(names.map((name) => tuple[name]!.key))
+      const slugsIdentity = JSON.stringify(names.map((name) => tuple[name]!.slug))
+      if (keysSeen.has(keysIdentity) || slugsSeen.has(slugsIdentity))
+        throw new DocsError(
+          "DOCS_ROUTE_PARAMETERS",
+          "Duplicate key or slug combination in route tuples.",
+          {
+            source: declaration.module,
+          },
+        )
+      keysSeen.add(keysIdentity)
+      slugsSeen.add(slugsIdentity)
+      visit(
+        0,
+        [],
+        [],
+        {},
+        {},
+        item.access ?? [],
+        [{ source: declaration.source }, ...(item.provenance ?? [])],
+        tuple,
+      )
+    }
   }
   return output
 }

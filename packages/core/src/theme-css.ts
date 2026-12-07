@@ -21,11 +21,12 @@ export function themeTokenStyles(theme: ResolvedTheme, scope = ":root"): string 
       .join("\n")
   const shadows = theme.light.shape.elevation === "raised"
   return `@layer docs.tokens {
-  ${selector} { ${declarations("light")}
+  ${selector} { color-scheme: light dark; ${declarations("light")}
     --docs-dialog-shadow: ${shadows ? "0 20px 50px rgb(0 0 0 / .25)" : "none"};
     --docs-menu-shadow: ${shadows ? "0 8px 24px rgb(0 0 0 / .12)" : "none"};
   }
   @media (prefers-color-scheme: dark) { ${selector}:not([data-docs-theme="light"]) { ${declarations("dark")} } }
-  ${selector}[data-docs-theme="dark"] { ${declarations("dark")} }
+  ${selector}[data-docs-theme="light"] { color-scheme: light }
+  ${selector}[data-docs-theme="dark"] { color-scheme: dark; ${declarations("dark")} }
 }`
 }

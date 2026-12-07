@@ -40,24 +40,22 @@ docs add getting-started --registry registry.json
 docs add getting-started --registry registry.json --apply <review>
 ```
 
+同一组命令也接受以 `/registry.json` 结尾的 HTTPS 清单地址。将每个条目发布为同目录下的独立 JSON 文件，并在其中包含要复制的文本内容。复核记录包含清单和读取到的每个依赖条目。
+
 预览显示目标文件内容及现有文件。应用时会重新核对清单、源文件和目标文件。可执行扩展的依赖通过包管理器安装，再从 Docs 项目导入公开入口。
 
 ## 在本地视图中包含软件包提供的文档 [#include-a-package-document-in-a-local-view]
 
-要使用已安装包提供的文档并加入自己的说明，可创建本地视图。例如，已启用的扩展发布了 `views/release-notes`，则创建 `content/views/release-guide.view.ts`，再用 `include(doc(...))` 引用该文档 ID。
+要使用已安装包提供的文档并加入自己的说明，可创建本地视图。例如，已启用的扩展发布了 `views/release-notes`，则创建 `content/pages/guide/release-guide.page.ts`，再用 `include(doc(...))` 引用该文档 ID。
 
 ```ts
-import { defineView, doc, include } from "@docs-sdk-dev/core/authoring"
+import { doc, include } from "@docs-sdk-dev/core/authoring"
 
-export default defineView({
-  id: "release-guide",
-  title: "Deployment release guide",
-  route: "/guide/release-guide/",
-  content: [
-    include(doc("views/release-notes")),
-    { markdown: "Confirm the release in your deployment log." },
-  ],
-})
+export const meta = { title: "Deployment release guide" }
+export default [
+  include(doc("views/release-notes")),
+  { markdown: "Confirm the release in your deployment log." },
+]
 ```
 
 可用包文档记录的 ID，也可以用发布后的 `manifest.json` 中该文档的 `identity`。新页面在每次构建时都会包含最新的发布说明，并有自己的 URL。停用提供引用目标的扩展前，先修改相应的本地引用。

@@ -9,13 +9,6 @@ function isElement(node: Node) {
   return node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement"
 }
 
-function hasContextGroup(node: Node): boolean {
-  return (
-    (isElement(node) && node.name === "ContextContent") ||
-    ("children" in node && node.children.some(hasContextGroup))
-  )
-}
-
 /** Compile finite authoring conditions through the regular Markdown and MDX pipeline. */
 export function contextualMarkdown(
   text: string,
@@ -30,15 +23,14 @@ export function contextualMarkdown(
     variants: { context: Context; requested: Context }[]
   },
 ) {
-  if (!/\.mdx?$/.test(source) || !text.includes("<ContextContent")) return
+  if (!/\.mdx?$/.test(source) || !/<(?:ContextContent|When)\b/.test(text)) return
   const tree = parseMdx(maskMdxFrontmatter(text, source))
   const axes = new Map(dimensions.map((axis) => [axis.name, axis]))
   const reads = new Set<string>()
-  const groups: {
-    from: number
-    to: number
-    cases: { selector: Record<string, string[]>; from: number; to: number }[]
-  }[] = []
+  type Range = { from: number; to: number }
+  type Branch = Range & { selector: Record<string, string[]>; nested: Group[] }
+  type Group = Range & { cases: Branch[] }
+  const groups: Group[] = []
   function invalid(message: string, node: Node): never {
     throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, {
       source,
@@ -48,45 +40,50 @@ export function contextualMarkdown(
   function range(node: Node) {
     return { from: node.position!.start.offset!, to: node.position!.end.offset! }
   }
-  function visit(node: Node) {
-    if (isElement(node) && node.name === "When")
-      invalid("When must be inside ContextContent.", node)
-    if (!isElement(node) || node.name !== "ContextContent") {
-      if ("children" in node) node.children.forEach(visit)
-      return
+  function branch(item: Node): Branch {
+    if (item.type !== "mdxJsxFlowElement" || item.name !== "When")
+      return invalid(
+        "Only block-level When branches may appear directly inside ContextContent.",
+        item,
+      )
+    const selector = Object.create(null) as Record<string, string[]>
+    for (const attribute of item.attributes) {
+      if (attribute.type !== "mdxJsxAttribute")
+        invalid("When needs declared Dimension values.", item)
+      const axis = axes.get(attribute.name)
+      const values = typeof attribute.value === "string" ? attribute.value.trim().split(/\s+/) : []
+      if (!axis || !values.length || values.some((value) => !axis.values.includes(value)))
+        invalid("When needs declared Dimension values.", item)
+      if (Object.hasOwn(selector, axis.name)) invalid("When repeats " + axis.name + ".", item)
+      selector[axis.name] = values
+      reads.add(axis.name)
     }
-    if (node.type !== "mdxJsxFlowElement" || node.attributes.length || !node.children.length)
-      invalid("ContextContent needs block-level When branches.", node)
-    const cases = node.children.map((item) => {
-      if (item.type !== "mdxJsxFlowElement" || item.name !== "When")
-        invalid("Only When branches may appear directly inside ContextContent.", item)
-      const selector: Record<string, string[]> = {}
-      Object.setPrototypeOf(selector, null)
-      for (const attribute of item.attributes) {
-        if (attribute.type !== "mdxJsxAttribute")
-          invalid("When needs declared Dimension values.", item)
-        const axis = axes.get(attribute.name)
-        const values =
-          typeof attribute.value === "string" ? attribute.value.trim().split(/\s+/) : []
-        if (!axis || !values.length || values.some((value) => !axis.values.includes(value)))
-          invalid("When needs declared Dimension values.", item)
-        if (Object.hasOwn(selector, axis.name)) invalid("When repeats " + axis.name + ".", item)
-        selector[axis.name] = values
-        reads.add(axis.name)
-      }
-      const { children } = item
-      if (children.some(hasContextGroup))
-        invalid("Place ContextContent groups beside one another.", item)
-      const empty = range(item).to
-      return {
-        selector,
-        from: children[0] ? range(children[0]).from : empty,
-        to: children.length ? range(children.at(-1)!).to : empty,
-      }
-    })
-    groups.push({ ...range(node), cases })
+    const { children } = item
+    const empty = range(item).to
+    const nested: Group[] = []
+    for (const child of children) visit(child, nested)
+    return {
+      selector,
+      nested,
+      from: children[0] ? range(children[0]).from : empty,
+      to: children.length ? range(children.at(-1)!).to : empty,
+    }
   }
-  visit(tree)
+  function visit(node: Node, output: Group[]) {
+    if (isElement(node) && node.name === "When") {
+      const candidate = branch(node)
+      if (!Object.keys(candidate.selector).length)
+        invalid("An independent When needs a declared Dimension.", node)
+      output.push({ ...range(node), cases: [candidate] })
+    } else if (isElement(node) && node.name === "ContextContent") {
+      if (node.type !== "mdxJsxFlowElement" || node.attributes.length || !node.children.length)
+        invalid("ContextContent needs block-level When branches.", node)
+      output.push({ ...range(node), cases: node.children.map(branch) })
+    } else if ("children" in node) {
+      for (const child of node.children) visit(child, output)
+    }
+  }
+  visit(tree, groups)
   if (!groups.length) return
   const keys = new Set([...reads].filter((name) => !Object.hasOwn(inherited, name)))
   const identity = { scope: "", id: "" }
@@ -109,9 +106,9 @@ export function contextualMarkdown(
         ],
       ).projections(identity, keys, fixed))
   const pad = (from: number, to: number) => text.slice(from, to).replace(/[^\r\n]/g, "")
-  function select(context: Record<string, string>) {
+  function select(context: Record<string, string>, groups: Group[], start = 0, end = text.length) {
     const effective = { ...inherited, ...context }
-    let from = 0
+    let from = start
     let output = ""
     for (const group of groups) {
       const matches = group.cases.filter(({ selector }) => matchesCondition(selector, effective))
@@ -138,21 +135,21 @@ export function contextualMarkdown(
       output += text.slice(from, group.from)
       output += selected
         ? pad(group.from, selected.from) +
-          text.slice(selected.from, selected.to) +
+          select(context, selected.nested, selected.from, selected.to) +
           pad(selected.to, group.to)
         : pad(group.from, group.to)
       from = group.to
     }
-    return output + text.slice(from)
+    return output + text.slice(from, end)
   }
   const { current, variants } = project(keys, inherited)
   return {
     context: current,
-    text: select(current),
+    text: select(current, groups),
     variants: variants.map(({ context, requested }) => ({
       context,
       requested,
-      text: select(context),
+      text: select(context, groups),
     })),
   }
 }

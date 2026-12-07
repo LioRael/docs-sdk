@@ -305,6 +305,7 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
       <Root
         data-docs-experience={props.surface}
         class={props.theme || !model().local ? "docs-ui-panel" : undefined}
+        data-docs-theme-scope=""
         aria-label={props.surface === "panel" ? exact()!.document.title : undefined}
         onClick={(event: MouseEvent & { currentTarget: HTMLElement }) =>
           handleDocumentSurfaceLink(event, event.currentTarget, navigate)

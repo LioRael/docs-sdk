@@ -131,7 +131,7 @@ export async function replaceSource(
   path: string,
   file: string,
   beforeRevision: string,
-  candidate: string,
+  candidate: string | Uint8Array,
 ) {
   const temporary = resolve(dirname(path), ".template-" + randomUUID())
   try {
@@ -160,7 +160,7 @@ export async function replaceSource(
 }
 
 /** Publish complete bytes without replacing a file that appeared since preview. */
-export async function createSource(path: string, source: string) {
+export async function createSource(path: string, source: string | Uint8Array) {
   const temporary = resolve(dirname(path), ".template-" + randomUUID())
   try {
     await writeFile(temporary, source, { flag: "wx" })

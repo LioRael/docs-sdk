@@ -123,6 +123,7 @@ function ResolvedDocumentRoot(props: DocumentFrameProps & { state: SelectedDocum
       <AnchorPrefix value={prefix}>
         <article
           data-docs-page=""
+          data-docs-theme-scope=""
           data-docs-anchor-prefix={prefix()}
           data-docs-local={surface().local ? "" : undefined}
           data-docs-target-anchor={props.activeAnchor}
@@ -212,7 +213,6 @@ function CompiledBody(props: {
             })
           mountContentIslands(root, registry, {
             signal: lifetime.signal,
-            portalRoot: () => root.closest("[data-docs-page]") ?? root,
             context: session
               ? (name, wrapper, signal) =>
                   session.bridge(name, undefined, signal, {

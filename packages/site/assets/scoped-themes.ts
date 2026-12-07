@@ -1,17 +1,18 @@
 import { DocsError, editSource, isSourceAssetPath, type Document } from "@docs-sdk-dev/core"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
-import { composeThemes, type NativeDocsTheme } from "@docs-sdk-dev/web/theme"
+import { type NativeDocsTheme } from "@docs-sdk-dev/web/theme"
 
 export function createScopedThemes<Node>(
   base: NativeDocsTheme<Node>,
   layers: Readonly<Record<string, NativeDocsTheme<Node>>>,
+  compose: (...themes: readonly NativeDocsTheme<Node>[]) => NativeDocsTheme<Node>,
 ) {
   const cache = new Map<
     string,
     { theme: NativeDocsTheme<Node>; tokens: boolean; paths: readonly string[]; shell: string }
   >()
-  return function themeFor(document: Document) {
+  return function themeFor(document: Document, groupTheme?: string | null) {
     const source = editSource(document)
     const entry = source && isSourceAssetPath(source) ? source : undefined
     const parts = (
@@ -32,22 +33,28 @@ export function createScopedThemes<Node>(
     const themeOrigin = document.defaultOrigins?.findLast(({ field }) => field === "theme")
     const origin = themeOrigin?.source
     const explicit = origin ? !/(?:^|\/)_?meta\.(?:ts|json)$/.test(origin) : named !== undefined
-    if (typeof named === "string") {
-      const owner = origin && isSourceAssetPath(origin) ? origin.split("/").slice(0, -1) : parts
-      if (owner !== parts) folders(owner)
+    function addNamed(name: string, owner: readonly string[], declaredAt?: string) {
       const candidates = Array.from(
         { length: owner.length },
-        (_, index) => owner.slice(0, owner.length - index).join("/") + "/" + named + ".theme",
+        (_, index) => owner.slice(0, owner.length - index).join("/") + "/" + name + ".theme",
       )
       const namedPath = candidates.find((path) => Object.hasOwn(layers, path))
       if (!namedPath)
         throw new DocsError(
           "DOCS_SITE_INVALID",
-          "The scoped theme " + named + " is unavailable for " + (entry ?? document.route) + ".",
-          { source: origin ?? entry, field: "theme" },
+          "The scoped theme " + name + " is unavailable for " + (entry ?? document.route) + ".",
+          { source: declaredAt ?? entry, field: "theme" },
         )
       add(namedPath)
     }
+    if (!explicit && typeof named === "string") {
+      const owner = origin && isSourceAssetPath(origin) ? origin.split("/").slice(0, -1) : parts
+      if (owner !== parts) folders(owner)
+      if (groupTheme !== null) addNamed(named, owner, origin)
+    }
+    if (typeof groupTheme === "string" && !(explicit && themeOrigin?.action === "clear"))
+      addNamed(groupTheme, parts)
+    if (explicit && typeof named === "string") addNamed(named, parts, origin)
     const path = parts.join("/") + "/" + stem + ".theme"
     if (!explicit && themeOrigin?.action !== "clear") add(path)
     if (!paths.length) return
@@ -67,7 +74,7 @@ export function createScopedThemes<Node>(
         return layer
       })
       scoped = {
-        theme: composeThemes(base, ...selected),
+        theme: compose(base, ...selected),
         paths,
         tokens: selected.some((theme) => theme.tokens !== undefined),
         shell: paths
@@ -78,7 +85,10 @@ export function createScopedThemes<Node>(
                 (region) => region !== undefined,
               ) ||
               Object.keys(layer.slots ?? {}).some(
-                (slot) => !slot.startsWith("article.") && !slot.startsWith("outline."),
+                (slot) =>
+                  slot !== "navigation.filters" &&
+                  !slot.startsWith("article.") &&
+                  !slot.startsWith("outline."),
               )
             )
           })

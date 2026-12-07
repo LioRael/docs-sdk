@@ -93,7 +93,11 @@ export function sourceSession(
   readModule?: SourceContext["readMetadataModule"],
   snapshotRevisionWith?: SourceContext["snapshotRevisionWith"],
   generation?: SourceContext["generation"],
+  includeDrafts = false,
 ) {
+  function includeRecord(record: SourceRecord<unknown>) {
+    return includeDrafts || (record.draft !== true && record.document?.draft !== true)
+  }
   read = extraction.read
   const declarations = new Map<string, ReturnType<NonNullable<SourceContext["readDeclaration"]>>>()
   const declaration =
@@ -762,7 +766,7 @@ export function sourceSession(
             (value) => value === null || ["string", "number", "boolean"].includes(typeof value),
           )
         const loaded = load(source, sourceScope, push ? (terms as FieldSelection) : undefined)
-        return (await loaded.output).records.map((record) => {
+        return (await loaded.output).records.filter(includeRecord).map((record) => {
           const document = record.document
           const origins = [...(record.accessOrigins ?? []), ...collectionOrigins(source, record)]
           const inherited =
@@ -991,8 +995,9 @@ export function sourceSession(
       scope: string,
       parameters: NonNullable<SourceContext["routeParameters"]>,
     ) {
-      return (await load(source, scope, undefined, true, Object.freeze({ ...parameters })).output)
-        .records
+      const output = await load(source, scope, undefined, true, Object.freeze({ ...parameters }))
+        .output
+      return output.records.filter(includeRecord)
     },
   }
 }

@@ -576,9 +576,7 @@ export function siteSettings(
     )
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
   const sidebar = siteSidebar(site)
-  const scopedByDefault =
-    (theme.preset === "default" || theme.preset === "fumadocs") &&
-    siteNavigation(site).sidebar === undefined
+  const scopedByDefault = siteNavigation(site).sidebar === undefined
   return {
     root,
     title: siteTitle(site),

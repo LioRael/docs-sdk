@@ -18,7 +18,7 @@ Read the CLI version resolved by that package. Use `docs guide` for local comman
 - Protect content or reuse an app's session. Follow [access control](references/access.md).
 - Move a site from another documentation framework. Follow the shared [migration workflow](references/migrate.md) and only the matching source notes.
 
-Start with prose in Markdown. Use a Template for shared output structure, a Collection for record-driven pages, and a View to select or compose material. Locate the owner of generated output with `docs explain TARGET` before editing it. Use declared Dimensions for published editions, Context for reading choices and persistence only for choices that need to survive navigation or sessions.
+Start with prose in Markdown. Use a Template for shared structure and a Collection for record-driven pages. Compose reusable content in a Document and use a View to query and organize documents. Locate the owner of generated output with `docs explain TARGET` before editing it. Use declared Dimensions for published editions, Context for reading choices and persistence only for choices that need to survive navigation or sessions.
 
 Check the project's existing configuration and file conventions before adding a global rule. Preserve IDs and anchors when changing appearance or navigation. Keep build-time source credentials outside browser modules. For a live example, use an existing example declaration, preserve its portable fallback and check the production route before and after activation.
 

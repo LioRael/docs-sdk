@@ -11,8 +11,8 @@ import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 
 export function mount(signal: AbortSignal, source?: HTMLElement, onCopied?: () => void) {
   const labels = readClientLabels()
-  const preset = document.documentElement.dataset.docsPreset
-  const fumadocs = preset === "fumadocs"
+  const skin = document.documentElement.dataset.docsSkin
+  const fumadocs = skin === "fumadocs"
   for (const block of (source ?? document).querySelectorAll<HTMLPreElement>(
     source ? "pre" : ".prose pre:not([data-docs-example-source])",
   )) {
@@ -24,7 +24,7 @@ export function mount(signal: AbortSignal, source?: HTMLElement, onCopied?: () =
     const titled = caption?.matches("figcaption")
     const frame = block.parentElement
     const uiFrame = frame?.hasAttribute(codeFrameAttribute)
-    const icon = preset === "default"
+    const icon = skin !== "fumadocs"
     const host = document.createElement("span")
     if (fumadocs) {
       host.className = "fumadocs-code-controls"

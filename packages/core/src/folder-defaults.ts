@@ -15,12 +15,19 @@ export interface AutomaticPages {
   sort?: "title" | "order" | "path"
 }
 
+export interface PagePresentation {
+  toc?: boolean
+  sidebar?: string | false
+  outlineActions?: boolean
+}
+
 export interface FolderDefaults {
   template?: string | null
   outline?: OutlineSetting
   dimensions?: Readonly<Record<string, string | null>> | null
   dimensionDefinitions?: DimensionDefinitions | null
   layout?: "home" | "docs" | "full" | null
+  presentation?: PagePresentation | null
   theme?: string | null
   context?: { values?: Readonly<Record<string, string | null>>; locked?: readonly string[] } | null
   navigation?: { hidden: boolean } | null
@@ -30,19 +37,19 @@ export interface FolderDefaults {
   access?: AccessRule
 }
 
+export type RouteParameterChoice =
+  string | { key: string; slug: string; parents?: Readonly<Record<string, string>> }
+export type RouteParameterDeclaration =
+  | readonly RouteParameterChoice[]
+  | { source: string; dimension?: string }
+  | { values: readonly RouteParameterChoice[]; dimension: string }
+
 export interface FolderMetadata {
   title?: LocalizedText
   pages?: readonly (string | AutomaticPages)[]
   defaults?: FolderDefaults
-  params?: Readonly<
-    Record<
-      string,
-      | readonly (
-          string | { key: string; slug: string; parents?: Readonly<Record<string, string>> }
-        )[]
-      | { source: string }
-    >
-  >
+  params?: Readonly<Record<string, RouteParameterDeclaration>>
+  routeTuples?: { source: string }
 }
 
 export type ScopedDefaultField = keyof FolderDefaults
@@ -64,6 +71,7 @@ const fields = new Set<ScopedDefaultField>([
   "dimensions",
   "dimensionDefinitions",
   "layout",
+  "presentation",
   "theme",
   "context",
   "navigation",
@@ -88,6 +96,16 @@ function invalid(source: string, field: string, message: string): never {
   throw new DocsError("DOCS_PAGE_INVALID", message, { source, field: "defaults." + field })
 }
 
+export function validPresentation(setting: unknown): setting is PagePresentation {
+  return (
+    object(setting) &&
+    Object.keys(setting).every((field) => ["toc", "sidebar", "outlineActions"].includes(field)) &&
+    (setting.toc === undefined || typeof setting.toc === "boolean") &&
+    (setting.sidebar === undefined || setting.sidebar === false || text(setting.sidebar)) &&
+    (setting.outlineActions === undefined || typeof setting.outlineActions === "boolean")
+  )
+}
+
 export function validateFolderDefaults(value: unknown, source: string): FolderDefaults {
   if (!object(value)) invalid(source, "", "Folder defaults must be an object.")
   for (const [field, setting] of Object.entries(value)) {
@@ -108,6 +126,8 @@ export function validateFolderDefaults(value: unknown, source: string): FolderDe
           return validName(setting)
         case "layout":
           return ["home", "docs", "full"].includes(setting as string)
+        case "presentation":
+          return validPresentation(setting)
         case "dimensions":
           return choices(setting)
         case "dimensionDefinitions":
@@ -176,6 +196,13 @@ export function resolveFolderDefaults(
           values.dimensionDefinitions = defaults.dimensionDefinitions && {
             ...values.dimensionDefinitions,
             ...defaults.dimensionDefinitions,
+          }
+          if (setting !== null) action = "merge"
+          break
+        case "presentation":
+          values.presentation = defaults.presentation && {
+            ...values.presentation,
+            ...defaults.presentation,
           }
           if (setting !== null) action = "merge"
           break
@@ -248,6 +275,14 @@ export function applyFolderDefaults<
     ...(values.theme && { theme: values.theme }),
     ...record.meta,
   }
+  const inheritedPresentation = values.presentation
+  if (inheritedPresentation && record.meta?.presentation !== null)
+    Object.assign(meta, {
+      presentation: {
+        ...inheritedPresentation,
+        ...(object(record.meta?.presentation) ? record.meta.presentation : {}),
+      },
+    })
   return {
     ...record,
     ...(record.outline === undefined &&

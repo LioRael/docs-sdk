@@ -2,6 +2,7 @@ import { dimensionDirectories } from "./dimension-directories.js"
 import { validateContentDerivation, type ContentDerivation } from "./content-derivation.js"
 import {
   defineDimensions,
+  documentKey,
   pageReference,
   type DimensionDefinitions,
   type PageReference,
@@ -46,6 +47,7 @@ import {
  * lines in diagnostics and provenance still point into the file.
  */
 export interface DiscoveredPage {
+  draft?: boolean
   access?: AccessRule
   availability?: Record<string, string>
   inheritedAccess?: AccessRules
@@ -81,6 +83,7 @@ export interface DiscoveredPage {
   parts?: readonly Content[]
   placementRoute?: string
   routeParameters?: Readonly<Record<string, string>>
+  routeDimensions?: Readonly<Record<string, string>>
   nativeView?: NativePageView
   provenance?: readonly Provenance[]
   sourceRevision?: string
@@ -107,6 +110,7 @@ export interface PageDiscoveryInput {
   flat?: boolean
   parameterPath?: string
   routeParameters?: NonNullable<DiscoveredPage["routeParameters"]>
+  routeDimensions?: NonNullable<DiscoveredPage["routeDimensions"]>
   routeAccess?: AccessRules
   routeProvenance?: readonly Provenance[]
 }
@@ -283,6 +287,7 @@ export function readPage(
           "dimensions",
           "dimensionDefinitions",
           "layout",
+          "presentation",
           "context",
           "navigation",
           "components",
@@ -297,6 +302,7 @@ export function readPage(
   const companion = pageMetadata && scopedFields(pageMetadata.fields)
   for (const field of [
     "context",
+    "presentation",
     "navigation",
     "components",
     "metadataSchema",
@@ -316,9 +322,15 @@ export function readPage(
   const hasDefaults =
     !!inherited?.origins.length ||
     !!(companion && Object.keys(companion).length) ||
-    ["context", "navigation", "components", "metadataSchema", "outline", "theme"].some((key) =>
-      Object.hasOwn(explicit, key),
-    )
+    [
+      "context",
+      "presentation",
+      "navigation",
+      "components",
+      "metadataSchema",
+      "outline",
+      "theme",
+    ].some((key) => Object.hasOwn(explicit, key))
   const merged = hasDefaults
     ? resolveFolderDefaults(
         [
@@ -334,8 +346,15 @@ export function readPage(
     if (setting === null) delete values[key]
     else values[key] = setting
   }
-  const access = accessRules(values.access, source)[0]
-  const editionAccess = accessRules(values.editionAccess, source)[0]
+  if (values.draft !== undefined && typeof values.draft !== "boolean")
+    invalid("draft", "draft must be a boolean.")
+  const access = accessRules(sourceFields.access, source)[0]
+  const editionAccess = accessRules(sourceFields.editionAccess, source)[0]
+  const inheritedAccess = [
+    ...(inherited?.access ?? []),
+    ...accessRules(pageMetadata?.fields.access, pageMetadata?.source),
+    ...accessRules(pageMetadata?.fields.editionAccess, pageMetadata?.source),
+  ]
   for (const field of ["metadata", "openGraph", "twitter"] as const) {
     const value = values[field]
     if (
@@ -356,21 +375,23 @@ export function readPage(
           line("metadata") ?? line("openGraph") ?? line("twitter"),
         )
       : undefined
-  let sectionAccess: Record<string, AccessRule> | undefined
-  if (values.sectionAccess !== undefined) {
-    if (
-      !values.sectionAccess ||
-      typeof values.sectionAccess !== "object" ||
-      Array.isArray(values.sectionAccess)
-    )
-      invalid("sectionAccess", "Map section IDs to access rules.")
-    sectionAccess = Object.fromEntries(
-      Object.entries(values.sectionAccess as object).map(([id, value]) => [
-        id,
-        accessRules(value, source)[0] ??
-          invalid("sectionAccess", "A section needs an access rule."),
-      ]),
-    )
+  const sectionAccess = new Map<string, AccessRule>()
+  for (const { fields, owner } of [
+    { fields: pageMetadata?.fields.sectionAccess, owner: pageMetadata?.source ?? source },
+    { fields: sourceFields.sectionAccess, owner: source },
+  ]) {
+    if (fields === undefined) continue
+    if (!fields || typeof fields !== "object" || Array.isArray(fields))
+      return fail("Map section IDs to access rules.", owner, { field: "sectionAccess" })
+    for (const [id, value] of Object.entries(fields)) {
+      const rule = accessRules(value, owner)[0]
+      if (!rule) fail("A section needs an access rule.", owner, { field: "sectionAccess." + id })
+      if (sectionAccess.has(id))
+        fail("Declare each section access rule in one source.", owner, {
+          field: "sectionAccess." + id,
+        })
+      sectionAccess.set(id, rule)
+    }
   }
   for (const field of ["title", "description", "id", "slug"] as const)
     if (values[field] !== undefined && !text(values[field]))
@@ -481,6 +502,7 @@ export function readPage(
   return {
     scope: scope as string,
     id,
+    ...(values.draft === true && { draft: true }),
     ...(dimensionDefinitions && { dimensionDefinitions }),
     ...(values.availability !== undefined && {
       availability: values.availability as Record<string, string>,
@@ -488,7 +510,7 @@ export function readPage(
     ...(slug && slug !== id ? { slug } : {}),
     ...(Object.keys(dimensions).length ? { dimensions } : {}),
     ...(access && { access }),
-    ...(inherited?.access.length && { inheritedAccess: inherited.access }),
+    ...(inheritedAccess.length && { inheritedAccess }),
     ...(merged?.origins.length && { defaultOrigins: merged.origins }),
     ...(effective?.components && { scopedComponents: effective.components }),
     ...(effective?.metadataSchema && { metadataSchema: effective.metadataSchema }),
@@ -505,7 +527,7 @@ export function readPage(
       },
     }),
     ...(editionAccess && { editionAccess }),
-    ...(sectionAccess && { sectionAccess }),
+    ...(sectionAccess.size && { sectionAccess: Object.fromEntries(sectionAccess) }),
     title: title!.trim(),
     ...(derivedFrom !== undefined && { derivedFrom }),
     ...(showMetadata && { showMetadata }),
@@ -564,9 +586,9 @@ export function readFolderMetadata(text: string, source: string): Meta {
     fail(`${filename} holds an object.`, source)
   const meta = value as Record<string, unknown>
   for (const key of Object.keys(meta))
-    if (!["title", "pages", "defaults", "params"].includes(key))
+    if (!["title", "pages", "defaults", "params", "routeTuples"].includes(key))
       fail(
-        `Unknown ${filename} field ${key}; it takes title, pages, defaults and params.`,
+        `Unknown ${filename} field ${key}; it takes title, pages, defaults, params and routeTuples.`,
         source,
         {
           field: key,
@@ -619,6 +641,8 @@ export function discoverPages(
     foldersByFile.set(source, folder)
     if (!/(?:^|\/)_?meta\.json$/.test(local)) continue
     const previous = metas.get(folder)
+    // An explicitly bound edition can expand the same physical metadata into one shared identity folder.
+    if (previous?.source === source) continue
     if (previous)
       fail(
         "Conflicting folder metadata: " + [previous.source, source].sort().join(", "),
@@ -659,6 +683,7 @@ export function discoverPages(
     navName,
     parameterPath,
     routeParameters,
+    routeDimensions,
     routeAccess,
     routeProvenance,
     pageMetadata,
@@ -680,6 +705,10 @@ export function discoverPages(
       (scope) => defaultsFor(scope, source, folder),
       pageMetadata,
     )
+    if (routeDimensions)
+      for (const [name, value] of Object.entries(routeDimensions))
+        if (page.dimensions?.[name] !== undefined && page.dimensions[name] !== value)
+          fail("Route parameter conflicts with the declared dimension " + name + ".", source)
     let placementRoute = page.placementRoute
     if (parameterPath && !placementRoute) {
       const parts = parameterPath.slice(prefix.length).replace(pageSuffix, "").split("/")
@@ -692,6 +721,10 @@ export function discoverPages(
       ...page,
       ...(placementRoute && { placementRoute }),
       ...(routeParameters && { routeParameters }),
+      ...(routeDimensions && {
+        routeDimensions,
+        dimensions: { ...page.dimensions, ...routeDimensions },
+      }),
       ...(routeAccess?.length && {
         inheritedAccess: [...routeAccess, ...(page.inheritedAccess ?? [])],
       }),
@@ -834,8 +867,19 @@ export function discoverPages(
   function documentOrder(documents: readonly import("./model.js").Document[]) {
     const navigations = [...metas].filter(([, meta]) => meta.pages?.length)
     const files = new Map(pages.map((page) => [page.file, page]))
+    const instances = new Map(
+      pages.map((page) => [
+        documentKey({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }),
+        page,
+      ]),
+    )
+    function authoredPage(document: import("./model.js").Document) {
+      const source = document.provenance[0]?.source ?? ""
+      const instance = instances.get(document.key)
+      return instance?.file === source ? instance : files.get(source)
+    }
     const result = documents.map((document) => {
-      const authored = files.get(document.provenance[0]?.source ?? "")
+      const authored = authoredPage(document)
       const directory = authored && scopeOf(authored.folder)
       return directory !== undefined && directory !== document.identity.scope
         ? { ...document, navigationDirectory: directory }
@@ -848,8 +892,7 @@ export function discoverPages(
       >()
       const positions: number[] = []
       for (const [index, document] of result.entries()) {
-        const source = document.provenance[0]?.source ?? ""
-        const authored = files.get(source)
+        const authored = authoredPage(document)
         const actual = authored?.folder ?? document.identity.scope
         const relative =
           folder && actual === folder
