@@ -98,6 +98,12 @@ export async function expectReferencePublication(
       exact: false,
     }),
   ).toBeVisible()
+  const defaultInstructions = main.getByText("The default configuration is ready to use.", {
+    exact: true,
+  })
+  await expect(defaultInstructions).toBeVisible()
+  if (!portableMarkdown)
+    await expect(main.getByRole("note").getByText("The default configuration is ready to use.")).toBeVisible()
   await expect(main.getByText(alpineText, { exact: false })).toBeVisible()
   await expect(main.getByText("The identifier is BAR-16.", { exact: false })).toBeVisible()
 }
@@ -151,6 +157,7 @@ export async function expectToolReleases(page: Page, base: string) {
 
 export function expectReferenceMarkdown(markdown: string) {
   expect(markdown).toContain(referenceText)
+  expect(markdown).toContain("The default configuration is ready to use.")
   expect(markdown).toContain("The default request window is 30 seconds.")
   expect(markdown).toContain(alpineText)
   expect(markdown).toContain("The identifier is BAR-16.")
