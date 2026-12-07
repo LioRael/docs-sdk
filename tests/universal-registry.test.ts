@@ -77,6 +77,9 @@ test("universal Registry files resolve dependencies and apply reviewed non-React
     await readFile(join(root, "content/reference.md"), "utf8"),
     "# Reference\n\nExpected commands.\n",
   )
+  const undo = await execute(root, parseCommand("rename", ["undo", review])!)
+  assert.notEqual(undo.status, "ok")
+  assert.match(JSON.stringify(undo.diagnostics), /No journal matches this refactor review/)
   const replay = await command("setup", "--apply", review)
   assert.equal(replay.status, "ok", JSON.stringify(replay.diagnostics))
   assert.equal((replay.result as { status: string }).status, "already-current")

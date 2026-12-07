@@ -20,11 +20,11 @@ import {
   capture,
   captureExpected,
   digest,
+  editSnapshotInputs,
   materializeSnapshot,
   prepareProjectAnalysis,
   type project,
   projectRouteStyle,
-  replaceSnapshotInput,
   sectionCompanion,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
@@ -476,15 +476,13 @@ async function proveCandidate(root: string, snapshot: Snapshot, files: readonly 
   await mkdir(path, { recursive: true })
   const stage = await mkdtemp(resolve(path, "refactor-"))
   try {
-    let candidate: Snapshot = { ...snapshot, files: new Map(snapshot.files) }
-    for (const change of files)
-      if (change.after === null) candidate.files.delete(change.file)
-      else
-        candidate = replaceSnapshotInput(
-          candidate,
-          change.file,
-          change.encoding ? Buffer.from(change.after, change.encoding) : change.after,
-        )
+    const candidate = editSnapshotInputs(
+      snapshot,
+      files.map(({ file, after, encoding }) => [
+        file,
+        after !== null && encoding ? Buffer.from(after, encoding) : after,
+      ]),
+    )
     await materializeSnapshot(stage, candidate, root)
     const { definition, model } = await prepareProjectAnalysis(root, candidate, {
       moduleDirectory: stage,
@@ -992,6 +990,8 @@ export async function applyRefactor(
   return withSourceLock(root, async () => {
     const previous = await readRefactorJournal(root, review)
     if (previous) {
+      if (previous.operation !== undefined && previous.operation !== "refactor.apply")
+        throw new DocsError("DOCS_WRITE_CONFLICT", "Review belongs to another source operation.")
       if (review !== refactorReview(previous.snapshot, request, previous.files))
         throw new DocsError(
           "DOCS_PLAN_STALE",
@@ -1023,7 +1023,12 @@ export async function applyRefactor(
         "Resolve the newly broken reference before applying this refactor.",
         { source: broken.source, line: broken.line },
       )
-    await writeRefactor(root, { snapshot: candidate.snapshot, review, files: candidate.files })
+    await writeRefactor(root, {
+      snapshot: candidate.snapshot,
+      review,
+      operation: "refactor.apply",
+      files: candidate.files,
+    })
     return { status: "applied" as const, review, files: candidate.files.map(({ file }) => file) }
   })
 }
@@ -1047,7 +1052,7 @@ async function allBytesMatch(
 export async function revertRefactor(root: string, review: string) {
   return withSourceLock(root, async () => {
     const previous = await readRefactorJournal(root, review)
-    if (!previous)
+    if (!previous || (previous.operation !== undefined && previous.operation !== "refactor.apply"))
       throw new DocsError("DOCS_WRITE_CONFLICT", "No journal matches this refactor review.")
     if (previous.state === "reverted" && (await allBytesMatch(root, previous.files, "before")))
       return { status: "already_current" as const, review }

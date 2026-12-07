@@ -153,6 +153,7 @@ export function applyWorkbench(root: string, edit: WorkbenchEdit & { review: str
         {
           review: edit.review,
           snapshot: reviewed.snapshot,
+          operation: "source.edit",
           files: [{ file: edit.file, before: reviewed.before, after: reviewed.candidate }],
         },
         false,

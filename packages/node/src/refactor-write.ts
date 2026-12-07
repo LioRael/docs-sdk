@@ -95,7 +95,16 @@ async function write(
     )
 }
 
-type ReviewedOperation = "content.new.apply" | "content.fix.apply"
+type ReplayedSourceOperation = "content.new.apply" | "content.fix.apply"
+const journalOperations = [
+  "content.new.apply",
+  "content.fix.apply",
+  "source.edit",
+  "refactor.apply",
+  "registry.install",
+  "registry.migrate",
+] as const
+type ReviewedOperation = (typeof journalOperations)[number]
 
 export interface RefactorJournal {
   state: "pending" | "applied" | "reverted"
@@ -124,8 +133,7 @@ export async function readRefactorJournal(
     !("snapshot" in decoded) ||
     typeof decoded.snapshot !== "string" ||
     ("operation" in decoded &&
-      decoded.operation !== "content.new.apply" &&
-      decoded.operation !== "content.fix.apply") ||
+      !journalOperations.some((operation) => operation === decoded.operation)) ||
     !("files" in decoded) ||
     !Array.isArray(decoded.files) ||
     decoded.files.some(
@@ -251,7 +259,7 @@ export async function commitReviewedSource(
   beforeRevision: string | null,
   candidate: string,
   expectedSnapshot?: string,
-  operation?: ReviewedOperation,
+  operation: ReplayedSourceOperation | "source.edit" = "source.edit",
 ) {
   if (expectedSnapshot !== undefined) await captureExpected(root, expectedSnapshot)
   const snapshot = expectedSnapshot ?? beforeRevision ?? digest("")
@@ -275,7 +283,7 @@ export async function commitReviewedSource(
 export async function readAppliedSourceReview(
   root: string,
   review: string,
-  operation: ReviewedOperation,
+  operation: ReplayedSourceOperation,
 ) {
   const journal = await readRefactorJournal(root, review)
   if (

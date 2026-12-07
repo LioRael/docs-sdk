@@ -333,6 +333,7 @@ export async function installUniversalItem(
     if (
       previous &&
       previous.state !== "reverted" &&
+      (previous.operation === undefined || previous.operation === "registry.install") &&
       files.every(({ before, after }) => before === after)
     ) {
       const journal = new Map(previous.files.map((entry) => [entry.file, entry]))
@@ -351,6 +352,7 @@ export async function installUniversalItem(
       {
         review,
         snapshot: materialRevision,
+        operation: "registry.install",
         files: files.filter(({ before, after }) => before !== after),
       },
       false,

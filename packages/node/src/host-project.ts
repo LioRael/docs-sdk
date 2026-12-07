@@ -5,6 +5,7 @@ export {
   captureExpected,
   createPageAssemblyCache,
   digest,
+  editSnapshotInputs,
   loadProject,
   materializeSnapshot,
   navigationFiles,

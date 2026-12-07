@@ -21,6 +21,7 @@ export function snapshotDigest(
 }
 
 const snapshotBatchSize = 16
+const mountedInputs = new WeakSet<SnapshotFile>()
 
 export async function capture(root: string, authorized?: SourceAccess) {
   const files = new Map<
@@ -87,8 +88,11 @@ export async function capture(root: string, authorized?: SourceAccess) {
   if (pending.length) await readBatch()
   if (registryBindings.size)
     await (await import("./registry-source.js")).checkPackageBindings(root, registryBindings)
+  const localInputCount = files.size
   await mountGitSources(root, files, publicAssets, authorized)
-  const inputs = [...files].map(([path, file]) => [path, file.revision])
+  const entries = [...files]
+  for (const [, file] of entries.slice(localInputCount)) mountedInputs.add(file)
+  const inputs = entries.map(([path, file]) => [path, file.revision])
   const revision = snapshotDigest(inputs, environment?.revision)
   return { files, publicAssets, revision, ...(environment && { environment }) }
 }
@@ -98,12 +102,43 @@ export function replaceSnapshotInput(
   path: string,
   input: string | Uint8Array,
 ): Snapshot {
-  const bytes = typeof input === "string" ? Buffer.from(input, "utf8") : Buffer.from(input)
-  const text = typeof input === "string" ? input : bytes.toString("utf8")
-  const files = new Map(snapshot.files)
-  files.set(path, { text, revision: digest(bytes), bytes: () => new Uint8Array(bytes) })
+  return editSnapshotInputs(snapshot, [[path, input]])
+}
+
+function compareInputPaths(left: string, right: string) {
+  const a = left.split("/")
+  const b = right.split("/")
+  const index = a.findIndex((part, offset) => part !== b[offset])
+  if (index === -1 || b[index] === undefined) return a.length - b.length
+  return a[index]! < b[index]! ? -1 : 1
+}
+
+/** Edit captured local bytes and give the candidate the same identity as a fresh capture. */
+export function editSnapshotInputs(
+  snapshot: Snapshot,
+  edits: Iterable<readonly [string, string | Uint8Array | null]>,
+): Snapshot {
+  const local = new Map<string, SnapshotFile>()
+  const mounted = new Map<string, SnapshotFile>()
+  for (const [path, file] of snapshot.files)
+    (mountedInputs.has(file) ? mounted : local).set(path, file)
   const publicAssets = new Map(snapshot.publicAssets)
-  if (publicAssets.has(path)) publicAssets.set(path, bytes)
+  for (const [path, input] of edits) {
+    if (mounted.has(path))
+      throw new DocsError("DOCS_WRITE_CONFLICT", "Edit the owning source of a mounted input.", {
+        source: path,
+      })
+    if (input === null) {
+      local.delete(path)
+      publicAssets.delete(path)
+      continue
+    }
+    const bytes = typeof input === "string" ? Buffer.from(input, "utf8") : Buffer.from(input)
+    const text = typeof input === "string" ? input : bytes.toString("utf8")
+    local.set(path, { text, revision: digest(bytes), bytes: () => new Uint8Array(bytes) })
+    if (path.startsWith("public/")) publicAssets.set(path, bytes)
+  }
+  const files = new Map([...[...local].sort(([a], [b]) => compareInputPaths(a, b)), ...mounted])
   return {
     ...snapshot,
     files,

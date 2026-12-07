@@ -77,6 +77,7 @@ export async function migrateRegistryPin(root: string, file: string, review?: st
       const prior = journal?.files[0]
       if (
         journal?.state !== "reverted" &&
+        (journal?.operation === undefined || journal.operation === "registry.migrate") &&
         journal?.files.length === 1 &&
         prior?.file === file &&
         prior.before !== null &&
@@ -95,7 +96,12 @@ export async function migrateRegistryPin(root: string, file: string, review?: st
       })
     await writeRefactor(
       root,
-      { review, snapshot: digest(before), files: [{ file, before, after }] },
+      {
+        review,
+        snapshot: digest(before),
+        operation: "registry.migrate",
+        files: [{ file, before, after }],
+      },
       false,
       { scope: "registry", resumePending: true },
     )

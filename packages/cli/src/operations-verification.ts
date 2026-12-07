@@ -192,13 +192,15 @@ export const verificationOperations: readonly HostOperation[] = [
         snapshotRevision: sha256,
       },
     },
-    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
-      const { captureExpected, loadProject, project } =
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root, signal }: Host) {
+      const { captureExpected, prepareProjectAnalysis } =
         await import("@docs-sdk-dev/node/internal/project")
       const { assetFiles, checkSite, siteSettings, validateSemantics } = await import("./web.js")
       const snapshot = await captureExpected(root, expectedSnapshot)
-      const definition = await loadProject(root, snapshot)
-      const documents = await project(snapshot, definition).compile()
+      const { definition, model } = await prepareProjectAnalysis(root, snapshot, {
+        sourceHost: { signal },
+      })
+      const documents = await model.compile()
       const publicFiles = assetFiles(snapshot, definition.sourceAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles, snapshot.files.has("site/style.css"))

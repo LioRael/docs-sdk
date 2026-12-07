@@ -110,6 +110,7 @@ export { digest } from "./digest.js"
 export {
   capture,
   captureExpected,
+  editSnapshotInputs,
   materializeSnapshot,
   projectPath,
   replaceSnapshotInput,

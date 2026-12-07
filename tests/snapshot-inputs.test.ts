@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process"
 import {
   capture,
   createPageAssemblyCache,
+  editSnapshotInputs,
   loadProject,
   materializeSnapshot,
   project,
@@ -41,6 +42,30 @@ test("batched snapshots retain source order and stage the captured bytes after e
   assert.equal((await capture(staged)).revision, snapshot.revision)
   assert.equal(await readFile(join(staged, paths[0]!), "utf8"), "# Captured")
   assert.deepEqual(await readFile(join(staged, "public/sample.bin")), asset)
+
+  const newPage = "content/pages/guide/start.md"
+  const sibling = "content/pages/guide-extra.md"
+  const newAsset = "public/next.bin"
+  const candidate = editSnapshotInputs(snapshot, [
+    ["public/sample.bin", null],
+    [newAsset, asset],
+    [sibling, "# Sibling"],
+    [newPage, "# Guide"],
+    [paths[16]!, null],
+  ])
+  assert.equal(candidate.publicAssets.has("public/sample.bin"), false)
+  assert.deepEqual(candidate.publicAssets.get(newAsset), asset)
+  assert.equal(snapshot.files.has(paths[16]!), true)
+  assert.equal(snapshot.files.has(newPage), false)
+  const next = join(root, "candidate")
+  await mkdir(next)
+  await materializeSnapshot(next, candidate)
+  const captured = await capture(next)
+  assert.equal(candidate.revision, captured.revision)
+  assert.deepEqual([...candidate.files.keys()], [...captured.files.keys()])
+  const deletion = editSnapshotInputs(candidate, [[newAsset, null]])
+  assert.notEqual(deletion.revision, candidate.revision)
+  assert.equal(deletion.publicAssets.size, 0)
 })
 
 test("scoped project snapshots prune unrelated files and check local config imports against the capture", async (t) => {

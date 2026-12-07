@@ -48,6 +48,7 @@ export function analyzeProjectSemantics(
 type PageAssemblyCache = ReturnType<typeof import("./project.js").createPageAssemblyCache>
 type AnalysisOptions = {
   sourceHost?: SourceHostOptions
+  includeModule?: boolean
   moduleDirectory?: string
   includeDrafts?: boolean
   renderPlan?: boolean
@@ -63,6 +64,7 @@ export async function prepareProjectAnalysis(
   snapshot: Snapshot,
   {
     sourceHost,
+    includeModule,
     moduleDirectory,
     includeDrafts,
     renderPlan,
@@ -72,7 +74,7 @@ export async function prepareProjectAnalysis(
   }: AnalysisOptions = {},
 ) {
   const sources = sourceAssemblies?.sources?.begin()
-  const definition = await loadProject(root, snapshot, undefined, false, {
+  const definition = await loadProject(root, snapshot, undefined, includeModule, {
     sourceCache: sources,
     generationExecutor: sourceAssemblies?.generation,
     ...sourceHost,
