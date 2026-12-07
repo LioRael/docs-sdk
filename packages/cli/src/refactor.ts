@@ -1,3 +1,4 @@
+import { editableMdxElements, markdownValueSpans } from "@docs-sdk-dev/core/edit"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { posix, resolve } from "node:path"
 import {
@@ -265,6 +266,12 @@ function rewriteLinks(
     const relative = posix.relative(posix.dirname(owner), target)
     return relative.startsWith("../") ? relative : "./" + relative
   }
+  function rebaseExample(file: string, ref: string) {
+    const prefix = /^(?:\.\/|(?:\.\.\/)+)/.exec(ref)?.[0]
+    if (!prefix || !isSourceAssetPath(ref.slice(prefix.length))) return
+    const stem = posix.normalize(posix.join(posix.dirname(file), ref))
+    if (isSourceAssetPath(stem)) return rebaseFile(file, stem)
+  }
   function nextPath(file: string, url: string) {
     if (!url || external.test(url) || url.startsWith("#") || url.startsWith("?")) return
     const path = url.split(/[?#]/, 1)[0]!
@@ -328,6 +335,48 @@ function rewriteLinks(
     } catch {
       report(file, false)
       continue
+    }
+    if (editable && editor.moves.has(file)) {
+      const body = source.text.slice(offset)
+      if (file.endsWith(".mdx") && /<Example[\s>]/.test(body)) {
+        for (const element of editableMdxElements(body, { allowCustomElements: true })) {
+          if (element.component !== "Example") continue
+          const ref = element.attributes.find(({ name }) => name === "ref")
+          const relative = ref && rebaseExample(file, ref.value)
+          if (ref && relative && relative !== ref.value) {
+            editor.execute(
+              file,
+              {
+                start: offset + ref.start,
+                end: offset + ref.end,
+                text:
+                  'ref="' +
+                  relative
+                    .replaceAll("&", "&amp;")
+                    .replaceAll("<", "&lt;")
+                    .replaceAll('"', "&quot;") +
+                  '"',
+              },
+              true,
+            )
+          }
+        }
+      } else if (file.endsWith(".md") && body.includes(":::example")) {
+        for (const { start, end } of markdownValueSpans(body, { file })) {
+          const directive = /^(:::example[ \t]+)([^\s]+)[ \t]*\r?\n:::[ \t]*$/.exec(
+            body.slice(start, end),
+          )
+          const relative = directive && rebaseExample(file, directive[2]!)
+          if (relative && directive) {
+            const from = offset + start + directive[1]!.length
+            editor.execute(
+              file,
+              { start: from, end: from + directive[2]!.length, text: relative },
+              true,
+            )
+          }
+        }
+      }
     }
     for (const { path, start, end, quote, line } of resources) {
       const asset = posix.normalize(posix.join(posix.dirname(file), path))

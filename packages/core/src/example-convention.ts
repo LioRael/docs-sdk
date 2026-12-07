@@ -19,11 +19,15 @@ export function resolveExampleAsset(
   ref: string,
   location: { source: string; section?: string; line?: number },
 ) {
-  if (!assets || !ref.startsWith("./")) return assets?.get(ref)
+  const prefix = /^(?:\.\/|(?:\.\.\/)+)/.exec(ref)?.[0]
+  if (!assets || !prefix) return assets?.get(ref)
   const { source } = location
-  const relative = ref.slice(2)
+  const relative = ref.slice(prefix.length)
   if (!isSourceAssetPath(source) || !isSourceAssetPath(relative)) return
-  const path = source.slice(0, source.lastIndexOf("/") + 1) + relative
+  const directories = source.split("/").slice(0, -1)
+  const parents = prefix === "./" ? 0 : prefix.length / 3
+  if (parents > directories.length) return
+  const path = [...directories.slice(0, directories.length - parents), relative].join("/")
   let bySource = relativeExampleAssets.get(assets)
   if (!bySource) {
     bySource = new Map()

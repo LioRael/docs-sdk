@@ -358,3 +358,39 @@ test("moves update structured links and declared redirects through their literal
   assert.equal(preview.impact.references, 3)
   assert.deepEqual(preview.findings, [])
 })
+
+test("moved Markdown and MDX pages keep their owner-relative example variants", async (t) => {
+  const root = await fixture(t, {
+    "docs.config.ts":
+      'export default { dimensions: { framework: { kind: "preference", values: ["solid", "react"], default: "solid" } } }',
+    "content/guide/install.mdx": '# Install\n\n<Example ref="./counter" />\n',
+    "content/guide/setup.md": "# Setup\n\n:::example ./counter\n:::\n",
+    "content/guide/counter.solid.tsx": "export default () => <button>Counter</button>",
+    "content/guide/counter.react.tsx": "export default () => <button>React counter</button>",
+  })
+  for (const [name, suffix, expected] of [
+    ["install", "mdx", /ref="\.\.\/guide\/counter"/],
+    ["setup", "md", /:::example \.\.\/guide\/counter/],
+  ] as const) {
+    const request = { kind: "document", from: "/guide/" + name + "/", to: "start/" + name } as const
+    const preview = await previewRefactor(root, request)
+    const relocated = "content/start/" + name + "." + suffix
+    assert.match(preview.files.find(({ file }) => file === relocated)!.after!, expected)
+    assert.equal(
+      (await applyRefactor(root, { ...request, review: preview.review })).status,
+      "applied",
+    )
+  }
+  const published = await compileWebPublication(root)
+  for (const route of ["/start/install/", "/start/setup/"]) {
+    const page = published.documents.find((item) => item.route === route)
+    assert.ok(page)
+    const example = page.sections
+      .flatMap((section) => section.artifacts)
+      .flatMap(({ embeddedExamples }) => embeddedExamples ?? [])[0]
+    assert.deepEqual(example?.variants?.map(({ source }) => source).sort(), [
+      "content/guide/counter.react.tsx",
+      "content/guide/counter.solid.tsx",
+    ])
+  }
+})
