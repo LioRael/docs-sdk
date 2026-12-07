@@ -30,9 +30,6 @@ import {
   populateAccessPresentation,
   publicPublicationAccess,
 } from "@docs-sdk-dev/node/internal/publication"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
-import { diagnose } from "./diagnostics.js"
-import { writeScaffoldSource } from "@docs-sdk-dev/node/internal/registry"
 import { navigationPath, navigationPresentation } from "@docs-sdk-dev/reader"
 import { discoverConfig } from "@docs-sdk-dev/node/internal/project"
 import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
@@ -457,8 +454,12 @@ async function prepareNew(root: string, input: NewDocument) {
   }
 }
 
-export function newDocument(root: string, input: NewDocument) {
+export async function newDocument(root: string, input: NewDocument) {
   if (!input.review) return prepareNew(root, input)
+  const [{ withSourceLock }, { writeScaffoldSource }] = await Promise.all([
+    import("@docs-sdk-dev/node/internal/authoring"),
+    import("@docs-sdk-dev/node/internal/registry"),
+  ])
   return withSourceLock(root, async () => {
     const plan = await prepareNew(root, input)
     if (plan.review !== input.review)
@@ -553,6 +554,7 @@ async function prepareFix(root: string, input: FixInput) {
 
 export async function fixProject(root: string, input: FixInput) {
   if (!input.review) {
+    const { diagnose } = await import("./diagnostics.js")
     const diagnostics = await diagnose(root)
     try {
       const { snapshot, repairs } = await prepareFix(root, input)
@@ -574,6 +576,7 @@ export async function fixProject(root: string, input: FixInput) {
       }
     }
   }
+  const { replaceSource, withSourceLock } = await import("@docs-sdk-dev/node/internal/authoring")
   return withSourceLock(root, async () => {
     const { snapshot, repairs } = await prepareFix(root, input)
     const selected = repairs.find((repair) => repair.review === input.review)
