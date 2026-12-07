@@ -52,7 +52,10 @@ test("the SDK console and an external Swagger UI execute the same verified API",
       })
     }
     await writeFile(resolve(directory, "downloads/sessions.openapi.json"), "{}")
-    await expect(createApiClientServer(directory, inventoryRevision)).rejects.toThrow(/differ/)
+    await expect(createApiClientServer(directory, inventoryRevision)).rejects.toMatchObject({
+      code: "DOCS_ARTIFACT_INTEGRITY",
+      location: { source: "downloads/sessions.openapi.json" },
+    })
   } finally {
     await rm(root, { recursive: true, force: true })
   }
