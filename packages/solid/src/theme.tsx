@@ -18,7 +18,9 @@ import {
   docsLayoutMode,
   docsPageRegions,
   resolveDocsLayout,
+  resolveThemeRegion,
   staticRegion,
+  type DocsArticleProps as ArticleProps,
   type DocsLayoutProps as LayoutProps,
   type DocsRegionProps as RegionOverrideProps,
   type DocsRegions as Regions,
@@ -29,6 +31,7 @@ import {
 export type ThemeRegionProps = RegionProps<JSX.Element>
 export type DocsRegions = Regions<JSX.Element>
 export type DocsLayoutProps = LayoutProps<JSX.Element>
+export type DocsArticleProps = ArticleProps<JSX.Element>
 export type SolidDocsTheme = NativeDocsTheme<JSX.Element> & {
   /** Explicit, synchronous server previews keyed by their existing authored component names. */
   islandPreviews?: Readonly<
@@ -42,11 +45,34 @@ const hideRegion = () => null
 
 /** A region inherits its children, can be replaced, or can be hidden with an explicit null. */
 export function DocsRegion(props: DocsRegionProps): JSX.Element {
-  const region = omit(props, "override")
-  const Component = dynamic(() =>
-    props.override === null ? hideRegion : (props.override ?? useRegionChildren),
-  )
+  const region = omit(props, "override", "theme", "select")
+  const Component = dynamic(() => {
+    const override = resolveThemeRegion(props)
+    return override === null ? hideRegion : (override ?? useRegionChildren)
+  })
   return <Component {...region} />
+}
+
+/** Compose article slots and supplied regions inside a host-owned document container. */
+export function DocsArticle(props: DocsArticleProps): JSX.Element {
+  const region = omit(props, "theme", "regions")
+  return (
+    <>
+      <DocsRegion {...region} theme={props.theme} select={{ slot: "article.before" }}>
+        {null}
+      </DocsRegion>
+      {props.regions.articleHeader?.()}
+      <DocsRegion {...region} theme={props.theme} select={{ slot: "article.actions" }}>
+        {null}
+      </DocsRegion>
+      {props.regions.reading?.()}
+      {props.regions.content()}
+      {props.regions.pagination?.()}
+      <DocsRegion {...region} theme={props.theme} select={{ slot: "article.after" }}>
+        {null}
+      </DocsRegion>
+    </>
+  )
 }
 
 type Layout = NonNullable<SolidDocsTheme["Layout"]>

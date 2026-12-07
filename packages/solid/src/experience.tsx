@@ -23,7 +23,14 @@ import {
   useCurrentDocument,
   type DocumentContentProps,
 } from "@docs-sdk-dev/solid/document"
-import { DocsLayout, DocsRegion, uiSdkTheme, composeThemes, type SolidDocsTheme } from "./theme.js"
+import {
+  DocsArticle,
+  DocsLayout,
+  DocsRegion,
+  uiSdkTheme,
+  composeThemes,
+  type SolidDocsTheme,
+} from "./theme.js"
 import {
   resolveDocsLayout,
   resolveDocumentPresentation,
@@ -122,7 +129,8 @@ function ExperienceLayout(
     },
   ) => (
     <DocsRegion
-      override={props.slot === undefined ? theme()?.[props.name] : theme()?.slots?.[props.slot]}
+      theme={theme()}
+      select={props.slot === undefined ? { name: props.name } : { slot: props.slot }}
       document={current().document}
       visibility={current().access}
       navigation={current().navigation}
@@ -274,16 +282,19 @@ function ExperienceLayout(
   )
   const pagination = () => <Region name="Pagination" />
   const footer = () => <Region name="Footer" />
-  const article = () => [
-    <Region slot="article.before" />,
-    articleHeader(),
-    <Region slot="article.actions" />,
-    editions(),
-    reading(),
-    content(),
-    pagination(),
-    <Region slot="article.after" />,
-  ]
+  const article = () => (
+    <DocsArticle
+      theme={theme()}
+      document={current().document}
+      visibility={current().access}
+      navigation={current().navigation}
+      locale={current().locale}
+      labels={labels()}
+      siteTitle={siteTitle()}
+      dimensionControls={dimensionControls}
+      regions={{ articleHeader, reading: () => [editions(), reading()], content, pagination }}
+    />
+  )
   const fallback = () => [header(), navigation(), article(), search(), outline(), footer()]
 
   return (

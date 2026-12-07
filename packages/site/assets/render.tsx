@@ -22,8 +22,7 @@ import { productNavigation } from "@docs-sdk-dev/web/navigation"
 import {
   docsChrome,
   resolveDocumentPresentation,
-  hasChangingShellSlots,
-  isStaticRegion,
+  themeSupportsSoftNavigation,
   type RegionName,
   type ThemeSlot,
 } from "@docs-sdk-dev/web/theme"
@@ -61,6 +60,7 @@ import {
 } from "@docs-sdk-dev/web/theme"
 import DefaultPageLayout from "./registry/layout.tsx"
 import {
+  DocsArticle,
   DocsLayout,
   DocsRegion,
   uiSdkTheme,
@@ -347,10 +347,10 @@ function defaultHtmlPage(
     mobileSwitchers,
   })
   const regionComponent = (name: RegionName) => (props: ThemeRegionProps) => (
-    <DocsRegion {...props} override={theme[name]} />
+    <DocsRegion {...props} theme={theme} select={{ name }} />
   )
   const Slot = (props: { name: ThemeSlot; children?: JSX.Element }) => (
-    <DocsRegion {...region} override={theme.slots?.[props.name]}>
+    <DocsRegion {...region} theme={theme} select={{ slot: props.name }}>
       {props.children ?? null}
     </DocsRegion>
   )
@@ -1178,12 +1178,15 @@ function defaultHtmlPage(
   const articleMetadata = pageContextAttributes(document, site, contextPage, markdownHref, snapshot)
   const article = () => (
     <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
-      <Slot name="article.before" />
-      {(!native || native.view.bodyOnly) && articleHeader()}
-      <Slot name="article.actions" />
-      {content()}
-      {pagination()}
-      <Slot name="article.after" />
+      <DocsArticle
+        {...region}
+        theme={theme}
+        regions={{
+          articleHeader: !native || native.view.bodyOnly ? articleHeader : undefined,
+          content,
+          pagination,
+        }}
+      />
     </main>
   )
   const outlineActions = () =>
@@ -1357,14 +1360,7 @@ function defaultHtmlPage(
   // An ArticleHeader renders inside the article region, which soft navigation replaces with the next page's, and a
   // static region adds the same markup on every page.
   const softNavigation =
-    !auth?.dynamic &&
-    builtIn &&
-    !bare &&
-    !customLayout &&
-    !hasChangingShellSlots(theme.slots) &&
-    ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(
-      (region) => region && !isStaticRegion(region),
-    )
+    !auth?.dynamic && builtIn && !bare && !customLayout && themeSupportsSoftNavigation(theme)
   const PageLayout = localLayout ?? (fumadocs ? DefaultPageLayout : undefined)
   const themeLayoutContent = Layout
     ? () => (

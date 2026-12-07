@@ -6,7 +6,9 @@ import {
   docsLayoutMode,
   docsPageRegions,
   resolveDocsLayout,
+  resolveThemeRegion,
   staticRegion,
+  type DocsArticleProps as ArticleProps,
   type DocsLayoutProps as LayoutProps,
   type DocsRegionProps as RegionOverrideProps,
   type DocsRegions as Regions,
@@ -24,6 +26,7 @@ export type { ContentRendererProps, ContentRenderers } from "@docs-sdk-dev/web/r
 
 export type { ContentRenderContext } from "@docs-sdk-dev/web/renderers"
 export type DocsLayoutProps = LayoutProps<ReactNode>
+export type DocsArticleProps = ArticleProps<ReactNode>
 export type DocsRegions = Regions<ReactNode>
 export type ThemeRegionProps = RegionProps<ReactNode>
 export type ReactDocsTheme = NativeDocsTheme<ReactNode>
@@ -31,9 +34,25 @@ export type ReactDocsTheme = NativeDocsTheme<ReactNode>
 export type DocsRegionProps = RegionOverrideProps<ReactNode>
 
 /** A region inherits its children, can be replaced, or can be hidden with an explicit null. */
-export function DocsRegion({ override, ...region }: DocsRegionProps): ReactNode {
-  if (override === null) return null
-  return override ? createElement(override, region) : region.children
+export function DocsRegion({ override, select, theme, ...region }: DocsRegionProps): ReactNode {
+  const Component = resolveThemeRegion({ override, select, theme })
+  if (Component === null) return null
+  return Component ? createElement(Component, region) : region.children
+}
+
+/** Compose article slots and supplied regions inside a host-owned document container. */
+export function DocsArticle({ theme, regions, ...region }: DocsArticleProps): ReactNode {
+  return createElement(
+    Fragment,
+    null,
+    DocsRegion({ ...region, theme, select: { slot: "article.before" }, children: undefined }),
+    regions.articleHeader?.(),
+    DocsRegion({ ...region, theme, select: { slot: "article.actions" }, children: undefined }),
+    regions.reading?.(),
+    regions.content(),
+    regions.pagination?.(),
+    DocsRegion({ ...region, theme, select: { slot: "article.after" }, children: undefined }),
+  )
 }
 
 export const defineRenderers = (

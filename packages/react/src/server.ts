@@ -45,6 +45,7 @@ import {
   type DocsLink,
 } from "./navigation.js"
 import {
+  DocsArticle,
   DocsRegion,
   themeRenderers,
   uiSdkTheme,
@@ -266,11 +267,10 @@ function documentShell({
       }),
     )
   }
-  const renderRegion = (override: ReactDocsTheme[RegionName], children: ReactNode) =>
-    DocsRegion({ ...region, override, children })
-  const slot = (name: RegionName, children?: ReactNode) => renderRegion(theme[name], children)
-  const namedSlot = (name: ThemeSlot, children?: ReactNode) =>
-    renderRegion(theme.slots?.[name], children)
+  const slot = (name: RegionName, children?: ReactNode) =>
+    DocsRegion({ ...region, theme, select: { name }, children })
+  const namedSlot = (slot: ThemeSlot, children?: ReactNode) =>
+    DocsRegion({ ...region, theme, select: { slot }, children })
   const semantic = () =>
     createElement(Document.Content, {
       document,
@@ -401,12 +401,16 @@ function documentShell({
                 createElement(
                   Document.Root,
                   null,
-                  namedSlot("article.before"),
-                  (!native || document.nativeView?.bodyOnly) && articleHeader(),
-                  namedSlot("article.actions"),
-                  content(),
-                  pagination(),
-                  namedSlot("article.after"),
+                  createElement(DocsArticle, {
+                    ...region,
+                    theme,
+                    regions: {
+                      articleHeader:
+                        !native || document.nativeView?.bodyOnly ? articleHeader : undefined,
+                      content,
+                      pagination,
+                    },
+                  }),
                 ),
               ),
             navigation: () =>

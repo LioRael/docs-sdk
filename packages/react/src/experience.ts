@@ -30,7 +30,14 @@ import {
 import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
 import type { DocumentState } from "@docs-sdk-dev/web/runtime"
 import { Document, useCurrentDocument, type DocumentContentProps } from "./document-client.js"
-import { DocsLayout, uiSdkTheme, composeThemes, type ReactDocsTheme } from "./theme.js"
+import {
+  DocsArticle,
+  DocsLayout,
+  DocsRegion,
+  uiSdkTheme,
+  composeThemes,
+  type ReactDocsTheme,
+} from "./theme.js"
 import {
   resolveDocsLayout,
   resolveDocumentPresentation,
@@ -39,7 +46,6 @@ import {
 } from "@docs-sdk-dev/web/theme"
 import { createDocumentDimensionControls } from "@docs-sdk-dev/web/dimension"
 import { documentSidebar } from "@docs-sdk-dev/web/navigation"
-import { DocsRegion } from "./theme.js"
 import { EditionNavigation, NavigationTree } from "./navigation.js"
 import { SectionSearch } from "./search.js"
 import { useDocsRuntime } from "./runtime.js"
@@ -126,10 +132,10 @@ function ExperienceLayout({
     dimensionControls,
     visibility: access,
   }
-  const renderRegion = (component: ReactDocsTheme[RegionName], children?: ReactNode) =>
-    createElement(DocsRegion, { ...region, override: component, children })
-  const slot = (name: RegionName, children?: ReactNode) => renderRegion(theme?.[name], children)
-  const namedSlot = (name: ThemeSlot) => renderRegion(theme?.slots?.[name])
+  const slot = (name: RegionName, children?: ReactNode) =>
+    createElement(DocsRegion, { ...region, theme, select: { name }, children })
+  const namedSlot = (slot: ThemeSlot) =>
+    createElement(DocsRegion, { ...region, theme, select: { slot }, children: undefined })
   const articleHeader = () =>
     slot(
       "ArticleHeader",
@@ -234,20 +240,25 @@ function ExperienceLayout({
   const pagination = () => slot("Pagination")
   const footer = () => slot("Footer")
   const article = () =>
-    createElement(
-      Fragment,
-      null,
-      namedSlot("article.before"),
-      articleHeader(),
-      namedSlot("article.actions"),
-      editions(),
-      props.reading?.preferences && createElement(Reading.Preference, props.reading.preferences),
-      (props.reading?.progress ?? !model.local) &&
-        createElement(Reading.Progress, { label: labels.readingProgress }),
-      content(),
-      pagination(),
-      namedSlot("article.after"),
-    )
+    createElement(DocsArticle, {
+      ...region,
+      theme,
+      regions: {
+        articleHeader,
+        reading: () =>
+          createElement(
+            Fragment,
+            null,
+            editions(),
+            props.reading?.preferences &&
+              createElement(Reading.Preference, props.reading.preferences),
+            (props.reading?.progress ?? !model.local) &&
+              createElement(Reading.Progress, { label: labels.readingProgress }),
+          ),
+        content,
+        pagination,
+      },
+    })
   const full = !model.local && document.presentation?.layout === "full"
   const layout = resolveDocsLayout(theme, model.layout, full)
     ? createElement(DocsLayout, {

@@ -49,8 +49,22 @@ export interface ThemeRegionProps<Node> {
   children: Node
 }
 
-export type DocsRegionProps<Node> = ThemeRegionProps<Node> & {
-  override?: ((props: ThemeRegionProps<Node>) => Node) | null
+type ThemeRegionSelection = { name: RegionName } | { slot: ThemeSlot }
+
+export type DocsRegionProps<Node> = ThemeRegionProps<Node> &
+  (
+    | { override?: ((props: ThemeRegionProps<Node>) => Node) | null; theme?: never; select?: never }
+    | { theme?: NativeDocsTheme<Node>; select: ThemeRegionSelection; override?: never }
+  )
+
+/** Resolve a named region or slot before handing its props to the renderer. */
+export function resolveThemeRegion<Node>({
+  select,
+  theme,
+  override,
+}: Pick<DocsRegionProps<Node>, "select" | "theme" | "override">) {
+  if (!select) return override
+  return "name" in select ? theme?.[select.name] : theme?.slots?.[select.slot]
 }
 
 export type DocsRegions<Node> = Record<
@@ -65,6 +79,14 @@ export type DocsRegions<Node> = Record<
   | "pagination",
   () => Node
 >
+
+export type DocsArticleProps<Node> = Omit<ThemeRegionProps<Node>, "children"> & {
+  theme?: NativeDocsTheme<Node>
+  regions: Pick<DocsRegions<Node>, "content"> &
+    Partial<Pick<DocsRegions<Node>, "articleHeader" | "pagination">> & {
+      reading?: () => Node
+    }
+}
 
 export const docsPageRegions = {
   before: ["header", "search"],
@@ -246,6 +268,16 @@ export function hasChangingShellSlots<Node>(slots: NativeDocsTheme<Node>["slots"
       !name.startsWith("article.") &&
       !name.startsWith("outline.") &&
       !isStaticRegion(component),
+  )
+}
+
+/** Whether the Framework theme can keep its shell while the host replaces the page regions. */
+export function themeSupportsSoftNavigation<Node>(theme: NativeDocsTheme<Node>) {
+  return (
+    !hasChangingShellSlots(theme.slots) &&
+    [theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].every(
+      (region) => !region || isStaticRegion(region),
+    )
   )
 }
 

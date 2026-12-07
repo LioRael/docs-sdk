@@ -15,11 +15,7 @@ import { SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { EditionNavigation } from "@docs-sdk-dev/react/navigation"
 import { composeThemes, uiSdkTheme } from "@docs-sdk-dev/react/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
-import {
-  hasChangingShellSlots,
-  isStaticRegion,
-  resolveDocumentPresentation,
-} from "@docs-sdk-dev/web/theme"
+import { themeSupportsSoftNavigation, resolveDocumentPresentation } from "@docs-sdk-dev/web/theme"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -160,10 +156,7 @@ function renderPage(
     !view &&
     !theme.Layout &&
     !theme.FullLayout &&
-    !hasChangingShellSlots(theme.slots) &&
-    ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(
-      (region) => region && !isStaticRegion(region),
-    )
+    themeSupportsSoftNavigation(theme)
   const index = site.search?.[lang] ?? site.search?.all ?? Object.values(site.search ?? {})[0]
   const search = auth?.dynamic
     ? element("a", { href: "/api/docs/search-page" }, labels.search)

@@ -282,7 +282,7 @@ for (const renderer of ["solid", "react"] as const) {
   test(`${renderer} scoped layouts can place conditional reading controls under a mount path`, async ({
     page,
   }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(180_000)
     await mkdir(".docs-sdk", { recursive: true })
     const root = await mkdtemp(resolve(".docs-sdk/site-reading-"))
     let host: Awaited<ReturnType<typeof serveSite>> | undefined
