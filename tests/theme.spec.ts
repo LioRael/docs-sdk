@@ -755,11 +755,16 @@ test("a Site layout places the page regions independently and keeps a single wor
     await expect(page.locator("main")).toBeFocused()
 
     const next = dev.next()
+    const pendingTheme = resolve(root, ".docs-sdk/theme-test.tsx")
     await writeFile(
-      resolve(root, "site/theme.tsx"),
+      pendingTheme,
       "export default { EmbeddedLayout: () => <aside>Embedded only</aside> }",
     )
-    expect((await next).type).toBe("built")
+    await rename(pendingTheme, resolve(root, "site/theme.tsx"))
+    const rebuild = await next
+    expect(rebuild, rebuild.type === "failed" ? rebuild.message : undefined).toMatchObject({
+      type: "built",
+    })
     await expect(page.locator("html")).toHaveAttribute("data-docs-soft-navigation", "")
     await expect(page.getByRole("banner").getByRole("button", { name: /^Search/ })).toBeVisible()
     await expect(page.getByText("Embedded only")).toHaveCount(0)
