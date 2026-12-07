@@ -254,6 +254,29 @@ export function semanticOutline(
   return publishedOutline(document, defineOutline(view), outlineContract)
 }
 
+/** Apply the publication's outline policy to a document whose reading projection is already selected. */
+export function selectPublishedOutline(
+  document: OutlineDocument,
+  policy: { outlineView?: OutlineView; outlineViews?: Readonly<Record<string, OutlineView>> },
+  view?: OutlineProjection | string,
+): OutlineEntry[] | null {
+  if (typeof view === "string") {
+    const named =
+      view === "compact" || view === "full"
+        ? outlineViews[view]
+        : policy.outlineViews && Object.hasOwn(policy.outlineViews, view)
+          ? policy.outlineViews[view]
+          : undefined
+    return named ? publishedOutline(document, named) : null
+  }
+  return publishedOutline(
+    document,
+    view ??
+      (document.outlineView === undefined ? policy.outlineView : document.outlineView) ??
+      undefined,
+  )
+}
+
 /** Publications already passed the compiler's structural anchor checks. */
 export function publishedOutline(
   document: OutlineDocument,

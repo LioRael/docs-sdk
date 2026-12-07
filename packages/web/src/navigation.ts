@@ -93,6 +93,18 @@ export function namedNavigationView(navigation: Pick<Navigation, "views">, name:
   if (navigation.views && Object.hasOwn(navigation.views, name)) return navigation.views[name]
 }
 
+/** Select a named sidebar or the directory view already prepared for this reading. */
+export function documentSidebar(
+  navigation: Pick<Navigation, "views" | "automaticSidebar">,
+  sidebar: string | false,
+) {
+  if (sidebar === false) return
+  return (
+    namedNavigationView(navigation, sidebar) ??
+    (sidebar === "sidebar" ? navigation.automaticSidebar : undefined)
+  )
+}
+
 export function createNavigationTreeModel(input: NavigationTreeInput) {
   const state = resolveNavigationState(input)
   const routes = new Map<string, string>()

@@ -53,7 +53,7 @@ export function createDocumentSelector(
     const selected = fallback === undefined ? requested : { ...requested, ...fallback }
     const result = fallback === undefined ? primary : resolveFor(input(selected))
     if (result.status !== "exact") return result
-    const reading =
+    const inspection =
       contextual || hasDimensions || persisted !== undefined || locked !== undefined
         ? reader.context(result.value.identity, {
             requested: selected,
@@ -61,9 +61,15 @@ export function createDocumentSelector(
             locked,
             edition: result.value.identity.dimensions,
           })
-        : result.resolution
+        : undefined
+    const reading = inspection ?? result.resolution
     const effective = contextual || hasDimensions ? reading?.effective : undefined
-    const page = effective ? reader.projection(result.value.identity, effective) : result.value
+    const page =
+      inspection?.document && effective
+        ? reader.project(inspection.document, effective)
+        : effective
+          ? null
+          : result.value
     if (!page)
       return {
         status: "unsupported-context" as const,

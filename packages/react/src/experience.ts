@@ -36,7 +36,7 @@ import {
   type RegionName,
   type ThemeSlot,
 } from "@docs-sdk-dev/web/theme"
-import { namedNavigationView } from "@docs-sdk-dev/web/navigation"
+import { documentSidebar } from "@docs-sdk-dev/web/navigation"
 import { DocsRegion } from "./theme.js"
 import { EditionNavigation, NavigationTree } from "./navigation.js"
 import { SectionSearch } from "./search.js"
@@ -78,13 +78,7 @@ function ExperienceLayout({
   const model = documentSurface(surface)
   const labels = labelsFor(locale)
   const presentation = resolveDocumentPresentation(document, navigation)
-  const view =
-    presentation.sidebar === false
-      ? undefined
-      : (namedNavigationView(navigation, presentation.sidebar) ??
-        (presentation.sidebar === "sidebar"
-          ? runtime.reader.navigation(document.identity)?.view
-          : undefined))
+  const view = documentSidebar(navigation, presentation.sidebar)
   const theme = model.local
     ? props.theme
     : props.theme

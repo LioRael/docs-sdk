@@ -1,3 +1,4 @@
+import type { NavigableDocument, NavigationNode } from "./directory-navigation.js"
 import { DocsError } from "./model.js"
 import { matchesCondition, type Condition } from "./condition.js"
 import type { Context } from "./semantic.js"
@@ -44,6 +45,36 @@ export function selectNavigationView(
       Object.keys(view.context).length === size &&
       matchesCondition(view.context, context),
   )
+}
+
+/** Convert an already selected directory into the same placement model as an authored sidebar. */
+export function automaticSidebar(
+  sections: readonly NavigationNode[],
+  context: Context,
+  byRoute: ReadonlyMap<string, Pick<NavigableDocument, "key" | "availability">>,
+): PublishedNavigation {
+  function group(node: NavigationNode): NavigationPlacement {
+    return {
+      id: "scope:" + node.scope,
+      kind: "group",
+      title: node.label,
+      children: [
+        ...node.items.map(({ entity, route, title }) => {
+          const target = byRoute.get(route)
+          return {
+            id: entity,
+            kind: "document",
+            title,
+            route,
+            document: target?.key,
+            ...(target?.availability && { availability: target.availability }),
+          }
+        }),
+        ...node.children.map(group),
+      ],
+    }
+  }
+  return { name: "sidebar", context, nodes: sections.map(group), reads: [] }
 }
 
 /** Prune inapplicable destinations and groups that lose all their children. */

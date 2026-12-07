@@ -4,7 +4,7 @@ import { resolve } from "node:path"
 import { build } from "vite"
 
 const source = `
-  import { documentKey } from "@docs-sdk-dev/reader"
+  import { documentKey, documentEntityId, variantId } from "@docs-sdk-dev/reader"
   import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
   const makePage = (id, title, body) => {
     const identity = { scope: "help", id, dimensions: {} }
@@ -32,13 +32,17 @@ const source = `
   ].join(""))
   const other = makePage("other", "Another topic", '<h3 id="instructions">Instructions</h3>')
   other.presentation = { toc: false, sidebar: "related" }
-  const documents = [start, other]
+  start.presentation = { sidebar: "primary" }
+  const automatic = makePage("automatic", "Automatic help", start.sections[0].artifacts[0].html)
+  const conditional = makePage("comfort", "Comfortable reading guide", "<p>Additional help</p>")
+  conditional.availability = { density: "comfortable" }
+  const documents = [start, other, automatic, conditional]
   const runtime = createDocsRuntime({
     reader: {
       manifest: {
         schemaVersion: 1, buildRevision: "surface-test", documents,
         navigationViews: [
-          { name: "sidebar", context: {}, reads: [], nodes: [
+          { name: "primary", context: {}, reads: [], nodes: [
             { id: "start-default", kind: "document", document: start.key, route: start.route, title: "Primary guide" },
           ] },
           { name: "related", context: {}, reads: [], nodes: [
@@ -62,12 +66,13 @@ const source = `
         grants: { counter: { read: ["density"], write: ["density"] } },
       }),
       search: async (text, options) => text.startsWith("other") &&
-        (options?.acceptDocument?.(other.key) ?? true)
+        (options?.acceptDocument?.(variantId(documentEntityId(other.identity), other.identity.dimensions)) ?? true)
         ? [{ document: other.key, section: "setup", route: "/help/other/#instructions",
             title: other.title, context: {}, sources: [], snippet: "", score: 1 }]
         : [],
     },
   })
+  runtime.reader.navigation = () => { throw new Error("The surface must use the selected reading navigation") }
   window.readingResolutions = []
   const resolvePage = runtime.resolvePage
   runtime.resolvePage = (request) => {
@@ -126,7 +131,7 @@ for (const framework of ["solid", "react"] as const) {
             h(DocsPage, { identity: start.identity, theme }),
             h(DocsPanel, { identity: start.identity, theme, content: { registry } }),
             h(DocsEmbed, { identity: start.identity, section: "setup" }),
-            h(DocsDialog, { identity: start.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
+            h(DocsDialog, { identity: automatic.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
             h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
             h(DocsAccess, { status: "denied", denied: "/plans/" }),
           ]
@@ -156,7 +161,7 @@ for (const framework of ["solid", "react"] as const) {
           h(DocsPage, { identity: start.identity, theme }),
           h(DocsPanel, { identity: start.identity, theme, content: { registry } }),
           h(DocsEmbed, { identity: start.identity, section: "setup" }),
-          h(DocsDialog, { identity: start.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
+          h(DocsDialog, { identity: automatic.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
           h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
           h(DocsAccess, { status: "denied", denied: "/plans/" }),
         ))
@@ -262,6 +267,7 @@ for (const framework of ["solid", "react"] as const) {
       await expect(
         dialog.getByRole("button", { name: "Interactive instance: comfortable" }),
       ).toBeVisible()
+      await expect(dialog.getByRole("link", { name: "Comfortable reading guide" })).toBeVisible()
       await page.keyboard.press("Escape")
       await expect(dialog).not.toBeVisible()
       await expect(trigger).toBeFocused()

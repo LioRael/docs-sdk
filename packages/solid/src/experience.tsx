@@ -12,7 +12,7 @@ import {
   publicationRoute,
   type DocumentSurface,
 } from "@docs-sdk-dev/web/document"
-import { namedNavigationView } from "@docs-sdk-dev/web/navigation"
+import { documentSidebar } from "@docs-sdk-dev/web/navigation"
 import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
 import type { BrowserPersistenceOptions } from "@docs-sdk-dev/web/persistence"
 import type { DocumentState } from "@docs-sdk-dev/web/runtime"
@@ -78,12 +78,8 @@ function ExperienceLayout(
     resolveDocumentPresentation(current().document, current().navigation),
   )
   const view = createMemo(() => {
-    const sidebar = presentation().sidebar
-    if (sidebar === false) return
     const { document, navigation } = current()
-    const value =
-      namedNavigationView(navigation, sidebar) ??
-      (sidebar === "sidebar" ? runtime().reader.navigation(document.identity)?.view : undefined)
+    const value = documentSidebar(navigation, presentation().sidebar)
     return value && createNavigationBehavior(value, document.key)
   })
   const siteTitle = () => props.siteTitle ?? labels().documentationNavigation

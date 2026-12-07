@@ -13,6 +13,7 @@ export {
   outlineTree,
   outlineViews,
   semanticOutline,
+  selectPublishedOutline,
   validateOutlineSetting,
   type OutlineBranch,
   type OutlineContribution,

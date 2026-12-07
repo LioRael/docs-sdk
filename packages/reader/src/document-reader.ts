@@ -13,18 +13,17 @@ import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, SourceReceipt } from "./publication.js"
 import { type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
-import { localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
+import { localizedTitles, type LocalizedText } from "./directory-navigation.js"
 import { indexDirectory, selectDirectory } from "./directory-sections.js"
 import {
+  automaticSidebar,
   navigationPath,
   selectNavigationView,
   filterNavigationView,
   type PublishedNavigation,
-  type NavigationPlacement,
 } from "./navigation-view.js"
 import {
-  publishedOutline,
-  outlineViews,
+  selectPublishedOutline,
   type OutlineContribution,
   type OutlineProjection,
   type OutlineView,
@@ -319,7 +318,7 @@ function buildReader(
     ReturnType<typeof inspectPinnedDimensions<Manifest["documents"][number]>> | undefined
   const runtime = () => (dimensions ??= inspectDimensions(manifest))
   let directory: ReturnType<typeof indexDirectory<Manifest["documents"][number]>> | undefined
-  function automaticView(page: Manifest["documents"][number]): PublishedNavigation {
+  function automaticView(page: Manifest["documents"][number], reading: Context) {
     directory ??= indexDirectory(manifest.documents)
     const context = page.identity.dimensions
     const labels = localizedTitles(
@@ -327,33 +326,37 @@ function buildReader(
       context[localeKey],
       manifest.dimensionPolicy?.defaultLocale,
     )
-    function group(node: NavigationNode): NavigationPlacement {
-      return {
-        id: "scope:" + node.scope,
-        title: node.label,
-        kind: "group",
-        children: [
-          ...node.items.map(({ entity, route, title }) => {
-            const { key, availability } = routes.get(route)!
-            return {
-              id: entity,
-              title,
-              route,
-              kind: "document",
-              document: key,
-              ...(availability && { availability }),
-            }
-          }),
-          ...node.children.map(group),
-        ],
-      }
-    }
-    return {
-      name: "sidebar",
+    const eligible = new Map(
+      [...directory].map(([entity, editions]) => [
+        entity,
+        editions.filter((target) => runtime().includesEdition(target, reading)),
+      ]),
+    )
+    return automaticSidebar(
+      selectDirectory(eligible, page, labels, undefined, reading).sections,
       context,
-      nodes: selectDirectory(directory, page, labels).sections.map(group),
-      reads: [],
+      routes,
+    )
+  }
+
+  const selections = new WeakMap<
+    Manifest["documents"][number],
+    {
+      document: Manifest["documents"][number]
+      alternate: NonNullable<Manifest["documents"][number]["contextVariants"]>[number]
     }
+  >()
+  function project(document: Manifest["documents"][number], effective: Context) {
+    if (documents.get(document.key) !== document) return null
+    const alternate = selectContextProjection(
+      document.contextVariants ?? [],
+      effective,
+      document.contextDefaults,
+    )
+    if (!alternate) return document
+    const selected = { ...document, ...alternate }
+    selections.set(selected, { document, alternate })
+    return selected
   }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   function projection(identity: Identity, requested?: Context) {
@@ -373,13 +376,7 @@ function buildReader(
       )
     )
       return null
-    const alternate = selectContextProjection(
-      document.contextVariants ?? [],
-      effective,
-      document.contextDefaults,
-    )
-    if (alternate) return { ...document, ...alternate }
-    return document
+    return project(document, effective)
   }
   const resolveCompatible = (identity: Identity) =>
     resolveDocumentContext(runtime().registry.editions(identity), identity.dimensions ?? {})
@@ -414,6 +411,57 @@ function buildReader(
         }
       : { status: "not-found" }
   }
+  async function readSelected(
+    selection: Manifest["documents"][number] | null,
+    sectionId?: string,
+    headingId?: string,
+  ): Promise<PublishedMarkdownRead | null> {
+    if (!selection) return null
+    const prior = selections.get(selection)
+    const document = prior
+      ? { ...prior.document, ...prior.alternate }
+      : documents.get(selection.key) === selection
+        ? selection
+        : null
+    const target =
+      sectionId === undefined
+        ? document
+        : document?.sections.find((section) => section.id === sectionId)
+    if (!target) return null
+    if (headingId === undefined || ("id" in target && headingId === target.id))
+      return { ...target, markdown: await readText(target.markdown) }
+    if (!("id" in target)) return null
+    const semantic = target.outline?.find((item) => item.position && item.anchor === headingId)
+    const semanticRange = semantic && target.outlineRanges?.[semantic.anchor]
+    const index = target.headings?.findIndex((heading) => heading.id === headingId) ?? -1
+    if (index === -1 && !semanticRange) return null
+    const heading =
+      index === -1
+        ? { id: semantic!.anchor, text: semantic!.text!, depth: semantic!.position!.level }
+        : target.headings![index]!
+    const chunk = target.headingFiles?.[index]
+    if (chunk) return { ...target, heading, markdown: await readText(chunk) }
+    if (!semanticRange && !target.headingRanges)
+      throw new DocsError(
+        "DOCS_HEADING_INDEX_MISSING",
+        "Rebuild the publication to index headings.",
+        { source: target.markdown },
+      )
+    const markdown = await readText(target.markdown)
+    const range = semanticRange ?? target.headingRanges?.[index]
+    if (
+      !range ||
+      !Number.isSafeInteger(range[0]) ||
+      !Number.isSafeInteger(range[1]) ||
+      range[0] < 0 ||
+      range[0] >= range[1] ||
+      range[1] > markdown.length
+    )
+      return null
+    const text = markdown.slice(range[0], range[1]).trim() + "\n"
+    return { ...target, heading, markdown: text }
+  }
+
   return {
     lookup,
     /** Select a portable projection for an explicit reading Context, or open an exact edition. */
@@ -429,39 +477,24 @@ function buildReader(
       if (!page) return null
       const name = view ?? page.presentation?.sidebar ?? "sidebar"
       if (name === false) return
+      const reading = runtime().inspect(identity, {
+        edition: page.identity.dimensions,
+        requested,
+      }).effective
       const model =
         selectNavigationView(manifest.navigationViews ?? [], name, page.identity.dimensions) ??
-        (name === "sidebar" ? automaticView(page) : undefined)
+        (name === "sidebar" ? automaticView(page, reading) : undefined)
       if (!model) return
-      const selected = filterNavigationView(
-        model,
-        runtime().inspect(identity, { edition: page.identity.dimensions, requested }).effective,
-        (node) => {
-          const target = node.route && routes.get(node.route.split("#")[0]!)
-          return !target || runtime().includesEdition(target, requested ?? page.identity.dimensions)
-        },
-      )
+      const selected = filterNavigationView(model, reading, (node) => {
+        const target = node.route && routes.get(node.route.split("#")[0]!)
+        return !target || runtime().includesEdition(target, reading)
+      })
       return { view: selected, ...navigationPath(selected, page.key, placement) }
     },
     outline(identity: Identity, view?: OutlineProjection | string, requested?: Context) {
       const page = projection(identity, requested)
       if (!page) return null
-      const policies = manifest.outlineViews
-      if (typeof view === "string") {
-        const named =
-          view === "compact" || view === "full"
-            ? outlineViews[view]
-            : policies && Object.hasOwn(policies, view)
-              ? policies[view]
-              : undefined
-        return named ? publishedOutline(page, named) : null
-      }
-      return publishedOutline(
-        page,
-        view ??
-          (page.outlineView === undefined ? manifest.outlineView : page.outlineView) ??
-          undefined,
-      )
+      return selectPublishedOutline(page, manifest, view)
     },
     /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
     route(pathname: string) {
@@ -483,51 +516,12 @@ function buildReader(
      * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
      * semantic anchor reads its projected block.
      */
-    async read(
-      identity: Identity,
-      sectionId?: string,
-      headingId?: string,
-      requested?: Context,
-    ): Promise<PublishedMarkdownRead | null> {
-      const document = projection(identity, requested)
-      const target =
-        sectionId === undefined
-          ? document
-          : document?.sections.find((section) => section.id === sectionId)
-      if (!target) return null
-      if (headingId === undefined || ("id" in target && headingId === target.id))
-        return { ...target, markdown: await readText(target.markdown) }
-      if (!("id" in target)) return null
-      const semantic = target.outline?.find((item) => item.position && item.anchor === headingId)
-      const semanticRange = semantic && target.outlineRanges?.[semantic.anchor]
-      const index = target.headings?.findIndex((heading) => heading.id === headingId) ?? -1
-      if (index === -1 && !semanticRange) return null
-      const heading =
-        index === -1
-          ? { id: semantic!.anchor, text: semantic!.text!, depth: semantic!.position!.level }
-          : target.headings![index]!
-      const chunk = target.headingFiles?.[index]
-      if (chunk) return { ...target, heading, markdown: await readText(chunk) }
-      if (!semanticRange && !target.headingRanges)
-        throw new DocsError(
-          "DOCS_HEADING_INDEX_MISSING",
-          "Rebuild the publication to index headings.",
-          { source: target.markdown },
-        )
-      const markdown = await readText(target.markdown)
-      const range = semanticRange ?? target.headingRanges?.[index]
-      if (
-        !range ||
-        !Number.isSafeInteger(range[0]) ||
-        !Number.isSafeInteger(range[1]) ||
-        range[0] < 0 ||
-        range[0] >= range[1] ||
-        range[1] > markdown.length
-      )
-        return null
-      const text = markdown.slice(range[0], range[1]).trim() + "\n"
-      return { ...target, heading, markdown: text }
+    project,
+    read(identity: Identity, sectionId?: string, headingId?: string, requested?: Context) {
+      return readSelected(projection(identity, requested), sectionId, headingId)
     },
+    /** Read canonical bytes from a selection issued by this Reader. */
+    readSelected,
   }
 }
 

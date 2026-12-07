@@ -17,6 +17,7 @@ import {
   isPublicationPath,
   localeDimension,
   localizedTitles,
+  selectPublishedOutline,
   type Context,
   type EntityVariant,
   type Identity,
@@ -236,9 +237,6 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
     publication.reader ?? createReader(manifest, (path) => publication.readText(path, { signal }))
   const selectDocument = createDocumentSelector(reader, manifest)
   const search = options.search ?? publication.search?.bind(publication)
-  const contextual = manifest.documents.some(
-    (page) => page.availability || page.contextVariants?.length,
-  )
   const present = createPublishedDocumentPresenter(manifest, options.navigation)
   const readCache = createReadCache(signal)
   let dimensions:
@@ -250,11 +248,10 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
     document: PageEntry,
     section?: string,
     { signal: request, heading }: PageReadOptions = {},
-    requested?: Context,
   ) {
     return readCache.load(
       JSON.stringify(["markdown", document.markdown, section, heading]),
-      () => reader.read(document.identity, section, heading, requested),
+      () => reader.readSelected(document, section, heading),
       request,
     )
   }
@@ -317,9 +314,9 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
       selectOutline: (view) =>
         view === undefined
           ? parts().outline
-          : (reader.outline(document.identity, view, requested) ?? []),
+          : (selectPublishedOutline(document, manifest, view) ?? []),
       async read(section, { signal: request, heading } = {}) {
-        const value = await readMarkdown(document, section, { signal: request, heading }, requested)
+        const value = await readMarkdown(document, section, { signal: request, heading })
         if (events && value) {
           const subject = {
             document: document.key,
@@ -432,12 +429,7 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
       await Promise.all([
         format === "compiled" && result.capabilities.compiled
           ? result.loadCompiledDocument({ signal: request })
-          : readMarkdown(
-              result.document,
-              section,
-              { signal: request },
-              contextual ? result.context : undefined,
-            ),
+          : readMarkdown(result.document, section, { signal: request }),
         ...resources.map((path) => result.resources.read(path, { signal: request })),
       ])
       return result.status
