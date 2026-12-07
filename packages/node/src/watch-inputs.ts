@@ -1,5 +1,5 @@
 import { lstatSync, readdirSync, watch, type BigIntStats, type FSWatcher } from "node:fs"
-import { join, resolve, sep } from "node:path"
+import { dirname, join, resolve, sep } from "node:path"
 import { ignoredInput, snapshotSelection } from "./snapshot-inputs.js"
 
 /** Subscribe to source directories individually so generated staging trees never become watched inputs. */
@@ -47,8 +47,15 @@ export function watchInputs(
         if (!stat?.isDirectory()) return
         const previous = watchers.get(directory)
         if (!previous || !sameDirectory(previous.stat, stat)) {
-          const watcher = watch(path, (kind, name) => {
-            if (closed || (name && !includes(join(directory, name.toString())))) return
+          const recursive = windows && directory === ""
+          const watcher = watch(path, { recursive }, (kind, name) => {
+            if (closed) return
+            if (name) {
+              const changed = join(directory, name.toString())
+              if (!includes(changed)) return
+              const parent = dirname(changed)
+              if (recursive && parent !== "." && !watchers.has(parent)) return
+            }
             schedule(kind !== "change" || !name)
           })
           watcher.on("error", () => {

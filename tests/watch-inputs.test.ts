@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { lstatSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -44,12 +44,30 @@ test("content writes and atomic directory updates publish the final inputs", asy
 
   // Replace the watched directory in one turn, then continue editing files within it.
   const replacement = join(root, "replacement")
+  const directoryIdentity = (path: string) =>
+    [lstatSync(path, { bigint: true }), statSync(path, { bigint: true })].map(
+      ({ ino, mtimeNs, birthtimeNs }) => [ino, mtimeNs, birthtimeNs].map(String),
+    )
+  const before = process.platform === "win32" ? directoryIdentity(chapter) : undefined
   mkdirSync(replacement)
   writeFileSync(join(replacement, "page.md"), "Moved title")
   renameSync(chapter, join(root, "archived"))
   renameSync(replacement, chapter)
   rmSync(join(root, "archived"), { recursive: true })
-  await waitForBuilds(ready + 2)
+  try {
+    await waitForBuilds(ready + 2)
+  } catch (error) {
+    if (before)
+      t.diagnostic(
+        JSON.stringify({
+          before,
+          after: directoryIdentity(chapter),
+          built,
+          current: await readFile(page, "utf8"),
+        }),
+      )
+    throw error
+  }
   assert.equal(built.at(-1), "Moved title")
 
   await writeFile(page, "Edited replacement")
