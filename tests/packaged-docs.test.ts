@@ -37,7 +37,7 @@ test("SDK packages ship their current product guides with relative links", async
 })
 
 test("the Git-installed Skills have reachable references and use supported CLI commands", async () => {
-  const names = ["docs-framework", "docs-sdk", "docs-site"]
+  const names = ["docs-framework", "docs-sdk", "docs-site", "product-docs"]
   assert.deepEqual((await readdir("skills")).sort(), names)
   const known = new Set([...commands, ...utilityCommands].map((command) => command.name))
   for (const name of names) {

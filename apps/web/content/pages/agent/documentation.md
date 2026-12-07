@@ -11,7 +11,7 @@ Use Docs SDK to publish Markdown or MDX, embed documentation in an application, 
 
 ## Work on a Docs SDK project
 
-In the consuming workspace, use the [Skill for your product](/agent/skills/) to find the task workflow. Resolve versions from that workspace's lockfile and installed dependencies. Open an installed `@docs-sdk-dev/<package>/docs/index.md` when available, then read the guide for the change. For Site and CLI tasks, use the official guides and run `docs guide` for the installed commands.
+In the consuming workspace, use [`product-docs`](/agent/skills/) for the documentation workflow and the relevant technical Skill for integration details. Resolve versions from that workspace's lockfile and installed dependencies. Open an installed `@docs-sdk-dev/<package>/docs/index.md` when available, then read the guide for the change. For Site and CLI tasks, use the official guides and run `docs guide` for the installed commands.
 
 A Reader or Framework consumer can check its own installed docs, package exports and declaration files directly. For releases without a bundled guide, use the package's release README and declarations to confirm API names, signatures and host requirements from the website. Git-installed Skills may describe workflows added after your installed version.
 

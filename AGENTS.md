@@ -13,6 +13,8 @@ Use the Node range in `package.json` for the workspace. CI uses Node 22 and Bun 
 
 ## Authoring and UI
 
+Use [product-docs](skills/product-docs/SKILL.md) for product documentation and editorial review. Verify version-specific details using the installed declarations, CLI and relevant technical Skill.
+
 - Official guides live in `apps/web/content/`. Use Markdown or MDX beside related pages, `_meta.ts` or `_meta.json` for scoped defaults, and named files such as `.template.ts`, `.view.ts`, `.outline.ts` and `.extension.ts` for resources. Use `docs.config.ts` for project-wide overrides. Keep visual fixtures in `apps/playground` and the published starter in `packages/create/template`.
 - Use `bun run dev` for the official site and pass `--root <app>` for project commands. For SSR, use `docs build --ssr` then `docs start`. Edit the owning source with native file tools. Run `bun run guide` after changing the CLI command guide and `bun run docs:package` after changing an SDK package's selected guides. The official Skills live under `skills/`.
 - Use Component-first, Composition-first, Custom Styling-last for first-party UI. Start with a styled UI SDK component or recipe and compose UI SDK parts with existing default-theme components. Keep documentation-specific components in the default theme and have the official guides consume them.

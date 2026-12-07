@@ -5,6 +5,8 @@ from hashlib import sha256
 from pathlib import Path
 from shutil import copytree
 
+import product_docs
+
 START = "content/pages/manual/start.md"
 HELP = "content/pages/manual/help.md"
 CONFIG = "docs.config.ts"
@@ -62,6 +64,7 @@ WORKFLOW_TASKS = {
 }
 TASKS.update(WORKFLOW_TASKS)
 TASKS.update(DX_TASKS)
+TASKS.update(product_docs.TASKS)
 
 
 def put(root, name, value):
@@ -94,8 +97,11 @@ def prepare(root, task, runtime=None):
     if task == "new-site":
         return
     package = dict(PACK)
-    if task == "old-version":
+    if task in ("old-version", "product-old-version"):
         package["dependencies"] = {"@docs-sdk-dev/site": "0.2.0"}
+    if task in product_docs.TASKS:
+        product_docs.prepare(root, task, package, put)
+        return
     if task == "existing-host":
         package = {
             "name": "harbor",
@@ -242,6 +248,9 @@ def grade(root, task, run, initial):
         else {}
     )
     pages = publication.get("documents", [])
+    if task in product_docs.TASKS:
+        checks.update(product_docs.grade(root, task, run, initial, before, pages))
+        return checks
 
     def page(route, *terms):
         file = root / "dist/site" / route.strip("/") / "index.html"

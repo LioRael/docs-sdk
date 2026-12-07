@@ -6,7 +6,7 @@ description: "读取已安装的手册，或查询特定产品的发布物。"
 
 ## 在 Docs SDK 项目上工作 [#work-on-a-docs-sdk-project]
 
-在项目的使用方工作区加载[对应产品的 Skill](/zh-CN/agent/skills/)，并从该工作区的锁文件和安装目录确定实际版本。如果包提供 `@docs-sdk-dev/<package>/docs/index.md`，先看索引，再打开当前任务所需的指南。处理 Site 和 CLI 任务时，使用官方指南，并运行 `docs guide` 查看当前安装版本的命令。
+编写或维护产品文档时，优先使用 [`product-docs`](/zh-CN/agent/skills/)。从使用方工作区的锁文件和安装目录确定实际版本。如果包提供 `@docs-sdk-dev/<package>/docs/index.md`，先看索引，再打开当前任务所需的指南。处理 Site 和 CLI 任务时，使用官方指南，并运行 `docs guide` 查看当前安装版本的命令。
 
 Reader 或 Framework 使用方可以直接查自己的随包文档、导出和类型声明。旧版本没有随包文档时，结合该发行版的 README 和声明文件核对官网使用的 API、签名和宿主要求。从 Git 安装的 Skill 可能包含晚于项目当前版本的工作流程。
 

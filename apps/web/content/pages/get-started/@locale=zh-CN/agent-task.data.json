@@ -57,8 +57,8 @@
     },
     {
       "path": ["tasks", "site-ssr", "install"],
-      "from": "Use Node.js 22.12+ and confirm docs --help lists build --ssr and start.",
-      "value": "使用 Node.js 22.12+，通过 docs --help 确认 build --ssr 和 start 可用。"
+      "from": "Use Node.js 22.12+. Run docs build --help and docs start --help with the project-local CLI to confirm request-time support.",
+      "value": "使用 Node.js 22.12+。通过项目本地 CLI 运行 docs build --help 和 docs start --help，确认当前版本支持请求时渲染。"
     },
     {
       "path": ["tasks", "site-ssr", "run"],
@@ -212,8 +212,8 @@
     },
     {
       "path": ["guidance", "site"],
-      "from": "Follow the docs-site Skill and the manual for the installed release. Use docs.config.ts and content/ conventions. Run the Site check and build after changes.",
-      "value": "遵循 docs-site Skill，阅读与安装版本匹配的手册。使用 docs.config.ts 和 content/ 约定。改动后运行站点检查和构建。"
+      "from": "Use product-docs when writing or maintaining product documentation. Check the product source and the official Docs SDK guide for the installed version. Follow content/ conventions and verify the affected publication. Use docs-site for Site mechanics if available.",
+      "value": "编写或维护产品文档时使用 product-docs。查阅产品源文件和与安装版本匹配的 Docs SDK 手册。沿用 content/ 约定并验证受影响的发布物。需要 Site 接入细节时，可查阅 docs-site Skill。"
     },
     {
       "path": ["guidance", "framework"],

@@ -48,8 +48,8 @@ test("Quick Start selects the task for each product and copies the displayed pro
   await page.goto("http://localhost/get-started/quick-start/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
   for (const [layer, skill, task] of [
-    ["Site (static)", "docs-site", "npm run build"],
-    ["Site (SSR)", "docs-site", "docs build --ssr"],
+    ["Site (static)", "product-docs", "npm run build"],
+    ["Site (SSR)", "product-docs", "docs build --ssr"],
     ["Framework", "docs-framework", "@docs-sdk-dev/solid/document"],
     ["SDK (read)", "docs-sdk", "openDocs"],
     ["SDK (compile and publish)", "docs-sdk", "createCompiler"],
@@ -63,7 +63,7 @@ test("Quick Start selects the task for each product and copies the displayed pro
         layer === "Site (static)" && kind === "New project",
       )
       if (kind === "Existing project") expect(text).toContain("Inspect the existing manifest")
-      if (kind === "New project" && skill === "docs-site")
+      if (kind === "New project" && skill === "product-docs")
         expect(text).toContain("npm create docs-sdk@latest handbook")
     }
   }
@@ -84,10 +84,27 @@ test("Quick Start selects the task for each product and copies the displayed pro
 
   await page.goto("http://localhost/site/agent-quick-start/")
   await page.getByRole("tab", { name: "Site (SSR)", exact: true }).click()
-  await checkPrompt("docs-site", "docs start")
+  await checkPrompt("product-docs", "docs start")
   await page.goto("http://localhost/zh-CN/sdk/agent-quick-start/")
   await page.getByRole("tab", { name: "SDK（编译与发布）", exact: true }).click()
   await checkPrompt("docs-sdk", "用代码编译和发布", true)
+})
+
+test("the English and Chinese Skill guides recommend the shipped product Skill", async ({
+  page,
+}) => {
+  for (const prefix of ["", "/zh-CN"]) {
+    await page.goto("http://localhost" + prefix + "/agent/skills/")
+    await expect(page.getByRole("row").nth(1)).toContainText("product-docs")
+    await expect(page.getByRole("main")).toContainText(
+      "npx skills@latest add LioRael/docs-sdk --skill product-docs",
+    )
+  }
+  const instructions = await page.evaluate(async () => {
+    const response = await fetch("/.well-known/agent-skills/product-docs/SKILL.md")
+    return response.ok ? response.text() : ""
+  })
+  expect(instructions).toBe(await readFile("skills/product-docs/SKILL.md", "utf8"))
 })
 
 test("the mobile product navigation opens the correct section and retires historical addresses", async ({

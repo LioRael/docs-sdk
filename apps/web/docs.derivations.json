@@ -6,7 +6,7 @@
         "variant": "document:agent/documentation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "8dcb6946b7b63087e25fb94b57720abea901cf32ff7dd741d1156a148060b21a"
+        "revision": "9cc83744efe4ac4ba85a063f97267c9df037f91d66d55305dcbbf40b1467fff3"
       }
     },
     "document:agent/overview@locale=zh-CN": {
@@ -14,7 +14,7 @@
         "variant": "document:agent/overview@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "a9ca76576b0297eb5afaf34bda00de96cda31e132c4c81cf6fa060ff1e4af932"
+        "revision": "6f3741a2da1ee18b9ceddb9c1de0fa717fa6eb597aa78c77ba0b1a1ca0f64386"
       }
     },
     "document:agent/skills@locale=zh-CN": {
@@ -22,7 +22,7 @@
         "variant": "document:agent/skills@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "ddf138dd24d16242a9f01f18fbdcdf05f40c9c4d60ded245832401ec337458ea"
+        "revision": "d830340680c27b9eccce69b05f2a5378e950a96b99d9ac78e38539d69a003914"
       }
     },
     "document:agent/validation@locale=zh-CN": {
@@ -603,7 +603,7 @@
         "variant": "document:get-started/quick-start@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "e34b97047043e34b837e1d22f152230ee6aea49ba9bb404516b54bb0c84f5add"
+        "revision": "da802bc642c10acd44130981c0a0b55982c656806ea001deffb7177c07091d43"
       }
     },
     "document:project/about@locale=zh-CN": {
@@ -848,8 +848,7 @@
         "variant": "document:site/agent-quick-start@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "ec240de0f7e653409743dc00d135d9cffa98bfa3649e2fa90c0fd3be9c7abc64",
-        "verification": "unverifiable"
+        "revision": "6804cc4aef34e84ff6fee6467cfc7ceb5b71a0cf1f69716671303352cd326786"
       }
     },
     "document:site/appearance@locale=zh-CN": {

@@ -53,3 +53,15 @@ python3 tests/agent-evals/evidence.py "$run_dir/results" --output "$run_dir/evid
 ```
 
 The independent typecheck uses strict NodeNext against the installed public declarations and reports diagnostics per retained TypeScript implementation. Jobs without changed TypeScript have no typecheck denominator. The evidence exporter preserves completed tool actions, messages, exact usage, grading output and source edits while normalizing workstation paths and removing host/session identifiers.
+
+## Product documentation quality
+
+Use the same prepared runtime for the two arms below. B has version-matched guides and no Skill. C adds only `product-docs`. The current Git Skill is paired with the installed 0.2.0 release for the older-version job.
+
+```sh
+python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/product-docs" \
+  --tasks product-small product-components product-cli product-repair product-old-version \
+  --arms B C --jobs 2 --seconds 600
+```
+
+The small job uses the repository's real snippet checker and looks for a single Markdown page. The component job uses the installed Solid and React adapters and checks shared structure, framework selection, source-backed reference and preview markup. Review its browser interactions separately. The CLI job evaluates a handwritten first-use path and reference generated from the installed command registry. The repair jobs preserve all but the affected page and check the corrected publication against current and older tools. Read the saved Markdown diffs alongside the assertions to judge task clarity and usefulness.
