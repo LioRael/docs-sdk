@@ -20,15 +20,19 @@ export default sdkReference({ modules: ["@docs-sdk-dev/core/authoring"] })
 
 ## 复核并启用注册表扩展 [#review-and-activate-a-registry-extension]
 
-已安装的软件包发布了可直接启用的扩展时，可使用注册表。列出条目，预览扩展所用的模块、版本及来源，再应用返回的复核哈希，以写入扩展的启用文件。
+通过包管理器安装扩展，并从本地启用文件导入扩展的公开入口。
 
 ```sh
-docs registry list --package @acme/docs-support
-docs registry preview support --package @acme/docs-support
-docs registry apply support --package @acme/docs-support --review <sha256>
+npm install @acme/docs-support
 ```
 
-列出、预览和应用只读写资源文件。扩展在下一次构建中运行，走的是和手写启用文件相同的发现流程。升级 npm 依赖后，应在构建前复核并应用新版本的固定记录。删除生成的 `.extension.ts` 文件可停用扩展。使用已检出的注册表时，`--registry vendor/registry.json --mode copy` 安装已复核的本地源文件。目标使用 `.extension.ts` 后缀即可自动发现。
+在项目中保存启用文件 `content/extensions/support.extension.ts`。
+
+```ts
+export { default } from "@acme/docs-support/support"
+```
+
+下次构建会发现该扩展。npm 版本由包管理器锁文件固定。已有注册表固定记录可以用 `docs registry migrate <file>` 预览迁移，再用 `--apply <review>` 应用。删除启用文件即可停用。
 
 ## 复制可编辑的注册表条目 [#copy-editable-registry-items]
 
@@ -80,23 +84,7 @@ export default defineExtension({
 
 在 `package.json` 声明 SDK peer 版本范围。用 `instance` 为可配置实例指定稳定名称，并限定其贡献 ID 的作用域以避免冲突。在 `requires` 或 `optionalRequires` 中，可以用 `acme/support#helpdesk` 引用具体实例。扩展本身提供依赖时，将显式组合的描述符纳入 `extends`。如果有重复标识、缺失依赖、循环或不兼容版本，构建诊断会指出启用文件。
 
-要通过注册表提供可直接用的描述符，请发布一个默认导出描述符的入口，并在包清单中声明公开模块及其文件。
-
-```json
-{
-  "exports": { "./support": "./dist/support.js" },
-  "docsSdkRegistry": {
-    "support": {
-      "kind": "extension",
-      "module": "@acme/docs-support/support",
-      "source": "dist/support.js",
-      "target": "content/extensions/support.extension.ts"
-    }
-  }
-}
-```
-
-公开模块必须解析到声明的源文件。工厂若需要由使用方配置参数，请记录手写启用方法，或为通用配置单独发布默认描述符。
+在包的 `exports` 中公开描述符模块，使用方即可在启用文件中导入。需要使用方选项的工厂应说明如何调用，或额外提供带常用默认值的描述符。分发可编辑文本时，可在包清单中用 `docsSdkRegistryFile` 指向包内的 shadcn Registry JSON。
 
 构建报告版本不匹配时，打开诊断中指明的启用文件，核对版本要求和已启用的版本。启用或安装兼容的软件包版本，或在验证较新的贡献后调整版本范围。构建失败时，仍能使用上次成功的发布物。
 

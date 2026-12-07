@@ -1,6 +1,8 @@
 export { defineExampleSet } from "./example-set.js"
 export {
   defineConnection,
+  defineDocumentCollection,
+  defineDocumentView,
   query,
   type DocumentCollection,
   type DocumentQuery,

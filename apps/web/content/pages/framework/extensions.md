@@ -21,15 +21,19 @@ The filename suffix identifies a resource anywhere under `content/`. This also w
 
 ## Review and activate a Registry extension
 
-Use the Registry when an installed package publishes a ready-to-use extension. List the entries and preview the extension's module, version, and source. Apply the returned review hash to write its activation file.
+Install the extension with your package manager and import its public entry in a local activation file.
 
 ```sh
-docs registry list --package @acme/docs-support
-docs registry preview support --package @acme/docs-support
-docs registry apply support --package @acme/docs-support --review <sha256>
+npm install @acme/docs-support
 ```
 
-List, preview, and apply only read or write resource files. The extension runs during the next build, using the same discovery path as a handwritten activation. After upgrading the npm dependency, review and apply its new pin before building. Delete the generated `.extension.ts` file to disable it. For a checked-out registry, `--registry vendor/registry.json --mode copy` installs the reviewed local source. Give that source an `.extension.ts` target for automatic discovery.
+Save this activation as `content/extensions/support.extension.ts`.
+
+```ts
+export { default } from "@acme/docs-support/support"
+```
+
+The next build discovers the extension. The package-manager lockfile pins the installed version. For an existing Registry pin, preview its migration with `docs registry migrate <file>` and apply with `--apply <review>`. Delete the activation file to disable the extension.
 
 ## Copy editable Registry items
 
@@ -81,23 +85,7 @@ export default defineExtension({
 
 Publish the SDK peer range in `package.json`. Give configurable instances stable names with `instance` and scope the IDs of their contributions to avoid collisions. Reference a specific instance as `acme/support#helpdesk` in `requires` or `optionalRequires`. Include an explicitly composed descriptor in `extends` when the extension itself supplies the dependency. Build errors identify an activation file for duplicate identities, missing dependencies, cycles, and incompatible versions.
 
-To make a ready-to-use descriptor available through the Registry, publish an entry that default-exports the descriptor. Declare the public module and its file in your package manifest.
-
-```json
-{
-  "exports": { "./support": "./dist/support.js" },
-  "docsSdkRegistry": {
-    "support": {
-      "kind": "extension",
-      "module": "@acme/docs-support/support",
-      "source": "dist/support.js",
-      "target": "content/extensions/support.extension.ts"
-    }
-  }
-}
-```
-
-The public module must resolve to the declared source file. For a factory that requires consumer options, document the handwritten activation instead, or publish a separate default descriptor for common settings.
+Expose the descriptor through your package's `exports` so consumers can import it in an activation file. For a factory that requires consumer options, document the factory call or export a separate descriptor with common defaults. To distribute editable files from the same package, use `docsSdkRegistryFile` in its manifest to point to a packaged shadcn Registry JSON file.
 
 When a build reports a version mismatch, open the activation file named in the diagnostic. Check the required range against the enabled version. Enable or install a compatible package version, or update the range after testing the newer contribution. A failed build leaves the last successful publication available.
 

@@ -214,6 +214,7 @@ function ExperienceLayout(
     <Show when={(props.navigation ?? model().navigation) && view()}>
       <Region name="Sidebar">
         <Region slot="navigation.before" />
+        <Region slot="navigation.filters" />
         <nav aria-label={labels().documentationNavigation}>
           <NavigationTree state={view()!} />
         </nav>
@@ -227,7 +228,15 @@ function ExperienceLayout(
       <Reading.Progress label={labels().readingProgress} />
     ),
   ]
-  const header = () => <Region name="Header" />
+  const header = () => (
+    <Region name="Header">
+      <Region slot="header.start" />
+      <Region slot="brand.before" />
+      <Region slot="brand.after" />
+      <Region slot="header.end" />
+    </Region>
+  )
+  const pagination = () => <Region name="Pagination" />
   const footer = () => <Region name="Footer" />
   const article = () => [
     <Region slot="article.before" />,
@@ -236,6 +245,7 @@ function ExperienceLayout(
     editions(),
     reading(),
     content(),
+    pagination(),
     <Region slot="article.after" />,
   ]
   const fallback = () => [header(), navigation(), article(), search(), outline(), footer()]
@@ -250,7 +260,17 @@ function ExperienceLayout(
         locale={current().locale}
         labels={labels()}
         siteTitle={siteTitle()}
-        regions={{ header, article, articleHeader, content, search, outline, navigation, footer }}
+        regions={{
+          header,
+          article,
+          articleHeader,
+          content,
+          search,
+          outline,
+          navigation,
+          footer,
+          pagination,
+        }}
       />
     </Show>
   )

@@ -1,3 +1,4 @@
+import { parseArgs } from "node:util"
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { basename, join, relative, resolve } from "node:path"
@@ -16,28 +17,34 @@ const hosts = fileURLToPath(new URL("../hosts/", import.meta.url))
 export type StarterFramework = "solid" | "react" | "next"
 export type SiteRenderer = "solid" | "react"
 
-export function starterArgs(args: readonly string[]) {
-  const positionals: string[] = []
-  let framework: StarterFramework | undefined
-  let renderer: SiteRenderer | undefined
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i]!
-    if (arg === "--framework" && !framework) {
-      const choice = args[++i]
-      if (choice !== "solid" && choice !== "react" && choice !== "next")
-        throw new Error("Expected --framework solid, react or next.")
-      framework = choice
-    } else if (arg === "--renderer" && !renderer) {
-      const choice = args[++i]
-      if (choice !== "solid" && choice !== "react")
-        throw new Error("Expected --renderer solid or react.")
-      renderer = choice
-    } else if (!arg.startsWith("-") && !positionals.length) positionals.push(arg)
-    else
-      throw new Error(
-        "Expected one new or empty directory and an optional --framework or --renderer.",
-      )
+export function starterArgs(args: readonly string[]): {
+  target: string | undefined
+  framework: StarterFramework | undefined
+  renderer?: SiteRenderer
+} {
+  const { positionals, values, tokens } = parseArgs({
+    args,
+    options: { framework: { type: "string" }, renderer: { type: "string" } },
+    allowPositionals: true,
+    tokens: true,
+  })
+  const seen = new Set<string>()
+  for (const token of tokens) {
+    if (token.kind !== "option") continue
+    if (seen.has(token.name)) throw new Error("Unexpected option " + token.rawName + ".")
+    seen.add(token.name)
   }
+  if (positionals.length > 1) throw new Error("Expected one new or empty directory.")
+  const { framework, renderer } = values
+  if (
+    framework !== undefined &&
+    framework !== "solid" &&
+    framework !== "react" &&
+    framework !== "next"
+  )
+    throw new Error("Expected --framework solid, react or next.")
+  if (renderer !== undefined && renderer !== "solid" && renderer !== "react")
+    throw new Error("Expected --renderer solid or react.")
   if (framework && renderer) throw new Error("Choose --framework or --renderer.")
   return { target: positionals[0], framework, ...(renderer && { renderer }) }
 }

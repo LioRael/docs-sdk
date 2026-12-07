@@ -12,7 +12,7 @@
   "@docs-sdk-dev/cli/store": "SHA-256 f486aa24 484232ae f7b8683a 5ee7eb35 5d8f85d8 b74106af 11f9d5d6 1262121d",
   "@docs-sdk-dev/core": "SHA-256 10bc0a12 83e8a051 e5df71c3 3ab75bf0 c3fc982a 73716d27 5ecb9769 8b2f8036",
   "@docs-sdk-dev/core/access": "SHA-256 bff35805 a5474ba4 c68445b3 846ad769 8389fd4f 32ba941c adcd09ba 87aa048c",
-  "@docs-sdk-dev/core/authoring": "SHA-256 a8894620 2416a5db 41d252c4 49f92484 254888d1 f7c4aedb ed2e1cf8 561a5027",
+  "@docs-sdk-dev/core/authoring": "SHA-256 9e100f51 046ed43c 05a40223 8575ec7b 24a57142 6e07ae14 41934e87 34cd91a7",
   "@docs-sdk-dev/core/content": "SHA-256 dc461395 e27201cb beac23ad f3de0ae9 306d7cb4 b3cfdbfa 7f1c20de 44ec8cda",
   "@docs-sdk-dev/core/content-json": "SHA-256 eea1071e c43db84b e7f357d8 ac7487cf 2f4c469d 738c5353 daed5c5d 80946182",
   "@docs-sdk-dev/core/context": "SHA-256 02cf41c3 9e803ac1 345439c8 e974e94c 6906d0b3 eddfe04e 4cf20aa4 57138f5c",
@@ -208,5 +208,5 @@
   "@docs-sdk-dev/web/ui-sdk-layout.css": null,
   "@docs-sdk-dev/web/verified-examples": "SHA-256 86ca5272 b9b7d32f 3df793f7 834ab3a3 9a463dbc d806c8a9 ad5cb977 f09d1360",
   "@docs-sdk-dev/web/verified-examples.css": null,
-  "create-docs-sdk": "SHA-256 1f5829e0 44cb315a 97c25b47 d35e57c6 592e0255 b4d32ea4 c194bb3c a7398daa"
+  "create-docs-sdk": "SHA-256 a3db5b10 f31c1916 17fde772 bd78ecfd 39a40c9c b521784e 72a71793 565fc3e8"
 }

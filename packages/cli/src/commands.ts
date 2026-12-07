@@ -1178,13 +1178,19 @@ export function parseCommand(
       }
     }
     case "migrate": {
-      const write = args.indexOf("--write")
-      const hasTarget = write >= 0 && !!args[write + 1] && !args[write + 1]!.startsWith("-")
-      const normalized = hasTarget
-        ? args.map((argument, index) => (index === write ? "--write-target" : argument))
-        : args
-      if (args.includes("--write-target"))
+      const endOfOptions = args.indexOf("--")
+      const options = endOfOptions < 0 ? args : args.slice(0, endOfOptions)
+      if (options.some((arg) => arg === "--write-target" || arg.startsWith("--write-target=")))
         throw new Error("Set the migration target with --write <directory>.")
+      const normalized = args.map((arg, index) => {
+        if (index >= options.length) return arg
+        if (arg.startsWith("--write=")) return "--write-target=" + arg.slice("--write=".length)
+        return arg === "--write" &&
+          index + 1 < options.length &&
+          !options[index + 1]!.startsWith("-")
+          ? "--write-target"
+          : arg
+      })
       const {
         positional: [from, source, ...rest],
         input,

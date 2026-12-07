@@ -107,7 +107,13 @@ for (const framework of ["solid", "react"] as const) {
         const Region = dynamic(() => "div")
         const theme = defineTheme({
           ArticleHeader: (props) => Region({ get children() { return props.children }, "data-partial-header": "" }),
-          slots: { "outline.actions": () => "Custom outline action" },
+          Pagination: () => Region({ children: "Custom adjacent links" }),
+          slots: {
+            "header.start": () => Region({ children: "Custom header start" }),
+            "brand.after": () => Region({ children: "Custom brand suffix" }),
+            "navigation.filters": () => Region({ children: "Custom navigation filter" }),
+            "outline.actions": () => "Custom outline action",
+          },
         })
         import { DocsProvider } from "@docs-sdk-dev/solid"
         import { DocsPage, DocsEmbed, DocsPanel, DocsDialog } from "@docs-sdk-dev/solid/experience"
@@ -132,7 +138,13 @@ for (const framework of ["solid", "react"] as const) {
         import { defineTheme } from "@docs-sdk-dev/react/theme"
         const theme = defineTheme({
           ArticleHeader: ({ children }) => h("div", { "data-partial-header": "" }, children),
-          slots: { "outline.actions": () => "Custom outline action" },
+          Pagination: () => h("span", null, "Custom adjacent links"),
+          slots: {
+            "header.start": () => h("span", null, "Custom header start"),
+            "brand.after": () => h("span", null, "Custom brand suffix"),
+            "navigation.filters": () => h("span", null, "Custom navigation filter"),
+            "outline.actions": () => "Custom outline action",
+          },
         })
         import { DocsProvider } from "@docs-sdk-dev/react/client"
         import { DocsPage, DocsEmbed, DocsPanel, DocsDialog } from "@docs-sdk-dev/react/experience"
@@ -180,6 +192,14 @@ for (const framework of ["solid", "react"] as const) {
       expect(initialRequests.every(({ match }) => match !== "exact")).toBe(true)
       const full = page.locator("[data-docs-experience=page]")
       await expect(full.locator("[data-docs-layout]")).toBeVisible()
+      for (const label of [
+        "Custom adjacent links",
+        "Custom header start",
+        "Custom brand suffix",
+        "Custom navigation filter",
+      ])
+        await expect(full.getByText(label, { exact: true })).toBeVisible()
+
       await expect(
         full
           .locator("[data-partial-header]")

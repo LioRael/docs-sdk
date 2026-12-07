@@ -132,6 +132,7 @@
       "optional": true
     }
   },
+  "docsSdkRegistryFile": "assets/registry/registry.json",
   "docsSdkRegistry": {
     "theme": {
       "source": "assets/registry/theme.tsx",

@@ -1,3 +1,4 @@
+import { installedUniversalCatalog, type RegistryLocation } from "./registry-catalog.js"
 import { lstat, readFile, realpath } from "node:fs/promises"
 import type { RegistryItem } from "@shadcn/registry/schema"
 import { dirname, resolve, sep } from "node:path"
@@ -95,32 +96,49 @@ async function openPublishedRegistry(root: string, filename: string) {
   }
 }
 
-export async function openUniversalRegistry(root: string, filename: string | undefined) {
-  if (!filename) return
-  if (/^https?:\/\//i.test(filename)) return openPublishedRegistry(root, filename)
-  if (!filename.endsWith(".json") || !isSourceAssetPath(filename)) return
+export async function openUniversalRegistry(root: string, input: RegistryLocation) {
+  const { registry, package: packageName } = input
+  if (registry !== undefined && packageName !== undefined)
+    throw invalid(registry, "Select either a Registry URL or an installed package.")
+  if (registry && /^https?:\/\//i.test(registry)) return openPublishedRegistry(root, registry)
+  const installed = packageName && (await installedUniversalCatalog(root, packageName))
+  const filename = installed ? installed.path : registry
+  if (!filename || !filename.endsWith(".json") || !isSourceAssetPath(filename)) return
   const directory = await realpath(root)
-  const path = await realpath(resolve(directory, filename))
-  if (!path.startsWith(directory + sep))
-    throw invalid(filename, "Registry manifest escapes the project.")
+  const catalogRoot = installed ? await realpath(installed.directory) : directory
+  const path = await realpath(resolve(catalogRoot, filename))
+  if (!path.startsWith(catalogRoot + sep))
+    throw invalid(filename, "Registry manifest escapes its owner.")
   const text = await readFile(path, "utf8")
   const declaration: unknown = JSON.parse(text)
-  if (!record(declaration) || declaration.$schema !== schema) return
+  if (!record(declaration) || declaration.$schema !== schema) {
+    if (!installed) return
+    throw invalid(packageName!, "Expected a shadcn Registry catalog.")
+  }
   if (declaration.include !== undefined)
     throw invalid(filename, "Use one local Registry file with explicit items.")
   const { loadRegistry } = await import("@shadcn/registry")
-  const registry = await loadRegistry({ cwd: directory, registryFile: path })
-  validateRegistryNames(registry.items, filename)
-  return { registry, directory, path, revision: digest(text), filename }
+  const catalog = await loadRegistry({ cwd: dirname(path), registryFile: path })
+  validateRegistryNames(catalog.items, filename)
+  return {
+    registry: catalog,
+    directory,
+    path,
+    revision: digest(text),
+    filename: packageName ? packageName + "/" + filename : filename,
+    ...(installed && { packageCatalog: true }),
+  }
 }
 
 export async function installUniversalItem(
   root: string,
-  input: { registry?: string; name: string; mode?: "copy" | "package" },
+  input: RegistryLocation & { name: string; mode?: "copy" | "package" },
   review?: string,
 ) {
-  const opened = await openUniversalRegistry(root, input.registry)
+  const opened = await openUniversalRegistry(root, input)
   if (!opened) return
+  if ("packageCatalog" in opened && !opened.registry.items.some(({ name }) => name === input.name))
+    return
   const { directory, filename, registry, revision } = opened
   const path = "path" in opened ? opened.path : undefined
   const origin = "origin" in opened ? opened.origin : undefined

@@ -171,6 +171,7 @@ function ExperienceLayout({
             Fragment,
             null,
             namedSlot("navigation.before"),
+            namedSlot("navigation.filters"),
             createElement(NavigationTree, {
               view,
               documentKey: document.key,
@@ -180,7 +181,19 @@ function ExperienceLayout({
           ),
         )
       : null
-  const header = () => slot("Header")
+  const header = () =>
+    slot(
+      "Header",
+      createElement(
+        Fragment,
+        null,
+        namedSlot("header.start"),
+        namedSlot("brand.before"),
+        namedSlot("brand.after"),
+        namedSlot("header.end"),
+      ),
+    )
+  const pagination = () => slot("Pagination")
   const footer = () => slot("Footer")
   const article = () =>
     createElement(
@@ -194,6 +207,7 @@ function ExperienceLayout({
       (props.reading?.progress ?? !model.local) &&
         createElement(Reading.Progress, { label: labels.readingProgress }),
       content(),
+      pagination(),
       namedSlot("article.after"),
     )
   const layout = resolveDocsLayout(theme, model.layout)
@@ -214,6 +228,7 @@ function ExperienceLayout({
           search,
           outline,
           navigation: sidebar,
+          pagination,
         },
       })
     : createElement(Fragment, null, header(), sidebar(), article(), search(), outline(), footer())

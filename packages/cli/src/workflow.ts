@@ -21,7 +21,7 @@ import {
   pagesDirectory,
   prepareProjectAnalysis,
   pageTitles,
-  project,
+  replaceSnapshotInput,
   projectPath,
   projectRedirects,
   projectRouteStyle,
@@ -412,9 +412,8 @@ async function prepareNew(root: string, input: NewDocument) {
   if (!validAddress.test(path))
     throw new DocsError("DOCS_NEW_PATH", "Use a content-relative name such as guide/install.")
   const snapshot = await captureExpected(root)
-  const definition = await loadProject(root, snapshot)
+  const { model } = await prepareProjectAnalysis(root, snapshot)
   const extension = format === "json" ? ".doc.json" : format === "mdx" ? ".mdx" : ".md"
-  const model = project(snapshot, definition)
   const authored = model.pages.map(({ file }) => file)
   const legacy = authored.filter((file) => file.startsWith(pagesDirectory + "/"))
   const flat = authored.filter(
@@ -447,8 +446,8 @@ async function prepareNew(root: string, input: NewDocument) {
     format === "json"
       ? JSON.stringify({ kind: "document", schemaVersion: 2, title, blocks: [] }, null, 2) + "\n"
       : "# " + title + "\n"
-  const files = new Map(snapshot.files).set(file, { text: source, revision: digest(source) })
-  const candidate = await project({ ...snapshot, files }, definition).compile()
+  const updated = await prepareProjectAnalysis(root, replaceSnapshotInput(snapshot, file, source))
+  const candidate = await updated.model.compile()
   const page = candidate.find(
     (entry) =>
       entry.origin?.authored === file || entry.provenance.some((item) => item.source === file),

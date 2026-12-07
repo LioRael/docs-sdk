@@ -1,3 +1,4 @@
+import { starterArgs } from "create-docs-sdk"
 import { readCollection } from "./fixtures/read-collection.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -337,4 +338,20 @@ test("aliases accept inline option values and keep strict duplicate checks", () 
   })
   assert.throws(() => parseCommand("derivations", ["--require-current", "--require-current"]))
   assert.throws(() => parseCommand("add", ["template", "starter", "--apply=A", "--apply=B"]))
+})
+
+test("starter and migration options honor the literal argument separator", () => {
+  assert.deepEqual(starterArgs(["--framework=react", "--", "--workspace"]), {
+    target: "--workspace",
+    framework: "react",
+  })
+  assert.throws(() => starterArgs(["--renderer=react", "--renderer", "solid"]), /Unexpected option/)
+  assert.deepEqual(parseCommand("migrate", ["vitepress", "--", "--write"]), {
+    operation: "docs.migrate",
+    input: { from: "vitepress", source: "--write" },
+  })
+  assert.deepEqual(parseCommand("migrate", ["vitepress", "--write=destination"]), {
+    operation: "docs.migrate.apply",
+    input: { from: "vitepress", target: "destination" },
+  })
 })

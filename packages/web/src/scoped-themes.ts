@@ -41,6 +41,7 @@ export function createScopedThemes<Node>(
     const themeOrigin = document.defaultOrigins?.findLast(({ field }) => field === "theme")
     const origin = themeOrigin?.source
     const explicit = origin ? !/(?:^|\/)_?meta\.(?:ts|json)$/.test(origin) : named !== undefined
+    const clearsTheme = named === null || themeOrigin?.action === "clear"
     function addNamed(name: string, owner: readonly string[], declaredAt?: string) {
       const candidates = Array.from(
         { length: owner.length },
@@ -60,10 +61,9 @@ export function createScopedThemes<Node>(
       if (owner !== parts) folders(owner)
       if (groupTheme !== null) addNamed(named, owner, origin)
     }
-    if (typeof groupTheme === "string" && !(explicit && themeOrigin?.action === "clear"))
-      addNamed(groupTheme, parts)
+    if (typeof groupTheme === "string" && !(explicit && clearsTheme)) addNamed(groupTheme, parts)
     if (explicit && typeof named === "string") addNamed(named, parts, origin)
-    if (!explicit && themeOrigin?.action !== "clear") add(companion)
+    if (!explicit && !clearsTheme) add(companion)
     if (!paths.length) return
     const key = paths.join("\n")
     let scoped = cache.get(key)

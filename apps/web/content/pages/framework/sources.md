@@ -41,9 +41,9 @@ Neither module needs an explicit ID. Put related files under one feature directo
 Put a query view beside the documents it lists. Use `query.documents` for the compiled document inventory and `files` for a separate body of source files. The view receives each visible edition's title, description, metadata and canonical route. Public queries omit documents that anonymous readers cannot open.
 
 ```ts title="content/guide/catalog.view.ts"
-import { defineView, query } from "@docs-sdk-dev/core/authoring"
+import { defineDocumentView, query } from "@docs-sdk-dev/core/authoring"
 
-export default defineView({
+export default defineDocumentView({
   from: query.documents({ scope: "guide", recursive: true }),
   title: "Guide catalog",
   sortBy: "title",

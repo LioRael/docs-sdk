@@ -1,3 +1,5 @@
+import { previewWorkbench } from "../packages/node/src/workbench.ts"
+import { digest } from "@docs-sdk-dev/node/internal/project"
 import { defineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -24,6 +26,35 @@ async function fixture(t: { after(cleanup: () => Promise<void>): void }) {
     },
   }
 }
+
+test("Workbench captures candidate bytes for Sources that depend on edited content", async (t) => {
+  const { root, put } = await fixture(t)
+  const file = "content/pages/guide/start.md"
+  const before = "# Start\n\nOriginal instructions."
+  await put(file, before)
+  await put("content/pages/guide/summary.md", "# Summary")
+  await put(
+    "content/pages/guide/summary.source.ts",
+    `
+    import { inlineSource } from "@docs-sdk-dev/core/sources"
+    export default inlineSource(async ({ read }) => {
+      const { text } = await read("${file}")
+      const markdown = text.includes("Revised instructions") ? "Revised summary" : "Original summary"
+      return [{ id: "summary", title: "Summary", replace: { markdown } }]
+    })
+  `,
+  )
+  const format = await previewWorkbench(root, {
+    file,
+    expected: digest(before),
+    candidate: "# Start\n\nRevised instructions.",
+  })
+  assert.match(
+    format.pages.find(({ route }) => route === "/guide/summary/")?.markdown ?? "",
+    /Revised summary/,
+  )
+  assert.equal(await readFile(join(root, file), "utf8"), before)
+})
 
 test("new previews flat content and applies only a current, permitted review", async (t) => {
   const { root, put } = await fixture(t)

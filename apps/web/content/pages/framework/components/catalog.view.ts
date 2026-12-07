@@ -1,6 +1,6 @@
-import { defineView, query } from "@docs-sdk-dev/core/authoring"
+import { defineDocumentView, query } from "@docs-sdk-dev/core/authoring"
 
-export default defineView({
+export default defineDocumentView({
   id: "component-catalog",
   title: { en: "Component catalog", "zh-CN": "组件目录" },
   from: query.documents({

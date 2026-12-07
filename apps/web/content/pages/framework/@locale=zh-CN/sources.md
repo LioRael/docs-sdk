@@ -40,9 +40,9 @@ export default defineView({
 把查询视图放在它列出的文档旁。 `query.documents` 查询已编译的文档，`files` 用来引入另一处维护的源文件。视图可以读取公开版本的标题、描述、元数据和规范路由。公开查询会排除匿名读者无权打开的文档。
 
 ```ts title="content/guide/catalog.view.ts"
-import { defineView, query } from "@docs-sdk-dev/core/authoring"
+import { defineDocumentView, query } from "@docs-sdk-dev/core/authoring"
 
-export default defineView({
+export default defineDocumentView({
   from: query.documents({ scope: "guide", recursive: true }),
   title: "指南目录",
   sortBy: "title",

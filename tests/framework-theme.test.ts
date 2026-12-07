@@ -1,3 +1,4 @@
+import { createScopedThemes } from "@docs-sdk-dev/web/theme"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { renderToString } from "@solidjs/web"
@@ -5,6 +6,7 @@ import { createCompiler } from "@docs-sdk-dev/core"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import {
+  composeThemes,
   DocsLayout,
   defineTheme,
   uiSdkTheme,
@@ -222,4 +224,23 @@ test("published folder settings and separators render in both framework navigati
     assert.match(html, /data-docs-nav-fixed-label[^>]*>Support/)
     assert.match(html, /href="\/help\/"/)
   }
+})
+
+test("a generated page can explicitly keep directory styling while disabling group and companion themes", async () => {
+  const document = {
+    ...(await compileInstall()),
+    meta: { theme: null },
+    provenance: [{ source: "content/pages/help/install.md", layer: "entry" as const }],
+  }
+  const layer = defineTheme({})
+  const theme = createScopedThemes(
+    uiSdkTheme,
+    {
+      "content/pages/help/_theme": layer,
+      "content/pages/help/group.theme": layer,
+      "content/pages/help/install.theme": layer,
+    },
+    composeThemes,
+  )
+  assert.deepEqual(theme(document, "group")?.paths, ["content/pages/help/_theme"])
 })

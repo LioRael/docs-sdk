@@ -76,6 +76,16 @@ export type DocumentViewDefinition = Omit<
   label?: (row: Readonly<DocumentQueryRow>) => string
 }
 
+/** Select and order published documents without creating a producer collection. */
+export function defineDocumentCollection<const C extends DocumentCollection>(definition: C): C {
+  return definition
+}
+
+/** Place a query over published documents. Document composition belongs in an authored document. */
+export function defineDocumentView<const V extends DocumentViewDefinition>(definition: V): V {
+  return definition
+}
+
 export type ProjectViewDefinition = SourceViewDefinition | DocumentViewDefinition
 
 export type ProjectView = SourceView | DocumentViewDefinition

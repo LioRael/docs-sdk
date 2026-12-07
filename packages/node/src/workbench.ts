@@ -1,15 +1,8 @@
+import { prepareProjectAnalysis } from "./project-analysis.js"
 import { sourceReview, sourceReviewId } from "./source-review.js"
 import { extname } from "node:path"
 import { canonicalJson, documentMarkdown, DocsError } from "@docs-sdk-dev/core"
-import {
-  capture,
-  captureExpected,
-  digest,
-  loadProject,
-  snapshotFiles,
-  project,
-  projectPath,
-} from "./project.js"
+import { capture, captureExpected, digest, replaceSnapshotInput, projectPath } from "./project.js"
 import { withSourceLock } from "./source-write.js"
 import { commitReviewedSource, readRefactorJournal, writeRefactor } from "./refactor-write.js"
 import { assetFiles, checkSite, validateSemantics } from "./web.js"
@@ -26,23 +19,25 @@ async function sourceContext(root: string, file: string) {
   const input = snapshot.files.get(file)
   if (!input || input.git)
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a locally owned page.", { source: file })
-  const definition = await loadProject(root, snapshot)
-  if (!snapshotFiles(snapshot).some((item) => item.source === file))
+  const analysis = await prepareProjectAnalysis(root, snapshot)
+  if (!analysis.model.discoversPage(file))
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a locally owned page.", { source: file })
-  return { snapshot, input, definition }
+  return { snapshot, input, analysis }
 }
 
 export async function workbenchSource(root: string, file: string) {
-  const { input, definition } = await sourceContext(root, file)
+  const { input, analysis } = await sourceContext(root, file)
   return {
     file,
     source: input.text,
     revision: input.revision,
-    templates: workbenchTemplates(definition),
+    templates: workbenchTemplates(analysis.definition),
   }
 }
 
-function workbenchTemplates(definition?: Awaited<ReturnType<typeof loadProject>>) {
+function workbenchTemplates(
+  definition?: Awaited<ReturnType<typeof prepareProjectAnalysis>>["definition"],
+) {
   return Array.from(definition?.templates?.values() ?? [], (template) => ({
     id: template.id,
     sections: template.sections.map((section) => section.id),
@@ -74,12 +69,13 @@ function legacyReviewDigest(snapshot: string, edit: WorkbenchEdit) {
 }
 
 export async function previewWorkbench(root: string, edit: WorkbenchEdit) {
-  return previewCandidate(edit, await sourceContext(root, edit.file))
+  return previewCandidate(root, edit, await sourceContext(root, edit.file))
 }
 
 async function previewCandidate(
+  root: string,
   edit: WorkbenchEdit,
-  { snapshot, input, definition }: Awaited<ReturnType<typeof sourceContext>>,
+  { snapshot, input, analysis }: Awaited<ReturnType<typeof sourceContext>>,
 ) {
   if (edit.expected !== input.revision)
     throw new DocsError("DOCS_PLAN_STALE", "The source changed. Reload it before editing.", {
@@ -87,16 +83,17 @@ async function previewCandidate(
     })
   if (typeof edit.candidate !== "string")
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Expected candidate text.")
-  const compile = (candidate?: string) =>
-    project(
-      snapshot,
-      definition,
-      candidate === undefined ? undefined : { file: edit.file, text: candidate },
-    ).compile()
-  const before = await compile()
-  const after = await compile(edit.candidate)
-  checkSite(after, definition.redirects, assetFiles(snapshot, definition.sourceAssets), definition)
-  validateSemantics(after, { ...definition, snapshot })
+  const candidate = replaceSnapshotInput(snapshot, edit.file, edit.candidate)
+  const updated = await prepareProjectAnalysis(root, candidate)
+  const before = await analysis.model.compile()
+  const after = await updated.model.compile()
+  checkSite(
+    after,
+    updated.definition.redirects,
+    assetFiles(candidate, updated.definition.sourceAssets),
+    updated.definition,
+  )
+  validateSemantics(after, { ...updated.definition, snapshot: candidate })
   const documents = new Map(before.map((page) => [page.key, canonicalJson(page)]))
   const pages = after
     .filter((page) => documents.get(page.key) !== canonicalJson(page))
@@ -133,7 +130,7 @@ export function applyWorkbench(root: string, edit: WorkbenchEdit & { review: str
     ) {
       return { status: "already-current" as const, file: edit.file, revision }
     }
-    const reviewed = await previewCandidate(edit, current)
+    const reviewed = await previewCandidate(root, edit, current)
     if (
       edit.review !== reviewed.review &&
       edit.review !== legacyReviewDigest(reviewed.snapshot, edit)

@@ -7,6 +7,26 @@ import { tmpdir } from "node:os"
 import test from "node:test"
 import { execute, parseCommand } from "@docs-sdk-dev/cli"
 
+test("the installed Site serves its editable entries through the universal catalog", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-installed-registry-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const command = (...args: string[]) =>
+    execute(root, parseCommand("registry", [...args, "--package", "@docs-sdk-dev/site"])!)
+  const listed = await command("list")
+  assert.equal(listed.status, "ok", JSON.stringify(listed.diagnostics))
+  assert.ok(JSON.stringify(listed.result).includes('"name":"theme","kind":"registry:item"'))
+  const preview = await command("preview", "theme")
+  assert.equal(preview.status, "ok", JSON.stringify(preview.diagnostics))
+  const { review } = preview.result as { review: string }
+  const applied = await command("apply", "theme", "--review", review)
+  assert.equal(applied.status, "ok", JSON.stringify(applied.diagnostics))
+  const expected = await readFile(
+    new URL("../packages/site/assets/registry/theme.tsx", import.meta.url),
+    "utf8",
+  )
+  assert.equal(await readFile(join(root, "site/theme.tsx"), "utf8"), expected)
+})
+
 test("universal Registry files resolve dependencies and apply reviewed non-React source bytes once", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-universal-registry-"))
   t.after(() => rm(root, { recursive: true, force: true }))
