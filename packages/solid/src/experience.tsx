@@ -208,9 +208,9 @@ function ExperienceLayout(
       />
     </Show>
   )
-  const navigationIcon = () => {
+  const navigationIcon = (name: string) => {
     const Icon = theme()?.NavigationIcon
-    return Icon ? (name: string) => createComponent(Icon, { name }) : undefined
+    return Icon ? createComponent(Icon, { name }) : null
   }
   const navigation = () => (
     <Show when={(props.navigation ?? model().navigation) && view()}>
@@ -218,7 +218,10 @@ function ExperienceLayout(
         <Region slot="navigation.before" />
         <Region slot="navigation.filters" />
         <nav aria-label={labels().documentationNavigation}>
-          <NavigationTree state={view()!} icon={navigationIcon()} />
+          <NavigationTree
+            state={view()!}
+            icon={theme()?.NavigationIcon ? navigationIcon : undefined}
+          />
         </nav>
         <Region slot="navigation.after" />
       </Region>
