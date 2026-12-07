@@ -29,9 +29,7 @@ npm install @acme/docs-support
 
 Save this activation as `content/extensions/support.extension.ts`.
 
-```ts
-export { default } from "@acme/docs-support/support"
-```
+Use `export { default } from "@acme/docs-support/support"` as its contents.
 
 The next build discovers the extension. The package-manager lockfile pins the installed version. For an existing Registry pin, preview its migration with `docs registry migrate <file>` and apply with `--apply <review>`. Delete the activation file to disable the extension.
 

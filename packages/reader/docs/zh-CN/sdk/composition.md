@@ -38,7 +38,7 @@ export default defineCollection({ from: source, template })
 
 ## 编排结果
 
-使用 `defineView({ from: collection, where, sortBy })` 筛选或排序同一批数据。视图也能组合显式的文档引用。同一份文档出现在两个菜单时，继续使用其规范标识和路由。位置编排参阅[站点导航指南](https://docs-sdk.dev/zh-CN/site/navigation/)。
+使用 `defineView({ from: collection, where, sortBy })` 筛选或排序同一批数据。用普通文档的 Include 组合已有文档正文。同一份文档出现在两个菜单时，继续使用其规范标识和路由。位置编排参阅[站点导航指南](https://docs-sdk.dev/zh-CN/site/navigation/)。
 
 继承的模板可通过 `extendTemplate` 新增或重排章节。多份文档共享同一套说明时，可引用共同的说明来源。对生成的页面运行 `docs explain` 定位各项来源，发布前再用 `docs impact` 核对下游产物。
 

@@ -28,9 +28,7 @@ npm install @acme/docs-support
 
 在项目中保存启用文件 `content/extensions/support.extension.ts`。
 
-```ts
-export { default } from "@acme/docs-support/support"
-```
+在文件中写入 `export { default } from "@acme/docs-support/support"`。
 
 下次构建会发现该扩展。npm 版本由包管理器锁文件固定。已有注册表固定记录可以用 `docs registry migrate <file>` 预览迁移，再用 `--apply <review>` 应用。删除启用文件即可停用。
 
