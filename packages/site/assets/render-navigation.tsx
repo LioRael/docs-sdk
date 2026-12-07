@@ -8,6 +8,7 @@ import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { docsChrome } from "@docs-sdk-dev/web/theme"
 import {
   NavigationTree,
+  navigationIcon,
   navigationWindow,
   type createNavigationBehavior,
 } from "@docs-sdk-dev/solid/navigation"
@@ -28,6 +29,7 @@ export function createNavigationRenderer({
   fumadocs,
   uiSdk,
   home,
+  icon,
   mobileSwitchers,
 }: Pick<PageState, "navigation" | "outline" | "labels"> & {
   sidebar: SitePageRenderInput["site"]["sidebar"]
@@ -38,6 +40,7 @@ export function createNavigationRenderer({
   fumadocs: boolean
   uiSdk: boolean
   home: boolean
+  icon?: (name: string) => JSX.Element
   mobileSwitchers: () => JSX.Element
 }) {
   const link = (item: NavigationItem) => (
@@ -145,6 +148,7 @@ export function createNavigationRenderer({
             href={section.route}
             aria-current={section.id === products.section?.id ? "true" : undefined}
           >
+            {navigationIcon(section.icon, icon)}
             {section.title}
           </a>
         ))}
@@ -157,9 +161,15 @@ export function createNavigationRenderer({
         {!desktop && productSections(true)}
         {products.state.nodes.map((node) => (
           <div class="nav-group" data-docs-nav-key={node.id}>
-            {node.children && <p>{node.title}</p>}
+            {node.children && (
+              <p>
+                {navigationIcon(node.icon, icon)}
+                {node.title}
+              </p>
+            )}
             <NavigationTree
               state={{ ...products.state, nodes: node.children ?? [node] }}
+              icon={icon}
               windowSize={windowed ? 20 : undefined}
             />
           </div>
@@ -168,7 +178,7 @@ export function createNavigationRenderer({
     ) : sidebarView ? (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
         {!desktop && mobileSwitchers()}
-        <NavigationTree state={sidebarView} windowSize={windowed ? 20 : undefined} />
+        <NavigationTree state={sidebarView} icon={icon} windowSize={windowed ? 20 : undefined} />
       </div>
     ) : (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
@@ -250,7 +260,7 @@ export function createNavigationRenderer({
   }
   const navigationTree = (scoped: boolean) =>
     sidebarView ? (
-      <NavigationTree state={sidebarView} windowSize={windowed ? 20 : undefined} />
+      <NavigationTree state={sidebarView} icon={icon} windowSize={windowed ? 20 : undefined} />
     ) : (
       <ul>
         {scoped && activeSection

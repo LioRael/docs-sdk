@@ -118,7 +118,7 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
           if (!file.startsWith("protected-assets/") && !inputs.privateAssets?.includes(path))
             emitted.set(file, bytes)
         }
-        if (options.typegen !== false) declarations = projectDeclarations(inputs)
+        if (options.typegen !== false) declarations = projectDeclarations(inputs, "..")
       },
       options.privateOutput,
     )

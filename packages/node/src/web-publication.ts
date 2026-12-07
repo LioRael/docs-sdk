@@ -527,7 +527,7 @@ export async function writeWebPublication(
     true,
     options.annotateCode,
     (inputs) => {
-      declarations = projectDeclarations(inputs)
+      declarations = projectDeclarations(inputs, "..")
     },
   )
   await mkdir(dirname(file), { recursive: true })

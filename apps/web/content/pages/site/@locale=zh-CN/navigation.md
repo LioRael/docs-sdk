@@ -52,7 +52,7 @@ export default defineNavigation([
 ])
 ```
 
-分隔项可为链接分组，无需新增路由。无标题的分隔线写作 `nav.separator(undefined, { id: "operations" })`。自定义 Framework 导航树提供图标渲染函数时，可用 `icon` 指定图标名称。
+分隔项可为链接分组，无需新增路由。无标题的分隔线写作 `nav.separator(undefined, { id: "operations" })`。在导航项上设置 `icon: "book"`，并在 Solid 或 React 主题中提供 `NavigationIcon({ name })`，即可在默认的桌面和移动导航中显示图标。主题无法识别名称时返回 `null`。自定义 Framework 导航树也可使用自己的 `icon` 回调。
 
 ## 移动已发布的页面 [#move-a-published-page]
 

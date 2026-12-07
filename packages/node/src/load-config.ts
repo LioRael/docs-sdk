@@ -208,6 +208,7 @@ export type ProjectDefinition = Omit<
     | {
         axes: ReadonlySet<string>
         select(context: Context): {
+          binding: NonNullable<Document["sourceBinding"]>
           data?: Readonly<Record<string, unknown>>
           body?: Content
           provenance: readonly Provenance[]
@@ -1253,6 +1254,7 @@ export async function loadConfig(
           const item = selected.value.item
           const source = item.source ?? file
           return {
+            binding: { source: id, record: item.id },
             data: record(item.data) ? item.data : undefined,
             body: item.replace,
             provenance: [

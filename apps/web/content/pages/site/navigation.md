@@ -53,7 +53,7 @@ export default defineNavigation([
 ])
 ```
 
-A separator adds a label between links without adding a route. For an unlabeled rule, use `nav.separator(undefined, { id: "operations" })`. Set `icon` to a name when a custom Framework navigation tree supplies an icon renderer.
+A separator adds a label between links without adding a route. For an unlabeled rule, use `nav.separator(undefined, { id: "operations" })`. Set `icon: "book"` on a navigation entry and supply `NavigationIcon({ name })` in your Solid or React theme to render it in the default desktop and mobile navigation. Return `null` for names your theme does not recognize. A custom Framework navigation tree can supply its own `icon` callback.
 
 ## Move a published page
 

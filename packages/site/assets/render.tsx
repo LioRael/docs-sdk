@@ -48,6 +48,7 @@ import { DimensionSwitcher } from "@docs-sdk-dev/solid/context"
 import { Outline as OutlineParts, OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
+import { createComponent } from "solid-js"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { editionParts, scopeBreadcrumbs } from "@docs-sdk-dev/core"
 import { type NavigationItem } from "@docs-sdk-dev/reader"
@@ -144,6 +145,8 @@ function defaultHtmlPage(
   )
   const scopedTheme = themeFor(canonicalDocument, groupTheme)
   const theme = scopedTheme ? { ...baseTheme, ...scopedTheme.theme } : baseTheme
+  const Icon = theme.NavigationIcon
+  const navigationIcon = Icon ? (name: string) => createComponent(Icon, { name }) : undefined
   const scopedStyles = scopedTokenStyles(scopedTheme, assets.themeConfig)
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
@@ -355,6 +358,7 @@ function defaultHtmlPage(
     compact,
     windowed,
     fumadocs,
+    icon: navigationIcon,
     uiSdk,
     home,
     mobileSwitchers,
@@ -640,7 +644,7 @@ function defaultHtmlPage(
         productSections(false)
       ) : headerView ? (
         <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
-          <NavigationTree state={headerView} />
+          <NavigationTree state={headerView} icon={navigationIcon} />
         </nav>
       ) : (
         !fumadocs && (

@@ -1,5 +1,5 @@
 import { prepareProjectAnalysis } from "./project-analysis.js"
-import { resolve } from "node:path"
+import { relative, resolve, sep } from "node:path"
 import {
   createDocumentationEvents,
   createSemanticIndexBuilder,
@@ -170,7 +170,10 @@ export async function buildSnapshot(
         finish(),
         writeProjectDeclarations(
           resolve(stateRoot, ".docs-sdk/project.d.ts"),
-          projectDeclarations({ snapshot, definition, documents }),
+          projectDeclarations(
+            { snapshot, definition, documents },
+            relative(resolve(stateRoot, ".docs-sdk"), root).split(sep).join("/"),
+          ),
         ),
       ])
       committed?.()

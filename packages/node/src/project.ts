@@ -2024,7 +2024,10 @@ export function project(
           )
         const host = collectionHost.get(definition)
         const [document] = await (host ? host.verifyResult(build) : build())
-        return compiler.withNativeView(document!, page)
+        return compiler.withNativeView(
+          bound ? { ...document!, sourceBinding: bound.binding } : document!,
+          page,
+        )
       }
       const body = bound?.body
       const input =
@@ -2051,7 +2054,11 @@ export function project(
             }
           : page
       const compiled = await compiler.page(input, native ? facts : undefined, args, inputs)
-      return native ? { ...compiled, entities: [native] } : compiled
+      return {
+        ...compiled,
+        ...(bound && { sourceBinding: bound.binding }),
+        ...(native && { entities: [native] }),
+      }
     }
     for (const [index, entries] of discovered.entries()) {
       if (entries) for (const entry of entries) outputs[index]!.push(await compileEntry(entry))

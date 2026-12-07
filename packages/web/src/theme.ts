@@ -131,6 +131,8 @@ export type NativeDocsTheme<Node> = Partial<
     Layout?(props: DocsLayoutProps<Node>): Node
     FullLayout?(props: DocsLayoutProps<Node>): Node
     EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
+    /** Render a named icon from the current navigation placement. */
+    NavigationIcon?: ((props: { name: string }) => Node) | null
     /** Rendered after each example whose verification a verifier recorded. The default theme shows nothing. */
     ExampleStatus?(props: ExampleStatusProps): Node
     /** Annotates code blocks at build time, such as with types from Twoslash. The default theme annotates nothing. */

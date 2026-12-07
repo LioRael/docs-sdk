@@ -40,6 +40,7 @@ import {
   AdjacentPages,
   EditionNavigation,
   NavigationTree,
+  navigationIcon,
   TableOfContents,
   type DocsLink,
 } from "./navigation.js"
@@ -206,7 +207,12 @@ function documentShell({
               key: section.id,
               href: section.route,
               "aria-current": section.id === products.section?.id ? "page" : undefined,
-              children: section.title,
+              children: createElement(
+                Fragment,
+                null,
+                navigationIcon(section.icon, icon),
+                section.title,
+              ),
             }),
           ),
         )
@@ -214,6 +220,8 @@ function documentShell({
   const sidebar =
     sidebarSetting === false ? undefined : navigation.views?.[sidebarSetting ?? "sidebar"]
   const header = navigation.views?.header
+  const Icon = theme.NavigationIcon
+  const icon = Icon ? (name: string) => createElement(Icon, { name }) : undefined
   const region = { document, navigation, locale, labels, siteTitle, dimensionControls }
   const primaryNavigation = () => {
     if (products) return productSections(false)
@@ -224,6 +232,7 @@ function documentShell({
         label: labels.primaryNavigation,
         link: Link,
         windowSize,
+        icon,
       })
     if (navigation.sections.length === 0) return null
     const sections =
@@ -432,6 +441,7 @@ function documentShell({
                           : { sections: navigation.sections }),
                       link: Link,
                       windowSize,
+                      icon,
                       mobile: surface === "page",
                       mobileIntro: createElement(
                         Fragment,

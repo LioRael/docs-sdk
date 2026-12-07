@@ -97,7 +97,8 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
             createElement(
               "div",
               { key: node.id, className: "nav-group", "data-docs-nav-key": node.id },
-              node.children && createElement("p", null, node.title),
+              node.children &&
+                createElement("p", null, navigationIcon(node.icon, props.icon), node.title),
               renderPublishedNavigation({ ...state, nodes: node.children ?? [node] }, props),
             ),
           ),
@@ -153,17 +154,18 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
   return sidebar(list(sections), props)
 }
 
+export function navigationIcon(name: string | undefined, icon?: (name: string) => ReactNode) {
+  return name && icon
+    ? createElement("span", { "aria-hidden": true, "data-docs-navigation-icon": "" }, icon(name))
+    : null
+}
+
 function renderPublishedNavigation(
   state: NavigationState,
   { link: Link = anchor, windowSize, icon }: NavigationOptions,
 ) {
   const title = (node: NavigationPlacement) =>
-    createElement(
-      Fragment,
-      null,
-      node.icon && icon && createElement("span", { "aria-hidden": true }, icon(node.icon)),
-      node.title,
-    )
+    createElement(Fragment, null, navigationIcon(node.icon, icon), node.title)
   function content(node: NavigationPlacement) {
     if (node.kind === "separator")
       return node.title

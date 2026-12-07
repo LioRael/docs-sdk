@@ -296,7 +296,7 @@ for (const renderer of ["solid", "react"] as const) {
           site: {
             renderer: "${renderer}", url: "https://example.test/manual/",
             navigation: { views: { sidebar: [
-              nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
+              nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic", { icon: "compass" }), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
               nav.group("Secondary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/disabled")], { presentation: { theme: "secondary" } }),
             ] } },
           },
@@ -332,7 +332,10 @@ for (const renderer of ["solid", "react"] as const) {
       `,
       )
       for (const [file, text] of Object.entries({
-        "primary.theme.tsx": 'export default { tokens: { colors: { accent: "#123456" } } }',
+        "primary.theme.tsx": `export default {
+          tokens: { colors: { accent: "#123456" } },
+          NavigationIcon: ({ name }) => name === "compass" ? <span data-reading-icon={name}>◆</span> : null,
+        }`,
         "secondary.theme.tsx": 'export default { tokens: { colors: { accent: "#765432" } } }',
         "automatic.md":
           "# Automatic filters\n\n## One\n\nFirst option.\n\n## Two\n\nSecond option.",
@@ -404,6 +407,11 @@ for (const renderer of ["solid", "react"] as const) {
       await page.setViewportSize({ width: 1280, height: 720 })
       await page.goto(new URL("/manual/reading/automatic/", host.url).href)
       await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#123456")
+      const icon = page
+        .locator(".nav-desktop")
+        .getByRole("link", { name: "Automatic filters" })
+        .locator('[data-docs-navigation-icon][aria-hidden="true"] [data-reading-icon="compass"]')
+      await expect(icon).toBeVisible()
       await expect(page.locator("[data-docs-toc]")).toHaveCount(0)
       const articleAction = page
         .getByRole("main")
@@ -417,6 +425,7 @@ for (const renderer of ["solid", "react"] as const) {
       const trigger = drawer.locator(':scope > summary, [data-slot="collapsible-trigger"]').first()
       await trigger.click()
       await expect(drawerAction).toBeVisible()
+      await expect(drawer.locator('[data-reading-icon="compass"]')).toBeVisible()
       await trigger.click()
       await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()
       await page.getByRole("combobox", { name: "Runtime" }).click()

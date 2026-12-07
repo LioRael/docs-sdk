@@ -158,6 +158,8 @@ function ExperienceLayout({
         if (!navigate(href) && !model.local) location.assign(href)
       },
     })
+  const Icon = theme?.NavigationIcon
+  const icon = Icon ? (name: string) => createElement(Icon, { name }) : undefined
   const sidebar = () =>
     (props.navigation ?? model.navigation) && view
       ? slot(
@@ -171,6 +173,7 @@ function ExperienceLayout({
               view,
               documentKey: document.key,
               label: labels.documentationNavigation,
+              icon,
             }),
             namedSlot("navigation.after"),
           ),

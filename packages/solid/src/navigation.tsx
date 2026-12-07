@@ -29,10 +29,7 @@ export function NavigationTree(props: {
   icon?: (name: string) => JSX.Element
 }) {
   function title(node: NavigationPlacement) {
-    return [
-      node.icon && props.icon && Label({ "aria-hidden": "true", children: props.icon(node.icon) }),
-      node.title,
-    ]
+    return [node.icon && props.icon && navigationIcon(node.icon, props.icon), node.title]
   }
   function list(nodes: NavigationPlacement[]): ReturnType<typeof List> {
     const visible = visibleNavigationSiblings(props.state, nodes, props.windowSize)
@@ -80,6 +77,12 @@ export function NavigationTree(props: {
     })
   }
   return <>{list(props.state.nodes)}</>
+}
+
+export function navigationIcon(name: string | undefined, icon?: (name: string) => JSX.Element) {
+  return name && icon
+    ? Label({ "aria-hidden": "true", "data-docs-navigation-icon": "", children: icon(name) })
+    : undefined
 }
 
 function BreadcrumbTrail(props: { state: State; label: string }) {

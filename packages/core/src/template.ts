@@ -283,6 +283,23 @@ function hasTemplateIdentity<Data>(template: TemplateDefinition<Data>): template
 }
 
 /** Declare sections by name, with static content, a callback, or the full section contract. */
+export function defineTemplate<
+  Schema extends StandardSchemaV1,
+  Data = NonNullable<Schema["~standard"]["types"]>["output"],
+>(
+  declaration: TemplateDeclaration<Data> & {
+    schema: Schema & StandardSchemaV1<unknown, Data>
+    id: string
+    source: TemplateSource
+    extends?: Template<Data>
+  },
+): Template<Data> & { schema: Schema }
+export function defineTemplate<
+  Schema extends StandardSchemaV1,
+  Data = NonNullable<Schema["~standard"]["types"]>["output"],
+>(
+  declaration: TemplateDeclaration<Data> & { schema: Schema & StandardSchemaV1<unknown, Data> },
+): TemplateDefinition<Data> & { schema: Schema }
 export function defineTemplate<Data>(
   declaration: TemplateDeclaration<Data> & {
     id: string

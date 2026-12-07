@@ -440,7 +440,7 @@
         "variant": "document:framework/custom-layout@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "6976bc1cf245ee309058950a188f3104478984ef001ca1188bb520053c964ea5"
+        "revision": "a7bbe8b5b382ee171f37671dadbe191a40b6f1e191539cfa46d39be175c33f11"
       }
     },
     "document:framework/extensions@locale=zh-CN": {
@@ -545,6 +545,14 @@
         "domain": "authored",
         "version": 1,
         "revision": "9a46279d0875c05c31f9342d1153539ea7b186dfd506e1332a3351c3df863195"
+      }
+    },
+    "document:framework/theme-customization@locale=zh-CN": {
+      "document:framework/theme-customization@locale=en": {
+        "variant": "document:framework/theme-customization@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "867679606ff2a4296ebba82d177bb51cd5be27e372b2cd68ef95c5ae472048cd"
       }
     },
     "document:framework/vite@locale=zh-CN": {
@@ -861,7 +869,7 @@
         "variant": "document:site/authoring@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "31c48612529f99055ac2e5f6da5654274eb46f3d50332b42a3c7449bb96f0681"
+        "revision": "aac0fb4bb6557db672f5099fe381064cb9e7ca9944f2d7fa9a39fcfaf3285e9c"
       }
     },
     "document:site/composition@locale=zh-CN": {
@@ -925,7 +933,7 @@
         "variant": "document:site/navigation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "633fcbef7e1b9399a2128f649ced5036ba15681b55796caf9c01551edca37d8c"
+        "revision": "2e50718c348310cc83e981af0029b47ead7e3ad1dd8806e99aa21f357b111765"
       }
     },
     "document:site/search@locale=zh-CN": {

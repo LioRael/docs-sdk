@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show, untrack } from "solid-js"
+import { createComponent, createMemo, createSignal, For, Show, untrack } from "solid-js"
 import { clientOnly, dynamic, type JSX } from "@solidjs/web"
 import type { Context, Identity } from "@docs-sdk-dev/core"
 import { editionParts } from "@docs-sdk-dev/core"
@@ -208,13 +208,17 @@ function ExperienceLayout(
       />
     </Show>
   )
+  const navigationIcon = () => {
+    const Icon = theme()?.NavigationIcon
+    return Icon ? (name: string) => createComponent(Icon, { name }) : undefined
+  }
   const navigation = () => (
     <Show when={(props.navigation ?? model().navigation) && view()}>
       <Region name="Sidebar">
         <Region slot="navigation.before" />
         <Region slot="navigation.filters" />
         <nav aria-label={labels().documentationNavigation}>
-          <NavigationTree state={view()!} />
+          <NavigationTree state={view()!} icon={navigationIcon()} />
         </nav>
         <Region slot="navigation.after" />
       </Region>

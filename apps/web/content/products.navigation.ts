@@ -153,7 +153,12 @@ export default defineNavigation([
         ),
         nav.group(
           { en: "Customize", "zh-CN": "自定义" },
-          pages("framework/custom-layout", "framework/extensions", "framework/events"),
+          pages(
+            "framework/custom-layout",
+            "framework/theme-customization",
+            "framework/extensions",
+            "framework/events",
+          ),
         ),
       ]),
     ],

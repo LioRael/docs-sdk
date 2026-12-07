@@ -390,6 +390,8 @@ export interface Document {
   origin?: import("@docs-sdk-dev/reader").Manifest["documents"][number]["origin"]
   mode: "template" | "replacement" | "markdown"
   binding?: string
+  /** The Source record selected for this authored projection. */
+  sourceBinding?: { source: string; record: string }
   template?: { id: string; revision: string }
   customOrder?: boolean
   sections: Section[]

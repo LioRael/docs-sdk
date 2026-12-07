@@ -10,6 +10,7 @@ import {
   loadProject,
   pageTitles,
   project,
+  projectDeclarations,
 } from "@docs-sdk-dev/node/internal/project"
 import { documentMarkdown } from "@docs-sdk-dev/core"
 
@@ -571,6 +572,30 @@ test("type generation exposes Source outputs, template contracts and scoped link
     })({})`,
   )
   await put(
+    "content/templates/runtime.template.ts",
+    `import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+    const schema = {
+      "~standard": {
+        version: 1 as const,
+        vendor: "fixture",
+        types: undefined as { input: { amount: string }; output: { amount: number } } | undefined,
+        validate: () => ({ value: { amount: 1 } }),
+      },
+    }
+    export default defineTemplate({ schema, sections: {
+      body: ({ data }) => data.amount.toFixed(2),
+    } })`,
+  )
+  await put(
+    "content/sources/reading.source.ts",
+    `import { inlineSource } from "@docs-sdk-dev/core/sources"
+    export default inlineSource([{ id: "morning", title: "Morning", data: { temperature: 7, unit: "C" as const } }])`,
+  )
+  await put(
+    "content/pages/guide/validated.md",
+    '---\ntemplate: runtime\nsourceBinding: { source: reading, record: morning }\ndata: { amount: "1" }\n---\n# Validated amount',
+  )
+  await put(
     "content/pages/guide/settings.value.json",
     '{"release":{"major":2},"features":["import"]}',
   )
@@ -596,17 +621,27 @@ test("type generation exposes Source outputs, template contracts and scoped link
     types,
     /interface ValueResources \{[\s\S]+?[^\n]+: \{ "release": \{ "major": number \}; "features": Array<string> \}/,
   )
-  assert.match(types, /interface SourceOutputs \{\s+"schedule": \{ "hour": number \}/)
-  assert.match(types, /interface TemplateInputs \{\s+"notice": \{ "published": boolean \}/)
+  assert.match(types, /^  "schedule": \{ "hour": number \}$/m)
+  assert.match(types, /^  "notice": \{ "published": boolean \}$/m)
   assert.match(
     types,
     /interface DocumentAnchors \{[\s\S]+?"guide\/settings": [^\n]+"use-the-console"/,
   )
   await put("project.d.ts", types)
+  const snapshot = await capture(root)
+  const definition = await loadProject(root, snapshot)
+  await put(
+    ".docs-sdk/project.d.ts",
+    projectDeclarations(
+      { snapshot, definition, documents: await project(snapshot, definition).compile() },
+      "..",
+    ),
+  )
   await put(
     "check.ts",
     `
-    import type { DocumentLink, DocumentTemplate, DocumentValues } from "./project"
+    import type { DocumentLink, DocumentSourceBinding, DocumentSourceData, DocumentTemplate, DocumentValues, SourceData, TemplateData, TemplateInput } from "./project"
+    import type { TemplateData as BuiltTemplateData } from "./.docs-sdk/project"
     const english: DocumentLink<"guide/settings"> = "/guide/settings/#use-the-console"
     // @ts-expect-error The French edition has its own headings.
     const wrong: DocumentLink<"guide/settings"> = "/fr/guide/settings/#use-the-console"
@@ -614,6 +649,20 @@ test("type generation exposes Source outputs, template contracts and scoped link
     const effective: DocumentValues<"/guide/settings/"> = {
       release: { major: 2 }, label: "Default", features: ["import"]
     }
+    const input: TemplateInput<"runtime"> = { amount: "1" }
+    const output: TemplateData<"runtime"> = { amount: 1 }
+    const source: SourceData<"reading"> = { temperature: 7, unit: "C" }
+    const binding: DocumentSourceBinding<"/guide/validated/"> = { source: "reading", record: "morning" }
+    const dataFromRoute: DocumentSourceData<"/guide/validated/"> = source
+    const built: BuiltTemplateData<"runtime"> = output
+    // @ts-expect-error Template input and output have different types.
+    const invalidOutput: TemplateData<"runtime"> = input
+    // @ts-expect-error The validator requires text before transforming the amount.
+    const invalidInput: TemplateInput<"runtime"> = output
+    // @ts-expect-error Check literal values from the TypeScript Source.
+    const invalidSource: SourceData<"reading"> = { temperature: 7, unit: "F" }
+    // @ts-expect-error This route consumes the selected morning record.
+    const wrongRecord: DocumentSourceBinding<"/guide/validated/"> = { ...binding, record: "evening" }
   `,
   )
   const checked = spawnSync(

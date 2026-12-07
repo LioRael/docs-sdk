@@ -2,7 +2,7 @@ import { scopedValues } from "./scoped-values.js"
 import { analyzeProjectSemantics, prepareProjectAnalysis } from "./project-analysis.js"
 import { randomUUID } from "node:crypto"
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
-import { dirname } from "node:path"
+import { dirname, posix } from "node:path"
 import {
   isComputeArguments,
   isDocumentProps,
@@ -11,6 +11,7 @@ import {
 } from "@docs-sdk-dev/reader/content-schema"
 import { initialDocumentState } from "@docs-sdk-dev/core/context"
 import { pageAnchors, parsePageFrontmatter } from "@docs-sdk-dev/core"
+import { projectResourceFile } from "@docs-sdk-dev/core/resources"
 import { dimensionValueIds } from "@docs-sdk-dev/reader"
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import {
@@ -47,6 +48,7 @@ export interface ProjectSymbol {
     anchors: readonly string[]
     values: string
     template: string | null
+    bindings?: readonly NonNullable<Document["sourceBinding"]>[]
   }[]
   values?: readonly Literal[]
   props?: Readonly<Record<string, ComponentProp>>
@@ -189,6 +191,14 @@ export function projectSymbols(
     const templateId =
       typeof document.meta?.template === "string" ? document.meta.template : document.template?.id
     const template = templateId && symbols.get(JSON.stringify(["template", undefined, templateId]))
+    const bindings = [
+      document,
+      ...(document.contextVariants?.map(({ document }) => document) ?? []),
+    ].flatMap(({ sourceBinding }) =>
+      sourceBinding && symbols.has(JSON.stringify(["source", undefined, sourceBinding.source]))
+        ? [sourceBinding]
+        : [],
+    )
     const publicValues = resolved
       ? Object.fromEntries(
           Object.entries(resolved.named).filter(
@@ -210,6 +220,7 @@ export function projectSymbols(
             anchors,
             values: valueType(publicValues),
             template: template ? template.id : null,
+            ...(bindings.length && { bindings }),
           },
         ],
       }),
@@ -350,7 +361,7 @@ export async function generateProjectDeclarations(root: string): Promise<string>
   return projectDeclarations({ snapshot, definition, documents })
 }
 
-export function projectDeclarations(input: ProjectSymbolInput) {
+export function projectDeclarations(input: ProjectSymbolInput, projectFromDeclarations = ".") {
   const symbols = projectSymbols(input, { publicOnly: true, authoring: true })
   const ids = (kind: ProjectSymbolKind) => symbols.filter((symbol) => symbol.kind === kind)
   const sections = (document: string) =>
@@ -422,11 +433,31 @@ export function projectDeclarations(input: ProjectSymbolInput) {
         ]
       : [],
   )
-  const templateSchemas = ids("template").map(({ id }) => ({
-    id,
-    schema: input.definition.templates?.get(id)?.schema,
+  const moduleType = ({ file, kind }: ProjectSymbol) => {
+    const source = file && input.snapshot.files.get(file)
+    if (
+      !file ||
+      !/\.[cm]?tsx?$/.test(file) ||
+      !source ||
+      source.git ||
+      projectResourceFile(file)?.kind !== kind
+    )
+      return
+    const relative = posix.join(projectFromDeclarations, file)
+    return `typeof import(${JSON.stringify(relative.startsWith("../") ? relative : "./" + relative)}).default`
+  }
+  const templateSchemas = ids("template").map((symbol) => ({
+    id: symbol.id,
+    module: moduleType(symbol),
+    schema: input.definition.templates?.get(symbol.id)?.schema,
   }))
-  const resourceType = (value: unknown) => (value === undefined ? "JsonValue" : schemaType(value))
+  const sourceSchemas = ids("source").map((symbol) => ({
+    id: symbol.id,
+    module: moduleType(symbol),
+    schema: input.definition.configuredSources?.get(symbol.id)?.recordSchema,
+  }))
+  const resourceType = (schema: unknown, module: string | undefined, infer: string) =>
+    schema !== undefined ? schemaType(schema) : module ? `${infer}<${module}>` : "JsonValue"
   const categories = [
     ["TemplateId", "template"],
     ["SourceId", "source"],
@@ -502,26 +533,57 @@ export function projectDeclarations(input: ProjectSymbolInput) {
     }),
     "}",
     "export type ValueData<Id extends keyof ValueResources> = ValueResources[Id]",
+    ...(templateSchemas.some(({ module, schema }) => module && schema?.jsonSchema === undefined) ||
+    sourceSchemas.some(({ module, schema }) => module && schema?.jsonSchema === undefined)
+      ? [
+          "type DeclaredData<Value> = unknown extends Value ? JsonValue : Value",
+          "type TemplateSchema<Definition> = Definition extends { schema?: infer Schema } ? NonNullable<Schema> : never",
+          'type RuntimeTemplateInput<Definition> = TemplateSchema<Definition> extends { "~standard": { types?: { input: infer Input } } } ? DeclaredData<Input> : JsonValue',
+          'type RuntimeTemplateData<Definition> = Definition extends import("@docs-sdk-dev/core/authoring").TemplateDefinition<infer Data> ? DeclaredData<Data> : JsonValue',
+          'type RuntimeSourceData<Definition> = Definition extends import("@docs-sdk-dev/core/sources").SourceInstance<infer Data> ? DeclaredData<Data> : JsonValue',
+        ]
+      : []),
     "export interface TemplateInputs {",
     ...templateSchemas.map(
-      ({ id, schema }) => `  ${JSON.stringify(id)}: ${resourceType(schema?.jsonSchema)}`,
+      ({ id, schema, module }) =>
+        `  ${JSON.stringify(id)}: ${resourceType(schema?.jsonSchema, module, "RuntimeTemplateInput")}`,
     ),
     "}",
     "export type TemplateInput<Id extends keyof TemplateInputs> = TemplateInputs[Id]",
     "export interface TemplateOutputs {",
     ...templateSchemas.map(
-      ({ id, schema }) =>
-        `  ${JSON.stringify(id)}: ${resourceType(schema?.outputJsonSchema ?? schema?.jsonSchema)}`,
+      ({ id, schema, module }) =>
+        `  ${JSON.stringify(id)}: ${resourceType(schema?.outputJsonSchema ?? schema?.jsonSchema, module, "RuntimeTemplateData")}`,
     ),
     "}",
     "export type TemplateData<Id extends keyof TemplateOutputs> = TemplateOutputs[Id]",
     "export interface SourceOutputs {",
-    ...ids("source").map(({ id }) => {
-      const schema = input.definition.configuredSources?.get(id)?.recordSchema
-      return `  ${JSON.stringify(id)}: ${resourceType(schema?.outputJsonSchema ?? schema?.jsonSchema)}`
-    }),
+    ...sourceSchemas.map(
+      ({ id, schema, module }) =>
+        `  ${JSON.stringify(id)}: ${resourceType(schema?.outputJsonSchema ?? schema?.jsonSchema, module, "RuntimeSourceData")}`,
+    ),
     "}",
     "export type SourceData<Id extends keyof SourceOutputs> = SourceOutputs[Id]",
+    "export interface DocumentSourceBindings {",
+    ...ids("document").flatMap(({ authoring }) =>
+      (authoring ?? []).flatMap(({ route, bindings }) =>
+        bindings?.length
+          ? [
+              `  ${JSON.stringify(route)}: ${[
+                ...new Set(
+                  bindings.map(
+                    ({ source, record }) =>
+                      `{ source: ${JSON.stringify(source)}; record: ${JSON.stringify(record)} }`,
+                  ),
+                ),
+              ].join(" | ")}`,
+            ]
+          : [],
+      ),
+    ),
+    "}",
+    "export type DocumentSourceBinding<Route extends keyof DocumentSourceBindings> = DocumentSourceBindings[Route]",
+    'export type DocumentSourceData<Route extends keyof DocumentSourceBindings> = SourceData<DocumentSourceBinding<Route>["source"]>',
     "export interface ContextValues {",
     ...ids("context").map(
       ({ id, values }) =>
