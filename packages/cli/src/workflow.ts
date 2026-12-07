@@ -1,5 +1,4 @@
 import {
-  buildSemanticIndex,
   canonicalJson,
   createNavigation,
   documentEntityId,
@@ -14,6 +13,7 @@ import {
 import { documentPropsJsonSchema, isDocumentProps } from "@docs-sdk-dev/reader/content-schema"
 import { localizedTitles, localeDimension } from "@docs-sdk-dev/reader"
 import {
+  analyzeProjectSemantics,
   captureExpected,
   type Snapshot,
   digest,
@@ -40,13 +40,7 @@ async function inspectProject(root: string, snapshot: Snapshot) {
   const definition = await loadProject(root, snapshot)
   const model = project(snapshot, definition)
   const compiled = await model.compile({ checkLinks: false })
-  const options = {
-    digest,
-    registry: definition.registry,
-    entities: definition.entities,
-    relations: definition.relations,
-  }
-  const { index } = buildSemanticIndex(compiled, options)
+  const { index } = analyzeProjectSemantics(compiled, definition, { derivations: false })
   const plan = planPublicationAccess(definition, compiled, snapshot)
   if (plan) populateAccessPresentation(plan, definition, compiled, index, snapshot)
   const view = plan && publicPublicationAccess(plan, compiled)
@@ -78,11 +72,11 @@ async function inspectProject(root: string, snapshot: Snapshot) {
     views,
     redirects,
     index: view
-      ? buildSemanticIndex(documents, {
-          ...options,
-          entities: view.entities,
-          relations: view.relations,
-        }).index
+      ? analyzeProjectSemantics(
+          documents,
+          { registry: definition.registry, entities: view.entities, relations: view.relations },
+          { derivations: false },
+        ).index
       : index,
     restricted: !!view,
     accessView: view,

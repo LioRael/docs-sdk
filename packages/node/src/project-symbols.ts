@@ -1,3 +1,4 @@
+import { analyzeProjectSemantics } from "./project-analysis.js"
 import { randomUUID } from "node:crypto"
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
@@ -12,7 +13,6 @@ import { parsePageFrontmatter } from "@docs-sdk-dev/core"
 import { dimensionValueIds } from "@docs-sdk-dev/reader"
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import {
-  buildSemanticIndex,
   type AccessView,
   type ComponentDefinition,
   type ComponentProp,
@@ -25,7 +25,7 @@ import {
   populateAccessPresentation,
   publicPublicationAccess,
 } from "./access-publication.js"
-import { capture, digest, loadProject, project, type Snapshot } from "./project.js"
+import { capture, loadProject, project, type Snapshot } from "./project.js"
 
 export type ProjectSymbolKind =
   ProjectResourceOrigin["kind"] | "document" | "section" | "entity" | "dimension"
@@ -111,13 +111,7 @@ export function projectSymbols(
   if (access) {
     if (definition.derivedDimensionSources) {
       const full =
-        index ??
-        buildSemanticIndex(documents, {
-          digest,
-          registry: definition.registry,
-          entities: definition.entities,
-          relations: definition.relations,
-        }).index
+        index ?? analyzeProjectSemantics(documents, definition, { derivations: false }).index
       populateAccessPresentation(access, definition, documents, full, snapshot)
     } else access.dimensionDeclarations = dimensions
   }
@@ -212,12 +206,15 @@ export function projectSymbols(
     put({ kind: "dimension", id, values: axis.values })
   const facts =
     ((visibility || !visible) && index) ||
-    buildSemanticIndex(pages, {
-      digest,
-      registry: definition.registry,
-      entities: visible ? visible.entities : definition.entities,
-      relations: visible ? visible.relations : definition.relations,
-    }).index
+    analyzeProjectSemantics(
+      pages,
+      {
+        registry: definition.registry,
+        entities: visible ? visible.entities : definition.entities,
+        relations: visible ? visible.relations : definition.relations,
+      },
+      { derivations: false },
+    ).index
   for (const item of facts.entities) {
     const origin = item.variants[0]?.provenance[0]
     put({

@@ -1,3 +1,4 @@
+import { analyzeProjectSemantics } from "@docs-sdk-dev/node/internal/project"
 import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
 import { captureThemePackage, themePackagePrefix } from "@docs-sdk-dev/node/internal/registry"
 import { readFile, realpath } from "node:fs/promises"
@@ -6,7 +7,6 @@ import {
   analyzeDerivations,
   compileNavigationViews,
   canonicalJson,
-  buildSemanticIndex,
   encodeSemanticShards,
   DocsError,
   removedRoutes,
@@ -316,7 +316,7 @@ export async function impact(
   })
   if (options.mode === "files") return files()
   let after
-  let currentDerivations: ReturnType<typeof buildSemanticIndex>["derivations"]
+  let currentDerivations: ReturnType<typeof analyzeProjectSemantics>["derivations"]
   let currentPresentation: string
   let navigationOrderChanged: boolean
   let contractsChanged: boolean
@@ -374,12 +374,8 @@ export async function impact(
     ]
     if (compiled) after = compiled.index
     else {
-      const { index, diagnostics, derivations } = buildSemanticIndex(documents, {
-        digest,
-        registry: definition.registry,
-        relations: definition.relations,
-        entities: definition.entities,
-        derivations: projectDerivationOptions(current, definition),
+      const { index, diagnostics, derivations } = analyzeProjectSemantics(documents, definition, {
+        snapshot: current,
       })
       if (diagnostics.length)
         throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, {

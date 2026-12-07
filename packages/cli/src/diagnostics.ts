@@ -16,10 +16,8 @@ import {
   publicPublicationAccess,
 } from "@docs-sdk-dev/node/internal/publication"
 
-import {
-  analyzePublicationSemantics,
-  prepareMetadata,
-} from "@docs-sdk-dev/node/internal/site-build"
+import { analyzeProjectSemantics } from "@docs-sdk-dev/node/internal/project"
+import { prepareMetadata } from "@docs-sdk-dev/node/internal/site-build"
 
 /** The same deterministic observations are available in CI, the workstation and an explicitly discovered agent operation. */
 export async function diagnose(root: string, expectedSnapshot?: string) {
@@ -71,8 +69,7 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
       if (!isDocsError(error)) throw error
       errors.push(error)
     }
-    const { index, diagnostics, derivations } = analyzePublicationSemantics(documents, {
-      ...definition,
+    const { index, diagnostics, derivations } = analyzeProjectSemantics(documents, definition, {
       snapshot,
     })
     try {

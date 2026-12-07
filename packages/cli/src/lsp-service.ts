@@ -1,10 +1,9 @@
-import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
+import { analyzeProjectSemantics } from "@docs-sdk-dev/node/internal/project"
 import { realpath } from "node:fs/promises"
 import { isAbsolute, posix, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   documentationDiagnostics,
-  buildSemanticIndex,
   createProjectionCache,
   duplicateAnchors,
   inspectMdx,
@@ -27,7 +26,6 @@ import { createSemanticReader, semanticOutline } from "@docs-sdk-dev/reader"
 import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/project"
 import {
   capture,
-  digest,
   loadProject,
   project,
   projectAuthoringPaths,
@@ -305,11 +303,8 @@ export async function createLanguageService(options: LanguageServiceOptions) {
   function semanticIndex(current: Base) {
     if (current.index !== undefined) return current.index ?? undefined
     try {
-      current.index = buildSemanticIndex(current.documents, {
-        digest,
-        registry: current.definition?.registry,
-        entities: current.definition?.entities,
-        relations: current.definition?.relations,
+      current.index = analyzeProjectSemantics(current.documents, current.definition ?? {}, {
+        derivations: false,
       }).index
     } catch {
       current.index = null
@@ -510,12 +505,8 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     const definition = project.definition!
     const result: Diagnostic[] = []
     try {
-      const { index, diagnostics, derivations } = buildSemanticIndex(site, {
-        digest,
-        registry: definition.registry,
-        entities: definition.entities,
-        derivations: projectDerivationOptions(project.snapshot, definition),
-        relations: definition.relations,
+      const { index, diagnostics, derivations } = analyzeProjectSemantics(site, definition, {
+        snapshot: project.snapshot,
       })
       const only = new Set(
         index.entities.flatMap((entity) =>

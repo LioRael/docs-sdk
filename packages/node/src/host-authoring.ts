@@ -1,7 +1,7 @@
 export { assetReaders, changedAssetReaders } from "./asset-impact.js"
 export { type AuthoringReference, authoringReferences } from "./authoring-references.js"
 export { type DerivationLock, derivationLockFile, formatDerivationLock } from "./derivation-lock.js"
-export { projectDerivationOptions } from "./derivations.js"
+export { projectDerivationOptions } from "./project-analysis.js"
 export {
   moduleImportEdits,
   navigationAnchorEdits,

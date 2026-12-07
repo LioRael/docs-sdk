@@ -1,5 +1,5 @@
+import { analyzeProjectSemantics } from "@docs-sdk-dev/node/internal/project"
 import {
-  buildSemanticIndex,
   canonicalJson,
   DocsError,
   documentEntityId,
@@ -14,7 +14,6 @@ import { impact } from "./impact.js"
 import { chunkOffset } from "./read-chunk.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 
-import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
 import { derivationLockFile } from "@docs-sdk-dev/node/internal/authoring"
 import { compileProjectNavigation } from "@docs-sdk-dev/node/internal/publication"
 
@@ -64,12 +63,8 @@ export async function check(
     assetFiles(snapshot, definition.sourceAssets),
     definition,
   )
-  const { index, diagnostics, derivations } = buildSemanticIndex(documents, {
-    digest,
-    registry: definition.registry,
-    relations: definition.relations,
-    entities: definition.entities,
-    derivations: projectDerivationOptions(snapshot, definition),
+  const { index, diagnostics, derivations } = analyzeProjectSemantics(documents, definition, {
+    snapshot,
   })
   if (diagnostics.length)
     throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, {

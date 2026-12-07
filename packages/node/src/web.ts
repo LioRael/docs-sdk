@@ -1,7 +1,7 @@
 import { isAgentApiPath } from "./agent-delivery.js"
 import { prepareAgentPublication } from "./agent-publication.js"
 import { digestCanonicalArray } from "./digest.js"
-import { projectDerivationOptions } from "./derivations.js"
+import { analyzeProjectSemantics } from "./project-analysis.js"
 import { createDimensionInspector, localeDimension } from "@docs-sdk-dev/reader"
 import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
 import { prepareMetadata, type MetadataPublication } from "./metadata-publication.js"
@@ -588,55 +588,18 @@ export function siteSettings(
   }
 }
 
-export function analyzePublicationSemantics(
-  documents: readonly Document[],
-  {
-    entities,
-    relations,
-    registry,
-    snapshot,
-    dimensions,
-    dimensionDeclarations,
-    editions,
-    accessDelivery,
-  }: Pick<
-    OutputOptions,
-    | "registry"
-    | "entities"
-    | "relations"
-    | "snapshot"
-    | "dimensions"
-    | "dimensionDeclarations"
-    | "editions"
-    | "accessDelivery"
-  >,
-  build = buildSemanticIndex,
-) {
-  return build(documents, {
-    digest,
-    entities,
-    relations,
-    registry,
-    // The complete project was already validated. A delivery subset must not reconstruct denied dependencies.
-    ...(accessDelivery
-      ? {}
-      : {
-          derivations: projectDerivationOptions(snapshot, {
-            dimensions,
-            dimensionDeclarations,
-            editions,
-          }),
-        }),
-  })
-}
-
 export function validateSemantics(
   documents: readonly Document[],
-  options: Parameters<typeof analyzePublicationSemantics>[1] &
-    Pick<OutputOptions, "contracts" | "contractRules">,
+  options: Parameters<typeof analyzeProjectSemantics>[1] &
+    Pick<OutputOptions, "contracts" | "contractRules" | "snapshot" | "accessDelivery">,
   build = buildSemanticIndex,
 ) {
-  const { index, diagnostics, derivations } = analyzePublicationSemantics(documents, options, build)
+  const { index, diagnostics, derivations } = analyzeProjectSemantics(documents, options, {
+    snapshot: options.snapshot,
+    // A restricted delivery cannot reconstruct denied dependencies.
+    derivations: !options.accessDelivery,
+    build,
+  })
   if (diagnostics.length) {
     const [first] = diagnostics
     throw new DocsError(first!.code, first!.message, {
