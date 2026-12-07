@@ -1,3 +1,4 @@
+import { resolveExampleAsset } from "./example-convention.js"
 import { codeLineMeta } from "./code-lines.js"
 import { initialDocumentState } from "./context.js"
 import {
@@ -27,7 +28,7 @@ import {
 } from "./markdown-renderer.js"
 import { type ProjectionLoss, DocsError } from "./model.js"
 import { mergeContentScope, contentScope } from "./source-reference.js"
-import { type ComponentRegistry, resolveExampleAsset } from "./components.js"
+import { type ComponentRegistry } from "./components.js"
 import {
   type ValueReference,
   interpolateValues,

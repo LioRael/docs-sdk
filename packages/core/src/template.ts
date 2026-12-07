@@ -1,3 +1,4 @@
+import { resolveExampleAsset } from "./example-convention.js"
 import { initialDocumentState } from "./context.js"
 import type { DocumentStateDerivations } from "./content-schema.js"
 import {
@@ -34,7 +35,7 @@ import {
   type LiteralBlock,
 } from "./content-schema.js"
 import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/composition"
-import { type ComponentRegistry, resolveExampleAsset } from "./components.js"
+import { type ComponentRegistry } from "./components.js"
 import {
   bindingMarkup,
   compileMarkdown,

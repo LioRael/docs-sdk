@@ -1,3 +1,4 @@
+import { resolveExampleAsset } from "./example-convention.js"
 import {
   type Node,
   type ComponentNode,
@@ -30,7 +31,7 @@ import {
   isBlock,
   stepsOf,
 } from "./markdown-components.js"
-import { type ComponentRegistry, componentProps, resolveExampleAsset } from "./components.js"
+import { type ComponentRegistry, componentProps } from "./components.js"
 import { projectExample, contentScope } from "./source-reference.js"
 import { blockLosses } from "@docs-sdk-dev/reader/composition"
 import {

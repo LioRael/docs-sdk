@@ -1,3 +1,4 @@
+import { conventionExampleFile } from "./example-convention.js"
 import { defineSource } from "./source.js"
 import type { SourceContext, SourceInstance } from "./source.js"
 import { DocsError, type ExampleVerification } from "./model.js"
@@ -9,7 +10,6 @@ import { readDimensionData } from "./dimension-data.js"
 import { fromJsonSchema } from "./schema.js"
 import { canonicalJson, contextKey, isEntityId, resolveContext } from "./semantic.js"
 import {
-  conventionExampleFile,
   defineExample,
   source,
   type ExampleDefinition,
