@@ -1,4 +1,9 @@
-import { buildStaticIndex } from "@zbsearch/static"
+import {
+  buildStaticIndex,
+  DICTIONARY_FILE,
+  encodeCompactDictionary,
+  type CompactNode,
+} from "@zbsearch/static"
 import { segmentSearchText } from "@docs-sdk-dev/reader/search"
 import { searchFields } from "@docs-sdk-dev/web/search-contract"
 import { record } from "@docs-sdk-dev/reader/content-schema"
@@ -41,6 +46,7 @@ export async function searchFiles(
     }),
     schema: Object.fromEntries(searchFields.map((field) => [field, "string" as const])),
   })
+  orderDictionaryEdges(files)
   const filters = searchFilters(records, options.labels)
   if (filters) {
     // The search box reads the manifest before its first query anyway, so the filters cost no request of their own.
@@ -52,6 +58,22 @@ export async function searchFiles(
     )
   }
   return files
+}
+
+/** Group similar edge labels for compression without changing terms, postings or the build ID. */
+function orderDictionaryEdges(files: Map<string, Uint8Array>) {
+  const bytes = files.get(DICTIONARY_FILE)
+  if (!bytes) throw new Error("The search compiler did not emit a dictionary.")
+  const { buildId, props } = JSON.parse(new TextDecoder().decode(bytes)) as {
+    buildId: string
+    props: Parameters<typeof encodeCompactDictionary>[0]
+  }
+  function sort(node: CompactNode) {
+    node[2].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    for (const child of node[2]) sort(child)
+  }
+  for (const node of Object.values(props)) sort(node)
+  files.set(DICTIONARY_FILE, encodeCompactDictionary(props, buildId))
 }
 
 /** A search record as the site indexes it: the page's `tags` frontmatter, when it declares any, narrows results. */
