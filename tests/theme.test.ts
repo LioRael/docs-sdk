@@ -4,6 +4,7 @@ import { siteSettings } from "../packages/cli/src/web.ts"
 import { defineConfig, defineTokens } from "@docs-sdk-dev/site/config"
 import { defineTheme, defineRenderers, defineThemeProfile } from "@docs-sdk-dev/solid/theme"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
+import { hasPassiveThemeSlots } from "@docs-sdk-dev/node/internal/site-build"
 
 test("theme resolution is isolated, serializable and inherits individual appearance values", () => {
   const preset = defineTokens({
@@ -125,4 +126,34 @@ test("Solid theme composition preserves layouts and renderer profiles", () => {
   assert.equal(theme.Layout, base.Layout)
   assert.equal(theme.renderers?.heading, null)
   assert.equal(theme.profiles?.print?.renderers.link, null)
+})
+
+test("literal theme slots do not suppress enhancement for authored controls or delegated markup", () => {
+  const theme = (markup: string) => `
+    import { defineTheme as theme, staticRegion as slot } from "@docs-sdk-dev/solid/theme"
+    export default theme({
+      tokens: { colors: { accent: "#753" } },
+      slots: { "brand.after": slot(() => ${markup}) },
+    })
+  `
+  assert.equal(
+    hasPassiveThemeSlots("site/theme.tsx", theme('<a href="/reference/">Notes</a>')),
+    true,
+  )
+  assert.equal(
+    hasPassiveThemeSlots("site/theme.tsx", theme('<span data-docs-image-zoom="">Image</span>')),
+    false,
+  )
+  assert.equal(
+    hasPassiveThemeSlots("site/theme.tsx", theme("<span>{dynamicContent()}</span>")),
+    false,
+  )
+  assert.equal(hasPassiveThemeSlots("site/theme.tsx", theme("<Action />")), false)
+  assert.equal(
+    hasPassiveThemeSlots(
+      "site/theme.tsx",
+      theme('<a href="/reference/">Notes</a>').replace("@docs-sdk-dev/solid/theme", "./theme.ts"),
+    ),
+    false,
+  )
 })

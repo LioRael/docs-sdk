@@ -100,7 +100,10 @@ try {
             "#7354de",
           )
         }
-        if (mode === "staticSlot") await page.getByRole("link", { name: "Release notes" }).waitFor()
+        if (mode === "staticSlot") {
+          assert.deepEqual(scripts, baselineScripts, framework + " passive slots")
+          await page.getByRole("link", { name: "Release notes" }).waitFor()
+        }
         if (mode === "layout") await page.locator("[data-benchmark-layout]").waitFor()
         if (mode === "interactiveSlot") {
           await page.getByRole("button", { name: "Copy Markdown" }).click()

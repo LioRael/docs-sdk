@@ -18,7 +18,7 @@ import {
   themePackageName,
   themePackagePrefix,
 } from "@docs-sdk-dev/node/internal/registry"
-import type { WithWeb } from "@docs-sdk-dev/node/internal/site-build"
+import { hasPassiveThemeSlots, type WithWeb } from "@docs-sdk-dev/node/internal/site-build"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { staticNativeHeadings } from "@docs-sdk-dev/web/content-anchors"
@@ -265,7 +265,13 @@ export const withWeb: WithWeb = async (
         (file) => snapshot.files.has(file),
       ),
     )
-    const themeMarkup = !!(localTheme || theme?.module || scopedThemes.size)
+    const themeModules = [...(localTheme ? [localTheme] : []), ...scopedThemes.values()]
+    const themeMarkup =
+      !!theme?.module ||
+      themeModules.some((file) => {
+        const input = webSnapshot.files.get(file)
+        return !input || !hasPassiveThemeSlots(file, input.text)
+      })
     const artifacts = documents.flatMap(({ sections }) =>
       sections.flatMap(({ artifacts }) => artifacts),
     )
