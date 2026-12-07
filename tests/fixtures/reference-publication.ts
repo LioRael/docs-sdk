@@ -135,6 +135,13 @@ export async function expectReferenceRoutes(page: Page, base: string) {
   expect((await page.goto(base + coastalRoute + "#interval"))?.status()).toBe(200)
   await expect(page.getByText(coastalText, { exact: true })).toBeVisible()
   await expectToolReleases(page, base)
+  const service = base + "/guide/reference-inputs/receiver-service/"
+  expect((await page.goto(service + "#verify-the-receiver"))?.status()).toBe(200)
+  await expect(page.getByRole("heading", { level: 1, name: "Receiver service" })).toBeVisible()
+  await expect(page.locator("#verify-the-receiver")).toHaveText("Verify the receiver")
+  await expect(
+    page.getByRole("main").getByText("The receiver passes a 10-minute signal check.", { exact: true }),
+  ).toBeVisible()
   const override = base + "/guide/reference-inputs/body-override/"
   expect((await page.goto(override + "#callback-status"))?.status()).toBe(200)
   await expect(page.getByRole("heading", { name: "Response procedure", exact: true })).toBeVisible()
