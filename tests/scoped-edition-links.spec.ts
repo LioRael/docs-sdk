@@ -46,7 +46,11 @@ test("scoped sites retain localized fallback and version entry links with and wi
           .getByRole("link", { name: "v1", exact: true })
           .click()
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Accueil v1")
-        expect(new URL(page.url()).pathname).toBe("/tool/version/v1/locale/fr/index/")
+        const landing = new URL("/version/v1/locale/fr/tool/", server.url)
+        expect(new URL(page.url()).pathname).toBe(landing.pathname)
+        await page.goto(new URL("/tool/version/v1/locale/fr/index/", server.url).href)
+        await expect(page).toHaveURL(landing.href)
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Accueil v1")
       } finally {
         await page.close()
       }
