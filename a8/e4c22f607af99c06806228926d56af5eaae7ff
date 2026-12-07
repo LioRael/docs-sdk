@@ -1,0 +1,62 @@
+tests/lsp.test.ts
+  s_6a569441ce4074::t_3c26359bf6da12 4,178-184,188,190-194
+  s_6a569441ce4074::t_c58ffb98d1841e 185-187,189
+packages/cli/src/workflow.ts
+  s_6a569441ce4074::t_b0bb48487e5cf3 507,613,616-624,641,643-649
+  s_6a569441ce4074::t_14b09a86a85889 410-432,434,439,456,480-481,483-491,499-506
+packages/cli/src/operations-authoring-workflows.ts
+  s_6a569441ce4074::t_b0bb48487e5cf3 213-245,254,263-265
+  s_6a569441ce4074::t_6200dc28c2cec1 198,211-212
+apps/web/content/pages/reference/@locale=zh-CN/cli.md
+  s_6a569441ce4074::t_3c26359bf6da12 31-32
+apps/web/content/pages/reference/cli.md
+  s_6a569441ce4074::t_3c26359bf6da12 32-33
+apps/web/docs.derivations.json
+  s_08b4b7c7d226e4::t_a896db9db3e7a5 653
+packages/cli/src/block-edit.ts
+  s_6a569441ce4074::t_627f218d80de37 22,230
+packages/cli/src/fragment-edit.ts
+  s_6a569441ce4074::t_3f3acc0758b856 16,103
+packages/cli/src/mdx-preview.ts
+  s_6a569441ce4074::t_67e563c81f5f24 19,33-38,89,91-94,97-98,116,137,141-147
+packages/cli/src/navigation-edit.ts
+  s_6a569441ce4074::t_5fc914b80e05a0 15,83
+packages/cli/src/operations-source-editing.ts
+  s_6a569441ce4074::t_23960196bd2a6f 230,389,442,507-516,518,558-559
+packages/node/src/host-authoring.ts
+  s_6a569441ce4074::t_9594d700dd91a0 16,26-31
+packages/node/src/refactor-write.ts
+  s_6a569441ce4074::t_b3351cf993ae38 98-99,105,126-128,173,254,268,273-306
+packages/node/src/source-review.ts
+  s_6a569441ce4074::t_544d83204166f8 12-17,72-73,93-96
+tests/edit-session.test.ts
+  s_6a569441ce4074::t_5ce6f9a6e8b679 340-346,368-377
+tests/navigation-edit.test.ts
+  s_6a569441ce4074::t_e303033868bd62 30,40-44
+tests/workflow-dx.test.ts
+  s_6a569441ce4074::t_63c4855f75d902 86-94,205-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a8e4c22f607af99c06806228926d56af5eaae7ff",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
