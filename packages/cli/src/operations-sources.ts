@@ -1,7 +1,5 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation } from "@docs-sdk-dev/core"
-import { updateGitSource } from "@docs-sdk-dev/node/internal/authoring"
-import { captureExpected, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 
 import { snapshotPinInput, sha256, text, offset } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
@@ -24,6 +22,8 @@ export const sourcesOperations: readonly HostOperation[] = [
       properties: { snapshotRevision: sha256, sources: { type: "array" } },
     },
     async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root, signal }: Host) {
+      const { captureExpected, loadProject, project } =
+        await import("@docs-sdk-dev/node/internal/project")
       const snapshot = await captureExpected(root, expectedSnapshot)
       const definition = await loadProject(root, snapshot, undefined, false, {
         inspectSources: true,
@@ -64,8 +64,13 @@ export const sourcesOperations: readonly HostOperation[] = [
           ownership: { enum: ["upstream"] },
         },
       },
-      run: ({ name }: { name: string }, { root, signal }: Host) =>
-        updateGitSource(root, name, action, signal),
+      run: async ({ name }: { name: string }, { root, signal }: Host) =>
+        (await import("@docs-sdk-dev/node/internal/authoring")).updateGitSource(
+          root,
+          name,
+          action,
+          signal,
+        ),
     }),
   ),
 ]

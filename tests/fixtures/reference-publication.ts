@@ -57,9 +57,14 @@ export async function copyReferencePublication(
     }),
   )
   if (renderer === "solid") {
-    const file = join(root, "content/pages/guide/field-console.page.tsx")
-    const contents = await readFile(file, "utf8")
-    await writeFile(file, contents.replace("/** @jsxImportSource react */\n", ""))
+    for (const source of [
+      "content/pages/guide/field-console.page.tsx",
+      "content/pages/guide/reference-inputs/body-override.render.tsx",
+    ]) {
+      const file = join(root, source)
+      const contents = await readFile(file, "utf8")
+      await writeFile(file, contents.replace("/** @jsxImportSource react */\n", "").replace('import("react").ReactNode', 'import("solid-js").JSX.Element'))
+    }
   }
   if (privateAccess) await copyReferenceAccess(root)
   if (publicWorkflow)
@@ -69,11 +74,25 @@ export async function copyReferencePublication(
     )
 }
 
-export async function expectReferencePublication(page: Page, url: string) {
+export async function expectReferencePublication(
+  page: Page,
+  url: string,
+  { portableMarkdown = false } = {},
+) {
   expect((await page.goto(url))?.status()).toBe(200)
   await expect(page.getByRole("heading", { name: "Reference", exact: true })).toBeVisible()
   const main = page.getByRole("main")
   await expect(main.getByText(referenceText, { exact: false })).toBeVisible()
+  const snippet = main.locator("pre").filter({ hasText: "inspectionRetries = 3" })
+  await expect(snippet).toBeVisible()
+  if (portableMarkdown) {
+    await expect(snippet).toContainText("highlight=1 lineNumbers=true")
+  } else {
+    await expect(snippet.locator('[data-docs-code-line~="highlight"]')).toHaveText(
+      "export const inspectionRetries = 3",
+    )
+    await expect(snippet.locator('[data-docs-line="1"]')).toHaveCount(1)
+  }
   await expect(
     main.getByText("The default request window is 30 seconds.", {
       exact: false,
@@ -86,6 +105,13 @@ export async function expectReferencePublication(page: Page, url: string) {
 export async function expectReferenceRoutes(page: Page, base: string) {
   await expectReferencePublication(page, base + referenceRoute + "#station-schedules")
   await expect(page.locator("#station-schedules")).toBeVisible()
+  const diagram = page.getByRole("img", { name: "Receiver mounting diagram" })
+  await expect(diagram).toBeVisible()
+  const checklist = await page.getByRole("link", { name: "Download the receiver checklist" }).getAttribute("href")
+  expect(checklist).toBeTruthy()
+  const download = await page.request.get(new URL(checklist!, page.url()).href)
+  expect(download.ok()).toBeTruthy()
+  expect(await download.text()).toBe("Mount the receiver before connecting the antenna.\n")
   const image = page.getByRole("img", { name: "Pressure dial" })
   await expect(image).toBeVisible()
   const source = await image.getAttribute("src")
@@ -106,6 +132,10 @@ export async function expectReferenceRoutes(page: Page, base: string) {
   expect((await page.goto(base + coastalRoute + "#interval"))?.status()).toBe(200)
   await expect(page.getByText(coastalText, { exact: true })).toBeVisible()
   await expectToolReleases(page, base)
+  const override = base + "/guide/reference-inputs/body-override/"
+  expect((await page.goto(override + "#callback-status"))?.status()).toBe(200)
+  await expect(page.getByRole("heading", { name: "Response procedure", exact: true })).toBeVisible()
+  await expect(page.locator("[data-response-body] #callback-status")).toBeVisible()
 }
 
 export async function expectToolReleases(page: Page, base: string) {
@@ -124,6 +154,8 @@ export function expectReferenceMarkdown(markdown: string) {
   expect(markdown).toContain("The default request window is 30 seconds.")
   expect(markdown).toContain(alpineText)
   expect(markdown).toContain("The identifier is BAR-16.")
+  expect(markdown).toContain("export const inspectionRetries = 3")
+  expect(markdown).not.toContain('const transport = "serial"')
   expect(markdown).toMatch(/^## Station schedules$/m)
   expect(markdown).not.toContain("<Include")
 }

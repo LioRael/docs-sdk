@@ -4,12 +4,21 @@ export type AccessRule<Name extends string = string> =
   Name | { all?: readonly Name[]; any?: readonly Name[] }
 export type AccessRules = readonly AccessRule[]
 
+type Context = Readonly<Record<string, string>>
+
 export type AccessResource =
   | { kind: "site" | "publication" }
   | { kind: "collection"; id: string; scope: string }
-  | { kind: "document" | "edition"; identity: Identity; route: string }
-  | { kind: "section"; identity: Identity; route: string; section: string }
-  | { kind: "block"; identity: Identity; route: string; section: string; block?: string }
+  | { kind: "document" | "edition"; identity: Identity; route: string; context?: Context }
+  | { kind: "section"; identity: Identity; route: string; section: string; context?: Context }
+  | {
+      kind: "block"
+      identity: Identity
+      route: string
+      section: string
+      block?: string
+      context?: Context
+    }
   | { kind: "fact"; id: string; context: Readonly<Record<string, string>> }
   | { kind: "asset"; path: string }
 

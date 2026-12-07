@@ -116,6 +116,10 @@ Compare its SHA-256 digest with the checksum in the release notes.
 
 自定义 frontmatter，例如 `author` 或 `difficulty`，可供模板与结构化查询使用。需要让读者看到某个字段时，用 `showMetadata` 显式选择。需要追踪其他来源时，查看[内容派生](/zh-CN/site/editions/)。展示元数据和自定义字段的区别见[元数据](/zh-CN/site/metadata/)。
 
+## 将图片和下载文件放在文档旁 [#keep-images-and-downloads-beside-a-document]
+
+用相对于链接所在文档的路径引用已捕获的图片和下载文件。例如，`![接收器示意图](./images/receiver.svg)` 和 `[检查清单](./receiver.txt)` 会发布对应文件，并记录它们的来源。用 `docs move` 审阅并移动文档到其他目录时，相对链接会随之更新。需要固定 URL 的全站文件可以放在 `public/`。
+
 ## 用 TypeScript 构建语义页面
 
 将下面的示例保存为 `content/guide/installation.ts`。默认导出与原生 JSON 文档共用结构化内容格式和投影流程。

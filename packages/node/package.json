@@ -69,6 +69,10 @@
       "types": "./dist/host-registry.d.ts",
       "default": "./dist/host-registry.js"
     },
+    "./internal/build-phases": {
+      "types": "./dist/build-phases.d.ts",
+      "default": "./dist/build-phases.js"
+    },
     "./internal/site-build": {
       "types": "./dist/host-site-build.d.ts",
       "default": "./dist/host-site-build.js"

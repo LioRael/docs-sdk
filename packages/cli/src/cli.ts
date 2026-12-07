@@ -2,14 +2,17 @@
 import { text as readText } from "node:stream/consumers"
 import { resolve } from "node:path"
 import type { OperationEffect, OperationRequest } from "@docs-sdk-dev/core"
-import { commands, help, parseCommand, usage, utilityCommands, workflowArgs } from "./commands.js"
 import {
-  formatDiagnostics,
-  formatResult,
-  outputFormat,
-  styleFor,
-  withoutOutputFlags,
-} from "./human.js"
+  commands,
+  decodeInvocation,
+  decodeOperationSwitches,
+  help,
+  parseCommand,
+  usage,
+  utilityCommands,
+  workflowArgs,
+} from "./commands.js"
+import { formatDiagnostics, formatResult, styleFor } from "./human.js"
 
 async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) => Promise<T>) {
   if (
@@ -34,16 +37,10 @@ async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) 
   }
 }
 
-// `--root <dir>` names the project when the caller cannot set the working directory, as many MCP clients cannot.
-const argv = process.argv.slice(2)
-const rootFlag = argv.indexOf("--root")
-const root = resolve(rootFlag === -1 ? process.cwd() : (argv[rootFlag + 1] ?? "."))
-const [command, ...rawArgs] =
-  rootFlag === -1 ? argv : argv.filter((_, index) => index !== rootFlag && index !== rootFlag + 1)
-// A terminal gets text, a pipe gets JSON; --json or --format json|text overrides. The flags never reach the commands.
-const format = outputFormat(rawArgs, !!process.stdout.isTTY)
-const args = withoutOutputFlags(rawArgs)
-const style = styleFor(!!process.stdout.isTTY, process.env)
+const terminal = !!process.stdout.isTTY
+const style = styleFor(terminal, process.env)
+let root = process.cwd()
+let format: "text" | "json" = terminal ? "text" : "json"
 const printDiagnostics = (diagnostics: readonly Record<string, unknown>[]) =>
   format === "text"
     ? process.stderr.write(
@@ -51,17 +48,13 @@ const printDiagnostics = (diagnostics: readonly Record<string, unknown>[]) =>
       )
     : console.error(JSON.stringify({ diagnostics }))
 const json = (value: string | undefined, fallback: unknown) =>
-  value === undefined ? fallback : JSON.parse(value)
+  value === undefined ? fallback : (JSON.parse(value) as unknown)
 
 const failed = (result: unknown) =>
   !!result &&
   typeof result === "object" &&
   "status" in result &&
   ["invalid", "incomplete", "fail"].includes(String(result.status))
-
-function utilityArgs(options: Readonly<Record<string, string>>, switches: readonly string[] = []) {
-  return workflowArgs(args, options, Object.fromEntries(switches.map((option) => [option, option])))
-}
 
 function allowedEffects(value: unknown, defaults: OperationEffect[]): OperationEffect[] {
   if (value === undefined) return defaults
@@ -71,22 +64,28 @@ function allowedEffects(value: unknown, defaults: OperationEffect[]): OperationE
 }
 
 try {
-  if (
-    rootFlag !== -1 &&
-    (!argv[rootFlag + 1] ||
-      argv[rootFlag + 1]!.startsWith("--") ||
-      argv.lastIndexOf("--root") !== rootFlag)
-  )
-    throw new Error("Supply one project directory with --root.")
-  if (command === "context" && args.includes("--help"))
+  const invocation = decodeInvocation(process.argv.slice(2), terminal)
+  const { command, args, explicit } = invocation
+  root = resolve(invocation.root ?? process.cwd())
+  format = invocation.format
+  function utilityArgs(
+    options: Readonly<Record<string, string>>,
+    switches: readonly string[] = [],
+  ) {
+    return workflowArgs(
+      args,
+      options,
+      Object.fromEntries(switches.map((option) => [option, option])),
+    )
+  }
+  if (command === "context" && invocation.help)
     console.log(
       "Usage: docs context " +
         commands.find((item) => item.name === "context")!.arguments +
         " [--gap-report]",
     )
-  else if (command === undefined || command === "--help" || command === "-h" || command === "help")
-    process.stdout.write(help)
-  else if (args.includes("--help") || args.includes("-h")) {
+  else if (command === undefined || command === "help") process.stdout.write(help)
+  else if (invocation.help) {
     const variants = [...commands, ...utilityCommands].filter((item) => item.name === command)
     if (!variants.length) throw new Error("Unknown docs command " + command + ".")
     console.log(
@@ -121,18 +120,26 @@ try {
     console.log(JSON.stringify(result, null, 2))
     if (result.status === "fail") process.exitCode = 1
   } else if (command === "typegen" && !args.includes("--project")) {
-    const [directory, flag, pin] = args
-    if (
-      args.length > 3 ||
-      directory?.startsWith("--") ||
-      (args.length > 1 && (flag !== "--pin" || !pin))
-    )
+    const {
+      positional: [directory, ...rest],
+      input,
+    } = utilityArgs({ pin: "pin" })
+    if (rest.length || (input.pin !== undefined && !directory))
       throw new Error("Expected docs typegen [publication-dir [--pin <inventory-sha256>]].")
     const { referenceTypes } = await import("./reference-types.js")
-    process.stdout.write(await referenceTypes(resolve(root, directory ?? "dist/site"), pin))
-  } else if (command === "preview" && (!args.length || args[0] === "--port")) {
-    const port = args.length ? Number(args[1]) : undefined
-    if (args.length && (args.length !== 2 || !Number.isInteger(port) || port! < 0 || port! > 65535))
+    process.stdout.write(
+      await referenceTypes(
+        resolve(root, directory ?? "dist/site"),
+        typeof input.pin === "string" ? input.pin : undefined,
+      ),
+    )
+  } else if (command === "preview") {
+    const { positional, input } = utilityArgs({ port: "port" })
+    const port = input.port === undefined ? undefined : Number(input.port)
+    if (
+      positional.length ||
+      (port !== undefined && (!/^\d+$/.test(String(input.port)) || port > 65535))
+    )
       throw new Error("Expected docs preview [--port <port>].")
     const { servePreview } = await import("./dev.js")
     const preview = await servePreview(root, { port })
@@ -166,7 +173,7 @@ try {
     if (args.length) throw new Error("Expected docs lsp.")
     // Without --root, the editor's workspace folder names the project.
     const { serveLsp } = await import("./lsp.js")
-    await serveLsp({ root: rootFlag === -1 ? undefined : root, cwd: root })
+    await serveLsp({ root: invocation.root === undefined ? undefined : root, cwd: root })
   } else if (command === "mcp") {
     const { positional, input } = utilityArgs({ allow: "allow", remote: "remote", pin: "pin" }, [
       "extensions",
@@ -223,7 +230,9 @@ try {
       throw new Error("Expected docs op <id> [input-json|-].")
     const allow = allowedEffects(flags.allow, ["read", "write"])
     const input =
-      positional[1] === "-" ? JSON.parse(await readText(process.stdin)) : json(positional[1], {})
+      positional[1] === "-"
+        ? (JSON.parse(await readText(process.stdin)) as unknown)
+        : json(positional[1], {})
     const { execute, projectOperations } = await import("./operations.js")
     const registry = await projectOperations(
       root,
@@ -243,12 +252,12 @@ try {
     if (response.status !== "ok" || failed(response.result)) process.exitCode = 1
     console.log(JSON.stringify(response, null, 2))
   } else {
-    const allowProjectCode = !args.includes("--no-project-code")
-    const gapReport = command === "context" && args.includes("--gap-report")
-    const parsed = parseCommand(
-      command,
-      args.filter((arg) => arg !== "--no-project-code" && !(gapReport && arg === "--gap-report")),
-    )
+    const {
+      args: operationArgs,
+      allowProjectCode,
+      gapReport,
+    } = decodeOperationSwitches(command, args)
+    const parsed = parseCommand(command, operationArgs)
     if (!parsed) throw new Error(usage)
     let request: OperationRequest = parsed
     const { execute } = await import("./operations.js")
@@ -257,8 +266,9 @@ try {
     )
     if (
       command === "add" &&
-      !args.includes("--package") &&
-      !args.includes("--registry") &&
+      !operationArgs
+        .slice(0, operationArgs.includes("--") ? operationArgs.indexOf("--") : undefined)
+        .some((arg) => /^--(?:package|registry)(?:=|$)/.test(arg)) &&
       request.operation.startsWith("registry.") &&
       request.operation !== "registry.list" &&
       (request.input as { package?: string }).package === "@docs-sdk-dev/core" &&
@@ -365,31 +375,19 @@ try {
     } else {
       if (failed(response.result)) process.exitCode = 1
       if (request.operation === "docs.project-types") {
-        if (
-          rawArgs.includes("--json") ||
-          (rawArgs[rawArgs.indexOf("--format") + 1] === "json" && rawArgs.includes("--format"))
-        )
-          console.log(JSON.stringify(response.result, null, 2))
+        if (explicit === "json") console.log(JSON.stringify(response.result, null, 2))
         else process.stdout.write((response.result as { declarations: string }).declarations)
       } else if (gapReport) {
         const { documentationGapReport } = await import("./documentation-gaps.js")
         console.log(JSON.stringify(documentationGapReport(request.input, response.result), null, 2))
-      } else if (
-        command === "review" &&
-        (args.includes("--format=markdown") ||
-          (args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown"))
-      ) {
+      } else if (command === "review" && explicit === "markdown") {
         const { documentationReviewMarkdown } = await import("./maintenance.js")
         process.stdout.write(
           documentationReviewMarkdown(
             response.result as Parameters<typeof documentationReviewMarkdown>[0],
           ),
         )
-      } else if (
-        command === "impact" &&
-        (args.includes("--format=markdown") ||
-          (args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown"))
-      ) {
+      } else if (command === "impact" && explicit === "markdown") {
         const { impactMarkdown } = await import("./impact.js")
         process.stdout.write(
           impactMarkdown(response.result as Parameters<typeof impactMarkdown>[0]),

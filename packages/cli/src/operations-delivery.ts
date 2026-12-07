@@ -1,10 +1,9 @@
 import type { HostOperation } from "./operations-contracts.js"
-import { buildProjectSnapshot } from "./site-host.js"
 import {
   buildPhases,
   startBuildPhase,
   type BuildPhaseProfile,
-} from "@docs-sdk-dev/node/internal/site-build"
+} from "@docs-sdk-dev/node/internal/build-phases"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { basename, resolve } from "node:path"
 import {
@@ -90,6 +89,7 @@ export async function buildSite(
   builders: OutputBuilders = {},
   sourceHost: import("@docs-sdk-dev/node/internal/project").SourceHostOptions = {},
 ) {
+  const { buildProjectSnapshot } = await import("./site-host.js")
   return buildProjectSnapshot(root, await capture(root, sourceHost.sourceAccess), {
     projections,
     assemblies,
@@ -174,6 +174,7 @@ export const deliveryOperations: readonly HostOperation[] = [
       { root, signal }: Host,
     ) {
       const { snapshot, phasesMs } = await captureBuildInputs(root, expectedSnapshot, profile)
+      const { buildProjectSnapshot } = await import("./site-host.js")
       return buildProjectSnapshot(root, snapshot, { sourceHost: { signal }, ssr, phasesMs })
     },
   }),
@@ -285,6 +286,7 @@ export const deliveryOperations: readonly HostOperation[] = [
         throw new DocsError("DOCS_RUN_DIRECTORY", "Expected a local private build directory.")
       const state = await mkdtemp(resolve(base, "isolated-"))
       try {
+        const { buildProjectSnapshot } = await import("./site-host.js")
         const result = await buildProjectSnapshot(root, snapshot, { stateRoot: state, phasesMs })
         const run = basename(state)
         return { ...result, run, directory: ".docs-sdk/" + run + "/dist/site" }

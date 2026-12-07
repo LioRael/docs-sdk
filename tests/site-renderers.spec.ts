@@ -317,6 +317,7 @@ for (const renderer of ["solid", "react"] as const) {
             {regions.header()}
             <aside aria-label="Custom reading options">{dimensionControls("tools", "runtime")}{dimensionControls("tools", "detail")}</aside>
             {regions.article()}
+            <div data-reading-footer>{dimensionControls("footer", "runtime")}</div>
           </div>,
         }
       `,
@@ -336,14 +337,44 @@ for (const renderer of ["solid", "react"] as const) {
       await page.goto(new URL("/manual/reading/guide/", host.url).href)
       await expect(page.getByRole("heading", { name: "Mounted guide" })).toBeVisible()
       const tools = page.getByRole("complementary", { name: "Custom reading options" })
-      await tools.getByRole("combobox", { name: "Runtime" }).click()
+      const firstRuntime = tools.getByRole("combobox", { name: "Runtime" })
+      const secondRuntime = page
+        .locator("[data-reading-footer]")
+        .getByRole("combobox", { name: "Runtime" })
+      await firstRuntime.press("Enter")
+      await expect(page.getByRole("listbox")).toBeVisible()
+      const firstPopup = await firstRuntime.getAttribute("aria-controls")
+      await page.keyboard.press("Escape")
+      await expect(firstRuntime).toBeFocused()
+      await secondRuntime.press("Enter")
+      await expect(page.getByRole("listbox")).toBeVisible()
+      const secondPopup = await secondRuntime.getAttribute("aria-controls")
+      expect(firstPopup).toBeTruthy()
+      expect(secondPopup).toBeTruthy()
+      expect(secondPopup).not.toBe(firstPopup)
+      await page.keyboard.press("Escape")
+      await expect(secondRuntime).toBeFocused()
+      await firstRuntime.click()
       await page.getByRole("option", { name: "browser" }).click()
       await expect(page).toHaveURL(/[?&]ctx.runtime=browser/)
+      await expect(firstRuntime).toContainText("browser")
+      await expect(secondRuntime).toContainText("browser")
       await tools.getByRole("combobox", { name: "Detail" }).click()
       await page.getByRole("option", { name: "deep" }).click()
       await expect(page).toHaveURL(/[?&]ctx.detail=deep/)
       await page.reload()
       await expect(tools.getByRole("combobox", { name: "Detail" })).toContainText("deep")
+      await page.setViewportSize({ width: 390, height: 780 })
+      await secondRuntime.click()
+      await page.getByRole("option", { name: "node" }).click()
+      await expect(secondRuntime).toBeFocused()
+      await expect(firstRuntime).toContainText("node")
+      const detail = tools.getByRole("combobox", { name: "Detail" })
+      await expect(detail).toContainText("brief")
+      await detail.click()
+      await expect(page.getByRole("option", { name: "deep" })).toHaveCount(0)
+      await page.keyboard.press("Escape")
+      await page.setViewportSize({ width: 1280, height: 720 })
       await page.goto(new URL("/manual/reading/automatic/", host.url).href)
       await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#123456")
       await expect(page.locator("[data-docs-toc]")).toHaveCount(0)

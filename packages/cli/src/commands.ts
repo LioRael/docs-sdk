@@ -1,4 +1,4 @@
-import { parseArgs } from "node:util"
+import { parseArgs, type ParseArgsConfig } from "node:util"
 import type { OperationRequest } from "@docs-sdk-dev/core"
 
 /**
@@ -662,7 +662,19 @@ export const help = [
 ].join("\n")
 
 const json = (value: string | undefined, fallback: unknown) =>
-  value === undefined ? fallback : JSON.parse(value)
+  value === undefined ? fallback : (JSON.parse(value) as unknown)
+
+function optionSpec(
+  options: Readonly<Record<string, string>>,
+  switches: Readonly<Record<string, string>>,
+) {
+  return Object.fromEntries<NonNullable<ParseArgsConfig["options"]>[string]>([
+    ...Object.keys(options).map((name) => [name, { type: "string" }] as const),
+    ...Object.keys(switches).map(
+      (name) => [name, { type: "boolean", ...(name === "help" && { short: "h" }) }] as const,
+    ),
+  ])
+}
 
 export function workflowArgs(
   args: readonly string[],
@@ -671,10 +683,7 @@ export function workflowArgs(
 ) {
   const { positionals: positional, tokens } = parseArgs({
     args,
-    options: Object.fromEntries([
-      ...Object.keys(options).map((name) => [name, { type: "string" as const }]),
-      ...Object.keys(switches).map((name) => [name, { type: "boolean" as const }]),
-    ]),
+    options: optionSpec(options, switches),
     allowPositionals: true,
     tokens: true,
   })
@@ -687,6 +696,83 @@ export function workflowArgs(
     input[field] = token.value ?? true
   }
   return { positional, input }
+}
+
+/** Extract declared options without consuming another command's options or literal arguments after --. */
+function extractOptions(
+  args: readonly string[],
+  options: Readonly<Record<string, string>>,
+  switches: Readonly<Record<string, string>>,
+) {
+  const { tokens } = parseArgs({
+    args,
+    options: optionSpec(options, switches),
+    strict: false,
+    allowPositionals: true,
+    tokens: true,
+  })
+  const take = new Set<number>()
+  for (const token of tokens) {
+    if (token.kind !== "option") continue
+    if (Object.hasOwn(options, token.name)) {
+      if (!token.value || (!token.inlineValue && token.value.startsWith("-")))
+        throw new Error("Expected a value for " + token.rawName + ".")
+      if (!token.inlineValue) take.add(token.index + 1)
+    } else if (!Object.hasOwn(switches, token.name)) continue
+    take.add(token.index)
+  }
+  return {
+    args: args.filter((_, index) => !take.has(index)),
+    input: workflowArgs(
+      args.filter((_, index) => take.has(index)),
+      options,
+      switches,
+    ).input,
+  }
+}
+
+export function decodeInvocation(args: readonly string[], terminal: boolean) {
+  const {
+    args: [command, ...rest],
+    input,
+  } = extractOptions(args, { root: "root", format: "format" }, { json: "json", help: "help" })
+  const explicit = input.format ?? (input.json ? "json" : undefined)
+  if (input.json && input.format !== undefined)
+    throw new Error("Use one output option, --json or --format.")
+  if (
+    explicit !== undefined &&
+    explicit !== "json" &&
+    explicit !== "text" &&
+    !(explicit === "markdown" && (command === "review" || command === "impact"))
+  )
+    throw new Error("Unexpected output format " + explicit + ".")
+  return {
+    command,
+    args: rest,
+    root: typeof input.root === "string" ? input.root : undefined,
+    help: input.help === true,
+    explicit,
+    format:
+      explicit === "text" || (explicit === undefined && terminal)
+        ? ("text" as const)
+        : ("json" as const),
+  }
+}
+
+export function decodeOperationSwitches(command: string | undefined, args: readonly string[]) {
+  const { input, args: remaining } = extractOptions(
+    args,
+    {},
+    {
+      "no-project-code": "noProjectCode",
+      ...(command === "context" && { "gap-report": "gapReport" }),
+    },
+  )
+  return {
+    args: remaining,
+    allowProjectCode: input.noProjectCode !== true,
+    gapReport: input.gapReport === true,
+  }
 }
 
 /** The operation request a command spells, or null when the command does not name an operation. */
@@ -963,50 +1049,70 @@ export function parseCommand(
       return { operation: "contracts.check", input }
     }
     case "context": {
-      if (args[0] === "--document") {
-        if (args.length < 2 || args.length > 3)
-          throw new Error("Expected a document identity and optional requested context as JSON.")
-        return {
-          operation: "docs.context",
-          input: { document: json(args[1], null), ...(args[2] && { context: json(args[2], {}) }) },
-        }
-      }
-      if (args[0] === "--validate" || args[0] === "--available-values") {
-        if (args.length !== 2) throw new Error("Expected one context request as JSON.")
-        return { operation: "docs.context." + args[0].slice(2), input: json(args[1], null) }
-      }
-      if (args[0] === "--batch") {
-        if (args.length !== 2) throw new Error("Expected a batch JSON object.")
-        return { operation: "docs.context", input: { batch: json(args[1], null) } }
-      }
       if (args[0] === "--changed") return parseCommand("check", args)
-      if (!args[0]?.startsWith("--")) {
-        if (args.length === 3 && args[1] === "--page")
-          return { operation: "docs.context", input: { query: args[0], page: args[2] } }
-        if (args.length > 2 || args[1]?.startsWith("--"))
-          throw new Error("Expected a query and optional context JSON.")
-        return {
-          operation: "docs.context",
-          input: { query: args[0] ?? "", ...(args[1] && { context: json(args[1], {}) }) },
-        }
-      }
       const { input, positional } = workflowArgs(args, {
+        document: "document",
+        page: "page",
+        validate: "validate",
+        "available-values": "availableValues",
+        batch: "batch",
         package: "package",
         export: "export",
         from: "from",
         context: "context",
       })
-      if (
-        positional.length ||
-        typeof input.package !== "string" ||
-        typeof input.export !== "string"
-      )
-        throw new Error("Expected --package <name> and --export <name>.")
+      const mode = [
+        ["document", "docs.context"],
+        ["page", "docs.context"],
+        ["validate", "docs.context.validate"],
+        ["availableValues", "docs.context.available-values"],
+        ["batch", "docs.context"],
+        ["package", "docs.context"],
+      ].filter(([name]) => Object.hasOwn(input, name!))
+      if (mode.length > 1) throw new Error("Choose one Docs Context input mode.")
+      const [name, operation] = mode[0] ?? []
+      if (name === "package") {
+        const { package: pkg, export: member, from, context } = input
+        if (positional.length || typeof pkg !== "string" || typeof member !== "string")
+          throw new Error("Expected --package <name> and --export <name>.")
+        return {
+          operation: "docs.context",
+          input: {
+            package: pkg,
+            export: member,
+            ...(from !== undefined && { from }),
+            ...(typeof context === "string" && { context: json(context, {}) }),
+          },
+        }
+      }
+      if (Object.keys(input).length !== mode.length)
+        throw new Error("Unexpected option for this Docs Context input mode.")
+      if (name === "document") {
+        if (positional.length > 1)
+          throw new Error("Expected a document identity and optional requested context as JSON.")
+        return {
+          operation: "docs.context",
+          input: {
+            document: json(String(input.document), null),
+            ...(positional[0] && { context: json(positional[0], {}) }),
+          },
+        }
+      }
+      if (name === "page") {
+        if (positional.length !== 1) throw new Error("Expected a query with --page <path>.")
+        return { operation: "docs.context", input: { query: positional[0], page: input.page } }
+      }
+      if (name) {
+        if (positional.length) throw new Error("Expected one context request as JSON.")
+        const request = json(String(input[name]), null)
+        return { operation: operation!, input: name === "batch" ? { batch: request } : request }
+      }
+      if (positional.length > 2) throw new Error("Expected a query and optional context JSON.")
       return {
         operation: "docs.context",
         input: {
-          ...input,
-          ...(typeof input.context === "string" && { context: json(input.context, {}) }),
+          query: positional[0] ?? "",
+          ...(positional[1] && { context: json(positional[1], {}) }),
         },
       }
     }

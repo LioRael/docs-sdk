@@ -570,6 +570,7 @@ export async function buildSiteAssets(
     )
     if (theme.documentComponents)
       await stylesheet(compileGeneratedStyle(theme.documentComponents), "document-components")
+    await stylesheet(compileGeneratedStyle(theme.codeLines), "code-lines")
   }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset, skin, cssMode } = design

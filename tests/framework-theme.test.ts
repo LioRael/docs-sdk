@@ -25,6 +25,18 @@ const props = {
   regions: Pick<DocsLayoutProps["regions"], "article">
 }
 
+function compileInstall() {
+  return createCompiler(async () => ({
+    text: "Documentation.",
+    revision: "1",
+  })).page({
+    id: "install",
+    scope: "help",
+    title: "Install",
+    file: "install.md",
+  })
+}
+
 test("an embedded host inherits page placement, can replace it, and keeps headless article fallback", () => {
   const theme = defineTheme({
     Layout: (p) => [p.siteTitle, p.regions.outline(), p.regions.article()],
@@ -117,15 +129,7 @@ test("React theme layers render named slots as native components and respect cle
   const outer = defineTheme({
     slots: { "article.before": ({ children }) => createElement("div", { id: useId() }, children) },
   })
-  const document = await createCompiler(async () => ({
-    text: "Documentation.",
-    revision: "1",
-  })).page({
-    id: "install",
-    scope: "help",
-    title: "Install",
-    file: "install.md",
-  })
+  const document = await compileInstall()
   const regionProps = { ...props, document, children: "Article" }
   const inherited = composeThemes(base, { slots: { "article.before": undefined } }, outer)
   const Slot = inherited.slots!["article.before"]!
@@ -140,4 +144,82 @@ test("React theme layers render named slots as native components and respect cle
     renderToStaticMarkup(createElement(Cleared, regionProps)),
     /^<div id="[^"]+"><\/div>$/,
   )
+})
+
+test("Solid and React compose the same opt-in actions in an arbitrary region", async () => {
+  const { PageActions: SolidActions } = await import("@docs-sdk-dev/solid/page-actions")
+  const { PageActions: ReactActions } = await import("@docs-sdk-dev/react/page-actions")
+  const { createElement } = await import("react")
+  const { renderToStaticMarkup } = await import("react-dom/server")
+  const actionProps = {
+    document: await compileInstall(),
+    locale: "en",
+    options: {
+      targets: ["markdown", "edit", "back-to-top"] as const,
+      markdown: (route: string) => "/read" + route,
+      edit: (route: string) => "https://example.test/edit" + route,
+    },
+  }
+  for (const html of [
+    renderToString(() => SolidActions(actionProps)),
+    renderToStaticMarkup(createElement(ReactActions, actionProps)),
+  ]) {
+    assert.match(html, /href="\/read\/help\/install\/"/)
+    assert.match(html, /href="https:\/\/example\.test\/edit\/help\/install\/"/)
+    assert.match(html, /href="#"/)
+  }
+  assert.doesNotMatch(
+    renderToString(() => SolidActions({ ...actionProps, visibility: "protected" })),
+    /data-docs-page-actions/,
+  )
+  assert.equal(
+    renderToStaticMarkup(createElement(ReactActions, { ...actionProps, visibility: "protected" })),
+    "",
+  )
+})
+
+test("published folder settings and separators render in both framework navigation trees", async () => {
+  const { createElement } = await import("react")
+  const { renderToStaticMarkup } = await import("react-dom/server")
+  const { NavigationTree: SolidTree } = await import("@docs-sdk-dev/solid/navigation")
+  const { NavigationTree: ReactTree } = await import("@docs-sdk-dev/react/navigation")
+  const { createNavigationBehavior } = await import("@docs-sdk-dev/web/navigation")
+  const state = createNavigationBehavior(
+    {
+      name: "sidebar",
+      context: {},
+      reads: [],
+      nodes: [
+        {
+          id: "install",
+          kind: "group",
+          title: "Install",
+          icon: "book",
+          defaultOpen: true,
+          children: [{ id: "usb", kind: "document", title: "USB", route: "/usb/" }],
+        },
+        { id: "divider", kind: "separator", title: "More" },
+        {
+          id: "support",
+          kind: "group",
+          title: "Support",
+          collapsible: false,
+          children: [{ id: "help", kind: "document", title: "Help", route: "/help/" }],
+        },
+      ],
+    },
+    "different-page",
+  )
+  assert.deepEqual(state.expanded, ["install", "support"])
+  const icon = (name: string) => name
+  for (const html of [
+    renderToString(() => SolidTree({ state, icon })),
+    renderToStaticMarkup(createElement(ReactTree, { state, icon })),
+  ]) {
+    assert.match(html, /<details[^>]*open/)
+    assert.match(html, /aria-hidden="true">book/)
+    assert.match(html, /data-docs-nav-separator[^>]*>More/)
+    assert.match(html, /data-docs-nav-fixed-label[^>]*>Support/)
+    assert.match(html, /href="\/help\/"/)
+  }
 })

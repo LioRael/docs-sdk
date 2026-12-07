@@ -4,26 +4,53 @@ import { execFileSync, spawnSync } from "node:child_process"
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import {
-  formatDiagnostics,
-  formatResult,
-  outputFormat,
-  plain,
-  withoutOutputFlags,
-} from "../packages/cli/src/human.ts"
+import { formatDiagnostics, formatResult, plain } from "../packages/cli/src/human.ts"
+import { decodeInvocation, decodeOperationSwitches } from "../packages/cli/src/commands.ts"
 
-test("a terminal gets text and a pipe gets JSON unless a flag chooses", () => {
-  assert.equal(outputFormat([], true), "text")
-  assert.equal(outputFormat([], false), "json")
-  assert.equal(outputFormat(["--json"], true), "json")
-  assert.equal(outputFormat(["--format", "text"], false), "text")
-  assert.equal(
-    outputFormat(["--format", "markdown"], false),
-    "json",
-    "impact keeps its own --format markdown",
+test("the invocation decoder consistently handles project, help and output options", () => {
+  assert.equal(decodeInvocation([], true).format, "text")
+  assert.equal(decodeInvocation([], false).format, "json")
+  assert.equal(decodeInvocation(["--json"], true).format, "json")
+  assert.equal(decodeInvocation(["--format", "text"], false).format, "text")
+  assert.equal(decodeInvocation(["impact", "--format=markdown"], false).explicit, "markdown")
+  assert.deepEqual(decodeInvocation(["--root=project", "search", "--format=json", "-h"], true), {
+    command: "search",
+    args: [],
+    root: "project",
+    help: true,
+    explicit: "json",
+    format: "json",
+  })
+  assert.deepEqual(decodeInvocation(["search", "--", "--json", "--root"], true).args, [
+    "--",
+    "--json",
+    "--root",
+  ])
+  assert.throws(() => decodeInvocation(["build", "--root", "--json"], false), /value.*--root/)
+  assert.throws(
+    () => decodeInvocation(["build", "--root=one", "--root", "two"], false),
+    /Unexpected option --root/,
   )
-  assert.deepEqual(withoutOutputFlags(["q", "--json", "--format", "text"]), ["q"])
-  assert.deepEqual(withoutOutputFlags(["--format", "markdown"]), ["--format", "markdown"])
+  assert.throws(
+    () => decodeInvocation(["build", "--json", "--format", "text"], false),
+    /one output option/,
+  )
+  assert.throws(
+    () => decodeInvocation(["build", "--format=markdown"], false),
+    /output format markdown/,
+  )
+  assert.deepEqual(
+    decodeOperationSwitches("context", ["query", "--gap-report", "--no-project-code"]),
+    {
+      args: ["query"],
+      allowProjectCode: false,
+      gapReport: true,
+    },
+  )
+  assert.throws(
+    () => decodeOperationSwitches("context", ["--no-project-code", "--no-project-code"]),
+    /Unexpected option/,
+  )
 })
 
 test("build phase timings appear only on request", () => {

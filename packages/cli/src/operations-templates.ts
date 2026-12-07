@@ -1,15 +1,6 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
-import {
-  apply,
-  inspect,
-  inspectPage,
-  plan,
-  planArtifacts,
-  planInputs,
-  preview,
-  readPlanContent,
-} from "./templates.js"
+import type { inspectPage, plan, readPlanContent } from "./templates.js"
 
 import {
   text,
@@ -244,10 +235,10 @@ export const templatesOperations: readonly HostOperation[] = [
         consumers: templateConsumers,
       },
     },
-    run: (
+    run: async (
       { binding, expectedSnapshot }: { binding: string; expectedSnapshot?: string },
       { root }: Host,
-    ) => inspect(root, binding, expectedSnapshot),
+    ) => (await import("./templates.js")).inspect(root, binding, expectedSnapshot),
   }),
   defineOperation({
     id: "template.inspect.page",
@@ -286,7 +277,8 @@ export const templatesOperations: readonly HostOperation[] = [
         nextCursor: text,
       },
     },
-    run: (input: Parameters<typeof inspectPage>[1], { root }: Host) => inspectPage(root, input),
+    run: async (input: Parameters<typeof inspectPage>[1], { root }: Host) =>
+      (await import("./templates.js")).inspectPage(root, input),
   }),
   defineOperation({
     id: "template.plan",
@@ -320,7 +312,8 @@ export const templatesOperations: readonly HostOperation[] = [
       },
     },
     output: templatePlanOutput,
-    run: (input: Parameters<typeof plan>[1], { root }: Host) => plan(root, input),
+    run: async (input: Parameters<typeof plan>[1], { root }: Host) =>
+      (await import("./templates.js")).plan(root, input),
   }),
   defineOperation({
     id: "template.preview",
@@ -344,10 +337,10 @@ export const templatesOperations: readonly HostOperation[] = [
         rows: planImpactRows,
       },
     },
-    run: (
+    run: async (
       { planId, offset, limit }: { planId: string; offset?: number; limit?: number },
       { root }: Host,
-    ) => preview(root, planId, offset, limit),
+    ) => (await import("./templates.js")).preview(root, planId, offset, limit),
   }),
   defineOperation({
     id: "template.artifacts",
@@ -383,10 +376,10 @@ export const templatesOperations: readonly HostOperation[] = [
         },
       },
     },
-    run: (
+    run: async (
       { planId, offset, limit }: { planId: string; offset?: number; limit?: number },
       { root }: Host,
-    ) => planArtifacts(root, planId, offset, limit),
+    ) => (await import("./templates.js")).planArtifacts(root, planId, offset, limit),
   }),
   defineOperation({
     id: "template.inputs",
@@ -419,10 +412,10 @@ export const templatesOperations: readonly HostOperation[] = [
         },
       },
     },
-    run: (
+    run: async (
       { planId, offset, limit }: { planId: string; offset?: number; limit?: number },
       { root }: Host,
-    ) => planInputs(root, planId, offset, limit),
+    ) => (await import("./templates.js")).planInputs(root, planId, offset, limit),
   }),
   defineOperation({
     id: "template.read",
@@ -472,8 +465,8 @@ export const templatesOperations: readonly HostOperation[] = [
         nextCursor: text,
       },
     },
-    run: (input: Parameters<typeof readPlanContent>[1], { root }: Host) =>
-      readPlanContent(root, input),
+    run: async (input: Parameters<typeof readPlanContent>[1], { root }: Host) =>
+      (await import("./templates.js")).readPlanContent(root, input),
   }),
   defineOperation({
     id: "template.apply",
@@ -495,6 +488,7 @@ export const templatesOperations: readonly HostOperation[] = [
       required: ["status", "sourceApplied", "artifactsPublished"],
       properties: { ...sourceWriteResult.properties, artifactsPublished: { enum: [false] } },
     },
-    run: ({ planId }: { planId: string }, { root }: Host) => apply(root, planId),
+    run: async ({ planId }: { planId: string }, { root }: Host) =>
+      (await import("./templates.js")).apply(root, planId),
   }),
 ]

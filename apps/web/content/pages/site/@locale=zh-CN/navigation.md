@@ -19,6 +19,41 @@ export default defineMeta({
 
 嵌套目录会创建嵌套的导航分组。修改页面标题无需改动文件名。如果译文使用不同的文件名，请在 frontmatter 中显式设置 `id`，使其与另一个版本共享文档标识。在页面的 frontmatter 中设置 `navigation: { hidden: true }`，可将页面从自动导航中隐藏，同时保留路由。
 
+## 为目录或页面设置侧栏 [#set-a-sidebar-for-a-directory-or-page]
+
+在需要共用侧栏的页面旁添加 `navigation.ts` 或 `navigation.json`。子目录可以有自己的文件。单页可以通过 `backup.navigation.ts` 这类同名配套文件使用不同的侧栏。页面或目录元数据里的 `presentation.sidebar` 优先，设为 `false` 会隐藏侧栏。
+
+JSON 导航文件接受与 `defineNavigation` 相同的树结构。例如，将下列内容保存为 `content/handbook/navigation.json`，即可把手册页面放进同一组，并省略内部资料目录。
+
+```json
+[
+  {
+    "kind": "directory",
+    "path": "handbook",
+    "flatten": true,
+    "exclude": ["internal"]
+  }
+]
+```
+
+`flatten` 和 `exclude` 作用于自动收录的条目。`children` 里显式添加的条目保留原来的位置。
+
+用 `index` 将目录入口页放在其他条目前。组和目录可用 `defaultOpen: true` 默认展开，或用 `collapsible: false` 始终显示链接。包含当前页面的文件夹会自动展开。
+
+```ts title="content/handbook/navigation.ts"
+import { defineNavigation, nav } from "@docs-sdk-dev/site/config"
+
+export default defineNavigation([
+  nav.directory("handbook", {
+    index: "handbook/index",
+    defaultOpen: true,
+    children: [nav.separator("运维"), nav.auto()],
+  }),
+])
+```
+
+分隔项可为链接分组，无需新增路由。无标题的分隔线写作 `nav.separator(undefined, { id: "operations" })`。自定义 Framework 导航树提供图标渲染函数时，可用 `icon` 指定图标名称。
+
 ## 移动已发布的页面 [#move-a-published-page]
 
 读者可能已经收藏了旧地址。在项目配置中将旧地址重定向到新地址，并更新站内链接。

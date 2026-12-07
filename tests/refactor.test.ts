@@ -21,7 +21,11 @@ async function fixture(t: TestContext, files: Record<string, string>) {
 
 test("document move explains precise link edits and preserves identity", async (t) => {
   const root = await fixture(t, {
-    "content/guide/install.md": "# Install\n\n## Details\n\n[Setup](./setup.md)\n",
+    "content/guide/install.md":
+      "# Install\n\n## Details\n\n[Setup](./setup.md)\n\n![Flow](./flow%20diagram.svg)\n\n[Checklist](./checklist.txt?print=1)\n",
+    "content/guide/flow diagram.svg":
+      '<svg xmlns="http://www.w3.org/2000/svg"><title>Flow</title></svg>',
+    "content/guide/checklist.txt": "Connect the receiver.",
     "content/guide/setup.md":
       "# Setup\n\n[Install](./install.md?mode=auto#details)\n\n`[Install](./install.md)`\n",
     "content/guide/_meta.json": '{"pages":["install","setup"]}\n',
@@ -55,6 +59,11 @@ test("document move explains precise link edits and preserves identity", async (
     preview.files.find((entry) => entry.file === "content/get-started/install.md")!.after!,
     /\[Setup\]\(\/guide\/setup\/\)/,
   )
+  const relocated = preview.files.find(
+    ({ file }) => file === "content/get-started/install.md",
+  )?.after
+  assert.match(relocated!, /!\[Flow\]\(\.\.\/guide\/flow%20diagram\.svg\)/)
+  assert.match(relocated!, /\[Checklist\]\(\.\.\/guide\/checklist\.txt\?print=1\)/)
   assert.match(
     preview.files.find((entry) => entry.file === "content/guide/setup.md")!.after!,
     /\[Install\]\(\/get-started\/install\/\?mode=auto#details\)/,
@@ -90,6 +99,30 @@ test("document move explains precise link edits and preserves identity", async (
     (await applyRefactor(root, { ...request, review: preview.review })).status,
     "applied",
   )
+})
+
+test("moved MDX rebases literal source blocks and composed document references", async (t) => {
+  const root = await fixture(t, {
+    "content/guide/install.mdx": `# Install\n\n<CodeBlock src='./receiver.ts' region="setup" />\n\n<Include src="./shared.md" />\n`,
+    "content/guide/shared.md": "# Shared instructions\n\nTurn on the receiver.\n",
+    "content/guide/receiver.ts": "// #region setup\nconst receiver = true\n// #endregion\n",
+    "content/index.mdx": `# Home\n\n<Include src="./guide/install.mdx" />\n`,
+  })
+  const request = { kind: "document", from: "/guide/install/", to: "start/install" } as const
+  const preview = await previewRefactor(root, request)
+  assert.deepEqual(preview.findings, [])
+  const relocated = preview.files.find(({ file }) => file === "content/start/install.mdx")?.after
+  assert.match(relocated!, /src='\.\.\/guide\/receiver\.ts'/)
+  assert.match(relocated!, /src="\.\.\/guide\/shared\.md"/)
+  assert.match(
+    preview.files.find(({ file }) => file === "content/index.mdx")!.after!,
+    /src="\.\/start\/install\.mdx"/,
+  )
+  assert.equal(
+    (await applyRefactor(root, { ...request, review: preview.review })).status,
+    "applied",
+  )
+  assert.equal((await revertRefactor(root, preview.review)).status, "reverted")
 })
 
 test("a changed project rejects a reviewed move before editing", async (t) => {

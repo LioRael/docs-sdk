@@ -1,32 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-/**
- * Text output for people at a terminal. Agents and scripts read JSON: the CLI prints it when stdout is not a terminal
- * or when `--json` is given, so piping a command never changes its output.
- */
-export type OutputFormat = "json" | "text"
-
-/** `--json` or `--format json|text` choose; otherwise a terminal gets text and a pipe gets JSON. */
-export function outputFormat(args: readonly string[], terminal: boolean): OutputFormat {
-  if (args.includes("--json")) return "json"
-  const flag = args.indexOf("--format")
-  const value = flag === -1 ? undefined : args[flag + 1]
-  if (value === "json" || value === "text") return value
-  return terminal ? "text" : "json"
-}
-
-/** The arguments without the output flags, so commands that reject unknown options never see them. */
-export function withoutOutputFlags(args: readonly string[]) {
-  const flag = args.indexOf("--format")
-  const value = flag === -1 ? undefined : args[flag + 1]
-  return args.filter(
-    (arg, index) =>
-      arg !== "--json" &&
-      !((value === "json" || value === "text") && (index === flag || index === flag + 1)),
-  )
-}
-
 export interface Style {
   red(text: string): string
   yellow(text: string): string

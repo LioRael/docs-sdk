@@ -60,8 +60,13 @@ export async function readPage(
   if (page?.status !== "exact") return
   const document = await page.loadCompiledDocument()
   if (!document) return
+  const nativePath = document.nativeView?.module
+  const publicEntry = routes.get(document.route)
+  // The build registry includes only the native modules in the public publication.
   const module =
-    !session && document.nativeView ? await nativeViews[document.nativeView.module]?.() : undefined
+    nativePath && publicEntry?.key === document.key && Object.hasOwn(nativeViews, nativePath)
+      ? await nativeViews[nativePath as keyof typeof nativeViews]?.()
+      : undefined
   const native: NativePageModule | undefined =
     typeof module?.default === "function"
       ? {

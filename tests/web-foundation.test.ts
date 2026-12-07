@@ -59,6 +59,7 @@ test("Next opens only native module registries that match the publication revisi
     `export default function Native() { return <h1>Native</h1> }\n`,
   )
   const release = await writeWebPublication(root)
+  assert.match(await readFile(resolve(root, ".docs-sdk/project.d.ts"), "utf8"), /"guide\/native"/)
   await readNativeWebPublication(root, release.file)
   const View = () => null
   const modules = { [source]: async () => ({ default: View }) }

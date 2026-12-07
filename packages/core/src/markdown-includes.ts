@@ -1,3 +1,4 @@
+import { codeLineMeta } from "./code-lines.js"
 import { initialDocumentState } from "./context.js"
 import {
   isComputeArguments,
@@ -11,6 +12,7 @@ import {
   type Jsx,
   bindingAttributes,
   conditionTest,
+  codeSourceAttributes,
   includeArguments,
 } from "./markdown-components.js"
 import { projectMdx } from "./markdown-mdx-projection.js"
@@ -42,7 +44,7 @@ export function markdownDependencies(text: string, file: string) {
   const possibleFacts =
     /\{\{entity[.:]/.test(text) ||
     (mdxFile && /<(?:Value|Reference|APIReference)\b|ref\(\s*["']entity[.:]/.test(text))
-  const possibleIncludes = mdxFile && /<Include\b/.test(text)
+  const possibleIncludes = mdxFile && /<Include\b|<CodeBlock\s[^>]*\bsrc\s*=/.test(text)
   if (!possibleFacts && !possibleIncludes) return result
   // Native inputs have their own structured compiler; keep their earlier conservative dependency handling.
   if (!mdxFile && !file.endsWith(".md")) return { facts: possibleFacts, includes: false }
@@ -57,7 +59,7 @@ export function markdownDependencies(text: string, file: string) {
     }
     if (token(node.url)) result.facts = true
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
-      if (node.name === "Include") result.includes = true
+      if (node.name === "Include" || codeSourceAttributes(node)) result.includes = true
       if (node.name === "Value" || node.name === "Reference" || node.name === "APIReference")
         result.facts = true
       for (const attribute of node.attributes ?? []) {
@@ -281,6 +283,12 @@ function markdownScopes(text: string, tree: ReturnType<typeof parser.parse>, sou
   tree.children = output
   return scopes
 }
+export type ResolveCodeSource = (
+  path: string,
+  region: string | undefined,
+  at: { source: string; line?: number },
+) => Promise<{ text: string; language: string; provenance: import("./model.js").Provenance }>
+
 export async function prepareIncludes(
   text: string,
   source: string,
@@ -303,6 +311,7 @@ export async function prepareIncludes(
   data?: ReadonlySet<string>,
   derivedState?: DocumentStateDerivations,
   packageStack: readonly string[] = [],
+  resolveCode?: ResolveCodeSource,
 ) {
   const tree = plainMarkdown ? parser.parse(text) : parseMdx(text)
   const scopes = plainMarkdown ? markdownScopes(text, tree, source) : undefined
@@ -638,6 +647,32 @@ export async function prepareIncludes(
   const instances = new Set<string>()
   async function expand(node: Node): Promise<Node[]> {
     const element = node as Jsx
+    if (
+      element.type === "mdxJsxFlowElement" &&
+      element.name === "CodeBlock" &&
+      !components?.has("CodeBlock") &&
+      element.attributes?.some((attribute) => attribute.name === "src")
+    ) {
+      const at = { source, line: node.position?.start.line }
+      const props = codeSourceAttributes(element)
+      if (!props || !resolveCode)
+        throw new DocsError(
+          "DOCS_CONTENT_REFERENCE",
+          "Expected a captured CodeBlock src with optional region, language or line settings and no children.",
+          at,
+        )
+      const resolved = await resolveCode(props.src!, props.region, at)
+      receipts.push({ markdown: "", provenance: [resolved.provenance] })
+      return [
+        {
+          type: "code",
+          lang: props.language ?? resolved.language,
+          value: resolved.text,
+          meta: codeLineMeta(props) || undefined,
+          position: node.position,
+        },
+      ]
+    }
     if (
       element.type !== "mdxJsxFlowElement" ||
       element.name !== "Include" ||

@@ -114,6 +114,7 @@ const projectResourcePattern =
   /^(.*)\.(template|source|connection|view|collection|component|navigation|context|extension|outline|metadata|og-template|og-renderer|value)\.(ts|mts|js|mjs|json)$/
 const scopedSourcePattern = /^(?:(.*)\/)?source\.(?:ts|mts|js|mjs)$/
 const scopedTemplatePattern = /^(?:(.*)\/)?template\.(?:ts|json)$/
+const scopedNavigationPattern = /^(?:(.*)\/)?navigation\.(?:ts|json)$/
 const scopedValuePattern = /^(?:(.*)\/)?value\.(?:ts|json)$/
 const scopedMetadataPattern = /^(?:(.*)\/)?metadata\.(?:ts|mts|js|mjs)$/
 type ProjectResourceKind =
@@ -166,6 +167,16 @@ export function projectResourceFile(file: string, root = "content") {
       id: template[1]?.replace(/^pages(?:\/|$)/, "") || "template",
       directory: true,
     }
+  const navigation = scopedNavigationPattern.exec(path)
+  if (navigation) {
+    const scope = navigation[1]?.replace(/^pages(?:\/|$)/, "")
+    return {
+      file,
+      kind: "navigation" as const,
+      id: scope ? scope + "/navigation" : "navigation",
+      directory: true,
+    }
+  }
   const value = scopedValuePattern.exec(path)
   if (value) return { file, kind: "value" as const, id: value[1] ?? "", directory: true }
   const metadata = scopedMetadataPattern.exec(path)
@@ -174,7 +185,10 @@ export function projectResourceFile(file: string, root = "content") {
     return { file, kind: "metadata" as const, id, directory: true }
   }
   const match = projectResourcePattern.exec(path)
-  if (!match || (match[3] === "json" && !["template", "outline", "value"].includes(match[2]!)))
+  if (
+    !match ||
+    (match[3] === "json" && !["template", "navigation", "outline", "value"].includes(match[2]!))
+  )
     return
   const kind = match[2] as ProjectResourceKind
   const parts = match[1]!.split("/")

@@ -17,7 +17,13 @@ export type SiteRenderTheme = Pick<
 > & { code: CodePresentation; cssMode?: ResolvedTheme["cssMode"] }
 
 export type SiteStyleFeature =
-  "twoslash" | "image-zoom" | "page-actions" | "ask-ai" | "document-components" | "theme"
+  | "twoslash"
+  | "image-zoom"
+  | "page-actions"
+  | "ask-ai"
+  | "document-components"
+  | "code-lines"
+  | "theme"
 
 export type SiteAssets = {
   islandResources?: {

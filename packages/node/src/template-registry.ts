@@ -1,6 +1,7 @@
 import { lstat, mkdir, readFile, realpath } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { canonicalJson, DocsError, type PackageSource } from "@docs-sdk-dev/core"
+import { record } from "@docs-sdk-dev/reader/content-schema"
 import { openRegistry } from "./registry-catalog.js"
 import { dataTemplate } from "./data-template.js"
 import { digest } from "./digest.js"
@@ -135,21 +136,25 @@ async function candidate(root: string, request: RegistryInput) {
     if (error.code !== "ENOENT") throw error
     return undefined
   })
-  let previous
+  let previous: { registry: Record<string, unknown>; definition: unknown } | undefined
   if (before !== undefined) {
+    let data: unknown
     try {
-      previous = JSON.parse(before)
+      data = JSON.parse(before)
     } catch {
       throw conflict(file)
     }
+    if (!record(data) || !record(data.registry)) throw conflict(file)
+    const { registry, definition: installed } = data
     if (
-      previous?.registry?.package !== pin.package ||
-      previous.registry.name !== pin.name ||
-      previous.registry.registry !== pin.registry ||
-      previous.definition === undefined ||
-      digest(canonicalJson(previous.definition)) !== previous.registry.revision
+      registry.package !== pin.package ||
+      registry.name !== pin.name ||
+      registry.registry !== pin.registry ||
+      installed === undefined ||
+      digest(canonicalJson(installed)) !== registry.revision
     )
       throw conflict(file)
+    previous = { registry, definition: installed }
   }
   const after = JSON.stringify({ registry: pin, definition }, null, 2) + "\n"
   const review = digest(canonicalJson([file, before ?? null, after]))

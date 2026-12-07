@@ -368,6 +368,47 @@ export default defineNavigation([nav.directory("guide")])`,
         ?.find(({ name }) => name === "handbook")
         ?.nodes[0]?.children?.some(({ document }) => document === automatic.key),
     )
+    const localNavigation = "content/guide/navigation.json"
+    const scopeNavigation = await measure(
+      root,
+      "Set a directory sidebar without project configuration",
+      { edits: [localNavigation], steps: 2 },
+      async (step) => {
+        await step("Write a directory navigation file", () =>
+          write(
+            localNavigation,
+            JSON.stringify([{ kind: "directory", path: "guide", title: "Handbook contents" }]),
+          ),
+        )
+        await step("Run docs build", build)
+      },
+    )
+    const scopedPage = (await manifest()).documents.find(
+      ({ route }) => route === "/guide/automatic/",
+    )
+    assert.equal(scopedPage?.presentation?.sidebar, "guide/navigation")
+    assert.match(await file(join(output, "guide/automatic/index.html")), /Handbook contents/)
+
+    const archive = "content/guide/backup.txt"
+    const localDownload = await measure(
+      root,
+      "Publish a file beside its documentation",
+      { edits: [archive, guide], steps: 3 },
+      async (step) => {
+        await step("Write the reusable file beside the document", () =>
+          write(archive, "Backup checklist.\n"),
+        )
+        await step("Link to the file relative to its document", async () =>
+          write(guide, (await file(guide)) + "\n[Backup checklist](./backup.txt)\n"),
+        )
+        await step("Run docs build", build)
+      },
+    )
+    const result = await file(join(output, "guide/deploy/index.html"))
+    const download = /href="\/(resource-assets\/authored\/[a-f0-9]{64}\.txt)"/.exec(result)?.[1]
+    assert.ok(download)
+    assert.equal(await file(join(output, download)), "Backup checklist.\n")
+
     const labels = "site/labels/en.json"
     const overrideLabel = await measure(
       root,
@@ -396,6 +437,8 @@ export default defineNavigation([nav.directory("guide")])`,
         move,
         discoverNavigation,
         automaticPlacement,
+        scopeNavigation,
+        localDownload,
         overrideLabel,
       ],
       staticRuntime: {

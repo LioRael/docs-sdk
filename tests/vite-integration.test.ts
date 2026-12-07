@@ -142,7 +142,9 @@ test("the host Vite plugin rebuilds docs, emits assets and types, and preserves 
   )
   assert.match(bundle, /Host Vite guide/)
   const declarations = join(docs, ".docs-sdk/vite-project.d.ts")
+  const canonicalDeclarations = join(docs, ".docs-sdk/project.d.ts")
   assert.match(await readFile(declarations, "utf8"), /"guide\/index": "body"/)
+  assert.equal(await readFile(canonicalDeclarations, "utf8"), await readFile(declarations, "utf8"))
   const server = await createServer({ ...viteConfig(), server: { host: "127.0.0.1", port: 0 } })
   try {
     await server.listen()
@@ -155,6 +157,9 @@ test("the host Vite plugin rebuilds docs, emits assets and types, and preserves 
     await writeFile(page, "# Edited Vite guide\n\n## Changed section\n")
     await waitUntil(async () => /Edited Vite guide/.test(await moduleText()))
     await writeFile(join(docs, "content/new-page.md"), "# Added page")
+    await waitUntil(async () =>
+      /"guide\/new-page"/.test(await readFile(canonicalDeclarations, "utf8")),
+    )
     await waitUntil(async () => /"guide\/new-page"/.test(await readFile(declarations, "utf8")))
     assert.equal(await (await fetch(new URL("fixture.txt", origin))).text(), "public docs resource")
     await writeFile(

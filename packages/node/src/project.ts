@@ -67,6 +67,8 @@ import {
   checkEditionRoutes,
   isSourceAssetPath,
 } from "@docs-sdk-dev/core"
+import { authoredAssets } from "./authored-assets.js"
+import { capturedCodeSource } from "./captured-code-source.js"
 import { type SourceAccess, sourceAccess } from "./source-access.js"
 import { type Snapshot, toolchainState, snapshotDigest } from "./project-snapshot.js"
 import { type SourceCacheTransaction } from "./source-cache.js"
@@ -267,7 +269,7 @@ export async function loadProject(
   }
   let definition = await verifyResult<ProjectDefinition>(async (loader) => {
     const importFile = async (path: string) =>
-      path === "value.json" || path.endsWith("/value.json") || path.endsWith(".value.json")
+      /(?:^|[/.])(?:value|navigation)\.json$/.test(path)
         ? { default: JSON.parse(snapshot.files.get(path)!.text) }
         : path.endsWith(".template.json") || path.endsWith("/template.json")
           ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
@@ -654,6 +656,44 @@ export function project(
         }
       : page
   }
+  const directoryNavigation = new Map<
+    string,
+    NonNullable<ProjectDefinition["navigationLayers"]>[number]
+  >()
+  const companionNavigation = new Map<
+    string,
+    NonNullable<ProjectDefinition["navigationLayers"]>[number]
+  >()
+  for (const layer of definition.navigationLayers ?? []) {
+    if (layer.directory) directoryNavigation.set(posix.dirname(layer.file), layer)
+    else companionNavigation.set(layer.file.replace(/\.navigation\.[^.]+$/, ""), layer)
+  }
+  function applyNavigationConvention(page: PageInput): PageInput {
+    const presentation = page.meta?.presentation
+    if (
+      presentation === null ||
+      (presentation !== undefined &&
+        (typeof presentation !== "object" || Object.hasOwn(presentation, "sidebar"))) ||
+      page.defaultOrigins?.findLast(({ field }) => field === "presentation")?.action === "clear"
+    )
+      return page
+    let layer = companionNavigation.get(page.file.replace(/(?:\.doc)?\.[^.]+$/, ""))
+    let directory = posix.dirname(page.file)
+    while (!layer && directory !== ".") {
+      layer = directoryNavigation.get(directory)
+      directory = posix.dirname(directory)
+    }
+    return layer
+      ? {
+          ...page,
+          meta: { ...page.meta, presentation: { ...presentation, sidebar: layer.id } },
+          defaultOrigins: [
+            ...(page.defaultOrigins ?? []),
+            { field: "presentation", source: layer.file, action: "set" },
+          ],
+        }
+      : page
+  }
   function applyBodyRenderer(page: PageInput): PageInput {
     if (page.nativeView) return page
     const nativeView = bodyRenderer(snapshot, page.file)
@@ -666,7 +706,9 @@ export function project(
         applyFolderDefaults(page, discovery.defaultsFor(page.scope, page.file), page.file, true),
       ),
     ),
-  ].map(applyBodyRenderer)
+  ]
+    .map(applyNavigationConvention)
+    .map(applyBodyRenderer)
   const requiredScopeRevision = digest(
     canonicalJson(
       snapshotFiles(snapshot)
@@ -733,6 +775,8 @@ export function project(
       )
     )
   }
+  const localAssets = authoredAssets(snapshot)
+  const providedAssets = definition.sourceAssets
   const mountedAssets = new Map<string, string>()
   for (const path of snapshot.publicAssets.keys()) {
     const git = snapshot.files.get(path)?.git
@@ -761,6 +805,7 @@ export function project(
         pages.map((page) => [page.routeParameters, routeOfPage(page)]),
       ]),
       [...mountedAssets],
+      [...localAssets.paths],
       origins,
       renderPlan,
     ]),
@@ -814,6 +859,7 @@ export function project(
           route = mountedAssets.get(`${git.source}:${posix.join(posix.dirname(git.path), decoded)}`)
       }
     }
+    route ??= localAssets.resolve(source, path, restrictions.getStore())
     if (!route)
       throw new DocsError(
         "DOCS_REFERENCE_UNKNOWN",
@@ -954,6 +1000,22 @@ export function project(
       componentsRevision,
       resolvePackageInclude,
       resolveDocumentInclude,
+      resolveCode(path, region, at) {
+        return capturedCodeSource(
+          (file) => {
+            if (authorRoutes.has(file) || dynamicRoutes.has(file))
+              throw new DocsError(
+                "DOCS_CONTENT_REFERENCE",
+                "Use an Include to compose a published document.",
+                at,
+              )
+            return read(file)
+          },
+          path,
+          region,
+          at,
+        )
+      },
       resolveFact,
       validateAccess: (rules, source) => validateAccessRules(rules, definition.access, source),
       recordAccessContexts: !!definition.access,
@@ -1009,6 +1071,7 @@ export function project(
       [...snapshot.publicAssets.keys()].map((path) => path.slice("public".length)),
     )
     for (const path of definition.sourceAssets?.keys() ?? []) assetPaths.add("/" + path)
+    for (const path of localAssets.paths.values()) assetPaths.add("/" + path)
     return brokenLinks(
       documents,
       projectRedirects(
@@ -1057,7 +1120,7 @@ export function project(
     )
     if (meta === undefined) return page
     const { meta: _previous, ...rest } = page as P & { meta?: unknown }
-    for (const field of ["template", "layout", "theme"] as const) {
+    for (const field of ["template", "layout", "theme", "presentation"] as const) {
       if (!page.defaultOrigins?.some((origin) => origin.field === field)) continue
       if (page.meta?.[field] === undefined) delete meta[field]
       else meta[field] = page.meta[field]
@@ -1738,14 +1801,6 @@ export function project(
       )
       attachImports(document, page.file)
       if (variants.length) {
-        if (definition.access)
-          throw new DocsError(
-            "DOCS_CONTEXT_CONTENT_INVALID",
-            conditions
-              ? "ContextContent requires a public publication."
-              : "Contextual template data requires a public publication.",
-            { source: page.file },
-          )
         document.contextDefaults = current
         document.contextVariants = await Promise.all(
           variants.map(async ({ context, requested, text }) => {
@@ -1892,7 +1947,9 @@ export function project(
     for (const [index, entries] of discovered.entries()) {
       if (entries) for (const entry of entries) outputs[index]!.push(await compileEntry(entry))
     }
+    let publishedLocalAssets: Map<string, Uint8Array> | undefined
     function finishDocument(document: Document): Document {
+      if (localAssets.paths.size) document = localAssets.attach(document, publishedLocalAssets)
       if (document.contextVariants)
         document = {
           ...document,
@@ -2140,7 +2197,11 @@ export function project(
           line: broken.line,
         },
       )
-    return discovery.documentOrder(documents.map(finishDocument))
+    if (localAssets.paths.size) publishedLocalAssets = new Map(providedAssets)
+    const finished = documents.map(finishDocument)
+    if (publishedLocalAssets?.size) definition.sourceAssets = publishedLocalAssets
+    else definition.sourceAssets = providedAssets
+    return discovery.documentOrder(finished)
   }
 
   /**
@@ -2227,6 +2288,8 @@ export function project(
     discoversPage: (file: string) => discovery.pages.some((page) => page.file === file),
     siteLinks,
     resolveLink,
+    authoredAssetSource: localAssets.source,
+    namedValues,
     components,
     pages,
     read,

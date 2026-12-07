@@ -780,6 +780,7 @@ export function createCompiler(
     resolveFact?: ResolveMdxFact
     resolveDocumentInclude?: ResolveDocumentInclude
     resolvePackageInclude?: ResolvePackageInclude
+    resolveCode?: import("./markdown-includes.js").ResolveCodeSource
     dimensionDefinitions?: (identity: Identity) => readonly RegisteredDimension[]
     contextBridge?: import("./context.js").PublishedContext
     sectionGeneration?: {
@@ -1306,7 +1307,7 @@ export function createCompiler(
     const includes =
       binding !== undefined ||
       (source.endsWith(".mdx") &&
-        /<(?:Include|When|Value|Reference|APIReference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(
+        /<(?:Include|When|Value|Reference|APIReference)\b|<CodeBlock\s[^>]*\bsrc\s*=|=\{\s*ref\(|\bbind:[\w-]+=/.test(
           loaded.text,
         ))
     const included =
@@ -1346,6 +1347,8 @@ export function createCompiler(
             bridge && new Set(bridge.keys.map(({ id }) => id)),
             dataKeys,
             settings?.documentValues?.derivedState,
+            undefined,
+            options.resolveCode,
           )
         : undefined
     // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.

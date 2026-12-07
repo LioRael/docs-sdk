@@ -1,5 +1,10 @@
-import { documentEntityId, variantId } from "@docs-sdk-dev/core"
-import { contextualSearch, createReader, type Manifest } from "@docs-sdk-dev/reader"
+import {
+  contextualSearch,
+  createReader,
+  documentEntityId,
+  variantId,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import { visitProductDocuments } from "./navigation.js"
 import type { RuntimeSearchOptions } from "./runtime.js"
 

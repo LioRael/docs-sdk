@@ -15,6 +15,7 @@ import {
   isPublicationPath,
   localeDimension,
   type Manifest,
+  type Context,
 } from "@docs-sdk-dev/reader"
 import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
 import { requestPublicationAccess } from "@docs-sdk-dev/node/internal/publication"
@@ -30,6 +31,7 @@ import {
 import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/site-build"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 import { createPageContextPresenter } from "@docs-sdk-dev/web/context-bridge"
+import { contextParameter } from "@docs-sdk-dev/web/context-url"
 import { createDocs } from "@docs-sdk-dev/web/application"
 import { prepareRequestPage, readAgentContext, type RuntimeReader } from "@docs-sdk-dev/web/runtime"
 import { hideProtectedPage, revalidateProtectedHistory } from "@docs-sdk-dev/web/protected-history"
@@ -89,12 +91,19 @@ export async function openSiteRequestAccess(
   )
   const dynamicRoutes = new Set(plan.dynamicRoutes)
   const assets = new Set(plan.privateAssets)
-  const allMarkdown = new Map<string, { document: string; section?: string }>()
+  const allMarkdown = new Map<string, { document: string; section?: string; context?: Context }>()
   for (const entry of createManifest(documents, stored.revision).documents) {
     if (!dynamicRoutes.has(entry.route)) continue
-    allMarkdown.set("/" + entry.markdown, { document: entry.key })
-    for (const section of entry.sections)
-      allMarkdown.set("/" + section.markdown, { document: entry.key, section: section.id })
+    for (const projection of [entry, ...(entry.contextVariants ?? [])]) {
+      const context = "context" in projection ? projection.context : undefined
+      allMarkdown.set("/" + projection.markdown, { document: entry.key, context })
+      for (const section of projection.sections)
+        allMarkdown.set("/" + section.markdown, {
+          document: entry.key,
+          section: section.id,
+          context,
+        })
+    }
   }
   const publicAliases = new Set(published.redirects?.map((rule) => rule.from))
   const privateAliases = new Set(
@@ -357,12 +366,16 @@ export async function openSiteRequestAccess(
           : byRoute.get(local.endsWith("/") ? local : local + "/")
         const entry = manifest.documents.find(({ key }) => key === document?.key)
         if (!entry) return json({ error: "Not found" }, 404)
+        const readingUrl = new URL(input.url)
+        for (const [name, value] of Object.entries(originalMarkdown?.context ?? {}))
+          readingUrl.searchParams.set(contextParameter(name), value)
+        const readingRequest = originalMarkdown?.context ? new Request(readingUrl, input) : input
         const { page } = await prepareRequestPage(
           scope.runtime!,
           entry,
           publication.contexts?.[entry.key],
           createPageContextPresenter(manifest, base),
-          { request: input, restricted: true },
+          { request: readingRequest, restricted: true },
         )
         if (!page) return json({ error: "Not found" }, 404)
         const section = originalMarkdown?.section ?? query.get("section") ?? undefined

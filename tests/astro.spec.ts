@@ -53,7 +53,7 @@ for (const [mode, restricted] of [
         filter: (path) => !generated.has(basename(path)),
       })
       await copyReferencePublication(join(root, "docs"), {
-        publicWorkflow: !restricted,
+        publicWorkflow: true,
         privateAccess: restricted,
       })
       const env: NodeJS.ProcessEnv = {
@@ -146,10 +146,9 @@ for (const [mode, restricted] of [
           expect(await fieldHtml.text()).toContain(
             "Record the serial number before adjusting the sensor.",
           )
-          if (!restricted)
-            await expectReferenceFieldResponse(
-              await request.get(base + "/markdown/guide/workflow.txt" + fieldQuery),
-            )
+          await expectReferenceFieldResponse(
+            await request.get(base + "/markdown/guide/workflow.txt" + fieldQuery),
+          )
           expectReferenceSearch(
             await (await request.get(base + "/search.json?q=anemometer")).json(),
           )

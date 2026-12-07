@@ -1045,6 +1045,57 @@ export async function createLanguageService(options: LanguageServiceOptions) {
       }
     }
 
+    const namedValueReference =
+      /(?:\{\{\s*|\bref\(\s*["']|<Value\s+ref=["'])([a-zA-Z_][\w-]*(?:#[a-zA-Z_\w.-]*)?)?$/.exec(
+        prefix,
+      )
+    if (namedValueReference && project.model) {
+      const query = namedValueReference[1] ?? ""
+      const { named, namedOrigins } = project.model.namedValues(open.file)
+      const [key, field] = query.split("#", 2)
+      const typeOf = (value: unknown) =>
+        value === null ? "null" : Array.isArray(value) ? "array" : typeof value
+      let choices: { id: string; value: unknown; owner: string }[] = Object.entries(named).map(
+        ([id, value]) => ({ id, value, owner: id }),
+      )
+      let partial = query
+      if (key && field !== undefined) {
+        const parts = field.split(".")
+        partial = parts.pop() ?? ""
+        let parent: unknown = Object.hasOwn(named, key) ? named[key] : undefined
+        for (const part of parts)
+          parent = record(parent) && Object.hasOwn(parent, part) ? parent[part] : undefined
+        choices = record(parent)
+          ? Object.entries(parent)
+              .filter(([id]) => /^[a-zA-Z_][\w-]*$/.test(id))
+              .map(([id, value]) => ({ id, value, owner: key }))
+          : []
+      }
+      const start = position.character - partial.length
+      const rest = lines.lineText(position.line).slice(position.character)
+      const end = position.character + (/^[\w-]*/.exec(rest)?.[0].length ?? 0)
+      return {
+        isIncomplete: false,
+        items: choices
+          .filter(({ id }) => id.startsWith(partial))
+          .map(({ id, value, owner }) => ({
+            label: id,
+            kind: 10,
+            detail: "Value · " + typeOf(value),
+            ...(Object.hasOwn(namedOrigins, owner) && {
+              documentation: "Source: " + namedOrigins[owner]!.source,
+            }),
+            textEdit: {
+              range: {
+                start: { line: position.line, character: start },
+                end: { line: position.line, character: end },
+              },
+              newText: id,
+            },
+          })),
+      }
+    }
+
     // Entity IDs in the frontmatter's references.
     const fence = frontmatterEnd(lines)
     if (position.line > 0 && position.line < fence) {
@@ -1446,8 +1497,54 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     const base = await current()
     if (documents.get(uri) !== open) return []
     const lines = lineIndex(open.text)
+    const version = open.version
+    const named = base.model?.namedValues(open.file).named
     return params.context.diagnostics.flatMap((diagnostic) => {
-      if (diagnostic.source !== "docs-sdk" || diagnostic.code !== "DOCS_LINK_BROKEN") return []
+      if (diagnostic.source !== "docs-sdk") return []
+      function fix(title: string, range: Range, newText: string): CodeAction[] {
+        return [
+          {
+            title,
+            kind: "quickfix",
+            isPreferred: true,
+            diagnostics: [diagnostic],
+            edit: {
+              documentChanges: [
+                {
+                  textDocument: { uri, version },
+                  edits: [{ range, newText }],
+                },
+              ],
+            },
+          },
+        ]
+      }
+      if (diagnostic.code === "DOCS_VALUE_MISSING" && named) {
+        if (typeof diagnostic.message !== "string") return []
+        const key = /^Unknown scoped value ([A-Za-z_][\w-]*)\.$/.exec(diagnostic.message)?.[1]
+        if (!key || Object.hasOwn(named, key)) return []
+        const folded = key.toLowerCase()
+        const replacements = Object.keys(named).filter((name) => name.toLowerCase() === folded)
+        if (replacements.length !== 1) return []
+        const newText = replacements[0]!
+        if (named[newText] !== null && typeof named[newText] === "object") return []
+        const line = diagnostic.range.start.line
+        const matches = [
+          ...lines.lineText(line).matchAll(/\{\{(\s*)([A-Za-z_][\w-]*)\s*\}\}/g),
+        ].filter((match) => match[2] === key)
+        if (matches.length !== 1) return []
+        const match = matches[0]!
+        const character = match.index + 2 + match[1]!.length
+        return fix(
+          "Use " + newText,
+          {
+            start: { line, character },
+            end: { line, character: character + key.length },
+          },
+          newText,
+        )
+      }
+      if (diagnostic.code !== "DOCS_LINK_BROKEN") return []
       const link = linkAt(open, lines.offset(diagnostic.range.start))
       if (!link?.range || link.range.end !== lines.offset(diagnostic.range.end) || link.media)
         return []
@@ -1460,22 +1557,7 @@ export async function createLanguageService(options: LanguageServiceOptions) {
       if (matches.length !== 1) return []
       const anchor = matches[0]!
       const newText = link.url.slice(0, link.url.indexOf("#") + 1) + encodeURIComponent(anchor)
-      return [
-        {
-          title: "Use #" + anchor,
-          kind: "quickfix",
-          isPreferred: true,
-          diagnostics: [diagnostic],
-          edit: {
-            documentChanges: [
-              {
-                textDocument: { uri, version: open.version },
-                edits: [{ range: lines.range(link.range.start, link.range.end), newText }],
-              },
-            ],
-          },
-        },
-      ]
+      return fix("Use #" + anchor, lines.range(link.range.start, link.range.end), newText)
     })
   }
 

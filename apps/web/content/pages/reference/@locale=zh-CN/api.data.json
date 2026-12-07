@@ -1944,8 +1944,8 @@
         "descriptions",
         "symbol:reference/react-page-actions/PageActionsOptions::property:markdown"
       ],
-      "from": "Where a page's published Markdown is served, given its route. Defaults to `/api/markdown/<route>`, the route\nhandler the Next starter has.",
-      "value": "根据页面路由给出已发布 Markdown 的地址。默认为 `/api/markdown/<route>`，即 Next 起步项目自带的路由处理器。"
+      "from": "Where the host serves Markdown for the supplied route.",
+      "value": "根据页面路由给出已发布 Markdown 的宿主地址。"
     },
     {
       "path": [
@@ -1968,8 +1968,8 @@
         "descriptions",
         "symbol:reference/react-page-actions/PageActionsOptions::property:url"
       ],
-      "from": "The site's absolute URL. Assistant links need it: the assistant fetches the page's Markdown from there. Without it,\npages offer Copy page only.",
-      "value": "站点的绝对 URL。助手链接需要它：助手从这个地址获取页面的 Markdown。省略时页面只提供复制操作。"
+      "from": "Absolute Site URL for assistant links.",
+      "value": "用于生成助手链接的站点绝对 URL。"
     },
     {
       "path": ["descriptions", "symbol:reference/react-page-actions/pageActionsTheme"],
@@ -1989,8 +1989,8 @@
         "descriptions",
         "symbol:reference/react-page-actions/pageActionsTheme::property:().options.markdown"
       ],
-      "from": "Where a page's published Markdown is served, given its route. Defaults to `/api/markdown/<route>`, the route\nhandler the Next starter has.",
-      "value": "根据页面路由给出已发布 Markdown 的地址。默认为 `/api/markdown/<route>`，即 Next 起步项目自带的路由处理器。"
+      "from": "Where the host serves Markdown for the supplied route.",
+      "value": "根据页面路由给出已发布 Markdown 的宿主地址。"
     },
     {
       "path": [
@@ -2013,8 +2013,8 @@
         "descriptions",
         "symbol:reference/react-page-actions/pageActionsTheme::property:().options.url"
       ],
-      "from": "The site's absolute URL. Assistant links need it: the assistant fetches the page's Markdown from there. Without it,\npages offer Copy page only.",
-      "value": "站点的绝对 URL。助手链接需要它：助手从这个地址获取页面的 Markdown。省略时页面只提供复制操作。"
+      "from": "Absolute Site URL for assistant links.",
+      "value": "用于生成助手链接的站点绝对 URL。"
     },
     {
       "path": ["descriptions", "symbol:reference/react-reading/createReadingProgressBehavior"],
@@ -2795,8 +2795,8 @@
         "descriptions",
         "symbol:reference/site-plugin-page-actions/pageActions::property:().options.placement"
       ],
-      "from": "Show actions below the title (default) or in the default Site theme’s desktop outline actions.",
-      "value": "在标题下方（默认）或默认 Site 主题桌面端页内目录的操作区中显示操作。"
+      "from": "Use the article header or the outline style for the actions.",
+      "value": "使用标题区或页内目录的操作样式。"
     },
     {
       "path": [
@@ -2819,8 +2819,8 @@
         "descriptions",
         "symbol:reference/site-plugin-page-actions/pageActions::property:().options.url"
       ],
-      "from": "The site's absolute URL, as in `site.url`. Assistant links need it: the assistant fetches the page's Markdown from\nthere. Without it, pages offer Copy page only.",
-      "value": "站点的绝对 URL，与 `site.url` 相同。助手链接需要它：助手从这个地址获取页面的 Markdown。省略时页面只提供复制操作。"
+      "from": "Absolute Site URL for assistant links.",
+      "value": "用于生成助手链接的站点绝对 URL。"
     },
     {
       "path": ["descriptions", "symbol:reference/site-plugin-twoslash/twoslash"],
@@ -3171,8 +3171,8 @@
         "descriptions",
         "symbol:reference/solid-page-actions/PageActionsOptions::property:placement"
       ],
-      "from": "Show actions below the title (default) or in the default Site theme’s desktop outline actions.",
-      "value": "在标题下方（默认）或默认 Site 主题桌面端页内目录的操作区中显示操作。"
+      "from": "Use the article header or the outline style for the actions.",
+      "value": "使用标题区或页内目录的操作样式。"
     },
     {
       "path": [
@@ -3195,8 +3195,8 @@
         "descriptions",
         "symbol:reference/solid-page-actions/PageActionsOptions::property:url"
       ],
-      "from": "The site's absolute URL, as in `site.url`. Assistant links need it: the assistant fetches the page's Markdown from\nthere. Without it, pages offer Copy page only.",
-      "value": "站点的绝对 URL，与 `site.url` 相同。助手链接需要它：助手从这个地址获取页面的 Markdown。省略时页面只提供复制操作。"
+      "from": "Absolute Site URL for assistant links.",
+      "value": "用于生成助手链接的站点绝对 URL。"
     },
     {
       "path": ["descriptions", "symbol:reference/solid-page-actions/pageActionsTheme"],
@@ -3216,8 +3216,8 @@
         "descriptions",
         "symbol:reference/solid-page-actions/pageActionsTheme::property:().options.placement"
       ],
-      "from": "Show actions below the title (default) or in the default Site theme’s desktop outline actions.",
-      "value": "在标题下方（默认）或默认 Site 主题桌面端页内目录的操作区中显示操作。"
+      "from": "Use the article header or the outline style for the actions.",
+      "value": "使用标题区或页内目录的操作样式。"
     },
     {
       "path": [
@@ -3240,8 +3240,8 @@
         "descriptions",
         "symbol:reference/solid-page-actions/pageActionsTheme::property:().options.url"
       ],
-      "from": "The site's absolute URL, as in `site.url`. Assistant links need it: the assistant fetches the page's Markdown from\nthere. Without it, pages offer Copy page only.",
-      "value": "站点的绝对 URL，与 `site.url` 相同。助手链接需要它：助手从这个地址获取页面的 Markdown。省略时页面只提供复制操作。"
+      "from": "Absolute Site URL for assistant links.",
+      "value": "用于生成助手链接的站点绝对 URL。"
     },
     {
       "path": ["descriptions", "symbol:reference/solid-reading/createReadingProgressBehavior"],

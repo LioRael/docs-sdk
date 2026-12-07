@@ -226,12 +226,12 @@ export const withWeb: WithWeb = async (
       dimensionInputs.dimensions ||
       dimensionInputs.editions ||
       documents.some(({ dimensionDeclarations }) => dimensionDeclarations?.length)
-    if (dimensions || customMarkup || access) {
+    if (dimensions || access) {
       features.add("dimensions")
       features.add("dimensionControls")
       features.add("persistence")
     }
-    if (dimensions || site?.context || customMarkup || access) features.add("contextBridge")
+    if (dimensions || site?.context || access) features.add("contextBridge")
     if (theme?.skin === "fumadocs" || customMarkup) features.add("fumadocsToc")
     const markers = {
       accordions: "data-docs-accordions",

@@ -221,7 +221,7 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       }),
     )
     await page.setExtraHTTPHeaders({ Authorization: "Bearer north" })
-    await expectReferencePublication(page, host + referenceRoute)
+    await expectReferencePublication(page, host + referenceRoute, { portableMarkdown: true })
     await expectToolReleases(page, host)
     await page.goto(path)
     await expect(page.getByRole("heading", { name: "Dispatch help" })).toBeVisible()

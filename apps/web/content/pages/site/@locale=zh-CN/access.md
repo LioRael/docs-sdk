@@ -87,6 +87,8 @@ Paid members can read these instructions.
 :::
 ```
 
+MDX 的 `When` 分支也可以包含受限区块。例如，在现场检查分支内用 `:::restricted{access="member"}` 保护校准步骤。正文、目录、Markdown 和 Agent 输出共用选定的分支及会话权限。条件章节或区块的策略可从 `resource.context` 读取实际采用的阅读选项。权限仍由宿主会话判定。
+
 结构化 JSON 和 TypeScript 内容可在顶层块上设置 `access`。读取受保护的内嵌内容时，读者还需要有权访问被引用的内容，包括其中被复制的受保护内容块。含有链接或嵌入了受限依赖的投影，可能会整体隐藏。请将可独立访问的简介放在单独的块或章节里。
 
 将受保护的本地文件放在 `protected-assets/`，并在 `assetAccess` 注册部署后以站点根目录为基准的 URL。链接资源也可以继承调用它的读取端的限制。项目的 `public/` 目录遵循宿主自己的部署规则。Next.js 会直接提供该目录，因此 Docs SDK 的 Web 构建器拒绝将受限文件放在那里。

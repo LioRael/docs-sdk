@@ -117,6 +117,10 @@ The second heading links to `/guide/recovery/#check-the-archive`. Add a `descrip
 
 Custom frontmatter such as `author` or `difficulty` is available to templates and structured queries. Select fields with `showMetadata` when readers should see them. Use [content derivation](/site/editions/) for documents that follow another source, and [metadata](/site/metadata/) for presentation and custom fields.
 
+## Keep images and downloads beside a document
+
+Link to captured images and downloads with paths relative to the document that contains the link. For example, `![Receiver diagram](./images/receiver.svg)` and `[Checklist](./receiver.txt)` publish those files and record where they came from. A reviewed `docs move` updates the relative links when the document moves to another directory. Put independent site-wide files in `public/` when they need a stable URL.
+
 ## Build a semantic page in TypeScript
 
 Save this as `content/guide/installation.ts`. The default export uses the same structured content and projection pipeline as a native JSON document.

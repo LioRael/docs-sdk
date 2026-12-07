@@ -14,6 +14,7 @@ import {
 } from "@docs-sdk-dev/node/internal/project"
 import { publicationRecord, verifyLocalPublication } from "@docs-sdk-dev/node/internal/publication"
 import { verifyExample } from "./verify-example.js"
+import { workflowArgs } from "./commands.js"
 
 const validator = {
   id: "docs-sdk/verify-examples",
@@ -41,23 +42,25 @@ async function currentPublication(root: string, snapshot: string) {
 
 /** Project configuration and all example tooling are invoked only after explicit CLI consent. */
 export async function verifyExamples(root: string, args: string[], signal?: AbortSignal) {
-  if (!args.includes("--allow-execute"))
-    throw new DocsError(
-      "DOCS_EXAMPLE_PERMISSION",
-      "Verifying trusted project examples requires --allow-execute.",
-    )
-  const flags = [...args]
-  flags.splice(flags.indexOf("--allow-execute"), 1)
-  if (
-    flags.length &&
-    (flags.length !== 2 || flags[0] !== "--example" || !flags[1] || flags[1].startsWith("--"))
+  const { positional, input } = workflowArgs(
+    args,
+    { example: "example" },
+    {
+      "allow-execute": "allowExecute",
+    },
   )
+  if (positional.length)
     throw new DocsError(
       "DOCS_OPERATION_INPUT",
       "Expected docs verify-examples [--example <id>] --allow-execute.",
     )
+  if (!input.allowExecute)
+    throw new DocsError(
+      "DOCS_EXAMPLE_PERMISSION",
+      "Verifying trusted project examples requires --allow-execute.",
+    )
   signal?.throwIfAborted()
-  const id = flags[1]
+  const id = typeof input.example === "string" ? input.example : undefined
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot, undefined, false, { signal })
   const candidates = new Map<string, { module: ExampleModule; route?: string }>()

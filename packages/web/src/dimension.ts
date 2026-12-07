@@ -5,10 +5,10 @@ import {
   englishEditionText,
   type EditionSwitcher,
   type EditionText,
-} from "@docs-sdk-dev/core"
+} from "@docs-sdk-dev/core/internal/reading"
 import { documentKey, type Manifest, type RegisteredDimension } from "@docs-sdk-dev/reader"
 import type { ContextController } from "@docs-sdk-dev/core/context"
-import type { Identity } from "@docs-sdk-dev/core"
+import type { Identity } from "@docs-sdk-dev/reader"
 
 type DimensionPage = Manifest["documents"][number]
 

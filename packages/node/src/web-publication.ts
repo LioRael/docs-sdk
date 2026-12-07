@@ -525,7 +525,9 @@ export async function writeWebPublication(
     annotateCode?: CodeAnnotator
   } = {},
 ) {
+  const { projectDeclarations, writeProjectDeclarations } = await import("./project-symbols.js")
   const file = resolve(root, output)
+  let declarations: string | undefined
   const { publication, server } = await compilePublication(
     root,
     expectedSnapshot,
@@ -533,6 +535,9 @@ export async function writeWebPublication(
     options.cache,
     true,
     options.annotateCode,
+    (inputs) => {
+      declarations = projectDeclarations(inputs)
+    },
   )
   await mkdir(dirname(file), { recursive: true })
   const privateOutput = server
@@ -541,6 +546,8 @@ export async function writeWebPublication(
   await options.beforePublish?.(nativeBuildInput(publication, server))
   if (server && privateOutput) await writeAtomically(privateOutput, server)
   await writeAtomically(file, publication)
+  if (declarations !== undefined)
+    await writeProjectDeclarations(resolve(root, ".docs-sdk/project.d.ts"), declarations)
   return {
     file,
     documents: publication.documents.length,

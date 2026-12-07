@@ -15,6 +15,9 @@ export interface NavigationPlacement {
   title: string
   kind: string
   description?: string
+  icon?: string
+  defaultOpen?: boolean
+  collapsible?: boolean
   route?: string
   document?: string
   availability?: Context
@@ -71,10 +74,28 @@ export function filterNavigationView(
         visible.push({ ...node, children })
       } else visible.push(node)
     }
-    return changed ? visible : nodes
+    const pruned = trimNavigationSeparators(visible)
+    return changed || pruned !== visible ? pruned : nodes
   }
   const nodes = filter(view.nodes)
   return nodes === view.nodes ? view : { ...view, nodes }
+}
+
+/** Drop separators without visible destinations around them. */
+export function trimNavigationSeparators(nodes: NavigationPlacement[]): NavigationPlacement[] {
+  if (!nodes.some((node) => node.kind === "separator")) return nodes
+  const visible: NavigationPlacement[] = []
+  let separator: NavigationPlacement | undefined
+  for (const node of nodes) {
+    if (node.kind === "separator") {
+      separator = node
+    } else {
+      if (separator && (separator.title || visible.length)) visible.push(separator)
+      separator = undefined
+      visible.push(node)
+    }
+  }
+  return visible.length === nodes.length ? nodes : visible
 }
 
 /** The first placement of a document is its default. A host retaining a placement may select its other path. */

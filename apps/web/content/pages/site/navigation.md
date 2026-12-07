@@ -20,6 +20,41 @@ File names and subfolders can occupy named positions. Generated pages participat
 
 Nested folders create nested navigation groups. A page's title can change independently of its filename. Set frontmatter `id` explicitly when a translated filename must share another edition's identity. Set `navigation: { hidden: true }` in a page's frontmatter to omit it from automatic navigation while keeping its route.
 
+## Set a sidebar for a directory or page
+
+Add `navigation.ts` or `navigation.json` beside the pages that should share a sidebar. A nested directory can provide its own file. A page can use a different sidebar from a matching companion such as `backup.navigation.ts`. An explicit `presentation.sidebar` in page or folder metadata takes precedence. Set it to `false` to hide the sidebar.
+
+A JSON navigation file accepts the same tree as `defineNavigation`. For example, save this as `content/handbook/navigation.json` to list the handbook pages in a single group while omitting the internal directory.
+
+```json
+[
+  {
+    "kind": "directory",
+    "path": "handbook",
+    "flatten": true,
+    "exclude": ["internal"]
+  }
+]
+```
+
+`flatten` and `exclude` apply to automatic entries. Explicit placements in `children` stay where you place them.
+
+Use `index` to put a landing page before a directory's other entries. Groups and directories accept `defaultOpen: true` to start expanded and `collapsible: false` to keep their links visible. The folder containing the current page opens automatically.
+
+```ts title="content/handbook/navigation.ts"
+import { defineNavigation, nav } from "@docs-sdk-dev/site/config"
+
+export default defineNavigation([
+  nav.directory("handbook", {
+    index: "handbook/index",
+    defaultOpen: true,
+    children: [nav.separator("Operations"), nav.auto()],
+  }),
+])
+```
+
+A separator adds a label between links without adding a route. For an unlabeled rule, use `nav.separator(undefined, { id: "operations" })`. Set `icon` to a name when a custom Framework navigation tree supplies an icon renderer.
+
 ## Move a published page
 
 Readers may have bookmarked the original path. Add its replacement to the project's configuration and update internal links to the new destination.

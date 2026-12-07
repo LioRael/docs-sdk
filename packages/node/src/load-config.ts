@@ -173,6 +173,7 @@ export type ProjectDefinition = Omit<
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
   templateLayers?: readonly { id: string; file: string; directory: boolean }[]
+  navigationLayers?: readonly { id: string; file: string; directory: boolean }[]
   prepareSources?(
     read: ReadSource,
     files: readonly string[],
@@ -1032,6 +1033,13 @@ export async function loadConfig(
     ...(outlineEntries.size && { outlineViews: namedOutlines }),
     ...(metadataLayers.length && { metadataLayers }),
     ...(templateLayers.length && { templateLayers }),
+    ...(local.navigation.length && {
+      navigationLayers: local.navigation.map(({ id, file, directory }) => ({
+        id: id!,
+        file,
+        directory,
+      })),
+    }),
     ...(local.values.length && { valueLayers: local.values }),
     ...(ogTemplates.length && { ogTemplates }),
     ...(ogRenderers.length && { ogRenderers }),

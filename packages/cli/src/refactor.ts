@@ -9,6 +9,7 @@ import {
   variantId,
   isSourceAssetPath,
   markdownLinks,
+  markdownFileReferences,
   pageBodyOffset,
   type Document,
 } from "@docs-sdk-dev/core"
@@ -256,6 +257,13 @@ function rewriteLinks(
   findings: RefactorFinding[],
 ) {
   const oldPaths = new Map([...routes].map(([old, next]) => [routeKey(old), next]))
+  function rebaseFile(file: string, asset: string) {
+    const owner = editor.moves.get(file) ?? file
+    const target = editor.moves.get(asset) ?? asset
+    if (posix.dirname(owner) === posix.dirname(file) && target === asset) return
+    const relative = posix.relative(posix.dirname(owner), target)
+    return relative.startsWith("../") ? relative : "./" + relative
+  }
   function nextPath(file: string, url: string) {
     if (!url || external.test(url) || url.startsWith("#") || url.startsWith("?")) return
     const path = url.split(/[?#]/, 1)[0]!
@@ -267,9 +275,11 @@ function rewriteLinks(
         return
       }
     }
+    const moved = editor.moves.get(file)
+    const asset = !path.startsWith("/") && model.authoredAssetSource(route)
+    if (asset) return rebaseFile(file, asset)?.split("/").map(encodeURIComponent).join("/")
     const destination =
-      oldPaths.get(routeKey(route)) ??
-      (!path.startsWith("/") && editor.moves.has(file) ? route : undefined)
+      oldPaths.get(routeKey(route)) ?? (!path.startsWith("/") && moved ? route : undefined)
     if (destination !== path) return destination
   }
   function report(file: string, readOnly: boolean, line?: number) {
@@ -305,19 +315,36 @@ function rewriteLinks(
     }
     let offset: number
     let links: ReturnType<typeof markdownLinks>
+    let resources: ReturnType<typeof markdownFileReferences> = []
     try {
       offset = pageBodyOffset(source.text, file)
-      links = markdownLinks(source.text.slice(offset), {
-        mdx: file.endsWith(".mdx"),
-        sourceRanges: true,
-        lineOffset: source.text.slice(0, offset).split("\n").length - 1,
-      })
+      const body = source.text.slice(offset)
+      const mdx = file.endsWith(".mdx")
+      const lineOffset = source.text.slice(0, offset).split("\n").length - 1
+      links = markdownLinks(body, { mdx, sourceRanges: true, lineOffset })
+      if (mdx && /<(?:CodeBlock|Include)[\s>]/.test(body))
+        resources = markdownFileReferences(body, lineOffset)
     } catch {
       report(file, false)
       continue
     }
+    for (const { path, start, end, quote, line } of resources) {
+      const asset = posix.normalize(posix.join(posix.dirname(file), path))
+      if (posix.isAbsolute(path) || !isSourceAssetPath(asset) || !snapshot.files.has(asset))
+        continue
+      const rebased = rebaseFile(file, asset)
+      if (!rebased || rebased === path) continue
+      if (!editable) {
+        report(file, true, line)
+        continue
+      }
+      const text = rebased
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(quote, quote === '"' ? "&quot;" : "&#39;")
+      editor.execute(file, { start: offset + start, end: offset + end, text }, true)
+    }
     for (const link of links) {
-      if (link.image || link.media) continue
       const destination = nextPath(file, link.url)
       if (!destination) continue
       if (!editable || !link.pathRange) {
@@ -598,7 +625,7 @@ function renameDefinitions(
   }
   if (owner && !declarationEdits) {
     const convention = projectResourceFile(owner)
-    if (convention?.kind === kind && convention.id === name) {
+    if (convention?.kind === kind && convention.id === name && !("directory" in convention)) {
       const suffix = owner.slice(owner.lastIndexOf("." + kind + "."))
       const prefix = owner.slice(0, -suffix.length - name.length)
       editor.move(owner, prefix + to + suffix)
@@ -618,7 +645,7 @@ function documentMatches(document: Document, from: string) {
 }
 
 const documentCompanion =
-  /^\.(?:meta\.(?:ts|json)|metadata\.(?:ts|data\.json)|theme\.(?:(?:solid|react)\.)?tsx|render\.tsx|template\.(?:ts|json)|value\.(?:ts|json)|navigation\.(?:ts|json)|og\.(?:png|jpe?g|webp|avif|svg))$/
+  /^\.(?:meta\.(?:ts|json)|metadata\.(?:ts|data\.json)|theme\.(?:(?:solid|react)\.)?tsx|render\.tsx|source\.(?:ts|mts|js|mjs)|template\.(?:ts|json)|value\.(?:ts|json)|navigation\.(?:ts|json)|og\.(?:png|jpe?g|webp|avif|svg))$/
 
 function moveCompanions(
   snapshot: Snapshot,

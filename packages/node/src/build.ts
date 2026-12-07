@@ -22,25 +22,8 @@ import type { WithWeb } from "./web-adapter.js"
 import type { OgCacheObservation } from "./metadata-publication.js"
 import type { PublicationRecord } from "./publications.js"
 
-export const buildPhases = [
-  "capture",
-  "openCaches",
-  "loadProject",
-  "compile",
-  "publish",
-  "commitCaches",
-] as const
-
-type BuildPhase = (typeof buildPhases)[number]
-export type BuildPhaseProfile = Partial<Record<BuildPhase, number>>
-
-export function startBuildPhase(profile: BuildPhaseProfile | undefined, phase: BuildPhase) {
-  if (!profile) return
-  const started = performance.now()
-  return () => {
-    profile[phase] = Math.round((performance.now() - started) * 100) / 100
-  }
-}
+import { startBuildPhase, type BuildPhaseProfile } from "./build-phases.js"
+export { buildPhases, startBuildPhase, type BuildPhaseProfile } from "./build-phases.js"
 
 export interface BuildOptions {
   phasesMs?: BuildPhaseProfile

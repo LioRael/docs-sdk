@@ -1,12 +1,9 @@
 import type { HostOperation } from "./operations-contracts.js"
-import { diagnose } from "./diagnostics.js"
 import { realpath } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { resolve } from "node:path"
 import { defineOperation } from "@docs-sdk-dev/core"
 import { verifySite } from "@docs-sdk-dev/node/internal/publication"
-import { captureExpected, loadProject, project } from "@docs-sdk-dev/node/internal/project"
-import { assetFiles, checkSite, siteSettings, validateSemantics } from "./web.js"
 
 import { sha256, text, none, snapshotPinInput, provenance, offset } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
@@ -46,6 +43,7 @@ export const verificationOperations: readonly HostOperation[] = [
       input: { site?: boolean; expectedSnapshot?: string; expectedInventoryRevision?: string },
       { root }: Host,
     ) {
+      const { diagnose } = await import("./diagnostics.js")
       const source = await diagnose(root, input.expectedSnapshot)
       if (!input.site && !input.expectedInventoryRevision) return source
       const receipt = await verifySite(root, { expectedRevision: input.expectedInventoryRevision })
@@ -170,8 +168,10 @@ export const verificationOperations: readonly HostOperation[] = [
         },
       },
     },
-    run: ({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) =>
-      diagnose(root, expectedSnapshot),
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+      const { diagnose } = await import("./diagnostics.js")
+      return diagnose(root, expectedSnapshot)
+    },
   }),
   defineOperation({
     id: "docs.validate",
@@ -193,6 +193,9 @@ export const verificationOperations: readonly HostOperation[] = [
       },
     },
     async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+      const { captureExpected, loadProject, project } =
+        await import("@docs-sdk-dev/node/internal/project")
+      const { assetFiles, checkSite, siteSettings, validateSemantics } = await import("./web.js")
       const snapshot = await captureExpected(root, expectedSnapshot)
       const definition = await loadProject(root, snapshot)
       const documents = await project(snapshot, definition).compile()

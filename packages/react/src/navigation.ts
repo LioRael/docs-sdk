@@ -38,7 +38,12 @@ export type DocsLink = (props: {
 }) => ReactNode
 const anchor: DocsLink = (props) => createElement("a", props)
 
-type NavigationOptions = { link?: DocsLink; label?: string; windowSize?: number }
+type NavigationOptions = {
+  link?: DocsLink
+  label?: string
+  windowSize?: number
+  icon?: (name: string) => ReactNode
+}
 type NavigationState = ReturnType<typeof createNavigationBehavior>
 export type NavigationTreeProps = NavigationOptions & {
   mobile?: boolean
@@ -150,37 +155,55 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
 
 function renderPublishedNavigation(
   state: NavigationState,
-  { link: Link = anchor, windowSize }: NavigationOptions,
+  { link: Link = anchor, windowSize, icon }: NavigationOptions,
 ) {
+  const title = (node: NavigationPlacement) =>
+    createElement(
+      Fragment,
+      null,
+      node.icon && icon && createElement("span", { "aria-hidden": true }, icon(node.icon)),
+      node.title,
+    )
+  function content(node: NavigationPlacement) {
+    if (node.kind === "separator")
+      return node.title
+        ? createElement("span", { "data-docs-nav-separator": "" }, title(node))
+        : createElement("hr")
+    if (node.children && node.collapsible === false)
+      return createElement(
+        "div",
+        { className: "nav-folder" },
+        createElement("span", { "data-docs-nav-fixed-label": "" }, title(node)),
+        list(node.children),
+      )
+    if (node.children)
+      return createElement(
+        "details",
+        {
+          className: "nav-folder",
+          open: state.isOpen(node) || undefined,
+          "data-docs-nav-key": node.id,
+          "data-docs-nav-active": state.isActive(node) ? "" : undefined,
+        },
+        createElement("summary", null, title(node)),
+        list(node.children),
+      )
+    return (
+      node.route &&
+      createElement(Link, {
+        href: node.route,
+        "aria-current": state.current?.id === node.id ? "page" : undefined,
+        children: title(node),
+      })
+    )
+  }
   const list = (nodes: readonly NavigationPlacement[]): ReactNode =>
     createElement(
       "ul",
       { "data-docs-navigation-list": "" },
       visibleNavigationSiblings(state, nodes, windowSize).map((node, index) => {
         if (!node) return createElement("li", { key: "gap-" + index, "aria-hidden": true }, "…")
-        const active = state.isActive(node)
-        return createElement(
-          "li",
-          { key: node.id, "data-docs-nav-key": node.id },
-          node.children
-            ? createElement(
-                "details",
-                {
-                  className: "nav-folder",
-                  open: active || undefined,
-                  "data-docs-nav-key": node.id,
-                  "data-docs-nav-active": active ? "" : undefined,
-                },
-                createElement("summary", null, node.title),
-                list(node.children),
-              )
-            : node.route &&
-                createElement(Link, {
-                  href: node.route,
-                  "aria-current": state.current?.id === node.id ? "page" : undefined,
-                  children: node.title,
-                }),
-        )
+        return createElement("li", { key: node.id, "data-docs-nav-key": node.id }, content(node))
       }),
     )
   return list(state.nodes)

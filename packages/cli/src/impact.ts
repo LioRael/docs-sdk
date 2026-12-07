@@ -44,6 +44,7 @@ import {
 } from "@docs-sdk-dev/node/internal/project"
 import { webEnvironmentInput } from "@docs-sdk-dev/node/internal/project-inputs"
 import { chunkOffset } from "./read-chunk.js"
+import type { ImpactSection } from "./operations-schemas.js"
 import { siteBasePath, siteRoot } from "./web.js"
 
 type CompiledProject = {
@@ -570,21 +571,7 @@ export async function impact(
 }
 
 type Report = Awaited<ReturnType<typeof impact>>
-export const impactSections = [
-  "changes",
-  "documents",
-  "entities",
-  "relations",
-  "evidence",
-  "dependants",
-  "externalReferences",
-  "assetDependants",
-  "sourceAssets",
-  "sourceReceipts",
-  "removedRoutes",
-  "unchecked",
-] as const
-export type ImpactSection = (typeof impactSections)[number]
+export { impactSections, type ImpactSection } from "./operations-schemas.js"
 
 /** Read a bounded part of the current impact report. Both source and findings must agree on continuation. */
 export async function impactPage(

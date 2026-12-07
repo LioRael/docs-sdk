@@ -691,3 +691,104 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   assert.equal(privateApi.status, 401)
   noStore(privateApi)
 })
+
+test("authorized contextual reading uses the same safe branch in HTML, outline, Markdown and Agent", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk", "access-reading-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/guide"), { recursive: true })
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `
+    import { defineConfig } from "@docs-sdk-dev/site/config"
+    import { defineAccess } from "@docs-sdk-dev/core/access"
+    export default defineConfig({
+      access: defineAccess({
+        context: (request) => request.headers.get("authorization") === "Bearer valid",
+        policies: { member: (member) => member },
+      }),
+      dimensions: {
+        location: { kind: "preference", values: ["desk", "field"], default: "desk" },
+      },
+    })
+    `,
+  )
+  await writeFile(
+    join(root, "content/guide/inspection.mdx"),
+    `# Inspection
+
+<ContextContent>
+<When location="field">
+
+## Outdoor inspection
+
+Record the indicator.
+
+:::restricted{access="member"}
+## Member calibration
+
+reading-secret-calibration-729
+:::
+
+</When>
+<When>
+
+## Desk inspection
+
+Read the last recorded result.
+
+</When>
+</ContextContent>
+`,
+  )
+  await buildSite(root, { ssr: true })
+  const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
+  t.after(server.close)
+  const get = (path: string, field: boolean, member: boolean) => {
+    const url = new URL(path, server.url)
+    if (field) url.searchParams.set("ctx.location", "field")
+    return fetch(url, { headers: member ? { authorization: "Bearer valid" } : undefined })
+  }
+  const route = "/guide/inspection/"
+  const secret = /reading-secret-calibration-729/
+  for (const [member, field] of [
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ] as const) {
+    const responses = await Promise.all(
+      [route, "/api/docs/markdown?route=" + route, "/api/docs/agent?route=" + route].map((path) =>
+        get(path, field, member),
+      ),
+    )
+    const [html, markdown, agent] = await Promise.all(
+      responses.map(async (response) => {
+        assert.equal(response.status, 200, response.url)
+        return response.text()
+      }),
+    )
+    for (const body of [html!, markdown!, agent!]) {
+      assert.match(body, field ? /Outdoor inspection/ : /Desk inspection/)
+      if (member && field) assert.match(body, secret)
+      else assert.doesNotMatch(body, secret)
+    }
+    if (member && field) assert.match(html!, /href="#member-calibration"/)
+    else assert.doesNotMatch(html!, /href="#member-calibration"/)
+    const alternate = /<link rel="alternate" type="text\/markdown" href="([^"]+)"/.exec(html!)?.[1]
+    assert.ok(alternate)
+    const direct = await get(alternate, false, member)
+    assert.equal(direct.status, 200)
+    assert.equal(await direct.text(), markdown)
+  }
+
+  const files = await readdir(join(root, "dist/site"), { recursive: true, withFileTypes: true })
+  for (const file of files) {
+    if (file.isFile())
+      assert.doesNotMatch(
+        await readFile(join(file.parentPath, file.name), "utf8"),
+        secret,
+        file.name,
+      )
+  }
+})

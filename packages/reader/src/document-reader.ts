@@ -424,12 +424,14 @@ function buildReader(
     context(identity: Identity, request: DimensionRequest = {}) {
       return runtime().inspect(identity, request)
     },
-    navigation(identity: Identity, view = "sidebar", placement?: string, requested?: Context) {
+    navigation(identity: Identity, view?: string, placement?: string, requested?: Context) {
       const page = lookup(identity)
       if (!page) return null
+      const name = view ?? page.presentation?.sidebar ?? "sidebar"
+      if (name === false) return
       const model =
-        selectNavigationView(manifest.navigationViews ?? [], view, page.identity.dimensions) ??
-        (view === "sidebar" ? automaticView(page) : undefined)
+        selectNavigationView(manifest.navigationViews ?? [], name, page.identity.dimensions) ??
+        (name === "sidebar" ? automaticView(page) : undefined)
       if (!model) return
       const selected = filterNavigationView(
         model,

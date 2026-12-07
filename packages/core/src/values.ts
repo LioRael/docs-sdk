@@ -266,6 +266,8 @@ export function resolveValue(
                     : kind === "resource"
                       ? env.resources
                       : env.data
+        if (kind === "value" && !Object.hasOwn(env.named ?? {}, key))
+          throw new DocsError("DOCS_VALUE_MISSING", "Unknown scoped value " + key + ".", at)
         const base =
           data && typeof data === "object" && Object.hasOwn(data, key)
             ? (data as Record<string, JsonValue>)[key]!
