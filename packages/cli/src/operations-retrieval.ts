@@ -18,7 +18,7 @@ import {
   type EvaluationAnswers,
   type RetrievalDataset,
 } from "@docs-sdk-dev/core"
-import { digest } from "@docs-sdk-dev/node/internal/project"
+import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 
 import { sha256, text, context, paths, buildRevisionPin, offset } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"

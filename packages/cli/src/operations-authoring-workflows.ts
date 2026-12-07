@@ -1,6 +1,5 @@
 import type { HostOperation } from "./operations-contracts.js"
 import {
-  createResourceRuntime,
   type DerivationPlan,
   type MaterializedResource,
   type ResourcePublisher,
@@ -17,12 +16,7 @@ import {
   type ReadSource,
 } from "@docs-sdk-dev/core"
 import { createSemanticLoader } from "@docs-sdk-dev/reader"
-import {
-  captureExpected,
-  digest,
-  loadProject,
-  withProjectCode,
-} from "@docs-sdk-dev/node/internal/project"
+import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 
 import { text, sha256, none, context } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
@@ -168,7 +162,10 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
       ) {
         const { previewRefactor, applyRefactor } = await import("./refactor.js")
         if (apply) return applyRefactor(root, { ...input, review: input.review! })
-        if (input.expectedSnapshot) await captureExpected(root, input.expectedSnapshot)
+        if (input.expectedSnapshot) {
+          const { captureExpected } = await import("@docs-sdk-dev/node/internal/project")
+          await captureExpected(root, input.expectedSnapshot)
+        }
         const preview = await previewRefactor(root, input)
         if (input.expectedSnapshot && input.expectedSnapshot !== preview.snapshot)
           throw new DocsError("DOCS_PLAN_STALE", "The project changed during refactor preview.")
@@ -375,6 +372,9 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
         host: Host,
       ) {
         const { root } = host
+        const { captureExpected, loadProject, withProjectCode } =
+          await import("@docs-sdk-dev/node/internal/project")
+        const { createResourceRuntime } = await import("@docs-sdk-dev/core/resources")
         const snapshot = await captureExpected(root, input.expectedSnapshot)
         const definition = await loadProject(root, snapshot, undefined, false, {
           declarationsOnly: true,

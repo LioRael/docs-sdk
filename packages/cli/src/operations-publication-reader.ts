@@ -9,7 +9,7 @@ import {
   type Manifest,
 } from "@docs-sdk-dev/reader"
 import { createSearch, type SearchIndex } from "@docs-sdk-dev/reader/search"
-import { digest } from "@docs-sdk-dev/node/internal/project"
+import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 
 import { type Host } from "./operations-contracts.js"
 import { type SemanticPins } from "./operations-schemas.js"

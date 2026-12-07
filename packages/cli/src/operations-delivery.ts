@@ -12,11 +12,7 @@ import {
   type JsonSchema,
   type ProjectionCache,
 } from "@docs-sdk-dev/core"
-import {
-  capture,
-  captureExpected,
-  type createPageAssemblyCache,
-} from "@docs-sdk-dev/node/internal/project"
+import type { createPageAssemblyCache } from "@docs-sdk-dev/node/internal/project"
 import { type OutputBuilders } from "./web.js"
 
 import { offset, snapshotPinInput, sha256, text } from "./operations-schemas.js"
@@ -43,6 +39,7 @@ const buildPhaseTimings: JsonSchema = {
 }
 
 async function captureBuildInputs(root: string, expectedSnapshot?: string, profile?: boolean) {
+  const { captureExpected } = await import("@docs-sdk-dev/node/internal/project")
   const phasesMs: BuildPhaseProfile | undefined = profile ? {} : undefined
   const captured = startBuildPhase(phasesMs, "capture")
   const snapshot = await captureExpected(root, expectedSnapshot)
@@ -90,6 +87,7 @@ export async function buildSite(
   sourceHost: import("@docs-sdk-dev/node/internal/project").SourceHostOptions = {},
 ) {
   const { buildProjectSnapshot } = await import("./site-host.js")
+  const { capture } = await import("@docs-sdk-dev/node/internal/project")
   return buildProjectSnapshot(root, await capture(root, sourceHost.sourceAccess), {
     projections,
     assemblies,

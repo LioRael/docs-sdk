@@ -1,7 +1,10 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
-import { publicationHistory, rollbackPublication } from "@docs-sdk-dev/node/internal/publication"
-import { verifySite } from "@docs-sdk-dev/node/internal/publication"
+import type {
+  publicationHistory,
+  rollbackPublication,
+} from "@docs-sdk-dev/node/internal/publication"
+import { verifySite } from "@docs-sdk-dev/node/internal/artifacts"
 
 import { text, sha256, paths, diffRows, entityChange, offset } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
@@ -173,8 +176,10 @@ export const publicationManagementOperations: readonly HostOperation[] = [
         },
       },
     },
-    run: (input: NonNullable<Parameters<typeof publicationHistory>[1]>, { root }: Host) =>
-      publicationHistory(root, input),
+    async run(input: NonNullable<Parameters<typeof publicationHistory>[1]>, { root }: Host) {
+      const { publicationHistory } = await import("@docs-sdk-dev/node/internal/publication")
+      return publicationHistory(root, input)
+    },
   }),
   defineOperation({
     id: "docs.rollback",
@@ -203,8 +208,10 @@ export const publicationManagementOperations: readonly HostOperation[] = [
         alreadyCurrent: { type: "boolean" },
       },
     },
-    run: (input: Parameters<typeof rollbackPublication>[1], { root }: Host) =>
-      rollbackPublication(root, input),
+    async run(input: Parameters<typeof rollbackPublication>[1], { root }: Host) {
+      const { rollbackPublication } = await import("@docs-sdk-dev/node/internal/publication")
+      return rollbackPublication(root, input)
+    },
   }),
   defineOperation({
     id: "docs.verify",

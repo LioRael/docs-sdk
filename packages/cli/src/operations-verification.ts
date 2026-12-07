@@ -3,7 +3,7 @@ import { realpath } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { resolve } from "node:path"
 import { defineOperation } from "@docs-sdk-dev/core"
-import { verifySite } from "@docs-sdk-dev/node/internal/publication"
+import { verifySite } from "@docs-sdk-dev/node/internal/artifacts"
 
 import { sha256, text, none, snapshotPinInput, provenance, offset } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"

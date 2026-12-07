@@ -67,6 +67,7 @@ test("Node exposes only named workspace host capabilities", async () => {
       .filter((key) => key.startsWith("./internal/"))
       .sort(),
     [
+      "artifacts",
       "authoring",
       "build-phases",
       "deployment",

@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto"
 import { DocsError } from "@docs-sdk-dev/core"
+import { digest as sha256, inventoryPath } from "@docs-sdk-dev/node/internal/artifacts"
 import {
   decodeArtifactInventory,
   isPublicationPath,
@@ -29,9 +29,6 @@ export interface RemoteSiteOptions {
   /** Transport, for hosts and tests that supply their own. Defaults to the global `fetch`. */
   fetch?: typeof globalThis.fetch
 }
-
-const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
-const inventoryPath = "artifacts.json"
 
 /** Normalize a site URL to the directory its files are served from. */
 export function remoteSiteUrl(value: string | URL) {

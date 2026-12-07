@@ -61,6 +61,10 @@
       "types": "./dist/host-project-inputs.d.ts",
       "default": "./dist/host-project-inputs.js"
     },
+    "./internal/artifacts": {
+      "types": "./dist/artifacts.d.ts",
+      "default": "./dist/artifacts.js"
+    },
     "./internal/authoring": {
       "types": "./dist/host-authoring.d.ts",
       "default": "./dist/host-authoring.js"

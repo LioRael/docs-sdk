@@ -20,7 +20,7 @@ import {
   published,
   type Host,
 } from "./operations.js"
-import { digest } from "@docs-sdk-dev/node/internal/project"
+import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 import { openRemoteSite, type RemoteSiteOptions } from "./remote-site.js"
 
 /**
