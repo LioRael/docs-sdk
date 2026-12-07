@@ -14,7 +14,7 @@
     "format": "bun fmt --no-script .",
     "format:check": "bun fmt --no-script --check .",
     "starter": "node --import tsx scripts/starter.ts",
-    "build:packages": "npm_lifecycle_event=build:package-artifacts node --run build:package-artifacts",
+    "build:packages": "bun --silent run build:package-artifacts",
     "build:package-artifacts": "wireit",
     "build:types": "node node_modules/typescript-native/bin/tsc -b tsconfig.packages.json",
     "watch:packages": "WIREIT_WATCH=true bun run build:packages",

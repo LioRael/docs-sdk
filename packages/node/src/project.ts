@@ -753,7 +753,8 @@ export function project(
     snapshot.files.has("site/renderers.tsx")
   const linkRevision = digest(
     JSON.stringify([
-      options?.includeDrafts ?? false,
+      includeDrafts &&
+        (Object.keys(registry).length > 0 || authoredPages.some((page) => page.draft)),
       [...authorRoutes],
       [...dynamicRoutes].map(([file, pages]) => [
         file,
