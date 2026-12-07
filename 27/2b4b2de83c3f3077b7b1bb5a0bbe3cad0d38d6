@@ -1,0 +1,72 @@
+packages/web/src/scoped-themes.ts
+  s_6a569441ce4074::t_a44bb161cab78f 44,64,66
+packages/site/package.json
+  s_6a569441ce4074::t_a44bb161cab78f 135
+tests/document-surfaces.spec.ts
+  s_6a569441ce4074::t_f91e3568869575 111,115-116,142,146-147,195-202
+  s_6a569441ce4074::t_9df86425104ae5 110,112-114,141,143-145
+apps/web/content/pages/framework/sources.md
+  s_6a569441ce4074::t_f91e3568869575 44,46
+apps/web/content/pages/framework/@locale=zh-CN/sources.md
+  s_6a569441ce4074::t_f91e3568869575 43,45
+apps/web/content/pages/framework/extensions.md
+  s_6a569441ce4074::t_f91e3568869575 24,27,30-36,88
+packages/site/assets/registry/registry.json
+  s_6a569441ce4074::t_a44bb161cab78f 1-51
+apps/web/content/pages/framework/@locale=zh-CN/extensions.md
+  s_6a569441ce4074::t_eca51dd1d1f192 23,26,29-35,87
+apps/web/content/pages/framework/components/catalog.view.ts
+  s_6a569441ce4074::t_30b0013563395e 1,3
+apps/web/content/pages/sdk/@locale=zh-CN/composition.md
+  s_6a569441ce4074::t_9ea6022c61f5f7 45
+apps/web/content/pages/sdk/composition.md
+  s_6a569441ce4074::t_29d6ee80e2c9ab 46
+packages/cli/src/commands.ts
+  s_6a569441ce4074::t_c0d2bb566d02ce 1181-1183,1185-1193
+packages/cli/src/workflow.ts
+  s_6a569441ce4074::t_e1cb33798239d5 24,415,449-450
+packages/core/src/authoring.ts
+  s_6a569441ce4074::t_80fa5610248dea 4-5
+packages/core/src/project-resources.ts
+  s_6a569441ce4074::t_820b0848dc62b2 79-88
+packages/create/src/index.ts
+  s_6a569441ce4074::t_ea2256956bbe35 1,20-35,37-47
+packages/node/src/registry-catalog.ts
+  s_6a569441ce4074::t_141694d680a405 60-75,85-104
+packages/node/src/universal-registry.ts
+  s_6a569441ce4074::t_70ab297c551f87 1,99-106,108-111,114-117,121-130,135,138,140-141
+packages/node/src/workbench.ts
+  s_6a569441ce4074::t_9872ebbbea43a3 1,5,22-23,25,29,34,38-40,72,76,78,86-96,133
+packages/react/src/experience.ts
+  s_6a569441ce4074::t_44c4afac525a87 174,184-196,210,231
+packages/solid/src/experience.tsx
+  s_6a569441ce4074::t_fd5479d6ee94f0 217,231-239,248,263-273
+tests/commands.test.ts
+  s_6a569441ce4074::t_47b22775c618ba 1,342-357
+tests/framework-theme.test.ts
+  s_6a569441ce4074::t_8dd96a7005615e 1,9,228-246
+tests/universal-registry.test.ts
+  s_6a569441ce4074::t_172c153cf38ccd 10-29
+tests/workflow-dx.test.ts
+  s_6a569441ce4074::t_3cb7b83fda11f1 1-2,30-58
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_8fc7fc05278f09 451,548,718
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_77f0a8095b452f 15,211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "272b4b2de83c3f3077b7b1bb5a0bbe3cad0d38d6",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
