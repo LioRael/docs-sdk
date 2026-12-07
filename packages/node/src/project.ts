@@ -106,6 +106,8 @@ import {
   createSemanticReader,
   documentKey,
   resolveContext,
+  selectContextProjection,
+  type Context,
 } from "@docs-sdk-dev/reader"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"
 import { entryOverlays, generatedCompiler } from "./entry-overlays.js"
@@ -1622,6 +1624,7 @@ export function project(
       chain: readonly Node[],
       documentValues?: { params?: Arguments; props?: Arguments; state?: Arguments },
       captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
+      observeInclude?: (document: Document) => void,
     ) {
       const routeParameters = "file" in node ? node.routeParameters : undefined
       if (chain.includes(node))
@@ -1685,14 +1688,13 @@ export function project(
               "This target has no declared document props.",
               at,
             )
-          const trees: NonNullable<IncludedMarkdown["tree"]>[] = []
           const preserveTree =
             page &&
             !page.parts &&
             !page.content &&
             !page.meta?.template &&
             (!target.section || target.section === "body")
-          const doc =
+          const included =
             generated ??
             (pending
               ? await compileEntry(pending, [...chain, node])
@@ -1700,10 +1702,17 @@ export function project(
                   page!,
                   [...chain, node],
                   target.args,
-                  preserveTree ? (tree) => trees.push(structuredClone(tree)) : undefined,
+                  preserveTree,
                   target.inputs,
                   at,
                 ))
+          let doc = included
+          if (included.contextVariants?.length) {
+            observeInclude?.(included)
+            doc =
+              selectContextProjection(included.contextVariants, context, included.contextDefaults)
+                ?.document ?? included
+          }
           const section = target.section && doc.sections.find((item) => item.id === target.section)
           if (target.section && !section)
             throw new DocsError(
@@ -1712,7 +1721,10 @@ export function project(
               { source },
             )
           const artifacts = (section ? [section] : doc.sections).flatMap((item) => item.artifacts)
-          const tree = artifacts.length === 1 ? trees[0] : undefined
+          const tree =
+            preserveTree && artifacts.length === 1
+              ? structuredClone(compiledTrees.get(doc)?.[0])
+              : undefined
           if (
             !tree &&
             (target.inputs ||
@@ -1800,16 +1812,13 @@ export function project(
       page: PageInput,
       chain: readonly Node[] = [],
       args?: Arguments,
-      captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
+      captureTree = false,
       inputs?: DocumentInputs,
       location?: { source: string; line?: number },
     ): Promise<Document> {
       const memo = remember(page, args)
       const cached = !inputs && memo.read()
-      if (cached && (!captureTree || compiledTrees.has(cached))) {
-        for (const tree of compiledTrees.get(cached) ?? []) captureTree?.(tree)
-        return cached
-      }
+      if (cached && (!captureTree || compiledTrees.has(cached))) return cached
       const literalParams =
         args && !inputs && !page.props && !page.content?.parameters && definition.values?.params
           ? { ...definition.values.params, ...args }
@@ -1821,19 +1830,6 @@ export function project(
         ...(props && { props }),
         ...(page.state && { state: page.state }),
       }
-      const trees: NonNullable<IncludedMarkdown["tree"]>[] = []
-      const compiler = scopeCompiler(
-        page,
-        chain,
-        values,
-        captureTree
-          ? (tree) => {
-              const captured = structuredClone(tree)
-              trees.push(captured)
-              captureTree(captured)
-            }
-          : undefined,
-      )
       const raw = page.text ?? snapshot.files.get(page.file)?.text
       const inherited = { ...page.dimensions, ...page.contextScope?.values }
       const axes = scoped?.definitions(page) ?? []
@@ -1866,11 +1862,17 @@ export function project(
                 : undefined
           return asset?.when ? [asset.when] : []
         }) ?? []
-      for (const when of conditionalParts)
+      const selected = new Set(
+        axes
+          .filter(({ name, kind }) => keys.has(name) && kind === "preference")
+          .map(({ name }) => name),
+      )
+      for (const name of conditionKeys) selected.add(name)
+      function observeExample(when: Condition, source: string) {
         conditionReferences(
           when,
           (message) => {
-            throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, { source: page.file })
+            throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, { source })
           },
           (name, values) => {
             const axis = axes.find((axis) => axis.name === name)
@@ -1878,76 +1880,105 @@ export function project(
               throw new DocsError(
                 "DOCS_CONTEXT_CONTENT_INVALID",
                 "Example condition needs declared values for " + name + ".",
-                { source: page.file },
+                { source },
               )
-            conditionKeys.add(name)
+            selected.add(name)
           },
         )
-      const selected = new Set(
-        axes
-          .filter(({ name, kind }) => keys.has(name) && kind === "preference")
-          .map(({ name }) => name),
-      )
-      for (const name of conditionKeys) selected.add(name)
-      const conditions =
-        raw !== undefined
-          ? contextualMarkdown(
-              raw,
-              page.file,
-              axes,
-              inherited,
-              scoped &&
-                ((keys, fixed) =>
-                  scoped!.projections(page, new Set([...keys, ...selected]), fixed)),
-              conditionalExamples
-                ? (ref): Condition | undefined =>
-                    resolveExampleAsset(examples, ref, { source: page.file })?.example.when
-                : undefined,
-            )
-          : undefined
-      const dataContexts =
-        !conditions && scoped && selected.size
-          ? scoped.projections(page, selected, inherited)
-          : undefined
-      const current = conditions?.context ?? dataContexts?.current ?? {}
-      const variants =
-        conditions?.variants ??
-        dataContexts?.variants.map((variant) => ({ ...variant, text: raw })) ??
-        []
-      const document = await compileAuthored(
-        conditions ? { ...page, text: conditions.text } : page,
-        compiler,
-        current,
-        source?.select(current),
-        propArgs,
-        inputs,
-      )
-      attachImports(document, page.file)
-      if (variants.length) {
-        document.contextDefaults = current
-        document.contextVariants = await Promise.all(
-          variants.map(async ({ context, requested, text }) => {
-            const variant = await compileAuthored(
-              {
-                ...page,
-                text,
-                contextScope: {
-                  ...page.contextScope,
-                  values: { ...page.contextScope?.values, ...requested },
-                },
-              },
-              compiler,
-              context,
-              source?.select(context),
-              propArgs,
-              inputs,
-            )
-            attachImports(variant, page.file)
-            return { context, document: { ...variant, contextScope: document.contextScope } }
-          }),
-        )
       }
-      if (trees.length) compiledTrees.set(document, trees)
+      for (const when of conditionalParts) observeExample(when, page.file)
+      function observeInclude(document: Document) {
+        const inheritedAxes = scoped?.definitions(document.identity)
+        const contexts = [
+          document.contextDefaults ?? {},
+          ...(document.contextVariants ?? []).map(({ context }) => context),
+        ]
+        for (const axis of axes)
+          if (
+            inheritedAxes?.some(({ id }) => id === axis.id) &&
+            contexts.some((context) => Object.hasOwn(context, axis.name))
+          )
+            selected.add(axis.name)
+      }
+      const compiler = captureTree
+        ? undefined
+        : scopeCompiler(page, chain, values, undefined, observeInclude)
+      async function build(input: PageInput, context: Context) {
+        const trees: NonNullable<IncludedMarkdown["tree"]>[] = []
+        const viewCompiler =
+          compiler ??
+          scopeCompiler(
+            page,
+            chain,
+            values,
+            (tree) => trees.push(structuredClone(tree)),
+            observeInclude,
+          )
+        const document = await compileAuthored(
+          input,
+          viewCompiler,
+          context,
+          source?.select(context),
+          propArgs,
+          inputs,
+          observeExample,
+        )
+        attachImports(document, page.file)
+        if (captureTree) compiledTrees.set(document, trees)
+        return document
+      }
+      let document: Document
+      for (;;) {
+        const keyCount = selected.size
+        const conditions =
+          raw !== undefined
+            ? contextualMarkdown(
+                raw,
+                page.file,
+                axes,
+                inherited,
+                scoped &&
+                  ((keys, fixed) =>
+                    scoped!.projections(page, new Set([...keys, ...selected]), fixed)),
+                conditionalExamples
+                  ? (ref): Condition | undefined =>
+                      resolveExampleAsset(examples, ref, { source: page.file })?.example.when
+                  : undefined,
+              )
+            : undefined
+        const dataContexts =
+          !conditions && scoped && selected.size
+            ? scoped.projections(page, selected, inherited)
+            : undefined
+        const current = conditions?.context ?? dataContexts?.current ?? {}
+        const variants =
+          conditions?.variants ??
+          dataContexts?.variants.map((variant) => ({ ...variant, text: raw })) ??
+          []
+        document = await build(conditions ? { ...page, text: conditions.text } : page, current)
+        if (selected.size !== keyCount) continue
+        if (variants.length) {
+          document.contextDefaults = current
+          document.contextVariants = await Promise.all(
+            variants.map(async ({ context, requested, text }) => {
+              const variant = await build(
+                {
+                  ...page,
+                  text,
+                  contextScope: {
+                    ...page.contextScope,
+                    values: { ...page.contextScope?.values, ...requested },
+                  },
+                },
+                context,
+              )
+              variant.contextScope = document.contextScope
+              return { context, document: variant }
+            }),
+          )
+        }
+        if (selected.size === keyCount) break
+      }
       if (!inputs) memo.store(document)
       return document
     }
@@ -2010,6 +2041,7 @@ export function project(
         | undefined,
       args?: Arguments,
       inputs?: DocumentInputs,
+      onExampleCondition?: (when: Condition, source: string) => void,
     ) {
       const native = nativeEntities.get(documentKey(page))
       if (page.meta?.template != null) {
@@ -2096,7 +2128,7 @@ export function project(
                 }),
               },
             ],
-            { config, definitionRevision, conditionContext: context },
+            { config, definitionRevision, conditionContext: context, onExampleCondition },
           )
         const host = collectionHost.get(definition)
         const [document] = await (host ? host.verifyResult(build) : build())

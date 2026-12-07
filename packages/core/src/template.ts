@@ -1058,6 +1058,7 @@ export function createCompiler(
       scopedComponents?: readonly string[]
       contextScope?: ContentScope
       documentValues?: DocumentValues
+      onExampleCondition?: (when: Condition, source: string) => void
     },
   ): Promise<Artifact[]> {
     const source = "file" in content ? content.file : (content.source ?? assembly.source)
@@ -1068,6 +1069,7 @@ export function createCompiler(
           ? content.example
           : undefined
     if (example?.when) {
+      settings?.onExampleCondition?.(example.when, source)
       const local = Object.fromEntries(
         Object.entries(content.contextScope?.values ?? {}).filter(
           ([key]) => !settings?.contextScope?.locked?.includes(key),
@@ -1896,6 +1898,7 @@ export function createCompiler(
         config?: unknown
         definitionRevision: string
         conditionContext?: Context
+        onExampleCondition?: (when: Condition, source: string) => void
         authoredSections?: { source: string; sections?: TemplateConfig["sections"] }
       },
     ): Promise<Document[]> {
@@ -1968,50 +1971,81 @@ export function createCompiler(
           )
           const axes = new Map(dimensions?.map((axis) => [axis.name, axis]))
           const keys = new Set<string>()
-          for (const section of template.sections) {
+          function declareCondition(
+            when: Condition | undefined,
+            owner: { source: string; section?: string },
+            label: "Section" | "Example",
+          ) {
             const invalidCondition = (message: string): never => {
               throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, {
-                source: template.source,
+                ...owner,
                 document: base.key,
-                section: section.id,
               })
             }
-            conditionReferences(section.when, invalidCondition, (name, values) => {
+            conditionReferences(when, invalidCondition, (name, values) => {
               const axis = axes.get(name)
               if (!axis || values.some((value) => !axis.values.includes(value)))
-                invalidCondition("Section condition needs declared values for " + name + ".")
+                invalidCondition(label + " condition needs declared values for " + name + ".")
               keys.add(name)
             })
           }
-          const projectConditions =
-            options.conditionContext === undefined &&
-            keys.size &&
-            (conditionProjections ?? localDimensions?.projections)
-          const projected = projectConditions
-            ? projectConditions(base.identity, keys, {
-                ...base.contextScope?.values,
-                ...base.identity.dimensions,
-              })
-            : undefined
-          const current = options.conditionContext ?? projected?.current
-          const initial = await assemble(current)
-          if (projected?.variants.length) {
-            initial.contextDefaults = projected.current
-            initial.contextVariants = await Promise.all(
-              projected.variants.map(async ({ context }) => ({
-                context,
-                document: await assemble(context),
-              })),
-            )
+          function observeExample(when: Condition, source: string) {
+            declareCondition(when, { source }, "Example")
+            options.onExampleCondition?.(when, source)
           }
-          return initial
+          for (const section of template.sections)
+            declareCondition(
+              section.when,
+              { source: template.source, section: section.id },
+              "Section",
+            )
 
-          async function assemble(selection?: Context): Promise<Document> {
+          const projectConditions =
+            options.conditionContext === undefined
+              ? (conditionProjections ?? localDimensions?.projections)
+              : undefined
+          const fixed = { ...base.contextScope?.values, ...base.identity.dimensions }
+          const assembled = new Map<string, Promise<Document>>()
+          function build(selection?: Context) {
             const context = { ...defaults }
             if (selection) {
               for (const name of keys) delete context[name]
               Object.assign(context, selection)
             }
+            const key = canonicalJson(context)
+            let document = assembled.get(key)
+            if (!document) {
+              document = assemble(context)
+              assembled.set(key, document)
+            }
+            return document
+          }
+          for (;;) {
+            const keyCount = keys.size
+            const projected = keys.size && projectConditions?.(base.identity, keys, fixed)
+            const initial = await build(
+              options.conditionContext ?? (projected || undefined)?.current,
+            )
+            if (projectConditions && keys.size !== keyCount) continue
+            if (projected && projected.variants.length) {
+              const variants = await Promise.all(
+                projected.variants.map(async ({ context }) => ({
+                  context,
+                  document: await build(context),
+                })),
+              )
+              if (keys.size !== keyCount) continue
+              const contextual = {
+                ...initial,
+                contextDefaults: projected.current,
+                contextVariants: variants,
+              }
+              return contextual
+            }
+            return initial
+          }
+
+          async function assemble(context: Context): Promise<Document> {
             const accessOrigins: AccessOrigin[] = [...(base.accessOrigins ?? [])]
             if (collectionAccess.length)
               accessOrigins.push({
@@ -2055,6 +2089,7 @@ export function createCompiler(
                 undefined,
                 {
                   ...entry,
+                  onExampleCondition: observeExample,
                   documentValues: isComputeArguments(entry.data) ? { data: entry.data } : undefined,
                 },
               )
@@ -2220,6 +2255,7 @@ export function createCompiler(
                       undefined,
                       {
                         ...entry,
+                        onExampleCondition: observeExample,
                         documentValues: isComputeArguments(entry.data)
                           ? { data: entry.data }
                           : undefined,

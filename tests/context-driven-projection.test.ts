@@ -34,6 +34,11 @@ test(
     })
     export default {
       examples: [fieldExample],
+      templates: [{ id: "example-template", source: "docs.config.ts",
+        sections: [{ id: "sample",
+          build: () => [{ markdown: "Portable template example." }, fieldExample],
+        }],
+      }],
       pages: [{ scope: "guide", id: "example-parts", title: "Example parts", file: "docs.config.ts",
         parts: [{ markdown: "Portable authoring parts." }, fieldExample]
       }],
@@ -54,6 +59,14 @@ test(
     await file(
       "content/pages/guide/example-mdx.mdx",
       '# Conditional MDX example\n\n<Example ref="field-calibration" />\n',
+    )
+    await file(
+      "content/pages/guide/example-template.md",
+      "---\ntemplate: example-template\ndata: {}\n---\n# Conditional template example\n",
+    )
+    await file(
+      "content/pages/guide/example-include.mdx",
+      '# Conditional transclusion\n\n<Include src="./example-mdx.mdx" />\n',
     )
     await file(
       "node_modules/community-data/package.json",
@@ -180,6 +193,12 @@ fielddiagnosticstoken station acoustics
       "content/releases/item.collection.ts",
       `import { defineCollection } from "@docs-sdk-dev/core/authoring"
       import { inlineSource } from "@docs-sdk-dev/core/sources"
+      import { defineExample } from "@docs-sdk-dev/core"
+      const calibration = defineExample({
+        id: "release-calibration", source: "field-example.tsx",
+        markdown: "Release example calibration is active.",
+        when: ["not", { database: "sqlite" }],
+      })
       export default defineCollection({
         scope: "releases",
         from: inlineSource([
@@ -192,7 +211,7 @@ fielddiagnosticstoken station acoustics
           sections: [
             { id: "shared", title: "Shared", build: () => ({ markdown: "Shared release information." }) },
             { id: "server", title: "Server setup", when: { framework: "next" },
-              build: () => ({ markdown: "Release-only section marker." }) },
+              build: () => [{ markdown: "Release-only section marker." }, calibration] },
           ],
         },
       })`,
@@ -317,7 +336,13 @@ fielddiagnosticstoken station acoustics
     const shownSearch = await docs.withContext(context).search("fielddiagnosticstoken")
     assert.ok(shownSearch.some((hit) => hit.route.includes("/diagnostics/")))
 
-    for (const page of ["example-markdown", "example-mdx", "example-parts"]) {
+    for (const page of [
+      "example-markdown",
+      "example-mdx",
+      "example-parts",
+      "example-template",
+      "example-include",
+    ]) {
       const defaultExample = await docs.read("guide/" + page)
       assert.equal(defaultExample.status, "exact")
       assert.doesNotMatch(defaultExample.value.markdown, /Example calibration is active/)
@@ -328,6 +353,21 @@ fielddiagnosticstoken station acoustics
       assert.equal(inactiveExample.status, "exact")
       assert.doesNotMatch(inactiveExample.value.markdown, /Example calibration is active/)
     }
+
+    const previewWithoutCalibration = await docs
+      .withContext({ framework: "next" })
+      .read("releases/current")
+    assert.equal(previewWithoutCalibration.status, "exact")
+    assert.match(previewWithoutCalibration.value.markdown, /Release-only section marker/)
+    assert.doesNotMatch(
+      previewWithoutCalibration.value.markdown,
+      /Release example calibration is active/,
+    )
+    const previewWithCalibration = await docs
+      .withContext({ framework: "next", database: "postgres" })
+      .read("releases/current")
+    assert.equal(previewWithCalibration.status, "exact")
+    assert.match(previewWithCalibration.value.markdown, /Release example calibration is active/)
 
     const native = { scope: "guide", id: "native" }
     assert.equal(docs.reader.context(native, { requested: context }).status, "unavailable")

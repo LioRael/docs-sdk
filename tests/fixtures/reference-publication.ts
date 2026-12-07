@@ -256,10 +256,15 @@ export async function expectReferenceFieldResponse(response: APIResponse) {
   expectReferenceFieldProjection(await response.text())
 }
 
+export function expectConditionalDocumentContent(markdown: string) {
+  expect(markdown).toContain("Record the serial number before adjusting the sensor.")
+  expect(markdown).toContain("The receiver passes a 10-minute signal check.")
+}
+
 export async function expectConditionalDocument(missing: APIResponse, selected: APIResponse) {
   expect(missing.status()).toBe(404)
   expect(selected.status()).toBe(200)
-  expect(await selected.text()).toContain("Record the serial number before adjusting the sensor.")
+  expectConditionalDocumentContent(await selected.text())
 }
 
 

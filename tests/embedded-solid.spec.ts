@@ -3,6 +3,7 @@ import {
   expectReferenceDirectory,
   benchIdentity,
   copyReferencePublication,
+  expectConditionalDocumentContent,
   copyReferenceAccess,
   privateReferenceText,
   expectReferenceFieldProjection,
@@ -156,6 +157,14 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
             match: "exact",
           }).status,
         ).toBe("unsupported-context")
+        const check = runtime.resolvePage({
+          identity: "guide/reference-inputs/regions/europe/field-check",
+          context: fieldContext,
+          match: "exact",
+        })
+        expect(check.status).toBe("exact")
+        if (check.status !== "exact") throw new Error("Missing field inspection projection")
+        expectConditionalDocumentContent((await check.read())!.markdown)
         expectReferenceSearch(await runtime.search("anemometer", { limit: 20 }))
       } finally {
         runtime.dispose()
