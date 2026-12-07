@@ -153,6 +153,25 @@ test("workflow options reject duplicates and missing values before executing the
   assert.throws(() => parseCommand("new", ["guide/start", "--title", "--kind", "mdx"]))
   assert.throws(() => parseCommand("fix", ["--apply", "first", "--apply", "second"]))
   assert.throws(() => parseCommand("registry", ["list", "--package", "brand", "extra"]))
+  assert.throws(() => parseCommand("verify", ["--against", "first", "--against=second"]))
+  assert.throws(() => parseCommand("search", ["router", "--limit"]))
+  assert.throws(() => parseCommand("trace", ["document:guide/start", "--unknown"]))
+  assert.throws(() => parseCommand("diff", ["dist/previous", "unexpected"]))
+  assert.deepEqual(parseCommand("prepare-web", ["--private-output=private/site"]), {
+    operation: "docs.prepare-web",
+    input: { privateOutput: "private/site" },
+  })
+  assert.deepEqual(parseCommand("search", ["--limit=4", "router", '{"locale":"en"}']), {
+    operation: "docs.search",
+    input: { query: "router", context: { locale: "en" }, limit: 4 },
+  })
+  assert.deepEqual(
+    parseCommand("derivations", ["--document=guide/intro", "--document", "guide/use"]),
+    {
+      operation: "docs.derivations",
+      input: { document: ["guide/intro", "guide/use"] },
+    },
+  )
   assert.deepEqual(parseCommand("eval", ["test-cases.json", "--fix", "--threshold", "0.8"]), {
     operation: "docs.eval",
     input: { dataset: "test-cases.json", suggestions: true, threshold: 0.8 },
