@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises"
-import { digest } from "./adapter-cache.js"
 import {
   buildStaticIndex,
   DICTIONARY_FILE,
@@ -12,8 +10,8 @@ import { record } from "@docs-sdk-dev/reader/content-schema"
 import { type SearchRecord } from "@docs-sdk-dev/core"
 import { scopeLabel } from "@docs-sdk-dev/reader"
 
-// Search sidecars are sealed even when neither the server nor browser bundles change.
-export const searchWriterRevision = digest(await readFile(new URL(import.meta.url)))
+// Advance when the emitted sidecar bytes change for the same input records.
+export const searchWriterRevision = "ordered-edges-v1"
 
 /**
  * The site's search index for a set of search records, as Lenso Docs builds it: ZBSearch's static shards, so the search
