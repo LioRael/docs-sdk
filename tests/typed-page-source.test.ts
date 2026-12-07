@@ -572,6 +572,67 @@ test("type generation exposes Source outputs, template contracts and scoped link
     })({})`,
   )
   await put(
+    "schemas/amount.ts",
+    `import type { StandardSchemaV1 } from "@docs-sdk-dev/core"
+    export const amount = {
+      "~standard": {
+        version: 1 as const,
+        vendor: "fixture",
+        types: undefined as { input: { amount: string }; output: { amount: number } } | undefined,
+        validate: (value: unknown): StandardSchemaV1.Result<{ amount: number }> =>
+          typeof (value as { amount?: unknown })?.amount === "string"
+          ? { value: { amount: Number((value as { amount: string }).amount) } }
+          : { issues: [{ message: "Expected a numeric string." }] },
+        jsonSchema: {
+          object(type: "string" | "number") {
+            return { type: "object", properties: { amount: { type } }, required: ["amount"] }
+          },
+          input({ target }: { target: string }) {
+            if (target !== "draft-2020-12") throw Error("Unsupported draft")
+            return this.object("string")
+          },
+          output({ target }: { target: string }) {
+            if (target !== "draft-2020-12") throw Error("Unsupported draft")
+            return this.object("number")
+          },
+        },
+      },
+    }`,
+  )
+  await put(
+    "content/templates/projected.template.ts",
+    `import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+    import { amount } from "../../schemas/amount.js"
+    export default defineTemplate({ schema: amount, sections: {
+      body: ({ data }) => data.amount.toFixed(2),
+    } })`,
+  )
+  await put(
+    "content/sources/projected.source.ts",
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+    import { fromJsonSchema } from "@docs-sdk-dev/core"
+    import { amount } from "../../schemas/amount.js"
+    export default defineSource({
+      options: fromJsonSchema({ type: "object" }),
+      record: amount,
+      load: () => ({ records: [{ id: "entry", data: { amount: "7" } }] }),
+    })({})`,
+  )
+  await put(
+    "content/components/projected.component.ts",
+    `import { defineComponent } from "@docs-sdk-dev/core"
+    import { amount } from "../../schemas/amount.js"
+    export default defineComponent({
+      name: "ProjectedAmount",
+      schema: amount,
+      markdown: ({ props }) => props.amount.toFixed(2),
+    })`,
+  )
+  await put(
+    "content/pages/guide/projected.mdx",
+    '# Projected amount\n\n<ProjectedAmount amount="8" />\n',
+  )
+  await put(
     "content/templates/runtime.template.ts",
     `import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     const schema = {
@@ -630,17 +691,21 @@ test("type generation exposes Source outputs, template contracts and scoped link
   await put("project.d.ts", types)
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot)
+  const documents = await project(snapshot, definition).compile()
+  assert.match(
+    documentMarkdown(documents.find((doc) => doc.route === "/guide/projected/")!),
+    /8\.00/,
+  )
   await put(
     ".docs-sdk/project.d.ts",
-    projectDeclarations(
-      { snapshot, definition, documents: await project(snapshot, definition).compile() },
-      "..",
-    ),
+    projectDeclarations({ snapshot, definition, documents }, ".."),
   )
   await put(
     "check.ts",
     `
-    import type { DocumentLink, DocumentSourceBinding, DocumentSourceData, DocumentTemplate, DocumentValues, SourceData, TemplateData, TemplateInput } from "./project"
+    import type { ComponentProps, DocumentLink, DocumentSourceBinding, DocumentSourceData, DocumentTemplate, DocumentValues, SourceData, TemplateData, TemplateInput } from "./project"
+    import projectedSource from "./content/sources/projected.source"
+    import type { SourceInstance } from "@docs-sdk-dev/core/sources"
     import type { TemplateData as BuiltTemplateData } from "./.docs-sdk/project"
     const english: DocumentLink<"guide/settings"> = "/guide/settings/#use-the-console"
     // @ts-expect-error The French edition has its own headings.
@@ -654,6 +719,15 @@ test("type generation exposes Source outputs, template contracts and scoped link
     const source: SourceData<"reading"> = { temperature: 7, unit: "C" }
     const binding: DocumentSourceBinding<"/guide/validated/"> = { source: "reading", record: "morning" }
     const dataFromRoute: DocumentSourceData<"/guide/validated/"> = source
+    const component: ComponentProps<"ProjectedAmount"> = { amount: "8" }
+    const projectedInput: TemplateInput<"projected"> = { amount: "7" }
+    const projectedOutput: TemplateData<"projected"> = { amount: 7 }
+    const projectedData: SourceData<"projected"> = projectedOutput
+    const typeOfAdapter: SourceInstance<{ amount: number }> = projectedSource
+    // @ts-expect-error The published component receives source text and validates it before rendering.
+    const invalidComponent: ComponentProps<"ProjectedAmount"> = projectedOutput
+    // @ts-expect-error The published source contains the transformed record.
+    const invalidRecord: SourceData<"projected"> = projectedInput
     const built: BuiltTemplateData<"runtime"> = output
     // @ts-expect-error Template input and output have different types.
     const invalidOutput: TemplateData<"runtime"> = input

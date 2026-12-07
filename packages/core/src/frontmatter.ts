@@ -14,6 +14,10 @@ export interface StandardSchemaV1<Input = unknown, Output = Input> {
       value: unknown,
     ) => StandardSchemaV1.Result<Output> | Promise<StandardSchemaV1.Result<Output>>
     readonly types?: { readonly input: Input; readonly output: Output }
+    readonly jsonSchema?: {
+      readonly input: (options: { target: "draft-2020-12" }) => Record<string, unknown>
+      readonly output: (options: { target: "draft-2020-12" }) => Record<string, unknown>
+    }
   }
 }
 export declare namespace StandardSchemaV1 {

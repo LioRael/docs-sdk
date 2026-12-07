@@ -10,7 +10,7 @@ import {
   record,
 } from "@docs-sdk-dev/reader/content-schema"
 import { initialDocumentState } from "@docs-sdk-dev/core/context"
-import { pageAnchors, parsePageFrontmatter } from "@docs-sdk-dev/core"
+import { pageAnchors, parsePageFrontmatter, projectJsonSchema } from "@docs-sdk-dev/core"
 import { projectResourceFile } from "@docs-sdk-dev/core/resources"
 import { dimensionValueIds } from "@docs-sdk-dev/reader"
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
@@ -65,7 +65,7 @@ export function componentProps(
   definition: ComponentDefinition,
 ): Readonly<Record<string, ComponentProp>> {
   if (definition.props) return definition.props
-  const schema = objectSchema(definition.schema?.jsonSchema)
+  const schema = objectSchema(projectJsonSchema(definition.schema, "input"))
   const required = Array.isArray(schema?.required) ? schema.required : []
   return Object.fromEntries(
     Object.entries(objectSchema(schema?.properties) ?? {}).map(([name, value]) => {
@@ -170,7 +170,7 @@ export function projectSymbols(
       ...(component && {
         title: component.description,
         props: componentProps(component),
-        componentSchema: component.schema?.jsonSchema,
+        componentSchema: projectJsonSchema(component.schema, "input"),
       }),
     })
   }
@@ -441,15 +441,22 @@ export function projectDeclarations(input: ProjectSymbolInput, projectFromDeclar
     const relative = posix.join(projectFromDeclarations, file)
     return `typeof import(${JSON.stringify(relative.startsWith("../") ? relative : "./" + relative)}).default`
   }
-  const templateSchemas = ids("template").map((symbol) => ({
-    id: symbol.id,
-    module: moduleType(symbol),
-    schema: input.definition.templates?.get(symbol.id)?.schema,
-  }))
+  const templateSchemas = ids("template").map((symbol) => {
+    const schema = input.definition.templates?.get(symbol.id)?.schema
+    return {
+      id: symbol.id,
+      module: moduleType(symbol),
+      inputSchema: projectJsonSchema(schema, "input"),
+      outputSchema: projectJsonSchema(schema, "output"),
+    }
+  })
   const sourceSchemas = ids("source").map((symbol) => ({
     id: symbol.id,
     module: moduleType(symbol),
-    schema: input.definition.configuredSources?.get(symbol.id)?.recordSchema,
+    outputSchema: projectJsonSchema(
+      input.definition.configuredSources?.get(symbol.id)?.recordSchema,
+      "output",
+    ),
   }))
   const resourceType = (schema: unknown, module: string | undefined, infer: string) =>
     schema !== undefined ? schemaType(schema) : module ? `${infer}<${module}>` : "JsonValue"
@@ -531,8 +538,10 @@ export function projectDeclarations(input: ProjectSymbolInput, projectFromDeclar
     }),
     "}",
     "export type ValueData<Id extends keyof ValueResources> = ValueResources[Id]",
-    ...(templateSchemas.some(({ module, schema }) => module && schema?.jsonSchema === undefined) ||
-    sourceSchemas.some(({ module, schema }) => module && schema?.jsonSchema === undefined)
+    ...(templateSchemas.some(
+      ({ module, inputSchema, outputSchema }) =>
+        module && (inputSchema === undefined || outputSchema === undefined),
+    ) || sourceSchemas.some(({ module, outputSchema }) => module && outputSchema === undefined)
       ? [
           "type DeclaredData<Value> = unknown extends Value ? JsonValue : Value",
           "type TemplateSchema<Definition> = Definition extends { schema?: infer Schema } ? NonNullable<Schema> : never",
@@ -543,22 +552,22 @@ export function projectDeclarations(input: ProjectSymbolInput, projectFromDeclar
       : []),
     "export interface TemplateInputs {",
     ...templateSchemas.map(
-      ({ id, schema, module }) =>
-        `  ${JSON.stringify(id)}: ${resourceType(schema?.jsonSchema, module, "RuntimeTemplateInput")}`,
+      ({ id, inputSchema, module }) =>
+        `  ${JSON.stringify(id)}: ${resourceType(inputSchema, module, "RuntimeTemplateInput")}`,
     ),
     "}",
     "export type TemplateInput<Id extends keyof TemplateInputs> = TemplateInputs[Id]",
     "export interface TemplateOutputs {",
     ...templateSchemas.map(
-      ({ id, schema, module }) =>
-        `  ${JSON.stringify(id)}: ${resourceType(schema?.outputJsonSchema ?? schema?.jsonSchema, module, "RuntimeTemplateData")}`,
+      ({ id, outputSchema, module }) =>
+        `  ${JSON.stringify(id)}: ${resourceType(outputSchema, module, "RuntimeTemplateData")}`,
     ),
     "}",
     "export type TemplateData<Id extends keyof TemplateOutputs> = TemplateOutputs[Id]",
     "export interface SourceOutputs {",
     ...sourceSchemas.map(
-      ({ id, schema, module }) =>
-        `  ${JSON.stringify(id)}: ${resourceType(schema?.outputJsonSchema ?? schema?.jsonSchema, module, "RuntimeSourceData")}`,
+      ({ id, outputSchema, module }) =>
+        `  ${JSON.stringify(id)}: ${resourceType(outputSchema, module, "RuntimeSourceData")}`,
     ),
     "}",
     "export type SourceData<Id extends keyof SourceOutputs> = SourceOutputs[Id]",
