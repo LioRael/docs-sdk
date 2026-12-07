@@ -12,6 +12,7 @@ import {
   commitReviewedSource,
   sourceReview,
   withSourceLock,
+  type SourceReviewExpectation,
 } from "@docs-sdk-dev/node/internal/authoring"
 
 export interface NavigationEdit {
@@ -79,7 +80,7 @@ export async function previewNavigation(root: string, request: NavigationEdit) {
 
 export function applyNavigation(
   root: string,
-  request: NavigationEdit & { expectedSnapshot: string; candidateRevision: string },
+  request: NavigationEdit & SourceReviewExpectation & { expectedSnapshot: string },
 ) {
   return withSourceLock(root, async () => {
     const target = await localNavigation(root, request)

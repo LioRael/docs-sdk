@@ -13,6 +13,7 @@ import {
   commitReviewedSource,
   sourceReview,
   withSourceLock,
+  type SourceReviewExpectation,
 } from "@docs-sdk-dev/node/internal/authoring"
 import { validateSemantics } from "./web.js"
 
@@ -99,7 +100,7 @@ export async function previewFragment(root: string, input: FragmentEdit) {
 
 export function applyFragment(
   root: string,
-  input: FragmentEdit & { expectedSnapshot: string; candidateRevision: string },
+  input: FragmentEdit & SourceReviewExpectation & { expectedSnapshot: string },
 ) {
   return withSourceLock(root, async () => {
     const target = await localFragment(root, input)

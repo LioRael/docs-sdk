@@ -9,6 +9,12 @@ export interface SourceReview {
   review: string
 }
 
+export interface SourceReviewExpectation {
+  candidateRevision: string
+  expectedSnapshot?: string
+  review?: string
+}
+
 export function sourceReviewId(
   file: string,
   sourceRevision: string | null,
@@ -63,8 +69,8 @@ export function sourceReview(
 
 /** Authoring commands may confirm a completed write even after unrelated inputs have changed. */
 export function checkSourceReview(
-  candidate: Pick<SourceReview, "file" | "sourceRevision" | "candidateRevision" | "snapshot">,
-  expected: { candidateRevision: string; expectedSnapshot?: string },
+  candidate: SourceReview,
+  expected: SourceReviewExpectation,
   messages?: { conflict?: string; stale?: string },
 ) {
   if (candidate.candidateRevision !== expected.candidateRevision)
@@ -84,5 +90,9 @@ export function checkSourceReview(
         source: candidate.file,
       },
     )
+  if (expected.review !== undefined && candidate.review !== expected.review)
+    throw new DocsError("DOCS_WRITE_CONFLICT", "The review does not match the candidate.", {
+      source: candidate.file,
+    })
   return "ready"
 }

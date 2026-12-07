@@ -95,11 +95,14 @@ async function write(
     )
 }
 
+type ReviewedOperation = "content.new.apply" | "content.fix.apply"
+
 export interface RefactorJournal {
   state: "pending" | "applied" | "reverted"
   review: string
   snapshot: string
   files: readonly RefactorFile[]
+  operation?: ReviewedOperation
 }
 
 export async function readRefactorJournal(
@@ -120,6 +123,9 @@ export async function readRefactorJournal(
     decoded.review !== review ||
     !("snapshot" in decoded) ||
     typeof decoded.snapshot !== "string" ||
+    ("operation" in decoded &&
+      decoded.operation !== "content.new.apply" &&
+      decoded.operation !== "content.fix.apply") ||
     !("files" in decoded) ||
     !Array.isArray(decoded.files) ||
     decoded.files.some(
@@ -164,6 +170,7 @@ export async function writeRefactor(
       resumePending &&
       saved?.state === "pending" &&
       saved.snapshot === journal.snapshot &&
+      (saved.operation === undefined || saved.operation === journal.operation) &&
       canonicalJson(saved.files) === canonicalJson(journal.files)
     if (saved?.state !== "reverted" && !canResume)
       throw new DocsError(
@@ -244,6 +251,7 @@ export async function commitReviewedSource(
   beforeRevision: string | null,
   candidate: string,
   expectedSnapshot?: string,
+  operation?: ReviewedOperation,
 ) {
   if (expectedSnapshot !== undefined) await captureExpected(root, expectedSnapshot)
   const snapshot = expectedSnapshot ?? beforeRevision ?? digest("")
@@ -257,8 +265,42 @@ export async function commitReviewedSource(
   const review = sourceReviewId(file, beforeRevision, digest(candidate), snapshot)
   await writeRefactor(
     root,
-    { review, snapshot, files: [{ file, before, after, encoding: "base64" }] },
+    { review, snapshot, files: [{ file, before, after, encoding: "base64" }], operation },
     false,
     { scope: "authoring", resumePending: true },
   )
+}
+
+/** Recover a completed single-file write by its original review without reopening project code. */
+export async function readAppliedSourceReview(
+  root: string,
+  review: string,
+  operation: ReviewedOperation,
+) {
+  const journal = await readRefactorJournal(root, review)
+  if (
+    !journal ||
+    journal.state === "reverted" ||
+    journal.operation !== operation ||
+    journal.files.length !== 1
+  )
+    return
+  const { file, before, after, encoding } = journal.files[0]!
+  if (!file.startsWith("content/") || after === null) return
+  const candidate = Buffer.from(after, encoding)
+  const sourceRevision = before === null ? null : digest(Buffer.from(before, encoding))
+  const candidateRevision = digest(candidate)
+  if (
+    sourceReviewId(file, sourceRevision, candidateRevision, journal.snapshot) !== review ||
+    (await currentRefactorBytes(root, file, "authoring", encoding)) !== after
+  )
+    return
+  return {
+    file,
+    source: candidate.toString("utf8"),
+    review,
+    snapshot: journal.snapshot,
+    sourceRevision,
+    candidateRevision,
+  }
 }

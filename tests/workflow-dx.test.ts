@@ -83,6 +83,15 @@ test("new previews flat content and applies only a current, permitted review", a
   )
   assert.match(createdReceipt, /"state":"applied"/)
   assert.equal(await readFile(join(root, first.file), "utf8"), "# Install\n")
+  await put("content/guide/index.md", "# Another change\n")
+  const replay = await execute(
+    root,
+    { operation: "content.new.apply", input: { path: "guide/install", review: second.review } },
+    ["write"],
+  )
+  assert.equal(replay.status, "ok")
+  assert.equal(Reflect.get(replay.result as object, "status"), "already_current")
+  assert.equal(await readFile(join(root, first.file), "utf8"), "# Install\n")
   const json = await newDocument(root, { path: "guide/json", format: "json" })
   assert.equal(json.file, "content/guide/json.doc.json")
   const explained = await explainProject(root, { target: "/guide/install" })
@@ -193,6 +202,12 @@ test("fix changes the parsed link destination and leaves prose and code intact",
     "utf8",
   )
   assert.match(fixedReceipt, /"state":"applied"/)
+  await put(
+    "docs.config.ts",
+    'throw new Error("Do not reload project code for a completed receipt")',
+  )
+  const replay = await fixProject(root, { review: repairs![0]!.review })
+  assert.equal(replay.status, "already_current")
   assert.equal(
     await readFile(join(root, "content/index.md"), "utf8"),
     source

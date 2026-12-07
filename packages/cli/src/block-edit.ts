@@ -19,6 +19,7 @@ import {
   commitReviewedSource,
   sourceReview,
   withSourceLock,
+  type SourceReviewExpectation,
 } from "@docs-sdk-dev/node/internal/authoring"
 
 export type BlockEdit = { file: string } & (
@@ -226,7 +227,7 @@ export async function previewBlock(root: string, request: BlockEdit) {
 
 export function applyBlock(
   root: string,
-  request: BlockEdit & { expectedSnapshot: string; candidateRevision: string },
+  request: BlockEdit & SourceReviewExpectation & { expectedSnapshot: string },
 ) {
   return withSourceLock(root, async () => {
     const { report, candidate } = await review(root, request, request.candidateRevision)

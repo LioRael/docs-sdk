@@ -28,6 +28,8 @@ description: "查找已安装的命令，核对操作的 schema，并选择适�
 
 `docs mcp` 通过 stdio 提供默认工具。高级目录需要 `--advanced`，写操作还需要显式写权限。只有任务涉及源文件修改时，才应让客户端使用写操作。
 
+通过本地操作应用块、Fragment、导航或 MDX 预览时，传入预览返回的 `review` 和 `candidateRevision`，并把 `snapshot` 作为 `expectedSnapshot`。MDX 还要把已检查的 `revision` 作为 `expectedRevision` 传入。如果源文件已经包含复核过的字节，重复应用会返回 `already_current`。
+
 ### 配置 stdio MCP 客户端 [#configure-a-stdio-mcp-client]
 
 将客户端命令设为已安装可执行文件的**绝对路径**。支持 `mcpServers` 配置的客户端可按下例注册本地手册。请将两处路径都换成实际安装和项目目录。

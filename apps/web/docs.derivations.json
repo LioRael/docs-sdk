@@ -650,7 +650,7 @@
         "variant": "document:reference/cli@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "07b964c30ef91cca158bd456645dfb7cf913bcc82130caa32a594cbf734a1f05"
+        "revision": "9abeb0cf6630926c5da4cb46f81764aae89f6668b1dac89536cc89dc1ac39bc3"
       }
     },
     "document:reference/compatibility@locale=zh-CN": {

@@ -407,13 +407,36 @@ export interface NewDocument {
   review?: string
 }
 
+function newDocumentExtension(format: NewDocument["format"] = "markdown") {
+  return format === "json" ? ".doc.json" : format === "mdx" ? ".mdx" : ".md"
+}
+
+function newDocumentSource(input: NewDocument, file: string) {
+  const { path, format } = input
+  const title =
+    input.title ??
+    path
+      .split("/")
+      .at(-1)!
+      .split(/[-.]/)
+      .map((word) => word[0]!.toUpperCase() + word.slice(1))
+      .join(" ")
+  if (!title.trim() || /[\r\n<>]/.test(title))
+    throw new DocsError("DOCS_NEW_TITLE", "Provide a single line of heading text.", {
+      source: file,
+    })
+  return format === "json"
+    ? JSON.stringify({ kind: "document", schemaVersion: 2, title, blocks: [] }, null, 2) + "\n"
+    : "# " + title + "\n"
+}
+
 async function prepareNew(root: string, input: NewDocument) {
-  const { path, format = "markdown" } = input
+  const { path, format } = input
   if (!validAddress.test(path))
     throw new DocsError("DOCS_NEW_PATH", "Use a content-relative name such as guide/install.")
   const snapshot = await captureExpected(root)
   const { model } = await prepareProjectAnalysis(root, snapshot)
-  const extension = format === "json" ? ".doc.json" : format === "mdx" ? ".mdx" : ".md"
+  const extension = newDocumentExtension(format)
   const authored = model.pages.map(({ file }) => file)
   const legacy = authored.filter((file) => file.startsWith(pagesDirectory + "/"))
   const flat = authored.filter(
@@ -430,22 +453,7 @@ async function prepareNew(root: string, input: NewDocument) {
   const file = directory + "/" + path + extension
   if (snapshot.files.has(file))
     throw new DocsError("DOCS_WRITE_CONFLICT", "A source already exists here.", { source: file })
-  const title =
-    input.title ??
-    path
-      .split("/")
-      .at(-1)!
-      .split(/[-.]/)
-      .map((word) => word[0]!.toUpperCase() + word.slice(1))
-      .join(" ")
-  if (!title.trim() || /[\r\n<>]/.test(title))
-    throw new DocsError("DOCS_NEW_TITLE", "Provide a single line of heading text.", {
-      source: file,
-    })
-  const source =
-    format === "json"
-      ? JSON.stringify({ kind: "document", schemaVersion: 2, title, blocks: [] }, null, 2) + "\n"
-      : "# " + title + "\n"
+  const source = newDocumentSource(input, file)
   const updated = await prepareProjectAnalysis(root, replaceSnapshotInput(snapshot, file, source))
   const candidate = await updated.model.compile()
   const page = candidate.find(
@@ -469,11 +477,18 @@ async function prepareNew(root: string, input: NewDocument) {
 
 export async function newDocument(root: string, input: NewDocument) {
   if (!input.review) return prepareNew(root, input)
-  const [{ withSourceLock }, { writeScaffoldSource }] = await Promise.all([
-    import("@docs-sdk-dev/node/internal/authoring"),
-    import("@docs-sdk-dev/node/internal/registry"),
-  ])
+  const { commitReviewedSource, readAppliedSourceReview, withSourceLock } =
+    await import("@docs-sdk-dev/node/internal/authoring")
   return withSourceLock(root, async () => {
+    const review = input.review!
+    const replay = await readAppliedSourceReview(root, review, "content.new.apply")
+    const suffix = input.path + newDocumentExtension(input.format)
+    if (
+      replay?.sourceRevision === null &&
+      (replay.file === "content/" + suffix || replay.file === pagesDirectory + "/" + suffix) &&
+      replay.source === newDocumentSource(input, replay.file)
+    )
+      return { ...replay, status: "already_current", sourceApplied: false }
     const plan = await prepareNew(root, input)
     const legacy = digest(canonicalJson([plan.snapshot, plan.file, plan.source, plan.route]))
     if (plan.review !== input.review && legacy !== input.review)
@@ -481,8 +496,15 @@ export async function newDocument(root: string, input: NewDocument) {
         "DOCS_PLAN_STALE",
         "Review the current project before creating the document.",
       )
-    await writeScaffoldSource(root, plan)
-    return { ...plan, status: "applied" }
+    await commitReviewedSource(
+      root,
+      plan.file,
+      null,
+      plan.source,
+      plan.snapshot,
+      "content.new.apply",
+    )
+    return { ...plan, status: "applied", sourceApplied: true }
   })
 }
 
@@ -588,9 +610,18 @@ export async function fixProject(root: string, input: FixInput) {
       }
     }
   }
-  const { commitReviewedSource, withSourceLock } =
+  const { commitReviewedSource, readAppliedSourceReview, withSourceLock } =
     await import("@docs-sdk-dev/node/internal/authoring")
   return withSourceLock(root, async () => {
+    const replay = await readAppliedSourceReview(root, input.review!, "content.fix.apply")
+    if (replay && (!input.file || input.file === replay.file))
+      return {
+        status: "already_current",
+        sourceApplied: false,
+        snapshot: replay.snapshot,
+        file: replay.file,
+        edits: [],
+      }
     const { snapshot, repairs } = await prepareFix(root, input)
     const selected = repairs.find(
       (repair) =>
@@ -607,7 +638,14 @@ export async function fixProject(root: string, input: FixInput) {
       selected.sourceRevision,
       selected.after,
       snapshot,
+      "content.fix.apply",
     )
-    return { status: "applied", snapshot, file: selected.file, edits: selected.edits }
+    return {
+      status: "applied",
+      sourceApplied: true,
+      snapshot,
+      file: selected.file,
+      edits: selected.edits,
+    }
   })
 }

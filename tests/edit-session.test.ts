@@ -337,7 +337,13 @@ test("local MDX edits apply reviewed bytes once and reject a stale or different 
   }
   const input = { file, edit, expectedRevision: revision }
   const review = await previewMdx(root, input)
-  const request = { ...input, candidateRevision: review.candidateRevision }
+  const request = {
+    ...input,
+    candidateRevision: review.candidateRevision,
+    expectedSnapshot: review.snapshot,
+    review: review.review,
+  }
+  assert.equal(review.sourceRevision, revision)
   const call = async (allow: ("read" | "write")[], args = request) => {
     const server = createMcpServer({ advanced: true, root, allow, allowProjectCode: false })
     await server.handle({
@@ -359,6 +365,16 @@ test("local MDX edits apply reviewed bytes once and reject a stale or different 
     (await call(["write"], { ...request, candidateRevision: revision })).diagnostics[0].code,
     "DOCS_WRITE_CONFLICT",
   )
+  const config = join(root, "docs.config.ts")
+  const capturedConfig = await readFile(config, "utf8")
+  await writeFile(config, capturedConfig + "\n// Concurrent change outside the page.")
+  assert.equal((await call(["write"])).diagnostics[0].code, "DOCS_PLAN_STALE")
+  await writeFile(config, capturedConfig)
+  assert.equal(
+    (await call(["write"], { ...request, review: "a".repeat(64) })).diagnostics[0].code,
+    "DOCS_WRITE_CONFLICT",
+  )
+  assert.equal(await readFile(path, "utf8"), original)
   await writeFile(path, original + "\r\nConcurrent change.")
   assert.equal((await call(["write"])).diagnostics[0].code, "DOCS_PLAN_STALE")
   await writeFile(path, original)

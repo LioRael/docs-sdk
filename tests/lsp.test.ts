@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
+import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -174,6 +175,23 @@ test(
     const firstEdit = edit.edits[0]
     assert.ok(firstEdit && "newText" in firstEdit)
     assert.equal(firstEdit.newText, "/guide/other/#setup-steps")
+    const receipt = actions[0]!.data as {
+      file: string
+      snapshot: string
+      sourceRevision: string
+      candidateRevision: string
+    }
+    const candidate = [...lines]
+    const { start: editStart, end: editEnd } = firstEdit.range
+    candidate[editStart.line] =
+      lines[editStart.line]!.slice(0, editStart.character) +
+      firstEdit.newText +
+      lines[editEnd.line]!.slice(editEnd.character)
+    const sha256 = (bytes: string) => createHash("sha256").update(bytes).digest("hex")
+    assert.equal(receipt.file, "content/pages/guide/start.mdx")
+    assert.match(receipt.snapshot, /^[a-f0-9]{64}$/)
+    assert.equal(receipt.sourceRevision, sha256(text))
+    assert.equal(receipt.candidateRevision, sha256(candidate.join("\n")))
     const relative = at(first, "DOCS_REFERENCE_UNKNOWN")
     assert.equal(relative.length, 1)
     assert.equal(
