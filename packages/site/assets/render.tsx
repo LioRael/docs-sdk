@@ -43,7 +43,7 @@ import {
   createNavigationBehavior,
 } from "@docs-sdk-dev/solid/navigation"
 import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
-import { OutlineLink } from "@docs-sdk-dev/solid/outline"
+import { Outline as OutlineParts, OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { dynamic, NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
@@ -52,7 +52,12 @@ import { type NavigationItem } from "@docs-sdk-dev/reader"
 import baseTheme, { localLayout, localPage, scopedThemes } from "virtual:docs-theme"
 import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "./scoped-themes.ts"
 import DefaultPageLayout from "./registry/layout.tsx"
-import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
+import {
+  DocsLayout,
+  uiSdkTheme,
+  themeRenderers,
+  type ThemeRegionProps,
+} from "@docs-sdk-dev/solid/theme"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 import { editionTextFor as editionText, fill } from "@docs-sdk-dev/web/labels"
 import { AccessLink, DocsAccess } from "@docs-sdk-dev/solid/access"
@@ -1208,6 +1213,53 @@ function defaultHtmlPage(
       <Slot name="article.after" />
     </main>
   )
+  const outlineActions = () =>
+    showOutlineActions && (
+      <div class="outline-actions">
+        <Slot name="outline.actions">
+          <OutlineActions {...region}>
+            {markdownHref && (
+              <a href={markdownHref} target="_blank" rel="noreferrer">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M7 17 17 7M7 7h10v10" />
+                </svg>
+                {labels.openAsMarkdown}
+              </a>
+            )}
+            {edit && (
+              <a class="edit" href={edit}>
+                {labels.editPage}
+              </a>
+            )}
+            {toc && outline.length > 1 && (
+              <a class="back-to-top" href="#">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8 12 4-4 4 4m-4-4v8" />
+                </svg>
+                {labels.backToTop}
+              </a>
+            )}
+          </OutlineActions>
+        </Slot>
+      </div>
+    )
   const desktopOutline = () =>
     !home &&
     applicable && (
@@ -1220,62 +1272,16 @@ function defaultHtmlPage(
             <aside class="outline" data-slot="docs-outline">
               <Slot name="outline.before" />
               {toc && (outline.length > 1 || conditionalOutline) && (
-                <nav
+                <OutlineParts.Root
                   aria-label={labels.onThisPage}
-                  data-docs-toc
                   data-docs-conditional-outline={conditionalOutline ? "" : undefined}
                   hidden={conditionalOutline && outline.length === 0}
                 >
                   <p>{labels.onThisPage}</p>
                   {outlineLinks()}
-                </nav>
+                </OutlineParts.Root>
               )}
-              {showOutlineActions && (
-                <div class="outline-actions">
-                  <Slot name="outline.actions">
-                    <OutlineActions {...region}>
-                      {markdownHref && (
-                        <a href={markdownHref} target="_blank" rel="noreferrer">
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            aria-hidden="true"
-                          >
-                            <path d="M7 17 17 7M7 7h10v10" />
-                          </svg>
-                          {labels.openAsMarkdown}
-                        </a>
-                      )}
-                      {edit && (
-                        <a class="edit" href={edit}>
-                          {labels.editPage}
-                        </a>
-                      )}
-                      {toc && outline.length > 1 && (
-                        <a class="back-to-top" href="#">
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            aria-hidden="true"
-                          >
-                            <circle cx="12" cy="12" r="9" />
-                            <path d="m8 12 4-4 4 4m-4-4v8" />
-                          </svg>
-                          {labels.backToTop}
-                        </a>
-                      )}
-                    </OutlineActions>
-                  </Slot>
-                </div>
-              )}
+              {outlineActions()}
               <Slot name="outline.after" />
             </aside>
           </div>
@@ -1520,7 +1526,9 @@ function defaultHtmlPage(
               themeLayout={
                 Layout
                   ? () => (
-                      <Layout
+                      <DocsLayout
+                        surface="page"
+                        theme={{ Layout }}
                         document={{
                           identity: document.identity,
                           title: document.title,
@@ -1566,10 +1574,9 @@ function defaultHtmlPage(
                                 <Outline {...region}>
                                   <Slot name="outline.before" />
                                   {toc && outline.length > 0 && (
-                                    <nav
+                                    <OutlineParts.Root
                                       data-slot="docs-outline"
                                       aria-label={labels.onThisPage}
-                                      data-docs-toc
                                     >
                                       {grouped(outline) ? (
                                         renderOutline(outlineLayout(outline))
@@ -1580,15 +1587,9 @@ function defaultHtmlPage(
                                           ))}
                                         </ul>
                                       )}
-                                    </nav>
+                                    </OutlineParts.Root>
                                   )}
-                                  {(theme.OutlineActions || theme.slots?.["outline.actions"]) && (
-                                    <div class="outline-actions">
-                                      <Slot name="outline.actions">
-                                        <OutlineActions {...region}>{null}</OutlineActions>
-                                      </Slot>
-                                    </div>
-                                  )}
+                                  {outlineActions()}
                                   <Slot name="outline.after" />
                                 </Outline>
                               )

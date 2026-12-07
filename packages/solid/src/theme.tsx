@@ -88,6 +88,9 @@ export function DocsLayout(
     get siteTitle() {
       return props.siteTitle
     },
+    get dimensionControls() {
+      return props.dimensionControls
+    },
     get regions() {
       return completeDocsRegions(props.regions)
     },

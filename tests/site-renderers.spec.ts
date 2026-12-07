@@ -307,7 +307,7 @@ for (const renderer of ["solid", "react"] as const) {
       )
       await writeFile(
         join(root, "content/pages/reading/guide.md"),
-        "# Mounted guide\n\n## Options\n\nPick a runtime.",
+        "---\npresentation: { outlineActions: false }\n---\n\n# Mounted guide\n\n## Options\n\nPick a runtime.",
       )
       await writeFile(
         join(root, "content/pages/reading/guide.theme.tsx"),
@@ -317,8 +317,10 @@ for (const renderer of ["solid", "react"] as const) {
             {regions.header()}
             <aside aria-label="Custom reading options">{dimensionControls("tools", "runtime")}{dimensionControls("tools", "detail")}</aside>
             {regions.article()}
+            {regions.outline()}
             <div data-reading-footer>{dimensionControls("footer", "runtime")}</div>
           </div>,
+          slots: { "outline.actions": () => <a href="#options">Outline action disabled by the page</a> },
         }
       `,
       )
@@ -340,6 +342,9 @@ for (const renderer of ["solid", "react"] as const) {
       host = await serveSite(root, { port: 0, host: "127.0.0.1" })
       await page.goto(new URL("/manual/reading/guide/", host.url).href)
       await expect(page.getByRole("heading", { name: "Mounted guide" })).toBeVisible()
+      await expect(
+        page.getByRole("link", { name: "Outline action disabled by the page" }),
+      ).toHaveCount(0)
       const tools = page.getByRole("complementary", { name: "Custom reading options" })
       const firstRuntime = tools.getByRole("combobox", { name: "Runtime" })
       const secondRuntime = page
