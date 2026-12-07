@@ -303,6 +303,7 @@ for (const renderer of ["solid", "react"] as const) {
           dimensions: {
             runtime: { kind: "preference", label: "Runtime", values: ["node", "browser"], default: "node" },
             detail: { kind: "preference", label: "Detail", values: ["brief", { id: "deep", when: { runtime: "browser" } }], default: "brief" },
+            display: { kind: "preference", label: "Display", values: ["plain", "annotated"], default: "plain" },
           },
         }
       `,
@@ -317,7 +318,11 @@ for (const renderer of ["solid", "react"] as const) {
         export default {
           Layout: ({ regions, dimensionControls }) => <div>
             {regions.header()}
-            <aside aria-label="Custom reading options">{dimensionControls("tools", "runtime")}{dimensionControls("tools", "detail")}</aside>
+            <aside aria-label="Custom reading options">
+              {dimensionControls("tools", "runtime")}
+              {dimensionControls("tools", "detail")}
+              {dimensionControls("tools", "display")}
+            </aside>
             {regions.article()}
             {regions.outline()}
             <div data-reading-footer>{dimensionControls("footer", "runtime")}</div>
@@ -379,7 +384,12 @@ for (const renderer of ["solid", "react"] as const) {
       await tools.getByRole("combobox", { name: "Detail" }).click()
       await page.getByRole("option", { name: "deep" }).click()
       await expect(page).toHaveURL(/[?&]ctx.detail=deep/)
+      const display = tools.getByRole("combobox", { name: "Display" })
+      await display.click()
+      await page.getByRole("option", { name: "annotated" }).click()
+      await expect(page).toHaveURL(/[?&]ctx.display=annotated/)
       await page.reload()
+      await expect(display).toContainText("annotated")
       await expect(tools.getByRole("combobox", { name: "Detail" })).toContainText("deep")
       await page.setViewportSize({ width: 390, height: 780 })
       await secondRuntime.click()

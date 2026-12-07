@@ -96,6 +96,78 @@ Site 把当前可用的版本、偏好和语言控件放在 `navigation.filters`
 
 使用 `site.theme.cssMode: "extend"` 可在默认皮肤之后加载 `site/style.css`。选择 `"replace-skin"` 时，该文件提供外观样式，并可使用生成的全局和作用域 CSS 令牌。如果样式表也自行提供所有令牌，使用 `"replace"`。两种替换模式都需要 `site/style.css`。
 
+## 排列阅读控件 [#order-reading-controls]
+
+在 `docs.config.ts` 中声明 `runtime`、`detail` 和 `display` 阅读偏好维度，为它们设置有限选项和默认值。把下面的主题保存到 Solid starter 的 `site/theme.tsx`。只保留第一项即可显示一个控件，也可以按所需顺序添加其余两项。抽屉加入了另一个 runtime 控件，和桌面控件共用选择。
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  slots: {
+    "navigation.filters": ({ dimensionControls }) => (
+      <>
+        {dimensionControls?.("navigation.filters", "runtime")}
+        {dimensionControls?.("navigation.filters", "detail")}
+        {dimensionControls?.("navigation.filters", "display")}
+      </>
+    ),
+    "navigation.drawer": ({ children, dimensionControls }) => (
+      <>
+        {children}
+        {dimensionControls?.("drawer", "runtime")}
+      </>
+    ),
+  },
+})
+```
+
+在窄屏打开抽屉，用键盘选择运行时并关闭弹层，焦点回到当前控件。调整为桌面宽度，核对两个位置显示同一个值。React Site starter 使用 React 的主题导入路径。
+
+## 为两个渲染器打包主题 [#package-a-theme]
+
+在独立包中加入下面的 `package.json`。用下方的 Solid 示例创建 `solid.mjs`。在 `react.mjs` 中改用 `@docs-sdk-dev/react/theme` 的导入。带有 JSX 的主题需要把各框架原生模块构建成 JavaScript，并让每个导出指向对应产物。运行 `npm pack`，在两个 Site starter 中分别安装压缩包并用各自的渲染器构建。验证两个消费者后，按常规 npm 流程发布。
+
+```json
+{
+  "name": "@acme/reading-theme",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./solid": "./solid.mjs",
+    "./react": "./react.mjs"
+  },
+  "files": ["solid.mjs", "react.mjs"],
+  "peerDependencies": {
+    "@docs-sdk-dev/solid": "^0.4.0",
+    "@docs-sdk-dev/react": "^0.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@docs-sdk-dev/solid": { "optional": true },
+    "@docs-sdk-dev/react": { "optional": true }
+  }
+}
+```
+
+```js
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({ tokens: { colors: { accent: "#4758ae" } } })
+```
+
+要在本地覆盖已安装的 Solid 主题，按下方编写 `site/theme.tsx`。基础主题继续提供其它插槽和令牌，本地文件决定强调色和文章后的链接。React 版本导入 `@acme/reading-theme/react` 以及 React 的 `defineTheme`。
+
+```tsx
+import base from "@acme/reading-theme/solid"
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  extends: base,
+  tokens: { colors: { accent: "#334cb3" } },
+  slots: { "article.after": () => <a href="/support/">Support</a> },
+})
+```
+
 ## 设置 Site 主题的作用域 [#scope-a-site-theme]
 
 在 `nav.group` 中设置 `presentation: { theme: "product", toc: false }`，可以为分组内的文档选择命名主题并隐藏页面上的目录。文档出现在多个侧栏分组时，无论读者如何进入该路由，都由第一个位置继承展示设置。文档可以在自己的 `presentation` 中覆盖侧栏或目录设置，语义大纲仍可由读者和工具读取。

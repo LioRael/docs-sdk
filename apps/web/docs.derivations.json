@@ -440,7 +440,7 @@
         "variant": "document:framework/custom-layout@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "fb75432fa0668b5a35dd061cec10821ecddf65b115b8b4d9652b107fee966496"
+        "revision": "6976bc1cf245ee309058950a188f3104478984ef001ca1188bb520053c964ea5"
       }
     },
     "document:framework/extensions@locale=zh-CN": {
