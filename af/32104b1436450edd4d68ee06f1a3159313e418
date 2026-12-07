@@ -1,0 +1,25 @@
+apps/web/content/pages/site/@locale=zh-CN/navigation.md
+  s_6a569441ce4074::t_67e7f25c2d5ca7 44
+apps/web/content/pages/site/navigation.md
+  s_6a569441ce4074::t_67e7f25c2d5ca7 45
+tests/package-boundaries.test.ts
+  s_6a569441ce4074::t_67e7f25c2d5ca7 71
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_72cd3eb729fdb8 13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "af32104b1436450edd4d68ee06f1a3159313e418",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
