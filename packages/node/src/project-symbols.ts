@@ -1,3 +1,4 @@
+import { scopedValues } from "./scoped-values.js"
 import { analyzeProjectSemantics, prepareProjectAnalysis } from "./project-analysis.js"
 import { randomUUID } from "node:crypto"
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
@@ -41,6 +42,12 @@ export interface ProjectSymbol {
   route?: string
   routes?: readonly string[]
   anchors?: readonly string[]
+  authoring?: readonly {
+    route: string
+    anchors: readonly string[]
+    values: string
+    template: string | null
+  }[]
   values?: readonly Literal[]
   props?: Readonly<Record<string, ComponentProp>>
   componentSchema?: unknown
@@ -99,8 +106,10 @@ export function projectSymbols(
   {
     publicOnly = false,
     visibility,
+    authoring = false,
   }: {
     publicOnly?: boolean
+    authoring?: boolean
     visibility?: { view: AccessView; privateSources: ReadonlySet<string> }
   } = {},
 ): readonly ProjectSymbol[] {
@@ -121,6 +130,7 @@ export function projectSymbols(
   if (visible && !visible.siteAllowed) return []
   const pages = visible ? visible.documents : documents
   const privateSources = visibility?.privateSources ?? new Set(access?.privateSources)
+  const resolveValues = authoring ? scopedValues(snapshot, definition).namedValues : undefined
   const symbols = new Map<string, ProjectSymbol>()
   const put = (symbol: ProjectSymbol) => {
     const key = JSON.stringify([symbol.kind, symbol.owner, symbol.id])
@@ -130,6 +140,7 @@ export function projectSymbols(
       const chosen = !prior.file && symbol.file ? symbol : prior
       symbols.set(key, {
         ...chosen,
+        ...(symbol.authoring && { authoring: [...(prior.authoring ?? []), ...symbol.authoring] }),
         ...(symbol.routes || prior.routes
           ? { routes: [...new Set([...(prior.routes ?? []), ...(symbol.routes ?? [])])] }
           : {}),
@@ -172,13 +183,36 @@ export function projectSymbols(
   for (const document of pages) {
     const id = document.identity.scope + "/" + document.identity.id
     const origin = document.provenance[0]
+    const anchors = pageAnchors(document)
+    const source = document.origin?.authored ?? origin?.source
+    const resolved = source && resolveValues?.(source)
+    const templateId =
+      typeof document.meta?.template === "string" ? document.meta.template : document.template?.id
+    const template = templateId && symbols.get(JSON.stringify(["template", undefined, templateId]))
+    const publicValues = resolved
+      ? Object.fromEntries(
+          Object.entries(resolved.named).filter(
+            ([name]) => !privateSources.has(resolved.namedOrigins[name]?.source ?? ""),
+          ),
+        )
+      : {}
     put({
       kind: "document",
       id,
       title: document.title,
       route: document.route,
       routes: [document.route],
-      anchors: pageAnchors(document),
+      anchors,
+      ...(authoring && {
+        authoring: [
+          {
+            route: document.route,
+            anchors,
+            values: valueType(publicValues),
+            template: template ? template.id : null,
+          },
+        ],
+      }),
       file: origin?.source,
       line: origin?.range?.start,
     })
@@ -317,7 +351,7 @@ export async function generateProjectDeclarations(root: string): Promise<string>
 }
 
 export function projectDeclarations(input: ProjectSymbolInput) {
-  const symbols = projectSymbols(input, { publicOnly: true })
+  const symbols = projectSymbols(input, { publicOnly: true, authoring: true })
   const ids = (kind: ProjectSymbolKind) => symbols.filter((symbol) => symbol.kind === kind)
   const sections = (document: string) =>
     ids("section")
@@ -434,7 +468,19 @@ export function projectDeclarations(input: ProjectSymbolInput) {
     ...ids("document").map(({ id, anchors }) => `  ${JSON.stringify(id)}: ${union(anchors ?? [])}`),
     "}",
     "export type DocumentAnchor<Id extends DocumentId> = DocumentAnchors[Id]",
-    "export type DocumentLink<Id extends DocumentId = DocumentId> = Id extends DocumentId ? DocumentRoute<Id> | \`${DocumentRoute<Id>}#${DocumentAnchor<Id>}\` : never",
+    "export interface DocumentAuthoringByRoute {",
+    ...ids("document").flatMap(({ authoring }) =>
+      (authoring ?? []).map(
+        ({ route, anchors, values, template }) =>
+          `  ${JSON.stringify(route)}: { anchors: ${union(anchors)}; values: ${values}; template: ${JSON.stringify(template)} }`,
+      ),
+    ),
+    "}",
+    'export type RouteAnchor<Route extends keyof DocumentAuthoringByRoute> = DocumentAuthoringByRoute[Route]["anchors"]',
+    'export type DocumentValues<Route extends keyof DocumentAuthoringByRoute> = DocumentAuthoringByRoute[Route]["values"]',
+    'export type DocumentTemplate<Route extends keyof DocumentAuthoringByRoute> = DocumentAuthoringByRoute[Route]["template"]',
+    "type RouteLink<Route extends keyof DocumentAuthoringByRoute> = Route extends keyof DocumentAuthoringByRoute ? Route | `${Route}#${RouteAnchor<Route>}` : never",
+    "export type DocumentLink<Id extends DocumentId = DocumentId> = RouteLink<DocumentRoute<Id>>",
     `export type DocumentScope = ${union([...new Set(ids("document").map(({ id }) => id.slice(0, id.lastIndexOf("/"))))])}`,
     "export type SectionId<Id extends DocumentId> = DocumentSections[Id]",
     "export interface DocumentInputs {",

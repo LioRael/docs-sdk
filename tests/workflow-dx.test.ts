@@ -46,6 +46,11 @@ test("new previews flat content and applies only a current, permitted review", a
   })
   const second = await newDocument(root, { path: "guide/install" })
   await newDocument(root, { path: "guide/install", review: second.review })
+  const createdReceipt = await readFile(
+    join(root, ".docs-sdk/refactors", second.review + ".json"),
+    "utf8",
+  )
+  assert.match(createdReceipt, /"state":"applied"/)
   assert.equal(await readFile(join(root, first.file), "utf8"), "# Install\n")
   const json = await newDocument(root, { path: "guide/json", format: "json" })
   assert.equal(json.file, "content/guide/json.doc.json")
@@ -152,6 +157,11 @@ test("fix changes the parsed link destination and leaves prose and code intact",
   ])
   const applied = await fixProject(root, { review: repairs![0]!.review })
   assert.equal(applied.status, "applied")
+  const fixedReceipt = await readFile(
+    join(root, ".docs-sdk/refactors", repairs![0]!.review + ".json"),
+    "utf8",
+  )
+  assert.match(fixedReceipt, /"state":"applied"/)
   assert.equal(
     await readFile(join(root, "content/index.md"), "utf8"),
     source

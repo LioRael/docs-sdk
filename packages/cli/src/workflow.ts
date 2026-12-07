@@ -227,7 +227,8 @@ export async function explainProject(
         input.routeDimensions,
       ) === page.route,
   )
-  const declaration = source && state.model.pages.find((input) => input.file === source)
+  const declaration =
+    binding ?? (source && state.model.pages.find((input) => input.file === source))
   const props = declaration ? (declaration.props ?? declaration.content?.parameters) : undefined
   const reads = [
     ...new Set(
@@ -238,6 +239,13 @@ export async function explainProject(
       ),
     ),
   ]
+  const values = source && state.model.namedValues(source)
+  const named = values
+    ? Object.keys(values.named).flatMap((name) => {
+        const origin = values.namedOrigins[name]
+        return !origin ? [{ name }] : publicSource(origin.source) ? [{ name, ...origin }] : []
+      })
+    : []
   const templateSource = page.template && state.definition.templates?.get(page.template.id)?.source
   const layout = page.nativeView?.layout ?? page.presentation?.layout
   const projectSource = discoverConfig(snapshot.files).entry
@@ -316,7 +324,8 @@ export async function explainProject(
     },
     ...((props ||
       (declaration && (declaration.state || declaration.derivedState)) ||
-      reads.length) && {
+      reads.length ||
+      named.length) && {
       documentValues: {
         props: isDocumentProps(props) ? documentPropsJsonSchema(props) : undefined,
         state: declaration && declaration.state ? Object.keys(declaration.state) : undefined,
@@ -325,6 +334,7 @@ export async function explainProject(
             ? Object.keys(declaration.derivedState)
             : undefined,
         reads,
+        ...(named.length && { named }),
       },
     }),
     context: {
@@ -447,14 +457,14 @@ async function prepareNew(root: string, input: NewDocument) {
     throw new DocsError("DOCS_NEW_PATH", "This destination is excluded from document discovery.", {
       source: file,
     })
+  const { sourceReview } = await import("@docs-sdk-dev/node/internal/authoring")
   return {
     status: "preview",
-    file,
+    ...sourceReview(file, null, source, snapshot.revision),
+    snapshot: snapshot.revision,
     source,
     route: page.route,
     identity: page.identity,
-    snapshot: snapshot.revision,
-    review: digest(canonicalJson([snapshot.revision, file, source, page.route])),
   }
 }
 
@@ -466,7 +476,8 @@ export async function newDocument(root: string, input: NewDocument) {
   ])
   return withSourceLock(root, async () => {
     const plan = await prepareNew(root, input)
-    if (plan.review !== input.review)
+    const legacy = digest(canonicalJson([plan.snapshot, plan.file, plan.source, plan.route]))
+    if (plan.review !== input.review && legacy !== input.review)
       throw new DocsError(
         "DOCS_PLAN_STALE",
         "Review the current project before creating the document.",
@@ -495,6 +506,7 @@ async function prepareFix(root: string, input: FixInput) {
       return file && authored.has(file) ? [file] : []
     }),
   )
+  const { sourceReview } = await import("@docs-sdk-dev/node/internal/authoring")
   const repairs = []
   for (const file of [...local].sort()) {
     if (
@@ -545,10 +557,7 @@ async function prepareFix(root: string, input: FixInput) {
     for (const edit of [...edits].sort((a, b) => b.start - a.start))
       after = after.slice(0, edit.start) + edit.replacement + after.slice(edit.end)
     repairs.push({
-      file,
-      snapshot: state.snapshot.revision,
-      sourceRevision: entry.revision,
-      review: digest(canonicalJson([state.snapshot.revision, file, entry.revision, after])),
+      ...sourceReview(file, entry.text, after, state.snapshot.revision),
       after,
       edits: edits.map(({ from, to, line }) => ({ from, to, line })),
     })
@@ -584,7 +593,12 @@ export async function fixProject(root: string, input: FixInput) {
     await import("@docs-sdk-dev/node/internal/authoring")
   return withSourceLock(root, async () => {
     const { snapshot, repairs } = await prepareFix(root, input)
-    const selected = repairs.find((repair) => repair.review === input.review)
+    const selected = repairs.find(
+      (repair) =>
+        repair.review === input.review ||
+        digest(canonicalJson([snapshot, repair.file, repair.sourceRevision, repair.after])) ===
+          input.review,
+    )
     if (!selected)
       throw new DocsError("DOCS_PLAN_STALE", "Preview the current fixes before applying.")
     await projectPath(root, selected.file, selected.file.endsWith(".mdx") ? ".mdx" : ".md")

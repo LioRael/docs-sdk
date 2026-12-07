@@ -115,6 +115,17 @@ const templatePlanOutput: JsonSchema = {
   properties: {
     status: { enum: ["ready", "no_changes", "invalid", "incomplete"] },
     planId: sha256,
+    sourceReview: {
+      type: "object",
+      required: ["file", "snapshot", "sourceRevision", "candidateRevision", "review"],
+      properties: {
+        file: text,
+        snapshot: sha256,
+        sourceRevision: sha256,
+        candidateRevision: sha256,
+        review: sha256,
+      },
+    },
     write: {
       type: "object",
       required: ["file", "beforeRevision", "afterRevision"],

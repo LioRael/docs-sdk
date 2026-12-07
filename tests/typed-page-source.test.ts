@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
@@ -575,16 +576,56 @@ test("type generation exposes Source outputs, template contracts and scoped link
   )
   await put("content/products/[product]/_meta.json", '{"params":{"product":["reader"]}}')
   await put("content/products/[product]/index.md", "# Product\n\nA generated route.")
+  await put("content/pages/guide/value.json", '{"release":"fallback","label":"Default"}')
+  await put(
+    "content/pages/guide/notice.md",
+    "---\ntemplate: notice\ndata: { published: true }\n---\n# Notice",
+  )
+  await put(
+    "content/pages/guide/@locale=fr/settings.md",
+    "# Réglages\n\n## Console française\n\nOuvrez la console.",
+  )
   const types = await generateProjectDeclarations(root)
+  assert.match(
+    types,
+    /"\/guide\/settings\/": \{ anchors: "body" \| "use-the-console"; values: \{ "release": \{ "major": number \}; "label": string; "features": Array<string> \}; template: null \}/,
+  )
+  assert.match(types, /"\/guide\/notice\/": \{ anchors: "body"; values: .*; template: "notice" \}/)
   assert.match(types, /interface DocumentRouteParameters \{\s+[^\n]+: \{ "product": string \}/)
   assert.match(
     types,
-    /interface ValueResources \{\s+[^\n]+: \{ "release": \{ "major": number \}; "features": Array<string> \}/,
+    /interface ValueResources \{[\s\S]+?[^\n]+: \{ "release": \{ "major": number \}; "features": Array<string> \}/,
   )
   assert.match(types, /interface SourceOutputs \{\s+"schedule": \{ "hour": number \}/)
   assert.match(types, /interface TemplateInputs \{\s+"notice": \{ "published": boolean \}/)
   assert.match(
     types,
-    /interface DocumentAnchors \{\s+"guide\/settings": "body" \| "use-the-console"/,
+    /interface DocumentAnchors \{[\s\S]+?"guide\/settings": [^\n]+"use-the-console"/,
   )
+  await put("project.d.ts", types)
+  await put(
+    "check.ts",
+    `
+    import type { DocumentLink, DocumentTemplate, DocumentValues } from "./project"
+    const english: DocumentLink<"guide/settings"> = "/guide/settings/#use-the-console"
+    // @ts-expect-error The French edition has its own headings.
+    const wrong: DocumentLink<"guide/settings"> = "/fr/guide/settings/#use-the-console"
+    const selected: DocumentTemplate<"/guide/notice/"> = "notice"
+    const effective: DocumentValues<"/guide/settings/"> = {
+      release: { major: 2 }, label: "Default", features: ["import"]
+    }
+  `,
+  )
+  const checked = spawnSync(
+    process.execPath,
+    [
+      resolve("node_modules/typescript-native/bin/tsc"),
+      "--ignoreConfig",
+      "--strict",
+      "--noEmit",
+      resolve(root, "check.ts"),
+    ],
+    { cwd: root, encoding: "utf8" },
+  )
+  assert.equal(checked.status, 0, checked.stdout + checked.stderr)
 })

@@ -23,7 +23,12 @@ import {
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
 import { publicationTargets, type PublicationConfig } from "@docs-sdk-dev/node/internal/publication"
-import { commitReviewedSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import {
+  checkSourceReview,
+  commitReviewedSource,
+  sourceReview,
+  withSourceLock,
+} from "@docs-sdk-dev/node/internal/authoring"
 import { moveOrder, writeOrder } from "./move.js"
 import {
   preparePublication,
@@ -458,6 +463,7 @@ export async function plan(root: string, request: Request) {
     )
     return {
       planId: id,
+      sourceReview: sourceReview(file, original.text, candidate, snapshot.revision),
       status: "ready" as const,
       write: { file, beforeRevision: payload.beforeRevision, afterRevision: payload.afterRevision },
       preconditions: { readSetDigest: snapshot.revision, toolchainRevision: toolchain },
@@ -695,9 +701,13 @@ export async function apply(root: string, id: string) {
         { source: saved.file },
       )
     await projectPath(root, saved.file)
-    if (current.revision === saved.afterRevision)
+    const transition = sourceReview(saved.file, current.text, saved.candidate, snapshot.revision)
+    if (
+      checkSourceReview(transition, { candidateRevision: saved.afterRevision }) ===
+      "already_current"
+    )
       return { status: "already_current", sourceApplied: false, artifactsPublished: false }
-    if (current.revision !== saved.beforeRevision)
+    if (transition.sourceRevision !== saved.beforeRevision)
       throw new DocsError("DOCS_WRITE_CONFLICT", "Target changed after planning.", {
         source: saved.file,
       })
@@ -705,7 +715,7 @@ export async function apply(root: string, id: string) {
     const { file } = await project(snapshot, await loadProject(root, snapshot)).binding(
       saved.binding,
     )
-    if (file !== saved.file || digest(saved.candidate) !== saved.afterRevision)
+    if (file !== saved.file)
       throw new DocsError(
         "DOCS_WRITE_CONFLICT",
         "Plan target or candidate revision does not match.",

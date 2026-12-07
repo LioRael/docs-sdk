@@ -863,7 +863,7 @@
         "variant": "document:site/authoring@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "50fb462b495fa3656e5eef5ea93d76952456e99148efccfc27cabc2fd1b7a3cd"
+        "revision": "61ea1cc46944deea7ffc19c4e59890ad9e1877c26f469924d70bb75b0558ced9"
       }
     },
     "document:site/composition@locale=zh-CN": {

@@ -90,7 +90,7 @@ export default inlineSource(({ routeParameters }) => {
 
 如果 Source 已经返回完整的组合，在叶目录的 `_meta.json` 中声明 `"routeTuples": { "source": "./source.ts" }`。每条记录的 `data.params` 必须为各路径参数提供稳定字符串，或包含 `key` 和 `slug` 的对象。叶目录下的文档共用这份组合，同一参数只能由一种方式枚举。
 
-运行 `docs typegen --project > docs.generated.d.ts`，通过仅类型导入检查文档链接、锚点、动态路由参数、作用域 Value、模板和 Source 数据。模板和 Source 提供可移植 JSON Schema 时，声明使用该 schema 推导。
+运行 `docs typegen --project > docs.generated.d.ts`，通过仅类型导入检查文档链接、锚点、动态路由参数、作用域 Value、模板和 Source 数据。模板和 Source 提供可移植 JSON Schema 时，声明使用该 schema 推导。 使用 `DocumentValues<"/guide/install/">` 和 `DocumentTemplate<"/guide/install/">` 获取该路由生效的 Value 与模板。文档链接的锚点按具体路由和语言版本检查。
 
 要用路径参数表示文档版本，可在参数配置中指定已声明的维度，例如 `"release": { "dimension": "version", "values": ["v1", "v2"] }`。路径使用参数值，文档身份中的版本使用 `version` 维度。普通参数仍区分不同文档。
 

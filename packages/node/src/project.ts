@@ -1,3 +1,4 @@
+import { scopedValues } from "./scoped-values.js"
 import { documentViewPages, orderDocumentViews } from "./document-views.js"
 import { planPublicationAccess, publicPublicationAccess } from "./access-publication.js"
 import { dimensionData } from "./dimension-data.js"
@@ -918,47 +919,7 @@ export function project(
       })
     return schema
   }
-  const valueLayers = new Map<string, NonNullable<ProjectDefinition["valueLayers"]>[number]>()
-  for (const layer of definition.valueLayers ?? []) {
-    const owner = layer.directory
-      ? posix.dirname(layer.file)
-      : layer.file.replace(/\.value\.[^.]+$/, "")
-    const key = (layer.directory ? "directory:" : "file:") + owner
-    const previous = valueLayers.get(key)
-    if (previous)
-      throw new DocsError(
-        "DOCS_RESOURCE_CONFLICT",
-        "Value scope already declared by " + previous.file,
-        {
-          source: layer.file,
-        },
-      )
-    valueLayers.set(key, layer)
-  }
-  function namedValues(source: string) {
-    const directories = [posix.dirname(source)]
-    while (directories[0] !== ".") directories.unshift(posix.dirname(directories[0]!))
-    const named: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue> = {
-      ...definition.values?.named,
-    }
-    const namedOrigins = new Map(Object.entries(definition.values?.namedOrigins ?? {}))
-    const stem = source.replace(/(?:\.doc)?\.[^.]+$/, "")
-    for (const key of [
-      ...directories.map((directory) => "directory:" + directory),
-      "file:" + stem,
-    ]) {
-      const layer = valueLayers.get(key)
-      if (!layer) continue
-      for (const [name, value] of Object.entries(layer.value)) {
-        Object.defineProperty(named, name, { value, enumerable: true, configurable: true })
-        namedOrigins.set(name, {
-          source: layer.file,
-          revision: snapshot.files.get(layer.file)?.revision,
-        })
-      }
-    }
-    return { named, namedOrigins: Object.fromEntries(namedOrigins) }
-  }
+  const { namedValues, hasLayers: hasValueLayers } = scopedValues(snapshot, definition)
 
   const makeCompiler = (
     resolveDocumentInclude?: ResolveDocumentInclude,
@@ -1017,7 +978,7 @@ export function project(
           ...definition.values?.context,
         },
       },
-      ...(valueLayers.size > 0 && { namedValues }),
+      ...(hasValueLayers && { namedValues }),
       renderPlan,
       documentProps: documentValues?.props,
       captureTree,
@@ -2115,7 +2076,7 @@ export function project(
     const standalone =
       assemblies &&
       !definition.values &&
-      !valueLayers.size &&
+      !hasValueLayers &&
       !definition.site?.context &&
       !resolvePackageInclude
         ? await assemblies.assemble(

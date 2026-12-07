@@ -77,6 +77,7 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
         props: { type: "object" },
         state: { type: "array", items: text },
         derivedState: { type: "array", items: text },
+        named: workflowItems,
         reads: { type: "array", items: text },
       }),
     }),
@@ -213,6 +214,8 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
           source: text,
           route: text,
           review: sha256,
+          sourceRevision: { type: "null" },
+          candidateRevision: sha256,
         }),
         async run(input: import("./workflow.js").NewDocument, { root }: Host) {
           const { newDocument } = await import("./workflow.js")
