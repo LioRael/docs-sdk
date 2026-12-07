@@ -1,10 +1,13 @@
+import { matchesCondition } from "./condition.js"
 import type { Manifest } from "./document-reader.js"
 import { DocsError } from "./model.js"
 import type { SearchEntry, SearchIndex, SearchQueryOptions, SearchResult } from "./search.js"
 
 export function acceptsSearchEntry(entry: SearchEntry, options: SearchQueryOptions) {
   return (
-    (!options.acceptDocument || options.acceptDocument(entry.document)) &&
+    (options.acceptDocument
+      ? options.acceptDocument(entry.document)
+      : matchesCondition(entry.when, { ...entry.context, ...options.context })) &&
     (!options.context ||
       Object.entries(options.context).every(
         ([key, value]) => !(key in entry.context) || entry.context[key] === value,

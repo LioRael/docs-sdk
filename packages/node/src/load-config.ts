@@ -83,6 +83,8 @@ export interface DiscoveredEntry {
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   identity: Document["identity"]
   slug?: string
+  when?: Document["when"]
+  availability?: Document["availability"]
   entities?: Entry<unknown>["entities"]
   compile(compiler: Compilation, options: Options): Promise<Document>
 }
@@ -116,6 +118,8 @@ function prepareCollection<Data>(
             dimensions: resolved.dimensions ?? {},
           },
           slug: resolved.slug,
+          when: resolved.when,
+          availability: resolved.availability,
           entities: resolved.entities,
           async compile(compiler, options) {
             return (await compiler.collection(collection, [entry], options))[0]!

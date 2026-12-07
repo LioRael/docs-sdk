@@ -12,6 +12,7 @@ import { dimensionContext, documentDimensions, scopedContext } from "./dimension
 import {
   canonicalJson,
   conditionReferences,
+  type Condition,
   createDimensionRegistry,
   matchesCondition,
   type RegisteredDimension,
@@ -111,6 +112,7 @@ export interface PageInput {
   state?: Arguments
   derivedState?: DocumentStateDerivations
   availability?: Record<string, string>
+  when?: Condition
   access?: AccessRule
   editionAccess?: AccessRule
   inheritedAccess?: AccessRules
@@ -1545,6 +1547,7 @@ export function createCompiler(
       derivedFrom?: Document["derivedFrom"]
       provenance?: readonly Provenance[]
       availability?: Context
+      when?: Condition
     },
     fallback: string,
   ) {
@@ -1605,6 +1608,7 @@ export function createCompiler(
       ...(entry.inheritedAccess?.length && { access: entry.inheritedAccess }),
       ...(entry.defaultOrigins?.length && { defaultOrigins: entry.defaultOrigins }),
       ...(contextScope && { contextScope }),
+      ...(entry.when !== undefined && { when: entry.when }),
       ...(entry.availability !== undefined && {
         availability: availabilityRequirements(entry.availability, source),
       }),

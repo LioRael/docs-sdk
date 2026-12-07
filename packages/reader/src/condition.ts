@@ -59,6 +59,14 @@ export function matchesCondition(rule: Condition | undefined, context: Context):
   )
 }
 
+/** A published document can carry a legacy exact match and an authored condition. */
+export function documentApplies(
+  page: { availability?: Context; when?: Condition },
+  context: Context,
+): boolean {
+  return matchesCondition(page.availability, context) && matchesCondition(page.when, context)
+}
+
 /** Reduce a condition against a settled prefix of the Dimension graph. */
 export function remainingCondition(
   rule: Condition | undefined,

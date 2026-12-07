@@ -90,6 +90,26 @@ order: 10
 serverassemblytoken aggregate query
 `,
     )
+    await file(
+      "content/pages/guide/deployment/_meta.json",
+      JSON.stringify({ defaults: { when: { framework: ["react", "next"] } } }),
+    )
+    await file(
+      "content/pages/guide/deployment/field/_meta.json",
+      JSON.stringify({ defaults: { when: ["not", { database: "sqlite" }] } }),
+    )
+    await file(
+      "content/pages/guide/deployment/field/diagnostics.md",
+      `---
+when: [any, { framework: react }, { database: postgres }]
+---
+# Field diagnostics
+
+## Probe station
+
+fielddiagnosticstoken station acoustics
+`,
+    )
     await file("content/pages/guide/navigation-only.md", "# Navigation only")
     await file(
       "content/pages/guide/directives.md",
@@ -140,7 +160,11 @@ serverassemblytoken aggregate query
       import { inlineSource } from "@docs-sdk-dev/core/sources"
       export default defineCollection({
         scope: "releases",
-        from: inlineSource([{ id: "current", title: "Current release", data: {} }]),
+        from: inlineSource([
+          { id: "current", title: "Current release", data: {} },
+          { id: "preview", title: "Preview release", data: {},
+            when: ["all", { framework: ["react", "next"] }, ["not", { database: "sqlite" }]] },
+        ]),
         template: {
           id: "release", source: "content/releases/item.collection.ts",
           sections: [
@@ -220,6 +244,57 @@ serverassemblytoken aggregate query
     assert.ok(releaseDefault.status === "exact")
     assert.doesNotMatch(releaseDefault.value.markdown, /Release-only section marker/)
 
+    assert.equal((await docs.read("releases/preview")).status, "unavailable")
+    assert.equal((await docs.withContext(context).read("releases/preview")).status, "exact")
+    assert.equal(
+      (await docs.withContext({ framework: "next" }).read("releases/preview")).status,
+      "unavailable",
+    )
+
+    const diagnostics = { scope: "guide/deployment/field", id: "diagnostics" }
+    assert.equal(docs.reader.lookup(diagnostics)?.title, "Field diagnostics")
+    assert.equal(docs.reader.outline(diagnostics), null)
+    assert.equal(docs.reader.context(diagnostics).status, "unavailable")
+    assert.equal(
+      docs.reader.context(diagnostics, { requested: { framework: "solid", database: "postgres" } })
+        .status,
+      "unavailable",
+    )
+    assert.equal(
+      docs.reader.context(diagnostics, { requested: { framework: "react" } }).status,
+      "unavailable",
+    )
+    assert.equal((await docs.read("guide/deployment/field/diagnostics")).status, "unavailable")
+    assert.equal(
+      (await docs.withContext(context).read("guide/deployment/field/diagnostics")).status,
+      "exact",
+    )
+    assert.match(
+      (await docs.reader.read(diagnostics, "body", "probe-station", context))!.markdown,
+      /fielddiagnosticstoken/,
+    )
+    assert.doesNotMatch(
+      JSON.stringify(docs.reader.navigation(selected.identity)),
+      /Field diagnostics/,
+    )
+    assert.match(
+      JSON.stringify(docs.reader.navigation(selected.identity, "sidebar", undefined, context)),
+      /Field diagnostics/,
+    )
+    assert.equal(
+      (await docs.resolve("document:guide/deployment/field/diagnostics")).status,
+      "unsupported-context",
+    )
+    assert.equal(
+      (await docs.withContext(context).resolve("section:guide/deployment/field/diagnostics#body"))
+        .status,
+      "exact",
+    )
+    const hiddenSearch = await docs.search("fielddiagnosticstoken")
+    assert.ok(!hiddenSearch.some((hit) => hit.route.includes("/diagnostics/")))
+    const shownSearch = await docs.withContext(context).search("fielddiagnosticstoken")
+    assert.ok(shownSearch.some((hit) => hit.route.includes("/diagnostics/")))
+
     const native = { scope: "guide", id: "native" }
     assert.equal(docs.reader.context(native, { requested: context }).status, "unavailable")
     assert.equal((await docs.withContext(context).read("guide/native")).status, "unavailable")
@@ -238,7 +313,15 @@ serverassemblytoken aggregate query
     )
 
     const client = createMcpServer({ root, allow: ["read"], advanced: true })
-    async function call(name: string, args: Record<string, unknown>) {
+    interface ToolResults {
+      docs_read: { markdown: string; inventoryRevision: string }
+      docs_context: {
+        status: string
+        results: { markdown: string; context: Record<string, string> }[]
+      }
+      docs_search: { results: { snippet: string; route: string }[] }
+    }
+    async function call<Name extends keyof ToolResults>(name: Name, args: Record<string, unknown>) {
       const message = await client.handle({
         jsonrpc: "2.0",
         id: 1,
@@ -248,7 +331,7 @@ serverassemblytoken aggregate query
       assert.ok(message && "result" in message)
       const result = message.result as { isError?: boolean; content: { text: string }[] }
       assert.ok(!result.isError, JSON.stringify(result.content))
-      return JSON.parse(result.content[0]!.text)
+      return JSON.parse(result.content[0]!.text) as ToolResults[Name]
     }
     const preview = await servePreview(root, { host: "127.0.0.1", port: 0 })
     t.after(preview.close)
@@ -269,6 +352,15 @@ serverassemblytoken aggregate query
     const markup = await html.text()
     assert.match(markup, /<h2[^>]*>.*?React on Postgres/s)
     assert.doesNotMatch(markup, /reactsqlitetoken|sharedsetuptoken/)
+    const diagnosticsRoute = "guide/deployment/field/diagnostics/"
+    assert.equal((await markdownResponse("", diagnosticsRoute)).status, 404)
+    assert.equal((await markdownResponse("?ctx.framework=next", diagnosticsRoute)).status, 404)
+    assert.match(
+      await (
+        await markdownResponse("?ctx.framework=next&ctx.database=postgres", diagnosticsRoute)
+      ).text(),
+      /fielddiagnosticstoken/,
+    )
     assert.equal((await markdownResponse("?ctx.framework=angular")).status, 404)
     assert.equal((await markdownResponse("?ctx.framework=react", "guide/native/")).status, 404)
     assert.match(
@@ -292,16 +384,21 @@ serverassemblytoken aggregate query
     const answer = await call("docs_context", { query: "aggregate query", context })
     assert.equal(answer.status, "found")
     assert.equal(answer.results.length, 1)
-    assert.match(answer.results[0].markdown, /reactpostgrestoken/)
-    assert.deepEqual(answer.results[0].context, context)
+    assert.match(answer.results[0]!.markdown, /reactpostgrestoken/)
+    assert.deepEqual(answer.results[0]!.context, context)
+    const scopedAnswer = await call("docs_context", { query: "fielddiagnosticstoken", context })
+    assert.equal(scopedAnswer.status, "found")
+    assert.match(scopedAnswer.results[0]!.markdown, /fielddiagnosticstoken/)
+    const excludedAnswer = await call("docs_context", { query: "fielddiagnosticstoken" })
+    assert.equal(excludedAnswer.results.length, 0)
     const defaultSearch = await call("docs_search", { query: "aggregate query" })
     assert.equal(defaultSearch.results.length, 1)
-    assert.match(defaultSearch.results[0].snippet, /sharedsetuptoken/)
+    assert.match(defaultSearch.results[0]!.snippet, /sharedsetuptoken/)
     const nextSearch = await call("docs_search", {
       query: "serverassemblytoken",
       context: { framework: "next" },
     })
-    assert.match(nextSearch.results[0].route, /\/guide\/native\//)
+    assert.match(nextSearch.results[0]!.route, /\/guide\/native\//)
   },
 )
 

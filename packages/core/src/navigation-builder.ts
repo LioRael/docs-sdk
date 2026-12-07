@@ -1,6 +1,7 @@
 import {
   createDirectoryNavigation,
   trimNavigationSeparators,
+  all,
   conditionReferences,
   matchesCondition,
   type Condition,
@@ -333,7 +334,9 @@ export function compileNavigationViews(
           ? output
           : output.map((item) => ({
               ...item,
-              ...(node.when !== undefined && { when: node.when }),
+              ...(node.when !== undefined && {
+                when: item.when ? all(item.when, node.when) : node.when,
+              }),
               ...(node.icon !== undefined && { icon: node.icon }),
             }))
       }
@@ -517,6 +520,7 @@ export function compileNavigationViews(
                 kind: "document",
                 document: page.key,
                 ...(page.availability && { availability: page.availability }),
+                ...(page.when && { when: page.when }),
                 route: node.href,
               },
             ]
@@ -536,6 +540,7 @@ export function compileNavigationViews(
             kind: target ? "section" : "document",
             document: page.key,
             ...(page.availability && { availability: page.availability }),
+            ...(page.when && { when: page.when }),
             title: node.title ? title(node.title) : (target && target.title) || page.title,
             route: page.route + (target ? "#" + target.id : ""),
           }

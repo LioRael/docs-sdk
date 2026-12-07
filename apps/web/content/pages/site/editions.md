@@ -40,6 +40,19 @@ Use the same policy for instructions ported between runtimes or products. For ex
 
 Use a [reading preference](/framework/rendering/) for a smaller difference such as an installation command or code example within one page. Choose full editions when readers need separate instructions, routes, or review.
 
+## Limit a document to reading conditions
+
+Use `when` in frontmatter to make a document available under selected reading preferences. This page is available to React and Next readers.
+
+```yaml
+when:
+  framework: [react, next]
+```
+
+Set `defaults.when` in a folder's `_meta.json` to share a condition. Descendant folders, pages, and generated entries can add their own conditions. All inherited conditions must match. Use `[any, …]` to match one or more expressions, `[all, …]` to require each expression, and `[not, …]` to negate one expression. A match value of `null` checks that a reading choice is absent.
+
+The page keeps its identity and URL. A request-time host reports an unavailable page for an inapplicable reading context. Reader, navigation, and search use the reader's active choices. Use [access rules](/site/access/) to restrict who can read published material.
+
 ## Select a different source
 
 Use the semantic document ID when a page depends on another guide. Add a context selection when the source differs on one or more axes.

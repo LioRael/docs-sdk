@@ -917,7 +917,7 @@
         "variant": "document:site/editions@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "1e02300b66733966db2b73225b05e6085485a46028cca6ad35ddc3a8116088ff"
+        "revision": "7944828f078a4eb7480c5c4fe7066e9aa2805dd1830e5831c0a3e77f4d91c2f9"
       }
     },
     "document:site/metadata@locale=zh-CN": {

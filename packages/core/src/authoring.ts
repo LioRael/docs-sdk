@@ -89,6 +89,8 @@ export function files(pattern: string, options?: { exclude?: readonly string[] }
               id,
               title,
               description,
+              when: page.when,
+              availability: page.availability,
               dimensions,
               dimensionDefinitions,
               slug,

@@ -12,7 +12,11 @@ const productMembership = new WeakMap<Manifest, Map<string, Set<string>>>()
 
 /** Constrain a search to variants present in a product of the request's published view. */
 export function productSearchOptions(manifest: Manifest, options?: RuntimeSearchOptions) {
-  if (manifest.documents.some((page) => page.contextVariants?.length || page.availability)) {
+  if (
+    manifest.documents.some(
+      (page) => page.contextVariants?.length || page.availability || page.when,
+    )
+  ) {
     const selector = contextualSearch(
       manifest,
       createReader(manifest, async () => ""),

@@ -337,9 +337,12 @@ export const contextOperations: readonly HostOperation[] = [
       const results = await Promise.all(
         matches.results.map(async (match, position) => {
           const document = documents.get(match.document)!
+          const resolution = scoped.choices.get(documentEntityId(document.identity))
           const projection = match.projection
             ? reader.projection(document.identity, match.context)
-            : document
+            : document.when
+              ? reader.projection(document.identity, resolution?.effective ?? requested)
+              : document
           const section = projection?.sections.find((section) => {
             const id = sectionEntityId(document.identity, section.id)
             return (
@@ -349,20 +352,13 @@ export const contextOperations: readonly HostOperation[] = [
           })
           const heading = match.subheading ? match.route.split("#")[1] : undefined
           const excerpt =
-            section &&
-            (await reader.read(
-              document.identity,
-              section.id,
-              heading,
-              match.projection ? match.context : undefined,
-            ))
+            projection && section && (await reader.read(projection, section.id, heading))
           if (!excerpt)
             throw new DocsError(
               "DOCS_SEARCH_INVALID",
               "Search result does not match a published section or heading.",
               { source: match.route },
             )
-          const resolution = scoped.choices.get(documentEntityId(document.identity))
           const limit = 1600
           const route = (manifest.basePath ?? "") + match.route
           const { rank, citation } = retrievalHit(

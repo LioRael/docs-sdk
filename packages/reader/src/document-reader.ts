@@ -1,4 +1,4 @@
-import { matchesCondition, selectContextProjection } from "./condition.js"
+import { documentApplies, selectContextProjection, type Condition } from "./condition.js"
 import { localeDimension } from "./dimensions.js"
 import {
   DocsError,
@@ -11,7 +11,12 @@ import type { JsonValue } from "./content-schema.js"
 import type { PublicationProjectionCatalog } from "./projection-catalog.js"
 import { artifactIntegrity, decodeArtifactInventory, decodePublicationText } from "./artifacts.js"
 import type { SourceRole, SourceReceipt } from "./publication.js"
-import { type Context, type Resolution, type SemanticPointer } from "./semantic.js"
+import {
+  type Context,
+  type EntityVariant,
+  type Resolution,
+  type SemanticPointer,
+} from "./semantic.js"
 
 import { localizedTitles, type LocalizedText } from "./directory-navigation.js"
 import { indexDirectory, selectDirectory } from "./directory-sections.js"
@@ -193,6 +198,7 @@ export interface Manifest {
     route: string
     title: string
     availability?: Context
+    when?: Condition
     navigationHidden?: boolean
     outlineView?: OutlineView | null
     description?: string
@@ -285,18 +291,47 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
 }
 
 /** Use the applicable Dimension Context for a semantic entity request. */
+function factDocument(id: string): Identity | undefined {
+  const subject = /^(?:document|section):([^#@]+)/.exec(id)?.[1]
+  if (!subject) return
+  const boundary = subject.lastIndexOf("/")
+  return { scope: subject.slice(0, Math.max(0, boundary)), id: subject.slice(boundary + 1) }
+}
+
+export function selectDocumentFact<Value extends Pick<EntityVariant, "variantId" | "context">>(
+  reader: Pick<ReturnType<typeof buildReader>, "context" | "lookup">,
+  result: Resolution<Value>,
+  requested: Context,
+): Resolution<Value> {
+  if (result.status !== "exact") return result
+  const identity = factDocument(result.value.variantId)
+  if (!identity) return result
+  const selection = { ...requested, ...result.value.context }
+  const axes = reader.context(identity, { requested: selection }).definitions
+  const dimensions = Object.fromEntries(
+    axes.flatMap(({ name, kind }) =>
+      kind === "edition" && Object.hasOwn(result.value.context, name)
+        ? [[name, result.value.context[name]!]]
+        : [],
+    ),
+  )
+  const page = reader.lookup({ ...identity, dimensions })
+  if (
+    !page?.when ||
+    reader.context(identity, { requested: selection, edition: dimensions }).document
+  )
+    return result
+  return { status: "unsupported-context", available: [dimensions] }
+}
+
 export function factContext(
   reader: Pick<ReturnType<typeof createReader>, "context">,
   id: string,
   requested: Context = {},
 ): Context {
   if (id.includes("@")) return requested
-  const subject = /^(?:document|section):([^#]+)/.exec(id)?.[1] ?? ""
-  const boundary = subject.lastIndexOf("/")
-  const identity = {
-    scope: subject.slice(0, Math.max(0, boundary)),
-    id: subject.slice(boundary + 1),
-  }
+  const identity = factDocument(id)
+  if (!identity) return requested
   const { definitions, effective } = reader.context(identity, { requested })
   if (!definitions.some((axis) => axis.when || axis.defaults || axis.valueConditions))
     return requested
@@ -331,9 +366,7 @@ function buildReader(
       page,
       labels,
       undefined,
-      (target) =>
-        matchesCondition(target.availability, reading) &&
-        runtime().includesEdition(target, reading),
+      (target) => documentApplies(target, reading) && runtime().includesEdition(target, reading),
     ).sections
     return automaticSidebar(sections, context, routes)
   }
@@ -352,7 +385,11 @@ function buildReader(
   }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   function projection(identity: Identity, requested?: Context) {
-    if (requested === undefined) return lookup(identity)
+    if (requested === undefined) {
+      const exact = lookup(identity)
+      if (!exact?.when) return exact
+      requested = {}
+    }
     const { document, effective, reasons } = runtime().inspect(identity, {
       requested,
       edition: identity.dimensions,

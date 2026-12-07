@@ -11,7 +11,7 @@ export function createDocumentSelector(
   >,
 ) {
   const contextual = manifest.documents.some(
-    (page) => page.availability || page.contextVariants?.length,
+    (page) => page.availability || page.when || page.contextVariants?.length,
   )
   const hasDimensions = !!(
     manifest.dimensionDeclarations?.length ||

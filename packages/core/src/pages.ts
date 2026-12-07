@@ -4,6 +4,7 @@ import {
   defineDimensions,
   documentKey,
   pageReference,
+  type Condition,
   type DimensionDefinitions,
   type PageReference,
 } from "@docs-sdk-dev/reader"
@@ -61,6 +62,7 @@ export interface DiscoveredPage {
   derivedState?: DocumentStateDerivations
   access?: AccessRule
   availability?: Record<string, string>
+  when?: Condition
   inheritedAccess?: AccessRules
   defaultOrigins?: readonly ScopedDefaultOrigin[]
   contextScope?: import("./model.js").ContentScope
@@ -311,6 +313,7 @@ export function readPage(
       Object.entries(fields).filter(([key]) =>
         [
           "template",
+          "when",
           "dimensions",
           "dimensionDefinitions",
           "layout",
@@ -328,6 +331,7 @@ export function readPage(
   const explicit = scopedFields(sourceFields)
   const companion = pageMetadata && scopedFields(pageMetadata.fields)
   for (const field of [
+    "when",
     "context",
     "presentation",
     "navigation",
@@ -350,6 +354,7 @@ export function readPage(
     !!inherited?.origins.length ||
     !!(companion && Object.keys(companion).length) ||
     [
+      "when",
       "context",
       "presentation",
       "navigation",
@@ -553,6 +558,7 @@ export function readPage(
     ...(state && { state }),
     ...(derivedState && { derivedState }),
     ...(dimensionDefinitions && { dimensionDefinitions }),
+    ...(effective?.when && { when: effective.when }),
     ...(values.availability !== undefined && {
       availability: values.availability as Record<string, string>,
     }),

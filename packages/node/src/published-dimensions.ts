@@ -25,7 +25,9 @@ export function publishDimensions(
   if (
     !declarations.length &&
     !manifest.dimensionPolicy &&
-    !manifest.documents.some(({ identity }) => Object.keys(identity.dimensions).length)
+    !manifest.documents.some(
+      ({ identity, when }) => when || Object.keys(identity.dimensions).length,
+    )
   )
     return
   const ordered = new Map(declarations.map((item) => [canonicalJson(item), item]))

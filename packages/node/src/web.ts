@@ -794,11 +794,24 @@ export async function writeOutputs(
   const visibilityGroups = (document: Document) =>
     products.get(document.key) ?? [document.identity.scope.split("/")[0]!]
   const visibilityAxes = new Map<string, Set<string>>()
+  const documentAxes = new Map<Document, ReadonlySet<string>>()
   for (const document of documents) {
-    if (!document.availability) continue
+    if (!document.availability && !document.when) continue
+    const keys = new Set(Object.keys(document.availability ?? {}))
+    conditionReferences(
+      document.when,
+      (message) => {
+        throw new DocsError("DOCS_PAGE_AVAILABILITY_INVALID", message, {
+          source: document.provenance[0]?.source ?? document.route,
+          field: "when",
+        })
+      },
+      (name) => keys.add(name),
+    )
+    documentAxes.set(document, keys)
     for (const group of visibilityGroups(document)) {
       const axes = visibilityAxes.get(group) ?? new Set<string>()
-      for (const key of Object.keys(document.availability)) axes.add(key)
+      for (const key of keys) axes.add(key)
       visibilityAxes.set(group, axes)
     }
   }
@@ -827,7 +840,7 @@ export async function writeOutputs(
       const keys = new Set([
         ...Object.keys(document.contextDefaults ?? {}),
         ...(document.contextVariants ?? []).flatMap(({ context }) => Object.keys(context)),
-        ...Object.keys(document.availability ?? {}),
+        ...(documentAxes.get(document) ?? []),
         ...(navigationAxes.get(canonicalJson(document.identity.dimensions)) ?? []),
         ...[...visibilityGroups(document)].flatMap((group) => [
           ...(visibilityAxes.get(group) ?? []),
@@ -1099,10 +1112,11 @@ export async function writeOutputs(
             ),
           }),
           documents: manifest.documents.map(
-            ({ identity, route, availability, contextDefaults, contextVariants }) => ({
+            ({ identity, route, availability, when, contextDefaults, contextVariants }) => ({
               identity,
               route,
               ...(availability && { availability }),
+              ...(when && { when }),
               ...(contextDefaults && { contextDefaults }),
               ...(contextVariants && {
                 contextVariants: contextVariants.map(({ context }) => ({ context })),
@@ -1114,7 +1128,7 @@ export async function writeOutputs(
     let home: string | undefined
     const hasHome = documents.some((document) => document.route === "/")
     const fullText: Parameters<typeof llmsFullText>[0][number][] = []
-    const defaultContext = documents.some((document) => document.availability)
+    const defaultContext = documents.some((document) => document.availability || document.when)
       ? createDimensionInspector(manifest)
       : undefined
     const defaultDocuments: typeof manifest.documents = []
@@ -1166,7 +1180,7 @@ export async function writeOutputs(
       }
       const pageMarkdown = markdown(documentMarkdown(document))
       if (
-        !document.availability ||
+        (!document.availability && !document.when) ||
         defaultContext?.inspect(document.identity, { edition: document.identity.dimensions })
           .document
       ) {

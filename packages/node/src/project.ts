@@ -1354,12 +1354,14 @@ export function project(
       identity: { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} },
       route: routeOfPage(page),
       availability: page.availability,
+      when: page.when,
+      file: page.file,
     }))
     const localDeclarations = validated.flatMap((page) =>
       documentDimensions(page.scope, page, page.file),
     )
     const entries = prepared.flatMap<
-      Pick<Document, "identity" | "route" | "dimensionDeclarations">
+      Pick<Document, "identity" | "route" | "dimensionDeclarations" | "when" | "availability">
     >((group) => group.metadata)
     const declarations = [
       ...(definition.dimensionDeclarations ?? []),
@@ -1369,7 +1371,8 @@ export function project(
     ]
     scoped =
       declarations.length ||
-      pageEditions.some((page) => page.availability !== undefined) ||
+      pageEditions.some((page) => page.availability !== undefined || page.when !== undefined) ||
+      entries.some(({ when, availability }) => when !== undefined || availability !== undefined) ||
       Object.values(policy.axes ?? {}).some((axis) => axis.derivation)
         ? createDimensionRegistry([...pageEditions, ...entries], declarations, {
             ...policy,

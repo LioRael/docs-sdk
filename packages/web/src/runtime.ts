@@ -1,4 +1,4 @@
-import { factContext } from "@docs-sdk-dev/reader"
+import { factContext, selectDocumentFact } from "@docs-sdk-dev/reader"
 import type { Document } from "@docs-sdk-dev/core"
 import {
   createNavigation,
@@ -410,7 +410,7 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
     facts: {
       async resolve(id, context: Context = options.context ?? {}) {
         const selected = factContext(reader, id, context)
-        return awaitOperation(signal, () => {
+        const result = await awaitOperation(signal, () => {
           if (publication.resolve) return publication.resolve(id, selected)
           if (!manifest.semantic) return { status: "not-found" as const }
           facts ??= createSemanticLoader(manifest.semantic, (path) =>
@@ -418,6 +418,7 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
           )
           return facts.resolve(id, selected)
         })
+        return selectDocumentFact(reader, result, context)
       },
     },
     present,

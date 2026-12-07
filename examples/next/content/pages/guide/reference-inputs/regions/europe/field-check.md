@@ -1,5 +1,5 @@
 ---
-availability: { inspectionMode: field }
+when: [all, { inspectionMode: [field] }, [not, { inspectionDetail: null }]]
 ---
 
 # Field inspection

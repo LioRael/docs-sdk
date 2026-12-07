@@ -97,6 +97,7 @@ export {
   matchesCondition,
   selectContextProjection,
   conditionReferences,
+  documentApplies,
   type Condition,
   type ConditionMatch,
 } from "./condition.js"

@@ -86,6 +86,7 @@ function* searchProjection(
         ...(subheadings?.length ? { subheadings } : {}),
         context,
         ...(required && { projection: required }),
+        ...(document.when && { when: document.when }),
         sources: [
           ...new Set(
             section.artifacts.flatMap((artifact) => artifact.provenance.map((item) => item.source)),

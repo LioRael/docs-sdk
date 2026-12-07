@@ -226,6 +226,7 @@ export interface Template<Data> {
 interface EntryMetadata {
   draft?: boolean
   availability?: Record<string, string>
+  when?: import("@docs-sdk-dev/reader").Condition
   access?: AccessRule
   editionAccess?: AccessRule
   inheritedAccess?: AccessRules
@@ -351,6 +352,7 @@ export interface Document {
   contextDefaults?: Record<string, string>
   contextVariants?: { context: Record<string, string>; document: Document }[]
   availability?: Record<string, string>
+  when?: import("@docs-sdk-dev/reader").Condition
   /** Authored folder when it differs from the document's semantic scope. Used during navigation compilation. */
   navigationDirectory?: string
   outlineView?: import("@docs-sdk-dev/reader").OutlineView | null

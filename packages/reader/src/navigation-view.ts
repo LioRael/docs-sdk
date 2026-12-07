@@ -51,7 +51,7 @@ export function selectNavigationView(
 export function automaticSidebar(
   sections: readonly NavigationNode[],
   context: Context,
-  byRoute: ReadonlyMap<string, Pick<NavigableDocument, "key" | "availability">>,
+  byRoute: ReadonlyMap<string, Pick<NavigableDocument, "key" | "availability" | "when">>,
 ): PublishedNavigation {
   function group(node: NavigationNode): NavigationPlacement {
     return {
@@ -68,6 +68,7 @@ export function automaticSidebar(
             route,
             document: target?.key,
             ...(target?.availability && { availability: target.availability }),
+            ...(target?.when && { when: target.when }),
           }
         }),
         ...node.children.map(group),
