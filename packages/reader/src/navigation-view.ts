@@ -1,7 +1,7 @@
 import type { NavigableDocument, NavigationNode } from "./directory-navigation.js"
 import { DocsError } from "./model.js"
-import { matchesCondition, type Condition } from "./condition.js"
-import type { Context } from "./semantic.js"
+import { documentApplies, type Condition } from "./condition.js"
+import { contextKey, type Context } from "./semantic.js"
 
 export interface NavigationPresentation {
   theme?: string | null
@@ -38,13 +38,8 @@ export function selectNavigationView(
   name: string,
   context: Context,
 ) {
-  const size = Object.keys(context).length
-  return views.find(
-    (view) =>
-      view.name === name &&
-      Object.keys(view.context).length === size &&
-      matchesCondition(view.context, context),
-  )
+  const key = contextKey(context)
+  return views.find((view) => view.name === name && contextKey(view.context) === key)
 }
 
 /** Convert an already selected directory into the same placement model as an authored sidebar. */
@@ -88,11 +83,7 @@ export function filterNavigationView(
     const visible: NavigationPlacement[] = []
     let changed = false
     for (const node of nodes) {
-      if (
-        !matchesCondition(node.availability, context) ||
-        !matchesCondition(node.when, context) ||
-        (include !== undefined && !include(node))
-      ) {
+      if (!documentApplies(node, context) || (include !== undefined && !include(node))) {
         changed = true
         continue
       }

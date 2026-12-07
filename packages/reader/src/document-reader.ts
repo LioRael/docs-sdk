@@ -571,11 +571,11 @@ export interface PublicationHost {
 async function pinnedArtifacts(inventoryRevision: string, host: PublicationHost) {
   const bytes = await host.readBytes("artifacts.json")
   if ((await host.sha256(bytes)) !== inventoryRevision)
-    throw artifactIntegrity("Inventory revision differs from the expected SHA-256.")
+    throw artifactIntegrity("Inventory SHA-256 mismatch.")
   const inventory = decodeArtifactInventory(bytes)
   function artifact(path: string) {
     if (!Object.hasOwn(inventory.files, path))
-      throw artifactIntegrity("Artifact is missing from the pinned inventory.", path)
+      throw artifactIntegrity("Artifact missing from inventory.", path)
     return { ...inventory.files[path]! }
   }
   async function readBytes(path: string) {
@@ -603,7 +603,7 @@ export async function* readPublicationArtifacts(inventoryRevision: string, host:
 function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
   const manifest = JSON.parse(decodePublicationText(bytes))
   if (manifest?.buildRevision !== buildRevision)
-    throw artifactIntegrity("Manifest build differs from its inventory.", "manifest.json")
+    throw artifactIntegrity("Manifest build revision mismatch.", "manifest.json")
   return manifest
 }
 
@@ -626,7 +626,7 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
   const catalog: PublicationProjectionCatalog | undefined = manifest.projections
   if (catalog) {
     const invalid = () =>
-      artifactIntegrity("Projection catalog names missing capabilities or files.", "manifest.json")
+      artifactIntegrity("Invalid publication projection catalog.", "manifest.json")
     const { schemaVersion, targets: entries, deliveries = [] } = catalog
     if (schemaVersion !== 1 || !Array.isArray(entries) || !Array.isArray(deliveries))
       throw invalid()
