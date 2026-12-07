@@ -26,11 +26,11 @@ export function DimensionOption(props: { part: EditionPart }) {
   })
   return <>{rendered()}</>
 }
-function Preference(props: DimensionPreferenceProps & { available: boolean }) {
+function Preference(props: DimensionPreferenceProps) {
   const drawer = () => props.placement === "drawer"
   return (
     <nav
-      hidden={!props.available}
+      hidden={!(props.available ?? props.choices.length)}
       data-slot="edition-dimension"
       class={
         props.placement === "header" || drawer()

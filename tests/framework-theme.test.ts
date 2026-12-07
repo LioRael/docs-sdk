@@ -219,7 +219,7 @@ test("published folder settings and separators render in both framework navigati
     renderToStaticMarkup(createElement(ReactTree, { state, icon })),
   ]) {
     assert.match(html, /<details[^>]*open/)
-    assert.match(html, /aria-hidden="true">book/)
+    assert.match(html, /<span[^>]*aria-hidden="true"[^>]*data-docs-navigation-icon[^>]*>book/)
     assert.match(html, /data-docs-nav-separator[^>]*>More/)
     assert.match(html, /data-docs-nav-fixed-label[^>]*>Support/)
     assert.match(html, /href="\/help\/"/)

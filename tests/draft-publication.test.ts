@@ -72,7 +72,11 @@ test("drafts stay in development across authored and generated document inputs",
   await buildSite(root)
   const published = await manifest()
   const declarations = await readFile(join(root, ".docs-sdk/project.d.ts"), "utf8")
-  assert.match(declarations, /"guide\/index": "\/guide\/index\/"/)
+  assert.match(declarations, /"guide\/index": "\/guide\/"/)
+  assert.match(
+    await readFile(join(root, "dist/site/guide/index/index.html"), "utf8"),
+    /<meta http-equiv="refresh" content="0; url=\/guide\/">/,
+  )
   assert.doesNotMatch(declarations, /guide\/notes|guide\/diagram|generated\/unreviewed/)
   assert.match(published, /Published/)
   assert.match(published, /Generated public/)

@@ -195,7 +195,7 @@ test("edition folders publish editions of one document at named URLs, in the pro
     assert.deepEqual(
       choices(configure).filter((choice) => choice[5]),
       [
-        ["version", "a", "v1", "/tool/version/v1/locale/fr/index/", undefined, "entry", undefined],
+        ["version", "a", "v1", "/version/v1/locale/fr/tool/", undefined, "entry", undefined],
         [
           "locale",
           "a",
@@ -207,6 +207,11 @@ test("edition folders publish editions of one document at named URLs, in the pro
         ],
       ],
       "no French v1 configure page: v1 opens v1's home; German is offered and opens the English original",
+    )
+    assert.match(
+      await readFile(resolve(root, "dist/site/tool/version/v1/locale/fr/index/index.html"), "utf8"),
+      /url=\/version\/v1\/locale\/fr\/tool\//,
+      "the historical v1 landing page remains a redirect",
     )
     await writeFile(definition, original)
 

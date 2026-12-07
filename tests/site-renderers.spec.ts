@@ -303,7 +303,7 @@ for (const renderer of ["solid", "react"] as const) {
           dimensions: {
             runtime: { kind: "preference", label: "Runtime", values: ["node", "browser"], default: "node" },
             detail: { kind: "preference", label: "Detail", values: ["brief", { id: "deep", when: { runtime: "browser" } }], default: "brief" },
-            display: { kind: "preference", label: "Display", values: ["plain", "annotated"], default: "plain" },
+            display: { kind: "preference", label: "Display", values: ["plain", "annotated"], default: "plain", when: { runtime: "browser" } },
           },
         }
       `,
@@ -362,6 +362,7 @@ for (const renderer of ["solid", "react"] as const) {
         page.getByRole("link", { name: "Outline action disabled by the page" }),
       ).toHaveCount(0)
       const tools = page.getByRole("complementary", { name: "Custom reading options" })
+      await expect(tools.getByRole("combobox", { name: "Display" })).toHaveCount(0)
       const firstRuntime = tools.getByRole("combobox", { name: "Runtime" })
       const secondRuntime = page
         .locator("[data-reading-footer]")
@@ -399,6 +400,7 @@ for (const renderer of ["solid", "react"] as const) {
       await page.getByRole("option", { name: "node" }).click()
       await expect(secondRuntime).toBeFocused()
       await expect(firstRuntime).toContainText("node")
+      await expect(display).toHaveCount(0)
       const detail = tools.getByRole("combobox", { name: "Detail" })
       await expect(detail).toContainText("brief")
       await detail.click()

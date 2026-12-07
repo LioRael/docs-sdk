@@ -81,7 +81,7 @@ export function NavigationTree(props: {
 
 export function navigationIcon(name: string | undefined, icon?: (name: string) => JSX.Element) {
   return name && icon
-    ? Label({ "aria-hidden": "true", "data-docs-navigation-icon": "", children: icon(name) })
+    ? Label({ "aria-hidden": "true", "data-docs-navigation-icon": "", children: [icon(name), " "] })
     : undefined
 }
 

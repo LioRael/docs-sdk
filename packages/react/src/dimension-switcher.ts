@@ -18,13 +18,14 @@ function DimensionOption({ part, link: Link }: { part: EditionPart; link?: DocsL
   return createElement("span", rest, part.text)
 }
 
-function Preference({ name, label, choices, valueLabel }: DimensionPreferenceProps) {
-  if (!choices.length) return null
+function Preference({ name, label, choices, valueLabel, available }: DimensionPreferenceProps) {
+  if (available === undefined && !choices.length) return null
   const value = choices.find(({ current }) => current)?.value
   return createElement(
     "nav",
     {
       "aria-label": label,
+      hidden: available === false || undefined,
       "data-docs-react-dimension": name,
       "data-slot": "edition-dimension",
     },

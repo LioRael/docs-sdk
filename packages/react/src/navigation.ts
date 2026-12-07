@@ -156,7 +156,12 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
 
 export function navigationIcon(name: string | undefined, icon?: (name: string) => ReactNode) {
   return name && icon
-    ? createElement("span", { "aria-hidden": true, "data-docs-navigation-icon": "" }, icon(name))
+    ? createElement(
+        "span",
+        { "aria-hidden": true, "data-docs-navigation-icon": "" },
+        icon(name),
+        " ",
+      )
     : null
 }
 

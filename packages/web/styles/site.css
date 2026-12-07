@@ -280,12 +280,6 @@
   margin-bottom: 1.6rem;
 }
 
-[data-docs-navigation-icon]:not(:empty) {
-  display: inline-flex;
-  margin-inline-end: 0.35em;
-  vertical-align: middle;
-}
-
 :where([data-docs-theme-scope], html[data-docs-preset]) .nav-group p,
 :where([data-docs-theme-scope], html[data-docs-preset]) .outline p {
   margin: 0 0 0.45rem;

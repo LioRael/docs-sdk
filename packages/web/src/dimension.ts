@@ -198,6 +198,59 @@ export interface DimensionPreferenceProps {
   name: string
   label: string
   placement: string
+  available?: boolean
   choices: readonly { value: string; current?: boolean; available?: boolean }[]
   valueLabel?(value: string): string
+}
+
+export type ReadingDimensionControl =
+  | { kind: "preference"; props: DimensionPreferenceProps; key: string }
+  | { kind: "edition"; switcher: EditionSwitcher; name: string }
+
+/** Build controls from the axes and switchers already selected for this reading. */
+export function createReadingDimensionControls({
+  definitions,
+  available,
+  editions,
+  text,
+  choices,
+}: {
+  definitions: readonly RegisteredDimension[]
+  available: Readonly<Record<string, readonly string[]>>
+  editions: readonly EditionSwitcher[]
+  text: EditionText
+  choices(name: string): DimensionPreferenceProps["choices"]
+}) {
+  const definitionsByName = new Map(definitions.map((axis) => [axis.name, axis]))
+  const editionsByName = new Map(editions.map((axis) => [axis.dimension, axis]))
+  const preferenceChoices = new Map<string, DimensionPreferenceProps["choices"]>()
+  return (placement: string, name?: string): ReadingDimensionControl[] =>
+    dimensionControlNames(placement, name, definitions, editions).flatMap<ReadingDimensionControl>(
+      (name) => {
+        const axis = definitionsByName.get(name)
+        if (axis?.kind === "preference") {
+          let options = preferenceChoices.get(name)
+          if (!options) {
+            options = choices(name)
+            preferenceChoices.set(name, options)
+          }
+          return [
+            {
+              kind: "preference",
+              key: axis.id,
+              props: {
+                name,
+                label: axis.label ?? text.dimension(name),
+                placement,
+                choices: options,
+                available: !!available[name]?.length,
+                valueLabel: (value: string) => axis.presentation?.valueLabels?.[value] ?? value,
+              },
+            },
+          ]
+        }
+        const switcher = editionsByName.get(name)
+        return switcher ? [{ kind: "edition", switcher, name }] : []
+      },
+    )
 }

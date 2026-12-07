@@ -1,4 +1,4 @@
-import { dimensionControlNames } from "@docs-sdk-dev/web/dimension"
+import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
 import { composeThemes } from "@docs-sdk-dev/solid/theme"
 import { createNavigationRenderer } from "./render-navigation.tsx"
 import {
@@ -252,38 +252,25 @@ function defaultHtmlPage(
       </DimensionSwitcher.Root>
     )
   }
-  const dimensionControls = (placement: string, name?: string) => {
-    const requested = dimensionControlNames(
-      placement,
-      name,
-      dimensionState.definitions,
-      editionState.dimensions,
-    )
-    return requested.map((dimension) => {
-      const axis = dimensionState.definitions.find((axis) => axis.name === dimension)
-      if (!axis) return editionControl(dimension)
-      if (axis.kind === "edition") {
+  const readingControls = createReadingDimensionControls({
+    ...dimensionState,
+    editions: editionState.dimensions,
+    text: editionLabels,
+    choices: (name) => runtime?.choices(identity, name, dimensionRequest) ?? [],
+  })
+  const dimensionControls = (placement: string, name?: string) =>
+    readingControls(placement, name).map((control) => {
+      if (control.kind === "edition") {
         if (
-          axis.name === localeKey &&
+          control.name === localeKey &&
           (placement === "header" || placement === "drawer") &&
           headerLanguages.length
         )
           return languageControl(placement)
-        return editionControl(dimension)
+        return editionControl(control.name)
       }
-      if (!runtime) return null
-      return (
-        <DimensionSwitcher.Preference
-          name={axis.name}
-          label={axis.label ?? editionLabels.dimension(axis.name)}
-          placement={placement}
-          available={!!dimensionState.available[axis.name]?.length}
-          choices={runtime.choices(identity, axis.name, dimensionRequest)}
-          valueLabel={(value) => axis.presentation?.valueLabels?.[value] ?? value}
-        />
-      )
+      return runtime ? <DimensionSwitcher.Preference {...control.props} /> : null
     })
-  }
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
   const windowed =

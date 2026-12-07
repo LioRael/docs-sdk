@@ -1,6 +1,6 @@
-import { dimensionControlNames } from "@docs-sdk-dev/web/dimension"
+import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
 import { DimensionSwitcher } from "@docs-sdk-dev/react/dimension-picker"
-import { createElement as element, Fragment, type ReactElement } from "react"
+import { createElement as element, Fragment } from "react"
 import { renderToStaticMarkup, renderToString } from "react-dom/server"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { contextDimensionBindings } from "@docs-sdk-dev/web/context-bridge"
@@ -131,40 +131,23 @@ function renderPage(
     dimensionState.definitions.some((axis) => axis.id === id && axis.url !== false) ? [key] : [],
   )
   const editionLabels = editionTextFor(labels)
-  const dimensionControls = (placement: string, name?: string) => {
-    const names = dimensionControlNames(
-      placement,
-      name,
-      dimensionState.definitions,
-      navigation.switchers ?? [],
+  const readingControls = createReadingDimensionControls({
+    ...dimensionState,
+    editions: navigation.switchers ?? [],
+    text: editionLabels,
+    choices: (name) => editionModel.runtime.choices(document.identity, name, dimensionRequest),
+  })
+  const dimensionControls = (placement: string, name?: string) =>
+    readingControls(placement, name).map((control) =>
+      control.kind === "preference"
+        ? element(DimensionSwitcher.Preference, { key: control.key, ...control.props })
+        : element(EditionNavigation, {
+            key: control.name,
+            editions: [],
+            switchers: [control.switcher],
+            text: editionLabels,
+          }),
     )
-    return names.flatMap<ReactElement>((key) => {
-      const axis = dimensionState.definitions.find((axis) => axis.name === key)
-      if (!axis || axis.kind === "edition") {
-        const switcher = navigation.switchers?.find(({ dimension }) => dimension === key)
-        return switcher
-          ? [
-              element(EditionNavigation, {
-                key,
-                editions: [],
-                switchers: [switcher],
-                text: editionLabels,
-              }),
-            ]
-          : []
-      }
-      return [
-        element(DimensionSwitcher.Preference, {
-          key: axis.id,
-          name: axis.name,
-          label: axis.label ?? editionLabels.dimension(axis.name),
-          placement,
-          choices: editionModel.runtime.choices(document.identity, axis.name, dimensionRequest),
-          valueLabel: (value) => axis.presentation?.valueLabels?.[value] ?? value,
-        }),
-      ]
-    })
-  }
   const softNavigation =
     applicable &&
     !auth?.dynamic &&
