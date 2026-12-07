@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { defineAccess } from "@docs-sdk-dev/core/access"
 import {
   capture,
   createPageAssemblyCache,
@@ -38,6 +39,106 @@ test("warm page assemblies match clean output through body, metadata, route chan
   assert.deepEqual(cache.stats(), { reused: 3, compiled: 5 })
   await rm(second)
   await assert.rejects(compare, { code: "DOCS_REFERENCE_UNKNOWN" })
+})
+
+test("includes and template pages preserve reuse of unrelated page assemblies", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-mixed-pages-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pages = join(root, "content/pages/guide")
+  const templates = join(root, "content/templates")
+  await mkdir(pages, { recursive: true })
+  await mkdir(templates, { recursive: true })
+  const target = join(pages, "target.md")
+  const template = join(templates, "topic.template.json")
+  const writeTemplate = (markdown: string) =>
+    writeFile(template, JSON.stringify({ id: "topic", sections: [{ id: "body", markdown }] }))
+  await writeTemplate("Original template section.")
+  await writeFile(target, "# Target\n\nOriginal target body.")
+  await writeFile(join(pages, "standalone.md"), "# Standalone\n\nUnrelated page.")
+  await writeFile(join(pages, "include.mdx"), '# Include\n\n<Include ref="guide/target" />')
+  await writeFile(
+    join(pages, "topic.doc.json"),
+    JSON.stringify({ kind: "template", template: "topic", title: "Topic", data: {} }),
+  )
+  const cache = createPageAssemblyCache()
+  async function compare() {
+    const snapshot = await capture(root)
+    const definition = await loadProject(root, snapshot)
+    const warm = await project(snapshot, definition, undefined, undefined, cache).compile()
+    assert.deepEqual(warm, await project(snapshot, definition).compile())
+    return warm
+  }
+  function bodyAt(documents: Awaited<ReturnType<typeof compare>>, route: string) {
+    const document = documents.find((document) => document.route === route)
+    assert.ok(document, route)
+    return document.sections
+      .flatMap(({ artifacts }) => artifacts.map(({ markdown }) => markdown))
+      .join("\n")
+  }
+  await compare()
+  await writeTemplate("Edited template section.")
+  const afterTemplate = await compare()
+  assert.match(bodyAt(afterTemplate, "/guide/topic/"), /Edited template section/)
+  assert.deepEqual(cache.stats(), { reused: 2, compiled: 2 })
+  await writeFile(target, "# Target\n\nEdited target body.")
+  const afterInclude = await compare()
+  assert.match(bodyAt(afterInclude, "/guide/include/"), /Edited target body/)
+  assert.deepEqual(cache.stats(), { reused: 3, compiled: 3 })
+})
+
+test("editing a component projection invalidates MDX while preserving plain Markdown assemblies", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/component-assembly-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pages = join(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(join(pages, "plain.md"), "# Plain guide\n\nUnaffected content.")
+  await writeFile(join(pages, "component.mdx"), "# Component guide\n\n<Banner />")
+  const config = join(root, "docs.config.ts")
+  const writeComponent = (markdown: string) =>
+    writeFile(
+      config,
+      `import { defineComponent } from "@docs-sdk-dev/core"
+      export default { components: [defineComponent({ name: "Banner", markdown: () => ${JSON.stringify(markdown)} })] }`,
+    )
+  const cache = createPageAssemblyCache()
+  async function compare() {
+    const snapshot = await capture(root)
+    const definition = await loadProject(root, snapshot)
+    const warm = await project(snapshot, definition, undefined, undefined, cache).compile()
+    assert.deepEqual(warm, await project(snapshot, definition).compile())
+    return warm
+  }
+  await writeComponent("Initial component text.")
+  await compare()
+  await writeComponent("Edited component text.")
+  const component = (await compare()).find(({ route }) => route === "/guide/component/")
+  assert.match(component?.sections[0]?.artifacts[0]?.markdown ?? "", /Edited component text/)
+  assert.deepEqual(cache.stats(), { reused: 1, compiled: 3 })
+})
+
+test("page assembly reuse revalidates access policies when their names change", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-access-assembly-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pages = join(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(join(pages, "member.md"), "---\nsectionAccess:\n  body: member\n---\n# Guide")
+  const snapshot = await capture(root)
+  const cache = createPageAssemblyCache()
+  const definition = (name: string) => ({
+    collections: () => ({}),
+    access: defineAccess({ context: () => undefined, policies: { [name]: () => true } }),
+  })
+  const compile = (name: string) =>
+    project(snapshot, definition(name), undefined, undefined, cache).compile()
+  await compile("member")
+  await compile("member")
+  assert.deepEqual(cache.stats(), { reused: 1, compiled: 1 })
+  await assert.rejects(compile("reader"), {
+    code: "DOCS_ACCESS_INVALID",
+    message: /Unknown access policy "member"/,
+  })
 })
 
 test("declared collection inputs reuse documents and invalidate against current input and project bytes", async (t) => {

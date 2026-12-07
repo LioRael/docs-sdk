@@ -1696,21 +1696,23 @@ export function project(
         })
     let factsRevision: string | undefined
     const standalone =
-      assemblies &&
-      !validated.some((page) => "parts" in page) &&
-      !definition.values &&
-      !definition.site?.context &&
-      !resolvePackageInclude &&
-      componentsRevision !== undefined &&
-      !bindings &&
-      !pageReads.some((reads) => reads.includes) &&
-      !validated.some((page) => page.meta && Object.hasOwn(page.meta, "template"))
-        ? await assemblies.assemble(validated, compilePage, (page) => {
+      assemblies && !definition.values && !definition.site?.context && !resolvePackageInclude
+        ? await assemblies.assemble(validated, compilePage, (page, index) => {
+            const reads = pageReads[index]!
+            const content = page.content
+            const usesComponents = !page.file.endsWith(".md") || content !== undefined
+            if (
+              reads.facts ||
+              reads.includes ||
+              "parts" in page ||
+              (page.meta && Object.hasOwn(page.meta, "template")) ||
+              (usesComponents && componentsRevision === undefined)
+            )
+              return undefined
             const sourceRevision =
               candidate?.file === page.file
                 ? digest(candidate.text)
                 : snapshot.files.get(page.file)?.revision
-            const content = page.content
             const readsFacts =
               page.contentDependencies?.length ||
               (content &&
@@ -1732,7 +1734,8 @@ export function project(
               linkRevision,
               page,
               sourceRevision,
-              componentsRevision,
+              usesComponents ? componentsRevision : undefined,
+              definition.access?.names,
               scoped?.definitions(page),
               projectionFacts,
             ])

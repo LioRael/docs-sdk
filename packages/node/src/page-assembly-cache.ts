@@ -62,12 +62,13 @@ export function createPageAssemblyCache({ cacheSources = true } = {}) {
     async assemble(
       pages: readonly Page[],
       compile: (page: Page) => Promise<Document>,
-      key: (page: Page) => string,
+      key: (page: Page, index: number) => string | undefined,
     ) {
       const next = new Map<string, Document>()
       const documents = await Promise.all(
-        pages.map(async (page) => {
-          const identity = key(page)
+        pages.map(async (page, index) => {
+          const identity = key(page, index)
+          if (identity === undefined) return compile(page)
           const cached = previous.get(identity)
           if (cached) {
             reused++
