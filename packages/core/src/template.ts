@@ -1547,6 +1547,7 @@ export function createCompiler(
       derivedFrom?: Document["derivedFrom"]
       provenance?: readonly Provenance[]
       availability?: Context
+      routeParameters?: Document["routeParameters"]
       when?: Condition
     },
     fallback: string,
@@ -1618,6 +1619,7 @@ export function createCompiler(
       ...(showMetadata?.length && { showMetadata }),
       ...(entry.references?.length ? { references: entry.references } : {}),
       ...(entry.placementRoute && { placementRoute: entry.placementRoute }),
+      ...(entry.routeParameters && { routeParameters: entry.routeParameters }),
       ...(entry.legacyIndex && { legacyIndex: entry.legacyIndex }),
       ...(declarations.length && { dimensionDeclarations: declarations }),
       title: entry.title,

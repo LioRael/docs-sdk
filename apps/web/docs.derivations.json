@@ -869,7 +869,7 @@
         "variant": "document:site/authoring@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "aac0fb4bb6557db672f5099fe381064cb9e7ca9944f2d7fa9a39fcfaf3285e9c"
+        "revision": "d018f6cb24669611f4769d09905c71e4be98de38070297edc3e4e566e9dfbb79"
       }
     },
     "document:site/composition@locale=zh-CN": {

@@ -21,7 +21,6 @@ import {
   type Document,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
-import { discoveredProjectPages, isPlainDirectory } from "./project-discovery.js"
 import type { ProjectDefinition, ProjectResourceOrigin } from "./load-config.js"
 import {
   planPublicationAccess,
@@ -48,6 +47,7 @@ export interface ProjectSymbol {
     anchors: readonly string[]
     values: string
     template: string | null
+    params?: NonNullable<Document["routeParameters"]>
     bindings?: readonly NonNullable<Document["sourceBinding"]>[]
   }[]
   values?: readonly Literal[]
@@ -220,6 +220,7 @@ export function projectSymbols(
             anchors,
             values: valueType(publicValues),
             template: template ? template.id : null,
+            ...(document.routeParameters && { params: document.routeParameters }),
             ...(bindings.length && { bindings }),
           },
         ],
@@ -368,21 +369,15 @@ export function projectDeclarations(input: ProjectSymbolInput, projectFromDeclar
     ids("section")
       .filter((section) => section.owner === document)
       .map((section) => section.id)
-  const routes = discoveredProjectPages(
-    input.snapshot,
-    undefined,
-    isPlainDirectory(input.definition),
-    input.definition.pageDiscovery,
-  ).pages
-  const routeParameters = new Map<string, Set<string>>()
-  for (const page of routes) {
-    if (!page.routeParameters) continue
-    const id = page.scope + "/" + page.id
-    const signature = JSON.stringify([id, page.file])
-    const keys = routeParameters.get(signature) ?? new Set<string>()
-    for (const key of Object.keys(page.routeParameters)) keys.add(key)
-    routeParameters.set(signature, keys)
-  }
+  const parameters = (params: NonNullable<Document["routeParameters"]>, exact: boolean) =>
+    "{ " +
+    Object.keys(params)
+      .sort()
+      .map(
+        (name) => JSON.stringify(name) + ": " + (exact ? JSON.stringify(params[name]) : "string"),
+      )
+      .join("; ") +
+    " }"
   const authored = ids("document").flatMap(({ id, file }) => {
     if (!file || !/\.mdx?$/.test(file)) return []
     const captured = input.snapshot.files.get(file)?.text
@@ -482,19 +477,22 @@ export function projectDeclarations(input: ProjectSymbolInput, projectFromDeclar
     "}",
     "export type DocumentRoute<Id extends DocumentId = DocumentId> = DocumentRoutes[Id]",
     "export interface DocumentRouteParameters {",
-    ...ids("document").flatMap(({ id, file }) => {
-      const fields = routeParameters.get(JSON.stringify([id, file]))
-      return fields?.size
-        ? [
-            `  ${JSON.stringify(id)}: { ${[...fields]
-              .sort()
-              .map((name) => JSON.stringify(name) + ": string")
-              .join("; ")} }`,
-          ]
-        : []
+    ...ids("document").flatMap(({ id, authoring }) => {
+      const cases = new Set(
+        (authoring ?? []).flatMap(({ params }) => (params ? [parameters(params, false)] : [])),
+      )
+      return cases.size ? [`  ${JSON.stringify(id)}: ${[...cases].sort().join(" | ")}`] : []
     }),
     "}",
     "export type DocumentRouteParams<Id extends keyof DocumentRouteParameters> = DocumentRouteParameters[Id]",
+    "export interface RouteParametersByPath {",
+    ...ids("document").flatMap(({ authoring }) =>
+      (authoring ?? []).flatMap(({ route, params }) =>
+        params ? [`  ${JSON.stringify(route)}: ${parameters(params, true)}`] : [],
+      ),
+    ),
+    "}",
+    "export type RouteParameters<Route extends keyof RouteParametersByPath> = RouteParametersByPath[Route]",
     "export interface DocumentAnchors {",
     ...ids("document").map(({ id, anchors }) => `  ${JSON.stringify(id)}: ${union(anchors ?? [])}`),
     "}",

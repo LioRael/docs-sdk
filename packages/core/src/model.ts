@@ -366,6 +366,8 @@ export interface Document {
   nativeView?: NativePageView
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   placementRoute?: string
+  /** Stable values of the authored dynamic path, independent of URL aliases. */
+  routeParameters?: Readonly<Record<string, string>>
   legacyIndex?: true
   identity: Identity & { dimensions: Record<string, string> }
   key: string
