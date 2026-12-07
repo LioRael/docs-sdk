@@ -30,6 +30,8 @@ const samples: Record<string, string[]> = {
   "registry.list": ["list", "--package", "example"],
   "registry.preview": ["preview", "theme", "--registry", "registry.json"],
   "registry.apply": ["apply", "theme", "--registry", "registry.json", "--review", "a".repeat(64)],
+  "registry.migrate.preview": ["migrate", "content/guide.md"],
+  "registry.migrate.apply": ["migrate", "content/guide.md", "--apply", review],
   "docs.audit": ["--site"],
   "resources.coverage": ["coverage", "{}"],
   "resources.plan": ["plan", "{}"],

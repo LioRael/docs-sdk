@@ -239,6 +239,44 @@ export const registryOperations: readonly HostOperation[] = [
         (await import("./registry-install.js")).installRegistryItem(root, input, input.review),
     }),
   ),
+  ...(["preview", "apply"] as const).map((action) =>
+    defineOperation({
+      id: "registry.migrate." + action,
+      version: 1,
+      projectCode: "none",
+      reads: ["sources"],
+      effect: action === "preview" ? "read" : "write",
+      changes: action === "preview" ? [] : ["sources", "host-state"],
+      idempotent: true,
+      summary:
+        action === "preview"
+          ? "Review the conversion of a pinned Registry resource into an ordinary local file."
+          : "Migrate the reviewed Registry pin without changing the resource path.",
+      input: {
+        type: "object",
+        additionalProperties: false,
+        required: ["file", ...(action === "apply" ? ["review"] : [])],
+        properties: { file: text, ...(action === "apply" && { review: sha256 }) },
+      },
+      output: {
+        type: "object",
+        required: ["file", "before", "after", "review", "status"],
+        properties: {
+          file: text,
+          before: { type: "string" },
+          after: { type: "string" },
+          review: sha256,
+          status: { enum: ["preview", "applied", "already-current"] },
+        },
+      },
+      run: async (input: { file: string; review?: string }, { root }: Host) =>
+        (await import("@docs-sdk-dev/node/internal/registry")).migrateRegistryPin(
+          root,
+          input.file,
+          input.review,
+        ),
+    }),
+  ),
   defineOperation({
     id: "template.registry.list",
     version: 1,

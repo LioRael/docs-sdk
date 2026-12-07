@@ -161,6 +161,16 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
       "apply <name> (--package <name>|--registry <file>) [--mode copy|package] --review <sha256>",
     operation: "registry.apply",
   },
+  {
+    name: "registry",
+    arguments: "migrate <file>",
+    operation: "registry.migrate.preview",
+  },
+  {
+    name: "registry",
+    arguments: "migrate <file> --apply <review>",
+    operation: "registry.migrate.apply",
+  },
   bind("templates", "[package]", "template.registry.list", (args) => {
     const {
       positional: [name, ...rest],
@@ -841,8 +851,22 @@ export function parseCommand(
       throw new Error("Expected upgrade source, template, extension or content.")
     case "registry": {
       const [action, ...rest] = args
+      if (action === "migrate") {
+        const {
+          positional: [file, ...extra],
+          input: { review },
+        } = workflowArgs(rest, {
+          apply: "review",
+        })
+        if (!file || extra.length)
+          throw new Error("Expected registry migrate <file> [--apply <review>].")
+        return {
+          operation: review ? "registry.migrate.apply" : "registry.migrate.preview",
+          input: { file, ...(review && { review }) },
+        }
+      }
       if (!action || !["list", "preview", "apply"].includes(action))
-        throw new Error("Expected registry list, preview or apply.")
+        throw new Error("Expected registry list, preview, apply or migrate.")
       const name = action === "list" ? undefined : rest.shift()
       if (action !== "list" && (!name || name.startsWith("--")))
         throw new Error("Expected a registry resource name.")

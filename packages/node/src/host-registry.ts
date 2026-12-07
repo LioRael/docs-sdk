@@ -23,3 +23,9 @@ export async function installUniversalItem(
 ) {
   return (await import("./universal-registry.js")).installUniversalItem(...args)
 }
+
+export async function migrateRegistryPin(
+  ...args: Parameters<typeof import("./registry-migration.js").migrateRegistryPin>
+) {
+  return (await import("./registry-migration.js")).migrateRegistryPin(...args)
+}

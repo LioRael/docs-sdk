@@ -184,3 +184,7 @@ Include the Skill file in the npm tarball. Set the descriptor version to the pac
 ## Compose a source and its output
 
 The pinned Notion preset puts provider configuration and publication in one extension file. Run `docs add notion` to preview its source, then apply the review and set the snapshot path. Source, Collection and Template declarations can be extracted when multiple consumers need to reuse them. For a custom producer that needs a credential, pass `env("HANDBOOK_TOKEN")` from `@docs-sdk-dev/core/authoring` and dereference it with `context.readSecret` in the source adapter. Node resolves the selected name at extraction time. The SDK disables persistent caching for that extraction and rejects returned records containing the selected credential. The package producer runs as trusted build code. Use the regular Access rules and Context Grants for the data the source delivers.
+
+## Migrate an old Registry pin
+
+Run `docs registry migrate content/extensions/notes.extension.ts` to review the current file and its replacement. Run the same command with `--apply <review>` to apply the reviewed bytes in place. Copied source files and copied JSON templates keep their paths and content. An installed extension becomes an ordinary re-export of its public module. Migration verifies the installed package against the old pin before removing it. After migration, your package manager and lockfile control dependency updates. Package-backed templates and bindings without an import continue to use their existing pins.

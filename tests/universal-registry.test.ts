@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
+import { createHash } from "node:crypto"
+import { canonicalJson } from "@docs-sdk-dev/core"
 import { tmpdir } from "node:os"
 import test from "node:test"
 import { execute, parseCommand } from "@docs-sdk-dev/cli"
@@ -132,4 +134,112 @@ test("an HTTPS Registry resolves pinned non-React file bytes through the CLI", a
     ]),
   )
   assert.match(JSON.stringify((await command("setup")).diagnostics), /same-origin HTTPS/)
+})
+
+test("reviewed Registry migration detaches local copies and preserves their owned files", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-registry-migrate-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/templates"), { recursive: true })
+  const hash = (text: string) => createHash("sha256").update(text).digest("hex")
+  const markdown = "---\ntitle: Setup\n---\n\n# Setup\n"
+  const definition = { id: "reference", sections: [{ id: "body", title: "Reference" }] }
+  const files = [
+    {
+      file: "content/setup.md",
+      after: markdown,
+      before:
+        markdown +
+        "\n<!-- docs-sdk " +
+        JSON.stringify({
+          package: "fixture",
+          name: "setup",
+          version: "1",
+          revision: hash(markdown),
+        }) +
+        " -->\n",
+    },
+    {
+      file: "content/templates/reference.template.json",
+      after: JSON.stringify(definition, null, 2) + "\n",
+      before: JSON.stringify({
+        registry: {
+          package: "fixture",
+          name: "reference",
+          version: "1",
+          mode: "copy",
+          revision: hash(canonicalJson(definition)),
+        },
+        definition,
+      }),
+    },
+  ]
+  const migrate = (file: string, review?: string) =>
+    execute(
+      root,
+      parseCommand("registry", ["migrate", file, ...(review ? ["--apply", review] : [])])!,
+    )
+  for (const { file, before, after } of files) {
+    const source = join(root, file)
+    await writeFile(source, before)
+    const planned = await migrate(file)
+    assert.equal(planned.status, "ok", JSON.stringify(planned.diagnostics))
+    const preview = planned.result as { after: string; review: string }
+    assert.equal(preview.after, after)
+    assert.equal(await readFile(source, "utf8"), before)
+    await writeFile(source, "Local edit\n" + before)
+    assert.notEqual((await migrate(file, preview.review)).status, "ok")
+    assert.equal(await readFile(source, "utf8"), "Local edit\n" + before)
+    await writeFile(source, before)
+    const applied = await migrate(file, preview.review)
+    assert.equal(applied.status, "ok", JSON.stringify(applied.diagnostics))
+    assert.equal(await readFile(source, "utf8"), after)
+    const repeat = await migrate(file, preview.review)
+    assert.equal((repeat.result as { status: string }).status, "already-current")
+  }
+})
+
+test("an installed extension migration verifies the old pin before retaining its ordinary import", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-registry-extension-migrate-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const inside = join(root, "node_modules/fixture-registry")
+  await mkdir(inside, { recursive: true })
+  await writeFile(
+    join(inside, "package.json"),
+    JSON.stringify({
+      name: "fixture-registry",
+      version: "1.0.0",
+      type: "module",
+      exports: { "./extension": "./extension.js" },
+      docsSdkRegistry: {
+        fixture: {
+          kind: "extension",
+          source: "extension.js",
+          target: "content/extensions/fixture.extension.ts",
+          module: "fixture-registry/extension",
+        },
+      },
+    }),
+  )
+  const module = join(inside, "extension.js")
+  const original = 'export default { id: "fixture/registry", version: "1.0.0" }\n'
+  await writeFile(module, original)
+  const command = (name: string, args: string[]) => execute(root, parseCommand(name, args)!)
+  const add = ["fixture", "--package", "fixture-registry"]
+  const planned = await command("add", add)
+  assert.equal(planned.status, "ok", JSON.stringify(planned.diagnostics))
+  const { file, review } = planned.result as { file: string; review: string }
+  const installed = await command("add", [...add, "--apply", review])
+  assert.equal(installed.status, "ok", JSON.stringify(installed.diagnostics))
+  const migration = await command("registry", ["migrate", file])
+  assert.equal(migration.status, "ok", JSON.stringify(migration.diagnostics))
+  const apply = ["migrate", file, "--apply", (migration.result as { review: string }).review]
+  await writeFile(module, original + "// changed after review\n")
+  assert.notEqual((await command("registry", apply)).status, "ok")
+  await writeFile(module, original)
+  const applied = await command("registry", apply)
+  assert.equal(applied.status, "ok", JSON.stringify(applied.diagnostics))
+  assert.equal(
+    await readFile(join(root, file), "utf8"),
+    'export { default } from "fixture-registry/extension"\n',
+  )
 })

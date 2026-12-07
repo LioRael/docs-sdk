@@ -183,3 +183,7 @@ export default defineExtension({
 ## 组合来源及其发布输出 [#compose-a-source-and-its-output]
 
 固定版本的 Notion 预设会把提供方配置和发布规则放在同一个扩展文件。用 `docs add notion` 预览来源，再应用复核并配置快照路径。多个使用方需要复用时，可以拆出 Source、Collection 和 Template 声明。自定义生产端需要凭据时，从 `@docs-sdk-dev/core/authoring` 传入 `env("HANDBOOK_TOKEN")`，再在来源适配器中通过 `context.readSecret` 取值。Node 会在提取时解析指定的名称。SDK 会禁用该次提取的持久缓存，并拒绝含有该凭据的记录。包的生产端作为受信任的构建代码运行。来源交付的数据仍应使用常规访问规则和上下文授权。
+
+## 迁移旧 Registry 固定记录
+
+运行 `docs registry migrate content/extensions/notes.extension.ts` 查看当前文件及候选内容。确认后，在同一命令中加上 `--apply <review>` 原地应用。复制的源文件和 JSON 模板保留路径及内容。已安装扩展改为普通的公开模块再导出。迁移先按旧记录核验已安装包，再移除该记录。迁移后由包管理器和锁文件控制依赖更新。依赖包实时加载的模板和没有可导入模块的绑定继续保留原来的记录。
