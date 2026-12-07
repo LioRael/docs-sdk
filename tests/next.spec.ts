@@ -1,3 +1,4 @@
+import { expectDocumentSession } from "./fixtures/document-session.js"
 import {
   expectReferenceAccess,
   expectReferenceAgent,
@@ -87,6 +88,10 @@ test.afterAll(async () => {
   if (server && server.exitCode === null) server.kill()
   await closed
   if (scratch) await rm(scratch, { recursive: true, force: true })
+})
+
+test("Next restores derived instance state in its native App Router document", async ({ page }) => {
+  await expectDocumentSession(page, origin + "/guide/document-session/")
 })
 
 test("Next publishes RSC static routes, Reader Markdown and a private request-time page", async ({

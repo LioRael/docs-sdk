@@ -11,6 +11,7 @@ import {
 import Link from "next/link"
 import { IslandNavigationLink } from "@docs-sdk-dev/next/client"
 import { DocsMetadata } from "@docs-sdk-dev/next/server"
+import DocumentSession from "./document-session"
 import { PreviewBindings } from "./preview"
 import { BadgePlayground, RuntimePlayground } from "./native-preview"
 import { vuePreview } from "../site/vue-preview"
@@ -83,7 +84,11 @@ export function renderDocsPage(page: PresentedPage | null) {
         search={
           <>
             <SearchDialog endpoint="/api/search" />
-            {islands && <PreviewBindings key={page.document.key} />}
+            {page.document.identity.id === "document-session" ? (
+              <DocumentSession key={page.document.key} />
+            ) : (
+              islands && <PreviewBindings key={page.document.key} />
+            )}
           </>
         }
         footer={

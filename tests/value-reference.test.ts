@@ -176,7 +176,7 @@ test("JSON value descriptors resolve typed component attributes and included fra
           schemaVersion: 1,
           parameters: { pkg: { type: "string" } },
           blocks: [
-            content.value(value.param("pkg")),
+            content.value(value.props("pkg")),
             {
               type: "custom",
               name: "radius",

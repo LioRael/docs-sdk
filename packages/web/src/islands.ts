@@ -1,3 +1,4 @@
+export type { DocumentSessionSnapshot } from "./document-state.js"
 import type { IslandActivation, IslandPreload } from "@docs-sdk-dev/core"
 import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
 
@@ -26,6 +27,7 @@ export type IslandState =
 export interface IslandOptions {
   signal: AbortSignal
   exampleEvents?: DocumentationClientEvents
+  contextValues?: import("./context-bridge.js").IslandContext["contentValues"]
   context?(
     name: string,
     wrapper: HTMLElement,
@@ -82,6 +84,17 @@ function protectPortableAnchors(container: HTMLElement, ids: ReadonlySet<string>
   return () => observer.disconnect()
 }
 
+export function mountDocumentValues(
+  root: ParentNode,
+  signal: AbortSignal,
+  contextValues?: IslandOptions["contextValues"],
+) {
+  if (root.querySelector("[data-docs-scope]"))
+    return import("./document-state.js").then(({ documentState }) =>
+      documentState(root, signal, contextValues),
+    )
+}
+
 export function mountContentIslands(
   root: ParentNode,
   registry: Readonly<Record<string, IslandLoader>>,
@@ -89,6 +102,7 @@ export function mountContentIslands(
   renderTrigger: IslandTrigger,
 ) {
   const { signal } = options
+  const documentState = mountDocumentValues(root, signal, options.contextValues)
   const islands = new Map<
     HTMLElement,
     {
@@ -98,6 +112,14 @@ export function mountContentIslands(
   >()
   const instances = new Map<HTMLElement, IslandInstance>()
   const controls = {
+    async snapshot() {
+      return (await documentState)?.snapshot()
+    },
+    async restore(snapshot: import("./document-state.js").DocumentSessionSnapshot) {
+      const session = await documentState
+      if (!session) throw new Error("No mounted document session.")
+      session.restore(snapshot)
+    },
     activate: (wrapper: HTMLElement) => islands.get(wrapper)?.activate(),
     /** Explicitly evaluate a trusted island module without creating an instance. */
     prepare: (wrapper: HTMLElement) => islands.get(wrapper)?.prepare(),
@@ -227,6 +249,19 @@ export function mountContentIslands(
 
     async function start(trigger?: HTMLElement) {
       if (signal.aborted || !root.contains(wrapper)) return
+      const hidden = wrapper.closest("[data-docs-when][hidden]")
+      if (hidden) {
+        const reveal = new MutationObserver(() => {
+          if (hidden.hasAttribute("hidden")) return
+          reveal.disconnect()
+          signal.removeEventListener("abort", stop)
+          void activate(trigger)
+        })
+        const stop = () => reveal.disconnect()
+        reveal.observe(hidden, { attributes: true, attributeFilter: ["hidden"] })
+        signal.addEventListener("abort", stop, { once: true })
+        return
+      }
       emitExample?.("example.activated")
       const inline = wrapper.tagName === "SPAN"
       let restoreServer: (() => void) | undefined
@@ -234,9 +269,9 @@ export function mountContentIslands(
       let candidate: HTMLElement | undefined
       let abortMount: AbortController | undefined
       try {
-        const props = JSON.parse(wrapper.dataset.docsProps ?? "{}")
+        const props = JSON.parse(wrapper.dataset.docsProps ?? "{}") as IslandMount["props"]
         const bindings: IslandMount["bindings"] = wrapper.dataset.docsBindings
-          ? JSON.parse(wrapper.dataset.docsBindings)
+          ? (JSON.parse(wrapper.dataset.docsBindings) as IslandMount["bindings"])
           : undefined
         let hydration = hydrationTarget()
         let mount = await prepareModule(hydration ? entry.hydration!.load : entry)
@@ -244,6 +279,7 @@ export function mountContentIslands(
           hydration = undefined
           mount = await prepareModule()
         }
+        const documentValue = documentState && (await documentState)
         if (signal.aborted || !root.contains(wrapper)) return
         const doc = wrapper.ownerDocument
         const container = hydration ?? doc.createElement(inline ? "span" : "div")
@@ -286,6 +322,8 @@ export function mountContentIslands(
           inline,
           signal: lifetime,
           bindings,
+          documentValue:
+            documentValue && ((ref, writable) => documentValue(wrapper, ref, writable)),
           portalRoot: options.portalRoot?.(wrapper) ?? shadow ?? portalRoot ?? undefined,
           context: options.context?.(name, wrapper, lifetime),
         })

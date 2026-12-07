@@ -55,10 +55,10 @@
         "package.json",
         "tsconfig.package.json",
         "tsconfig.packages.json",
-        "tsdown.config.mjs",
+        "tsdown.config.ts",
         "packages/*/package.json",
         "packages/*/tsconfig.json",
-        "packages/*/tsdown.config.mjs",
+        "packages/*/tsdown.config.ts",
         "packages/node/config-*.d.mts",
         "packages/*/src/**"
       ],

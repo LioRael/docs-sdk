@@ -873,7 +873,7 @@
         "variant": "document:site/composition@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "0f5cf0a1e5cfb2b27c5ddeafa090b2945e96b36b42f301f3ac6944436cc9534d"
+        "revision": "eafa4a629bd3a0f55b77449293b81c5989916f139fb74b3bd2b2db373e33aa70"
       }
     },
     "document:site/content-components@locale=zh-CN": {

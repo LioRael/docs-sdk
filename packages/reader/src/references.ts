@@ -1,3 +1,4 @@
+import type { Arguments } from "./content-schema.js"
 import { isSoftwarePackageName } from "./module.js"
 import { DocsError } from "./model.js"
 import { isEntityId, isExactVariantId, type EntityVariant } from "./semantic.js"
@@ -27,8 +28,11 @@ export function packageDoc(name: string, exported: string) {
 }
 
 export type DocumentTarget = ReturnType<typeof doc> | ReturnType<typeof packageDoc>
-export function include<Target extends DocumentTarget>(target: Target) {
-  return { include: target }
+export function include<Target extends DocumentTarget>(
+  target: Target,
+  options: { with?: Arguments; key?: string } = {},
+) {
+  return { include: target, ...options }
 }
 export interface ContentView {
   id: string

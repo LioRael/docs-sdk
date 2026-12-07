@@ -1,3 +1,4 @@
+import { expectDocumentSession } from "./fixtures/document-session.js"
 import {
   expectReferenceAccess,
   expectReferenceAgent,
@@ -114,6 +115,8 @@ for (const [mode, restricted] of [
             { timeout: mode === "dev" ? 120_000 : 60_000 },
           )
           .toBe(200)
+        if (mode === "static" || (mode === "server" && !restricted))
+          await expectDocumentSession(page, base + "/guide/document-session/")
         const scripts: string[] = []
         page.on("request", (item) => {
           if (item.resourceType() === "script") scripts.push(item.url())

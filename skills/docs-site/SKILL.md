@@ -20,6 +20,8 @@ Read the CLI version resolved by that package. Use `docs guide` for local comman
 
 Start with prose in Markdown. Use a Template for shared structure and a Collection for record-driven pages. Compose reusable content in a Document and use a View to query and organize documents. Locate the owner of generated output with `docs explain TARGET` before editing it. Use declared Dimensions for published editions, Context for reading choices and persistence only for choices that need to survive navigation or sessions.
 
+Use `_shared` and Include for inline reuse. Test each instance's props, state and Markdown fallback.
+
 Check the project's existing configuration and file conventions before adding a global rule. Preserve IDs and anchors when changing appearance or navigation. Keep build-time source credentials outside browser modules. For a live example, use an existing example declaration, preserve its portable fallback and check the production route before and after activation.
 
 Colocate a document catalog with its pages and use `query.documents` for canonical routes and visible metadata. A one-page Site can start with `content/index.md`.

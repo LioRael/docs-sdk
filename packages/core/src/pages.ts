@@ -10,7 +10,14 @@ import {
 import { LineCounter, parseDocument } from "yaml"
 import { decodePageEnvelope, parseContentJson } from "./content-json.js"
 import type { Content, NativePageView, Provenance } from "./model.js"
-import type { ContentTree } from "./content-schema.js"
+import {
+  isComputeArguments,
+  isDocumentProps,
+  isDocumentStateDerivations,
+  record,
+  type ContentTree,
+  type DocumentStateDerivations,
+} from "./content-schema.js"
 import { DocsError } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
@@ -48,6 +55,9 @@ import {
  */
 export interface DiscoveredPage {
   draft?: boolean
+  props?: import("./content-schema.js").ContentTree["parameters"]
+  state?: import("./content-schema.js").Arguments
+  derivedState?: DocumentStateDerivations
   access?: AccessRule
   availability?: Record<string, string>
   inheritedAccess?: AccessRules
@@ -346,6 +356,24 @@ export function readPage(
     if (setting === null) delete values[key]
     else values[key] = setting
   }
+  const props =
+    values.props === undefined
+      ? undefined
+      : isDocumentProps(values.props)
+        ? values.props
+        : invalid("props", "Declare each document prop with a type and an optional default.")
+  const state =
+    values.state === undefined
+      ? undefined
+      : record(values.state) && isComputeArguments(values.state)
+        ? values.state
+        : invalid("state", "Declare state as an object of initial JSON values.")
+  const derivedState =
+    values.derivedState === undefined
+      ? undefined
+      : isDocumentStateDerivations(values.derivedState)
+        ? values.derivedState
+        : invalid("derivedState", "Declare derived State as named state references.")
   if (values.draft !== undefined && typeof values.draft !== "boolean")
     invalid("draft", "draft must be a boolean.")
   const access = accessRules(sourceFields.access, source)[0]
@@ -503,6 +531,9 @@ export function readPage(
     scope: scope as string,
     id,
     ...(values.draft === true && { draft: true }),
+    ...(props && { props }),
+    ...(state && { state }),
+    ...(derivedState && { derivedState }),
     ...(dimensionDefinitions && { dimensionDefinitions }),
     ...(values.availability !== undefined && {
       availability: values.availability as Record<string, string>,

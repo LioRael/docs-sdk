@@ -1,3 +1,5 @@
+import { initialDocumentState } from "./context.js"
+import type { DocumentStateDerivations } from "./content-schema.js"
 import {
   createGenerationExecutor,
   isPreparedSection,
@@ -19,7 +21,18 @@ import {
   type ValueEnvironment,
   type ValueReference,
 } from "./values.js"
-import { isContentTree, type ContentTree, type LiteralBlock } from "./content-schema.js"
+import {
+  bindArguments,
+  type Arguments,
+  type DocumentInputs,
+  isComputeArguments,
+  isDocumentProps,
+  isContentTree,
+  type DocumentProp,
+  record,
+  type ContentTree,
+  type LiteralBlock,
+} from "./content-schema.js"
 import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/composition"
 import type { ComponentRegistry } from "./components.js"
 import {
@@ -54,6 +67,7 @@ import {
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
 import { contentAccessSegments, markdownAccessSegments, sectionAccess } from "./access-content.js"
 import type { ScopedDefaultOrigin } from "./folder-defaults.js"
+import type { StandardSchemaV1 } from "./frontmatter.js"
 import { parsePageFrontmatter } from "./pages.js"
 import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
 import { isEntityId, type Context } from "./semantic.js"
@@ -83,8 +97,16 @@ function availabilityRequirements(input: unknown, source: string): Context {
   return input as Context
 }
 
+type DocumentValues = Pick<ValueEnvironment, "props" | "state" | "data"> & {
+  inputs?: DocumentInputs
+  derivedState?: DocumentStateDerivations
+}
+
 export interface PageInput {
   draft?: boolean
+  props?: Record<string, DocumentProp> | StandardSchemaV1<unknown, Arguments>
+  state?: Arguments
+  derivedState?: DocumentStateDerivations
   availability?: Record<string, string>
   access?: AccessRule
   editionAccess?: AccessRule
@@ -162,6 +184,37 @@ function withNativeView(
 }
 
 export const markdown = (text: string, source?: string) => ({ markdown: text, source })
+export async function bindDocumentProps(
+  page: Pick<PageInput, "props" | "content" | "file">,
+  args?: Arguments,
+  location: { source: string; line?: number; field?: string } = {
+    source: page.file,
+    field: "props",
+  },
+): Promise<Arguments | undefined> {
+  if (page.props && page.content?.parameters)
+    throw new DocsError("DOCS_CONTENT_ARGUMENT", "Declare props once for a document.", location)
+  const declaration = page.props ?? page.content?.parameters
+  if (!declaration && args === undefined) return
+  if (!declaration || isDocumentProps(declaration))
+    return bindArguments(page.file, declaration, args, location)
+  if ("~standard" in declaration && typeof declaration["~standard"].validate === "function") {
+    const result = await declaration["~standard"].validate(args ?? {})
+    if (result.issues)
+      throw new DocsError(
+        "DOCS_CONTENT_ARGUMENT",
+        result.issues.map(({ message }) => message).join(", "),
+        location,
+      )
+    if (record(result.value) && isComputeArguments(result.value)) return result.value
+  }
+  throw new DocsError(
+    "DOCS_CONTENT_ARGUMENT",
+    "Document props must declare JSON fields or validate to a JSON object.",
+    location,
+  )
+}
+
 export const defineDocument = <const Page extends PageInput>(page: Page): Page => page
 
 /**
@@ -736,9 +789,11 @@ export function createCompiler(
     }
     values?: ValueEnvironment
     namedValues?(source: string): Pick<ValueEnvironment, "named" | "namedOrigins">
+    documentProps?: Arguments
     validateAccess?(rules: AccessRules, source: string): void
     recordAccessContexts?: boolean
     renderPlan?: boolean
+    captureTree?: (tree: ReturnType<typeof import("./markdown-mdx.js").parseMdx>) => void
     componentsRevision?: string
     includeDrafts?: boolean
     entryDefaults?<Data>(scope: string, entry: Entry<Data>): Entry<Data>
@@ -852,7 +907,11 @@ export function createCompiler(
       bridge: scopedContext(dimensionContext(dimensions, options.contextBridge), scope, source),
     }
   }
-  function valueProjection(context: Record<string, string>, source: string) {
+  function valueProjection(
+    context: Record<string, string>,
+    source: string,
+    documentValues?: DocumentValues,
+  ) {
     const provenance: Provenance[] = []
     const entities = new Set<string>()
     const reads: import("./values.js").ValueObservation[] = []
@@ -868,7 +927,10 @@ export function createCompiler(
         {
           ...options.values,
           ...named,
-          params: { ...options.values?.params, ...params },
+          params: params ?? options.values?.params,
+          props: documentValues?.props ?? options.values?.props,
+          state: documentValues?.state ?? options.values?.state,
+          data: documentValues?.data ?? options.values?.data,
           context: { ...options.values?.context, ...context, ...local },
         },
         { source, line },
@@ -958,7 +1020,11 @@ export function createCompiler(
     context: Record<string, string> = {},
     bridge = options.contextBridge,
     captured?: Awaited<ReturnType<ReadSource>>,
-    settings?: { scopedComponents?: readonly string[]; contextScope?: ContentScope },
+    settings?: {
+      scopedComponents?: readonly string[]
+      contextScope?: ContentScope
+      documentValues?: DocumentValues
+    },
   ): Promise<Artifact[]> {
     const source = "file" in content ? content.file : (content.source ?? assembly.source)
     const rules = declaration(content.access, source)
@@ -1059,7 +1125,11 @@ export function createCompiler(
     context: Record<string, string> = {},
     bridge = options.contextBridge,
     file?: Awaited<ReturnType<ReadSource>>,
-    settings?: { scopedComponents?: readonly string[]; contextScope?: ContentScope },
+    settings?: {
+      scopedComponents?: readonly string[]
+      contextScope?: ContentScope
+      documentValues?: DocumentValues
+    },
   ): Promise<Artifact> {
     const locked = settings?.contextScope?.locked
     const localPlacement = content.contextScope
@@ -1143,7 +1213,7 @@ export function createCompiler(
         placement,
         effective,
         bridge,
-        (variant) => valueProjection(variant, source),
+        (variant) => valueProjection(variant, source, settings?.documentValues),
         async (tree, variant) => {
           if (contentAccessSegments(tree, source))
             throw new DocsError(
@@ -1165,7 +1235,7 @@ export function createCompiler(
       )
     }
     if ("blocks" in content) {
-      const values = valueProjection(context, source)
+      const values = valueProjection(context, source, settings?.documentValues)
       const result = composeContent(
         content,
         { kind: "placement", placement: source },
@@ -1222,14 +1292,20 @@ export function createCompiler(
       text: text ?? file?.text ?? binding ?? (content as { markdown: string }).markdown,
       revision: file?.revision,
     }
-    const values = valueProjection(context, source)
+    const values = valueProjection(context, source, settings?.documentValues)
+    const data = settings?.documentValues?.data ?? options.values?.data
+    const dataKeys = record(data) ? new Set(Object.keys(data)) : undefined
     const includes =
       binding !== undefined ||
       (source.endsWith(".mdx") &&
-        /<(?:Include|Value|Reference|APIReference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text))
+        /<(?:Include|When|Value|Reference|APIReference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(
+          loaded.text,
+        ))
     const included =
       !fallback &&
-      (includes || hasValueToken(loaded.text) || /^:::(?:scope|example)\s/m.test(loaded.text))
+      (includes ||
+        hasValueToken(loaded.text, !!dataKeys?.size) ||
+        /^:::(?:scope|example)\s/m.test(loaded.text))
         ? await prepareIncludes(
             loaded.text,
             source,
@@ -1257,11 +1333,17 @@ export function createCompiler(
                   { source, line },
                 )
             },
+            settings?.documentValues?.state ?? options.values?.state,
+            settings?.documentValues?.inputs,
+            bridge && new Set(bridge.keys.map(({ id }) => id)),
+            dataKeys,
+            settings?.documentValues?.derivedState,
           )
         : undefined
     // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.
     const usesRegistry = source.endsWith(".mdx") && !!localComponents
     const reusable =
+      !options.captureTree &&
       !fallback &&
       !included &&
       (!resolveLink || options.linkRevision !== undefined) &&
@@ -1308,15 +1390,20 @@ export function createCompiler(
           localComponents,
           included?.tree,
           options.renderPlan,
+          options.captureTree,
         )
       if (reusable) cache.set(key, rendered)
     }
     const widget = "widget" in content ? content.widget : undefined
     if (widget) checkWidget(widget, rendered.markdown, source, section)
     const receipts = included?.receipts ?? []
+    const valueReads = [...values.reads, ...receipts.flatMap((receipt) => receipt.valueReads ?? [])]
     const derivedFrom = [
       ...("derivedFrom" in content ? (content.derivedFrom ?? []) : []),
-      ...receipts.flatMap((item) => item.derivedFrom ?? []),
+      ...receipts.flatMap((item) => [
+        ...(item.derivedFrom ? [item.derivedFrom] : []),
+        ...(item.dependencies ?? []),
+      ]),
       ...values.entities,
       ...[
         ...("example" in content && content.example ? [content.example] : []),
@@ -1365,7 +1452,7 @@ export function createCompiler(
       ...("outline" in content &&
         content.outline && { outline: [...content.outline, ...(output.outline ?? [])] }),
       ...(widget && { html: output.html + widgetHtml(widget) }),
-      ...(values.reads.length && { valueReads: values.reads }),
+      ...(valueReads.length && { valueReads }),
       example: "example" in content ? content.example : undefined,
       ...(losses.length ? { losses } : {}),
       ...(derivedFrom.length && { derivedFrom }),
@@ -1513,26 +1600,49 @@ export function createCompiler(
     context: Record<string, string>,
     facts?: ReturnType<typeof createSemanticReader>,
     split = false,
+    documentValues?: DocumentValues,
   ) {
     const blocks: LiteralBlock[] = []
     let renderGroups: import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] | undefined
     const dependencies = [...(page.contentDependencies ?? [])]
     let exact: ReturnType<typeof compositionContexts> = []
-    const values = valueProjection(context, page.file)
+    const values = valueProjection(context, page.file, documentValues)
     if (facts) {
-      const result = split
-        ? composeContent(
-            content,
-            { kind: "placement", placement: page.file },
-            context,
-            values.projections,
-            facts,
-          )
-        : composeView(
-            { id: page.file, document: "fragment:" + page.scope + "/" + page.id, context },
-            facts,
-            values.projections,
-          )
+      const bound = documentValues?.props
+      const result =
+        split || page.props
+          ? composeContent(
+              page.props && bound
+                ? {
+                    ...content,
+                    parameters: Object.fromEntries(
+                      Object.entries(bound).map(([name, value]) => [
+                        name,
+                        {
+                          type:
+                            value === null ? "null" : Array.isArray(value) ? "array" : typeof value,
+                          default: value,
+                        } as DocumentProp,
+                      ]),
+                    ),
+                  }
+                : content,
+              { kind: "placement", placement: page.file },
+              context,
+              values.projections,
+              facts,
+              bound,
+            )
+          : composeView(
+              {
+                id: page.file,
+                document: "fragment:" + page.scope + "/" + page.id,
+                context,
+                arguments: bound,
+              },
+              facts,
+              values.projections,
+            )
       blocks.push(...result.content.blocks)
       renderGroups = result.content.renderGroups
       dependencies.push(...result.dependencies.map((item) => item.entity))
@@ -1599,7 +1709,15 @@ export function createCompiler(
     async page(
       page: PageInput,
       facts?: ReturnType<typeof createSemanticReader>,
+      args?: Arguments,
+      inputs?: DocumentInputs,
     ): Promise<Document> {
+      const documentValues = {
+        props: options.documentProps ?? (await bindDocumentProps(page, args)),
+        state: initialDocumentState(page.state, page.derivedState),
+        derivedState: page.derivedState,
+        inputs,
+      }
       if (
         page.meta &&
         ["access", "editionAccess", "sectionAccess"].some((field) =>
@@ -1650,7 +1768,7 @@ export function createCompiler(
                   context,
                   bridge,
                   undefined,
-                  page,
+                  { ...page, documentValues },
                 ),
               ),
             )
@@ -1660,14 +1778,14 @@ export function createCompiler(
               segments.map(async ({ content, access, blockId }) => {
                 validateAccess(access, page.file)
                 return {
-                  ...(await nativeBody(page, content, context, facts, true)),
+                  ...(await nativeBody(page, content, context, facts, true, documentValues)),
                   ...(access.length && { access }),
                   ...(blockId && { blockId }),
                 }
               }),
             )
           : page.content
-            ? [await nativeBody(page, page.content, context, facts)]
+            ? [await nativeBody(page, page.content, context, facts, false, documentValues)]
             : await fragments(
                 { file: page.file },
                 origin,
@@ -1678,7 +1796,7 @@ export function createCompiler(
                 context,
                 bridge,
                 file,
-                page,
+                { ...page, documentValues },
               )
       if (page.git)
         for (const artifact of artifacts)
@@ -1820,7 +1938,10 @@ export function createCompiler(
               context,
               bridge,
               undefined,
-              entry,
+              {
+                ...entry,
+                documentValues: isComputeArguments(entry.data) ? { data: entry.data } : undefined,
+              },
             )
             const declared = sectionAccess(entry.sectionAccess, ["body"], source).get("body") ?? []
             validateAccess(declared, source)
@@ -1980,7 +2101,12 @@ export function createCompiler(
                     context,
                     bridge,
                     undefined,
-                    entry,
+                    {
+                      ...entry,
+                      documentValues: isComputeArguments(entry.data)
+                        ? { data: entry.data }
+                        : undefined,
+                    },
                   )
                   for (const result of results) {
                     const loss = result.losses?.find(

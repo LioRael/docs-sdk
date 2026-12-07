@@ -70,7 +70,13 @@ export function contextualMarkdown(
     }
   }
   function visit(node: Node, output: Group[]) {
-    if (isElement(node) && node.name === "When") {
+    if (
+      isElement(node) &&
+      node.name === "When" &&
+      !node.attributes.some(
+        (attribute) => attribute.type === "mdxJsxAttribute" && attribute.name === "test",
+      )
+    ) {
       const candidate = branch(node)
       if (!Object.keys(candidate.selector).length)
         invalid("An independent When needs a declared Dimension.", node)

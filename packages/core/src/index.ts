@@ -50,6 +50,7 @@ export {
   editionRoute,
   createProjectionCache,
   createCompiler,
+  bindDocumentProps,
   type PageInput,
   type TemplateDefinition,
   type RouteStyle,
@@ -94,6 +95,7 @@ export {
   semanticComponents,
   type ResolveMdxFact,
   type ResolveDocumentInclude,
+  type IncludedMarkdown,
   type ResolvePackageInclude,
   type MdxConstruct,
 } from "./markdown.js"

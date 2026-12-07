@@ -2,6 +2,7 @@ import { type ComponentRegistry } from "./components.js"
 import {
   type Jsx,
   bindingAttributes,
+  conditionTest,
   supported,
   literalCode,
   codeGroup,
@@ -63,6 +64,7 @@ export function inspectMdx(
         }),
         supported:
           !!bindingAttributes(node) ||
+          (node.name === "When" && conditionTest(node) !== undefined) ||
           supported(node) ||
           !!literalCode(node) ||
           !!codeGroup(node) ||

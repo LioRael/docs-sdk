@@ -16,7 +16,28 @@ import type { ProjectedOutline, OutlineContribution } from "@docs-sdk-dev/reader
  * A project component's projection in the tree: transparent in Markdown, a `data-docs-component` wrapper on the web.
  * `fallback` keeps the compiled children for an island to mount with.
  */
-export type PropBindings = Record<string, { key: string; writable: boolean }>
+export type PropBindings = Record<
+  string,
+  {
+    key: string
+    writable: boolean
+    scope?: import("./content-schema.js").DocumentValueReference["kind"]
+    select?: string
+  }
+>
+export type LiveText = readonly (string | import("./content-schema.js").DocumentValueReference)[]
+export interface DocumentNode {
+  type: "docsScope" | "docsText" | "docsWhen"
+  children: Node[]
+  state?: import("./content-schema.js").Arguments
+  derivedState?: import("./content-schema.js").DocumentStateDerivations
+  inputs?: import("./content-schema.js").DocumentInputs
+  instance?: string
+  liveText?: LiveText
+  when?: import("./content-schema.js").DocumentValueReference
+  hidden?: boolean
+}
+export const documentNode = (node: DocumentNode) => node as unknown as Node
 export interface ComponentNode {
   fallbackLosses?: ProjectionLoss[]
   fallbackSource?: string
@@ -51,7 +72,25 @@ export function componentPhrasingNode(
 
 type MarkdownHandlers = NonNullable<StringifyOptions["handlers"]>
 type MarkdownHandle = NonNullable<MarkdownHandlers[keyof MarkdownHandlers]>
-const componentPrinter: MarkdownHandlers & { docsComponent: MarkdownHandle } = {
+const componentPrinter: MarkdownHandlers &
+  Record<DocumentNode["type"] | "docsComponent", MarkdownHandle> = {
+  docsScope(node: DocumentNode, _, state, info) {
+    return state.containerFlow(
+      documentNode(node) as Parameters<typeof state.containerFlow>[0],
+      info,
+    )
+  },
+  docsWhen(node: DocumentNode, _, state, info) {
+    return node.hidden
+      ? ""
+      : state.containerFlow(documentNode(node) as Parameters<typeof state.containerFlow>[0], info)
+  },
+  docsText(node: DocumentNode, _, state, info) {
+    return state.containerPhrasing(
+      documentNode(node) as Parameters<typeof state.containerPhrasing>[0],
+      info,
+    )
+  },
   docsComponent(node: ComponentNode, _, state, info) {
     // Keep the extension parent so remark's joins see the same surrounding node.
     const parent = componentTreeNode(node)
@@ -90,6 +129,41 @@ export const isBreakTag = (value: string | undefined) =>
   value !== undefined && /^<br\s*\/?>$/i.test(value.trim())
 
 const componentHtml = {
+  docsScope(state: Parameters<typeof defaultHandlers.html>[0], node: DocumentNode) {
+    return {
+      type: "element" as const,
+      tagName: "div",
+      properties: {
+        dataDocsScope: "",
+        ...(node.instance && { dataDocsInstance: node.instance }),
+        ...(node.state && { dataDocsState: JSON.stringify(node.state) }),
+        ...(node.derivedState && { dataDocsDerivedState: JSON.stringify(node.derivedState) }),
+        ...(node.inputs && { dataDocsInputs: JSON.stringify(node.inputs) }),
+      },
+      children: state.all({ type: "root", children: node.children }),
+    }
+  },
+  docsWhen(state: Parameters<typeof defaultHandlers.html>[0], node: DocumentNode) {
+    if (node.hidden && !node.when) return
+    return {
+      type: "element" as const,
+      tagName: "div",
+      properties: {
+        ...(node.when && { dataDocsWhen: JSON.stringify(node.when) }),
+        ...(node.hidden && { hidden: true }),
+      },
+      children: state.all({ type: "root", children: node.children }),
+    }
+  },
+  docsText(state: Parameters<typeof defaultHandlers.html>[0], node: DocumentNode) {
+    return {
+      type: "element" as const,
+      tagName: "span",
+      properties: { dataDocsLiveText: JSON.stringify(node.liveText) },
+      children: state.all({ type: "root", children: node.children }),
+    }
+  },
+
   docsComponent(state: Parameters<typeof defaultHandlers.html>[0], component: ComponentNode) {
     const tagName = component.inline ? "span" : "div"
     const children = state.all(componentTreeNode(component))
@@ -233,6 +307,7 @@ export const html = unified()
         ...(defaultSchema.attributes?.["*"] ?? []),
         "dataDocsHeadingIndex",
         "dataDocsOutlineIndex",
+        "dataDocsLiveText",
       ],
       audio: ["controls", "preload", "src", "ariaLabel"],
       video: ["controls", "preload", "src", "ariaLabel"],
@@ -261,6 +336,12 @@ export const html = unified()
         "dataDocsExampleFallback",
         "dataDocsExampleFrame",
         "dataDocsControls",
+        "dataDocsWhen",
+        "dataDocsState",
+        "dataDocsDerivedState",
+        "dataDocsScope",
+        "dataDocsInstance",
+        "dataDocsInputs",
         "dataDocsComponent",
         "dataDocsType",
         "dataDocsProps",
@@ -339,6 +420,7 @@ export function anchorElements(
   footnoteScope: string,
   semantic: readonly ProjectedOutline[],
   source: string,
+  hiddenHeadings: ReadonlySet<number> = new Set(),
 ) {
   const anchors: string[] = []
   const headings: { id: string; text: string; depth: number }[] = []
@@ -348,8 +430,11 @@ export function anchorElements(
   const scopedFootnoteLabelId = footnoteLabelId + (footnoteScope ? "--" + footnoteScope : "")
   const text = (node: HastNode): string =>
     node.type === "text" ? (node.value ?? "") : (node.children ?? []).map(text).join("")
-  const visit = (node: HastNode) => {
+  const headingIds = new Set<string>()
+  const visit = (node: HastNode, hidden = false, conditional = false) => {
     const properties = node.properties
+    conditional ||= typeof properties?.dataDocsWhen === "string"
+    hidden ||= conditional && properties?.hidden === true
     if (
       properties &&
       (properties.dataFootnoteRef === true || Object.hasOwn(properties, "dataFootnoteBackref"))
@@ -391,15 +476,21 @@ export function anchorElements(
       const base = custom[index] ?? headingSlug(label)
       if (!base) return
       let id = base
-      for (let count = 1; headings.some((heading) => heading.id === id); count++)
-        id = `${base}-${count}`
+      for (let count = 1; headingIds.has(id); count++) id = `${base}-${count}`
       occupied.add(id)
-      headings.push({ id, text: label, depth: Number(node.tagName!.slice(1)) })
-      indexes.push(index)
-      node.properties = { ...node.properties, id }
+      headingIds.add(id)
+      if (!hidden) {
+        headings.push({ id, text: label, depth: Number(node.tagName!.slice(1)) })
+        indexes.push(index)
+      }
+      node.properties = {
+        ...node.properties,
+        id,
+        ...(conditional && { dataDocsConditionalHeading: "" }),
+      }
       return
     }
-    node.children?.forEach(visit)
+    node.children?.forEach((child) => visit(child, hidden, conditional))
   }
   visit(root)
   if (
@@ -426,13 +517,17 @@ export function anchorElements(
       entry: { ...entry, anchor: id, position: { index: headingCount, level } },
     } satisfies { index: number; entry: OutlineContribution }
   })
+  const emitted = custom.map((_, i) => i).filter((i) => !hiddenHeadings.has(i))
+  const portableIndexes = hiddenHeadings.size ? indexes.map((i) => emitted.indexOf(i)) : indexes
   const needsIndexes =
-    indexes.length !== custom.length || indexes.some((index, position) => index !== position)
+    portableIndexes.length !== emitted.length ||
+    portableIndexes.some((index, position) => index !== position)
   return {
     semanticEntries,
     ...(headings.length ? { headings } : {}),
     ...(anchors.length ? { anchors } : {}),
-    ...(needsIndexes && { headingIndexes: { count: custom.length, indexes } }),
+    headingSourceIndexes: indexes,
+    ...(needsIndexes && { headingIndexes: { count: emitted.length, indexes: portableIndexes } }),
   }
 }
 
