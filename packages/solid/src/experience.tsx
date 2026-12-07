@@ -85,7 +85,7 @@ function ExperienceLayout(
     return props.theme ? composeThemes(uiSdkTheme, props.theme) : uiSdkTheme
   })
   const hasLayout = () => !!resolveDocsLayout(theme(), model().layout)
-  const passthrough = (props: ThemeRegionProps) => props.children
+  const passthrough = (props: ThemeRegionProps) => <>{props.children}</>
   const empty = () => null
   const Region = (
     props: ({ name: RegionName; slot?: never } | { slot: ThemeSlot; name?: never }) & {
