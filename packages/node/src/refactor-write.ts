@@ -31,7 +31,7 @@ async function pathIn(
     !isSourceAssetPath(file) ||
     file.split("/").some((part) => excluded.has(part)) ||
     (scope === "registry"
-      ? !/^(?:content|site|skills)\//.test(file)
+      ? !/^(?:content|site|skills|examples)\//.test(file)
       : !/^(?:content\/|docs\.config\.)/.test(file) && !/\.[cm]?[jt]sx?$/.test(file))
   )
     throw new DocsError("DOCS_WRITE_CONFLICT", "Expected an owned project source.", {

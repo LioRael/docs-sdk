@@ -140,9 +140,11 @@ test("reviewed Registry migration detaches local copies and preserves their owne
   const root = await mkdtemp(join(tmpdir(), "docs-registry-migrate-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content/templates"), { recursive: true })
+  await mkdir(join(root, "examples"))
   const hash = (text: string) => createHash("sha256").update(text).digest("hex")
   const markdown = "---\ntitle: Setup\n---\n\n# Setup\n"
   const definition = { id: "reference", sections: [{ id: "body", markdown: "Reference body." }] }
+  const example = "export default () => <button>Counter</button>\n"
   const files = [
     {
       file: "content/setup.md",
@@ -157,6 +159,20 @@ test("reviewed Registry migration detaches local copies and preserves their owne
           revision: hash(markdown),
         }) +
         " -->\n",
+    },
+    {
+      file: "examples/counter.solid.tsx",
+      after: example,
+      before:
+        "/* docs-sdk " +
+        JSON.stringify({
+          package: "fixture",
+          name: "counter",
+          version: "1",
+          revision: hash(example),
+        }) +
+        " */\n" +
+        example,
     },
     {
       file: "content/templates/reference.template.json",
