@@ -3,7 +3,12 @@ export * from "./semantic.js"
 export * from "./model.js"
 export * from "./publication.js"
 export * from "./projection-catalog.js"
-export * from "./artifacts.js"
+export {
+  decodeArtifactInventory,
+  diffArtifacts,
+  isPublicationPath,
+  type ArtifactInventory,
+} from "./artifacts.js"
 export * from "./module.js"
 export * from "./references.js"
 export * from "./open-docs.js"

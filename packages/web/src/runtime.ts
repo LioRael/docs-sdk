@@ -251,7 +251,7 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
   ) {
     return readCache.load(
       JSON.stringify(["markdown", document.markdown, section, heading]),
-      () => reader.readSelected(document, section, heading),
+      () => reader.read(document, section, heading),
       request,
     )
   }

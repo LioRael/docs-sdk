@@ -146,14 +146,13 @@ test("named outline policies render the same selected reading projection without
     ["advanced-setup"],
   )
   assert.deepEqual(resolved.selectOutline("missing"), [])
-  runtime.reader.read = async () => {
-    throw new Error("Do not reopen the selected projection.")
+  const read = runtime.reader.read
+  runtime.reader.read = (input) => {
+    assert.equal(input, resolved.document)
+    return read(resolved.document)
   }
   assert.equal((await resolved.read())?.markdown, alternate.markdown)
-  assert.equal(
-    await runtime.reader.readSelected({ ...resolved.document, markdown: "uncaptured.md" }),
-    null,
-  )
+  assert.equal(await read({ ...resolved.document, markdown: "uncaptured.md" }), null)
 })
 
 test("an aborted reader does not interrupt a shared prefetch and rejected artifacts retry", async () => {

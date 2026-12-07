@@ -1,5 +1,3 @@
-import { matchesCondition } from "./condition.js"
-import type { Context } from "./semantic.js"
 import type { NavigableDocument, NavigationGroup, NavigationNode } from "./directory-navigation.js"
 
 export const scopeLabel = (scope: string) => {
@@ -25,7 +23,7 @@ export function selectDirectory<D extends NavigableDocument>(
   current: NavigableDocument,
   labels?: Record<string, string>,
   scopeOf?: (document: D) => string,
-  context?: Context,
+  include?: (document: D) => boolean,
 ) {
   const currentEntity = entityKey(current)
   let here = current.identity.scope
@@ -37,15 +35,16 @@ export function selectDirectory<D extends NavigableDocument>(
   }
   const groups = new Map<string, NavigationGroup>()
   for (const [entity, all] of entities) {
-    const editions = context
-      ? all.filter((page) => matchesCondition(page.availability, context))
-      : all
-    if (!editions.length) continue
-    const target =
-      editions.length === 1
-        ? editions[0]!
-        : (editions.find((document) => document.key === current.key) ??
-          editions.reduce((best, document) => (shared(document) > shared(best) ? document : best)))
+    let target: D | undefined
+    for (const document of all) {
+      if (include && !include(document)) continue
+      if (document.key === current.key) {
+        target = document
+        break
+      }
+      if (!target || shared(document) > shared(target)) target = document
+    }
+    if (!target) continue
     const scope = scopeOf?.(target) ?? target.identity.scope
     if (target.key === current.key) here = scope
     if (target.navigationHidden) continue

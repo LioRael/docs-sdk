@@ -1,4 +1,4 @@
-import { selectContextProjection } from "./condition.js"
+import { matchesCondition, selectContextProjection } from "./condition.js"
 import { localeDimension } from "./dimensions.js"
 import {
   DocsError,
@@ -9,7 +9,7 @@ import {
 } from "./model.js"
 import type { JsonValue } from "./content-schema.js"
 import type { PublicationProjectionCatalog } from "./projection-catalog.js"
-import { decodeArtifactInventory } from "./artifacts.js"
+import { artifactIntegrity, decodeArtifactInventory, decodePublicationText } from "./artifacts.js"
 import type { SourceRole, SourceReceipt } from "./publication.js"
 import { type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
@@ -326,36 +326,28 @@ function buildReader(
       context[localeKey],
       manifest.dimensionPolicy?.defaultLocale,
     )
-    const eligible = new Map(
-      [...directory].map(([entity, editions]) => [
-        entity,
-        editions.filter((target) => runtime().includesEdition(target, reading)),
-      ]),
-    )
-    return automaticSidebar(
-      selectDirectory(eligible, page, labels, undefined, reading).sections,
-      context,
-      routes,
-    )
+    const sections = selectDirectory(
+      directory,
+      page,
+      labels,
+      undefined,
+      (target) =>
+        matchesCondition(target.availability, reading) &&
+        runtime().includesEdition(target, reading),
+    ).sections
+    return automaticSidebar(sections, context, routes)
   }
 
-  const selections = new WeakMap<
-    Manifest["documents"][number],
-    {
-      document: Manifest["documents"][number]
-      alternate: NonNullable<Manifest["documents"][number]["contextVariants"]>[number]
-    }
-  >()
+  type Page = Manifest["documents"][number]
+  const selections = new WeakMap<Page, Page>()
   function project(document: Manifest["documents"][number], effective: Context) {
     if (documents.get(document.key) !== document) return null
-    const alternate = selectContextProjection(
-      document.contextVariants ?? [],
-      effective,
-      document.contextDefaults,
-    )
+    const alternate =
+      document.contextVariants &&
+      selectContextProjection(document.contextVariants, effective, document.contextDefaults)
     if (!alternate) return document
     const selected = { ...document, ...alternate }
-    selections.set(selected, { document, alternate })
+    selections.set(selected, { ...selected })
     return selected
   }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
@@ -380,7 +372,6 @@ function buildReader(
   }
   const resolveCompatible = (identity: Identity) =>
     resolveDocumentContext(runtime().registry.editions(identity), identity.dimensions ?? {})
-  type Page = Manifest["documents"][number]
   type Explanation = Pick<
     DimensionInspection<Page>,
     "status" | "requested" | "effective" | "resolved" | "reasons"
@@ -411,18 +402,28 @@ function buildReader(
         }
       : { status: "not-found" }
   }
-  async function readSelected(
-    selection: Manifest["documents"][number] | null,
+  /** Read an issued projection without reselecting its edition or context. */
+  function read(
+    page: Page,
     sectionId?: string,
     headingId?: string,
+  ): Promise<PublishedMarkdownRead | null>
+  function read(
+    identity: Identity,
+    sectionId?: string,
+    headingId?: string,
+    requested?: Context,
+  ): Promise<PublishedMarkdownRead | null>
+  async function read(
+    input: Identity | Page,
+    sectionId?: string,
+    headingId?: string,
+    requested?: Context,
   ): Promise<PublishedMarkdownRead | null> {
-    if (!selection) return null
-    const prior = selections.get(selection)
-    const document = prior
-      ? { ...prior.document, ...prior.alternate }
-      : documents.get(selection.key) === selection
-        ? selection
-        : null
+    const document =
+      "key" in input
+        ? (selections.get(input) ?? (documents.get(input.key) === input ? input : null))
+        : projection(input, requested)
     const target =
       sectionId === undefined
         ? document
@@ -481,15 +482,20 @@ function buildReader(
         edition: page.identity.dimensions,
         requested,
       }).effective
-      const model =
-        selectNavigationView(manifest.navigationViews ?? [], name, page.identity.dimensions) ??
-        (name === "sidebar" ? automaticView(page, reading) : undefined)
-      if (!model) return
-      const selected = filterNavigationView(model, reading, (node) => {
-        const target = node.route && routes.get(node.route.split("#")[0]!)
-        return !target || runtime().includesEdition(target, reading)
-      })
-      return { view: selected, ...navigationPath(selected, page.key, placement) }
+      const model = selectNavigationView(
+        manifest.navigationViews ?? [],
+        name,
+        page.identity.dimensions,
+      )
+      const selected = model
+        ? filterNavigationView(model, reading, (node) => {
+            const target = node.route && routes.get(node.route.split("#")[0]!)
+            return !target || runtime().includesEdition(target, reading)
+          })
+        : name === "sidebar"
+          ? automaticView(page, reading)
+          : undefined
+      return selected && { view: selected, ...navigationPath(selected, page.key, placement) }
     },
     outline(identity: Identity, view?: OutlineProjection | string, requested?: Context) {
       const page = projection(identity, requested)
@@ -517,11 +523,7 @@ function buildReader(
      * semantic anchor reads its projected block.
      */
     project,
-    read(identity: Identity, sectionId?: string, headingId?: string, requested?: Context) {
-      return readSelected(projection(identity, requested), sectionId, headingId)
-    },
-    /** Read canonical bytes from a selection issued by this Reader. */
-    readSelected,
+    read,
   }
 }
 
@@ -530,70 +532,55 @@ export interface PublicationHost {
   sha256(bytes: Uint8Array): string | Promise<string>
 }
 async function pinnedArtifacts(inventoryRevision: string, host: PublicationHost) {
-  const invalid = (source: string, message: string) =>
-    new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
   const bytes = await host.readBytes("artifacts.json")
   if ((await host.sha256(bytes)) !== inventoryRevision)
-    throw invalid("artifacts.json", "Inventory revision differs from the expected SHA-256.")
+    throw artifactIntegrity("Inventory revision differs from the expected SHA-256.")
   const inventory = decodeArtifactInventory(bytes)
   function artifact(path: string) {
     if (!Object.hasOwn(inventory.files, path))
-      throw invalid(path, "Artifact is absent from the pinned publication.")
+      throw artifactIntegrity("Artifact is missing from the pinned inventory.", path)
     return { ...inventory.files[path]! }
   }
   async function readBytes(path: string) {
     const expected = artifact(path)
     const content = await host.readBytes(path)
     if (content.byteLength !== expected.bytes || (await host.sha256(content)) !== expected.sha256)
-      throw invalid(path, "Artifact bytes differ from the pinned publication.")
+      throw artifactIntegrity("Artifact size or checksum mismatch.", path)
     return content
   }
-  return {
-    files: inventory.files,
-    inventoryBytes: bytes,
-    buildRevision: inventory.buildRevision,
-    readBytes,
-    artifact,
-  }
+  return { inventory, bytes, readBytes, artifact }
 }
 
 /** Yield the manifest, the remaining verified files, then the exact inventory bytes as a receipt for the complete copy. */
 export async function* readPublicationArtifacts(inventoryRevision: string, host: PublicationHost) {
   const artifacts = await pinnedArtifacts(inventoryRevision, host)
   const manifest = await artifacts.readBytes("manifest.json")
-  pinnedManifest(manifest, artifacts.buildRevision)
+  pinnedManifest(manifest, artifacts.inventory.buildRevision)
   yield { path: "manifest.json", bytes: manifest }
-  for (const path of Object.keys(artifacts.files)) {
+  for (const path of Object.keys(artifacts.inventory.files)) {
     if (path !== "manifest.json") yield { path, bytes: await artifacts.readBytes(path) }
   }
-  yield { path: "artifacts.json", bytes: artifacts.inventoryBytes }
+  yield { path: "artifacts.json", bytes: artifacts.bytes }
 }
 
-const decodeText = (bytes: Uint8Array) => new TextDecoder("utf-8", { fatal: true }).decode(bytes)
-
 function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
-  const manifest = JSON.parse(decodeText(bytes))
+  const manifest = JSON.parse(decodePublicationText(bytes))
   if (manifest?.buildRevision !== buildRevision)
-    throw new DocsError(
-      "DOCS_ARTIFACT_INTEGRITY",
-      "Manifest and inventory name different builds.",
-      { source: "manifest.json" },
-    )
+    throw artifactIntegrity("Manifest build differs from its inventory.", "manifest.json")
   return manifest
 }
 
 /** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
 export async function openPinnedReader(inventoryRevision: string, host: PublicationHost) {
-  const { readBytes, buildRevision, artifact, files } = await pinnedArtifacts(
-    inventoryRevision,
-    host,
-  )
+  const { readBytes, artifact, inventory } = await pinnedArtifacts(inventoryRevision, host)
+  const { buildRevision, files } = inventory
+  const hasFile = (path: string) => Object.hasOwn(files, path)
   const pendingText = new Map<string, Promise<string>>()
   function readText(path: string) {
     const pending = pendingText.get(path)
     if (pending) return pending
     const read = readBytes(path)
-      .then(decodeText)
+      .then(decodePublicationText)
       .finally(() => pendingText.delete(path))
     pendingText.set(path, read)
     return read
@@ -602,14 +589,12 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
   const catalog: PublicationProjectionCatalog | undefined = manifest.projections
   if (catalog) {
     const invalid = () =>
-      new DocsError(
-        "DOCS_ARTIFACT_INTEGRITY",
-        "Projection catalog refers to unavailable capabilities or files.",
-        { source: "manifest.json" },
-      )
-    if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.targets)) throw invalid()
+      artifactIntegrity("Projection catalog names missing capabilities or files.", "manifest.json")
+    const { schemaVersion, targets: entries, deliveries = [] } = catalog
+    if (schemaVersion !== 1 || !Array.isArray(entries) || !Array.isArray(deliveries))
+      throw invalid()
     const targets = new Set<string>()
-    for (const entry of catalog.targets) {
+    for (const entry of entries) {
       if (
         !entry ||
         typeof entry.target !== "string" ||
@@ -618,13 +603,16 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
       )
         throw invalid()
       targets.add(entry.target)
-      for (const field of entry.requiredManifestFields)
-        if (typeof field !== "string" || !Object.hasOwn(manifest, field)) throw invalid()
+      if (
+        entry.requiredManifestFields.some(
+          (field: unknown) => typeof field !== "string" || !Object.hasOwn(manifest, field),
+        )
+      )
+        throw invalid()
     }
-    if (targets.has("search") && (!manifest.search || !Object.hasOwn(files, manifest.search.path)))
+    if (targets.has("search") && (!manifest.search || !hasFile(manifest.search.path)))
       throw invalid()
-    if (catalog.deliveries !== undefined && !Array.isArray(catalog.deliveries)) throw invalid()
-    for (const delivery of catalog.deliveries ?? []) {
+    for (const delivery of deliveries as NonNullable<PublicationProjectionCatalog["deliveries"]>) {
       if (
         !delivery ||
         typeof delivery.id !== "string" ||
@@ -636,11 +624,12 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
         if (
           typeof path !== "string" ||
           !path.startsWith("delivery/" + delivery.id + "/") ||
-          !Object.hasOwn(files, path)
+          !hasFile(path)
         )
           throw invalid()
-      if (delivery.requires !== undefined && !Array.isArray(delivery.requires)) throw invalid()
-      for (const target of delivery.requires ?? []) if (!targets.has(target)) throw invalid()
+      const { requires = [] } = delivery
+      if (!Array.isArray(requires)) throw invalid()
+      for (const target of requires) if (!targets.has(target)) throw invalid()
     }
   }
   const reader = buildReader(manifest, readText, inspectPinnedDimensions)
@@ -670,15 +659,20 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
         },
         { target: "markdown", path: document.markdown },
       ]
-      const targets = candidates
-        .filter((item) => Object.hasOwn(files, item.path))
-        .map((item) => ({
-          ...item,
-          ...artifact(item.path),
-          losses: (document.losses ?? [])
-            .filter((loss) => loss.target === item.target)
-            .map((loss) => ({ ...loss })),
-        }))
+      const targets = candidates.flatMap((item) =>
+        hasFile(item.path)
+          ? [
+              {
+                ...item,
+                ...artifact(item.path),
+                losses:
+                  document.losses
+                    ?.filter((loss) => loss.target === item.target)
+                    .map((loss) => ({ ...loss })) ?? [],
+              },
+            ]
+          : [],
+      )
       return {
         identity: document.identity,
         buildRevision,

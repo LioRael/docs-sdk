@@ -1,5 +1,12 @@
 import { DocsError } from "./model.js"
 
+const decoder = new TextDecoder(undefined, { fatal: true })
+export const decodePublicationText = (bytes: Uint8Array) => decoder.decode(bytes)
+
+export function artifactIntegrity(message: string, source = "artifacts.json") {
+  return new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
+}
+
 /** The SHA-256 of the exact published bytes of every file except the inventory itself. */
 export interface ArtifactInventory {
   schemaVersion: 1
@@ -40,11 +47,9 @@ export function diffArtifacts(before: ArtifactInventory, after: ArtifactInventor
 export function decodeArtifactInventory(bytes: Uint8Array): ArtifactInventory {
   let inventory: ArtifactInventory
   try {
-    inventory = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+    inventory = JSON.parse(decodePublicationText(bytes))
   } catch {
-    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid artifact inventory JSON.", {
-      source: "artifacts.json",
-    })
+    throw artifactIntegrity("Invalid artifact inventory JSON.")
   }
   if (
     inventory?.schemaVersion !== 1 ||
@@ -63,8 +68,6 @@ export function decodeArtifactInventory(bytes: Uint8Array): ArtifactInventory {
         item.bytes >= 0,
     )
   )
-    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid artifact inventory schema.", {
-      source: "artifacts.json",
-    })
+    throw artifactIntegrity("Invalid artifact inventory schema.")
   return inventory
 }

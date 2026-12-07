@@ -1,6 +1,7 @@
 import {
   conditionReferences,
   matchesCondition,
+  ownContextValue,
   remainingCondition,
   type Condition,
 } from "./condition.js"
@@ -359,7 +360,7 @@ function memoizeAxisResolution(
     const inputs = [
       desired,
       saved,
-      ...dependencies.map(({ name }) => (Object.hasOwn(context, name) ? context[name] : undefined)),
+      ...dependencies.map(({ name }) => ownContextValue(context, name)),
     ]
     const cached = evaluations.get(axis)
     if (cached && inputs.every((value, index) => value === cached.inputs[index]))
@@ -427,18 +428,13 @@ function dimensionView<D extends Edition>(
       sequences.set(definitions, sequence)
     }
     const effective: Record<string, string> = {}
-    const available: Record<string, readonly string[]> = {}
-    Object.setPrototypeOf(available, null)
+    const available = Object.create(null) as Record<string, readonly string[]>
     const reasons: DimensionReason[] = []
     for (const axis of sequence) {
       const { name } = axis
       if (omitted?.has(name)) continue
-      const desired = Object.hasOwn(fixed, name)
-        ? fixed[name]
-        : Object.hasOwn(requested, name)
-          ? requested[name]
-          : undefined
-      const saved = Object.hasOwn(persisted, name) ? persisted[name] : undefined
+      const desired = Object.hasOwn(fixed, name) ? fixed[name] : ownContextValue(requested, name)
+      const saved = ownContextValue(persisted, name)
       const result = evaluate(axis, effective, desired, saved)
       if (!result) continue
       available[name] = result.choices

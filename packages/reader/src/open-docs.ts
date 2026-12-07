@@ -79,7 +79,7 @@ export async function openDocs({
       if (result.status === "unsupported-context")
         return { status: "unavailable" as const, available: result.available }
       if (result.status === "not-found") return { status: "missing" as const }
-      const value = await pinned.reader.readSelected(result.value, section)
+      const value = await pinned.reader.read(result.value, section)
       if (!value) return { status: "missing" as const }
       return {
         status: result.status,

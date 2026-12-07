@@ -96,13 +96,9 @@ export function filterNavigationView(
         continue
       }
       const children = node.children && filter(node.children)
-      if (node.children?.length && !children?.length) {
-        changed = true
-        continue
-      }
       if (children !== node.children) {
         changed = true
-        visible.push({ ...node, children })
+        if (children?.length) visible.push({ ...node, children })
       } else visible.push(node)
     }
     const pruned = trimNavigationSeparators(visible)

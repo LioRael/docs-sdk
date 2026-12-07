@@ -1,6 +1,7 @@
 import { entityKey, indexDirectory, selectDirectory } from "./directory-sections.js"
 export { scopeLabel } from "./directory-sections.js"
 import type { Context } from "./semantic.js"
+import { matchesCondition } from "./condition.js"
 
 /** Text for every language, or one text per locale such as `{ "en": "Guides", "fr": "Guides pratiques" }`. */
 export type LocalizedText = string | Readonly<Record<string, string>>
@@ -74,7 +75,13 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
   const editions = indexDirectory(documents)
   return {
     for(current: NavigableDocument, labels?: Record<string, string>, context?: Context) {
-      const directory = selectDirectory(editions, current, labels, scopeOf, context)
+      const directory = selectDirectory(
+        editions,
+        current,
+        labels,
+        scopeOf,
+        context && ((page) => matchesCondition(page.availability, context)),
+      )
       const { groups } = directory
       const index = groups.findIndex((group) => group.items.some((item) => item.current))
       const group = groups[index]
