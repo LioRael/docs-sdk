@@ -1,0 +1,29 @@
+packages/cli/src/operations-registry.ts
+  s_6a569441ce4074::t_992fd740817a85 253,267
+apps/web/content/pages/framework/extensions.md
+  s_6a569441ce4074::t_992fd740817a85 190
+apps/web/content/pages/framework/@locale=zh-CN/extensions.md
+  s_6a569441ce4074::t_992fd740817a85 189
+apps/web/content/pages/reference/@locale=zh-CN/cli.data.json
+  s_6a569441ce4074::t_992fd740817a85 395-396
+packages/node/src/registry-migration.ts
+  s_6a569441ce4074::t_992fd740817a85 8,26-29,39-40,60,63,69,71,88
+tests/universal-registry.test.ts
+  s_6a569441ce4074::t_d6047e1dbd06ea 145,201,206,214,216,229,249-270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "200e8e52d33d7b189697b967bc7dba9bddd8e3a9",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
