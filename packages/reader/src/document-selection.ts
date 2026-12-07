@@ -5,19 +5,34 @@ import type { Context } from "./semantic.js"
 /** Resolve editions and context projections without reading document bodies. */
 export function createDocumentSelector(
   reader: ReturnType<typeof createReader>,
-  manifest: Pick<Manifest, "documents">,
+  manifest: Pick<
+    Manifest,
+    "documents" | "dimensionDeclarations" | "dimensionGraph" | "dimensionPolicy"
+  >,
 ) {
   const contextual = manifest.documents.some(
     (page) => page.availability || page.contextVariants?.length,
   )
+  const hasDimensions = !!(
+    manifest.dimensionDeclarations?.length ||
+    manifest.dimensionGraph?.length ||
+    Object.keys(manifest.dimensionPolicy?.axes ?? {}).length
+  )
   return function selectDocument(
     identity: Identity,
-    options: { match?: "exact" | "edition"; fallback?: Context } = {},
+    options: {
+      match?: "exact" | "edition"
+      fallback?: Context
+      persisted?: Context
+      locked?: Context
+    } = {},
   ) {
     const exact = options.match === "exact"
     const requested = identity.dimensions ?? {}
+    const { persisted, locked } = options
+    const input = (values: Context) => ({ ...persisted, ...values, ...locked })
     const preferences =
-      exact && contextual
+      exact && (contextual || hasDimensions || persisted !== undefined || locked !== undefined)
         ? new Set(
             reader
               .context(identity)
@@ -32,18 +47,22 @@ export function createDocumentSelector(
       const target = { ...identity, dimensions }
       return exact ? reader.resolve(target) : reader.resolveEdition(target)
     }
-    const primary = resolveFor(requested)
+    const primary = resolveFor(input(requested))
     const fallback =
       !exact && primary.status === "unsupported-context" ? options.fallback : undefined
     const selected = fallback === undefined ? requested : { ...requested, ...fallback }
-    const result = fallback === undefined ? primary : resolveFor(selected)
+    const result = fallback === undefined ? primary : resolveFor(input(selected))
     if (result.status !== "exact") return result
-    const effective = contextual
-      ? reader.context(result.value.identity, {
-          requested: selected,
-          edition: result.value.identity.dimensions,
-        }).effective
-      : undefined
+    const reading =
+      contextual || hasDimensions || persisted !== undefined || locked !== undefined
+        ? reader.context(result.value.identity, {
+            requested: selected,
+            persisted,
+            locked,
+            edition: result.value.identity.dimensions,
+          })
+        : result.resolution
+    const effective = contextual || hasDimensions ? reading?.effective : undefined
     const page = effective ? reader.projection(result.value.identity, effective) : result.value
     if (!page)
       return {
@@ -59,6 +78,14 @@ export function createDocumentSelector(
       value: page,
       resolution: result.resolution,
       effective,
+      reading: {
+        requested,
+        persisted,
+        effective: reading?.effective ?? result.value.identity.dimensions ?? {},
+        resolved: reading?.resolved ?? result.value.identity.dimensions ?? {},
+        locked,
+        fallback,
+      },
     }
   }
 }

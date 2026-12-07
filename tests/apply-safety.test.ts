@@ -1,7 +1,13 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { fork } from "node:child_process"
+import { once } from "node:events"
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
+import { pathToFileURL } from "node:url"
+import { randomUUID } from "node:crypto"
+import { hostname } from "node:os"
+import { withSourceLock } from "../packages/node/src/source-write.ts"
 import { apply, inspect, plan } from "../packages/cli/src/templates.ts"
 
 /**
@@ -151,4 +157,62 @@ test("apply writes only to a regular project JSON file: no escaping the project 
     await rm(root, { recursive: true, force: true })
     await rm(outside, { recursive: true, force: true })
   }
+})
+
+test("the source lock excludes concurrent writers and safely recovers a killed owner", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/source-lock-test-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const script = resolve(root, "hold.mjs")
+  const implementation = pathToFileURL(resolve("packages/node/src/source-write.ts")).href
+  await writeFile(
+    script,
+    `
+    import { withSourceLock } from ${JSON.stringify(implementation)}
+    await withSourceLock(process.argv[2], async () => {
+      process.send("held")
+      await new Promise(() => setInterval(() => {}, 1_000))
+    })
+  `,
+  )
+  const child = fork(script, [root], {
+    execArgv: ["--import", "tsx"],
+    stdio: ["ignore", "ignore", "inherit", "ipc"],
+  })
+  const exited = once(child, "exit")
+  try {
+    const ready = await Promise.race([
+      once(child, "message").then(([message]) => message),
+      exited.then(() => "exit"),
+    ])
+    assert.equal(ready, "held")
+    await assert.rejects(
+      withSourceLock(root, async () => assert.fail("concurrent writer entered")),
+      {
+        code: "DOCS_WRITE_CONFLICT",
+        message: new RegExp("PID " + child.pid),
+      },
+    )
+  } finally {
+    child.kill("SIGKILL")
+    await exited
+  }
+
+  const lock = resolve(root, ".docs-sdk/template.lock")
+  const [file] = await readdir(lock)
+  const path = resolve(lock, file!)
+  const original = await readFile(path, "utf8")
+  await writeFile(path, JSON.stringify({ pid: child.pid, host: hostname(), token: randomUUID() }))
+  await assert.rejects(
+    withSourceLock(root, async () => assert.fail("invalid owner accepted")),
+    {
+      code: "DOCS_WRITE_CONFLICT",
+    },
+  )
+  assert.equal((await readdir(lock)).length, 1)
+  await writeFile(path, original)
+
+  assert.equal(await withSourceLock(root, async () => "recovered"), "recovered")
+  await assert.rejects(readdir(lock), { code: "ENOENT" })
+  assert.equal(await withSourceLock(root, async () => "next request"), "next request")
 })

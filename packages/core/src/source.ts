@@ -48,6 +48,8 @@ export interface SourceContext {
   readonly signal?: AbortSignal
   readSource?<T>(source: SourceInstance<T>, options?: { scope?: string }): Promise<SourceOutput<T>>
   scope: string
+  /** Stable ancestor keys when this Source enumerates a dynamic directory. */
+  routeParameters?: Readonly<Record<string, string>>
   generation?: {
     executor: import("./generation.js").GenerationExecutor
     authority?: string
@@ -142,6 +144,7 @@ function adapterContext(context: SourceContext): SourceAdapterContext {
   })
   return {
     scope: context.scope,
+    routeParameters: context.routeParameters,
     generation: context.generation,
     read,
     readSecret(reference) {

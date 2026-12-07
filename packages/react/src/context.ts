@@ -119,6 +119,8 @@ export function ContextSurface({
       identity: placement,
       bindings,
       snapshot,
+      values: snapshot?.values,
+      requested: snapshot?.requested,
       urlKeys,
       urlSync,
       persistence: runtime,

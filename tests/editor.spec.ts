@@ -283,6 +283,7 @@ test("Chromium IME composition commits Chinese text once, cancels a candidate an
     await expect(paragraph.locator("[data-docs-image]")).toHaveCount(1)
     await expect(editor.getByText("fragment:hours")).toHaveCount(1)
     await page.getByRole("button", { name: "Publish", exact: true }).click()
+    await expect(page.getByRole("status")).toHaveText("Published")
     await page.getByRole("combobox", { name: "Revision" }).click()
     await page.getByRole("option", { name: "Published", exact: true }).click()
     await expect(preview).toContainText("時間")

@@ -9,30 +9,29 @@ import {
   project,
   projectPath,
 } from "./project.js"
-import { replaceSource, withSourceLock } from "./source-write.js"
+import { withSourceLock } from "./source-write.js"
+import { readRefactorJournal, writeRefactor } from "./refactor-write.js"
 import { assetFiles, checkSite, validateSemantics } from "./web.js"
 
 async function sourceContext(root: string, file: string) {
-  if (
-    typeof file !== "string" ||
-    !file.startsWith("content/") ||
-    !/\.(?:mdx?|doc\.json)$/.test(file)
-  )
+  if (typeof file !== "string" || !/\.(?:mdx?|doc\.json)$/.test(file))
     throw new DocsError(
       "DOCS_WORKBENCH_SOURCE",
       "Choose a locally owned Markdown, MDX or native JSON page.",
     )
-  const path = await projectPath(root, file, extname(file) as ".md" | ".mdx" | ".json")
+  await projectPath(root, file, extname(file) as ".md" | ".mdx" | ".json")
   const snapshot = await capture(root)
   const input = snapshot.files.get(file)
-  if (!input || input.git || !snapshotFiles(snapshot).some((item) => item.source === file))
+  if (!input || input.git)
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a locally owned page.", { source: file })
-  return { path, snapshot, input }
+  const definition = await loadProject(root, snapshot)
+  if (!snapshotFiles(snapshot).some((item) => item.source === file))
+    throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a locally owned page.", { source: file })
+  return { snapshot, input, definition }
 }
 
 export async function workbenchSource(root: string, file: string) {
-  const { input, snapshot } = await sourceContext(root, file)
-  const definition = file.endsWith(".doc.json") ? await loadProject(root, snapshot) : undefined
+  const { input, definition } = await sourceContext(root, file)
   const templates = Array.from(definition?.templates?.values() ?? [], (template) => ({
     id: template.id,
     sections: template.sections.map((section) => section.id),
@@ -46,15 +45,24 @@ export interface WorkbenchEdit {
   expected: string
   candidate: string
 }
+function reviewDigest(snapshot: string, edit: WorkbenchEdit) {
+  return digest(canonicalJson(["workbench", snapshot, edit.file, edit.expected, edit.candidate]))
+}
+
 export async function previewWorkbench(root: string, edit: WorkbenchEdit) {
-  const { snapshot, input } = await sourceContext(root, edit.file)
+  return previewCandidate(edit, await sourceContext(root, edit.file))
+}
+
+async function previewCandidate(
+  edit: WorkbenchEdit,
+  { snapshot, input, definition }: Awaited<ReturnType<typeof sourceContext>>,
+) {
   if (edit.expected !== input.revision)
     throw new DocsError("DOCS_PLAN_STALE", "The source changed. Reload it before editing.", {
       source: edit.file,
     })
   if (typeof edit.candidate !== "string")
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Expected candidate text.")
-  const definition = await loadProject(root, snapshot)
   const compile = (candidate?: string) =>
     project(
       snapshot,
@@ -77,19 +85,43 @@ export async function previewWorkbench(root: string, edit: WorkbenchEdit) {
     pages,
     removed: before.filter((page) => !remaining.has(page.key)).map((page) => page.route),
     snapshot: snapshot.revision,
-    review: digest(canonicalJson([snapshot.revision, edit.file, input.revision, edit.candidate])),
+    review: reviewDigest(snapshot.revision, edit),
   }
 }
 export function applyWorkbench(root: string, edit: WorkbenchEdit & { review: string }) {
   return withSourceLock(root, async () => {
-    const reviewed = await previewWorkbench(root, edit)
+    const current = await sourceContext(root, edit.file)
+    if (typeof edit.candidate !== "string")
+      throw new DocsError("DOCS_WORKBENCH_SOURCE", "Expected candidate text.")
+    const previous = await readRefactorJournal(root, edit.review)
+    const revision = digest(edit.candidate)
+    if (
+      previous &&
+      previous.state !== "reverted" &&
+      current.input.revision === revision &&
+      reviewDigest(previous.snapshot, edit) === edit.review &&
+      previous.files.length === 1 &&
+      previous.files[0]?.file === edit.file &&
+      previous.files[0]?.after === edit.candidate
+    ) {
+      return { status: "already-current" as const, file: edit.file, revision }
+    }
+    const reviewed = await previewCandidate(edit, current)
     if (edit.review !== reviewed.review)
       throw new DocsError("DOCS_PLAN_STALE", "Review the current candidate before saving.", {
         source: edit.file,
       })
-    const path = await projectPath(root, edit.file, extname(edit.file) as ".md" | ".mdx" | ".json")
     await captureExpected(root, reviewed.snapshot)
-    await replaceSource(path, edit.file, edit.expected, edit.candidate)
-    return { file: edit.file, revision: digest(edit.candidate) }
+    await writeRefactor(
+      root,
+      {
+        review: edit.review,
+        snapshot: reviewed.snapshot,
+        files: [{ file: edit.file, before: reviewed.before, after: reviewed.candidate }],
+      },
+      false,
+      { resumePending: true },
+    )
+    return { status: "applied" as const, file: edit.file, revision }
   })
 }

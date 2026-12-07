@@ -1,4 +1,5 @@
-import { cp, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
 import { basename, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -41,16 +42,15 @@ export function starterArgs(args: readonly string[]) {
   return { target: positionals[0], framework, ...(renderer && { renderer }) }
 }
 
+interface StarterOptions {
+  name?: string
+  version?: string
+  framework?: StarterFramework
+  renderer?: SiteRenderer
+}
+
 /** Create a project in `target`; returns the files written, relative to it. */
-export async function createProject(
-  target: string,
-  options: {
-    name?: string
-    version?: string
-    framework?: StarterFramework
-    renderer?: SiteRenderer
-  } = {},
-) {
+export async function createProject(target: string, options: StarterOptions = {}) {
   if (options.framework && options.renderer) throw new Error("Choose --framework or --renderer.")
   const directory = resolve(target)
   await mkdir(directory, { recursive: true })
@@ -61,6 +61,22 @@ export async function createProject(
       .toLowerCase()
       .replace(/[^a-z0-9._-]+/g, "-")
       .replace(/^[-._]+/, "") || "docs"
+  const staging = await mkdtemp(join(tmpdir(), "docs-sdk-starter-"))
+  try {
+    const written = await prepareStarter(staging, name, options)
+    for (const entry of await readdir(staging))
+      await cp(join(staging, entry), join(directory, entry), {
+        recursive: true,
+        force: false,
+        errorOnExist: true,
+      })
+    return written
+  } finally {
+    await rm(staging, { recursive: true, force: true })
+  }
+}
+
+async function prepareStarter(directory: string, name: string, options: StarterOptions) {
   const version = options.version ?? own.version
   await cp(template, directory, { recursive: true })
   // npm never publishes a file named .gitignore, so the template carries it as gitignore.
@@ -150,14 +166,24 @@ export async function createProject(
     )
   }
   const written: string[] = []
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
   async function fill(folder: string) {
     for (const entry of await readdir(folder, { withFileTypes: true })) {
       const path = join(folder, entry.name)
-      if (entry.isDirectory()) await fill(path)
-      else {
-        const text = await readFile(path, "utf8")
-        await writeFile(path, text.replaceAll("{{name}}", name).replaceAll("{{version}}", version))
+      if (entry.isDirectory()) {
+        await fill(path)
+      } else {
         written.push(relative(directory, path))
+        if (!entry.isFile()) continue
+        const bytes = await readFile(path)
+        let text: string
+        try {
+          text = decoder.decode(bytes)
+        } catch {
+          continue
+        }
+        const content = text.replaceAll("{{name}}", name).replaceAll("{{version}}", version)
+        if (content !== text) await writeFile(path, content)
       }
     }
   }

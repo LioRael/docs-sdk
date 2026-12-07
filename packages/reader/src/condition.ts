@@ -52,6 +52,36 @@ export function matchesCondition(rule: Condition | undefined, context: Context):
   })
 }
 
+/** Reduce a condition against a settled prefix of the Dimension graph. */
+export function remainingCondition(
+  rule: Condition | undefined,
+  context: Context,
+  settled: ReadonlySet<string>,
+): Condition | boolean {
+  if (rule === undefined) return true
+  if (isConditionExpression(rule)) {
+    const [operator, ...items] = rule
+    if (operator === "not") {
+      const item = remainingCondition(rule[1], context, settled)
+      return typeof item === "boolean" ? !item : ["not", item]
+    }
+    const remaining: Condition[] = []
+    const identity = operator === "all"
+    for (const item of items) {
+      const reduced = remainingCondition(item, context, settled)
+      if (typeof reduced !== "boolean") remaining.push(reduced)
+      else if (reduced !== identity) return reduced
+    }
+    return remaining.length ? [operator, ...remaining] : identity
+  }
+  const remaining: [string, MatchValue | undefined][] = []
+  for (const [name, expected] of Object.entries(rule)) {
+    if (!settled.has(name)) remaining.push([name, expected])
+    else if (!matchesCondition({ [name]: expected }, context)) return false
+  }
+  return remaining.length ? Object.fromEntries(remaining) : true
+}
+
 export function conditionReferences(
   rule: Condition | undefined,
   fail: (message: string) => never,

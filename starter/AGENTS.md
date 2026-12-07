@@ -9,4 +9,4 @@ Use `bun run docs dev` for a preview. Use `bun run docs context <question>` for 
 Follow the docs-site Skill and the manual for the installed release. Use `docs.config.ts` and `content/` conventions. Run the Site check and build after changes.
 <!-- docs-site:end -->
 
-Install the official Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-site`. The installed CLI manual is indexed at `node_modules/@docs-sdk-dev/cli/docs/index.md`.
+Install the official Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-site`. Use the [official Site guide](https://docs-sdk.dev/site/) and the commands printed by the installed `docs guide`.

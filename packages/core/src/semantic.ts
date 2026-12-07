@@ -159,16 +159,6 @@ function collectInputs(
   options: SemanticOptions,
   add: (input: EntityInput, origin: string) => void,
 ) {
-  // Files that extracted facts and examples come from: content generated from them is not translated by people.
-  const generated = new Set(
-    [...documents.flatMap((document) => document.entities ?? []), ...(options.entities ?? [])]
-      .filter(
-        (entity) =>
-          entity.type === "example" ||
-          entity.provenance.some((item) => item.evidence === "extracted"),
-      )
-      .flatMap((entity) => entity.provenance.map((item) => item.source)),
-  )
   /**
    * Revision of what people wrote in an edition: title, description and every artifact not generated from code. Keyed
    * by section, so moving a section (which translated editions inherit from the shared template) is not a change.
@@ -182,7 +172,7 @@ function collectInputs(
         [
           section.title ?? null,
           section.artifacts
-            .filter((artifact) => !generated.has(artifact.provenance[0]?.source ?? ""))
+            .filter((artifact) => artifact.provenance[0]?.evidence !== "extracted")
             .map((artifact) => artifact.markdown),
         ],
       ]),

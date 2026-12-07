@@ -16,6 +16,7 @@ export function packedRelease(scratch: string, archived = process.env.DOCS_PACK_
     name: string
     version: string
     filename: string
+    files: { path: string; size: number }[]
   }[]
   return records.map((record) => ({ ...record, file: join(directory, record.filename) }))
 }

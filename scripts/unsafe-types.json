@@ -2,11 +2,11 @@
   "typescript(no-explicit-any)": {
     "packages/cli": 2,
     "packages/core": 50,
-    "packages/node": 55,
+    "packages/node": 54,
     "packages/openapi": 1,
-    "packages/reader": 7,
+    "packages/reader": 6,
     "packages/site": 1,
-    "tests": 44
+    "tests": 42
   },
   "typescript(no-unsafe-assignment)": {
     "examples/api-client": 3,
@@ -22,19 +22,18 @@
     "examples/sdk-reference": 1,
     "packages/cli": 51,
     "packages/core": 37,
-    "packages/create": 38,
-    "packages/linker": 2,
+    "packages/create": 26,
     "packages/next": 6,
     "packages/node": 87,
     "packages/openapi": 19,
     "packages/react": 3,
-    "packages/reader": 15,
-    "packages/site": 42,
+    "packages/reader": 9,
+    "packages/site": 41,
     "packages/solid": 1,
     "packages/typescript": 4,
-    "packages/web": 7,
+    "packages/web": 8,
     "scripts": 663,
-    "tests": 429
+    "tests": 424
   },
   "typescript(no-unsafe-return)": {
     "examples/content": 1,
@@ -42,10 +41,10 @@
     "examples/next": 1,
     "packages/cli": 3,
     "packages/core": 10,
-    "packages/create": 15,
-    "packages/node": 16,
+    "packages/create": 14,
+    "packages/node": 13,
     "packages/openapi": 2,
-    "packages/reader": 7,
+    "packages/reader": 4,
     "packages/site": 6,
     "packages/web": 3,
     "scripts": 135,

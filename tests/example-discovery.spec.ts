@@ -67,8 +67,12 @@ export default {dimensions:{framework:{kind:"preference",values:["react","vue","
     )
     await file("content/pages/guide/table.mdx", '# Native table\n\n<Example ref="basic" />')
     await file(
+      "content/pages/guide/nearby.react.tsx",
+      'import React from "react"; export default () => React.createElement("output", null, "Colocated preview")',
+    )
+    await file(
       "content/pages/guide/other.mdx",
-      '# Other tables\n\n<Example ref="from-json" />\n\n<Example ref="provided" />\n\n<Example ref="welcome" />',
+      '# Other tables\n\n<Example ref="from-json" />\n\n<Example ref="provided" />\n\n<Example ref="welcome" />\n\n<Example ref="guide/nearby" />',
     )
     server = await serveDev(root, { port: 0, log() {} })
     const address = (path: string) => new URL(path, server!.url).href
@@ -93,6 +97,8 @@ export default {dimensions:{framework:{kind:"preference",values:["react","vue","
       )
     }
     await page.goto(address("/guide/other/"))
+    await expect(page.getByText("Colocated preview", { exact: true })).toBeVisible()
+    expect((await page.request.get(address("/guide/nearby.react/"))).status()).toBe(404)
     await expect(page.getByText("Conventional preview", { exact: true })).toBeVisible()
     await expect(page.getByText("JSON preview", { exact: true })).toBeVisible()
     await expect(page.getByText("Custom discovery text", { exact: true })).toBeVisible()

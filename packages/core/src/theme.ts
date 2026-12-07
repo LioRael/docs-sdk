@@ -138,6 +138,7 @@ export interface ThemeConfig {
   /** Optional lazily mounted browser enhancement from an installed package. */
   clientModule?: string
   preset?: string
+  skin?: "default" | "fumadocs"
   presets?: readonly ThemePreset[]
   appearance?: Appearance
   density?: Density
@@ -147,6 +148,7 @@ export interface ThemeConfig {
 }
 export interface ResolvedTheme {
   preset: string
+  skin: NonNullable<ThemeConfig["skin"]>
   appearance: Appearance
   density: Density
   contrast: Contrast
@@ -177,6 +179,7 @@ const builtInPresets = new Map<string, ThemeTokens>([
         titleSize: "28px",
         titleTracking: "-.02em",
         sectionSize: "18px",
+        heading3Size: "1em",
         leadSize: "1rem",
       },
       layout: {
@@ -193,7 +196,7 @@ const builtInPresets = new Map<string, ThemeTokens>([
         pageInset: "40px",
         sectionGap: "3.5rem",
         navigationInset: ".1875rem",
-        paragraphGap: "1.125rem",
+        paragraphGap: "16px",
         codeInset: "16px",
       },
       shape: { panelRadius: "0px" },
@@ -325,6 +328,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
   checkFields(config, "site.theme", [
     "preset",
     "presets",
+    "skin",
     "appearance",
     "density",
     "contrast",
@@ -409,6 +413,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
   }
   return {
     preset,
+    skin: choice(config.skin, ["default", "fumadocs"], "skin"),
     density,
     contrast,
     appearance: choice(config.appearance, ["system", "light", "dark"], "appearance"),

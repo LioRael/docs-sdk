@@ -298,12 +298,82 @@ function projectComponent(
   }
 }
 
+const calloutShorthand = {
+  NOTE: "note",
+  TIP: "tip",
+  IMPORTANT: "note",
+  WARNING: "warning",
+  CAUTION: "danger",
+} as const
+
+function shorthand(node: Extract<Node, { type: "blockquote" }>): Jsx | undefined {
+  const [marker, ...body] = node.children
+  if (marker?.type !== "paragraph") return
+  const [first, ...inline] = marker.children
+  if (first?.type !== "text") return
+  const match = /^\[!([A-Z]+)\](?:\r?\n|$)/.exec(first.value)
+  if (
+    !match ||
+    (!match[0].includes("\n") && inline[0]?.position?.start.line === first.position?.end.line)
+  )
+    return
+  const name = match[1]!
+  const rest = first.value.slice(match[0].length)
+  const content =
+    rest || inline.length
+      ? [
+          { ...marker, children: [...(rest ? [{ ...first, value: rest }] : []), ...inline] },
+          ...body,
+        ]
+      : body
+  const element = {
+    type: "mdxJsxFlowElement" as const,
+    position: node.position,
+    attributes: [],
+  }
+  if (Object.hasOwn(calloutShorthand, name))
+    return {
+      ...element,
+      name: "Callout",
+      attributes: [
+        {
+          type: "mdxJsxAttribute",
+          name: "type",
+          value: calloutShorthand[name as keyof typeof calloutShorthand],
+        },
+        ...(name === "IMPORTANT"
+          ? [{ type: "mdxJsxAttribute", name: "title", value: "Important" }]
+          : []),
+      ],
+      children: content,
+    }
+  if (name === "STEPS") {
+    const [list] = content
+    if (content.length !== 1 || list?.type !== "list" || !list.ordered) return
+    return {
+      ...element,
+      name: "Steps",
+      children: list.children.map((item) => ({
+        ...element,
+        name: "Step",
+        position: item.position,
+        children: item.children,
+      })),
+    }
+  }
+  if (name === "CODEGROUP") {
+    const group = { ...element, name: "CodeGroup", children: content }
+    if (codeGroup(group)) return group
+  }
+}
+
 export function projectMdx(
   node: Node,
   source: string,
   section?: string,
   onElement?: ProjectedElement,
   components?: ComponentRegistry,
+  synthetic = false,
 ): Node {
   const project = (child: Node) => projectMdx(child, source, section, onElement, components)
   if (["docsScope", "docsWhen"].includes(node.type)) {
@@ -348,6 +418,10 @@ export function projectMdx(
     // Block projections stay in block positions. Preserve identity for unchanged Markdown source slices.
     return projected.some((child, i) => child !== children[i]) ? (projected as Block[]) : children
   }
+  if (node.type === "blockquote") {
+    const element = shorthand(node)
+    if (element) return projectMdx(element as Node, source, section, onElement, components, true)
+  }
   if (node.type === "blockquote" || node.type === "footnoteDefinition") {
     const children = childrenOf(node.children)
     return children === node.children ? node : { ...node, children }
@@ -360,8 +434,10 @@ export function projectMdx(
     return items.some((item, i) => item !== node.children[i]) ? { ...node, children: items } : node
   }
   const original: Jsx = node
-  if (original.type === "mdxJsxFlowElement" && original.name) onElement?.(node, original.name)
+  if (!synthetic && original.type === "mdxJsxFlowElement" && original.name)
+    onElement?.(node, original.name)
   if (
+    !synthetic &&
     components &&
     original.type === "mdxJsxFlowElement" &&
     original.name &&

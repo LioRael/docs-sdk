@@ -69,7 +69,7 @@ Apply updates the source JSON. The following build publishes the validated order
 
 ## Theme customization
 
-The default theme works without configuration. To change the accent, add `theme: { tokens: { colors: { accent: "#7366d9" } } }` to `site` in `docs.config.ts`. Put additional CSS in `site/style.css`. For preset registration and typed Solid slots, read `node_modules/@docs-sdk-dev/cli/docs/reference/configuration.md`.
+The default theme works without configuration. To change the accent, add `theme: { tokens: { colors: { accent: "#7366d9" } } }` to `site` in `docs.config.ts`. Put additional CSS in `site/style.css`. For preset registration and typed Solid slots, read the [configuration reference](https://docs-sdk.dev/reference/configuration/).
 
 ## Add a reading choice to one guide
 
@@ -92,4 +92,4 @@ dimensionDefinitions:
 </Tabs>
 ```
 
-Both choices use `/guide/verify/`. To share this choice across the guides, set `defaults.dimensionDefinitions` in `content/guide/_meta.json`. For a translation, add an actual edition in an `@locale=fr` folder. The logical document inherits its definitions across all editions. The installed CLI guide `docs/site/editions.md` covers defaults, sparse availability and migration.
+Both choices use `/guide/verify/`. To share this choice across the guides, set `defaults.dimensionDefinitions` in `content/guide/_meta.json`. For a translation, add an actual edition in an `@locale=fr` folder. The logical document inherits its definitions across all editions. The [official editions guide](https://docs-sdk.dev/site/editions/) covers defaults, sparse availability and migration.

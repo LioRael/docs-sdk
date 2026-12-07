@@ -48,7 +48,7 @@ export function pageActionsTheme(options: PageActionsOptions = {}): SolidDocsThe
     [region]: (props: ThemeRegionProps) => {
       const markdown = () => `/content${props.document.route}index.md`
       const actions = createMemo(() =>
-        props.document.access || props.document.key === "404"
+        props.visibility === "protected" || props.document.access || props.document.key === "404"
           ? []
           : pageActions({
               markdown: markdown(),

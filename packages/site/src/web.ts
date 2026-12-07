@@ -1,10 +1,16 @@
+import { editSource } from "@docs-sdk-dev/core"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import {
   ignoredInput,
   inputConfig,
   webEnvironmentInput,
 } from "@docs-sdk-dev/node/internal/project-inputs"
-import { digest, materializeSnapshot, toolchainState } from "@docs-sdk-dev/node/internal/project"
+import {
+  digest,
+  materializeSnapshot,
+  scopedThemeFile,
+  toolchainState,
+} from "@docs-sdk-dev/node/internal/project"
 import {
   captureThemePackage,
   themePackageName,
@@ -35,6 +41,19 @@ export const withWeb: WithWeb = async (
   dimensionInputs,
 ) => {
   const vite = siteViteConfig(site)
+  const localTheme = snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined
+  if (theme?.module && localTheme)
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "Import the installed theme in site/theme.tsx and extend it there, or keep site.theme.module as the only theme entry.",
+      { source: localTheme, field: "site.theme.module" },
+    )
+  if (theme?.clientModule && snapshot.files.has("site/theme-client.ts"))
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "Use one theme client entry. Import the installed client from site/theme-client.ts to customize it.",
+      { source: "site/theme-client.ts", field: "site.theme.clientModule" },
+    )
   // Vite manifest keys are relative to this stage. Keep the same depth for regular and isolated builds.
   await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
   const stage = await mkdtemp(resolve(root, ".docs-sdk/build-"))
@@ -153,16 +172,23 @@ export const withWeb: WithWeb = async (
           nativeView.module,
           !!nativeView.interactive || nativePages.get(nativeView.module) === true,
         )
+    const authorRoots = new Set(["content"])
+    for (const document of documents) {
+      const source = editSource(document)
+      if (source?.includes("/")) authorRoots.add(source.split("/")[0]!)
+    }
     const scopedThemes = new Map<string, string>()
     const framework = site?.renderer ?? "solid"
     for (const [file, source] of webSnapshot.files) {
-      const match =
-        /^(content\/pages\/(?:[^/]+\/)*(?:_theme|[^/]+\.theme))(?:\.(solid|react))?\.tsx$/.exec(
-          file,
-        )
-      if (!match || source.git || (match[2] && match[2] !== framework)) continue
-      const key = match[1]!
-      if (match[2] || !scopedThemes.has(key)) scopedThemes.set(key, file)
+      const theme = scopedThemeFile(file)
+      if (
+        !theme ||
+        !authorRoots.has(file.split("/")[0]!) ||
+        source.git ||
+        (theme.framework && theme.framework !== framework)
+      )
+        continue
+      if (theme.framework || !scopedThemes.has(theme.key)) scopedThemes.set(theme.key, file)
     }
     const customMarkup =
       vite ||
@@ -206,7 +232,7 @@ export const withWeb: WithWeb = async (
       features.add("persistence")
     }
     if (dimensions || site?.context || customMarkup || access) features.add("contextBridge")
-    if (theme?.preset === "fumadocs" || customMarkup) features.add("fumadocsToc")
+    if (theme?.skin === "fumadocs" || customMarkup) features.add("fumadocsToc")
     const markers = {
       accordions: "data-docs-accordions",
       tabs: /data-docs-(?:tabs|bound-case)/,
@@ -270,8 +296,7 @@ export const withWeb: WithWeb = async (
         },
         themePackage: theme?.module,
         themeClientPackage: theme?.clientModule,
-        theme:
-          !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+        theme: localTheme,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map((pkg) => pkg.stage(directory)))

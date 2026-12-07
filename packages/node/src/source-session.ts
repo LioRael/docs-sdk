@@ -93,7 +93,11 @@ export function sourceSession(
   readModule?: SourceContext["readMetadataModule"],
   snapshotRevisionWith?: SourceContext["snapshotRevisionWith"],
   generation?: SourceContext["generation"],
+  includeDrafts = false,
 ) {
+  function includeRecord(record: SourceRecord<unknown>) {
+    return includeDrafts || (record.draft !== true && record.document?.draft !== true)
+  }
   read = extraction.read
   const declarations = new Map<string, ReturnType<NonNullable<SourceContext["readDeclaration"]>>>()
   const declaration =
@@ -193,8 +197,13 @@ export function sourceSession(
     scope: string,
     selection?: FieldSelection,
     explicitScope = false,
+    routeParameters?: SourceContext["routeParameters"],
   ) {
-    const key = canonicalJson([explicitScope ? scope : null, selection ?? null])
+    const key = canonicalJson([
+      explicitScope ? scope : null,
+      selection ?? null,
+      routeParameters ?? null,
+    ])
     const queries = results.get(source) ?? new Map<string, Loaded>()
     results.set(source, queries)
     const existing = queries.get(key)
@@ -226,6 +235,7 @@ export function sourceSession(
             scope,
             placements.get(source) ?? [],
             selection ?? null,
+            routeParameters ?? null,
             !!readDeclaration,
           ])
         : undefined
@@ -290,6 +300,7 @@ export function sourceSession(
       scope,
       generation,
       selection,
+      routeParameters,
       readSecret(reference) {
         reliable = false
         const name = reference?.environment
@@ -340,6 +351,7 @@ export function sourceSession(
             source.sourceId ?? scope,
             source.implementationRevision ?? null,
             scope,
+            routeParameters ?? null,
             key,
           ])
           const read = context.readDeclaration!
@@ -378,12 +390,19 @@ export function sourceSession(
           options?.scope ?? child.sourceId ?? scope,
           undefined,
           options?.scope !== undefined,
+          routeParameters,
         )
         const output = await upstream.output
         const { records } = output
         const input = child.sourceId
         const known = input ? registered.get(input) : undefined
-        if (input && known?.size === 1 && known.has(child) && portableData(output, true)) {
+        if (
+          !routeParameters &&
+          input &&
+          known?.size === 1 &&
+          known.has(child) &&
+          portableData(output, true)
+        ) {
           const revision = fingerprint(output)
           const explicitScope = options?.scope !== undefined
           upstreamInputs.set(canonicalJson([input, upstream.scope, explicitScope]), {
@@ -484,7 +503,7 @@ export function sourceSession(
         let cached: CachedSource | undefined
         const output = await extraction.run(
           source,
-          canonicalJson([scope, selection ?? null]),
+          canonicalJson([scope, selection ?? null, routeParameters ?? null]),
           async () => {
             cached = cacheKey ? await reuse!.cache.get(cacheKey) : undefined
             if (cached) {
@@ -747,7 +766,7 @@ export function sourceSession(
             (value) => value === null || ["string", "number", "boolean"].includes(typeof value),
           )
         const loaded = load(source, sourceScope, push ? (terms as FieldSelection) : undefined)
-        return (await loaded.output).records.map((record) => {
+        return (await loaded.output).records.filter(includeRecord).map((record) => {
           const document = record.document
           const origins = [...(record.accessOrigins ?? []), ...collectionOrigins(source, record)]
           const inherited =
@@ -964,5 +983,21 @@ export function sourceSession(
     }
     return { facts, relations, assets, assetAccess, receipts: published }
   }
-  return { select, collect, publish, receipts, recordRules, registerCollections }
+  return {
+    select,
+    collect,
+    publish,
+    receipts,
+    recordRules,
+    registerCollections,
+    async routeRecords(
+      source: SourceInstance<unknown>,
+      scope: string,
+      parameters: NonNullable<SourceContext["routeParameters"]>,
+    ) {
+      const output = await load(source, scope, undefined, true, Object.freeze({ ...parameters }))
+        .output
+      return output.records.filter(includeRecord)
+    },
+  }
 }

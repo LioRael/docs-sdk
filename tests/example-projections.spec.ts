@@ -10,6 +10,7 @@ test("a pinned Reader, static HTML and live variants share the declared example 
   browser,
   page,
 }) => {
+  test.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/projection-consumers-"))
   const noJS = await browser.newContext({ javaScriptEnabled: false })
@@ -87,12 +88,19 @@ test("a pinned Reader, static HTML and live variants share the declared example 
 
     await page.goto(address("/guide/drawing/"))
     await expect(page.getByRole("button", { name: "react 0", exact: true })).toBeVisible()
-    const choice = page.getByRole("combobox", { name: "framework" })
+    const choice = page.getByRole("main").getByRole("combobox", { name: "framework" })
+    const filter = page.getByRole("combobox", { name: "Framework", exact: true })
     await choice.selectOption("vue")
+    await expect(filter).toHaveText("vue")
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     await expect(page.locator("strong").filter({ hasText: "verdigris" })).toBeVisible()
     await expect(page.getByText("Prismatic contour", { exact: true })).toHaveCount(0)
-    await choice.selectOption("solid")
+    await filter.click({ timeout: 7_000 })
+    await page
+      .getByRole("listbox")
+      .getByRole("option", { name: "solid", exact: true })
+      .click({ timeout: 7_000 })
+    await expect(choice).toHaveValue("solid")
     await expect(page.locator("strong").filter({ hasText: "ochre" })).toBeVisible()
     await expect(page.getByText("verdigris", { exact: true })).toHaveCount(0)
     await choice.selectOption("react")

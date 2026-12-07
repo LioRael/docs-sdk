@@ -9,7 +9,6 @@ export const frameworkDimension = defineDimension({
   when: { product: "products/framework" },
   label: "Framework",
   presentation: {
-    regions: ["header"],
     valueLabels: { solid: "SolidJS", react: "React", next: "Next.js" },
   },
 })

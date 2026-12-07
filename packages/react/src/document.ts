@@ -21,7 +21,10 @@ type ResolvedRootProps = Omit<RootProps, "children"> & {
 function article({ trackOutline, children, ...props }: RootProps): ReactElement {
   return createElement(
     Parts.Root,
-    { ...props, ...(trackOutline && { "data-docs-page": "" as const }) },
+    {
+      ...props,
+      ...(trackOutline && { "data-docs-page": "" as const, "data-docs-theme-scope": "" as const }),
+    },
     children,
     trackOutline && createElement(ScrollSpy),
   )

@@ -6,9 +6,9 @@ const externalControls = (page: Document) =>
     (node) => !node.closest("main, [data-docs-nav]"),
   )
 const metadata =
-  'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources], meta[data-docs-mermaid]'
+  'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources], meta[data-docs-mermaid], style[data-docs-scoped-tokens]'
 const stylesheets =
-  "link[data-docs-style], link[data-docs-native-style], link[data-docs-example-style]"
+  "link[data-docs-style], link[data-docs-native-style], link[data-docs-example-style], link[data-docs-scoped-style]"
 const nativeHeadStylesheets = "link[data-docs-native-head-style]"
 const styleHrefs = (page: Document, selector = stylesheets) =>
   JSON.stringify(
@@ -37,8 +37,10 @@ export async function prepareRoute(
   if (
     !incoming?.querySelector(":scope > main") ||
     !next.documentElement.hasAttribute("data-docs-soft-navigation") ||
-    next.documentElement.dataset.docsPreset !== document.documentElement.dataset.docsPreset ||
+    next.documentElement.dataset.docsSkin !== document.documentElement.dataset.docsSkin ||
     next.documentElement.lang !== document.documentElement.lang ||
+    next.documentElement.dataset.docsScopedShell !==
+      document.documentElement.dataset.docsScopedShell ||
     styleHrefs(next, nativeHeadStylesheets) !== styleHrefs(document, nativeHeadStylesheets) ||
     !matchesBuild(next) ||
     next.body.dataset.docsLabels !== document.body.dataset.docsLabels ||

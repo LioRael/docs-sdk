@@ -9,7 +9,25 @@ Resolve a document on the server, then compose its title, content and navigation
 
 ## Attach an outline
 
-Use the resolved outline for the active document. Nest groups only when the outline view defines them. Render links from the outline's published anchor values. For scroll tracking in a custom document wrapper, give `Document.Root` its `trackOutline` option. In a nested reading pane, add `data-docs-scroll-root` to the element that actually scrolls.
+Use the resolved outline for the active document. Nest groups only when the outline view defines them. Render links from the outline's published anchor values. To track the outline in a nested scrolling pane in React or Next.js, enable `trackOutline` on the server `Document.Root` and add `data-docs-scroll-root` to the pane that scrolls. Place the outline built from the resolved anchors inside the same document root.
+
+```tsx
+import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+import { Document } from "@docs-sdk-dev/react/server"
+
+export function ReadingPane({ document }: { document: CompiledDocument }) {
+  return (
+    <Document.Root trackOutline>
+      <div data-docs-scroll-root style={{ maxHeight: "70vh", overflowY: "auto" }}>
+        <Document.Title document={document} />
+        <Document.Content document={document} />
+      </div>
+    </Document.Root>
+  )
+}
+```
+
+For a Solid document hosted in your application, pass the scrolling element to `Document.Root` through its `scrollRoot` prop.
 
 Test the same heading link three ways: from the outline, from a new tab and from a link copied before hydration. A heading hidden in the outline can still have a valid anchor in the article.
 
@@ -23,8 +41,33 @@ Place [reading preferences and feedback](/framework/reading/) close to their art
 
 Use the shared tokens for typography, surfaces and state colors, and the framework's `defineTheme` for named regions and custom renderers. A Next server layout can apply generated token CSS before client controls hydrate. Put the smallest interactive part that needs browser state in a client component. Test its first render at a direct fragment URL in the two color schemes.
 
+## Customize individual theme slots
+
+Keep the default layout and change a specific slot with `defineTheme`. An omitted slot inherits the previous implementation. A component can replace the slot or render `children` to wrap its default content. Set a slot to `null` to remove its content.
+
+```tsx
+import { defineTheme, staticRegion } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  slots: {
+    "brand.after": staticRegion(() => <a href="/status/">Service status</a>),
+    "header.end": staticRegion(({ children }) => <div class="header-controls">{children}</div>),
+    "article.before": ({ document }) => <p>Guide {document.identity.id}</p>,
+    "outline.actions": null,
+  },
+})
+```
+
+For React, import the same APIs from `@docs-sdk-dev/react/theme`. Brand, header and navigation slots belong to the persistent Site shell. Use `staticRegion` for shell components whose markup stays the same between documents. Article and outline slots follow the selected document. The default Site can update page-local styles and tokens during soft navigation. Switching to a different shell or a custom layout can require a full page load.
+
+The Site puts active edition, preference and language controls in `navigation.filters`. Set the slot to `null` to hide the automatic controls. Place a specific dimension with `dimensionControls?.("header", "framework")`. A token preset controls appearance. Select `site.theme.skin: "fumadocs"` to opt into the Fumadocs skin with the Solid renderer.
+
 ## Scope a Site theme [#scope-a-site-theme]
+
+Set `presentation: { theme: "product", toc: false }` on a `nav.group` to apply the named theme and hide the visible table of contents for its documents. When a document appears in several sidebar groups, the first placement supplies its inherited presentation for every entry to that route. A document can override the inherited sidebar or table of contents in its own `presentation`. Its semantic outline remains available to readers and tools.
+
+Set a region such as `Header` or `Outline` to `null` to hide it in that scope. Set a region to a component and render its children to wrap the inherited region.
 
 Export the active framework’s `defineTheme` from `content/pages/guide/_theme.tsx` to customize that folder. The Site applies the global theme, each ancestor folder theme from outermost to innermost, a selected named theme, and the same-name document theme in that order. For example, `guide/setup.theme.tsx` can replace the outline actions or the entire `Layout` for `guide/setup.md`. A theme can supply layouts, slots, content renderers, tokens and CSS.
 
-Set `defaults: { theme: "product" }` in `_meta.json` or `_meta.ts`, or set `theme: product` in document frontmatter. The Site searches up the folder tree for the nearest `product.theme.tsx`. For projects that use both renderers, use `_theme.solid.tsx` and `_theme.react.tsx`, or `product.theme.solid.tsx` and `product.theme.react.tsx`. The renderer-specific file takes precedence over the unsuffixed file, which can hold shared configuration such as tokens. Use folder metadata to configure navigation groups, and native components in the theme to customize individual reading regions. A layout or slot can place a particular dimension control with `dimensionControls?.("sidebar", "packageManager")`. Omit the name to render the dimensions configured for that region.
+Set `defaults: { theme: "product" }` in `_meta.json` or `_meta.ts`, or set `theme: product` in document frontmatter. The Site searches up the folder tree for the nearest `product.theme.tsx`. The document's explicit choice takes precedence over its same-name theme file. Set `theme: null` on a document to keep the global and directory themes and skip its named and same-name layers. For projects that use both renderers, use `_theme.solid.tsx` and `_theme.react.tsx`, or `product.theme.solid.tsx` and `product.theme.react.tsx`. The renderer-specific file takes precedence over the unsuffixed file, which can hold shared configuration such as tokens. Use folder metadata to configure navigation groups, and native components in the theme to customize individual reading regions. A layout or slot can place a particular dimension control with `dimensionControls?.("sidebar", "packageManager")`. Call `dimensionControls?.("navigation.filters")` to render the active choices together.

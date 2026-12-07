@@ -1,3 +1,4 @@
+import { isJsonValue, type JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import { isDocumentCollection, isDocumentView } from "./document-views.js"
 import { isSource } from "@docs-sdk-dev/core/sources"
 import { type OutlineDefinition } from "@docs-sdk-dev/reader"
@@ -19,7 +20,7 @@ import {
   type OgTemplateDefinition,
 } from "@docs-sdk-dev/core"
 import { projectResourceFile } from "@docs-sdk-dev/core/resources"
-import { isComposedView, isSourceView } from "./source-views.js"
+import { isSourceView } from "./source-views.js"
 
 export type ResourceCandidate = NonNullable<ReturnType<typeof projectResourceFile>>
 export type Located<T> = { value: T; file: string; id?: string }
@@ -41,7 +42,8 @@ export async function loadProjectResources(
     ogRenderers: [] as Located<OgRendererDefinition>[],
     ogTemplates: [] as Located<OgTemplateDefinition>[],
     sources: [] as Located<SourceInstance<any>>[],
-    templates: [] as Located<TemplateDefinition<any>>[],
+    templates: [] as (Located<TemplateDefinition<any>> & { directory: boolean })[],
+    values: [] as (Located<Readonly<Record<string, JsonValue>>> & { directory: boolean })[],
     views: [] as Located<ProjectViewDefinition>[],
   }
   for (const candidate of candidates) {
@@ -79,10 +81,19 @@ export async function loadProjectResources(
         ? (value as Record<string, unknown>)
         : undefined
     switch (kind) {
+      case "value":
+        if (!object || !isJsonValue(object)) throw invalid("an object containing JSON values")
+        resources.values.push({ value: object, file, id, directory: "directory" in descriptor })
+        break
       case "template":
         if (!object || !Array.isArray(object.sections))
           throw invalid("a template from defineTemplate()")
-        resources.templates.push({ value: object as unknown as TemplateDefinition<any>, file, id })
+        resources.templates.push({
+          value: object as unknown as TemplateDefinition<any>,
+          file,
+          id,
+          directory: "directory" in descriptor,
+        })
         break
       case "source":
         if (!isSource(value)) throw invalid("a configured Source")
@@ -105,8 +116,8 @@ export async function loadProjectResources(
         })
         break
       case "view": {
-        if (!isSourceView(value) && !isComposedView(value) && !isDocumentView(value))
-          throw invalid("a source, composed or native page view")
+        if (!isSourceView(value) && !isDocumentView(value))
+          throw invalid("a source or document query")
         resources.views.push({ value, file, id })
         break
       }

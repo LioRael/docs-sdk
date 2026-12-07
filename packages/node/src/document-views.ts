@@ -21,7 +21,7 @@ import {
 } from "@docs-sdk-dev/reader"
 import { matchesFields, queryCollection } from "@docs-sdk-dev/reader/collection"
 import type { Inline, LiteralBlock } from "@docs-sdk-dev/reader/content-schema"
-import { viewPage } from "./source-views.js"
+import { queryPage } from "./source-views.js"
 
 export type LocatedDocumentView = DocumentViewDefinition & { id: string; file: string }
 
@@ -202,17 +202,15 @@ export function documentViewPages(
         }
       }
       return {
-        ...viewPage(
+        ...queryPage(
           {
             id: view.id,
             scope: view.scope,
-            route: view.route,
+            placementRoute: view.route,
             dimensions,
             dimensionDefinitions: view.dimensionDefinitions,
             title: view.title && text(view.title),
-            content: [
-              { schemaVersion: 1, blocks, derivedFrom: selection.items.map(({ id }) => id) },
-            ],
+            parts: [{ schemaVersion: 1, blocks, derivedFrom: selection.items.map(({ id }) => id) }],
           },
           file,
         ),

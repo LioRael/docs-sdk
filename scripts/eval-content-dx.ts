@@ -13,7 +13,7 @@ import {
 
 const guide = "content/guide/deploy.md"
 const activation = "content/extensions/notes.extension.ts"
-const localView = "content/views/release-guide.view.ts"
+const localView = "content/pages/guide/release-guide.ts"
 const dependent = "content/extensions/release-guide.extension.ts"
 const extensionRoute = "/guide/release-notes/"
 const output = "dist/site"
@@ -181,23 +181,19 @@ export async function evalContentDx() {
 
     const compose = await measure(
       root,
-      "Include a packaged document in a local view",
-      { edits: [localView], steps: 2, importedSymbols: 3 },
+      "Include a packaged document in a local page",
+      { edits: [localView], steps: 2, importedSymbols: 2 },
       async (step) => {
-        await step("Write a view that includes the package's document ID", () =>
+        await step("Write a page that includes the package's document ID", () =>
           write(
             localView,
-            `import { defineView, doc, include } from "@docs-sdk-dev/core/authoring"
+            `import { doc, include } from "@docs-sdk-dev/core/authoring"
 
-export default defineView({
-  id: "release-guide",
-  title: "Deployment release guide",
-  route: "/guide/release-guide/",
-  content: [
-    include(doc("views/release-notes")),
-    { markdown: "Confirm the release in your deployment log." },
-  ],
-})
+export const meta = { title: "Deployment release guide" }
+export default [
+  include(doc("views/release-notes")),
+  { markdown: "Confirm the release in your deployment log." },
+]
 `,
           ),
         )

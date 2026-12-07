@@ -89,7 +89,17 @@ type StructuredBlock = (
 export type JsonValue =
   null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 export interface ValueReference {
-  kind: "context" | "data" | "props" | "state" | "entity" | "resource" | "provider" | "compute"
+  kind:
+    | "value"
+    | "param"
+    | "context"
+    | "data"
+    | "props"
+    | "state"
+    | "entity"
+    | "resource"
+    | "provider"
+    | "compute"
   key: string
   select?: string
   args?: JsonValue
@@ -115,9 +125,18 @@ export function isValueReference(value: unknown): value is ValueReference {
   return (
     record(value) &&
     typeof value.kind === "string" &&
-    ["context", "data", "props", "state", "entity", "resource", "provider", "compute"].includes(
-      value.kind,
-    ) &&
+    [
+      "value",
+      "param",
+      "context",
+      "data",
+      "props",
+      "state",
+      "entity",
+      "resource",
+      "provider",
+      "compute",
+    ].includes(value.kind) &&
     typeof value.key === "string" &&
     !!value.key &&
     (value.select === undefined || (typeof value.select === "string" && !!value.select)) &&

@@ -29,8 +29,9 @@ import {
 } from "@docs-sdk-dev/node/internal/site-build"
 import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/site-build"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+import { createPageContextPresenter } from "@docs-sdk-dev/web/context-bridge"
 import { createDocs } from "@docs-sdk-dev/web/application"
-import { readAgentContext, type RuntimeReader } from "@docs-sdk-dev/web/runtime"
+import { prepareRequestPage, readAgentContext, type RuntimeReader } from "@docs-sdk-dev/web/runtime"
 import { hideProtectedPage, revalidateProtectedHistory } from "@docs-sdk-dev/web/protected-history"
 import { openSiteAccess, type openSiteSsr } from "./server-renderer.js"
 import { assetResponse, publishedTypes } from "./published-file.js"
@@ -354,10 +355,16 @@ export async function openSiteRequestAccess(
         const document = originalMarkdown
           ? byKey.get(originalMarkdown.document)
           : byRoute.get(local.endsWith("/") ? local : local + "/")
-        const page =
-          document &&
-          scope.runtime!.resolvePage({ identity: document.identity, match: "exact", context })
-        if (page?.status !== "exact") return json({ error: "Not found" }, 404)
+        const entry = manifest.documents.find(({ key }) => key === document?.key)
+        if (!entry) return json({ error: "Not found" }, 404)
+        const { page } = await prepareRequestPage(
+          scope.runtime!,
+          entry,
+          publication.contexts?.[entry.key],
+          createPageContextPresenter(manifest, base),
+          { request: input, restricted: true },
+        )
+        if (!page) return json({ error: "Not found" }, 404)
         const section = originalMarkdown?.section ?? query.get("section") ?? undefined
         const options = {
           heading: originalMarkdown ? undefined : (query.get("heading") ?? undefined),

@@ -203,6 +203,9 @@ export interface Manifest {
     showMetadata?: readonly string[]
     /** Layout instructions consumed by Web hosts independently of custom metadata. */
     presentation?: {
+      toc?: boolean
+      outlineActions?: boolean
+      sidebar?: string | false
       layout?: string | false
       actions?: readonly { text: string; href: string }[]
       rendererProfile?: string

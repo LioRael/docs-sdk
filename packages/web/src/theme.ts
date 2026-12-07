@@ -1,11 +1,27 @@
 import type { Labels } from "./labels-runtime.js"
 import type { Document } from "@docs-sdk-dev/core"
+import type { PageModel, RuntimeVisibility } from "./runtime.js"
 import type { Navigation } from "@docs-sdk-dev/core"
 import { composeTheme, type ThemeContent } from "./renderers.js"
 import type { ThemeTokens } from "@docs-sdk-dev/core/theme"
 
 export type RegionName =
   "Header" | "Sidebar" | "Outline" | "OutlineActions" | "Footer" | "ArticleHeader" | "Pagination"
+export type ThemeSlot =
+  | "brand.before"
+  | "brand.after"
+  | "header.start"
+  | "header.end"
+  | "navigation.filters"
+  | "navigation.drawer"
+  | "navigation.before"
+  | "navigation.after"
+  | "article.before"
+  | "article.after"
+  | "outline.before"
+  | "outline.after"
+  | "outline.actions"
+
 type AccessRegionName =
   "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"
 
@@ -22,7 +38,8 @@ export interface ThemeAccessProps<Node> {
 
 export interface ThemeRegionProps<Node> {
   dimensionControls?(region: string, name?: string): Node
-  document: Document
+  document: Document | (PageModel["document"] & { access?: Document["access"] })
+  visibility?: RuntimeVisibility
   navigation: Navigation
   locale: string
   labels?: Labels
@@ -99,9 +116,11 @@ export interface ExampleStatusProps {
 }
 
 export type NativeDocsTheme<Node> = Partial<
-  Record<RegionName, (props: ThemeRegionProps<Node>) => Node>
+  Record<RegionName, ((props: ThemeRegionProps<Node>) => Node) | null>
 > &
   ThemeContent<Node> & {
+    /** Replace, wrap or remove individual parts of the default layout. */
+    slots?: Partial<Record<ThemeSlot, ((props: ThemeRegionProps<Node>) => Node) | null>>
     tokens?: ThemeTokens
     Layout?(props: DocsLayoutProps<Node>): Node
     FullLayout?(props: DocsLayoutProps<Node>): Node
@@ -166,7 +185,17 @@ export function composeNativeTheme<Node>(
   parent: NativeDocsTheme<Node> | undefined,
   overrides: NativeDocsTheme<Node>,
 ): NativeDocsTheme<Node> {
-  const theme = composeTheme<Node, NativeDocsTheme<Node>>(parent, overrides)
+  const specified = Object.fromEntries(
+    Object.entries(overrides).filter(([, value]) => value !== undefined),
+  ) as NativeDocsTheme<Node>
+  const theme = composeTheme<Node, NativeDocsTheme<Node>>(parent, specified)
+  if (overrides.slots)
+    theme.slots = {
+      ...parent?.slots,
+      ...Object.fromEntries(
+        Object.entries(overrides.slots).filter(([, value]) => value !== undefined),
+      ),
+    }
   return overrides.tokens
     ? { ...theme, tokens: mergeTokens(parent?.tokens, overrides.tokens) }
     : theme
@@ -200,6 +229,58 @@ export function isStaticRegion(component: unknown) {
   )
 }
 
+/** Slots outside the article and outline must remain stable during soft navigation. */
+export function hasChangingShellSlots<Node>(slots: NativeDocsTheme<Node>["slots"]) {
+  return Object.entries(slots ?? {}).some(
+    ([name, component]) =>
+      !!component &&
+      name !== "navigation.filters" &&
+      !name.startsWith("article.") &&
+      !name.startsWith("outline.") &&
+      !isStaticRegion(component),
+  )
+}
+
+/**
+ * Compose theme plugins in order. Renderers merge, and when two plugins wrap the same region, the later one wraps the
+ * earlier one's output, so a banner and an Ask AI button can both extend the header. Plugins that replace a region
+ * without rendering its children end the chain there.
+ */
+type ThemeRegion<Node> = (props: ThemeRegionProps<Node>) => Node
+
+/** Merge layers without evaluating native components outside their renderer. */
+export function composeThemeLayers<Node>(
+  render: (component: ThemeRegion<Node>, props: ThemeRegionProps<Node>) => Node,
+  themes: readonly NativeDocsTheme<Node>[],
+): NativeDocsTheme<Node> {
+  function wrap(outer: ThemeRegion<Node>, inner: ThemeRegion<Node> | null): ThemeRegion<Node> {
+    const region = (props: ThemeRegionProps<Node>) =>
+      render(outer, {
+        ...props,
+        get children() {
+          return inner ? render(inner, props) : (null as Node)
+        },
+      })
+    return isStaticRegion(outer) && (inner === null || isStaticRegion(inner))
+      ? staticRegion(region)
+      : region
+  }
+  return themes.reduce<NativeDocsTheme<Node>>((parent, theme) => {
+    const composed = composeNativeTheme(parent, theme)
+    for (const name of regionNames) {
+      const outer = theme[name]
+      const inner = parent[name]
+      if (outer && inner !== undefined) composed[name] = wrap(outer, inner)
+    }
+    for (const name of Object.keys(theme.slots ?? {}) as ThemeSlot[]) {
+      const outer = theme.slots?.[name]
+      const inner = parent.slots?.[name]
+      if (outer && inner !== undefined) composed.slots![name] = wrap(outer, inner)
+    }
+    return composed
+  }, {})
+}
+
 /**
  * Compose theme plugins in order. Renderers merge, and when two plugins wrap the same region, the later one wraps the
  * earlier one's output, so a banner and an Ask AI button can both extend the header. Plugins that replace a region
@@ -208,16 +289,5 @@ export function isStaticRegion(component: unknown) {
 export function composeThemes<Node>(
   ...themes: readonly NativeDocsTheme<Node>[]
 ): NativeDocsTheme<Node> {
-  return themes.reduce<NativeDocsTheme<Node>>((parent, theme) => {
-    const composed = composeNativeTheme(parent, theme)
-    for (const name of regionNames) {
-      const outer = theme[name]
-      const inner = parent[name]
-      if (!outer || !inner) continue
-      const chained = (props: ThemeRegionProps<Node>) => outer({ ...props, children: inner(props) })
-      composed[name] =
-        isStaticRegion(outer) && isStaticRegion(inner) ? staticRegion(chained) : chained
-    }
-    return composed
-  }, {})
+  return composeThemeLayers((component, props) => component(props), themes)
 }

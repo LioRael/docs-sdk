@@ -51,7 +51,7 @@ type CompiledProject = {
   definition: Awaited<ReturnType<typeof loadProject>>
   documents: readonly Document[]
   index: SemanticIndex
-  contracts?: ReturnType<typeof checkContracts>
+  contracts?: ReturnType<typeof checkContracts> | null
 }
 
 function changedKeys(
@@ -406,22 +406,26 @@ export async function impact(
             : undefined,
         )
     const contracts =
-      compiled?.contracts ??
-      checkContracts(after, createSemanticReader(after), {
-        config: definition.contracts,
-        additionalContracts: definition.contractRules,
-        derivations:
-          currentDerivations?.rows ??
-          analyzeDerivations(documents, after, projectDerivationOptions(current, definition)).rows,
-      })
+      compiled?.contracts === null
+        ? null
+        : (compiled?.contracts ??
+          checkContracts(after, createSemanticReader(after), {
+            config: definition.contracts,
+            additionalContracts: definition.contractRules,
+            derivations:
+              currentDerivations?.rows ??
+              analyzeDerivations(documents, after, projectDerivationOptions(current, definition))
+                .rows,
+          }))
     contractPolicyChanged =
       manifest.contracts?.configRevision === undefined
         ? undefined
         : manifest.contracts.configRevision !== digest(canonicalJson(definition.contracts ?? {}))
     contractsChanged =
-      !manifest.contracts ||
-      canonicalJson(contracts) !==
-        canonicalJson(JSON.parse(await readBaseline(manifest.contracts.path)))
+      contracts !== null &&
+      (!manifest.contracts ||
+        canonicalJson(contracts) !==
+          canonicalJson(JSON.parse(await readBaseline(manifest.contracts.path))))
     const routes = documents.map((document) => document.route)
     const redirects = projectRedirects(
       documents,

@@ -87,7 +87,7 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
     const content = props.grouped
       ? createElement(
           "div",
-          { className: "nav-groups" },
+          null,
           state.nodes.map((node) =>
             createElement(
               "div",

@@ -1,3 +1,4 @@
+import { navigationPresentation } from "@docs-sdk-dev/web/navigation"
 import { createElement as element, Fragment, type ReactElement } from "react"
 import { renderToStaticMarkup, renderToString } from "react-dom/server"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
@@ -11,15 +12,16 @@ import {
 } from "@docs-sdk-dev/react/server"
 import { SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { EditionNavigation } from "@docs-sdk-dev/react/navigation"
-import { uiSdkTheme } from "@docs-sdk-dev/react/theme"
+import { composeThemes, uiSdkTheme } from "@docs-sdk-dev/react/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
-import { isStaticRegion } from "@docs-sdk-dev/web/theme"
+import { hasChangingShellSlots, isStaticRegion } from "@docs-sdk-dev/web/theme"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import base, { localLayout, localPage, scopedThemes } from "virtual:docs-react-theme"
 import nativePages from "virtual:docs-react-native-pages"
+import { githubMark, siteDocumentLinks } from "./document-links.ts"
 import { planPageResources } from "./page-resources.ts"
 import {
   privatePageHistoryScript,
@@ -32,7 +34,7 @@ export { loadPersistenceModules } from "virtual:docs-persistence"
 export const nativeThemeTokens = base.tokens
 export const nativeThemeAnnotator = base.annotateCode
 const baseTheme = localLayout ? { ...base, Layout: localLayout } : base
-const themeFor = createScopedThemes(baseTheme, scopedThemes)
+const themeFor = createScopedThemes(baseTheme, scopedThemes, composeThemes)
 
 export function htmlPage(...args: Parameters<typeof renderPage>) {
   if (!localPage) return renderPage(...args)
@@ -72,10 +74,29 @@ function renderPage(
     localeKey,
     applicable,
   } = resolvePageState(input, documents, site, snapshot)
-  const scoped = themeFor(canonicalDocument)
+  const group = navigationPresentation(navigation.views, canonicalDocument.key)
+  const scoped = themeFor(canonicalDocument, group.theme)
   const theme = scoped?.theme ?? baseTheme
   const scopeStyle = scopedTokenStyles(scoped, assets.themeConfig)
   const { auth } = site
+  const { edit, repository } = siteDocumentLinks(document, site)
+  const repositoryLink =
+    repository &&
+    element(
+      "a",
+      {
+        className: "ui-repository",
+        href: repository,
+        target: "_blank",
+        rel: "noreferrer",
+        "aria-label": "GitHub",
+      },
+      element(
+        "svg",
+        { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": true },
+        element("path", { fill: "currentColor", fillRule: "evenodd", d: githubMark }),
+      ),
+    )
   const view = document.nativeView
   const entry = view && !auth?.dynamic ? nativePages[view.module] : undefined
   const native = view?.interactive && entry ? interactiveView(entry.page, entry.key) : entry?.page
@@ -101,15 +122,24 @@ function renderPage(
     dimensionState.definitions.some((axis) => axis.id === id && axis.url !== false) ? [key] : [],
   )
   const editionLabels = editionTextFor(labels)
-  const dimensionControls = (placement: string, name?: string) =>
-    dimensionState.definitions.flatMap<ReactElement>((axis) => {
-      if (name ? axis.name !== name : !axis.presentation?.regions.includes(placement)) return []
-      if (axis.kind === "edition") {
-        const switcher = navigation.switchers?.find(({ dimension }) => dimension === axis.name)
+  const dimensionControls = (placement: string, name?: string) => {
+    if (!name && placement !== "navigation.filters") return null
+    const names = name
+      ? [name]
+      : [
+          ...new Set([
+            ...dimensionState.definitions.map((axis) => axis.name),
+            ...(navigation.switchers ?? []).map((dimension) => dimension.dimension),
+          ]),
+        ]
+    return names.flatMap<ReactElement>((key) => {
+      const axis = dimensionState.definitions.find((axis) => axis.name === key)
+      if (!axis || axis.kind === "edition") {
+        const switcher = navigation.switchers?.find(({ dimension }) => dimension === key)
         return switcher
           ? [
               element(EditionNavigation, {
-                key: axis.id,
+                key,
                 editions: [],
                 switchers: [switcher],
                 text: editionLabels,
@@ -137,13 +167,14 @@ function renderPage(
         ),
       ]
     })
+  }
   const softNavigation =
     applicable &&
     !auth?.dynamic &&
-    !scoped &&
     !view &&
     !theme.Layout &&
     !theme.FullLayout &&
+    !hasChangingShellSlots(theme.slots) &&
     ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(
       (region) => region && !isStaticRegion(region),
     )
@@ -179,14 +210,17 @@ function renderPage(
         lang,
         dir: direction,
         "data-docs-root": "/",
+        "data-docs-theme-scope": "",
         "data-docs-renderer": "react",
         "data-docs-preset": assets.theme?.preset,
+        "data-docs-skin": assets.theme?.skin === "fumadocs" ? "fumadocs" : undefined,
         "data-docs-appearance-default": assets.theme?.appearance,
         "data-docs-theme":
           assets.theme?.appearance === "system" ? undefined : assets.theme?.appearance,
         "data-docs-density": assets.theme?.density,
         "data-docs-contrast": assets.theme?.contrast,
         "data-docs-request-authorized": auth?.dynamic ? "" : undefined,
+        "data-docs-scoped-shell": scoped?.shell || undefined,
         "data-docs-soft-navigation": softNavigation ? "" : undefined,
       },
       element(
@@ -237,7 +271,11 @@ function renderPage(
         ...scopedStylesheets(scoped?.paths, assets.scopedStyles).map((href) =>
           element("link", { key: href, rel: "stylesheet", href, "data-docs-scoped-style": "" }),
         ),
-        scopeStyle && element("style", { dangerouslySetInnerHTML: { __html: scopeStyle } }),
+        scopeStyle &&
+          element("style", {
+            "data-docs-scoped-tokens": "",
+            dangerouslySetInnerHTML: { __html: scopeStyle },
+          }),
         element("link", {
           rel: "help",
           type: "text/plain",
@@ -287,6 +325,9 @@ function renderPage(
               siteTitle: site.title,
               access: auth,
               search,
+              headerActions: repositoryLink,
+              outlineActions:
+                edit && element("a", { className: "edit", href: edit }, labels.editPage),
               dimensionControls,
               articleAttributes: region,
               footer: element(

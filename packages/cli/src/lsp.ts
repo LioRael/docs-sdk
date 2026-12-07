@@ -60,7 +60,10 @@ export function serveLsp(options: { root?: string; cwd: string }) {
         hoverProvider: true,
         definitionProvider: true,
         referencesProvider: true,
-        ...(versionedEdits && { renameProvider: { prepareProvider: true } }),
+        ...(versionedEdits && {
+          codeActionProvider: true,
+          renameProvider: { prepareProvider: true },
+        }),
       },
       serverInfo: { name: "docs-sdk", version },
     }
@@ -84,6 +87,7 @@ export function serveLsp(options: { root?: string; cwd: string }) {
   connection.onHover(async (params) => (await language()).hover(params))
   connection.onDefinition(async (params) => (await language()).definition(params))
   connection.onReferences(async (params) => (await language()).references(params))
+  connection.onCodeAction(async (params) => (await language()).codeActions(params))
   connection.onPrepareRename(async (params) => (await language()).prepareRename(params))
   connection.onRenameRequest(async (params) => {
     try {

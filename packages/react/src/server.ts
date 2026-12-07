@@ -1,3 +1,4 @@
+import { navigationPresentation } from "@docs-sdk-dev/web/navigation"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
@@ -19,7 +20,13 @@ import {
   englishLabels,
   type Labels,
 } from "@docs-sdk-dev/web/labels"
-import { docsChrome, resolveDocsLayout, type RegionName } from "@docs-sdk-dev/web/theme"
+import {
+  docsChrome,
+  resolveDocsLayout,
+  isStaticRegion,
+  type RegionName,
+  type ThemeSlot,
+} from "@docs-sdk-dev/web/theme"
 import {
   documentRendererProfile,
   mergeRenderers,
@@ -104,6 +111,8 @@ interface PageOptions {
   siteTitle?: string
   link?: DocsLink
   search?: ReactNode
+  headerActions?: ReactNode
+  outlineActions?: ReactNode
   islands?: ReactNode
   footer?: ReactNode
   access?: Omit<DocsAccessProps, "theme">
@@ -121,6 +130,8 @@ function documentShell({
   siteTitle,
   link,
   search,
+  headerActions,
+  outlineActions,
   islands,
   footer,
   access,
@@ -134,7 +145,10 @@ function documentShell({
   const { document, navigation } = page
   const { native } = page
   const nativeLayout = (native && document.nativeView?.layout) ?? document.presentation?.layout
-  const outline = native && !document.nativeView?.semantic ? [] : page.outline
+  const group = navigationPresentation(navigation.views, document.key)
+  const toc = document.presentation?.toc ?? group.toc ?? true
+  const showOutlineActions = document.presentation?.outlineActions ?? group.outlineActions ?? true
+  const outline = !toc || (native && !document.nativeView?.semantic) ? [] : page.outline
   const rendererProfile = profile ?? documentRendererProfile(document)
   const windowSize =
     navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
@@ -143,7 +157,7 @@ function documentShell({
   const Layout = pageLayout(page, theme, surface)
   const view = navigation.views?.products
   const products =
-    surface === "page" && view && (Layout === uiSdkTheme.Layout || Layout === uiSdkTheme.FullLayout)
+    surface === "page" && view && isStaticRegion(Layout)
       ? productNavigation(view, document.key)
       : undefined
   const Link: DocsLink =
@@ -189,7 +203,9 @@ function documentShell({
           ),
         )
       : null
-  const sidebar = navigation.views?.sidebar
+  const sidebarSetting = document.presentation?.sidebar ?? group.sidebar
+  const sidebar =
+    sidebarSetting === false ? undefined : navigation.views?.[sidebarSetting ?? "sidebar"]
   const header = navigation.views?.header
   const region = { document, navigation, locale, labels, siteTitle, dimensionControls }
   const primaryNavigation = () => {
@@ -225,10 +241,16 @@ function documentShell({
       }),
     )
   }
-  const slot = (component: RegionName, children: ReactNode) => {
-    const Region = theme[component]
-    return Region ? createElement(Region, { ...region, children }) : children
+  const renderRegion = (Region: ReactDocsTheme[RegionName], children: ReactNode) => {
+    return Region === null
+      ? null
+      : Region
+        ? createElement(Region, { ...region, children })
+        : children
   }
+  const slot = (name: RegionName, children?: ReactNode) => renderRegion(theme[name], children)
+  const namedSlot = (name: ThemeSlot, children?: ReactNode) =>
+    renderRegion(theme.slots?.[name], children)
   const semantic = () =>
     createElement(Document.Content, {
       document,
@@ -279,7 +301,8 @@ function documentShell({
     )
   const defaultOutline =
     surface === "page" &&
-    Layout === uiSdkTheme.Layout &&
+    nativeLayout !== "full" &&
+    isStaticRegion(Layout) &&
     !theme.Outline &&
     document.presentation?.layout !== "home"
   const desktopOutline = () => {
@@ -287,11 +310,26 @@ function documentShell({
       items: outline,
       rail: defaultOutline,
       label: labels.onThisPage,
-      actions: slot("OutlineActions", null),
+      actions: showOutlineActions
+        ? namedSlot("outline.actions", slot("OutlineActions", outlineActions))
+        : null,
     })
-    return defaultOutline && (outline.length || theme.OutlineActions)
-      ? createElement("div", docsChrome.outlineRail, contents)
-      : slot("Outline", contents)
+    const regions = createElement(
+      Fragment,
+      null,
+      namedSlot("outline.before"),
+      contents,
+      namedSlot("outline.after"),
+    )
+    return defaultOutline &&
+      (outline.length ||
+        theme.OutlineActions ||
+        outlineActions ||
+        theme.slots?.["outline.before"] ||
+        theme.slots?.["outline.after"] ||
+        theme.slots?.["outline.actions"])
+      ? createElement("div", docsChrome.outlineRail, regions)
+      : slot("Outline", regions)
   }
   const body =
     nativeLayout === false
@@ -308,13 +346,23 @@ function documentShell({
                       createElement(
                         "header",
                         docsChrome.header,
+                        namedSlot("header.start"),
+                        namedSlot("brand.before"),
                         products
                           ? productMenu(false)
                           : createElement(Link, { ...docsChrome.brand, children: siteTitle }),
+                        namedSlot("brand.after"),
                         primaryNavigation(),
-                        search && createElement("div", docsChrome.headerActions, search),
+                        (search || headerActions || theme.slots?.["header.end"]) &&
+                          createElement(
+                            "div",
+                            docsChrome.headerActions,
+                            namedSlot(
+                              "header.end",
+                              createElement(Fragment, null, search, headerActions),
+                            ),
+                          ),
                         access && createElement(DocsAccess, { ...access, labels, theme }),
-                        dimensionControls?.("header"),
                       ),
                     ),
             search: surface === "embedded" ? () => search : empty,
@@ -333,44 +381,67 @@ function documentShell({
                 createElement(
                   Document.Root,
                   null,
-                  !native && articleHeader(),
-                  createElement(EditionNavigation, {
-                    editions: navigation.editions,
-                    switchers: navigation.switchers,
-                    link: Link,
-                    text: editionTextFor(labels),
-                  }),
-                  dimensionControls?.("document-header"),
+                  namedSlot("article.before"),
+                  (!native || document.nativeView?.bodyOnly) && articleHeader(),
+
                   content(),
                   pagination(),
+                  namedSlot("article.after"),
                 ),
               ),
             navigation: () =>
-              slot("Sidebar", [
-                dimensionControls?.("sidebar"),
-                createElement(NavigationTree, {
-                  key: "navigation",
-                  label: labels.documentationNavigation,
-                  menuLabel: labels.menu,
-                  ...(products
-                    ? {
-                        state: products.state,
-                        grouped: true,
-                        mobileIntro: createElement(
-                          Fragment,
-                          null,
-                          productMenu(true),
-                          productSections(true),
-                        ),
-                      }
-                    : sidebar
-                      ? { view: sidebar, documentKey: document.key }
-                      : { sections: navigation.sections }),
-                  link: Link,
-                  windowSize,
-                  mobile: surface === "page",
-                }),
-              ]),
+              slot(
+                "Sidebar",
+                createElement(
+                  Fragment,
+                  null,
+                  namedSlot("navigation.before"),
+                  createElement(
+                    "div",
+                    { className: "docs-navigation-filters", "data-docs-nav": "reading-filters" },
+                    namedSlot(
+                      "navigation.filters",
+                      createElement(
+                        Fragment,
+                        null,
+                        dimensionControls?.("navigation.filters"),
+                        createElement(EditionNavigation, {
+                          editions: navigation.editions,
+                          switchers: dimensionControls ? undefined : navigation.switchers,
+                          link: Link,
+                          text: editionTextFor(labels),
+                        }),
+                      ),
+                    ),
+                  ),
+                  sidebarSetting !== false &&
+                    nativeLayout !== "full" &&
+                    createElement(NavigationTree, {
+                      key: "navigation",
+                      label: labels.documentationNavigation,
+                      menuLabel: labels.menu,
+                      ...(products
+                        ? {
+                            state: products.state,
+                            grouped: true,
+                            mobileIntro: createElement(
+                              Fragment,
+                              null,
+                              productMenu(true),
+                              productSections(true),
+                            ),
+                          }
+                        : sidebar
+                          ? { view: sidebar, documentKey: document.key }
+                          : { sections: navigation.sections }),
+                      link: Link,
+                      windowSize,
+                      mobile: surface === "page",
+                    }),
+                  namedSlot("navigation.after"),
+                ),
+              ),
+
             outline: nativeLayout === "full" ? empty : desktopOutline,
           },
         })
@@ -379,6 +450,7 @@ function documentShell({
     {
       className: nativeLayout === false ? undefined : "docs-ui-panel",
       "data-docs-page": "",
+      "data-docs-theme-scope": "",
       lang: locale,
       ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }),
     },

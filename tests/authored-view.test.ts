@@ -14,8 +14,8 @@ test("a native Document View presents existing Markdown and composed bodies", as
   const root = await mkdtemp(resolve(".docs-sdk/authored-view-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await Promise.all(
-    ["content/pages/guide", "content/views", "content/templates", "site", "public"].map((path) =>
-      mkdir(resolve(root, path), { recursive: true }),
+    ["content/pages/guide", "content/pages/views", "content/templates", "site", "public"].map(
+      (path) => mkdir(resolve(root, path), { recursive: true }),
     ),
   )
   async function put(path: string, source: string) {
@@ -32,14 +32,12 @@ test("a native Document View presents existing Markdown and composed bodies", as
   `,
   )
   await put(
-    "content/views/status.view.ts",
+    "content/pages/views/status.page.tsx",
     `
     import { content } from "@docs-sdk-dev/core/content"
-    import { defineView } from "@docs-sdk-dev/core/authoring"
-    export default defineView({ id: "status", title: "Backup status",
-      content: [content.group([content.heading("History"), content.paragraph("Six archives verified.")])],
-      view: { module: "site/reading-view.tsx", layout: "full" }
-    })
+    export { default } from "../../../site/reading-view.js"
+    export const meta = { id: "status", title: "Backup status", layout: "full" }
+    export const body = content.group([content.heading("History"), content.paragraph("Six archives verified.")])
   `,
   )
   const templatePage = "content/pages/guide/schedule.doc.json"
