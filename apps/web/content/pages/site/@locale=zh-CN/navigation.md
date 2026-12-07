@@ -41,7 +41,7 @@ JSON 导航文件接受与 `defineNavigation` 相同的树结构。例如，将�
 用 `index` 将目录入口页放在其他条目前。组和目录可用 `defaultOpen: true` 默认展开，或用 `collapsible: false` 始终显示链接。包含当前页面的文件夹会自动展开。
 
 ```ts title="content/handbook/navigation.ts"
-import { defineNavigation, nav } from "@docs-sdk-dev/site/config"
+import { defineNavigation, nav } from "@docs-sdk-dev/core"
 
 export default defineNavigation([
   nav.directory("handbook", {

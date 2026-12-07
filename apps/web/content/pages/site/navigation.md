@@ -42,7 +42,7 @@ A JSON navigation file accepts the same tree as `defineNavigation`. For example,
 Use `index` to put a landing page before a directory's other entries. Groups and directories accept `defaultOpen: true` to start expanded and `collapsible: false` to keep their links visible. The folder containing the current page opens automatically.
 
 ```ts title="content/handbook/navigation.ts"
-import { defineNavigation, nav } from "@docs-sdk-dev/site/config"
+import { defineNavigation, nav } from "@docs-sdk-dev/core"
 
 export default defineNavigation([
   nav.directory("handbook", {

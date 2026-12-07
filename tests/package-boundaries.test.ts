@@ -68,6 +68,7 @@ test("Node exposes only named workspace host capabilities", async () => {
       .sort(),
     [
       "authoring",
+      "build-phases",
       "deployment",
       "mcp",
       "project",
