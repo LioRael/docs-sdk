@@ -7,6 +7,7 @@ import { DocsPage } from "@docs-sdk-dev/react/server"
 import { DocsMetadata } from "@docs-sdk-dev/next/server"
 import { SearchDialog } from "@docs-sdk-dev/react/search-dialog"
 import { ThemeSwitcher } from "@docs-sdk-dev/react/appearance"
+import theme from "../site/theme.mjs"
 export { docs } from "./docs.js"
 
 export function renderDocsPage(page) {
@@ -16,6 +17,7 @@ export function renderDocsPage(page) {
       <DocsMetadata metadata={page.metadata} />
       <DocsPage
         page={page}
+        theme={theme}
         siteTitle="{{name}}"
         link={(props) =>
           props.rel === "next" ? (

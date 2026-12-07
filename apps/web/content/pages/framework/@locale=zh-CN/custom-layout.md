@@ -40,6 +40,33 @@ export function ReadingPane({ document }: { document: CompiledDocument }) {
 
 用共享令牌配置排版、界面底色和状态色，用宿主框架的 `defineTheme` 定义具名区域和自定义渲染器。Next.js 的服务端布局可以在客户端控件水合前应用生成的令牌 CSS。只把需要浏览器状态的最小部分放进客户端组件。分别在浅色和深色外观下打开带片段的 URL，检查首次渲染。
 
+在 Site starter 中创建 `site/theme.tsx`，从当前渲染框架的主题入口导入 `defineTheme`。独立 React 或 Next.js starter 则直接编辑 `site/theme.mjs`。这些 starter 用同一个主题渲染文档并生成首屏令牌样式。在文件中设置 `tokens: { colors: { accent: "#4758ae" } }` 即可更改强调色，并保留默认阅读布局。
+
+## 编排完整布局 [#arrange-the-complete-layout]
+
+需要自行安排主要阅读区域时，替换 `Layout`。下面的 Site 示例保留搜索、导航、正文和页内目录。将它保存为 `site/theme.tsx`，然后在 starter 中运行 `npm run dev`。
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  Layout: ({ regions }) => (
+    <>
+      {regions.header()}
+      {regions.search()}
+      <div class="layout" data-docs-layout="">
+        {regions.navigation()}
+        {regions.article()}
+        {regions.outline()}
+      </div>
+      {regions.footer()}
+    </>
+  ),
+})
+```
+
+React Site 使用 `@docs-sdk-dev/react/theme` 和 `className`。已发布的正文与控件仍由 `regions` 提供。自定义布局决定这些区域的位置，包括容纳各阅读列的容器。
+
 ## 自定义主题插槽 [#customize-individual-theme-slots]
 
 用 `defineTheme` 修改指定插槽，保留默认布局。省略的插槽继承上一层。传入组件可以替换插槽，也可以渲染 `children` 来包裹默认内容。把插槽设为 `null` 会移除其内容。

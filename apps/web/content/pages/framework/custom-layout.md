@@ -41,6 +41,33 @@ Place [reading preferences and feedback](/framework/reading/) close to their art
 
 Use the shared tokens for typography, surfaces and state colors, and the framework's `defineTheme` for named regions and custom renderers. A Next server layout can apply generated token CSS before client controls hydrate. Put the smallest interactive part that needs browser state in a client component. Test its first render at a direct fragment URL in the two color schemes.
 
+In a Site starter, create `site/theme.tsx` and import `defineTheme` from the selected renderer's theme entry. In a standalone React or Next.js starter, edit `site/theme.mjs`. These starters use the same theme for the document and the initial token stylesheet. Set `tokens: { colors: { accent: "#4758ae" } }` in that file to change the accent while keeping the default reading layout.
+
+## Arrange the complete layout
+
+Replace `Layout` when you need to place the major reading regions yourself. This Site example retains search, navigation, the article and its outline. Save it as `site/theme.tsx` and run `npm run dev` in the starter.
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  Layout: ({ regions }) => (
+    <>
+      {regions.header()}
+      {regions.search()}
+      <div class="layout" data-docs-layout="">
+        {regions.navigation()}
+        {regions.article()}
+        {regions.outline()}
+      </div>
+      {regions.footer()}
+    </>
+  ),
+})
+```
+
+For a React Site, use `@docs-sdk-dev/react/theme` and `className`. The published article and its controls remain available through `regions`. The custom layout determines where they appear, including the wrapper that holds the reading columns.
+
 ## Customize individual theme slots
 
 Keep the default layout and change a specific slot with `defineTheme`. An omitted slot inherits the previous implementation. A component can replace the slot or render `children` to wrap its default content. Set a slot to `null` to remove its content.
