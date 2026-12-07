@@ -43,6 +43,10 @@ For an existing app, install the adapter in the app's workspace.
 
 The starter runs as a standalone Docs Site. In an existing Solid 2 application, use `@docs-sdk-dev/solid` and follow [Render a guide on the server](rendering.md#render-a-guide-on-the-server).
 
+Set `DOCS_SDK_PROJECTION_CACHE=on` to persist compatible Markdown projections. Set `DOCS_SDK_INDEX_CACHE=on` to persist semantic entities and search text. Hosts use the project’s `.docs-sdk/cache` directory across builds and development server restarts. Projection reuse depends on the host’s rendering inputs.
+
+Set `DOCS_SDK_ASSEMBLY_CACHE=on` to share compiled pages between compatible Site and native Web builds. Standalone pages follow their inputs and rendering plan. Local declarative Includes and JSON templates follow the complete captured snapshot. Protected projects and executable composition use the host compiler.
+
 Use packages from the same Docs SDK release or source checkout. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
 
 ## Compose a document

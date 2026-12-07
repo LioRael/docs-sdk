@@ -110,11 +110,10 @@ async function prepareStarter(directory: string, name: string, options: StarterO
       ...(framework === "react" && { esbuild: "0.28.2" }),
     }
     manifest.scripts = {
-      "prepare-docs": framework === "next" ? "node prepare.mjs" : "docs prepare-web",
       check: "docs check",
       typecheck: "tsc --noEmit",
       dev: framework === "next" ? "node dev.mjs" : "node server.mjs --dev",
-      build: "npm run prepare-docs && node build.mjs",
+      build: "node build.mjs",
       start: framework === "next" ? "next start" : "node server.mjs",
     }
     await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")

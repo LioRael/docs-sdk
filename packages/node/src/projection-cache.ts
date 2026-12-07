@@ -65,9 +65,9 @@ async function compilerRevision() {
   const cli = dirname(fileURLToPath(import.meta.url))
   const core = await packageRoot("@docs-sdk-dev/core", cli)
   const queue = [core]
-  const packages = new Map<string, unknown>()
+  const locations = new Map([[core, 0]])
+  const packages: unknown[] = []
   for (const root of queue) {
-    if (packages.has(root)) continue
     const metadata = await readFile(join(root, "package.json"), "utf8")
     const manifest: { dependencies?: Record<string, string> } = JSON.parse(metadata)
     const dependencies = await Promise.all(
@@ -75,18 +75,23 @@ async function compilerRevision() {
         .sort()
         .map(async (name) => [name, await packageRoot(name, root)] as const),
     )
-    packages.set(root, [
-      hash(metadata),
-      dependencies,
-      await packageCode(root, root === core ? "dist" : ""),
-    ])
-    for (const [, dependency] of dependencies) queue.push(dependency)
+    // Preserve the resolved dependency graph without tying it to a machine's install paths.
+    const edges = dependencies.map(([name, dependency]) => {
+      let id = locations.get(dependency)
+      if (id === undefined) {
+        id = queue.length
+        locations.set(dependency, id)
+        queue.push(dependency)
+      }
+      return [name, id] as const
+    })
+    packages.push([hash(metadata), edges, await packageCode(root, root === core ? "dist" : "")])
   }
   const resolver = await readFile(join(cli, "project.js")).catch((error) => {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
     return readFile(join(cli, "project.ts"))
   })
-  return hash(JSON.stringify([format, process.version, hash(resolver), [...packages]]))
+  return hash(JSON.stringify([format, process.version, hash(resolver), packages]))
 }
 
 let fingerprint: Promise<string> | undefined
@@ -149,7 +154,9 @@ export async function openBuildCache<Value>(
   const file = join(directory, `v${format}.json`)
   const entries = new Map(await readEntries(file, revision, isValue))
   const stats = { hits: 0, misses: 0 }
-  let changed = false
+  let version = 0
+  let written = 0
+  let pending = Promise.resolve()
   const cache = {
     get(key: string) {
       const slot = hash(key)
@@ -162,19 +169,39 @@ export async function openBuildCache<Value>(
       return value
     },
     set(key: string, value: Value) {
-      entries.set(hash(key), value)
+      const slot = hash(key)
+      entries.delete(slot)
+      entries.set(slot, value)
       if (entries.size > capacity) entries.delete(entries.keys().next().value!)
-      changed = true
+      version++
     },
   }
-  async function save() {
-    if (!changed) return
-    const body = JSON.stringify({ revision, entries: [...entries] })
-    if (Buffer.byteLength(body) + 65 > fileLimit) return
+  function save() {
+    if (written === version) return pending
+    const next = pending.then(writeDirty)
+    pending = next.catch(() => {})
+    return next
+  }
+  async function writeDirty() {
+    if (written === version) return
+    const current = version
+    const prefix = '{"revision":' + JSON.stringify(revision) + ',"entries":['
+    const newest: string[] = []
+    let bytes = 65 + Buffer.byteLength(prefix) + 2
+    // Preserve useful entries when the byte budget fills before the entry-count limit.
+    for (const entry of [...entries].reverse()) {
+      const encoded = JSON.stringify(entry)
+      const cost = Buffer.byteLength(encoded) + (newest.length ? 1 : 0)
+      if (bytes + cost > fileLimit) continue
+      newest.push(encoded)
+      bytes += cost
+    }
+    const body = prefix + newest.reverse().join(",") + "]}"
     const temporary = join(directory, `.cache-${randomUUID()}.tmp`)
     try {
       await writeFile(temporary, hash(body) + "\n" + body, { mode: 0o600, flag: "wx" })
       await rename(temporary, file)
+      written = current
     } catch {
       await rm(temporary, { force: true }).catch(() => {})
     }
@@ -191,4 +218,40 @@ export function openProjectionCache(root: string): ReturnType<typeof openBuildCa
       Array.isArray(projection.losses)
     )
   })
+}
+
+export async function openCompilationStores(
+  root: string,
+  {
+    projections = process.env.DOCS_SDK_PROJECTION_CACHE === "on",
+    assemblies = process.env.DOCS_SDK_ASSEMBLY_CACHE === "on",
+    entities = process.env.DOCS_SDK_INDEX_CACHE === "on",
+    search = process.env.DOCS_SDK_INDEX_CACHE === "on",
+    shards = false,
+  } = {},
+) {
+  const isText = (value: unknown): value is string => typeof value === "string"
+  const [projectionStore, assemblyStore, entityStore, searchStore, shardStore] = await Promise.all([
+    projections ? openProjectionCache(root) : undefined,
+    assemblies ? openBuildCache(root, "page-assemblies", isText) : undefined,
+    entities ? openBuildCache(root, "semantic-entities", isText) : undefined,
+    search ? openBuildCache(root, "search-text", isText) : undefined,
+    shards ? openBuildCache(root, "semantic-shards", isText) : undefined,
+  ])
+  return {
+    projections: projectionStore,
+    assemblies: assemblyStore,
+    entities: entityStore,
+    search: searchStore,
+    shards: shardStore,
+    async save() {
+      await Promise.all([
+        projectionStore?.save(),
+        assemblyStore?.save(),
+        entityStore?.save(),
+        searchStore?.save(),
+        shardStore?.save(),
+      ])
+    },
+  }
 }

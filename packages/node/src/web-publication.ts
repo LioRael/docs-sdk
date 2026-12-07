@@ -16,6 +16,7 @@ import {
   indexSearchRecords,
   DocsError,
   type CodeAnnotator,
+  type ProjectionCache,
   type Document,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
@@ -39,6 +40,7 @@ import {
 import { prepareMetadata, webMetadataResources } from "./metadata-publication.js"
 import { annotateDocuments } from "./code-annotations.js"
 import { attachExampleVerifications } from "./example-verifications.js"
+import { openCompilationStores } from "./projection-cache.js"
 import {
   compileProjectNavigation,
   planPublicationAccess,
@@ -68,21 +70,39 @@ export interface NativeWebPublication extends WebPublication {
   protectedNativeModules?: readonly string[]
 }
 
-interface WebPublicationCache {
-  projections: ReturnType<typeof createProjectionCache>
+interface WebCompilationCache {
+  projections: ProjectionCache
   assemblies: ReturnType<typeof createPageAssemblyCache>
   entities: ReturnType<typeof createSemanticIndexBuilder>
   manifest: ReturnType<typeof createManifestBuilder>
   search: typeof searchRecords
+  save(): Promise<void>
+}
+
+interface WebPublicationCache {
+  open(root: string): Promise<WebCompilationCache>
 }
 
 export function createWebPublicationCache(): WebPublicationCache {
+  let current: { root: string; cache: Promise<WebCompilationCache> } | undefined
   return {
-    projections: createProjectionCache(),
-    assemblies: createPageAssemblyCache(),
-    entities: createSemanticIndexBuilder(),
-    manifest: createManifestBuilder(),
-    search: createSearchRecordBuilder().records,
+    open(root) {
+      const projectRoot = resolve(root)
+      if (current?.root !== projectRoot) {
+        current = {
+          root: projectRoot,
+          cache: openCompilationStores(projectRoot).then((stores) => ({
+            projections: stores.projections?.cache ?? createProjectionCache(),
+            assemblies: createPageAssemblyCache({ persisted: stores.assemblies?.cache }),
+            entities: createSemanticIndexBuilder(stores.entities?.cache),
+            manifest: createManifestBuilder(),
+            search: createSearchRecordBuilder(stores.search?.cache).records,
+            save: stores.save,
+          })),
+        }
+      }
+      return current.cache
+    },
   }
 }
 
@@ -110,7 +130,7 @@ async function compilePublication(
   root: string,
   expectedSnapshot: string | undefined,
   isRuntime: boolean,
-  cache?: WebPublicationCache,
+  hostCache?: WebPublicationCache,
   runtimeMetadata = false,
   annotateCode?: CodeAnnotator,
   onCompiled?: (input: {
@@ -121,7 +141,15 @@ async function compilePublication(
     privateAssets?: readonly string[]
   }) => void,
 ) {
-  const snapshot = await captureExpected(root, expectedSnapshot)
+  const [snapshot, cache, stores] = await Promise.all([
+    captureExpected(root, expectedSnapshot),
+    hostCache?.open(root),
+    hostCache ? undefined : openCompilationStores(root),
+  ])
+  const entities =
+    cache?.entities ?? (stores?.entities && createSemanticIndexBuilder(stores.entities.cache))
+  const records =
+    cache?.search ?? (stores?.search && createSearchRecordBuilder(stores.search.cache).records)
   const sourceCache = cache?.assemblies.sources?.begin()
   const definition = await loadProject(root, snapshot, undefined, false, {
     sourceCache,
@@ -131,8 +159,10 @@ async function compilePublication(
     snapshot,
     definition,
     undefined,
-    cache?.projections,
-    cache?.assemblies,
+    cache?.projections ?? stores?.projections?.cache,
+    cache?.assemblies ??
+      (stores?.assemblies &&
+        createPageAssemblyCache({ persisted: stores.assemblies.cache, cacheSources: false })),
     { renderPlan: true },
   ).compile()
   const annotated = annotateCode ? annotateDocuments(compiled, annotateCode) : compiled
@@ -141,7 +171,7 @@ async function compilePublication(
   const { index } = validateSemantics(
     annotated,
     { ...publicationOptions(definition), snapshot },
-    cache?.entities.build,
+    entities?.build,
   )
   onCompiled?.({
     snapshot,
@@ -150,6 +180,10 @@ async function compilePublication(
     index,
     privateAssets: plan?.privateAssets,
   })
+  async function commitCaches() {
+    await (cache ?? stores)?.save()
+    await sourceCache?.commit()
+  }
   // Recorded example verification travels with the artifact that shows each example, for a theme's ExampleStatus.
   const documents = plan ? annotated : attachExampleVerifications(annotated, index)
   if (plan?.privateAssets.some((path) => snapshot.publicAssets.has("public" + path)))
@@ -207,17 +241,12 @@ async function compilePublication(
   }
   if (!plan) {
     const publication = await withMetadata(
-      ordinaryWebPublication(
-        documents,
-        definition,
-        snapshot,
-        index,
-        redirects,
-        nativeInputs,
-        cache,
-      ),
+      ordinaryWebPublication(documents, definition, snapshot, index, redirects, nativeInputs, {
+        manifest: cache?.manifest,
+        search: records,
+      }),
     )
-    await sourceCache?.commit()
+    await commitCaches()
     return { publication }
   }
 
@@ -277,7 +306,7 @@ async function compilePublication(
   }
   const published = await withMetadata(publication, view)
   server.buildRevision = published.manifest.buildRevision
-  await sourceCache?.commit()
+  await commitCaches()
   return { publication: published, server }
 }
 
@@ -312,7 +341,7 @@ function ordinaryWebPublication(
   index: SemanticIndex,
   redirects: NonNullable<Manifest["redirects"]>,
   nativeInputs: NativeWebPublication["nativeInputs"],
-  cache?: WebPublicationCache,
+  builders: Partial<Pick<WebCompilationCache, "manifest" | "search">>,
 ): NativeWebPublication {
   const resources = Object.fromEntries(
     [...(definition.sourceAssets ?? [])]
@@ -324,7 +353,7 @@ function ordinaryWebPublication(
   )
   const hasResources = Object.keys(resources).length > 0
   const search = indexSearchRecords(
-    (cache?.search ?? searchRecords)(documents, definition.site?.searchCode),
+    (builders.search ?? searchRecords)(documents, definition.site?.searchCode),
     localeDimension(definition.editions),
   )
   const buildRevision = digest(
@@ -340,7 +369,7 @@ function ordinaryWebPublication(
         : []),
     ]),
   )
-  const manifest = (cache?.manifest ?? createManifest)(documents, buildRevision)
+  const manifest = (builders.manifest ?? createManifest)(documents, buildRevision)
   if (definition.site?.persistenceId) manifest.persistenceId = definition.site.persistenceId
   if (redirects.length) manifest.redirects = redirects
   if (definition.site?.outline) manifest.outlineView = definition.site.outline

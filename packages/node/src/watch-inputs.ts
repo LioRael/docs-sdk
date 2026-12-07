@@ -1,5 +1,5 @@
-import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
-import { join, resolve, sep } from "node:path"
+import { lstatSync, readdirSync, watch, type BigIntStats, type FSWatcher } from "node:fs"
+import { dirname, join, resolve, sep } from "node:path"
 import { ignoredInput, snapshotSelection } from "./snapshot-inputs.js"
 
 /** Subscribe to source directories individually so generated staging trees never become watched inputs. */
@@ -8,49 +8,88 @@ export function watchInputs(
   includes: (path: string) => boolean,
   onChange: () => void,
 ) {
-  const watchers = new Map<string, { watcher: FSWatcher; inode: number }>()
+  const watchers = new Map<string, { watcher: FSWatcher; stat: BigIntStats }>()
+  let observedDirectories = new Map<string, BigIntStats>()
   let timer: NodeJS.Timeout | undefined
   let structuralChange = false
   let closed = false
+  const directoryStat = (directory: string) =>
+    lstatSync(resolve(root, directory), { bigint: true, throwIfNoEntry: false })
+  const windows = process.platform === "win32"
+  function sameDirectory(previous: BigIntStats, current: BigIntStats) {
+    return (
+      previous.ino === current.ino &&
+      previous.dev === current.dev &&
+      (!windows || previous.birthtimeNs === current.birthtimeNs)
+    )
+  }
+
+  function schedule(structural: boolean) {
+    // Keep the longer quiet period through the whole burst when an editor replaces a file.
+    structuralChange ||= structural
+    clearTimeout(timer)
+    timer = setTimeout(
+      () => {
+        structuralChange = false
+        onChange()
+      },
+      structuralChange ? 80 : 40,
+    )
+  }
+
+  function notifyReplacement() {
+    clearTimeout(timer)
+    structuralChange = false
+    onChange()
+  }
 
   function refresh() {
     if (closed) return
     const seen = new Set<string>()
+    const observed = new Map<string, BigIntStats>()
     function visit(directory: string) {
       const path = resolve(root, directory)
-      const stat = lstatSync(path, { throwIfNoEntry: false })
-      if (!stat?.isDirectory()) return
-      seen.add(directory)
-      if (watchers.get(directory)?.inode !== stat.ino) {
-        watchers.get(directory)?.watcher.close()
-        const watcher = watch(path, (kind, name) => {
-          if (closed || (name && !includes(join(directory, name.toString())))) return
-          // Known content writes can settle sooner. Keep the longer quiet period through
-          // the whole burst when an editor replaces a file or the directory tree changes.
-          structuralChange ||= kind !== "change" || !name
-          clearTimeout(timer)
-          timer = setTimeout(
-            () => {
-              structuralChange = false
-              onChange()
-            },
-            structuralChange ? 80 : 40,
-          )
-        })
-        watchers.set(directory, { watcher, inode: stat.ino })
-      }
-      for (const entry of readdirSync(path, { withFileTypes: true })) {
-        const child = join(directory, entry.name)
-        if (entry.isDirectory() && includes(child)) visit(child)
+      try {
+        const stat = directoryStat(directory)
+        if (!stat?.isDirectory()) return
+        if (windows) observed.set(directory, stat)
+        const previous = watchers.get(directory)
+        if (!previous || !sameDirectory(previous.stat, stat)) {
+          const recursive = windows && directory === ""
+          const watcher = watch(path, { recursive }, (kind, name) => {
+            if (closed) return
+            if (name) {
+              const changed = join(directory, name.toString())
+              if (!includes(changed)) return
+              const parent = dirname(changed)
+              if (recursive && parent !== "." && !watchers.has(parent)) return
+            }
+            schedule(kind !== "change" || !name)
+          })
+          watcher.on("error", () => {
+            // A deleted directory can invalidate the watch asynchronously on Windows.
+            // The next rebuild refreshes subscriptions from the current input tree.
+            if (closed || watchers.get(directory)?.watcher !== watcher) return
+            watchers.delete(directory)
+            watcher.close()
+            schedule(true)
+          })
+          watchers.set(directory, { watcher, stat })
+          previous?.watcher.close()
+        }
+        const entries = readdirSync(path, { withFileTypes: true })
+        seen.add(directory)
+        for (const entry of entries) {
+          const child = join(directory, entry.name)
+          if (entry.isDirectory() && includes(child)) visit(child)
+        }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
+        // A concurrent rename can remove this entry. Keep refreshing its siblings.
       }
     }
-    try {
-      visit("")
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
-      // A concurrent rename removed an entry after enumeration. Its parent is already watched.
-      return
-    }
+    visit("")
+    observedDirectories = observed
     for (const [directory, { watcher }] of watchers)
       if (!seen.has(directory)) {
         watcher.close()
@@ -58,10 +97,28 @@ export function watchInputs(
       }
   }
 
+  // ReadDirectoryChangesW can leave a live handle on a directory moved away from its watched path.
+  const reconcile = windows
+    ? setInterval(() => {
+        for (const [directory, previous] of observedDirectories) {
+          try {
+            const current = directoryStat(directory)
+            if (current?.isDirectory() && sameDirectory(previous, current)) continue
+          } catch {
+            // Let refresh report the filesystem error through the normal build path.
+          }
+          notifyReplacement()
+          break
+        }
+      }, 250).unref()
+    : undefined
+
   function close() {
     closed = true
     clearTimeout(timer)
+    clearInterval(reconcile)
     for (const { watcher } of watchers.values()) watcher.close()
+    watchers.clear()
   }
   return { refresh, close }
 }

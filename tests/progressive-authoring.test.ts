@@ -358,6 +358,32 @@ test("folder metadata modules are literal declarations", async (t) => {
   })
 })
 
+test("folder metadata reads TypeScript declarations without evaluation or parser recovery", async (t) => {
+  const { write, load } = await fixture(t)
+  await write("content/guides/start.md", "# Start")
+  const path = "content/guides/_meta.ts"
+  await write(
+    path,
+    [
+      'import type { Missing } from "package-that-does-not-exist"',
+      'import { defineMeta as metadata, nav as navigation } from "@docs-sdk-dev/site/config"',
+      "type Folder = { title: string }",
+      'export default metadata({ title: "Guides", pages: [navigation.auto()] } as const satisfies Folder)',
+    ].join("\n"),
+  )
+  await load()
+  for (const invalid of [
+    'export default { title: "Guides"',
+    'export default { title: "Guides", title: "Duplicate" }',
+    'export default { ["title"]: "Computed" }',
+    'export default { pages: [, "start"] }',
+    "export default { pages: [nav?.auto()] }",
+  ]) {
+    await write(path, invalid)
+    await assert.rejects(load(), { code: "DOCS_PAGE_INVALID" })
+  }
+})
+
 test("existing editing operations recognize the flat content convention", async (t) => {
   const { root, write } = await fixture(t)
   const markdown = "content/guide/start.md"

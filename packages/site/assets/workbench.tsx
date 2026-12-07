@@ -305,13 +305,31 @@ function Workbench() {
   }
   async function save() {
     const current = review()!
-    const created = !source()
-    const old = source()?.source
-    await request(created ? "scaffold-apply" : "apply", { ...input(), review: current.review })
-    const selected = { ...page()!, file: current.file }
-    if (created) setPages(pages().map((item) => (item.key === selected.key ? selected : item)))
-    await open(selected)
-    setPrevious(old)
+    const loaded = source()
+    if (loaded) {
+      const candidate = draft()
+      const { revision } = await request<{ revision: string }>("apply", {
+        file: loaded.file,
+        expected: loaded.revision,
+        candidate,
+        review: current.review,
+      })
+      setSource({ ...loaded, revision, source: candidate })
+      setPrevious(loaded.source)
+      setReview(undefined)
+    } else {
+      const created = await request<Source>("scaffold-apply", {
+        ...input(),
+        review: current.review,
+      })
+      const selected = { ...page()!, file: created.file }
+      setPages(pages().map((item) => (item.key === selected.key ? selected : item)))
+      setPage(selected)
+      setSource(created)
+      setDraft(created.source)
+      setReview(undefined)
+      setPrevious(undefined)
+    }
     setStatus("Saved " + current.file)
   }
   return (

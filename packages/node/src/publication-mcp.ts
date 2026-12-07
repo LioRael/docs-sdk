@@ -2,18 +2,17 @@ import { readFileSync } from "node:fs"
 import {
   checkContracts,
   defineOperation,
-  documentMarkdown,
   encodeSemanticShards,
   executeOperation,
   sectionEntityId,
-  sectionMarkdown,
+  shardKey,
   variantId,
   type Context,
   type Identity,
   type JsonSchema,
 } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
-import { createReader } from "@docs-sdk-dev/reader"
+import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 import { contextualSearch } from "@docs-sdk-dev/reader"
 import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
 import type { WebPublication } from "./web-publication-reader.js"
@@ -36,32 +35,59 @@ const read = {
 } as const
 
 function publicationHost(publication: WebPublication, signal: AbortSignal) {
-  const { documents, search, semantic } = publication
-  const manifest = { ...publication.manifest }
-  const shards = encodeSemanticShards(semantic, { digest })
-  manifest.semantic = shards.pointer
-  const files = new Map(shards.files.map((item) => [item.path, item.text]))
-  const markdown = (text: string) =>
+  const { manifest } = publication
+  const mount = (text: string) =>
     manifest.basePath ? mountMarkdown(text, manifest.basePath) : text
-  for (const [i, page] of manifest.documents.entries()) {
-    const document = documents[i]!
-    files.set(page.markdown, markdown(documentMarkdown(document)))
-    for (const [j, section] of page.sections.entries())
-      files.set(section.markdown, markdown(sectionMarkdown(document.sections[j]!)))
-  }
-  const readText = async (path: string) => {
-    const value = files.get(path)
-    if (value === undefined) throw new Error("Publication resource is unavailable.")
-    return value
-  }
+  let compiled: ReturnType<typeof createCompiledPublication> | undefined
+  const content = () =>
+    (compiled ??= createCompiledPublication(publication, { transformMarkdown: mount }))
+  let retrieval: ReturnType<typeof createRetrieval> | undefined
+  let graph: ReturnType<typeof createSemanticReader> | undefined
+  let shards: ReturnType<typeof encodeSemanticShards> | undefined
+
   return {
     manifest,
-    readText,
-    reader: createReader(manifest, readText),
-    retrieval: createRetrieval({ revision: manifest.buildRevision, index: search }),
     signal,
-    graph: createSemanticReader(semantic),
-    semantic,
+    get reader() {
+      return content().reader
+    },
+    get retrieval() {
+      return (retrieval ??= createRetrieval({
+        revision: manifest.buildRevision,
+        index: publication.search,
+      }))
+    },
+    get graph() {
+      return (graph ??= createSemanticReader(publication.semantic))
+    },
+    get semantic() {
+      return publication.semantic
+    },
+    resources(uri?: string) {
+      if (uri === undefined || !uri.startsWith("docs://semantic/")) {
+        return {
+          manifest,
+          readText: (path: string) => content().readText(path),
+          semanticSubjects() {
+            const index = publication.semantic
+            const subjects = new Set(index.entities.map(({ id }) => shardKey(id)))
+            for (const relation of index.relations) {
+              subjects.add(shardKey(relation.source))
+              subjects.add(shardKey(relation.target))
+            }
+            return [...subjects]
+          },
+        }
+      }
+      shards ??= encodeSemanticShards(publication.semantic, { digest })
+      const files = new Map(shards.files.map(({ path, text }) => [path, text]))
+      return {
+        manifest: { ...manifest, semantic: shards.pointer },
+        async readText(path: string) {
+          return files.get(path) ?? content().readText(path)
+        },
+      }
+    },
   }
 }
 
@@ -89,7 +115,7 @@ const operations = [
     },
     output: { type: "object" },
     async run(input: { query?: string; document?: Identity; context?: Context }, host: Host) {
-      const { reader, retrieval, manifest, signal } = host
+      const { reader, manifest, signal } = host
       if (input.document)
         return {
           buildRevision: manifest.buildRevision,
@@ -98,36 +124,33 @@ const operations = [
             edition: input.document.dimensions,
           }),
         }
-      const sections = new Map(
-        manifest.documents.flatMap((document) =>
-          document.sections.map(
-            (section) =>
-              [
-                variantId(
-                  sectionEntityId(document.identity, section.id),
-                  document.identity.dimensions,
-                ),
-                { document, section },
-              ] as const,
-          ),
-        ),
-      )
       const requested = input.context ?? {}
       const filters = manifest.dimensionDeclarations?.length
         ? contextualSearch(manifest, reader, requested).options
         : { context: requested }
-      const { hits } = await retrieval.query(input.query!, { ...filters, limit: 3, signal })
+      const { hits } = await host.retrieval.query(input.query!, { ...filters, limit: 3, signal })
       const results = await Promise.all(
         hits.map(async ({ result: hit, rank, citation }) => {
-          const selected = sections.get(hit.section)
           const route = (manifest.basePath ?? "") + hit.route
           const result = { ...hit, route, rank, citation: { ...citation, route } }
-          if (!selected) return result
-          const heading = hit.subheading ? hit.route.split("#")[1] : undefined
+          const [pathname, anchor] = route.split("#", 2)
+          const selected = reader.route(pathname!)
+          if (selected.status !== "document") return result
+          const { identity } = selected.document
+          const projected = reader.projection(identity, hit.context)
+          const section = projected?.sections.find(({ id }) => {
+            const entity = sectionEntityId(identity, id)
+            return (
+              hit.section === variantId(entity, identity.dimensions) ||
+              hit.section === variantId(entity, hit.context)
+            )
+          })
+          if (!section) return result
           const excerpt = await reader.read(
-            selected.document.identity,
-            selected.section.id,
-            heading,
+            identity,
+            section.id,
+            hit.subheading ? anchor : undefined,
+            hit.context,
           )
           const cap = 1600
           return {
@@ -234,11 +257,11 @@ export async function servePublicationMcp(
           { host, allow: ["read"], allowProjectCode: false, digest },
         ),
       refuse: async () => [],
-      publication: async (pin) => (pin === undefined ? host : undefined),
+      publication: async (pin, uri) => (pin === undefined ? host.resources(uri) : undefined),
     },
     version,
     request.headers.get("mcp-protocol-version") ?? undefined,
   )
-  const body = await server.handle(message)
+  const body = await server.handle(message, request.signal)
   return body ? Response.json(body, { headers }) : new Response(null, { status: 202, headers })
 }

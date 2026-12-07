@@ -753,7 +753,8 @@ export function project(
     snapshot.files.has("site/renderers.tsx")
   const linkRevision = digest(
     JSON.stringify([
-      options?.includeDrafts ?? false,
+      includeDrafts &&
+        (Object.keys(registry).length > 0 || authoredPages.some((page) => page.draft)),
       [...authorRoutes],
       [...dynamicRoutes].map(([file, pages]) => [
         file,
@@ -1938,50 +1939,83 @@ export function project(
           source: overlay.file,
         })
     let factsRevision: string | undefined
+    const persist =
+      !definition.access &&
+      !definition.privateFacts?.length &&
+      !candidate &&
+      !(includeDrafts && authoredPages.some((page) => page.draft))
+    // A declarative composition can depend on any captured local source. Reuse it only at the exact snapshot.
+    const compositionRevision =
+      persist &&
+      assemblies?.persistent &&
+      !collections.length &&
+      !nativeEntities.size &&
+      !definition.registry?.ordered.length &&
+      !discoverConfig(snapshot.files).entry &&
+      ![...snapshot.files.keys()].some(
+        (path) => !path.startsWith("site/") && /\.[cm]?[jt]sx?$/.test(path),
+      ) &&
+      [...(definition.templates?.values() ?? [])].every(
+        ({ source, revision }) => source.endsWith(".template.json") && !revision,
+      )
+        ? snapshot.revision
+        : undefined
     const standalone =
       assemblies &&
-      !validated.some((page) => "parts" in page) &&
       !definition.values &&
       !valueLayers.size &&
       !definition.site?.context &&
-      !resolvePackageInclude &&
-      componentsRevision !== undefined &&
-      !bindings &&
-      !pageReads.some((reads) => reads.includes) &&
-      !validated.some((page) => page.meta && Object.hasOwn(page.meta, "template"))
-        ? await assemblies.assemble(validated, compilePage, (page) => {
-            const sourceRevision =
-              candidate?.file === page.file
-                ? digest(candidate.text)
-                : snapshot.files.get(page.file)?.revision
-            const content = page.content
-            const readsFacts =
-              page.contentDependencies?.length ||
-              (content &&
-                (content.blocks.some(
-                  (block) =>
-                    block.type === "reference" ||
-                    block.type === "include" ||
-                    block.type === "custom" ||
-                    block.type === "slot" ||
-                    block.type === "value",
-                ) ||
-                  hasValueToken(JSON.stringify(content))))
-            const projectionFacts =
-              readsFacts && factIndex
-                ? (factsRevision ??= digest(canonicalJson(factIndex.index)))
-                : undefined
-            return JSON.stringify([
-              style,
-              page.routeParameters,
-              linkRevision,
-              page,
-              sourceRevision,
-              componentsRevision,
-              scoped?.definitions(page),
-              projectionFacts,
-            ])
-          })
+      !resolvePackageInclude
+        ? await assemblies.assemble(
+            validated,
+            compilePage,
+            (page, index) => {
+              const reads = pageReads[index]!
+              const content = page.content
+              const composed = reads.includes || (page.meta && Object.hasOwn(page.meta, "template"))
+              const usesComponents = !page.file.endsWith(".md") || content !== undefined
+              if (
+                reads.facts ||
+                "parts" in page ||
+                (composed && !compositionRevision) ||
+                (usesComponents && componentsRevision === undefined)
+              )
+                return undefined
+              const sourceRevision =
+                candidate?.file === page.file
+                  ? digest(candidate.text)
+                  : snapshot.files.get(page.file)?.revision
+              const readsFacts =
+                page.contentDependencies?.length ||
+                (content &&
+                  (content.blocks.some(
+                    (block) =>
+                      block.type === "reference" ||
+                      block.type === "include" ||
+                      block.type === "custom" ||
+                      block.type === "slot" ||
+                      block.type === "value",
+                  ) ||
+                    hasValueToken(JSON.stringify(content))))
+              const projectionFacts =
+                readsFacts && factIndex
+                  ? (factsRevision ??= digest(canonicalJson(factIndex.index)))
+                  : undefined
+              return JSON.stringify([
+                style,
+                page.routeParameters,
+                linkRevision,
+                page,
+                sourceRevision,
+                usesComponents ? componentsRevision : undefined,
+                definition.access?.names,
+                scoped?.definitions(page),
+                projectionFacts,
+                composed ? compositionRevision : undefined,
+              ])
+            },
+            persist,
+          )
         : await Promise.all(validated.map((page) => compilePage(page)))
     const documents = [...standalone]
     const authored = new Map(standalone.map((page, index) => [page.key, index]))

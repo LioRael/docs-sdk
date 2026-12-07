@@ -1,11 +1,23 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
-import { appendFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import {
+  appendFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  utimes,
+  writeFile,
+} from "node:fs/promises"
 import { resolve } from "node:path"
 import test from "node:test"
 import { promisify } from "node:util"
 import { createProjectionCache, type Provenance } from "@docs-sdk-dev/core"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
+import { openBuildCache } from "../packages/node/src/projection-cache.ts"
+import type { DevBuildReply } from "../packages/site/src/dev-builder.ts"
 
 const cli = resolve("packages/cli/dist/cli.js")
 const run = promisify(execFile)
@@ -142,7 +154,194 @@ test("independent builds reuse search text and complete semantic shards", async 
   assert.equal(uncached.inventoryRevision, recovered.inventoryRevision)
 })
 
-test("a change in the installed compiler bytes invalidates the persistent projection cache", async (t) => {
+test("a byte-bounded cache persists recent entries when the complete cache exceeds the limit", async (t) => {
+  const workspace = resolve(".docs-sdk")
+  await mkdir(workspace, { recursive: true })
+  const root = await mkdtemp(resolve(workspace, "cache-byte-budget-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  const open = () =>
+    openBuildCache(root, "fixtures", (value): value is string => typeof value === "string")
+  const first = await open()
+  assert.ok(first)
+  // Count UTF-8 bytes, including entries with many non-ASCII characters.
+  const large = "文".repeat(6 * 1024 * 1024)
+  first.cache.set("older", large)
+  first.cache.set("newer", large)
+  first.cache.set("small", "retained")
+  await first.save()
+
+  const reopened = await open()
+  assert.ok(reopened)
+  assert.equal(reopened.cache.get("older"), undefined)
+  assert.equal(reopened.cache.get("newer"), large)
+  assert.equal(reopened.cache.get("small"), "retained")
+})
+
+test("native host builds reuse semantic entities from a separate Site build", async (t) => {
+  const workspace = resolve(".docs-sdk")
+  await mkdir(workspace, { recursive: true })
+  const root = await mkdtemp(resolve(workspace, "cross-host-entities-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(resolve(pages, "intro.md"), "# Intro\n\nConfigure the host.\n")
+  const first = await build(root, cli, true, true)
+  const entityFile = resolve(root, ".docs-sdk/cache/semantic-entities/v1.json")
+  const old = new Date("2025-01-01T00:00:00Z")
+  await utimes(entityFile, old, old)
+
+  const compile = (indexes: "on" | "off") =>
+    run(
+      process.execPath,
+      [
+        "--input-type=module",
+        "--eval",
+        `import { compileWebPublication } from "./packages/node/dist/web-publication.js"
+      console.log(JSON.stringify(await compileWebPublication(process.argv[1])))`,
+        root,
+      ],
+      {
+        env: { ...process.env, DOCS_SDK_INDEX_CACHE: indexes, DOCS_SDK_PROJECTION_CACHE: indexes },
+      },
+    )
+
+  const warm = await compile("on")
+  assert.equal((await stat(entityFile)).mtimeMs, +old)
+  assert.equal(warm.stdout, (await compile("off")).stdout)
+  assert.equal((await build(root, cli, true, true)).inventoryRevision, first.inventoryRevision)
+})
+
+test("native hosts with a live cache persist reusable work across processes", async (t) => {
+  const workspace = resolve(".docs-sdk")
+  await mkdir(workspace, { recursive: true })
+  const root = await mkdtemp(resolve(workspace, "native-host-caches-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  const input = resolve(pages, "intro.md")
+  await writeFile(input, "# Intro\n\nRead the host configuration.\n")
+  const compile = () =>
+    run(
+      process.execPath,
+      [
+        "--input-type=module",
+        "--eval",
+        `import { compileWebPublication, createWebPublicationCache } from "./packages/node/dist/web-publication.js"
+        const cache = createWebPublicationCache()
+        const first = await compileWebPublication(process.argv[1], undefined, cache)
+        const second = await compileWebPublication(process.argv[1], undefined, cache)
+        if (JSON.stringify(first) !== JSON.stringify(second)) throw Error("Live cache changed the publication.")
+        console.log(JSON.stringify(first))`,
+        root,
+      ],
+      { env: { ...process.env, DOCS_SDK_INDEX_CACHE: "on", DOCS_SDK_PROJECTION_CACHE: "on" } },
+    )
+
+  const cold = await compile()
+  const cacheFiles = ["semantic-entities", "search-text", "projections"].map((name) =>
+    resolve(root, ".docs-sdk/cache", name, "v1.json"),
+  )
+  const before = await Promise.all(cacheFiles.map((path) => readFile(path, "utf8")))
+  const old = new Date("2025-01-01T00:00:00Z")
+  await Promise.all(cacheFiles.map((path) => utimes(path, old, old)))
+  assert.equal((await compile()).stdout, cold.stdout)
+  assert.deepEqual(
+    await Promise.all(cacheFiles.map(async (path) => (await stat(path)).mtimeMs)),
+    cacheFiles.map(() => +old),
+  )
+
+  await writeFile(input, "# Intro\n\nEdit the host configuration.\n")
+  assert.notEqual((await compile()).stdout, cold.stdout)
+  assert.notDeepEqual(await Promise.all(cacheFiles.map((path) => readFile(path, "utf8"))), before)
+})
+
+test("Site development shares compatible projections and indexes with native hosts across restarts", async (t) => {
+  const workspace = resolve(".docs-sdk")
+  await mkdir(workspace, { recursive: true })
+  const root = await mkdtemp(resolve(workspace, "site-dev-caches-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await mkdir(resolve(root, "site"))
+  await writeFile(resolve(root, "site/theme.tsx"), "export default {}\n")
+  await writeFile(
+    resolve(pages, "intro.md"),
+    "# Intro\n\n[Read the settings](settings.md#options).\n",
+  )
+  const target = resolve(pages, "settings.md")
+  await writeFile(target, "# Settings\n\n## Options\n\nOriginal settings.\n")
+
+  const execute = (source: string, enabled = true, assemblies = false) =>
+    run(process.execPath, ["--input-type=module", "--eval", source, root], {
+      env: {
+        ...process.env,
+        DOCS_SDK_PROJECTION_CACHE: enabled ? "on" : "off",
+        DOCS_SDK_INDEX_CACHE: enabled ? "on" : "off",
+        DOCS_SDK_ASSEMBLY_CACHE: assemblies ? "on" : "off",
+      },
+    })
+  const native = `import { compileWebPublication } from "./packages/node/dist/web-publication.js"
+    console.log(JSON.stringify(await compileWebPublication(process.argv[1])))`
+  await execute(native)
+  const buildDev = async (enabled = true, assemblies = false) => {
+    const { stdout } = await execute(
+      `import { createDevBuilder } from "./packages/site/dist/dev-builder.js"
+      const result = await createDevBuilder(process.argv[1])()
+      console.log(JSON.stringify(result.event))`,
+      enabled,
+      assemblies,
+    )
+    const event = JSON.parse(stdout) as DevBuildReply["event"]
+    assert.ok(event.type === "built", stdout)
+    return event
+  }
+  const cacheFiles = ["projections", "semantic-entities", "search-text"].map((name) =>
+    resolve(root, ".docs-sdk/cache", name, "v1.json"),
+  )
+  const old = new Date("2025-01-01T00:00:00Z")
+  await Promise.all(cacheFiles.map((path) => utimes(path, old, old)))
+  const warm = await buildDev()
+  assert.deepEqual(warm.projections, { reused: 2, compiled: 0 })
+  assert.equal(warm.entities?.compiled, 0)
+  assert.deepEqual(
+    await Promise.all(cacheFiles.map(async (path) => (await stat(path)).mtimeMs)),
+    cacheFiles.map(() => +old),
+  )
+
+  await appendFile(target, "\nUpdated settings.\n")
+  const edited = await buildDev()
+  assert.deepEqual(edited.projections, { reused: 1, compiled: 1 })
+  const shards = resolve(root, ".docs-sdk/cache/semantic-shards/v1.json")
+  await utimes(shards, old, old)
+  assert.deepEqual((await buildDev()).projections, { reused: 2, compiled: 0 })
+  assert.equal((await stat(shards)).mtimeMs, +old)
+  const inventory = resolve(root, "dist/site/artifacts.json")
+  const cached = await readFile(inventory)
+  assert.deepEqual((await buildDev(false)).projections, { reused: 0, compiled: 2 })
+  assert.deepEqual(await readFile(inventory), cached)
+
+  const nativeCold = await execute(native, false, true)
+  const assemblyFile = resolve(root, ".docs-sdk/cache/page-assemblies/v1.json")
+  await utimes(assemblyFile, old, old)
+  const loaded = await buildDev(false, true)
+  assert.deepEqual(loaded.pages, { reused: 2, compiled: 0 })
+  assert.deepEqual(loaded.projections, { reused: 0, compiled: 0 })
+  assert.equal((await stat(assemblyFile)).mtimeMs, +old)
+  assert.deepEqual(await readFile(inventory), cached)
+
+  await appendFile(target, "\nA new revision.\n")
+  assert.deepEqual((await buildDev(false, true)).pages, { reused: 1, compiled: 1 })
+  await utimes(assemblyFile, old, old)
+  const fromSite = await execute(native, false, true)
+  assert.notEqual(fromSite.stdout, nativeCold.stdout)
+  assert.equal(fromSite.stdout, (await execute(native, false)).stdout)
+  assert.equal((await stat(assemblyFile)).mtimeMs, +old)
+
+  await rm(resolve(root, "site/theme.tsx"))
+  assert.deepEqual((await buildDev(false, true)).pages, { reused: 0, compiled: 2 })
+})
+
+test("persistent projections survive relocation and invalidate when compiler bytes change", async (t) => {
   const workspace = resolve(".docs-sdk")
   await mkdir(workspace, { recursive: true })
   const root = await mkdtemp(resolve(workspace, "projection-compiler-"))
@@ -165,8 +364,25 @@ test("a change in the installed compiler bytes invalidates the persistent projec
   const command = resolve(host, "dist/cli.js")
   assert.deepEqual((await build(root, command)).projectionCache, { hits: 0, misses: 1 })
   assert.deepEqual((await build(root, command)).projectionCache, { hits: 1, misses: 0 })
-  await appendFile(resolve(core, "dist/markdown.js"), "\n// Changed installed compiler bytes.\n")
-  assert.deepEqual((await build(root, command)).projectionCache, { hits: 0, misses: 1 })
+  const movedRoot = resolve(root, ".docs-sdk/moved")
+  const movedHost = resolve(movedRoot, ".docs-sdk/host")
+  await mkdir(resolve(movedRoot, ".docs-sdk"), { recursive: true })
+  await cp(resolve(root, "content"), resolve(movedRoot, "content"), { recursive: true })
+  await cp(resolve(root, ".docs-sdk/cache"), resolve(movedRoot, ".docs-sdk/cache"), {
+    recursive: true,
+  })
+  await cp(host, movedHost, { recursive: true })
+  const movedCommand = resolve(movedHost, "dist/cli.js")
+  assert.deepEqual((await build(movedRoot, movedCommand)).projectionCache, { hits: 1, misses: 0 })
+
+  await appendFile(
+    resolve(
+      movedHost,
+      "node_modules/@docs-sdk-dev/node/node_modules/@docs-sdk-dev/core/dist/markdown.js",
+    ),
+    "\n// Changed installed compiler bytes.\n",
+  )
+  assert.deepEqual((await build(movedRoot, movedCommand)).projectionCache, { hits: 0, misses: 1 })
 })
 
 test("a remounted page cannot reuse a projection resolving a different Git origin", async (t) => {

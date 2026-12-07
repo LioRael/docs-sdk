@@ -36,32 +36,51 @@ export function createCompiledPublication(
   const { manifest, themeLabels, contexts, resources, metadata } = source
   let pages: Map<string, Document> | undefined
   const documents = () => (pages ??= new Map(source.documents.map((page) => [page.key, page])))
-  const markdown = new Map<string, () => string>()
-  const projections = new Map<string, number>()
-  function readDocument(entry: { key: string; markdown?: string }): Document {
-    const page = documents().get(entry.key)
-    if (!page) throw new Error("Missing compiled document: " + entry.key)
-    const position = entry.markdown === undefined ? undefined : projections.get(entry.markdown)
-    return position === undefined ? page : page.contextVariants![position]!.document
-  }
-  for (const record of manifest.documents) {
-    const alternatives = record.contextVariants ?? []
-    for (const [index, projection] of [record, ...alternatives].entries()) {
-      if (index) projections.set(projection.markdown, index - 1)
-      const selected = { key: record.key, markdown: projection.markdown }
-      markdown.set(projection.markdown, () => documentMarkdown(readDocument(selected)))
-      for (const section of projection.sections)
-        markdown.set(section.markdown, () => {
-          const target = readDocument(selected).sections.find((item) => item.id === section.id)
-          if (!target) throw new Error("Missing compiled section: " + section.id)
-          return sectionMarkdown(target)
-        })
+  type MarkdownProjection = { key: string; variant?: number; section?: string }
+  let paths: Map<string, MarkdownProjection> | undefined
+
+  function markdownPaths() {
+    if (paths) return paths
+    const entries = new Map<string, MarkdownProjection>()
+    for (const record of manifest.documents) {
+      const alternatives = record.contextVariants ?? []
+      for (const [index, projection] of [record, ...alternatives].entries()) {
+        const location = { key: record.key, ...(index && { variant: index - 1 }) }
+        entries.set(projection.markdown, location)
+        for (const section of projection.sections)
+          entries.set(section.markdown, { ...location, section: section.id })
+      }
     }
+    return (paths = entries)
   }
+
+  function pageFor(key: string): Document {
+    const page = documents().get(key)
+    if (!page) throw new Error("Missing compiled document: " + key)
+    return page
+  }
+
+  function readDocument(entry: { key: string; markdown?: string }): Document {
+    const page = pageFor(entry.key)
+    if (!entry.markdown || !page.contextVariants?.length) return page
+    const projection = markdownPaths().get(entry.markdown)
+    return projection?.key === entry.key &&
+      projection.section === undefined &&
+      projection.variant !== undefined
+      ? page.contextVariants[projection.variant]!.document
+      : page
+  }
+
   async function readText(path: string) {
-    const read = markdown.get(path)
-    if (!read) throw new Error("Missing publication Markdown: " + path)
-    return transformMarkdown(read())
+    const projection = markdownPaths().get(path)
+    if (!projection) throw new Error("Missing publication Markdown: " + path)
+    const page = pageFor(projection.key)
+    const document =
+      projection.variant === undefined ? page : page.contextVariants![projection.variant]!.document
+    if (projection.section === undefined) return transformMarkdown(documentMarkdown(document))
+    const target = document.sections.find((item) => item.id === projection.section)
+    if (!target) throw new Error("Missing compiled section: " + projection.section)
+    return transformMarkdown(sectionMarkdown(target))
   }
   const reader = createReader(manifest, readText)
   let labels: ReturnType<typeof createThemeLabelReader> | undefined

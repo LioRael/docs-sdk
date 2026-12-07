@@ -5,6 +5,7 @@ export {
   buildSnapshot,
   startBuildPhase,
 } from "./build.js"
+export { openCompilationStores } from "./projection-cache.js"
 export { annotateDocuments } from "./code-annotations.js"
 export {
   type OgCacheObservation,
@@ -40,4 +41,9 @@ export {
   type SiteStyleFeature,
   type WithWeb,
 } from "./web-adapter.js"
-export { applyWorkbench, previewWorkbench, workbenchSource } from "./workbench.js"
+export {
+  applyWorkbench,
+  previewWorkbench,
+  scaffoldWorkbenchSource,
+  workbenchSource,
+} from "./workbench.js"

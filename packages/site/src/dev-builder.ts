@@ -6,11 +6,18 @@ import {
   createProjectionCache,
   DocsError,
 } from "@docs-sdk-dev/core"
-import { buildSite } from "./build.js"
-import { digest, createPageAssemblyCache } from "@docs-sdk-dev/node/internal/project"
-import { StaleCommonJsModule } from "@docs-sdk-dev/node/internal/project"
+import { buildProjectSnapshot } from "./build.js"
+import {
+  capture,
+  digest,
+  createPageAssemblyCache,
+  StaleCommonJsModule,
+} from "@docs-sdk-dev/node/internal/project"
 import type { DevEvent, DevMessage } from "./dev.js"
-import type { OgCacheObservation } from "@docs-sdk-dev/node/internal/site-build"
+import {
+  openCompilationStores,
+  type OgCacheObservation,
+} from "@docs-sdk-dev/node/internal/site-build"
 
 export interface DevOgCache {
   revision: string
@@ -21,30 +28,48 @@ export type DevBuildReply =
   | { event: Omit<DevEvent, "ms">; ogCache: DevOgCache; proxy?: Readonly<Record<string, string>> }
   | { event: Extract<DevMessage, { type: "failed" }>; refreshCommonJs: boolean }
 
+async function openDevCaches(root: string) {
+  const stores = await openCompilationStores(root, {
+    shards: process.env.DOCS_SDK_INDEX_CACHE === "on",
+  })
+  const disk = stores.projections
+  return {
+    projections: disk ? { ...disk.cache, stats: () => disk.stats } : createProjectionCache(),
+    assemblies: createPageAssemblyCache({ persisted: stores.assemblies?.cache }),
+    builders: {
+      entities: createSemanticIndexBuilder(stores.entities?.cache),
+      manifest: createManifestBuilder(),
+      semantic: createSemanticShardEncoder({ digest }, stores.shards?.cache).encode,
+      search: createSearchRecordBuilder(stores.search?.cache).records,
+    },
+    save: stores.save,
+  }
+}
+
 export function createDevBuilder(root: string) {
-  const entities = createSemanticIndexBuilder()
-  const manifest = createManifestBuilder()
-  const semantic = createSemanticShardEncoder({ digest })
-  const search = createSearchRecordBuilder()
-  const assemblies = createPageAssemblyCache()
-  const projections = createProjectionCache()
+  let caches: ReturnType<typeof openDevCaches> | undefined
   return async function build(): Promise<DevBuildReply> {
-    const sourceStats = assemblies.sources!.stats()
-    const previousPages = assemblies.stats()
-    const previousCollections = assemblies.collectionStats()
-    const before = projections.stats()
     try {
+      const [{ projections, assemblies, builders, save }, snapshot] = await Promise.all([
+        (caches ??= openDevCaches(root)),
+        capture(root),
+      ])
+      const sourceStats = assemblies.sources!.stats()
+      const previousPages = assemblies.stats()
+      const previousCollections = assemblies.collectionStats()
+      const { hits, misses } = projections.stats()
       const ogCache: DevOgCache["documents"] = Object.create(null)
-      const result = await buildSite(root, {
+      const result = await buildProjectSnapshot(root, snapshot, {
         includeDrafts: true,
         accessSsr: true,
         projections,
         assemblies,
-        builders: { entities, manifest, search: search.records, semantic: semantic.encode },
+        builders,
         onOgCache(document, observation) {
           ogCache[document] = observation
         },
       })
+      await save()
       const after = projections.stats(),
         sourceAfter = assemblies.sources!.stats()
       return {
@@ -70,7 +95,7 @@ export function createDevBuilder(root: string) {
             reused: assemblies.stats().reused - previousPages.reused,
             compiled: assemblies.stats().compiled - previousPages.compiled,
           },
-          projections: { reused: after.hits - before.hits, compiled: after.misses - before.misses },
+          projections: { reused: after.hits - hits, compiled: after.misses - misses },
         },
       }
     } catch (error) {

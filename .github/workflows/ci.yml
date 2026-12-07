@@ -26,6 +26,19 @@ jobs:
       - run: bun run test:prepare
       - run: node --import tsx --test --test-shard=${{ matrix.shard }} tests/*.test.ts
 
+  watch-inputs:
+    name: Project input watcher (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - run: bun run build:packages
+      - run: node --import tsx --test tests/watch-inputs.test.ts
+
   packages:
     runs-on: ubuntu-latest
     steps:

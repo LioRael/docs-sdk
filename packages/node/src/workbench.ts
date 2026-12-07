@@ -12,6 +12,7 @@ import {
 import { withSourceLock } from "./source-write.js"
 import { readRefactorJournal, writeRefactor } from "./refactor-write.js"
 import { assetFiles, checkSite, validateSemantics } from "./web.js"
+import { applyReviewedScaffold, type ScaffoldInput } from "./scaffold.js"
 
 async function sourceContext(root: string, file: string) {
   if (typeof file !== "string" || !/\.(?:mdx?|doc\.json)$/.test(file))
@@ -32,12 +33,34 @@ async function sourceContext(root: string, file: string) {
 
 export async function workbenchSource(root: string, file: string) {
   const { input, definition } = await sourceContext(root, file)
-  const templates = Array.from(definition?.templates?.values() ?? [], (template) => ({
+  return {
+    file,
+    source: input.text,
+    revision: input.revision,
+    templates: workbenchTemplates(definition),
+  }
+}
+
+function workbenchTemplates(definition?: Awaited<ReturnType<typeof loadProject>>) {
+  return Array.from(definition?.templates?.values() ?? [], (template) => ({
     id: template.id,
     sections: template.sections.map((section) => section.id),
     schema: template.schema?.jsonSchema,
   }))
-  return { file, source: input.text, revision: input.revision, templates }
+}
+
+export async function scaffoldWorkbenchSource(
+  root: string,
+  input: ScaffoldInput & { review: string },
+) {
+  const { definition, result } = await applyReviewedScaffold(root, input)
+  const { file, source } = result
+  return {
+    file,
+    source,
+    revision: digest(source),
+    templates: file.endsWith(".doc.json") ? workbenchTemplates(definition) : [],
+  }
 }
 
 export interface WorkbenchEdit {

@@ -2838,8 +2838,8 @@
     },
     {
       "path": ["descriptions", "symbol:reference/site-workbench-bundle/buildWorkbench"],
-      "from": "The local development server requests this bundle on demand. It never enters the published site.",
-      "value": "本地开发服务器按需请求的包，不进入发布站点。"
+      "from": "Read the client bundle shipped with the local development server.",
+      "value": "读取随本地开发服务器分发的客户端包。"
     },
     {
       "path": ["descriptions", "symbol:reference/site/servePreview"],

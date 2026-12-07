@@ -1,11 +1,25 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type TestInfo } from "@playwright/test"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { serveDev } from "../packages/cli/dist/dev.js"
 
+async function startWorkbench(root: string, info: TestInfo) {
+  const startup = 120_000
+  const remaining = info.timeout
+  const started = performance.now()
+  info.setTimeout(remaining + startup)
+  const server = await test.step(
+    "Build and start the development site",
+    () => serveDev(root, { port: 0, workbench: true, log() {} }),
+    { timeout: startup },
+  )
+  info.setTimeout(remaining + Math.ceil(performance.now() - started))
+  return server
+}
+
 test("Workbench reviews, writes, restores and detects concurrent source edits", async ({
   page,
-}) => {
+}, info) => {
   const root = await mkdtemp(resolve(".docs-sdk/workbench-"))
   const directory = join(root, "content/pages/guides")
   const file = join(directory, "start.md")
@@ -13,7 +27,7 @@ test("Workbench reviews, writes, restores and detects concurrent source edits", 
   const original = "# Start\n\nFirst version.\n"
   await writeFile(file, original)
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await serveDev(root, { port: 0, workbench: true, log() {} })
+  const server = await startWorkbench(root, info)
   try {
     await page.goto(new URL("/__docs/workbench", server.url).href)
     const editor = page.getByRole("textbox", { name: "Page source" })
@@ -62,7 +76,7 @@ test("Workbench reviews, writes, restores and detects concurrent source edits", 
 
 test("Workbench edits typed template fields, reorders sections and scaffolds a generated document", async ({
   page,
-}) => {
+}, info) => {
   const root = await mkdtemp(resolve(".docs-sdk/workbench-schema-"))
   const directory = join(root, "content/pages/guide")
   const template = join(root, "content/templates")
@@ -96,7 +110,7 @@ export default { collections: [{ id: "auto",
     from: defineSource({ load: () => ({ records: [{ id: "news", title: "Generated news", data: {} }] }) }), template: {
       id: "article", source: "docs.config.ts", sections: [{ id: "body", build: () => ({ markdown: "News item" }) }] } }] }`,
   )
-  const server = await serveDev(root, { port: 0, workbench: true, log() {} })
+  const server = await startWorkbench(root, info)
   try {
     await page.goto(new URL("/__docs/workbench", server.url).href)
     const documents = page.getByRole("navigation", { name: "Documents" })
@@ -112,8 +126,11 @@ export default { collections: [{ id: "auto",
     await page.getByRole("button", { name: "Move footer earlier" }).click()
     await page.getByRole("button", { name: "Preview changes" }).click()
     await expect(page.getByRole("status")).toHaveText("Preview ready.")
+    const requestsAfterReview: string[] = []
+    page.on("request", (request) => requestsAfterReview.push(new URL(request.url()).pathname))
     await page.getByRole("button", { name: "Save reviewed changes" }).click()
     await expect(page.getByRole("status")).toContainText("Saved")
+    expect(requestsAfterReview).not.toContain("/__docs/workbench/source")
     const edited = JSON.parse(await readFile(file, "utf8"))
     expect(edited.data.summary).toBe("Edited from the schema form")
     expect(edited.sectionOrder).toEqual(["footer", "lead"])
@@ -127,8 +144,10 @@ export default { collections: [{ id: "auto",
     await expect(generated).toHaveAttribute("aria-current", "page")
     await page.getByRole("button", { name: "Preview changes" }).click()
     await expect(page.getByRole("status")).toHaveText("Preview ready.")
+    requestsAfterReview.length = 0
     await page.getByRole("button", { name: "Save reviewed changes" }).click()
     await expect(page.getByRole("status")).toContainText("Saved")
+    expect(requestsAfterReview).not.toContain("/__docs/workbench/source")
     const overlay = JSON.parse(
       await readFile(join(root, "content/pages/auto/news.doc.json"), "utf8"),
     )
