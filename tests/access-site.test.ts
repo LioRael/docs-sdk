@@ -3,7 +3,7 @@ import { generateProjectDeclarations } from "../packages/node/src/project-symbol
 import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import test from "node:test"
+import test, { type TestContext } from "node:test"
 import {
   createManifest,
   planAccessView,
@@ -692,7 +692,12 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   noStore(privateApi)
 })
 
-test("authorized contextual reading uses the same safe branch in HTML, outline, Markdown and Agent", async (t) => {
+for (const renderer of ["solid", "react"] as const) {
+  test(`the ${renderer} Site uses the same authorized reading in HTML, outline, Markdown and Agent`, (t) =>
+    assertAuthorizedReading(t, renderer))
+}
+
+async function assertAuthorizedReading(t: TestContext, renderer: "solid" | "react") {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk", "access-reading-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -703,6 +708,7 @@ test("authorized contextual reading uses the same safe branch in HTML, outline, 
     import { defineConfig } from "@docs-sdk-dev/site/config"
     import { defineAccess } from "@docs-sdk-dev/core/access"
     export default defineConfig({
+      site: { renderer: "${renderer}" },
       access: defineAccess({
         context: (request) => request.headers.get("authorization") === "Bearer valid",
         policies: { member: (member) => member },
@@ -791,4 +797,4 @@ Read the last recorded result.
         file.name,
       )
   }
-})
+}

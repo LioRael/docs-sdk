@@ -73,6 +73,7 @@ function renderPage(
     reading,
     localeKey,
     applicable,
+    markdownHref,
   } = resolvePageState(input, documents, site, snapshot)
   const group = navigationPresentation(navigation.views, canonicalDocument.key)
   const scoped = themeFor(canonicalDocument, group.theme)
@@ -114,7 +115,6 @@ function renderPage(
     restricted: !!auth?.dynamic,
     inlineExamples: false,
   })
-  const markdownHref = auth?.dynamic ? undefined : "/content" + document.route + "index.md"
   const region = pageContextAttributes(document, site, contextPage, markdownHref, snapshot)
   const bindings =
     site.context && contextDimensionBindings(site.context, dimensionState.definitions)
@@ -291,6 +291,7 @@ function renderPage(
             rel: "alternate",
             type: "text/markdown",
             href: markdownHref,
+            title: labels.pageAsMarkdown,
           }),
         resources.nativeScript &&
           element("link", {

@@ -32,6 +32,11 @@ const navigations = new WeakMap<
 >()
 
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
+type DimensionManifest = NonNullable<SitePageRenderInput["site"]["dimensionManifest"]>
+const publishedByKey = new WeakMap<
+  DimensionManifest,
+  ReadonlyMap<string, DimensionManifest["documents"][number]>
+>()
 
 export const privatePageHistoryScript =
   'addEventListener("pagehide",()=>{document.documentElement.style.display="none"});addEventListener("pageshow",event=>{if(event.persisted)location.reload()});'
@@ -81,6 +86,22 @@ export function resolvePageState(
   const applicable =
     dimensionState.status !== "unavailable" &&
     matchesCondition(canonicalDocument.availability, reading)
+  const manifest = site.dimensionManifest
+  let published = manifest && publishedByKey.get(manifest)
+  if (manifest && !published) {
+    published = new Map(manifest.documents.map((page) => [page.key, page]))
+    publishedByKey.set(manifest, published)
+  }
+  const publishedPage = published?.get(document.key)
+  const markdownHref =
+    applicable && !site.auth?.status && !site.auth?.search
+      ? "/" +
+        (selectContextProjection(
+          publishedPage?.contextVariants ?? [],
+          reading,
+          publishedPage?.contextDefaults,
+        )?.markdown ?? `content${document.route}index.md`)
+      : undefined
   const contextPage =
     site.contextPage ??
     selectContextProjection(site.contextPages ?? [], reading, site.contextPageDefault)?.file
@@ -133,6 +154,7 @@ export function resolvePageState(
     dimensionRequest: input,
     reading,
     applicable,
+    markdownHref,
     contextPage,
     localeKey,
     pageLocale,

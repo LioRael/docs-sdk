@@ -8,7 +8,6 @@ import {
 } from "./render-page-state.ts"
 import { createArtifactRenderer } from "./render-artifacts.tsx"
 import { dimensionValueIds } from "@docs-sdk-dev/reader"
-import { selectContextProjection } from "@docs-sdk-dev/reader"
 import { SearchTriggerContent } from "./search-trigger.tsx"
 import { escapeAttribute, nativeHeadAdditions } from "./render-html.ts"
 
@@ -106,6 +105,7 @@ function defaultHtmlPage(
     dimensionRequest,
     reading,
     applicable,
+    markdownHref,
     contextPage,
     localeKey,
     pageLocale,
@@ -767,16 +767,6 @@ function defaultHtmlPage(
   )
   const outlineLinks = () =>
     grouped(outline) ? renderOutline(outlineLayout(outline)) : outline.map(outlineLink)
-  const publishedPage = site.dimensionManifest?.documents.find(({ key }) => key === document.key)
-  const markdownHref =
-    auth?.status || auth?.search || !applicable
-      ? undefined
-      : "/" +
-        (selectContextProjection(
-          publishedPage?.contextVariants ?? [],
-          reading,
-          publishedPage?.contextDefaults,
-        )?.markdown ?? `content${document.route}index.md`)
   const agentLinks = () => (
     <>
       <a href={agentIndexHref}>llms.txt</a>
