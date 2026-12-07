@@ -118,7 +118,7 @@ interface PageOptions {
   siteTitle?: string
   link?: DocsLink
   search?: ReactNode
-  /** Give an authored page Layout its search region separately from the header. */
+  /** Allow a Site layout to request search while keeping its header fallback. */
   searchInLayout?: boolean
   headerActions?: ReactNode
   outlineActions?: ReactNode
@@ -167,7 +167,12 @@ function documentShell({
   const locale = page.locale ?? document.identity.dimensions.locale ?? "en"
   const base = page.basePath ?? page.resourceBase
   const Layout = pageLayout(page, theme, surface)
-  const headerSearch = searchInLayout ? undefined : search
+  const headerSearch =
+    searchInLayout && search
+      ? createElement("div", { "data-docs-header-search-fallback": "" }, search)
+      : search
+  const layoutSearch = () =>
+    search && createElement("div", { "data-docs-layout-search": "" }, search)
   const view = navigation.views?.products
   const products =
     surface === "page" && view && isStaticRegion(Layout)
@@ -380,7 +385,7 @@ function documentShell({
                         access && createElement(DocsAccess, { ...access, labels, theme }),
                       ),
                     ),
-            search: surface === "embedded" || searchInLayout ? () => search : empty,
+            search: surface === "embedded" ? () => search : searchInLayout ? layoutSearch : empty,
             footer: () => slot("Footer", footer),
             pagination,
             content,

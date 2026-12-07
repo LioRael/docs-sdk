@@ -41,6 +41,7 @@ import {
 } from "@docs-sdk-dev/web/theme"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 
+import { reconcileLayoutSearch } from "./render-html.ts"
 import { themeChangesMarkup } from "./theme-markup.ts"
 
 export const nativeThemeMarkup =
@@ -347,7 +348,9 @@ function renderPage(
       ),
     ),
   )
-  const html = "<!doctype html>\n" + markup.replace("</head>", metadataHtml(metadata) + "</head>")
+  const html =
+    "<!doctype html>\n" +
+    reconcileLayoutSearch(markup).replace("</head>", metadataHtml(metadata) + "</head>")
   if (native) checkRenderedDocumentAnchors(html)
   return html
 }

@@ -369,6 +369,7 @@ for (const renderer of ["solid", "react"] as const) {
           .locator("[data-site-layout-search]")
           .getByRole("button", { name: /^Search( the docs)?$/ }),
       ).toBeVisible()
+      await expect(page.getByRole("button", { name: /^Search( the docs)?$/ })).toHaveCount(1)
       const tools = page.getByRole("complementary", { name: "Custom reading options" })
       await expect(tools.getByRole("combobox", { name: "Display" })).toHaveCount(0)
       const firstRuntime = tools.getByRole("combobox", { name: "Runtime" })
