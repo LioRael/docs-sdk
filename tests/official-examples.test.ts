@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
@@ -7,22 +8,81 @@ import ts from "typescript"
 import { generateProjectDeclarations } from "../packages/node/src/project-symbols.js"
 import frameworkExamples from "../apps/web/content/examples/framework-examples.extension.js"
 
+const codeBlock =
+  /^```(ts|tsx|typescript|js|javascript|json)((?:[ \t]+(?:react|twoslash|title="[^"\n]+"))*)[ \t]*\n([\s\S]*?)^```$/gm
+
+async function installThemeRecipe(project: string, pages: string) {
+  const theme = await readFile(join(pages, "pages/framework/theme-customization.md"), "utf8")
+  const sources = new Map(
+    Array.from(theme.matchAll(codeBlock), ([, , info, source]) => [
+      info?.match(/title="([^"\n]+)"/)?.[1],
+      source,
+    ]),
+  )
+  const manifest = sources.get("package.json")
+  const solid = sources.get("solid.mjs")
+  const declaration = sources.get("solid.d.mts")
+  const override = sources.get("site/theme.tsx")
+  assert.ok(
+    manifest && solid && declaration && override,
+    "The theme recipe includes its package, entry, declaration and local override.",
+  )
+  const reactSource = (source: string) =>
+    source
+      .replace("@docs-sdk-dev/solid/theme", "@docs-sdk-dev/react/theme")
+      .replaceAll("SolidDocsTheme", "ReactDocsTheme")
+  const packageRoot = join(project, "reading-theme")
+  await mkdir(packageRoot)
+  await Promise.all([
+    writeFile(join(packageRoot, "package.json"), manifest),
+    writeFile(join(packageRoot, "solid.mjs"), solid),
+    writeFile(join(packageRoot, "solid.d.mts"), declaration),
+    writeFile(join(packageRoot, "react.mjs"), reactSource(solid)),
+    writeFile(join(packageRoot, "react.d.mts"), reactSource(declaration)),
+  ])
+  const packs = JSON.parse(
+    execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", project], {
+      cwd: packageRoot,
+      encoding: "utf8",
+    }),
+  ) as { filename: string; name: string }[]
+  assert.equal(packs.length, 1)
+  const { filename, name } = packs[0]!
+  assert.equal(name, "@acme/reading-theme")
+  const installed = join(project, "node_modules", name)
+  await mkdir(installed, { recursive: true })
+  execFileSync("tar", ["-xzf", join(project, filename), "-C", installed, "--strip-components=1"])
+  const react = join(project, "reading-theme.react.tsx")
+  await writeFile(
+    react,
+    reactSource(override).replace("@acme/reading-theme/solid", "@acme/reading-theme/react"),
+  )
+  return react
+}
+
 test("official examples compile as consumers of the public packages", async () => {
   const pages = resolve("apps/web/content")
   const project = await mkdtemp(join(tmpdir(), "official-docs-examples-"))
   try {
-    await symlink(resolve("node_modules"), join(project, "node_modules"), "dir")
+    await mkdir(join(project, "node_modules"))
+    const dependencies = await readdir(resolve("node_modules"))
+    await Promise.all(
+      dependencies
+        .filter((name) => !name.startsWith(".") && name !== "@acme")
+        .map((name) =>
+          symlink(resolve("node_modules", name), join(project, "node_modules", name), "dir"),
+        ),
+    )
+    const reactTheme = await installThemeRecipe(project, pages)
     const modules = new Set<string>()
     let projectTypes: string | undefined
-    const reactModules = new Set<string>()
+    const reactModules = new Set([reactTheme])
     const paths = new Set<string>()
     const standalone = new Set<string>()
     for (const file of await readdir(pages, { recursive: true })) {
       if (!/\.mdx?$/.test(file)) continue
       const text = await readFile(join(pages, file), "utf8")
-      for (const block of text.matchAll(
-        /^```(ts|tsx|typescript|js|javascript|json)((?:[ \t]+(?:react|twoslash|title="[^"\n]+"))*)[ \t]*\n([\s\S]*?)^```$/gm,
-      )) {
+      for (const block of text.matchAll(codeBlock)) {
         const [, language, info = "", source] = block
         const line = text.slice(0, block.index).split("\n").length
         if (language === "json") {

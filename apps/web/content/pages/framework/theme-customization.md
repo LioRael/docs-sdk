@@ -35,18 +35,18 @@ Open the drawer at a narrow viewport. Use the keyboard to choose a runtime and c
 
 ## Package a theme for both renderers [#package-a-theme]
 
-In a separate package, add this `package.json`. Write `solid.mjs` with the Solid example below. For `react.mjs`, change the import to `@docs-sdk-dev/react/theme`. For JSX-based themes, build the native modules to JavaScript and point each export at its corresponding build output. Run `npm pack`, install the resulting tarball in each Site starter, and build the two starters with their respective renderer. Use the regular npm publish workflow after checking both consumers.
+In a separate package, add this `package.json` and the two Solid files below. For `react.mjs` and `react.d.mts`, import from `@docs-sdk-dev/react/theme` and use `ReactDocsTheme` in the declaration. For JSX-based themes, build the native modules to JavaScript with declarations and point each export at its corresponding build output. Run `npm pack`, install the resulting tarball in each Site starter, and build the two starters with their respective renderer. Use the regular npm publish workflow after checking both consumers.
 
-```json
+```json title="package.json"
 {
   "name": "@acme/reading-theme",
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    "./solid": "./solid.mjs",
-    "./react": "./react.mjs"
+    "./solid": { "types": "./solid.d.mts", "default": "./solid.mjs" },
+    "./react": { "types": "./react.d.mts", "default": "./react.mjs" }
   },
-  "files": ["solid.mjs", "react.mjs"],
+  "files": ["solid.mjs", "solid.d.mts", "react.mjs", "react.d.mts"],
   "peerDependencies": {
     "@docs-sdk-dev/solid": "^0.4.0",
     "@docs-sdk-dev/react": "^0.4.0"
@@ -58,15 +58,22 @@ In a separate package, add this `package.json`. Write `solid.mjs` with the Solid
 }
 ```
 
-```js
+```js title="solid.mjs"
 import { defineTheme } from "@docs-sdk-dev/solid/theme"
 
 export default defineTheme({ tokens: { colors: { accent: "#4758ae" } } })
 ```
 
+```ts title="solid.d.mts"
+import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
+
+declare const theme: SolidDocsTheme
+export default theme
+```
+
 To customize the installed Solid theme locally, use the following `site/theme.tsx`. The base theme supplies its other slots and tokens. The local theme owns its accent and the additional article link. The React version imports `@acme/reading-theme/react` and the React `defineTheme`.
 
-```tsx
+```tsx title="site/theme.tsx"
 import base from "@acme/reading-theme/solid"
 import { defineTheme } from "@docs-sdk-dev/solid/theme"
 

@@ -552,7 +552,7 @@
         "variant": "document:framework/theme-customization@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "867679606ff2a4296ebba82d177bb51cd5be27e372b2cd68ef95c5ae472048cd"
+        "revision": "04d4b168043f2a327fcafd9c4960aa02ee9581646de93543491e63571f166df9"
       }
     },
     "document:framework/vite@locale=zh-CN": {
