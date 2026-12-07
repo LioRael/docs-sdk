@@ -40,7 +40,7 @@ import {
 import { prepareMetadata, webMetadataResources } from "./metadata-publication.js"
 import { annotateDocuments } from "./code-annotations.js"
 import { attachExampleVerifications } from "./example-verifications.js"
-import { openBuildCache, openProjectionCache } from "./projection-cache.js"
+import { openCompilationStores } from "./projection-cache.js"
 import {
   compileProjectNavigation,
   planPublicationAccess,
@@ -83,24 +83,6 @@ interface WebPublicationCache {
   open(root: string): Promise<WebCompilationCache>
 }
 
-async function openCompilationStores(root: string) {
-  const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
-  const isText = (value: unknown): value is string => typeof value === "string"
-  const [projections, entities, search] = await Promise.all([
-    process.env.DOCS_SDK_PROJECTION_CACHE === "on" ? openProjectionCache(root) : undefined,
-    indexes ? openBuildCache(root, "semantic-entities", isText) : undefined,
-    indexes ? openBuildCache(root, "search-text", isText) : undefined,
-  ])
-  return {
-    projections: projections?.cache,
-    entities: entities?.cache,
-    search: search?.cache,
-    async save() {
-      await Promise.all([projections?.save(), entities?.save(), search?.save()])
-    },
-  }
-}
-
 export function createWebPublicationCache(): WebPublicationCache {
   let current: { root: string; cache: Promise<WebCompilationCache> } | undefined
   return {
@@ -110,11 +92,11 @@ export function createWebPublicationCache(): WebPublicationCache {
         current = {
           root: projectRoot,
           cache: openCompilationStores(projectRoot).then((stores) => ({
-            projections: stores.projections ?? createProjectionCache(),
+            projections: stores.projections?.cache ?? createProjectionCache(),
             assemblies: createPageAssemblyCache(),
-            entities: createSemanticIndexBuilder(stores.entities),
+            entities: createSemanticIndexBuilder(stores.entities?.cache),
             manifest: createManifestBuilder(),
-            search: createSearchRecordBuilder(stores.search).records,
+            search: createSearchRecordBuilder(stores.search?.cache).records,
             save: stores.save,
           })),
         }
@@ -165,9 +147,9 @@ async function compilePublication(
     hostCache ? undefined : openCompilationStores(root),
   ])
   const entities =
-    cache?.entities ?? (stores?.entities && createSemanticIndexBuilder(stores.entities))
+    cache?.entities ?? (stores?.entities && createSemanticIndexBuilder(stores.entities.cache))
   const records =
-    cache?.search ?? (stores?.search && createSearchRecordBuilder(stores.search).records)
+    cache?.search ?? (stores?.search && createSearchRecordBuilder(stores.search.cache).records)
   const sourceCache = cache?.assemblies.sources?.begin()
   const definition = await loadProject(root, snapshot, undefined, false, {
     sourceCache,
@@ -177,7 +159,7 @@ async function compilePublication(
     snapshot,
     definition,
     undefined,
-    cache?.projections ?? stores?.projections,
+    cache?.projections ?? stores?.projections?.cache,
     cache?.assemblies,
     { renderPlan: true },
   ).compile()

@@ -5,6 +5,7 @@ export {
   buildSnapshot,
   startBuildPhase,
 } from "./build.js"
+export { openCompilationStores } from "./projection-cache.js"
 export { annotateDocuments } from "./code-annotations.js"
 export {
   type OgCacheObservation,

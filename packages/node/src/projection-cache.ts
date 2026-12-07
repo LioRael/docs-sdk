@@ -219,3 +219,35 @@ export function openProjectionCache(root: string): ReturnType<typeof openBuildCa
     )
   })
 }
+
+export async function openCompilationStores(
+  root: string,
+  {
+    projections = process.env.DOCS_SDK_PROJECTION_CACHE === "on",
+    entities = process.env.DOCS_SDK_INDEX_CACHE === "on",
+    search = process.env.DOCS_SDK_INDEX_CACHE === "on",
+    shards = false,
+  } = {},
+) {
+  const isText = (value: unknown): value is string => typeof value === "string"
+  const [projectionStore, entityStore, searchStore, shardStore] = await Promise.all([
+    projections ? openProjectionCache(root) : undefined,
+    entities ? openBuildCache(root, "semantic-entities", isText) : undefined,
+    search ? openBuildCache(root, "search-text", isText) : undefined,
+    shards ? openBuildCache(root, "semantic-shards", isText) : undefined,
+  ])
+  return {
+    projections: projectionStore,
+    entities: entityStore,
+    search: searchStore,
+    shards: shardStore,
+    async save() {
+      await Promise.all([
+        projectionStore?.save(),
+        entityStore?.save(),
+        searchStore?.save(),
+        shardStore?.save(),
+      ])
+    },
+  }
+}

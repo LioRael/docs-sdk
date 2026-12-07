@@ -15,7 +15,7 @@ import {
   type SourceHostOptions,
   type createPageAssemblyCache,
 } from "./project.js"
-import { openBuildCache, openProjectionCache } from "./projection-cache.js"
+import { openCompilationStores } from "./projection-cache.js"
 import { publicationOptions, publish, type OutputBuilders } from "./web.js"
 import type { WithWeb } from "./web-adapter.js"
 import type { OgCacheObservation } from "./metadata-publication.js"
@@ -75,20 +75,14 @@ export async function buildSnapshot(
   }: BuildOptions = {},
 ) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
-  const isText = (value: unknown): value is string => typeof value === "string"
   const cachesOpened = startBuildPhase(phasesMs, "openCaches")
-  const [disk, search, semantic, entityStore] = await Promise.all([
-    !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on"
-      ? openProjectionCache(stateRoot)
-      : undefined,
-    indexes && !builders.search ? openBuildCache(stateRoot, "search-text", isText) : undefined,
-    indexes && !builders.semantic
-      ? openBuildCache(stateRoot, "semantic-shards", isText)
-      : undefined,
-    !builders.entities && process.env.DOCS_SDK_INDEX_CACHE !== "off"
-      ? openBuildCache(stateRoot, "semantic-entities", isText)
-      : undefined,
-  ])
+  const stores = await openCompilationStores(stateRoot, {
+    projections: !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on",
+    entities: !builders.entities && process.env.DOCS_SDK_INDEX_CACHE !== "off",
+    search: indexes && !builders.search,
+    shards: indexes && !builders.semantic,
+  })
+  const { projections: disk, entities: entityStore, search, shards: semantic } = stores
   cachesOpened?.()
   const outputBuilders = {
     entities:
@@ -127,7 +121,7 @@ export async function buildSnapshot(
       observeDocuments,
     )
   const finish = async () => {
-    await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
+    await stores.save()
     await sourceCache?.commit()
   }
   const subscriptions = definition.registry?.ordered.filter((extension) => extension.events)
