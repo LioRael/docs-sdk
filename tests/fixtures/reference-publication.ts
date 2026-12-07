@@ -161,14 +161,14 @@ export async function expectReferenceDirectory(page: Page, base: string, { porta
     await expect(main.locator("article pre")).toContainText(`[bench procedure](${workshopRoute}bench/)`)
     expect((await page.goto(base + workshopRoute + "bench/"))?.status()).toBe(200)
   } else {
-    await main.getByRole("link", { name: "bench procedure" }).click()
+    await main.getByRole("link", { name: "bench procedure", exact: true }).click()
     await expect(page).toHaveURL(base + workshopRoute + "bench/")
   }
   await expect(page.getByRole("heading", { level: 1, name: "Bench procedure" })).toBeVisible()
   if (portableMarkdown)
     await expect(main.locator("article pre")).toContainText(`[receiver workshop](${workshopRoute})`)
   else
-    await expect(main.getByRole("link", { name: "receiver workshop" })).toHaveAttribute(
+    await expect(main.getByRole("link", { name: "receiver workshop", exact: true })).toHaveAttribute(
       "href",
       new URL(base + workshopRoute).pathname,
     )
