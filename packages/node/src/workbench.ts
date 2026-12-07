@@ -1,3 +1,4 @@
+import { sourceReview, sourceReviewId } from "./source-review.js"
 import { extname } from "node:path"
 import { canonicalJson, documentMarkdown, DocsError } from "@docs-sdk-dev/core"
 import {
@@ -10,7 +11,7 @@ import {
   projectPath,
 } from "./project.js"
 import { withSourceLock } from "./source-write.js"
-import { readRefactorJournal, writeRefactor } from "./refactor-write.js"
+import { commitReviewedSource, readRefactorJournal, writeRefactor } from "./refactor-write.js"
 import { assetFiles, checkSite, validateSemantics } from "./web.js"
 import { applyReviewedScaffold, type ScaffoldInput } from "./scaffold.js"
 
@@ -68,7 +69,7 @@ export interface WorkbenchEdit {
   expected: string
   candidate: string
 }
-function reviewDigest(snapshot: string, edit: WorkbenchEdit) {
+function legacyReviewDigest(snapshot: string, edit: WorkbenchEdit) {
   return digest(canonicalJson(["workbench", snapshot, edit.file, edit.expected, edit.candidate]))
 }
 
@@ -102,13 +103,11 @@ async function previewCandidate(
     .map((page) => ({ key: page.key, route: page.route, markdown: documentMarkdown(page) }))
   const remaining = new Set(after.map((page) => page.key))
   return {
-    file: edit.file,
+    ...sourceReview(edit.file, input.text, edit.candidate, snapshot.revision),
     before: input.text,
     candidate: edit.candidate,
     pages,
     removed: before.filter((page) => !remaining.has(page.key)).map((page) => page.route),
-    snapshot: snapshot.revision,
-    review: reviewDigest(snapshot.revision, edit),
   }
 }
 export function applyWorkbench(root: string, edit: WorkbenchEdit & { review: string }) {
@@ -118,33 +117,51 @@ export function applyWorkbench(root: string, edit: WorkbenchEdit & { review: str
       throw new DocsError("DOCS_WORKBENCH_SOURCE", "Expected candidate text.")
     const previous = await readRefactorJournal(root, edit.review)
     const revision = digest(edit.candidate)
+    const saved = previous?.files[0]
     if (
       previous &&
       previous.state !== "reverted" &&
       current.input.revision === revision &&
-      reviewDigest(previous.snapshot, edit) === edit.review &&
+      (sourceReviewId(edit.file, edit.expected, revision, previous.snapshot) === edit.review ||
+        legacyReviewDigest(previous.snapshot, edit) === edit.review) &&
       previous.files.length === 1 &&
-      previous.files[0]?.file === edit.file &&
-      previous.files[0]?.after === edit.candidate
+      saved?.file === edit.file &&
+      saved.after ===
+        (saved.encoding === "base64"
+          ? Buffer.from(edit.candidate).toString("base64")
+          : edit.candidate)
     ) {
       return { status: "already-current" as const, file: edit.file, revision }
     }
     const reviewed = await previewCandidate(edit, current)
-    if (edit.review !== reviewed.review)
+    if (
+      edit.review !== reviewed.review &&
+      edit.review !== legacyReviewDigest(reviewed.snapshot, edit)
+    )
       throw new DocsError("DOCS_PLAN_STALE", "Review the current candidate before saving.", {
         source: edit.file,
       })
-    await captureExpected(root, reviewed.snapshot)
-    await writeRefactor(
-      root,
-      {
-        review: edit.review,
-        snapshot: reviewed.snapshot,
-        files: [{ file: edit.file, before: reviewed.before, after: reviewed.candidate }],
-      },
-      false,
-      { resumePending: true },
-    )
+    if (edit.review === reviewed.review) {
+      await commitReviewedSource(
+        root,
+        edit.file,
+        reviewed.sourceRevision,
+        reviewed.candidate,
+        reviewed.snapshot,
+      )
+    } else {
+      await captureExpected(root, reviewed.snapshot)
+      await writeRefactor(
+        root,
+        {
+          review: edit.review,
+          snapshot: reviewed.snapshot,
+          files: [{ file: edit.file, before: reviewed.before, after: reviewed.candidate }],
+        },
+        false,
+        { resumePending: true },
+      )
+    }
     return { status: "applied" as const, file: edit.file, revision }
   })
 }

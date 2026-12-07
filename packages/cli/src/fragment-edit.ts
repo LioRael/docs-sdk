@@ -8,7 +8,12 @@ import {
   project,
   projectPath,
 } from "@docs-sdk-dev/node/internal/project"
-import { commitReviewedSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import {
+  checkSourceReview,
+  commitReviewedSource,
+  sourceReview,
+  withSourceLock,
+} from "@docs-sdk-dev/node/internal/authoring"
 import { validateSemantics } from "./web.js"
 
 export interface FragmentEdit {
@@ -44,7 +49,7 @@ async function localFragment(root: string, { id, file, markdown }: FragmentEdit)
 async function review(
   root: string,
   { id, file, context, markdown }: FragmentEdit,
-  { snapshot, source, candidateRevision }: Awaited<ReturnType<typeof localFragment>>,
+  { snapshot, source }: Awaited<ReturnType<typeof localFragment>>,
 ) {
   async function inspect(text: string, candidate?: { file: string; text: string }) {
     const definition = await loadProject(root, snapshot, candidate)
@@ -80,11 +85,8 @@ async function review(
     .filter((route) => before.pages.get(route) !== after.pages.get(route))
     .sort()
   return {
-    file,
     variant: before.variant,
-    snapshot: snapshot.revision,
-    sourceRevision: source.revision,
-    candidateRevision,
+    ...sourceReview(file, source.text, markdown, snapshot.revision),
     changedRoutes,
   }
 }
@@ -99,19 +101,18 @@ export function applyFragment(
 ) {
   return withSourceLock(root, async () => {
     const target = await localFragment(root, input)
-    if (target.candidateRevision !== input.candidateRevision)
-      throw new DocsError(
-        "DOCS_WRITE_CONFLICT",
-        "The candidate differs from the reviewed Markdown.",
-      )
-    const alreadyCurrent = target.source.revision === target.candidateRevision
-    if (target.snapshot.revision !== input.expectedSnapshot) {
-      // The original request can confirm its bytes after a lost response even if the project now fails to compile.
-      if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
-      throw new DocsError("DOCS_PLAN_STALE", "Project inputs changed after fragment review.")
-    }
+    const status = checkSourceReview(
+      sourceReview(input.file, target.source.text, input.markdown, target.snapshot.revision),
+      input,
+      {
+        conflict: "The candidate differs from the reviewed Markdown.",
+        stale: "Project inputs changed after fragment review.",
+      },
+    )
+    if (status === "already_current" && target.snapshot.revision !== input.expectedSnapshot)
+      return { status, sourceApplied: false }
     await review(root, input, target)
-    if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
+    if (status === "already_current") return { status, sourceApplied: false }
     await commitReviewedSource(
       root,
       input.file,

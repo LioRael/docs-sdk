@@ -5,6 +5,7 @@ import test, { type TestContext } from "node:test"
 import {
   capture,
   createPageAssemblyCache,
+  generateProjectDeclarations,
   loadProject,
   pageTitles,
   project,
@@ -502,4 +503,88 @@ test("templates bind colocated Source records by physical owner and keep their a
   const authored = (await compile()).find((page) => page.identity.id === "install")!
   assert.match(documentMarkdown(authored), /Authored data/)
   assert.ok(!authored.access?.includes("internal"))
+})
+
+test("a title-only page takes its portable body from a matching Source record", async (t) => {
+  const { root, put, compile } = await fixture(t)
+  await put(
+    "docs.config.ts",
+    `import { defineAccess } from "@docs-sdk-dev/core/access"
+     export default { access: defineAccess({ context: () => ({}), policies: { internal: () => false } }) }`,
+  )
+  await put("content/pages/guide/overview.md", "# Handbook title")
+  await put("content/pages/guide/authored.md", "# Authored\n\nKeep my original prose.")
+  await put("content/pages/guide/disabled.md", "---\nsourceBinding: null\n---\n# Disabled")
+  await put(
+    "content/pages/guide/source.ts",
+    `import { inlineSource } from "@docs-sdk-dev/core/sources"
+    export default inlineSource([
+      { id: "overview", title: "Producer title", access: "internal", replace: { markdown: "## Settings\\n\\nLoaded from a Source." } },
+      { id: "authored", title: "Authored", replace: { markdown: "Do not replace intentional prose." } },
+      { id: "disabled", title: "Disabled", replace: { markdown: "Do not bind a disabled Source." } },
+    ])`,
+  )
+  const pages = await compile()
+  const page = (id: string) => pages.find((entry) => entry.identity.id === id)!
+  assert.equal(page("overview").title, "Handbook title")
+  assert.match(documentMarkdown(page("overview")), /Loaded from a Source/)
+  assert.ok(
+    page("overview").provenance.some(({ source }) => source === "content/pages/guide/source.ts"),
+  )
+  assert.match(documentMarkdown(page("authored")), /Keep my original prose/)
+  assert.doesNotMatch(documentMarkdown(page("disabled")), /Do not bind/)
+  assert.equal(pages.length, 3)
+  assert.ok(page("overview").access?.includes("internal"))
+  const snapshot = await capture(root)
+  const model = project(snapshot, await loadProject(root, snapshot))
+  const draft = await model.draft("content/pages/guide/overview.md", "# Unsaved title")
+  assert.equal(draft.document.title, "Unsaved title")
+  assert.match(documentMarkdown(draft.document), /Loaded from a Source/)
+})
+
+test("type generation exposes Source outputs, template contracts and scoped links", async (t) => {
+  const { root, put } = await fixture(t)
+  await put(
+    "content/pages/guide/settings.md",
+    "# Settings\n\n## Use the console\n\nOpen the console.",
+  )
+  await put(
+    "content/templates/notice.template.ts",
+    `import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+    import { fromJsonSchema } from "@docs-sdk-dev/core"
+    export default defineTemplate({
+      id: "notice",
+      schema: fromJsonSchema({ type: "object", properties: { published: { type: "boolean" } }, required: ["published"] }),
+      sections: [{ id: "body", build: () => ({ markdown: "Notice" }) }],
+    })`,
+  )
+  await put(
+    "content/sources/schedule.source.ts",
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+    import { fromJsonSchema } from "@docs-sdk-dev/core"
+    export default defineSource({
+      id: "schedule",
+      options: fromJsonSchema({ type: "object" }),
+      record: fromJsonSchema({ type: "object", properties: { hour: { type: "number" } }, required: ["hour"] }),
+      load: () => ({ records: [{ id: "morning", data: { hour: 9 } }] }),
+    })({})`,
+  )
+  await put(
+    "content/pages/guide/settings.value.json",
+    '{"release":{"major":2},"features":["import"]}',
+  )
+  await put("content/products/[product]/_meta.json", '{"params":{"product":["reader"]}}')
+  await put("content/products/[product]/index.md", "# Product\n\nA generated route.")
+  const types = await generateProjectDeclarations(root)
+  assert.match(types, /interface DocumentRouteParameters \{\s+[^\n]+: \{ "product": string \}/)
+  assert.match(
+    types,
+    /interface ValueResources \{\s+[^\n]+: \{ "release": \{ "major": number \}; "features": Array<string> \}/,
+  )
+  assert.match(types, /interface SourceOutputs \{\s+"schedule": \{ "hour": number \}/)
+  assert.match(types, /interface TemplateInputs \{\s+"notice": \{ "published": boolean \}/)
+  assert.match(
+    types,
+    /interface DocumentAnchors \{\s+"guide\/settings": "body" \| "use-the-console"/,
+  )
 })

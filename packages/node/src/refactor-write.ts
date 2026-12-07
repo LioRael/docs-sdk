@@ -1,3 +1,4 @@
+import { sourceReviewId } from "./source-review.js"
 import { lstat, mkdir, readFile, realpath, unlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { canonicalJson, DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
@@ -253,9 +254,7 @@ export async function commitReviewedSource(
       source: file,
     })
   const after = Buffer.from(candidate).toString("base64")
-  const review = digest(
-    canonicalJson(["source-edit", file, snapshot, beforeRevision, digest(candidate)]),
-  )
+  const review = sourceReviewId(file, beforeRevision, digest(candidate), snapshot)
   await writeRefactor(
     root,
     { review, snapshot, files: [{ file, before, after, encoding: "base64" }] },

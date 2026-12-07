@@ -168,6 +168,7 @@ test(
       context: { diagnostics: broken, only: ["quickfix"] },
     })) as CodeAction[]
     assert.equal(actions.length, 1)
+    assert.match(String(Reflect.get(actions[0]!.data as object, "review")), /^[a-f0-9]{64}$/)
     const edit = actions[0]!.edit?.documentChanges?.[0] as TextDocumentEdit
     assert.deepEqual(edit.textDocument, { uri, version: 1 })
     const firstEdit = edit.edits[0]

@@ -25,7 +25,13 @@ const blockSelector = {
   dependentRequired: { blockIndex: ["expectedSourceRevision"] },
 }
 
-const reviewedSource = { file: text, snapshot: text, sourceRevision: text, candidateRevision: text }
+const reviewedSource = {
+  file: text,
+  snapshot: text,
+  sourceRevision: text,
+  candidateRevision: text,
+  review: sha256,
+}
 
 const mdxElements: JsonSchema = {
   type: "array",
@@ -291,6 +297,7 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         candidateVersion: { enum: [2] },
         sourceRevision: sha256,
         candidateRevision: sha256,
+        review: sha256,
         blocks: offset,
         candidate: text,
       },
@@ -499,6 +506,7 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         file: text,
         revision: text,
         candidateRevision: text,
+        review: sha256,
         ownership: { enum: ["local", "upstream"] },
         candidate: { type: "string" },
         elements: mdxElements,

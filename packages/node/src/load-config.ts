@@ -65,6 +65,7 @@ import {
   type TemplateDefinition,
   type Document,
   type PageInput,
+  type Content,
   type Provenance,
   type Entry,
   type AuthorDimensionDefinitions,
@@ -139,6 +140,7 @@ export interface ProjectResourceOrigin {
     | "extension"
     | "outline"
     | "navigation"
+    | "value"
   id: string
   file: string
   extension?: string
@@ -199,14 +201,18 @@ export type ProjectDefinition = Omit<
     assetAccess?: ReadonlyMap<string, AccessRules>
     navigationViews?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]>["views"]
   }>
-  pageSourceData?(
+  pageSource?(
     page: PageInput,
-    context: Context,
+    kind: "data" | "body",
   ): Promise<
     | {
-        data: Readonly<Record<string, unknown>>
-        provenance: readonly Provenance[]
-        access: AccessRules
+        axes: ReadonlySet<string>
+        select(context: Context): {
+          data?: Readonly<Record<string, unknown>>
+          body?: Content
+          provenance: readonly Provenance[]
+          access: AccessRules
+        }
       }
     | undefined
   >
@@ -1101,6 +1107,11 @@ export async function loadConfig(
       ...resourceRows("collection", documentCollections),
       ...resourceRows("view", viewEntries),
       ...resourceRows("navigation", navigationEntries),
+      ...local.values.map(({ id, file }): ProjectResourceOrigin => ({
+        kind: "value",
+        id: id ?? file,
+        file,
+      })),
       ...resourceRows("outline", outlineEntries),
       ...resourceRows("component", registeredComponents),
       ...extensionList.map((extension): ProjectResourceOrigin => ({
@@ -1148,9 +1159,9 @@ export async function loadConfig(
     connections,
     templates: authoredTemplates,
     configuredSources: new Map([...sourceNames].map(([id, { value }]) => [id, value])),
-    async pageSourceData(page, context) {
+    async pageSource(page, kind) {
       const binding = page.meta?.sourceBinding
-      if (!prepared || binding === null) return
+      if (!prepared || binding === null || page.git) return
       const explicit = record(binding) && typeof binding.source === "string" ? binding : undefined
       if (
         binding !== undefined &&
@@ -1197,49 +1208,59 @@ export async function loadConfig(
       const session = prepared.session
       const records: readonly SourceRecord<unknown>[] = (
         await session.select({ id, from: value, source: file })
-      ).filter((item) => item.data !== undefined)
+      ).filter((item) => (kind === "data" ? item.data !== undefined : item.replace !== undefined))
+      if (kind === "body" && !explicit && !records.length) return
       const recordId = explicit && typeof explicit.record === "string" ? explicit.record : undefined
       const named = recordId ?? page.id
       const matching = records.filter((item) => item.id === named)
       // A directory Source is available to other pages without making them consumers.
       if (!explicit && !companion && !matching.length) return
       const variants = matching.length || recordId || (!explicit && !companion) ? matching : records
-      const request = { ...page.dimensions, ...context }
-      const ids = new Set(
-        variants
-          .filter((item) =>
-            Object.entries(item.dimensions ?? {}).every(
-              ([name, selected]) => request[name] === selected,
-            ),
-          )
-          .map((item) => item.id),
-      )
-      const selected =
-        ids.size > 1
-          ? undefined
-          : resolveContext(
-              variants.map((item) => ({ context: item.dimensions ?? {}, item })),
-              request,
-            )
-      if (selected?.status !== "exact" || !record(selected.value.item.data))
-        throw new DocsError(
-          "DOCS_SOURCE_INVALID",
-          ids.size > 1 || selected?.status === "ambiguous"
-            ? "The Source has multiple matching records. Set sourceBinding.record."
-            : "No matching Source data record is available for this page.",
-          { source: page.file, field: "sourceBinding" },
-        )
-      const item = selected.value.item
-      const source = item.source ?? file
       return {
-        data: selected.value.item.data,
-        provenance: [
-          ...[...new Set([file, source].filter((name): name is string => !!name))].map(
-            (source) => ({ source }),
-          ),
-          ...(item.provenance ?? []),
-        ],
-        access: session.recordRules(item, source ?? page.file),
+        axes: new Set(variants.flatMap((item) => Object.keys(item.dimensions ?? {}))),
+        select(context) {
+          const request = { ...page.dimensions, ...page.contextScope?.values, ...context }
+          const ids = new Set(
+            variants
+              .filter((item) =>
+                Object.entries(item.dimensions ?? {}).every(
+                  ([name, selected]) => request[name] === selected,
+                ),
+              )
+              .map((item) => item.id),
+          )
+          const selected =
+            ids.size > 1
+              ? undefined
+              : resolveContext(
+                  variants.map((item) => ({ context: item.dimensions ?? {}, item })),
+                  request,
+                )
+          if (
+            selected?.status !== "exact" ||
+            (kind === "data" && !record(selected.value.item.data))
+          )
+            throw new DocsError(
+              "DOCS_SOURCE_INVALID",
+              ids.size > 1 || selected?.status === "ambiguous"
+                ? "The Source has multiple matching records. Set sourceBinding.record."
+                : "No matching Source " + kind + " record is available for this page.",
+              { source: page.file, field: "sourceBinding" },
+            )
+          const item = selected.value.item
+          const source = item.source ?? file
+          return {
+            data: record(item.data) ? item.data : undefined,
+            body: item.replace,
+            provenance: [
+              ...[...new Set([file, source].filter((name): name is string => !!name))].map(
+                (source) => ({ source }),
+              ),
+              ...(item.provenance ?? []),
+            ],
+            access: session.recordRules(item, source ?? page.file),
+          }
+        },
       }
     },
     sourceReceipts: () => prepared?.session.receipts ?? [],

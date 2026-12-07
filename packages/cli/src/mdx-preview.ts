@@ -11,7 +11,12 @@ import {
   projectPath,
   snapshotFiles,
 } from "@docs-sdk-dev/node/internal/project"
-import { commitReviewedSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import {
+  checkSourceReview,
+  commitReviewedSource,
+  sourceReview,
+  withSourceLock,
+} from "@docs-sdk-dev/node/internal/authoring"
 
 type MdxPreview = { file: string; expectedRevision?: string; edit?: MdxAttributeEdit }
 
@@ -83,6 +88,7 @@ async function review(input: MdxPreview, source: Awaited<ReturnType<typeof mdxSo
     file: input.file,
     revision: source.revision,
     candidateRevision: revision,
+    review: sourceReview(input.file, source.text, candidate).review,
     ownership: source.git ? "upstream" : "local",
     elements: editableMdxElements(candidate, options),
     ...(input.edit && { candidate }),
@@ -114,15 +120,17 @@ export function applyMdx(
     if (alreadyCurrent && source.revision !== input.expectedRevision)
       return { status: "already_current", sourceApplied: false }
     const candidate = await review(input, source)
-    if (
-      candidate.candidateRevision !== input.candidateRevision ||
-      candidate.candidate === undefined
-    )
+    if (candidate.candidate === undefined)
       throw new DocsError(
         "DOCS_WRITE_CONFLICT",
         "The candidate MDX differs from the reviewed revision.",
-        { source: input.file },
+        {
+          source: input.file,
+        },
       )
+    checkSourceReview(sourceReview(input.file, source.text, candidate.candidate), input, {
+      conflict: "The candidate MDX differs from the reviewed revision.",
+    })
     if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
     await commitReviewedSource(root, input.file, source.revision, candidate.candidate)
     return { status: "applied", sourceApplied: true }

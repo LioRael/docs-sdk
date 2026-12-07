@@ -1795,7 +1795,9 @@ export function project(
       const template =
         typeof page.meta?.template === "string" && definition.templates?.get(page.meta.template)
       const path = template && templateDataPath(template.source)
-      const keys = path ? dataFiles.axes(path) : new Set<string>()
+      const bindingKind = sourceBindingKind(page)
+      const source = bindingKind ? await definition.pageSource?.(page, bindingKind) : undefined
+      const keys = new Set([...(path ? dataFiles.axes(path) : []), ...(source?.axes ?? [])])
       const selected = new Set(
         axes
           .filter(({ name, kind }) => keys.has(name) && kind === "preference")
@@ -1826,6 +1828,7 @@ export function project(
         conditions ? { ...page, text: conditions.text } : page,
         compiler,
         current,
+        source?.select(current),
         propArgs,
         inputs,
       )
@@ -1845,6 +1848,7 @@ export function project(
               },
               compiler,
               context,
+              source?.select(context),
               propArgs,
               inputs,
             )
@@ -1909,6 +1913,11 @@ export function project(
       page: (typeof validated)[number],
       compiler: ReturnType<typeof makeCompiler>,
       context: Record<string, string>,
+      bound:
+        | ReturnType<
+            NonNullable<Awaited<ReturnType<NonNullable<ProjectDefinition["pageSource"]>>>>["select"]
+          >
+        | undefined,
       args?: Arguments,
       inputs?: DocumentInputs,
     ) {
@@ -1969,7 +1978,6 @@ export function project(
         const variant = dataPath
           ? dataFiles.select(dataPath, { ...page.dimensions, ...context })
           : undefined
-        const bound = await definition.pageSourceData?.(page, context)
         const assembled =
           bound || variant
             ? { ...bound?.data, ...variant?.data, ...dataFiles.fields(data, page.file) }
@@ -2004,7 +2012,31 @@ export function project(
         const [document] = await (host ? host.verifyResult(build) : build())
         return compiler.withNativeView(document!, page)
       }
-      const compiled = await compiler.page(page, native ? facts : undefined, args, inputs)
+      const body = bound?.body
+      const input =
+        body && bound
+          ? {
+              ...page,
+              parts: [
+                {
+                  ...body,
+                  source:
+                    ("source" in body ? body.source : undefined) ??
+                    bound.provenance[0]?.source ??
+                    page.file,
+                },
+              ],
+              provenance: [
+                ...(page.provenance ?? []),
+                ...bound.provenance.map((item) => ({
+                  ...item,
+                  revision: item.revision ?? snapshot.files.get(item.source)?.revision,
+                })),
+              ],
+              inheritedAccess: [...(page.inheritedAccess ?? []), ...bound.access],
+            }
+          : page
+      const compiled = await compiler.page(input, native ? facts : undefined, args, inputs)
       return native ? { ...compiled, entities: [native] } : compiled
     }
     for (const [index, entries] of discovered.entries()) {
@@ -2096,6 +2128,7 @@ export function project(
               const usesComponents = !page.file.endsWith(".md") || content !== undefined
               if (
                 reads.facts ||
+                (definition.configuredSources?.size && sourceBindingKind(page)) ||
                 "parts" in page ||
                 (composed && !compositionRevision) ||
                 (usesComponents && componentsRevision === undefined)
@@ -2307,6 +2340,14 @@ export function project(
     return { documents, failures }
   }
 
+  function sourceBindingKind(page: PageInput) {
+    if (!definition.pageSource || page.git || page.meta?.sourceBinding === null) return undefined
+    if (typeof page.meta?.template === "string" && definition.templates?.has(page.meta.template))
+      return "data"
+    if (page.meta?.sourceBinding !== undefined) return "body"
+    if (!page.text?.trim() && !page.content?.blocks.length && !page.parts?.length) return "body"
+  }
+
   /**
    * Compile one discovered page from text that may be unsaved, with the project's compiler, components and
    * link resolution, and nothing else. Frontmatter, projection and component errors throw with their line.
@@ -2334,6 +2375,7 @@ export function project(
       Object.values(policy.axes ?? {}).some((axis) => axis.derivation) ||
       /\{\{context[.:]|bind:/.test(text) ||
       page.meta?.template ||
+      (definition.configuredSources?.size && sourceBindingKind(page)) ||
       reads.facts ||
       reads.includes
     const document = await drafts.run({ file, text }, async () =>

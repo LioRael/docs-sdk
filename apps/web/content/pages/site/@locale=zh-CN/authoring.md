@@ -90,6 +90,8 @@ export default inlineSource(({ routeParameters }) => {
 
 如果 Source 已经返回完整的组合，在叶目录的 `_meta.json` 中声明 `"routeTuples": { "source": "./source.ts" }`。每条记录的 `data.params` 必须为各路径参数提供稳定字符串，或包含 `key` 和 `slug` 的对象。叶目录下的文档共用这份组合，同一参数只能由一种方式枚举。
 
+运行 `docs typegen --project > docs.generated.d.ts`，通过仅类型导入检查文档链接、锚点、动态路由参数、作用域 Value、模板和 Source 数据。模板和 Source 提供可移植 JSON Schema 时，声明使用该 schema 推导。
+
 要用路径参数表示文档版本，可在参数配置中指定已声明的维度，例如 `"release": { "dimension": "version", "values": ["v1", "v2"] }`。路径使用参数值，文档身份中的版本使用 `version` 维度。普通参数仍区分不同文档。
 
 在文档上设置 `draft: true`，可以在正式发布前保留本地开发预览。Markdown 和 MDX 写在 frontmatter，JSON 使用文档字段，TypeScript 页面使用 `meta` 导出。生成记录也可设置同一字段。公开构建会排除草稿及其记录所属的资源，公开文档不能嵌入草稿。

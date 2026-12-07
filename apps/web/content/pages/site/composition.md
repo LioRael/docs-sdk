@@ -41,6 +41,8 @@ A page with a template can read its data from a colocated Source. For `guide/ins
 
 Set `sourceBinding: { source: "guide/install", record: "server" }` to select a named Source and record explicitly. Set `sourceBinding: null` to turn off automatic binding. Explicit template data can override fields from the record. The rendered page retains Source provenance and access requirements.
 
+A title-only page can get its body from the same Source without a template. Return a record with `replace: { markdown: "Follow the setup steps." }` or another portable Content value. Authored prose takes precedence unless you select a record explicitly. The page keeps its own title, identity and route.
+
 ## Review changes across a collection
 
 Run `docs explain` on a generated route before editing. Inspect its identified resource, then compare the content and links with `docs impact`. If an override changes a template section, check a page with the override and one that inherits the default. Check the generated Markdown alongside the browser article.

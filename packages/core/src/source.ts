@@ -105,6 +105,11 @@ type SourceResult<Data> = Omit<SourceOutput<Data>, "records"> & {
   records?: SourceOutput<Data>["records"]
 }
 
+type SourceRecordSchema<Data> = StandardSchemaV1<unknown, Data> &
+  Partial<
+    Pick<import("./schema.js").PortableSchema<unknown, Data>, "jsonSchema" | "outputJsonSchema">
+  >
+
 interface SourceOptions {
   readonly sourceId?: string
   readonly inputs?: readonly (string | import("./source-reference.js").FileSource)[]
@@ -119,6 +124,7 @@ interface SourceOptions {
 /** A configured producer. Hosts provide the capture and authority at execution. */
 export interface SourceInstance<Data> extends SourceOptions {
   readonly kind: "docs-source"
+  readonly recordSchema?: SourceRecordSchema<Data>
   load(context: SourceContext): Promise<SourceOutput<Data>>
 }
 
@@ -195,7 +201,7 @@ type Loader<Options, Data> = {
   acceptsSelection?: boolean
   cache?: SourceCachePolicy
   options: StandardSchemaV1<any, Options>
-  record?: StandardSchemaV1<any, Data>
+  record?: SourceRecordSchema<Data>
   discover?: never
   extract?: never
   load(
@@ -264,6 +270,7 @@ export function defineSource<Item extends Seed, Options, Data>(
       kind: "docs-source",
       sourceId: adapter.id,
       acceptsSelection: adapter.acceptsSelection,
+      ...(adapter.record && { recordSchema: adapter.record }),
       ...(adapter.cache && { cache: { ...adapter.cache, options } }),
       async load(host: SourceContext) {
         const context = adapterContext(host)

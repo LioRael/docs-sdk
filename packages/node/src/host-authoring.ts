@@ -21,3 +21,5 @@ export { writeDocumentMarkdown } from "./section-markdown.js"
 export { boundedBytes, readHttpResponse } from "./source-http-response.js"
 export { updateGitSource } from "./source-operations.js"
 export { replaceSource, withSourceLock } from "./source-write.js"
+
+export { checkSourceReview, sourceReview, type SourceReview } from "./source-review.js"

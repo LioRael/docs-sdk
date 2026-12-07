@@ -9,7 +9,7 @@ import {
   record,
 } from "@docs-sdk-dev/reader/content-schema"
 import { initialDocumentState } from "@docs-sdk-dev/core/context"
-import { parsePageFrontmatter } from "@docs-sdk-dev/core"
+import { pageAnchors, parsePageFrontmatter } from "@docs-sdk-dev/core"
 import { dimensionValueIds } from "@docs-sdk-dev/reader"
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import {
@@ -19,6 +19,7 @@ import {
   type Document,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
+import { discoveredProjectPages, isPlainDirectory } from "./project-discovery.js"
 import type { ProjectDefinition, ProjectResourceOrigin } from "./load-config.js"
 import {
   planPublicationAccess,
@@ -39,6 +40,7 @@ export interface ProjectSymbol {
   title?: string
   route?: string
   routes?: readonly string[]
+  anchors?: readonly string[]
   values?: readonly Literal[]
   props?: Readonly<Record<string, ComponentProp>>
   componentSchema?: unknown
@@ -131,6 +133,9 @@ export function projectSymbols(
         ...(symbol.routes || prior.routes
           ? { routes: [...new Set([...(prior.routes ?? []), ...(symbol.routes ?? [])])] }
           : {}),
+        ...(symbol.anchors || prior.anchors
+          ? { anchors: [...new Set([...(prior.anchors ?? []), ...(symbol.anchors ?? [])])] }
+          : {}),
         ...(symbol.values || prior.values
           ? { values: [...new Set([...(prior.values ?? []), ...(symbol.values ?? [])])] }
           : {}),
@@ -173,6 +178,7 @@ export function projectSymbols(
       title: document.title,
       route: document.route,
       routes: [document.route],
+      anchors: pageAnchors(document),
       file: origin?.source,
       line: origin?.range?.start,
     })
@@ -239,11 +245,25 @@ const union = (values: Iterable<Literal>) =>
     .sort()
     .join(" | ") || "never"
 
-function schemaType(value: unknown, depth = 0): string {
+function schemaType(value: unknown, depth = 0, root = value): string {
   const schema = objectSchema(value)
   if (value === false) return "never"
   if (!schema || depth >= 10) return "JsonValue"
-  const child = (value: unknown) => schemaType(value, depth + 1)
+  const child = (value: unknown) => schemaType(value, depth + 1, root)
+  if (typeof schema.$ref === "string" && schema.$ref.startsWith("#/")) {
+    const target = schema.$ref
+      .slice(2)
+      .split("/")
+      .reduce<unknown>(
+        (current, token) =>
+          objectSchema(current)?.[token.replaceAll("~1", "/").replaceAll("~0", "~")],
+        root,
+      )
+    return child(target)
+  }
+  if (Array.isArray(schema.allOf) && schema.allOf.length)
+    return schema.allOf.map((item) => "(" + child(item) + ")").join(" & ")
+
   const literal = (value: unknown): value is Literal =>
     value === null ||
     typeof value === "string" ||
@@ -278,6 +298,16 @@ function schemaType(value: unknown, depth = 0): string {
       : "JsonValue"
 }
 
+function valueType(value: import("@docs-sdk-dev/reader/content-schema").JsonValue): string {
+  if (value === null) return "null"
+  if (Array.isArray(value))
+    return `Array<${[...new Set(value.map(valueType))].join(" | ") || "JsonValue"}>`
+  if (typeof value !== "object") return typeof value
+  return `{ ${Object.entries(value)
+    .map(([key, field]) => JSON.stringify(key) + ": " + valueType(field))
+    .join("; ")} }`
+}
+
 /** Emit standalone development-time declarations from the same access-filtered compilation as Site. */
 export async function generateProjectDeclarations(root: string): Promise<string> {
   const snapshot = await capture(root)
@@ -293,6 +323,21 @@ export function projectDeclarations(input: ProjectSymbolInput) {
     ids("section")
       .filter((section) => section.owner === document)
       .map((section) => section.id)
+  const routes = discoveredProjectPages(
+    input.snapshot,
+    undefined,
+    isPlainDirectory(input.definition),
+    input.definition.pageDiscovery,
+  ).pages
+  const routeParameters = new Map<string, Set<string>>()
+  for (const page of routes) {
+    if (!page.routeParameters) continue
+    const id = page.scope + "/" + page.id
+    const signature = JSON.stringify([id, page.file])
+    const keys = routeParameters.get(signature) ?? new Set<string>()
+    for (const key of Object.keys(page.routeParameters)) keys.add(key)
+    routeParameters.set(signature, keys)
+  }
   const authored = ids("document").flatMap(({ id, file }) => {
     if (!file || !/\.mdx?$/.test(file)) return []
     const captured = input.snapshot.files.get(file)?.text
@@ -343,12 +388,18 @@ export function projectDeclarations(input: ProjectSymbolInput) {
         ]
       : [],
   )
+  const templateSchemas = ids("template").map(({ id }) => ({
+    id,
+    schema: input.definition.templates?.get(id)?.schema,
+  }))
+  const resourceType = (value: unknown) => (value === undefined ? "JsonValue" : schemaType(value))
   const categories = [
     ["TemplateId", "template"],
     ["SourceId", "source"],
     ["ConnectionId", "connection"],
     ["CollectionId", "collection"],
     ["ViewId", "view"],
+    ["ValueId", "value"],
     ["NavigationViewId", "navigation"],
     ["ContextKey", "context"],
     ["ComponentName", "component"],
@@ -365,6 +416,25 @@ export function projectDeclarations(input: ProjectSymbolInput) {
     ...ids("document").map(({ id, routes }) => `  ${JSON.stringify(id)}: ${union(routes ?? [])}`),
     "}",
     "export type DocumentRoute<Id extends DocumentId = DocumentId> = DocumentRoutes[Id]",
+    "export interface DocumentRouteParameters {",
+    ...ids("document").flatMap(({ id, file }) => {
+      const fields = routeParameters.get(JSON.stringify([id, file]))
+      return fields?.size
+        ? [
+            `  ${JSON.stringify(id)}: { ${[...fields]
+              .sort()
+              .map((name) => JSON.stringify(name) + ": string")
+              .join("; ")} }`,
+          ]
+        : []
+    }),
+    "}",
+    "export type DocumentRouteParams<Id extends keyof DocumentRouteParameters> = DocumentRouteParameters[Id]",
+    "export interface DocumentAnchors {",
+    ...ids("document").map(({ id, anchors }) => `  ${JSON.stringify(id)}: ${union(anchors ?? [])}`),
+    "}",
+    "export type DocumentAnchor<Id extends DocumentId> = DocumentAnchors[Id]",
+    "export type DocumentLink<Id extends DocumentId = DocumentId> = Id extends DocumentId ? DocumentRoute<Id> | \`${DocumentRoute<Id>}#${DocumentAnchor<Id>}\` : never",
     `export type DocumentScope = ${union([...new Set(ids("document").map(({ id }) => id.slice(0, id.lastIndexOf("/"))))])}`,
     "export type SectionId<Id extends DocumentId> = DocumentSections[Id]",
     "export interface DocumentInputs {",
@@ -379,6 +449,33 @@ export function projectDeclarations(input: ProjectSymbolInput) {
     ...categories.map(
       ([name, kind]) => `export type ${name} = ${union(ids(kind).map(({ id }) => id))}`,
     ),
+    "export interface ValueResources {",
+    ...ids("value").flatMap(({ id, file }) => {
+      const layer = input.definition.valueLayers?.find((value) => value.file === file)
+      return layer ? [`  ${JSON.stringify(id)}: ${valueType(layer.value)}`] : []
+    }),
+    "}",
+    "export type ValueData<Id extends keyof ValueResources> = ValueResources[Id]",
+    "export interface TemplateInputs {",
+    ...templateSchemas.map(
+      ({ id, schema }) => `  ${JSON.stringify(id)}: ${resourceType(schema?.jsonSchema)}`,
+    ),
+    "}",
+    "export type TemplateInput<Id extends keyof TemplateInputs> = TemplateInputs[Id]",
+    "export interface TemplateOutputs {",
+    ...templateSchemas.map(
+      ({ id, schema }) =>
+        `  ${JSON.stringify(id)}: ${resourceType(schema?.outputJsonSchema ?? schema?.jsonSchema)}`,
+    ),
+    "}",
+    "export type TemplateData<Id extends keyof TemplateOutputs> = TemplateOutputs[Id]",
+    "export interface SourceOutputs {",
+    ...ids("source").map(({ id }) => {
+      const schema = input.definition.configuredSources?.get(id)?.recordSchema
+      return `  ${JSON.stringify(id)}: ${resourceType(schema?.outputJsonSchema ?? schema?.jsonSchema)}`
+    }),
+    "}",
+    "export type SourceData<Id extends keyof SourceOutputs> = SourceOutputs[Id]",
     "export interface ContextValues {",
     ...ids("context").map(
       ({ id, values }) =>

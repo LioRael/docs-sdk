@@ -1,3 +1,4 @@
+import { sourceReview } from "@docs-sdk-dev/node/internal/authoring"
 import { analyzeProjectSemantics } from "@docs-sdk-dev/node/internal/project"
 import { realpath } from "node:fs/promises"
 import { isAbsolute, posix, relative, resolve, sep } from "node:path"
@@ -1489,18 +1490,23 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     if (!open?.file || !isPage(open.file)) return []
     const base = await current()
     if (documents.get(uri) !== open) return []
-    const lines = lineIndex(open.text)
-    const version = open.version
-    const named = base.model?.namedValues(open.file).named
+    const { file, text, version } = open
+    const lines = lineIndex(text)
+    const named = base.model?.namedValues(file).named
     return params.context.diagnostics.flatMap((diagnostic) => {
       if (diagnostic.source !== "docs-sdk") return []
       function fix(title: string, range: Range, newText: string): CodeAction[] {
+        const start = lines.offset(range.start)
+        const end = lines.offset(range.end)
+        const candidate = text.slice(0, start) + newText + text.slice(end)
+        const review = sourceReview(file, text, candidate, base.snapshot?.revision)
         return [
           {
             title,
             kind: "quickfix",
             isPreferred: true,
             diagnostics: [diagnostic],
+            data: review,
             edit: {
               documentChanges: [
                 {
