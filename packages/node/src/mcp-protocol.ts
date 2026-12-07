@@ -27,7 +27,11 @@ export type Message = {
 export type McpResponse = { jsonrpc: "2.0"; id: Id | null } & (
   { result: unknown } | { error: { code: number; message: string; data?: unknown } }
 )
-type Publication = { manifest: Manifest; readText(path: string): Promise<string> }
+type Publication = {
+  manifest: Manifest
+  readText(path: string): Promise<string>
+  semanticSubjects?(): string[]
+}
 
 export const toolName = (operation: string) => operation.replaceAll(".", "_")
 
@@ -204,8 +208,6 @@ export function createProtocolServer(
         }
         const documents = site ? site.manifest.documents : []
         const pointer = site?.manifest.semantic
-        const subjects = pointer?.schemaVersion === 2 ? Object.keys(pointer.shards).sort() : []
-        const count = documents.length + subjects.length
         const version = site && digest(site.manifest.buildRevision)
         const size = 100
         let start = 0
@@ -213,11 +215,22 @@ export function createProtocolServer(
           const match =
             typeof params.cursor === "string" &&
             /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(params.cursor)
-          if (!match || match[1] !== version || Number(match[2]) >= count)
+          if (!match || match[1] !== version)
             return fail(id, -32602, "Invalid or stale resource cursor. Restart the listing.")
           start = Number(match[2])
         }
         const end = start + size
+        // A full page of documents followed by another document proves there is a next page.
+        const subjects =
+          end < documents.length
+            ? []
+            : (
+                site?.semanticSubjects?.() ??
+                (pointer?.schemaVersion === 2 ? Object.keys(pointer.shards) : [])
+              ).sort()
+        const count = documents.length + subjects.length
+        if (params.cursor !== undefined && start >= count)
+          return fail(id, -32602, "Invalid or stale resource cursor. Restart the listing.")
         const resources = [
           ...documents.slice(start, end).map(resource),
           ...subjects

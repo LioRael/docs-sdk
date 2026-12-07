@@ -16,6 +16,7 @@ import {
   indexSearchRecords,
   DocsError,
   type CodeAnnotator,
+  type ProjectionCache,
   type Document,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
@@ -69,21 +70,57 @@ export interface NativeWebPublication extends WebPublication {
   protectedNativeModules?: readonly string[]
 }
 
-interface WebPublicationCache {
-  projections: ReturnType<typeof createProjectionCache>
+interface WebCompilationCache {
+  projections: ProjectionCache
   assemblies: ReturnType<typeof createPageAssemblyCache>
   entities: ReturnType<typeof createSemanticIndexBuilder>
   manifest: ReturnType<typeof createManifestBuilder>
   search: typeof searchRecords
+  save(): Promise<void>
+}
+
+interface WebPublicationCache {
+  open(root: string): Promise<WebCompilationCache>
+}
+
+async function openCompilationStores(root: string) {
+  const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
+  const isText = (value: unknown): value is string => typeof value === "string"
+  const [projections, entities, search] = await Promise.all([
+    process.env.DOCS_SDK_PROJECTION_CACHE === "on" ? openProjectionCache(root) : undefined,
+    indexes ? openBuildCache(root, "semantic-entities", isText) : undefined,
+    indexes ? openBuildCache(root, "search-text", isText) : undefined,
+  ])
+  return {
+    projections: projections?.cache,
+    entities: entities?.cache,
+    search: search?.cache,
+    async save() {
+      await Promise.all([projections?.save(), entities?.save(), search?.save()])
+    },
+  }
 }
 
 export function createWebPublicationCache(): WebPublicationCache {
+  let current: { root: string; cache: Promise<WebCompilationCache> } | undefined
   return {
-    projections: createProjectionCache(),
-    assemblies: createPageAssemblyCache(),
-    entities: createSemanticIndexBuilder(),
-    manifest: createManifestBuilder(),
-    search: createSearchRecordBuilder().records,
+    open(root) {
+      const projectRoot = resolve(root)
+      if (current?.root !== projectRoot) {
+        current = {
+          root: projectRoot,
+          cache: openCompilationStores(projectRoot).then((stores) => ({
+            projections: stores.projections ?? createProjectionCache(),
+            assemblies: createPageAssemblyCache(),
+            entities: createSemanticIndexBuilder(stores.entities),
+            manifest: createManifestBuilder(),
+            search: createSearchRecordBuilder(stores.search).records,
+            save: stores.save,
+          })),
+        }
+      }
+      return current.cache
+    },
   }
 }
 
@@ -111,7 +148,7 @@ async function compilePublication(
   root: string,
   expectedSnapshot: string | undefined,
   isRuntime: boolean,
-  cache?: WebPublicationCache,
+  hostCache?: WebPublicationCache,
   runtimeMetadata = false,
   annotateCode?: CodeAnnotator,
   onCompiled?: (input: {
@@ -122,20 +159,15 @@ async function compilePublication(
     privateAssets?: readonly string[]
   }) => void,
 ) {
-  const [snapshot, projections, entityStore] = await Promise.all([
+  const [snapshot, cache, stores] = await Promise.all([
     captureExpected(root, expectedSnapshot),
-    !cache && process.env.DOCS_SDK_PROJECTION_CACHE === "on"
-      ? openProjectionCache(root)
-      : undefined,
-    !cache && process.env.DOCS_SDK_INDEX_CACHE === "on"
-      ? openBuildCache(
-          root,
-          "semantic-entities",
-          (value): value is string => typeof value === "string",
-        )
-      : undefined,
+    hostCache?.open(root),
+    hostCache ? undefined : openCompilationStores(root),
   ])
-  const entities = cache?.entities ?? (entityStore && createSemanticIndexBuilder(entityStore.cache))
+  const entities =
+    cache?.entities ?? (stores?.entities && createSemanticIndexBuilder(stores.entities))
+  const records =
+    cache?.search ?? (stores?.search && createSearchRecordBuilder(stores.search).records)
   const sourceCache = cache?.assemblies.sources?.begin()
   const definition = await loadProject(root, snapshot, undefined, false, {
     sourceCache,
@@ -145,7 +177,7 @@ async function compilePublication(
     snapshot,
     definition,
     undefined,
-    cache?.projections ?? projections?.cache,
+    cache?.projections ?? stores?.projections,
     cache?.assemblies,
     { renderPlan: true },
   ).compile()
@@ -165,7 +197,7 @@ async function compilePublication(
     privateAssets: plan?.privateAssets,
   })
   async function commitCaches() {
-    await Promise.all([projections?.save(), entityStore?.save()])
+    await (cache ?? stores)?.save()
     await sourceCache?.commit()
   }
   // Recorded example verification travels with the artifact that shows each example, for a theme's ExampleStatus.
@@ -225,15 +257,10 @@ async function compilePublication(
   }
   if (!plan) {
     const publication = await withMetadata(
-      ordinaryWebPublication(
-        documents,
-        definition,
-        snapshot,
-        index,
-        redirects,
-        nativeInputs,
-        cache,
-      ),
+      ordinaryWebPublication(documents, definition, snapshot, index, redirects, nativeInputs, {
+        manifest: cache?.manifest,
+        search: records,
+      }),
     )
     await commitCaches()
     return { publication }
@@ -330,7 +357,7 @@ function ordinaryWebPublication(
   index: SemanticIndex,
   redirects: NonNullable<Manifest["redirects"]>,
   nativeInputs: NativeWebPublication["nativeInputs"],
-  cache?: WebPublicationCache,
+  builders: Partial<Pick<WebCompilationCache, "manifest" | "search">>,
 ): NativeWebPublication {
   const resources = Object.fromEntries(
     [...(definition.sourceAssets ?? [])]
@@ -342,7 +369,7 @@ function ordinaryWebPublication(
   )
   const hasResources = Object.keys(resources).length > 0
   const search = indexSearchRecords(
-    (cache?.search ?? searchRecords)(documents, definition.site?.searchCode),
+    (builders.search ?? searchRecords)(documents, definition.site?.searchCode),
     localeDimension(definition.editions),
   )
   const buildRevision = digest(
@@ -358,7 +385,7 @@ function ordinaryWebPublication(
         : []),
     ]),
   )
-  const manifest = (cache?.manifest ?? createManifest)(documents, buildRevision)
+  const manifest = (builders.manifest ?? createManifest)(documents, buildRevision)
   if (definition.site?.persistenceId) manifest.persistenceId = definition.site.persistenceId
   if (redirects.length) manifest.redirects = redirects
   if (definition.site?.outline) manifest.outlineView = definition.site.outline

@@ -210,7 +210,51 @@ test("native host builds reuse semantic entities from a separate Site build", as
   assert.equal((await build(root, cli, true, true)).inventoryRevision, first.inventoryRevision)
 })
 
-test("a change in the installed compiler bytes invalidates the persistent projection cache", async (t) => {
+test("native hosts with a live cache persist reusable work across processes", async (t) => {
+  const workspace = resolve(".docs-sdk")
+  await mkdir(workspace, { recursive: true })
+  const root = await mkdtemp(resolve(workspace, "native-host-caches-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  const input = resolve(pages, "intro.md")
+  await writeFile(input, "# Intro\n\nRead the host configuration.\n")
+  const compile = () =>
+    run(
+      process.execPath,
+      [
+        "--input-type=module",
+        "--eval",
+        `import { compileWebPublication, createWebPublicationCache } from "./packages/node/dist/web-publication.js"
+        const cache = createWebPublicationCache()
+        const first = await compileWebPublication(process.argv[1], undefined, cache)
+        const second = await compileWebPublication(process.argv[1], undefined, cache)
+        if (JSON.stringify(first) !== JSON.stringify(second)) throw Error("Live cache changed the publication.")
+        console.log(JSON.stringify(first))`,
+        root,
+      ],
+      { env: { ...process.env, DOCS_SDK_INDEX_CACHE: "on", DOCS_SDK_PROJECTION_CACHE: "on" } },
+    )
+
+  const cold = await compile()
+  const cacheFiles = ["semantic-entities", "search-text", "projections"].map((name) =>
+    resolve(root, ".docs-sdk/cache", name, "v1.json"),
+  )
+  const before = await Promise.all(cacheFiles.map((path) => readFile(path, "utf8")))
+  const old = new Date("2025-01-01T00:00:00Z")
+  await Promise.all(cacheFiles.map((path) => utimes(path, old, old)))
+  assert.equal((await compile()).stdout, cold.stdout)
+  assert.deepEqual(
+    await Promise.all(cacheFiles.map(async (path) => (await stat(path)).mtimeMs)),
+    cacheFiles.map(() => +old),
+  )
+
+  await writeFile(input, "# Intro\n\nEdit the host configuration.\n")
+  assert.notEqual((await compile()).stdout, cold.stdout)
+  assert.notDeepEqual(await Promise.all(cacheFiles.map((path) => readFile(path, "utf8"))), before)
+})
+
+test("persistent projections survive relocation and invalidate when compiler bytes change", async (t) => {
   const workspace = resolve(".docs-sdk")
   await mkdir(workspace, { recursive: true })
   const root = await mkdtemp(resolve(workspace, "projection-compiler-"))
@@ -233,8 +277,25 @@ test("a change in the installed compiler bytes invalidates the persistent projec
   const command = resolve(host, "dist/cli.js")
   assert.deepEqual((await build(root, command)).projectionCache, { hits: 0, misses: 1 })
   assert.deepEqual((await build(root, command)).projectionCache, { hits: 1, misses: 0 })
-  await appendFile(resolve(core, "dist/markdown.js"), "\n// Changed installed compiler bytes.\n")
-  assert.deepEqual((await build(root, command)).projectionCache, { hits: 0, misses: 1 })
+  const movedRoot = resolve(root, ".docs-sdk/moved")
+  const movedHost = resolve(movedRoot, ".docs-sdk/host")
+  await mkdir(resolve(movedRoot, ".docs-sdk"), { recursive: true })
+  await cp(resolve(root, "content"), resolve(movedRoot, "content"), { recursive: true })
+  await cp(resolve(root, ".docs-sdk/cache"), resolve(movedRoot, ".docs-sdk/cache"), {
+    recursive: true,
+  })
+  await cp(host, movedHost, { recursive: true })
+  const movedCommand = resolve(movedHost, "dist/cli.js")
+  assert.deepEqual((await build(movedRoot, movedCommand)).projectionCache, { hits: 1, misses: 0 })
+
+  await appendFile(
+    resolve(
+      movedHost,
+      "node_modules/@docs-sdk-dev/node/node_modules/@docs-sdk-dev/core/dist/markdown.js",
+    ),
+    "\n// Changed installed compiler bytes.\n",
+  )
+  assert.deepEqual((await build(movedRoot, movedCommand)).projectionCache, { hits: 0, misses: 1 })
 })
 
 test("a remounted page cannot reuse a projection resolving a different Git origin", async (t) => {

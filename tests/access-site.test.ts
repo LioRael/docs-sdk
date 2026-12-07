@@ -17,6 +17,7 @@ import { content, projectContent } from "@docs-sdk-dev/core/content"
 import { createAccessSession, defineAccess } from "@docs-sdk-dev/core/access"
 import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-serving"
 import { servePublicationMcp } from "../packages/node/src/publication-mcp.ts"
+import { compileWebPublication } from "../packages/node/src/web-publication.ts"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 import { buildSite } from "../packages/site/src/build.ts"
 import { serveSite } from "../packages/site/src/site-server.ts"
@@ -184,6 +185,126 @@ test("HTTP MCP resolves only the projections each request needs", async () => {
   assert.equal(read.result.contents[0].mimeType, "application/json")
   assert.ok(!accessed.includes("documents"))
   assert.ok(!accessed.includes("search"))
+})
+
+test("HTTP MCP lists document-only pages without opening the semantic index", async () => {
+  const document: Document = {
+    identity: { scope: "guide", id: "start", dimensions: {} },
+    key: '["guide","start",[]]',
+    route: "/guide/start/",
+    title: "Start",
+    mode: "markdown",
+    provenance: [],
+    omitted: [],
+    sections: [],
+  }
+  const documents = Array.from({ length: 101 }, (_, index) => ({
+    ...document,
+    identity: { ...document.identity, id: "page-" + index },
+    key: JSON.stringify(["guide", "page-" + index, []]),
+    route: "/guide/page-" + index + "/",
+  }))
+  const publication = createWebPublicationView(
+    {
+      documents,
+      siteAllowed: true,
+      allowsAsset: () => true,
+      redirects: [],
+      entities: [],
+      relations: [],
+    },
+    "fixture",
+  )
+  let graphOpens = 0
+  const authorized = new Proxy(publication, {
+    get(target, property, receiver) {
+      if (property === "semantic") graphOpens++
+      return Reflect.get(target, property, receiver) as unknown
+    },
+  })
+  async function list(cursor?: string) {
+    const response = await servePublicationMcp(
+      new Request("https://docs.example/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "resources/list",
+          params: { cursor },
+        }),
+      }),
+      authorized,
+    )
+    assert.equal(response.status, 200)
+    return (await response.json()) as {
+      result: { resources: { uri: string }[]; nextCursor?: string }
+    }
+  }
+  const first = (await list()).result
+  assert.equal(first.resources.length, 100)
+  assert.ok(first.nextCursor)
+  assert.equal(graphOpens, 0)
+  const second = (await list(first.nextCursor)).result
+  assert.match(second.resources[0]!.uri, /^docs:\/\/site\//)
+  assert.match(second.resources[1]!.uri, /^docs:\/\/semantic\//)
+  assert.equal(graphOpens, 1)
+})
+
+test("HTTP MCP attaches an excerpt from the Context that matched the search", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/mcp-excerpts-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pages = join(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `
+export default { dimensions: { framework: { kind: "preference", values: ["solid", "react"], default: "solid" } } }
+`,
+  )
+  await writeFile(
+    join(pages, "setup.mdx"),
+    `# Configure
+
+<ContextContent>
+<When framework="react">
+
+React configuringtoken instructions.
+
+</When>
+<When>
+
+Solid default instructions.
+
+</When>
+</ContextContent>
+`,
+  )
+  const publication = await compileWebPublication(root)
+  const response = await servePublicationMcp(
+    new Request("https://docs.example/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: {
+          name: "docs_context",
+          arguments: { query: "configuringtoken", context: { framework: "react" } },
+        },
+      }),
+    }),
+    publication,
+  )
+  const body = (await response.json()) as {
+    result: { structuredContent: { results: { markdown?: string }[] } }
+  }
+  const excerpt = body.result.structuredContent.results[0]?.markdown
+  assert.ok(excerpt)
+  assert.match(excerpt, /React configuringtoken instructions/)
+  assert.doesNotMatch(excerpt, /Solid default/)
 })
 
 test("compiled Web hosts defer Markdown paths and preserve Context-specific document and section reads", async () => {

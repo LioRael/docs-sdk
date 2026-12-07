@@ -43,7 +43,7 @@ npm run dev
 
 入门项目以独立 Docs Site 运行。在现有 Solid 2 应用中，使用 `@docs-sdk-dev/solid`，并参考[在服务端渲染指南](rendering.md#render-a-guide-on-the-server)。
 
-在以独立进程执行的宿主构建中，可以设置 `DOCS_SDK_PROJECTION_CACHE=on` 和 `DOCS_SDK_INDEX_CACHE=on`，让兼容的 Markdown 投影和语义实体跨进程复用。缓存位于项目的 `.docs-sdk/cache` 下。开发服务器可以使用自己的内存缓存。
+设置 `DOCS_SDK_PROJECTION_CACHE=on` 可以持久化兼容的 Markdown 投影，设置 `DOCS_SDK_INDEX_CACHE=on` 可以持久化语义实体和搜索文本。宿主在构建和开发服务器重启后复用项目 `.docs-sdk/cache` 下的缓存。投影是否可复用取决于宿主的渲染输入。
 
 安装同一个 Docs SDK 发布版本或源码快照的包。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
 

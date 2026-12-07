@@ -5,6 +5,7 @@ import {
   encodeSemanticShards,
   executeOperation,
   sectionEntityId,
+  shardKey,
   variantId,
   type Context,
   type Identity,
@@ -63,8 +64,20 @@ function publicationHost(publication: WebPublication, signal: AbortSignal) {
       return publication.semantic
     },
     resources(uri?: string) {
-      if (uri !== undefined && !uri.startsWith("docs://semantic/")) {
-        return { manifest, readText: (path: string) => content().readText(path) }
+      if (uri === undefined || !uri.startsWith("docs://semantic/")) {
+        return {
+          manifest,
+          readText: (path: string) => content().readText(path),
+          semanticSubjects() {
+            const index = publication.semantic
+            const subjects = new Set(index.entities.map(({ id }) => shardKey(id)))
+            for (const relation of index.relations) {
+              subjects.add(shardKey(relation.source))
+              subjects.add(shardKey(relation.target))
+            }
+            return [...subjects]
+          },
+        }
       }
       shards ??= encodeSemanticShards(publication.semantic, { digest })
       const files = new Map(shards.files.map(({ path, text }) => [path, text]))
@@ -111,20 +124,6 @@ const operations = [
             edition: input.document.dimensions,
           }),
         }
-      const sections = new Map(
-        manifest.documents.flatMap((document) =>
-          document.sections.map(
-            (section) =>
-              [
-                variantId(
-                  sectionEntityId(document.identity, section.id),
-                  document.identity.dimensions,
-                ),
-                { document, section },
-              ] as const,
-          ),
-        ),
-      )
       const requested = input.context ?? {}
       const filters = manifest.dimensionDeclarations?.length
         ? contextualSearch(manifest, reader, requested).options
@@ -132,15 +131,26 @@ const operations = [
       const { hits } = await host.retrieval.query(input.query!, { ...filters, limit: 3, signal })
       const results = await Promise.all(
         hits.map(async ({ result: hit, rank, citation }) => {
-          const selected = sections.get(hit.section)
           const route = (manifest.basePath ?? "") + hit.route
           const result = { ...hit, route, rank, citation: { ...citation, route } }
-          if (!selected) return result
-          const heading = hit.subheading ? hit.route.split("#")[1] : undefined
+          const [pathname, anchor] = route.split("#", 2)
+          const selected = reader.route(pathname!)
+          if (selected.status !== "document") return result
+          const { identity } = selected.document
+          const projected = reader.projection(identity, hit.context)
+          const section = projected?.sections.find(({ id }) => {
+            const entity = sectionEntityId(identity, id)
+            return (
+              hit.section === variantId(entity, identity.dimensions) ||
+              hit.section === variantId(entity, hit.context)
+            )
+          })
+          if (!section) return result
           const excerpt = await reader.read(
-            selected.document.identity,
-            selected.section.id,
-            heading,
+            identity,
+            section.id,
+            hit.subheading ? anchor : undefined,
+            hit.context,
           )
           const cap = 1600
           return {

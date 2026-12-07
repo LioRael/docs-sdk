@@ -37,7 +37,7 @@ The Next starter generates App Router entries for public native pages, so a Clie
 
 Register resource profiles in `resourceSource({ buildProfiles })`. Use `esbuildBuildProfile()` from `@docs-sdk-dev/next/build-profile` for captured JavaScript, TypeScript and CSS inputs, or supply your own `defineBuildProfile()` adapter. A profile with a portable Markdown fallback can expose a trusted interactive preview through an `Example` reference. The Next starter serves published profile assets and checks prerendered HTML as part of `npm run build`.
 
-For independent host builds, set `DOCS_SDK_PROJECTION_CACHE=on` and `DOCS_SDK_INDEX_CACHE=on` in the build environment to reuse compatible Markdown projections and semantic entities across processes. The caches live under the project’s `.docs-sdk/cache` directory. Development servers can use their in-memory caches.
+Set `DOCS_SDK_PROJECTION_CACHE=on` to persist compatible Markdown projections. Set `DOCS_SDK_INDEX_CACHE=on` to persist semantic entities and search text. Hosts use the project’s `.docs-sdk/cache` directory across builds and development server restarts. Projection reuse depends on the host’s rendering inputs.
 
 Use packages from the same Docs SDK release or source checkout. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
 
