@@ -23,6 +23,7 @@ import {
   prepareRouteSources,
   snapshotFiles,
   nativeViewProvenance,
+  registerFolderNavigation,
 } from "./project-discovery.js"
 import {
   type DimensionDeclaration,
@@ -304,6 +305,7 @@ export async function loadProject(
     const definition = loadThemeLabels(snapshot.files, { collections: () => ({}) })
     markPlainDirectory(definition, snapshot)
     await discoveredCodePages(snapshot, definition, moduleDirectory)
+    registerFolderNavigation(snapshot, definition)
     return definition
   }
   if (JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module")
@@ -458,7 +460,10 @@ export async function loadProject(
     definition.federation = await (
       await import("./federation.js")
     ).discoverFederation(root, snapshot, definition.modules)
-  if (!definition.prepareSources) return definition
+  if (!definition.prepareSources) {
+    registerFolderNavigation(snapshot, definition)
+    return definition
+  }
   const prepared = await verifyResult((loader) =>
     definition.prepareSources?.(
       extraction.read,
@@ -594,6 +599,7 @@ export async function loadProject(
     ...(assetAccess?.size && { inheritedAssetAccess: assetAccess }),
   }
   collectionHost.set(resolved, host)
+  registerFolderNavigation(snapshot, resolved)
   return resolved
 }
 
@@ -723,12 +729,16 @@ export function project(
       page.defaultOrigins?.findLast(({ field }) => field === "presentation")?.action === "clear"
     )
       return page
+    const folder = discovery.navigationFor(page)
     let layer = companionNavigation.get(page.file.replace(/(?:\.doc)?\.[^.]+$/, ""))
     let directory = posix.dirname(page.file)
-    while (!layer && directory !== ".") {
+    while (!layer) {
+      if (folder && posix.dirname(folder.source) === directory) break
       layer = directoryNavigation.get(directory)
+      if (directory === ".") break
       directory = posix.dirname(directory)
     }
+    layer ??= folder && { id: folder.id, file: folder.source, directory: true }
     return layer
       ? {
           ...page,

@@ -387,3 +387,75 @@ test("directory definitions report repeated automatic segments and cyclic compos
     /one automatic segment/,
   )
 })
+
+test("folder metadata uses the same navigation builders and serialized nodes as named sidebars", async (t) => {
+  const { root, put } = await fixture()
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await Promise.all([
+    put("content/pages/guide/index.md", "# Guide"),
+    put("content/pages/guide/start.md", "# Start"),
+    put("content/pages/guide/later.md", "# Later"),
+    put("content/pages/guide/draft.md", "---\ndraft: true\n---\n# Draft"),
+    put("content/pages/guide/learn/lesson.md", "# Lesson"),
+    put("content/pages/reference/index.md", "# Reference"),
+    put(
+      "content/pages/drafts/_meta.json",
+      JSON.stringify({ pages: [nav.separator("Draft pages")] }),
+    ),
+    put("content/pages/drafts/index.md", "---\ndraft: true\n---\n# Drafts"),
+    put(
+      "content/pages/guide/_meta.ts",
+      `
+      import { defineMeta, nav } from "@docs-sdk-dev/core"
+      export default defineMeta({
+        title: "Handbook",
+        pages: [
+          "index", "draft",
+          nav.group("First steps", [nav.document("guide/start"), nav.document("reference/index")]),
+          nav.separator("Further reading"),
+          nav.auto(),
+        ],
+      })
+      `,
+    ),
+    put(
+      "content/pages/guide/learn/_meta.json",
+      JSON.stringify({ pages: [nav.link("Teaching resources", "https://example.com/"), "..."] }),
+    ),
+    put(
+      "content/pages/guide/later.navigation.ts",
+      'import { nav } from "@docs-sdk-dev/core"; export default [nav.document("guide/later", {title: "Later companion"})]',
+    ),
+  ])
+
+  const { manifest } = await compileWebPublication(root)
+  const reader = createReader(manifest, async () => "")
+  const identity = (route: string) =>
+    manifest.documents.find((document) => document.route === route)!.identity
+  const tree = reader.navigation(identity("/guide/"))?.view.nodes[0]
+  assert.equal(tree?.title, "Handbook")
+  assert.deepEqual(
+    tree?.children?.map(({ title }) => title),
+    ["Guide", "First steps", "Further reading", "Later", "Learn"],
+  )
+  assert.deepEqual(
+    tree?.children?.[1]?.children?.map(({ route }) => route),
+    ["/guide/start/", "/reference/"],
+  )
+  assert.equal(
+    reader.navigation(identity("/guide/later/"))?.view.nodes[0]?.title,
+    "Later companion",
+  )
+  assert.equal(
+    reader.navigation(identity("/guide/learn/lesson/"))?.view.nodes[0]?.children?.[0]?.title,
+    "Teaching resources",
+  )
+  assert.ok(reader.navigation(identity("/reference/")))
+  assert.ok(!manifest.navigationViews?.some(({ name }) => name === "drafts/navigation"))
+
+  await put("content/pages/guide/navigation.json", "[]")
+  await assert.rejects(compileWebPublication(root), {
+    code: "DOCS_RESOURCE_CONFLICT",
+    message: /Duplicate navigation view guide\/navigation/,
+  })
+})

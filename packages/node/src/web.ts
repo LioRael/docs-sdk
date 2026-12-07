@@ -78,6 +78,7 @@ import {
   type PublicationAccessPlan,
   type PublicationAccessView,
 } from "./access-publication.js"
+import { projectNavigationViews } from "./access-publication.js"
 import type { ProjectDefinition } from "./load-config.js"
 import { validatePublishedDimensionValues } from "./dimension-values.js"
 import {
@@ -469,7 +470,10 @@ function siteNavigation(site?: { navigation?: unknown }) {
   const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
   if (navigation === undefined) return {}
   const keys = navigation && typeof navigation === "object" ? Object.keys(navigation) : null
-  if (!keys || keys.some((key) => !["sidebar", "titles", "views", "viewSources"].includes(key)))
+  if (
+    !keys ||
+    keys.some((key) => !["sidebar", "titles", "views", "viewSources", "folderViews"].includes(key))
+  )
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation" })
   return navigation
 }
@@ -742,13 +746,14 @@ export async function writeOutputs(
       ? { ...folderTitles, ...settings.titles }
       : undefined
   if (titles) manifest.navigationTitles = titles
+  const navigationDefinitions = projectNavigationViews(site?.navigation, documents)
   if (accessDelivery) manifest.navigationViews = accessDelivery.view.navigationViews
   else if (
-    site?.navigation?.views ||
+    navigationDefinitions ||
     registry?.ordered.some((extension) => extension.navigation?.transform)
   )
     manifest.navigationViews = compileNavigationViews(
-      site?.navigation?.views,
+      navigationDefinitions,
       documents,
       semantics.index,
       registry?.ordered,

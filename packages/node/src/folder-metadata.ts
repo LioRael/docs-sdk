@@ -1,6 +1,6 @@
 import { createRequire } from "node:module"
 import type { Expression } from "typescript"
-import { DocsError } from "@docs-sdk-dev/core"
+import { DocsError, nav } from "@docs-sdk-dev/core"
 
 const require = createRequire(import.meta.url)
 const helperModules = new Set([
@@ -95,21 +95,33 @@ function staticMetadata(text: string, source: string) {
         ts.isPropertyAccessExpression(expr.expression) &&
         !expr.expression.questionDotToken &&
         ts.isIdentifier(expr.expression.expression) &&
-        navigation.has(expr.expression.expression.text) &&
-        expr.expression.name.text === "auto" &&
-        expr.arguments.length <= 1
+        navigation.has(expr.expression.expression.text)
       ) {
-        const argument = expr.arguments[0] && unwrap(expr.arguments[0])
-        if (argument && !ts.isObjectLiteralExpression(argument))
-          throw Error("Use a literal options object with nav.auto.")
-        const options = argument ? fields(argument) : {}
-        if (Object.keys(options).some((key) => key !== "sort"))
-          throw Error("nav.auto accepts only a sort option.")
-        return { kind: "auto", ...options }
+        const method = Object.entries(nav).find(
+          ([name]) =>
+            ts.isPropertyAccessExpression(expr.expression) && name === expr.expression.name.text,
+        )?.[1]
+        if (method) {
+          const args = expr.arguments.map(literal)
+          if (method === nav.auto) {
+            const options = args[0]
+            if (
+              args.length > 1 ||
+              (options !== undefined &&
+                (options === null ||
+                  typeof options !== "object" ||
+                  Array.isArray(options) ||
+                  Object.keys(options).some((key) => key !== "sort")))
+            )
+              throw Error("nav.auto accepts only a sort option.")
+          }
+          const result: unknown = Reflect.apply(method, nav, args)
+          return result
+        }
       }
       if (ts.isArrayLiteralExpression(expr)) return expr.elements.map(literal)
       if (ts.isObjectLiteralExpression(expr)) return fields(expr)
-      throw Error("Expected a literal metadata value or nav.auto().")
+      throw Error("Expected a literal metadata value or a nav builder call.")
     }
 
     function fields(object: import("typescript").ObjectLiteralExpression) {

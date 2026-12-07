@@ -156,6 +156,9 @@ export type ProjectDefinition = Omit<
     outline?: OutlineView
     navigation?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]> & {
       viewSources?: Readonly<Record<string, string>>
+      folderViews?: ReturnType<
+        typeof import("@docs-sdk-dev/core").discoverPages
+      >["folderNavigation"]
     }
   }
   outlineViews?: Readonly<Record<string, OutlineView>>

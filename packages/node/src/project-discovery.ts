@@ -333,6 +333,57 @@ export function discoveredProjectPages(
     { generated: true },
   )
 }
+export function registerFolderNavigation(snapshot: Snapshot, definition: ProjectDefinition) {
+  const mayContainNavigation = ({ path, text }: { path: string; text: string }) =>
+    /(?:^|\/)_?meta\.json$/.test(path) &&
+    /"kind"\s*:\s*"(?:document|link|group|directory|query|collection|separator)"/.test(text)
+  if (
+    !discoveryState(snapshot).inputs.some(mayContainNavigation) &&
+    !(
+      isPlainDirectory(definition) &&
+      [...snapshot.files].some(
+        ([path, file]) =>
+          /(?:^|\/)_?meta\.ts$/.test(path) || mayContainNavigation({ path, text: file.text }),
+      )
+    )
+  )
+    return
+  const { folderNavigation } = discoveredProjectPages(
+    snapshot,
+    undefined,
+    isPlainDirectory(definition),
+    definition.pageDiscovery,
+    {
+      explicitFiles: new Set(
+        [...(definition.pages ?? []), ...(definition.federation?.pages ?? [])].map(
+          ({ file }) => file,
+        ),
+      ),
+    },
+  )
+  if (!folderNavigation.length) return
+  const navigation = definition.site?.navigation
+  const viewSources = { ...navigation?.viewSources }
+  for (const { id, source } of folderNavigation) {
+    if (Object.hasOwn(navigation?.views ?? {}, id))
+      throw new DocsError("DOCS_RESOURCE_CONFLICT", "Duplicate navigation view " + id, { source })
+    viewSources[id] = source
+  }
+  definition.site = {
+    ...definition.site,
+    navigation: { ...navigation, viewSources, folderViews: folderNavigation },
+  }
+  const resourceOrigins = definition.resourceOrigins
+  definition.resourceOrigins = () => [
+    ...(resourceOrigins?.() ?? []),
+    ...folderNavigation.map(({ id, source }) => ({
+      kind: "navigation" as const,
+      id,
+      file: source,
+    })),
+  ]
+}
+
 /** Folder titles from `_meta.json` files, by scope. */
 export function pageTitles(snapshot: Snapshot) {
   const state = discoveryState(snapshot)

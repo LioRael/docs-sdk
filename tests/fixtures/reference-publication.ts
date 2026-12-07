@@ -161,6 +161,7 @@ export async function expectReferenceDirectory(page: Page, base: string, { porta
     await expect(main.locator("article pre")).toContainText(`[bench procedure](${workshopRoute}bench/)`)
     expect((await page.goto(base + workshopRoute + "bench/"))?.status()).toBe(200)
   } else {
+    await expect(page.getByText("Workshop procedures", { exact: true }).filter({ visible: true }).first()).toBeVisible()
     await main.getByRole("link", { name: "bench procedure", exact: true }).click()
     await expect(page).toHaveURL(base + workshopRoute + "bench/")
   }

@@ -8,6 +8,7 @@ import {
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
 import { DocsError, type ContentScope, type Document } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
+import type { NavigationDefinition } from "./navigation-builder.js"
 import type { PageReference } from "./pages.js"
 
 export interface AutomaticPages {
@@ -46,7 +47,7 @@ export type RouteParameterDeclaration =
 
 export interface FolderMetadata {
   title?: LocalizedText
-  pages?: readonly (string | AutomaticPages)[]
+  pages?: readonly (string | AutomaticPages | NavigationDefinition)[]
   defaults?: FolderDefaults
   params?: Readonly<Record<string, RouteParameterDeclaration>>
   routeTuples?: { source: string }

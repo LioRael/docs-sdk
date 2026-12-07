@@ -109,6 +109,16 @@ const placementKinds = new Set([
   "separator",
 ])
 
+export function isNavigationDefinition(value: unknown): value is NavigationDefinition {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    "kind" in value &&
+    typeof value.kind === "string" &&
+    placementKinds.has(value.kind)
+  )
+}
+
 export const nav = {
   auto(options: Pick<AutomaticPages, "sort"> = {}): AutomaticPages {
     return { kind: "auto", ...options }
@@ -328,7 +338,7 @@ export function compileNavigationViews(
             }))
       }
       function placeDefinition(node: NavigationDefinition, parent: string): NavigationPlacement[] {
-        if (!node || !placementKinds.has(node.kind)) return fail("Unknown navigation node.")
+        if (!isNavigationDefinition(node)) return fail("Unknown navigation node.")
         if ("access" in node && node.access !== undefined)
           throw new DocsError(
             "DOCS_ACCESS_UNSUPPORTED",
@@ -611,7 +621,7 @@ export function compileNavigationViews(
           if (!Array.isArray(tree)) throw Error("Expected an array of navigation nodes.")
           // Validate each stage before exposing it to another extension. Query reads are recomputed for the final tree.
           tree.forEach((entry) => {
-            if (!entry || !placementKinds.has(entry.kind)) throw Error("Unknown navigation node.")
+            if (!isNavigationDefinition(entry)) throw Error("Unknown navigation node.")
             place(entry, encodeURIComponent(name))
           })
           placements.clear()

@@ -115,6 +115,11 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
         },
         sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
       })
+      const navigation = publication.reader.navigation({ ...workshopIdentity, dimensions: {} })
+      const procedures = navigation?.view.nodes[0]?.children?.find(
+        ({ title }) => title === "Workshop procedures",
+      )
+      expect(procedures?.children?.[0]?.route).toBe(workshopRoute + "bench/")
       const runtime = createDocsRuntime({ reader: publication })
       try {
         const reference = runtime.resolvePage({ identity: referenceIdentity, match: "exact" })

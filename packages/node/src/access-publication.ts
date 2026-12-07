@@ -265,6 +265,25 @@ export function populateAccessPresentation(
   plan.navigationViews = compileProjectNavigation(definition, documents, index, snapshot, titles)
 }
 
+export function projectNavigationViews(
+  navigation: NonNullable<ProjectDefinition["site"]>["navigation"],
+  documents: readonly Document[],
+) {
+  if (!navigation?.folderViews?.length) return navigation?.views
+  const directories = new Set<string>(documents.length ? ["."] : [])
+  for (const page of documents) {
+    let directory = page.navigationDirectory ?? page.identity.scope
+    while (directory && !directories.has(directory)) {
+      directories.add(directory)
+      directory = directory.slice(0, Math.max(0, directory.lastIndexOf("/")))
+    }
+  }
+  const views = { ...navigation.views }
+  for (const folder of navigation.folderViews)
+    if (directories.has(folder.scope)) views[folder.id] = folder.build(documents, directories)
+  return Object.keys(views).length ? views : undefined
+}
+
 export function compileProjectNavigation(
   definition: ProjectDefinition,
   documents: readonly Document[],
@@ -273,10 +292,11 @@ export function compileProjectNavigation(
   titles?: ReturnType<typeof pageTitles>,
 ) {
   const navigation = definition.site?.navigation
+  const definitions = projectNavigationViews(navigation, documents)
   const views =
-    navigation?.views || definition.registry?.ordered.some((item) => item.navigation?.transform)
+    definitions || definition.registry?.ordered.some((item) => item.navigation?.transform)
       ? compileNavigationViews(
-          navigation?.views,
+          definitions,
           documents,
           index,
           definition.registry?.ordered,
