@@ -9,7 +9,25 @@ Resolve a document on the server, then compose its title, content and navigation
 
 ## Attach an outline
 
-Use the resolved outline for the active document. Nest groups only when the outline view defines them. Render links from the outline's published anchor values. For scroll tracking in a custom document wrapper, give `Document.Root` its `trackOutline` option. In a nested reading pane, add `data-docs-scroll-root` to the element that actually scrolls.
+Use the resolved outline for the active document. Nest groups only when the outline view defines them. Render links from the outline's published anchor values. To track the outline in a nested scrolling pane in React or Next.js, enable `trackOutline` on the server `Document.Root` and add `data-docs-scroll-root` to the pane that scrolls. Place the outline built from the resolved anchors inside the same document root.
+
+```tsx
+import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+import { Document } from "@docs-sdk-dev/react/server"
+
+export function ReadingPane({ document }: { document: CompiledDocument }) {
+  return (
+    <Document.Root trackOutline>
+      <div data-docs-scroll-root style={{ maxHeight: "70vh", overflowY: "auto" }}>
+        <Document.Title document={document} />
+        <Document.Content document={document} />
+      </div>
+    </Document.Root>
+  )
+}
+```
+
+For a Solid document hosted in your application, pass the scrolling element to `Document.Root` through its `scrollRoot` prop.
 
 Test the same heading link three ways: from the outline, from a new tab and from a link copied before hydration. A heading hidden in the outline can still have a valid anchor in the article.
 

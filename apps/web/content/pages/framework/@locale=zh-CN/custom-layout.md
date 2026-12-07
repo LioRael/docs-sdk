@@ -8,7 +8,25 @@ description: "在应用的路由和会话内组合正文、导航、目录与阅
 
 ## 接入页内目录 [#attach-an-outline]
 
-使用当前文档解析后的目录。目录视图声明了分组时，再渲染嵌套分组。用发布物中的锚点值生成链接。自定义文档容器需要跟踪滚动位置时，给 `Document.Root` 设置 `trackOutline`。正文在嵌套面板内滚动时，在实际承担滚动的元素上加 `data-docs-scroll-root`。
+使用当前文档解析后的目录。目录视图声明了分组时，再渲染嵌套分组。用发布物中的锚点值生成链接。在 React 或 Next.js 的嵌套滚动面板中跟踪页内目录时，在服务端 `Document.Root` 启用 `trackOutline`，并在实际滚动的面板上加 `data-docs-scroll-root`。用已解析的锚点构建目录，再将它放进同一个文档根节点。
+
+```tsx
+import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+import { Document } from "@docs-sdk-dev/react/server"
+
+export function ReadingPane({ document }: { document: CompiledDocument }) {
+  return (
+    <Document.Root trackOutline>
+      <div data-docs-scroll-root style={{ maxHeight: "70vh", overflowY: "auto" }}>
+        <Document.Title document={document} />
+        <Document.Content document={document} />
+      </div>
+    </Document.Root>
+  )
+}
+```
+
+在应用中托管 Solid 文档时，通过 `Document.Root` 的 `scrollRoot` 属性传入滚动元素。
 
 从目录点击、在新标签页打开，以及从客户端水合前复制链接，分别验证同一个标题。目录中隐藏的标题仍然可以在正文里保留有效锚点。
 
