@@ -1,4 +1,4 @@
-import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
+import { lstatSync, readdirSync, watch, type BigIntStats, type FSWatcher } from "node:fs"
 import { join, resolve, sep } from "node:path"
 import { ignoredInput, snapshotSelection } from "./snapshot-inputs.js"
 
@@ -8,12 +8,21 @@ export function watchInputs(
   includes: (path: string) => boolean,
   onChange: () => void,
 ) {
-  const watchers = new Map<string, { watcher: FSWatcher; device: bigint; inode: bigint }>()
+  const watchers = new Map<string, { watcher: FSWatcher; stat: BigIntStats }>()
   let timer: NodeJS.Timeout | undefined
   let structuralChange = false
   let closed = false
   const directoryStat = (directory: string) =>
     lstatSync(resolve(root, directory), { bigint: true, throwIfNoEntry: false })
+  const windows = process.platform === "win32"
+  function sameDirectory(previous: BigIntStats, current: BigIntStats) {
+    return (
+      previous.ino === current.ino &&
+      previous.dev === current.dev &&
+      (!windows ||
+        (previous.birthtimeNs === current.birthtimeNs && previous.mtimeNs === current.mtimeNs))
+    )
+  }
 
   function schedule(structural: boolean) {
     // Keep the longer quiet period through the whole burst when an editor replaces a file.
@@ -37,7 +46,7 @@ export function watchInputs(
         const stat = directoryStat(directory)
         if (!stat?.isDirectory()) return
         const previous = watchers.get(directory)
-        if (previous?.inode !== stat.ino || previous.device !== stat.dev) {
+        if (!previous || !sameDirectory(previous.stat, stat)) {
           const watcher = watch(path, (kind, name) => {
             if (closed || (name && !includes(join(directory, name.toString())))) return
             schedule(kind !== "change" || !name)
@@ -50,7 +59,7 @@ export function watchInputs(
             watcher.close()
             schedule(true)
           })
-          watchers.set(directory, { watcher, device: stat.dev, inode: stat.ino })
+          watchers.set(directory, { watcher, stat })
           previous?.watcher.close()
         }
         const entries = readdirSync(path, { withFileTypes: true })
@@ -73,26 +82,20 @@ export function watchInputs(
   }
 
   // ReadDirectoryChangesW can leave a live handle on a directory moved away from its watched path.
-  const reconcile =
-    process.platform === "win32"
-      ? setInterval(() => {
-          for (const [directory, previous] of watchers) {
-            try {
-              const current = directoryStat(directory)
-              if (
-                current?.isDirectory() &&
-                current.ino === previous.inode &&
-                current.dev === previous.device
-              )
-                continue
-            } catch {
-              // Let refresh report the filesystem error through the normal build path.
-            }
-            schedule(true)
-            break
+  const reconcile = windows
+    ? setInterval(() => {
+        for (const [directory, previous] of watchers) {
+          try {
+            const current = directoryStat(directory)
+            if (current?.isDirectory() && sameDirectory(previous.stat, current)) continue
+          } catch {
+            // Let refresh report the filesystem error through the normal build path.
           }
-        }, 250).unref()
-      : undefined
+          schedule(true)
+          break
+        }
+      }, 250).unref()
+    : undefined
 
   function close() {
     closed = true
