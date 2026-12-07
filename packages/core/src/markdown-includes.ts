@@ -407,12 +407,7 @@ export async function prepareIncludes(
         }
       }
       const project = (text: string) =>
-        interpolateValues(
-          text,
-          (ref) => readValue(ref, line, scope?.values),
-          { source, line },
-          data,
-        )
+        interpolateValues(text, (ref) => readValue(ref, line, scope?.values), { source, line })
       function liveText(text: string): LiveText | undefined {
         if (!state && !inputs && !sharedKeys?.size) return
         const pieces: (string | DocumentValueReference)[] = []

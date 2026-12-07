@@ -915,22 +915,30 @@ export function createCompiler(
     const provenance: Provenance[] = []
     const entities = new Set<string>()
     const reads: import("./values.js").ValueObservation[] = []
-    const named = options.namedValues?.(source)
+    const named = options.namedValues?.(source) ?? options.values
+    const data = documentValues?.data ?? options.values?.data
     function readValue(
       ref: ValueReference,
       line?: number,
       params?: import("./content-schema.js").Arguments,
       local?: Record<string, string>,
     ) {
+      const reference =
+        ref.kind === "value" &&
+        !Object.hasOwn(named?.named ?? {}, ref.key) &&
+        record(data) &&
+        Object.hasOwn(data, ref.key)
+          ? { ...ref, kind: "data" as const }
+          : ref
       const result = resolveValue(
-        ref,
+        reference,
         {
           ...options.values,
           ...named,
           params: params ?? options.values?.params,
           props: documentValues?.props ?? options.values?.props,
           state: documentValues?.state ?? options.values?.state,
-          data: documentValues?.data ?? options.values?.data,
+          data,
           context: { ...options.values?.context, ...context, ...local },
         },
         { source, line },
@@ -974,7 +982,7 @@ export function createCompiler(
       value: (ref: ValueReference, args: import("./content-schema.js").Arguments) =>
         readValue(ref, undefined, args),
     }
-    return { readValue, provenance, entities, projections, reads }
+    return { readValue, provenance, entities, projections, reads, named: named?.named }
   }
 
   function fileAccess(text: string, source: string) {
@@ -1304,7 +1312,7 @@ export function createCompiler(
     const included =
       !fallback &&
       (includes ||
-        hasValueToken(loaded.text, !!dataKeys?.size) ||
+        hasValueToken(loaded.text, !!dataKeys?.size || !!Object.keys(values.named ?? {}).length) ||
         /^:::(?:scope|example)\s/m.test(loaded.text))
         ? await prepareIncludes(
             loaded.text,

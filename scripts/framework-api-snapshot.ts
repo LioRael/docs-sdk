@@ -6,7 +6,11 @@ import ts from "typescript"
 import { printDeclaration } from "./print-declaration.js"
 
 const snapshot = new URL("../tests/fixtures/framework-api.snapshot.json", import.meta.url)
-const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+function digest(text: string) {
+  const hex = createHash("sha256").update(text).digest("hex")
+  const words = Array.from({ length: 8 }, (_, index) => hex.slice(index * 8, index * 8 + 8))
+  return "SHA-256 " + words.join(" ")
+}
 
 interface PublicPackage {
   name: string

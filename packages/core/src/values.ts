@@ -137,14 +137,12 @@ export function interpolateValues(
   input: string,
   read: (reference: ValueReference) => JsonValue,
   location?: Location,
-  data?: ReadonlySet<string>,
 ) {
   return input.replace(
     valueTokenPattern(true),
     (token, qualified: string | undefined, bare: string | undefined) => {
       const expression = qualified ?? bare ?? ""
-      const ref: ValueReference | undefined =
-        bare && data?.has(bare) ? { kind: "data", key: bare } : parseValueReference(expression)
+      const ref = parseValueReference(expression)
       if (!ref)
         throw new DocsError(
           "DOCS_VALUE_REFERENCE",
