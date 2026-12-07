@@ -92,6 +92,7 @@ export interface DiscoveredPage {
   content?: ContentTree
   parts?: readonly Content[]
   placementRoute?: string
+  legacyIndex?: true
   routeParameters?: Readonly<Record<string, string>>
   routeDimensions?: Readonly<Record<string, string>>
   nativeView?: NativePageView
@@ -252,6 +253,7 @@ export function readPage(
   flat = false,
   inheritedDefaults?: ResolvedFolderDefaults | ((scope: string) => ResolvedFolderDefaults),
   pageMetadata?: PageDiscoveryInput["pageMetadata"],
+  dynamic = false,
 ): DiscoveredPage & { order: number } {
   const parts = path.replace(pageSuffix, "").split("/")
   const name = parts.pop()!
@@ -453,7 +455,8 @@ export function readPage(
       dimensions[key] = value as string
     }
   }
-  if (values.scope === undefined && !scopeParts.length && !flat)
+  const index = name === "index" && slug === undefined && !dynamic
+  if (values.scope === undefined && !scopeParts.length && !flat && !index)
     fail("Put the page in a folder or declare its semantic scope.", source)
   const scope = values.scope ?? (scopeParts.join("/") || "guide")
   if (typeof scope !== "string" || scope.split("/").some((part) => !identifier.test(part)))
@@ -524,7 +527,7 @@ export function readPage(
     )
   const placementRoute =
     (authoredRoute as string | undefined) ??
-    (flat ? (segments.length ? "/" + segments.join("/") + "/" : "/") : undefined)
+    (flat || index ? (segments.length ? "/" + segments.join("/") + "/" : "/") : undefined)
   if (!title?.trim())
     fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
   return {
@@ -538,7 +541,7 @@ export function readPage(
     ...(values.availability !== undefined && {
       availability: values.availability as Record<string, string>,
     }),
-    ...(slug && slug !== id ? { slug } : {}),
+    ...(slug && (slug !== id || dynamic) ? { slug } : {}),
     ...(Object.keys(dimensions).length ? { dimensions } : {}),
     ...(access && { access }),
     ...(inheritedAccess.length && { inheritedAccess }),
@@ -569,6 +572,10 @@ export function readPage(
     file: source,
     ...(native && { content: native }),
     ...(placementRoute && { placementRoute }),
+    ...(index &&
+      !flat &&
+      authoredRoute === undefined &&
+      (scopeParts.length > 0 || values.scope !== undefined) && { legacyIndex: true as const }),
     ...(authored?.parts && { parts: authored.parts }),
     ...(authored?.nativeView && { nativeView: authored.nativeView }),
     ...((authored?.provenance || pageMetadata) && {
@@ -735,6 +742,7 @@ export function discoverPages(
       parameterPath ? false : flat,
       (scope) => defaultsFor(scope, source, folder),
       pageMetadata,
+      parameterPath !== undefined,
     )
     if (routeDimensions)
       for (const [name, value] of Object.entries(routeDimensions))
@@ -746,7 +754,7 @@ export function discoverPages(
       const name = parts.pop()
       const { directories } = dimensionDirectories(parts, (message) => fail(message, source))
       if (name !== "index" || page.slug) directories.push(page.slug ?? name!)
-      placementRoute = "/" + directories.join("/") + "/"
+      placementRoute = directories.length ? "/" + directories.join("/") + "/" : "/"
     }
     pages.push({
       ...page,

@@ -572,10 +572,10 @@ test("apply writes ready pages atomically as discovered pages, and the migrated 
     )
     assert.equal(
       await readFile(resolve(root, "content/pages/docs/index.mdx"), "utf8"),
-      "---\ntitle: Introduction\ndescription: What the toolkit does and who it is for.\n---\nThe toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n\n<Cards>\n" +
+      "---\nroute: /docs/index/\ntitle: Introduction\ndescription: What the toolkit does and who it is for.\n---\nThe toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n\n<Cards>\n" +
         '  <Card title="Installation" href="guides/install.mdx" description="Add the package." />\n  <Card title="Theming" href="guides/theming.mdx" />\n' +
         '</Cards>\n\n<Accordions type="single">\n<Accordion title="Does it need JavaScript?">\nNo. Pages are readable without it.\n</Accordion>\n</Accordions>\n',
-      "authored YAML retained and both imports removed",
+      "authored YAML and reviewed route retained, both imports removed",
     )
     assert.deepEqual(
       (await readdir(resolve(root, ".docs-sdk"))).filter((name) => name.startsWith("migrate-")),

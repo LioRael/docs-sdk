@@ -364,6 +364,7 @@ export interface Document {
   nativeView?: NativePageView
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   placementRoute?: string
+  legacyIndex?: true
   identity: Identity & { dimensions: Record<string, string> }
   key: string
   route: string

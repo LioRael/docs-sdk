@@ -1,5 +1,7 @@
 import {
   expectReferenceAgent,
+  expectReferenceDirectory,
+  benchIdentity,
   copyReferencePublication,
   copyReferenceAccess,
   privateReferenceText,
@@ -13,6 +15,8 @@ import {
   nativeReferenceRoute,
   referenceIdentity,
   referenceRoute,
+  workshopIdentity,
+  workshopRoute,
 } from "./fixtures/reference-publication.js"
 import { expect, test } from "@playwright/test"
 import { createServer } from "vite"
@@ -167,12 +171,15 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       createPrivateHelpHandler({
         identity(pathname) {
           if (pathname === referenceRoute) return referenceIdentity
+          if (pathname === workshopRoute) return workshopIdentity
+          if (pathname === workshopRoute + "bench/") return benchIdentity
           const release = toolReleases.find(({ route }) => route === pathname)
           if (release) return release.identity
           const id = /^\/workspace\/help\/([a-z]+)$/.exec(pathname)?.[1]
           return id ? { scope: "help", id } : undefined
         },
         href(route) {
+          if (route.startsWith(workshopRoute)) return route
           const id = /^\/help\/([a-z]+)\//.exec(route)?.[1]
           return id ? "/workspace/help/" + id : undefined
         },
@@ -230,6 +237,7 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
     )
     await page.setExtraHTTPHeaders({ Authorization: "Bearer north" })
     await expectReferencePublication(page, host + referenceRoute, { portableMarkdown: true })
+    await expectReferenceDirectory(page, host, { portableMarkdown: true })
     await expectToolReleases(page, host)
     await page.goto(path)
     await expect(page.getByRole("heading", { name: "Dispatch help" })).toBeVisible()

@@ -861,7 +861,7 @@
         "variant": "document:site/authoring@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "61ea1cc46944deea7ffc19c4e59890ad9e1877c26f469924d70bb75b0558ced9"
+        "revision": "31c48612529f99055ac2e5f6da5654274eb46f3d50332b42a3c7449bb96f0681"
       }
     },
     "document:site/composition@locale=zh-CN": {

@@ -25,21 +25,20 @@ test("a plain Markdown directory builds without initialization and keeps relativ
   assert.equal(result.status, "ok", JSON.stringify(result.diagnostics))
   const manifest = JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8"))
   assert.deepEqual(manifest.documents.map((p: { route: string }) => p.route).sort(), [
-    "/guide/index/",
+    "/guide/",
     "/guide/tutorials/first-steps/",
   ])
   assert.match(
-    await readFile(join(root, "dist/site/guide/index/index.html"), "utf8"),
+    await readFile(join(root, "dist/site/guide/index.html"), "utf8"),
     /href="\/guide\/tutorials\/first-steps\/"/,
   )
-  assert.match(
-    await readFile(join(root, "dist/site/guide/index/index.html"), "utf8"),
-    /Learning path/,
-  )
+  assert.match(await readFile(join(root, "dist/site/guide/index.html"), "utf8"), /Learning path/)
   assert.ok(JSON.stringify(manifest.documents).includes("Tutorials/First steps.md"))
   const preview = await servePreview(root, { port: 0 })
   try {
-    const page = await (await fetch(preview.url + "guide/index/")).text()
+    const legacy = await fetch(preview.url + "guide/index/")
+    assert.match(await legacy.text(), /<meta http-equiv="refresh" content="0; url=\/guide\/">/)
+    const page = await (await fetch(preview.url + "guide/")).text()
     assert.match(page, /My handbook/)
     assert.doesNotMatch(page, /data-docs-dev-inspect|__docs\/events/)
     assert.equal((await fetch(preview.url + "missing/")).status, 404)

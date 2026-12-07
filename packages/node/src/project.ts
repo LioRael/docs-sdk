@@ -188,27 +188,54 @@ export function projectRedirects(
   dimensions?: readonly string[],
   urls?: unknown,
 ) {
-  const from = declared.map((redirect) =>
-    typeof redirect?.from === "string" && !redirect.from.endsWith("/")
-      ? redirect.from + "/"
-      : redirect?.from,
-  )
+  const directory = (path: string) => (path.endsWith("/") ? path : path + "/")
   const policy = editionPolicy(editions)
   const urlSettings = urlPolicy(urls, policy)
   const style = routeStyle(projectDimensions(dimensions), urlSettings, policy)
-  const aliases = defaultEditionRedirects(documents, policy, style, from, {
-    pairs: urlSettings.redirectPairs,
+  const routes = new Set(documents.map(({ route }) => route))
+  const redirectOptions = { pairs: urlSettings.redirectPairs }
+  const legacy = documents
+    .filter(({ legacyIndex }) => legacyIndex)
+    .map(({ identity, route }) => ({
+      identity,
+      from: editionRoute(identity, identity.id, style),
+      to: route,
+    }))
+  const destinations = new Map(legacy.map(({ from, to }) => [from, to]))
+  const former = [
+    ...legacy,
+    ...defaultEditionRedirects(
+      legacy.map(({ identity, from }) => ({ identity, route: from })),
+      policy,
+      style,
+      routes,
+      redirectOptions,
+    ).map(({ from, to }) => ({ from, to: destinations.get(to)! })),
+  ]
+  const formerRoutes = new Map(
+    former.filter(({ from }) => !routes.has(from)).map(({ from, to }) => [from, to]),
+  )
+  const redirects = declared.flatMap((redirect) => {
+    if (typeof redirect?.from !== "string" || typeof redirect.to !== "string") return [redirect]
+    const path = redirect.to.split(/[?#]/, 1)[0]!
+    const target = formerRoutes.get(directory(path))
+    if (!target) return [redirect]
+    if (directory(redirect.from) === target && path.length === redirect.to.length) return []
+    return [{ from: redirect.from, to: target + redirect.to.slice(path.length) }]
   })
-  const roots = scopeRootRedirects(
-    documents,
-    policy,
-    [...from, ...aliases.map((redirect) => redirect.from)],
-    style,
+  const from = redirects.map((redirect) =>
+    typeof redirect?.from === "string" ? directory(redirect.from) : redirect?.from,
   )
-  return resolveRedirects(
-    [...declared, ...aliases, ...roots],
-    documents.map((document) => document.route),
-  )
+  const aliases = defaultEditionRedirects(documents, policy, style, from, redirectOptions)
+  const taken = new Set([...routes, ...from, ...aliases.map(({ from }) => from)])
+  const legacyAliases: Redirect[] = []
+  for (const { from, to } of former) {
+    if (taken.has(from)) continue
+    taken.add(from)
+    legacyAliases.push({ from, to })
+  }
+  const roots = scopeRootRedirects(documents, policy, taken, style)
+  return resolveRedirects([...redirects, ...aliases, ...legacyAliases, ...roots], routes)
 }
 
 const collectionHost = new WeakMap<

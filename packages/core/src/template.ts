@@ -138,6 +138,7 @@ export interface PageInput {
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   slug?: string
   placementRoute?: string
+  legacyIndex?: true
   routeParameters?: Readonly<Record<string, string>>
   routeDimensions?: Readonly<Record<string, string>>
   meta?: Record<string, unknown>
@@ -1507,6 +1508,7 @@ export function createCompiler(
       showMetadata?: readonly string[]
       slug?: string
       placementRoute?: string
+      legacyIndex?: true
       routeDimensions?: Readonly<Record<string, string>>
       access?: AccessRule
       editionAccess?: AccessRule
@@ -1595,6 +1597,7 @@ export function createCompiler(
       ...(showMetadata?.length && { showMetadata }),
       ...(entry.references?.length ? { references: entry.references } : {}),
       ...(entry.placementRoute && { placementRoute: entry.placementRoute }),
+      ...(entry.legacyIndex && { legacyIndex: entry.legacyIndex }),
       ...(declarations.length && { dimensionDeclarations: declarations }),
       title: entry.title,
       ...(entry.description ? { description: entry.description.trim() } : {}),

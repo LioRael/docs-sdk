@@ -33,6 +33,9 @@ export const toolReleases = [
 ] as const
 export const unavailableRelease = "/guide/reference-inputs/tools/weather/v2/"
 export const coastalText = "The Coastal station verifies the anemometer every 24 days."
+export const workshopRoute = "/guide/reference-inputs/receiver-workshop/"
+export const workshopIdentity = { scope: "guide/reference-inputs/receiver-workshop", id: "index" }
+export const benchIdentity = { ...workshopIdentity, id: "bench" }
 
 export async function copyReferencePublication(
   root: string,
@@ -147,6 +150,28 @@ export async function expectReferenceRoutes(page: Page, base: string) {
   expect((await page.goto(override + "#callback-status"))?.status()).toBe(200)
   await expect(page.getByRole("heading", { name: "Response procedure", exact: true })).toBeVisible()
   await expect(page.locator("[data-response-body] #callback-status")).toBeVisible()
+  await expectReferenceDirectory(page, base)
+}
+
+export async function expectReferenceDirectory(page: Page, base: string, { portableMarkdown = false } = {}) {
+  expect((await page.goto(base + workshopRoute))?.status()).toBe(200)
+  await expect(page.getByRole("heading", { level: 1, name: "Receiver workshop" })).toBeVisible()
+  const main = page.getByRole("main")
+  if (portableMarkdown) {
+    await expect(main.locator("article pre")).toContainText(`[bench procedure](${workshopRoute}bench/)`)
+    expect((await page.goto(base + workshopRoute + "bench/"))?.status()).toBe(200)
+  } else {
+    await main.getByRole("link", { name: "bench procedure" }).click()
+    await expect(page).toHaveURL(base + workshopRoute + "bench/")
+  }
+  await expect(page.getByRole("heading", { level: 1, name: "Bench procedure" })).toBeVisible()
+  if (portableMarkdown)
+    await expect(main.locator("article pre")).toContainText(`[receiver workshop](${workshopRoute})`)
+  else
+    await expect(main.getByRole("link", { name: "receiver workshop" })).toHaveAttribute(
+      "href",
+      new URL(base + workshopRoute).pathname,
+    )
 }
 
 export async function expectReferenceTemplateCondition(page: Page, base: string) {
