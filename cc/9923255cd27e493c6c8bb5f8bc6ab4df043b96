@@ -1,0 +1,21 @@
+packages/site/src/adapter-search.ts
+  s_6a569441ce4074::t_7b6f63b4782129 1-6,49,63-78
+tests/site-search.test.ts
+  s_6a569441ce4074::t_6030fbf3f60336 6,119-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cc9923255cd27e493c6c8bb5f8bc6ab4df043b96",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
