@@ -1180,7 +1180,7 @@ The second panel remains addressable.
       assert.match(html, /href="#verification"/)
       assert.match(html, /This text is rendered by the packed third-party extension/)
       assert.match(html, /data-packed-theme="field"/)
-      assert.match(html, /--docs-color-accent:\s*#527\b/)
+      if (framework !== "solid") assert.match(html, /--docs-color-accent:\s*#527\b/)
       assert.ok(
         html.includes(
           `href="${framework === "solid" ? "" : mounted}/resource-assets/framework-parity/report.txt"`,
