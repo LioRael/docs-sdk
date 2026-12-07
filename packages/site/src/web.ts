@@ -256,21 +256,16 @@ export const withWeb: WithWeb = async (
           )
       }
     }
-    const customMarkup =
+    const customMarkup = Boolean(
       vite ||
-      theme?.module ||
       theme?.clientModule ||
       themeLayers?.length ||
-      scopedThemes.size ||
       nativePages.size ||
-      [
-        "site/theme.tsx",
-        "site/renderers.tsx",
-        "site/layout.tsx",
-        "site/render-page.ts",
-        "site/theme-client.ts",
-      ].some((file) => snapshot.files.has(file))
-    const features = new Set<ClientFeature>()
+      ["site/renderers.tsx", "site/layout.tsx", "site/render-page.ts", "site/theme-client.ts"].some(
+        (file) => snapshot.files.has(file),
+      ),
+    )
+    const themeMarkup = !!(localTheme || theme?.module || scopedThemes.size)
     const artifacts = documents.flatMap(({ sections }) =>
       sections.flatMap(({ artifacts }) => artifacts),
     )
@@ -278,51 +273,55 @@ export const withWeb: WithWeb = async (
       ({ example, embeddedExamples }) => example || embeddedExamples?.length,
     )
     const hasIslands = Object.keys(components).length > 0
-    if (hasExamples || customMarkup) features.add("examples")
-    if (hasIslands || customMarkup) features.add("islands")
-    if (hasIslands || hasExamples || customMarkup) {
-      features.add("islandPlan")
-      features.add("islandPreloader")
-      features.add("navigationPrefetch")
-    }
-    if (hasFence("mermaid")) features.add("diagrams")
     const dimensions =
       !dimensionInputs ||
       dimensionInputs.dimensionDeclarations?.length ||
       dimensionInputs.dimensions ||
       dimensionInputs.editions ||
       documents.some(({ dimensionDeclarations }) => dimensionDeclarations?.length)
-    if (dimensions || access) {
-      features.add("dimensions")
-      features.add("dimensionControls")
-      features.add("persistence")
-    }
-    if (dimensions || site?.context || access) features.add("contextBridge")
-    if (theme?.skin === "fumadocs" || customMarkup) features.add("fumadocsToc")
-    const markers = {
-      accordions: "data-docs-accordions",
-      tabs: /data-docs-(?:tabs|bound-case)/,
-      externalPage: 'data-docs-widget="external-page"',
-      apiRequest: 'data-docs-widget="api-request"',
-      imageZoom: "data-docs-image-zoom",
-      twoslash: "data-docs-twoslash",
-      askAi: "data-docs-ask-ai",
-      banner: "data-docs-banner-dismiss",
-      pageCopy: "data-docs-copy-page",
-      codeCopy: "<pre",
-    } as const
-    for (const [key, marker] of Object.entries(markers))
-      if (
-        customMarkup ||
-        hasIslands ||
-        hasExamples ||
-        artifacts.some(
-          ({ html, codeAnnotations }) =>
-            (key === "twoslash" && codeAnnotations) ||
-            (typeof marker === "string" ? html.includes(marker) : marker.test(html)),
+    function clientFeatures(customMarkup: boolean) {
+      const features = new Set<ClientFeature>()
+      if (hasExamples || customMarkup) features.add("examples")
+      if (hasIslands || customMarkup) features.add("islands")
+      if (hasIslands || hasExamples || customMarkup) {
+        features.add("islandPlan")
+        features.add("islandPreloader")
+        features.add("navigationPrefetch")
+      }
+      if (hasFence("mermaid")) features.add("diagrams")
+      if (dimensions || access) {
+        features.add("dimensions")
+        features.add("dimensionControls")
+        features.add("persistence")
+      }
+      if (dimensions || site?.context || access) features.add("contextBridge")
+      if (theme?.skin === "fumadocs" || customMarkup) features.add("fumadocsToc")
+      const markers = {
+        accordions: "data-docs-accordions",
+        tabs: /data-docs-(?:tabs|bound-case)/,
+        externalPage: 'data-docs-widget="external-page"',
+        apiRequest: 'data-docs-widget="api-request"',
+        imageZoom: "data-docs-image-zoom",
+        twoslash: "data-docs-twoslash",
+        askAi: "data-docs-ask-ai",
+        banner: "data-docs-banner-dismiss",
+        pageCopy: "data-docs-copy-page",
+        codeCopy: "<pre",
+      } as const
+      for (const [key, marker] of Object.entries(markers))
+        if (
+          customMarkup ||
+          hasIslands ||
+          hasExamples ||
+          artifacts.some(
+            ({ html, codeAnnotations }) =>
+              (key === "twoslash" && codeAnnotations) ||
+              (typeof marker === "string" ? html.includes(marker) : marker.test(html)),
+          )
         )
-      )
-        features.add(key as keyof typeof markers)
+          features.add(key as keyof typeof markers)
+      return [...features].sort()
+    }
     const web = await buildSiteAssets(
       root,
       stage,
@@ -349,7 +348,10 @@ export const withWeb: WithWeb = async (
         themePlugins: themeLayers,
         scopedThemes: [...scopedThemes].sort(([a], [b]) => a.localeCompare(b)),
         components,
-        [clientFeaturesOption]: [...features].sort(),
+        [clientFeaturesOption]: {
+          required: clientFeatures(customMarkup),
+          ...(themeMarkup && !customMarkup && { withTheme: clientFeatures(true) }),
+        },
         persistenceModules,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),
         exampleSources,

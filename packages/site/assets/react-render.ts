@@ -36,6 +36,10 @@ import {
 import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "@docs-sdk-dev/web/theme"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 
+import { themeChangesMarkup } from "./theme-markup.ts"
+
+export const nativeThemeMarkup =
+  themeChangesMarkup(base) || Object.values(scopedThemes).some(themeChangesMarkup)
 export const nativeThemeTokens = base.tokens
 export const nativeThemeAnnotator = base.annotateCode
 const baseTheme = localLayout ? { ...base, Layout: localLayout } : base

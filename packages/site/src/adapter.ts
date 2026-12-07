@@ -103,7 +103,10 @@ export async function buildSiteAssets(
     themeConfig?: ThemeConfig
     local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }
     components?: WebComponentModules
-    [clientFeaturesOption]?: readonly ClientFeature[]
+    [clientFeaturesOption]?: {
+      required: readonly ClientFeature[]
+      withTheme?: readonly ClientFeature[]
+    }
     nativePages?: readonly NativeModule[]
     persistenceModules?: readonly string[]
     themePlugins?: readonly ThemePluginEntry[]
@@ -119,6 +122,7 @@ export async function buildSiteAssets(
 ) {
   const server = join(stage, "server")
   const output = join(stage, "public")
+  const rendererModule = pathToFileURL(join(server, "render.mjs")).href
   const framework = options.renderer ?? "solid"
   const react = framework === "react"
   const renderer = fileURLToPath(
@@ -398,6 +402,11 @@ export async function buildSiteAssets(
         },
       },
     })
+    const features = options[clientFeaturesOption]
+    const theme = features?.withTheme
+      ? ((await import(rendererModule)) as { nativeThemeMarkup?: boolean })
+      : undefined
+    const clientFeatures = theme?.nativeThemeMarkup ? features?.withTheme : features?.required
     const frameworks = await Promise.all(compilers.map((compiler) => compiler.load()))
     await buildPhase("client", {
       base: "./",
@@ -409,7 +418,7 @@ export async function buildSiteAssets(
         ...frameworks,
         solid?.(solidOptions),
         examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
-        clientFeaturesPlugin(options[clientFeaturesOption]),
+        clientFeaturesPlugin(clientFeatures),
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
         themePlugin(
@@ -545,7 +554,7 @@ export async function buildSiteAssets(
     htmlPage: Render
     nativeThemeTokens?: ThemeTokens
     nativeThemeAnnotator?: import("@docs-sdk-dev/core").CodeAnnotator
-  } = await import(pathToFileURL(join(server, "render.mjs")).href)
+  } = await import(rendererModule)
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find((chunk) => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Site client entry in the Vite manifest.")

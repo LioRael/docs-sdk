@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { promisify } from "node:util"
 import { gzipSync } from "node:zlib"
-import { chromium } from "@playwright/test"
+import { chromium, expect } from "@playwright/test"
 import { startNodeSite } from "../tests/fixtures/astro-site.js"
 
 const cli = resolve("packages/cli/dist/cli.js")
@@ -43,6 +43,7 @@ try {
         })
       `,
     }
+    let baselineScripts: { requests: number; gzip: number } | undefined
     for (const [mode, theme] of Object.entries(themes)) {
       const root = join(scratch, framework + "-" + mode)
       await mkdir(join(root, "content/guide"), { recursive: true })
@@ -83,7 +84,13 @@ try {
           startup
             .filter((resource) => resource.type === type)
             .reduce((n, resource) => n + resource.gzip, 0)
-        if (mode === "tokens")
+        const scripts = {
+          requests: startup.filter(({ type }) => type === "script").length,
+          gzip: bytes("script"),
+        }
+        if (mode === "default") baselineScripts = scripts
+        if (mode === "tokens") {
+          assert.deepEqual(scripts, baselineScripts, framework + " token overrides")
           assert.equal(
             await page
               .locator("html")
@@ -92,14 +99,14 @@ try {
               ),
             "#7354de",
           )
+        }
         if (mode === "staticSlot") await page.getByRole("link", { name: "Release notes" }).waitFor()
         if (mode === "layout") await page.locator("[data-benchmark-layout]").waitFor()
         if (mode === "interactiveSlot") {
           await page.getByRole("button", { name: "Copy Markdown" }).click()
-          assert.match(
-            await page.evaluate(() => navigator.clipboard.readText()),
-            /Connect the receiver/,
-          )
+          await expect
+            .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+            .toMatch(/Connect the receiver/)
         }
         await page.evaluate(() => Reflect.set(window, "retainedBenchmarkWindow", true))
         await page.getByRole("link", { name: "Continue", exact: true }).click()

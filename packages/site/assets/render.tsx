@@ -74,6 +74,10 @@ import { type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
+import { themeChangesMarkup } from "./theme-markup.ts"
+
+export const nativeThemeMarkup =
+  themeChangesMarkup(baseTheme) || Object.values(scopedThemes).some(themeChangesMarkup)
 export const nativeThemeTokens = baseTheme.tokens
 export const nativeThemeAnnotator = baseTheme.annotateCode
 const themeFor = createScopedThemes(baseTheme, scopedThemes, composeThemes)
