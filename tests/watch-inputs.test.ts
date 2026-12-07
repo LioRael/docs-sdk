@@ -107,6 +107,9 @@ test("atomic file replacement is observed without following external directory l
   await delay(250)
   const settled = built.length
   await writeFile(externalPage, "Edited external page")
-  await delay(250)
+  const generated = join(root, "dist")
+  await mkdir(generated)
+  await writeFile(join(generated, "index.html"), "Generated page")
+  await delay(350)
   assert.equal(built.length, settled)
 })

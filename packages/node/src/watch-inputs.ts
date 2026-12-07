@@ -20,8 +20,7 @@ export function watchInputs(
     return (
       previous.ino === current.ino &&
       previous.dev === current.dev &&
-      (!windows ||
-        (previous.birthtimeNs === current.birthtimeNs && previous.mtimeNs === current.mtimeNs))
+      (!windows || previous.birthtimeNs === current.birthtimeNs)
     )
   }
 
