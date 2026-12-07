@@ -21,7 +21,7 @@ Use Component-first, Composition-first, Custom Styling-last. Check the installed
 
 On React and Next.js, keep event callbacks, hooks, preview loaders and effects within the client boundary. Keep credentials, private loaders and request-scoped runtimes on the server. Use serializable props that reflect the allowed publication view. Register lifecycle work with the host's runtime and release subscriptions and island lifetimes when leaving a page. Reuse the installed search and navigation models so discovery follows the same Context and access decisions as document reads.
 
-Use `content/examples/id.solid.tsx` or `id.react.tsx` for a convention example. Declare a Next-to-React alias only when the React module works in that host. Keep controls and any specialized projection in the example declaration.
+Use `content/examples/id.solid.tsx` or `id.react.tsx` for a shared example. To keep an example beside its guide, put `counter.react.tsx` in `content/pages/guide/` and refer to `guide/counter` from MDX. Use the same ID for a Solid variant in `counter.solid.tsx`. Declare a Next-to-React alias only when the React module works in that host. Keep controls and any specialized projection in the example declaration.
 
 ## Verify the result
 

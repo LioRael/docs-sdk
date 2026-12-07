@@ -11,6 +11,7 @@ export default {
     const links = () => props.navigation.groups.flatMap(group => group.items.map(item =>
       <a href={item.route} aria-current={item.current ? "page" : undefined}>{item.title}</a>))
     return <nav class="sidebar" aria-label="Manual chapters">
+      {props.dimensionControls?.("navigation.filters")}
       <div class="nav-desktop">{links()}</div>
       <details class="nav-mobile">
         <summary aria-label="Browse manual chapters" aria-describedby="chapter-hint"><span aria-hidden="true">☰</span> Chapters</summary>

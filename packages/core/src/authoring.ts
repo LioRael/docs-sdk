@@ -7,13 +7,11 @@ export {
   type DocumentQueryRow,
   type DocumentViewDefinition,
   type Connection,
-  type ComposedView,
   type SourceView,
   type ViewModule,
   type ProjectView,
   type ProjectViewDefinition,
   type SourceViewDefinition,
-  type ComposedViewDefinition,
 } from "./project-resources.js"
 export { defineDerivedSection } from "./generation.js"
 export { defineMetadata, type MetadataDefinition } from "./metadata-authoring.js"
@@ -34,7 +32,7 @@ export {
   type DocumentExport,
 } from "@docs-sdk-dev/reader"
 import { defineView as defineReaderView } from "@docs-sdk-dev/reader/collection"
-import type { DocumentCollection, DocumentViewDefinition } from "./project-resources.js"
+import type { DocumentViewDefinition } from "./project-resources.js"
 
 export const defineView = defineReaderView as typeof defineReaderView & {
   (definition: DocumentViewDefinition): DocumentViewDefinition
@@ -115,7 +113,6 @@ export type SourceCollectionDefinition<Data> = Omit<SourceCollection<Data>, "id"
   id?: string
   template?: TemplateDefinition<Data>
 }
-export function defineCollection(collection: DocumentCollection): DocumentCollection
 export function defineCollection<
   Data,
   From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"],
@@ -142,9 +139,7 @@ export function defineCollection<
 export function defineCollection<Data>(
   collection: SourceCollectionDefinition<Data>,
 ): SourceCollectionDefinition<Data>
-export function defineCollection<Data>(
-  collection: SourceCollectionDefinition<Data> | DocumentCollection,
-) {
+export function defineCollection<Data>(collection: SourceCollectionDefinition<Data>) {
   return collection
 }
 

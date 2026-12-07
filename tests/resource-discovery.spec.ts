@@ -18,7 +18,7 @@ test("dev adds, updates and removes an extension contribution without a central 
     import { defineExtension } from "@docs-sdk-dev/core/extensions"
     export default defineExtension({
       id: "fixtures/notes", version: "1.0.0",
-      views: [{ id: "notes", title: "Release notes", scope: "guide", content: [{ markdown: ${JSON.stringify(text)} }] }],
+      pages: [{ id: "notes", title: "Release notes", scope: "guide", parts: [{ markdown: ${JSON.stringify(text)} }] }],
     })
   `
   try {

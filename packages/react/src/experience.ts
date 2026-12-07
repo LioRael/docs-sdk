@@ -29,12 +29,13 @@ import {
 import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
 import type { DocumentState } from "@docs-sdk-dev/web/runtime"
 import { Document, useCurrentDocument, type DocumentContentProps } from "./document-client.js"
-import { DocsLayout, uiSdkTheme, type ReactDocsTheme } from "./theme.js"
+import { DocsLayout, uiSdkTheme, composeThemes, type ReactDocsTheme } from "./theme.js"
+import { resolveDocsLayout, type RegionName, type ThemeSlot } from "@docs-sdk-dev/web/theme"
 import { EditionNavigation, NavigationTree } from "./navigation.js"
 import { SectionSearch } from "./search.js"
 import { useDocsRuntime } from "./runtime.js"
 import { Reading } from "./reading.js"
-import { ContextSurface, type ContextSurfaceProps } from "./context.js"
+import { type ContextSurfaceProps } from "./context.js"
 
 export interface DocsExperienceProps {
   identity: Identity | string
@@ -66,17 +67,35 @@ function ExperienceLayout({
   ...props
 }: DocsExperienceProps & { surface: DocumentSurface; navigate(route: string): boolean }) {
   const runtime = useDocsRuntime()
-  const { document, locale, navigation, readContext } = useCurrentDocument()
+  const { document, locale, navigation, reading, access } = useCurrentDocument()
   const model = documentSurface(surface)
   const labels = labelsFor(locale)
   const view = runtime.reader.navigation(document.identity)?.view
+  const theme = model.local
+    ? props.theme
+    : props.theme
+      ? composeThemes(uiSdkTheme, props.theme)
+      : uiSdkTheme
+  const siteTitle = props.siteTitle ?? labels.documentationNavigation
+  const region = { document, navigation, locale, labels, siteTitle, visibility: access }
+  const renderRegion = (component: ReactDocsTheme[RegionName], children?: ReactNode) =>
+    component === null
+      ? null
+      : component
+        ? createElement(component, { ...region, children })
+        : children
+  const slot = (name: RegionName, children?: ReactNode) => renderRegion(theme?.[name], children)
+  const namedSlot = (name: ThemeSlot) => renderRegion(theme?.slots?.[name])
   const articleHeader = () =>
-    createElement(
-      Fragment,
-      null,
-      createElement(Document.Title, { level: model.local ? 2 : 1 }),
-      createElement(Document.Description),
-      createElement(Document.Metadata),
+    slot(
+      "ArticleHeader",
+      createElement(
+        Fragment,
+        null,
+        createElement(Document.Title, { level: model.local ? 2 : 1 }),
+        createElement(Document.Description),
+        createElement(Document.Metadata),
+      ),
     )
   const content = () =>
     createElement(
@@ -97,7 +116,17 @@ function ExperienceLayout({
     )
   const outline = () =>
     (props.outline ?? model.outline) &&
-    createElement(Document.Outline, { "aria-label": labels.onThisPage })
+    slot(
+      "Outline",
+      createElement(
+        Fragment,
+        null,
+        namedSlot("outline.before"),
+        createElement(Document.Outline, { "aria-label": labels.onThisPage }),
+        slot("OutlineActions", namedSlot("outline.actions")),
+        namedSlot("outline.after"),
+      ),
+    )
   const editions = () =>
     (props.navigation ?? model.navigation) &&
     createElement(EditionNavigation, {
@@ -115,7 +144,7 @@ function ExperienceLayout({
       search: (text, signal) =>
         runtime.search(text, {
           signal,
-          context: document.identity.dimensions,
+          context: reading.effective,
           acceptDocument:
             props.searchScope === "document" ? (key) => key === document.key : undefined,
         }),
@@ -126,25 +155,37 @@ function ExperienceLayout({
     })
   const sidebar = () =>
     (props.navigation ?? model.navigation) && view
-      ? createElement(NavigationTree, {
-          view,
-          documentKey: document.key,
-          label: labels.documentationNavigation,
-        })
+      ? slot(
+          "Sidebar",
+          createElement(
+            Fragment,
+            null,
+            namedSlot("navigation.before"),
+            createElement(NavigationTree, {
+              view,
+              documentKey: document.key,
+              label: labels.documentationNavigation,
+            }),
+            namedSlot("navigation.after"),
+          ),
+        )
       : null
-  const theme = props.theme ?? (model.local ? undefined : uiSdkTheme)
+  const header = () => slot("Header")
+  const footer = () => slot("Footer")
   const article = () =>
     createElement(
       Fragment,
       null,
+      namedSlot("article.before"),
       articleHeader(),
       editions(),
       props.reading?.preferences && createElement(Reading.Preference, props.reading.preferences),
       (props.reading?.progress ?? !model.local) &&
         createElement(Reading.Progress, { label: labels.readingProgress }),
       content(),
+      namedSlot("article.after"),
     )
-  const layout = theme
+  const layout = resolveDocsLayout(theme, model.layout)
     ? createElement(DocsLayout, {
         theme,
         surface: model.layout,
@@ -152,8 +193,10 @@ function ExperienceLayout({
         navigation,
         labels,
         locale,
-        siteTitle: props.siteTitle ?? labels.documentationNavigation,
+        siteTitle,
         regions: {
+          header,
+          footer,
           article,
           articleHeader,
           content,
@@ -162,19 +205,8 @@ function ExperienceLayout({
           navigation: sidebar,
         },
       })
-    : createElement(Fragment, null, sidebar(), article(), search(), outline())
-  const contract = readContext()
-  return contract
-    ? createElement(ContextSurface, {
-        key: document.key,
-        contract,
-        edition: document.identity.dimensions,
-        identity: document.identity,
-        persistence: props.persistence,
-        urlSync: props.urlSync ?? !model.local,
-        children: layout,
-      })
-    : layout
+    : createElement(Fragment, null, header(), sidebar(), article(), search(), outline(), footer())
+  return layout
 }
 
 function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
@@ -219,6 +251,7 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
     {
       "data-docs-experience": props.surface,
       className: props.theme || !model.local ? "docs-ui-panel" : undefined,
+      "data-docs-theme-scope": "",
       "aria-label": props.surface === "panel" ? page.document.title : undefined,
       onClick: (event) => {
         handleDocumentSurfaceLink(event.nativeEvent, event.currentTarget, navigate)
@@ -235,7 +268,9 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
       }),
     createElement(Document.Root, {
       surface: props.surface,
-      identity: page.document.identity,
+      page,
+      persistence: props.persistence,
+      urlSync: props.urlSync ?? !model.local,
       activeAnchor: current.anchor,
       anchorPrefix: props.anchorPrefix,
       onAnchor: props.onAnchor,

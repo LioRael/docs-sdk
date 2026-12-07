@@ -20,6 +20,8 @@ For server-side public ranking providers, read “Use a search provider” in th
 
 For styling, consult the installed appearance guide. Change a token for an accent or spacing. Use a layout or full theme when the structure changes. Test a rendered page in the affected appearance and viewport.
 
+Use `draft: true` for pages and generated records that should be visible in local development only. Check the built site, public search and Markdown before publishing.
+
 For generated pages, trace the source. Keep shared template data next to the template. Use a qualified `.data.json` field overlay for edition-specific copy, and review the named upstream field when the build reports `DOCS_OVERLAY_STALE`. Edit a declaration or input record when the facts changed. When one edition needs a lasting manual exception, check the installed scaffold preview and its projection losses before applying the reviewed revision.
 
 ## Review derived content
@@ -33,7 +35,7 @@ Use the installed edition guide for deriving languages, framework variants, or c
 
 ## Metadata and social previews
 
-Read the CLI's installed `docs/site/metadata.md` when changing SEO, social cards, or indexing. Use `content/metadata.ts` for shared metadata, a scoped declaration under `content/pages/` for directory or edition defaults, and page metadata for an individual override. Place the shared image at `content/og.png` or a page image beside its source as `<document>.og.png`. For automatic cards, enable `openGraph: { image: "auto" }` and install the renderer documented for that SDK version.
+Read the [official metadata guide](https://docs-sdk.dev/site/metadata/) when changing SEO, social cards, or indexing. Use `content/metadata.ts` for shared metadata, a scoped declaration under `content/pages/` for directory or edition defaults, and page metadata for an individual override. Place the shared image at `content/og.png` or a page image beside its source as `<document>.og.png`. For automatic cards, enable `openGraph: { image: "auto" }` and install the renderer documented for that SDK version.
 
 Choose article fields explicitly with `showMetadata`. To support structured consumers, keep user-defined fields in custom metadata and validate them with a project or named Standard Schema. Read system and semantic values from the Reader, manifest or diagnostics when needed.
 

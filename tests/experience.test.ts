@@ -821,7 +821,10 @@ test("local Include follows edition, section and transitive source changes and d
   const target = join(guide, "@locale=fr/start.md")
   await writeFile(target, "# Commencer\n\nBienvenue.")
   const middle = join(guide, "@locale=fr/intro.mdx")
-  await writeFile(middle, '# Intro\n\n<Include ref="guide/start" section="body" />')
+  await writeFile(
+    middle,
+    '# Intro\n\n<Callout>\n\n<Include src="./start.md" section="body" />\n\n</Callout>',
+  )
   const consumer = join(guide, "@locale=fr/setup.mdx")
   await writeFile(consumer, '# Setup\n\n<Include ref="guide/intro" />')
   const compile = async () => {
@@ -839,6 +842,39 @@ test("local Include follows edition, section and transitive source changes and d
   )
   await writeFile(middle, '# Intro\n\n<Include ref="guide/setup" />')
   await assert.rejects(compile(), /include cycle/)
+})
+
+test("relative Includes bind literal arguments without changing the target or sharing another invocation", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-include-values-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const guide = join(root, "content/pages/guide")
+  await mkdir(guide, { recursive: true })
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(
+    join(root, "docs.config.ts"),
+    'export default { values: { params: { package: "default" } } }',
+  )
+  await writeFile(join(guide, "value.json"), '{"manager":"npm"}')
+  await writeFile(
+    join(guide, "install.md"),
+    "# Install\n\nRun {{manager}} install {{param.package}}.",
+  )
+  const install = join(guide, "start.mdx")
+  await writeFile(
+    install,
+    [
+      "# Start",
+      '<Include src="./install.md" with={{ package: "one" }} />',
+      '<Include src="./install.md" with={{ package: "two" }} />',
+    ].join("\n\n"),
+  )
+  const snapshot = await capture(root)
+  const docs = await project(snapshot, await loadProject(root, snapshot)).compile()
+  const text = (id: string) =>
+    docs.find(({ identity }) => identity.id === id)?.sections[0]?.artifacts[0]?.markdown ?? ""
+  assert.match(text("start"), /npm install one[\s\S]*npm install two/)
+  assert.doesNotMatch(text("start"), /install default/)
+  assert.match(text("install"), /npm install default/)
 })
 
 test("inline MDX values project typed facts as literal text and retain the read dependency", async (t) => {

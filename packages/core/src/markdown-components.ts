@@ -1,5 +1,5 @@
+import type { JsonValue } from "./content-schema.js"
 import { type Node, type Block, type PropBindings } from "./markdown-renderer.js"
-import { type JsonValue } from "./content-schema.js"
 import { codeTitle } from "./markdown-parser.js"
 import { packageInstallCommands } from "./package-install.js"
 import { type MediaBlock, isMediaBlock, record } from "./content-schema.js"
@@ -58,7 +58,7 @@ export function attributes(node: Pick<Jsx, "attributes">) {
   return values
 }
 /** Shape shared by MDX inspection, literal edits and compile-time resolution. */
-export function bindingAttributes(node: Jsx, topLevel: boolean) {
+export function bindingAttributes(node: Jsx) {
   if (node.children?.length) return null
   const attrs = node.attributes?.filter(
     (attribute) => node.name !== "Include" || attribute.name !== "with",
@@ -76,7 +76,6 @@ export function bindingAttributes(node: Jsx, topLevel: boolean) {
     return props
   if (node.name === "Reference" && props.entity && only("entity", "factRevision")) return props
   if (
-    topLevel &&
     node.name === "Include" &&
     node.type === "mdxJsxFlowElement" &&
     (((props.ref || props.src) &&

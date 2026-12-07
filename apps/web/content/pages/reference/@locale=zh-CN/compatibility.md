@@ -24,7 +24,7 @@ Solid 和 React Framework 都提供 `/experience` 文档界面、`/search-dialog
 
 ## 核对已安装的发行版
 
-本手册介绍 Framework 2.0 的源码发行版。请将[公共模块索引](/zh-CN/reference/api/module-index/)与项目中已安装的声明对照。CLI 随包提供的 `docs guide` 和 API 参考适用于该安装版本。
+本手册介绍 Framework 2.0 的源码发行版。请将[公共模块索引](/zh-CN/reference/api/module-index/)与项目中已安装的声明对照。运行 `docs guide` 查看当前安装版本支持的命令。
 
 源码文档与各 npm 包的发行进度可能不同。安装前按包名确认 Reader 或应用宿主是否已在当前 registry 提供，再核对对应版本的入口。在使用方工作区用随包指南和公开类型声明确认实际 API。
 

@@ -1,8 +1,8 @@
 # Consumer Skill evaluation
 
-Compare downstream jobs under the same model, candidate tarballs, time limit and fixtures. Arm A receives public declarations and local tool help. Arm B also receives the installed guides. Arm C receives the same guides and the discoverable product Skill. Arm D uses the previous Skill with the same guides. A separate grader executes the finished project and checks its outputs. Authenticate Codex CLI before running the suite.
+Compare downstream jobs under the same model, candidate tarballs, time limit and fixtures. Arm A receives public declarations and local tool help. Arm B also receives the product guides. Site tasks use a local snapshot of the official documentation. Arm C receives the same guides and the discoverable product Skill. Arm D uses the previous Skill with the same guides. A separate grader executes the finished project and checks its outputs. Authenticate Codex CLI before running the suite.
 
-Build the packages, generate the manuals and prepare a private toolchain. The runtime includes a separate published 0.2.0 Site for the compatibility task and supplies production artifacts so Reader and React jobs can run with the CLI package and executable absent.
+Build the packages, generate the SDK package guides and prepare a private toolchain. The runtime includes a separate published 0.2.0 Site for the compatibility task and supplies production artifacts so Reader and React jobs can run with the CLI package and executable absent.
 
 ```sh
 bun run check

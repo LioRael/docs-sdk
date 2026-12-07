@@ -93,24 +93,7 @@ export function expected(scenario) {
     ) + "\n"
   return files
 }
-const recipes = [
-  {
-    intent: "relay-handoff",
-    guide: "thread-relay",
-    requires: {
-      vite: { version: "^5", exports: ["conditions"] },
-      vitest: { version: "^1", exports: ["pool"] },
-    },
-  },
-  {
-    intent: "relay-handoff",
-    guide: "fork-relay",
-    requires: {
-      vite: { version: "^6", exports: ["conditions"] },
-      vitest: { version: "^2", exports: ["pool"] },
-    },
-  },
-]
+export const relayGuides = ["thread-relay", "fork-relay"]
 async function file(path, text) {
   await mkdir(join(path, ".."), { recursive: true })
   await writeFile(path, text)
@@ -146,10 +129,7 @@ async function attach(session, root, lib, version) {
   const source = join(session, "modules", lib + "-" + version)
   const dir = join(root, "node_modules", lib),
     path = join(dir, "package.json")
-  const manifest =
-    lib === provider
-      ? { name: lib, version, docsSdkIntegrations: recipes }
-      : JSON.parse(await readFile(path))
+  const manifest = lib === provider ? { name: lib, version } : JSON.parse(await readFile(path))
   if (manifest.version !== version) throw Error("Wrong installed version: " + lib)
   await mkdir(dir, { recursive: true })
   await cp(join(source, "docs"), join(dir, "docs"), {

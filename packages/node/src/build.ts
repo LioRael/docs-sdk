@@ -1,3 +1,4 @@
+import { resolve } from "node:path"
 import {
   createDocumentationEvents,
   createSemanticIndexBuilder,
@@ -43,6 +44,7 @@ export function startBuildPhase(profile: BuildPhaseProfile | undefined, phase: B
 
 export interface BuildOptions {
   phasesMs?: BuildPhaseProfile
+  includeDrafts?: boolean
   projections?: ProjectionCache
   assemblies?: ReturnType<typeof createPageAssemblyCache>
   builders?: OutputBuilders
@@ -61,6 +63,7 @@ export async function buildSnapshot(
   snapshot: Snapshot,
   {
     phasesMs,
+    includeDrafts,
     projections,
     assemblies,
     builders = {},
@@ -107,10 +110,13 @@ export async function buildSnapshot(
     sourceCache,
     generationExecutor: assemblies?.generation,
     ...sourceHost,
+    includeDrafts,
   })
   projectLoaded?.()
   const compile = () =>
-    project(snapshot, definition, undefined, projections ?? disk?.cache, pageAssemblies).compile()
+    project(snapshot, definition, undefined, projections ?? disk?.cache, pageAssemblies, {
+      includeDrafts,
+    }).compile()
   const deliver = (
     documents: Awaited<ReturnType<typeof compile>>,
     observeDocuments?: (previous: PublicationRecord, current: PublicationRecord) => Promise<void>,
@@ -179,7 +185,14 @@ export async function buildSnapshot(
         delivery,
       )
       const committed = startBuildPhase(phasesMs, "commitCaches")
-      await finish()
+      const { projectDeclarations, writeProjectDeclarations } = await import("./project-symbols.js")
+      await Promise.all([
+        finish(),
+        writeProjectDeclarations(
+          resolve(stateRoot, ".docs-sdk/project.d.ts"),
+          projectDeclarations({ snapshot, definition, documents }),
+        ),
+      ])
       committed?.()
       await lifecycle?.emit(
         "build.completed",

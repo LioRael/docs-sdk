@@ -6,7 +6,7 @@
         "variant": "document:agent/documentation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "01d3c8c6fbdee00c9eb3226e114b73f560d3712b23ea1637c914d1d547e574aa"
+        "revision": "8dcb6946b7b63087e25fb94b57720abea901cf32ff7dd741d1156a148060b21a"
       }
     },
     "document:agent/overview@locale=zh-CN": {
@@ -22,8 +22,7 @@
         "variant": "document:agent/skills@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "9d8f51334424a9b9033992d1011c3e78316406b6e03f9b2eeac8b48448da91c0",
-        "verification": "unverifiable"
+        "revision": "ddf138dd24d16242a9f01f18fbdcdf05f40c9c4d60ded245832401ec337458ea"
       }
     },
     "document:agent/validation@locale=zh-CN": {
@@ -441,7 +440,7 @@
         "variant": "document:framework/custom-layout@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "090f384af49f33427f7651eb85cc93e3f96aabfa53c2a5fa6772a6f3bf26e938"
+        "revision": "0fbdab1bff78e0cc08091aae7aff0c40f185bd6950832637a8a4065d46652ad8"
       }
     },
     "document:framework/extensions@locale=zh-CN": {
@@ -449,7 +448,7 @@
         "variant": "document:framework/extensions@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "6b2c6644b0bae9e5b83a79acaf2bd313bd04b18b4d7c930d66a2f5b7761aac85"
+        "revision": "f1a5ba368909150eb99b2505aa3e4c8cb1f6b82a652d6c7f290132dc6a04c309"
       }
     },
     "document:framework/generation@locale=zh-CN": {
@@ -530,7 +529,7 @@
         "variant": "document:framework/reading@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "871099ae34cce8bc8469e8b1911b77a24bc05e4f7e7d6adaefc0303b899a2485"
+        "revision": "e11eb108d14e56fa89d5ea84812b7c59231319d47b291c172e6d96ef5c39d7c0"
       }
     },
     "document:framework/rendering@locale=zh-CN": {
@@ -538,7 +537,7 @@
         "variant": "document:framework/rendering@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "9157067327cbeac1af7ab96fc5fc282e2b3516b3854c7d44a1191de4ae27cb3e"
+        "revision": "57b6d86d39bbc90b9d2bda4416d31f88151415ef784184a73152183dd96e2b45"
       }
     },
     "document:framework/sources@locale=zh-CN": {
@@ -546,7 +545,7 @@
         "variant": "document:framework/sources@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "325d0151e94efdf09ebad9b8718638f1d5c06942839624bb4a35ea515eecc63e"
+        "revision": "80f0922de70129e99db2f44166bd6bd96e85593054b4c9b3b36d3c4b57864236"
       }
     },
     "document:framework/vite@locale=zh-CN": {
@@ -676,7 +675,7 @@
         "variant": "document:reference/diagnostics@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "22cdbf94bcf5ab09dbbf4053b914c83ae2d0a2528cea173e6485b3d4c3145228"
+        "revision": "fdf31f406b9051c0c729adfecd5f1335a9502336f460d5c08f8e2fc218364ce4"
       }
     },
     "document:reference/metadata-api@locale=zh-CN": {
@@ -766,8 +765,7 @@
         "variant": "document:sdk/linker@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "acf3345bd933a4340b70683335237e14feb26b6877b612040702cfad344a2059",
-        "verification": "unverifiable"
+        "revision": "a2e2acf67bd034619f42db9146a5cd8145557fcebecc530a044a7798662a60a3"
       }
     },
     "document:sdk/overview@locale=zh-CN": {
@@ -859,7 +857,7 @@
         "variant": "document:site/appearance@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "0916f8e7537eca3c09f824f9c441f2d07cc039d44556f08965c7e97672ef4580"
+        "revision": "e340e56cee4e00a045e81a10d1fc732d262b2058a1e485096c06ce62332bff78"
       }
     },
     "document:site/authoring@locale=zh-CN": {
@@ -867,7 +865,7 @@
         "variant": "document:site/authoring@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "3b769655342333cdea70c32cea819098c5678423092f9c9b2468b4a8ce95abcf"
+        "revision": "a692580fa71b325f35d80086d62886c888e60b037f0b2d6a834431591c144ba6"
       }
     },
     "document:site/composition@locale=zh-CN": {

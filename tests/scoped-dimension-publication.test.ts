@@ -25,8 +25,8 @@ test("Markdown, source views and generated editions publish their inherited cont
     export default {
       dimensions: {locale:{values:["en","fr"],default:"en"}},
       scopes: {sample:{dimensions:{framework:{kind:"preference",values:["solid","vue"],default:"solid"}}}},
-      views:[defineView({id:"library",from:source,route:"/library/"}),
-        defineView({id:"notes",scope:"sample",dimensionDefinitions:{style:options},content:[{markdown:"View {{context.style}}"}]})],
+      views:[defineView({id:"library",from:source,route:"/library/"})],
+      pages:[{id:"notes",scope:"sample",title:"notes",file:"docs.config.ts",dimensionDefinitions:{style:options},parts:[{markdown:"View {{context.style}}"}]}],
       collections:[{id:"generated",scope:"sample",from: inlineSource(() => ["en","fr"].map(locale=>({
         id:"card",title:"Card",dimensions:{locale},...(locale==="en"&&{dimensionDefinitions:{style:options}}),data:{}}))),
         template:{id:"card",source:"docs.config.ts",sections:[{id:"usage",build:({context})=>({markdown:context.style+" "+context.framework+" "+context.locale})}]}}],

@@ -50,6 +50,52 @@ const compile = (note: string) =>
     definitionRevision: "d",
   })
 
+test("generated documents can insert hand-written sections beside inherited sections", async () => {
+  const shared = {
+    sections: {
+      review: {
+        position: { before: "preview" },
+        title: "Review",
+        replace: markdown("Review the output."),
+      },
+    },
+  }
+  const entry: Entry<{ note: string }> = {
+    id: "page",
+    title: "Page",
+    data: { note: "notes/plain.md" },
+    sections: {
+      review: { after: markdown("Keep this checklist nearby.") },
+      followup: { position: { after: "review" }, replace: markdown("Try another input.") },
+    },
+  }
+  const [page] = await createCompiler(read).collection(collection, [entry], {
+    definitionRevision: "d",
+    config: shared,
+  })
+  assert.deepEqual(
+    page?.sections.map(({ id }) => id),
+    ["overview", "review", "followup", "preview"],
+  )
+  assert.match(
+    documentMarkdown(page!),
+    /Review the output\.[\s\S]*Keep this checklist nearby\.[\s\S]*Try another input\./,
+  )
+  await assert.rejects(
+    createCompiler(read).collection(
+      collection,
+      [
+        {
+          ...entry,
+          sections: { followup: { position: { after: "missing" }, replace: markdown("Invalid.") } },
+        },
+      ],
+      { definitionRevision: "d", config: shared },
+    ),
+    { code: "DOCS_TEMPLATE_INVALID_CONFIG" },
+  )
+})
+
 test("footnotes link to the correct note and each reference when template fragments reuse a label", async () => {
   const sharedNote = (name: string) =>
     `${name} uses a note.[^shared] Again.[^shared]\n\n[^shared]: ${name} only.`
@@ -272,6 +318,46 @@ test("typed Callouts and Steps project to every target; other forms stay unsuppo
     )
 })
 
+test("Markdown callouts, steps and code group shorthand use the existing semantic projections", async () => {
+  const { documentMarkdown } = await import("@docs-sdk-dev/core")
+  const sample = [
+    "> [!WARNING]",
+    "> Restart **now**.",
+    "",
+    "> [!STEPS]",
+    ">",
+    "> 1. Pick colors.",
+    "> 2. Set variables.",
+    "",
+    "> [!CODEGROUP]",
+    ">",
+    '> ```sh title="npm"',
+    "> npm install",
+    "> ```",
+    ">",
+    '> ```sh title="Bun"',
+    "> bun install",
+    "> ```",
+    "",
+    "> [!NOTE] on a line with text stays a quote.",
+  ].join("\n")
+  const document = await createCompiler(async () => ({ text: sample, revision: "r" })).page({
+    scope: "guide",
+    id: "projections",
+    title: "Projections",
+    file: "projections.md",
+  })
+  const [artifact] = document.sections[0]!.artifacts
+  assert.match(
+    artifact!.html,
+    /data-docs-callout="" role="note">[\s\S]*Warning[\s\S]*<strong>now<\/strong>/,
+  )
+  assert.match(artifact!.html, /<ol data-docs-steps="">[\s\S]*Pick colors/)
+  assert.match(artifact!.html, /data-docs-code-tabs=""[\s\S]*bun install/)
+  assert.match(documentMarkdown(document), /> \*\*Warning\*\*[\s\S]*1\. Pick colors\./)
+  assert.match(artifact!.html, /<blockquote>\s*<p>\[!NOTE\] on a line with text stays a quote/)
+})
+
 test("Tabs keep every panel as a labelled list item; only literal item lists are accepted", async () => {
   const { documentMarkdown, DocsError } = await import("@docs-sdk-dev/core")
   const page = async (text: string) =>
@@ -482,6 +568,28 @@ test("bounded projection reuse evicts the least recently read entry", async () =
   const page = (id: string) => compiler.page({ scope: "guide", id, title: id, file: id + ".md" })
   for (const id of ["one", "two", "one", "three", "one", "two"]) await page(id)
   assert.deepEqual(cache.stats(), { hits: 2, misses: 4, size: 2 })
+})
+
+test("warming a projection with an allowed component cannot bypass scoped component restrictions", async () => {
+  const { componentRegistry, createProjectionCache, defineComponent } =
+    await import("@docs-sdk-dev/core")
+  const render = componentRegistry([
+    defineComponent({
+      name: "PrivateNote",
+      markdown: () => "Scoped note.",
+    }),
+  ])
+  const file = "guide/entry.mdx"
+  const read = async () => ({ text: "<PrivateNote />", revision: "r" })
+  const options = { components: render, componentsRevision: "registry" }
+  const warm = createCompiler(read, createProjectionCache(), undefined, options)
+  const cold = createCompiler(read, createProjectionCache(), undefined, options)
+  const input = { scope: "guide", id: "entry", title: "Entry", file }
+  const allowed = await warm.page({ ...input, scopedComponents: ["PrivateNote"] })
+  assert.match(allowed.sections[0]!.artifacts[0]!.markdown, /Scoped note/)
+  const forbidden = { ...input, scopedComponents: [] }
+  await assert.rejects(cold.page(forbidden), { code: "DOCS_PROJECTION_MISSING" })
+  await assert.rejects(warm.page(forbidden), { code: "DOCS_PROJECTION_MISSING" })
 })
 
 test("nested MDX follows the migration rule and locates static reductions in the published manifest", async () => {

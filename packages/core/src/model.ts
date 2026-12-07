@@ -164,9 +164,16 @@ export type Content = (
       source?: string
       derivedFrom?: readonly string[]
     })
-) & { contextScope?: ContentScope; access?: AccessRule }
+) & {
+  contextScope?: ContentScope
+  access?: AccessRule
+  /** How this specific content was produced, independent of other facts in its source file. */
+  evidence?: Provenance["evidence"]
+}
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
+  /** Insert a new section before or after a section declared by the template or inherited configuration. */
+  position?: { before: string; after?: never } | { after: string; before?: never }
   access?: AccessRule
   before?: Contents | null
   replace?: Content | false | null
@@ -216,6 +223,7 @@ export interface Template<Data> {
     >
 }
 interface EntryMetadata {
+  draft?: boolean
   availability?: Record<string, string>
   access?: AccessRule
   editionAccess?: AccessRule
@@ -334,6 +342,8 @@ export interface NativePageView {
   interactive?: boolean
   /** A body is the canonical portable content and must agree with its rendered headings. */
   semantic?: boolean
+  /** Replace the body while keeping the document's normal header and surrounding layout. */
+  bodyOnly?: boolean
 }
 
 export interface Document {

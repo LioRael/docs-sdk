@@ -66,6 +66,18 @@ export async function openRegistry(root: string, input: RegistryLocation) {
 }
 
 export async function listCatalog(root: string, input: RegistryLocation) {
+  if (input.registry) {
+    const { openUniversalRegistry } = await import("./universal-registry.js")
+    const universal = await openUniversalRegistry(root, input.registry)
+    if (universal)
+      return {
+        package: universal.registry.name,
+        version: universal.revision,
+        entries: universal.registry.items
+          .map(({ name, type }) => ({ name, kind: type }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      }
+  }
   const catalog = await openRegistry(root, input)
   return {
     package: catalog.name,

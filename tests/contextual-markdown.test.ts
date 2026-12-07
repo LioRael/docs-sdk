@@ -69,3 +69,42 @@ Postgres
     /declared Dimension values/,
   )
 })
+
+test("independent and nested conditions preserve surrounding text, branch specificity and line numbers", () => {
+  const source = [
+    "# Guide",
+    "",
+    '<When framework="react">',
+    "",
+    "React setup.",
+    "",
+    "<ContextContent>",
+    '<When database="postgres">',
+    "",
+    "Postgres connection.",
+    "",
+    "</When>",
+    "<When>",
+    "",
+    "Local connection.",
+    "",
+    "</When>",
+    "</ContextContent>",
+    "",
+    "</When>",
+    "",
+    "Common notes.",
+  ].join("\n")
+  const result = contextualMarkdown(source, "guide.mdx", axes)
+  assert.ok(result)
+  assert.doesNotMatch(result.text, /React setup|Postgres connection|Local connection/)
+  const react = result.variants.find(
+    ({ context }) => context.framework === "react" && context.database === "postgres",
+  )!.text
+  assert.match(react, /React setup\.[\s\S]*Postgres connection\.[\s\S]*Common notes\./)
+  assert.doesNotMatch(react, /Local connection|ContextContent|<When/)
+  assert.equal(
+    react.split("\n").indexOf("Postgres connection."),
+    source.split("\n").indexOf("Postgres connection."),
+  )
+})

@@ -227,7 +227,7 @@ async function start() {
       module.mountShellControls(
         container,
         (href, context) => navigate(href, context),
-        agentMode || document.documentElement.dataset.docsPreset !== "default",
+        agentMode || document.documentElement.dataset.docsSkin === "fumadocs",
         report,
       ),
     )

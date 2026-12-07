@@ -172,10 +172,10 @@ test("configured and discovered views share qualified colocated resources and te
   `,
   )
   await put(
-    "content/releases/overview.view.ts",
+    "content/pages/views/releases/overview.page.ts",
     `
-    import { defineView } from "@docs-sdk-dev/core/authoring"
-    export default defineView({ content: [{ markdown: "Release overview." }] })
+    export const meta = { id: "overview", title: "releases/overview" }
+    export default { markdown: "Release overview." }
   `,
   )
   await put(
@@ -187,9 +187,8 @@ test("configured and discovered views share qualified colocated resources and te
     import cards from "../releases/card.template.js"
     import table from "../releases/table.collection.js"
     import catalog from "../releases/catalog.view.js"
-    import overview from "../releases/overview.view.js"
     export default defineExtension({ id: "demo/releases", version: "1.0.0",
-      connections: [repository], sources: [notes], templates: [cards], collections: [table], views: [catalog, overview] })
+      connections: [repository], sources: [notes], templates: [cards], collections: [table], views: [catalog] })
   `,
   )
 
@@ -245,15 +244,15 @@ test("an authored view combines an independent source document with local conten
   const root = await mkdtemp(join(base, "composed-view-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
-  await mkdir(join(root, "content/views"), { recursive: true })
+  await mkdir(join(root, "content/pages/views"), { recursive: true })
   const source = join(root, "content/pages/guide/button.md")
   await writeFile(source, "# Button\n\nOld documentation.")
   await writeFile(
-    join(root, "content/views/reference.view.ts"),
+    join(root, "content/pages/views/reference.page.ts"),
     `
-    import { defineView, doc, include } from "@docs-sdk-dev/core/authoring"
-    export default defineView({ id:"manual", title:"Button manual", route:"/guides/reference/",
-      content:[include(doc("guide/button")), { markdown:"Local follow-up." }] })`,
+    import { doc, include } from "@docs-sdk-dev/core/authoring"
+    export const meta = { id:"manual", title:"Button manual", route:"/guides/reference/" }
+    export default [include(doc("guide/button")), { markdown:"Local follow-up." }]`,
   )
   for (const text of ["Old documentation.", "Revised documentation."]) {
     await writeFile(source, "# Button\n\n" + text)
@@ -290,9 +289,9 @@ const from = defineSource({ sourceId:"reference", load: () => ({ records: rows.m
 }) }) })
 const browser=defineView({id:"browser",title:"Component browser",route:${JSON.stringify(route)},from,where:{active:"yes"},sortBy:"title",groupBy:"tags",
   link:({value}) => ({href:value.href,title:value.title+" link"})})
-export default {editions:{defaultLocale:"en",locales:["en","fr"]},urls:{editions:"values"},views:[browser,
-  defineView({id:"manual",route:${JSON.stringify(route + "manual/")},dimensions:{locale:"fr"},content:[{markdown:"Manuel"}]}),
-  defineView({id:"manual",route:${JSON.stringify(route + "manual/")},dimensions:{locale:"en"},content:[{markdown:"Manual"}]})${extra}]}`,
+export default {editions:{defaultLocale:"en",locales:["en","fr"]},urls:{editions:"values"},views:[browser],pages:[
+  {id:"manual",scope:"views",file:"docs.config.ts",title:"manual",placementRoute:${JSON.stringify(route + "manual/")},dimensions:{locale:"fr"},parts:[{markdown:"Manuel"}]},
+  {id:"manual",scope:"views",file:"docs.config.ts",title:"manual",placementRoute:${JSON.stringify(route + "manual/")},dimensions:{locale:"en"},parts:[{markdown:"Manual"}]}${extra}]}`,
     )
   async function publish() {
     const result = await buildSite(root)
@@ -374,6 +373,9 @@ export default {editions:{defaultLocale:"en",locales:["en","fr"]},urls:{editions
   }
   await configure("/reference/button/")
   await assert.rejects(publish(), /Duplicate identity or route/)
-  await configure(secondPath, ',defineView({id:"manual",dimensions:{locale:"fr"},content:[]})')
-  await assert.rejects(publish(), /Duplicate view manual/)
+  await configure(
+    secondPath,
+    ',{id:"manual",scope:"views",title:"manual",file:"docs.config.ts",dimensions:{locale:"fr"},parts:[{markdown:"Duplicate"}]}',
+  )
+  await assert.rejects(publish(), /Duplicate identity or route/)
 })

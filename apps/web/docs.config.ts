@@ -9,7 +9,6 @@ export default defineConfig({
       default: "en",
       derivation: { from: "en", track: "authored" },
       persistence: { adapter: "local", sync: true },
-      presentation: { regions: ["header"] },
     },
     product: {
       kind: "preference",

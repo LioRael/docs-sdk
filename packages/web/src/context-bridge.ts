@@ -228,6 +228,41 @@ export interface ContextSnapshot {
   persistence?: PersistenceSnapshot
 }
 
+export function readingContextSurface(
+  contract: PublishedContext,
+  reading: {
+    requested: Context
+    effective: Context
+    persisted?: Context
+    locked?: Context
+    fallback?: Context
+  },
+) {
+  const values: ContextSnapshot["values"] = {}
+  const requested: ContextSnapshot["requested"] = {}
+  const persisted: Context = {}
+  const locked = new Set(contract.locked)
+  const keys = contract.keys.map((key) => {
+    if (!Object.hasOwn(contract.dimensionBindings ?? {}, key.id)) return key
+    const name = contract.dimensionSelection?.names[key.id] ?? key.id
+    if (Object.hasOwn(reading.requested, name)) requested[key.id] = reading.requested[name]!
+    if (Object.hasOwn(reading.persisted ?? {}, name)) persisted[key.id] = reading.persisted![name]!
+    if (Object.hasOwn(reading.fallback ?? {}, name)) requested[key.id] = reading.fallback![name]!
+    if (Object.hasOwn(reading.effective, name)) values[key.id] = reading.effective[name]!
+    if (!Object.hasOwn(reading.locked ?? {}, name)) return key
+    locked.add(key.id)
+    return { ...key, default: reading.locked![name]! }
+  })
+  const snapshot: ContextSnapshot = { values, requested, persisted }
+  return {
+    contract:
+      locked.size === (contract.locked?.length ?? 0)
+        ? contract
+        : { ...contract, keys, locked: [...locked] },
+    snapshot,
+  }
+}
+
 function parameterKey(contract: PublishedContext, key: string) {
   return Object.hasOwn(contract.dimensionBindings ?? {}, key)
     ? (contract.dimensionSelection?.names[key] ?? key)
@@ -247,7 +282,7 @@ function urlKeys(contract: PublishedContext, input: ContextInputs) {
 }
 
 function contextRequest(contract: PublishedContext, input: ContextInputs, url?: URL) {
-  const requested: NonNullable<StoreOptions["requested"]> = Object.create(null)
+  const requested = Object.create(null) as NonNullable<StoreOptions["requested"]>
   for (const key of contract.keys) {
     if (contract.locked?.includes(key.id) || input.locked?.includes(key.id)) continue
     const edition = input.edition?.[parameterKey(contract, key.id)]

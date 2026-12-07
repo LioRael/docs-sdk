@@ -22,11 +22,15 @@ export type ValueProvider = (
   read: (reference: ValueReference) => JsonValue,
 ) => ValueResult
 export interface ValueEnvironment {
+  named?: Readonly<Record<string, JsonValue>>
+  namedOrigins?: Readonly<Record<string, Provenance>>
   data?: JsonValue
   context?: Readonly<Record<string, JsonValue>>
   state?: Readonly<Record<string, JsonValue>>
+  params?: Readonly<Record<string, JsonValue>>
   props?: Readonly<Record<string, JsonValue>>
   resources?: Readonly<Record<string, JsonValue>>
+  /** Legacy entries for existing `provider` references. Prefer `computed` for new computations. */
   providers?: Readonly<Record<string, ValueProvider>>
   computed?: Readonly<Record<string, ValueProvider>>
 }
@@ -45,6 +49,7 @@ export const value = {
       throw new DocsError("DOCS_CONTEXT_UNAUTHORIZED", "Bind a whole writable context key.")
     return { kind: "binding", key: ref.key }
   },
+  named: (key: string): ValueReference => ({ kind: "value", key }),
   context: (key: string | { id: string }): ValueReference => ({
     kind: "context",
     key: typeof key === "string" ? key : key.id,
@@ -62,6 +67,8 @@ export const value = {
   }),
 }
 export function parseValueReference(expression: string): ValueReference | undefined {
+  const bare = /^([a-zA-Z_][\w-]*)(?:#([a-zA-Z_][\w.-]*))?$/.exec(expression.trim())
+  if (bare) return { kind: "value", key: bare[1]!, ...(bare[2] && { select: bare[2] }) }
   const call = /^compute\(([^,()]+),([\s\S]*)\)(?:#([^#\s{}]+))?$/.exec(expression.trim())
   if (call) {
     try {
@@ -83,7 +90,7 @@ export function parseValueReference(expression: string): ValueReference | undefi
     }
   }
   const m =
-    /^(context|data|props|state|entity|resource|provider|compute)([.:])([^#\s{}]+)(?:#([^#\s{}]+))?$/.exec(
+    /^(context|data|param|props|state|entity|resource|provider|compute)([.:])([^#\s{}]+)(?:#([^#\s{}]+))?$/.exec(
       expression.trim(),
     )
   if (m) return { kind: m[1] as Kind, key: m[3]!, ...(m[4] && { select: m[4] }) }
@@ -114,19 +121,18 @@ export function valueToken(ref: ValueReference) {
   }
   return (
     "{{" +
-    ref.kind +
-    (ref.kind === "entity" ? ":" : ".") +
+    (ref.kind === "value" ? "" : ref.kind + (ref.kind === "entity" ? ":" : ".")) +
     ref.key +
     (ref.select ? "#" + ref.select : "") +
     "}}"
   )
 }
 const explicitTokens =
-  /\{\{(compute\((?:[^"()]|"(?:[^"\\]|\\.)*")*\)(?:#[^{}]*)?|(?:context|data|props|state|entity|resource|provider|compute)[.:][^{}]*?|compute\([^{}]*?)\}\}/g
-const allTokens = /\{\{([A-Za-z_$][\w$-]*)\}\}/g
+  /\{\{(compute\((?:[^"()]|"(?:[^"\\]|\\.)*")*\)(?:#[^{}]*)?|(?:context|data|param|props|state|entity|resource|provider|compute)[.:][^{}]*?|compute\([^{}]*?)\}\}/g
+const allTokens = /\{\{\s*([A-Za-z_$][\w$-]*(?:#[a-zA-Z_][\w.-]*)?)\s*\}\}/g
 export const valueTokenPattern = (bare = false) =>
   new RegExp(bare ? explicitTokens.source + "|" + allTokens.source : explicitTokens.source, "g")
-export const hasValueToken = (input: string, bare = false) => valueTokenPattern(bare).test(input)
+export const hasValueToken = (input: string, bare = true) => valueTokenPattern(bare).test(input)
 export function interpolateValues(
   input: string,
   read: (reference: ValueReference) => JsonValue,
@@ -136,9 +142,9 @@ export function interpolateValues(
   return input.replace(
     valueTokenPattern(true),
     (token, qualified: string | undefined, bare: string | undefined) => {
-      if (bare && !data?.has(bare)) return token
       const expression = qualified ?? bare ?? ""
-      const ref = parseValueReference(expression)
+      const ref: ValueReference | undefined =
+        bare && data?.has(bare) ? { kind: "data", key: bare } : parseValueReference(expression)
       if (!ref)
         throw new DocsError(
           "DOCS_VALUE_REFERENCE",
@@ -204,7 +210,10 @@ export function resolveValue(
           throw new DocsError("DOCS_VALUE_MISSING", "This host cannot resolve entity " + key, at)
         result = entity(key, select)
       } else if (kind === "provider" || kind === "compute") {
-        const registry = kind === "provider" ? env.providers : env.computed
+        const registry =
+          kind === "provider" && env.providers && Object.hasOwn(env.providers, key)
+            ? env.providers
+            : env.computed
         if (!registry || !Object.hasOwn(registry, key))
           throw new DocsError("DOCS_VALUE_MISSING", "Unknown value provider " + key, at)
         function argument(input: JsonValue): JsonValue {
@@ -223,7 +232,7 @@ export function resolveValue(
               : reference
           result = registry[key]!(invocation, read)
         } catch (error) {
-          if (kind !== "compute") throw error
+          if (registry === env.providers) throw error
           if (error instanceof DocsError) {
             if (error.location.source) throw error
             throw new DocsError(
@@ -246,18 +255,29 @@ export function resolveValue(
         const data =
           kind === "context"
             ? env.context
-            : kind === "props"
-              ? env.props
-              : kind === "state"
-                ? env.state
-                : kind === "resource"
-                  ? env.resources
-                  : env.data
+            : kind === "value"
+              ? env.named
+              : kind === "param"
+                ? env.params
+                : kind === "props"
+                  ? env.props
+                  : kind === "state"
+                    ? env.state
+                    : kind === "resource"
+                      ? env.resources
+                      : env.data
         const base =
           data && typeof data === "object" && Object.hasOwn(data, key)
             ? (data as Record<string, JsonValue>)[key]!
             : path(data, key)
-        result = { value: select ? path(base, select) : base }
+        const origin =
+          kind === "value" && Object.hasOwn(env.namedOrigins ?? {}, key)
+            ? env.namedOrigins![key]
+            : undefined
+        result = {
+          value: select ? path(base, select) : base,
+          ...(origin && { provenance: [origin] }),
+        }
       }
       if (!isJsonValue(result.value))
         throw new DocsError("DOCS_VALUE_TYPE", "Expected a JSON value from " + id, at)

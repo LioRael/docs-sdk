@@ -64,6 +64,24 @@ test("props may be a type alias of an object type, and interfaces include props 
   ])
 })
 
+test("shared ancestors in a multilevel diamond contribute props once", async () => {
+  const extended = [
+    "interface Root { value: string | number; id: string }",
+    "interface Left extends Root { value: string }",
+    "interface Middle extends Root { middle: boolean }",
+    "interface Right extends Middle { right: number }",
+    "interface ButtonProps extends Left, Right { label: string }",
+    "export function Button(props: ButtonProps) { return null }",
+  ].join("\n")
+  assert.deepEqual(await props(extended), [
+    "value:string",
+    "id:string",
+    "middle:boolean",
+    "right:number",
+    "label:string",
+  ])
+})
+
 test("other shapes are reported rather than guessed", async () => {
   const cases: [string, RegExp][] = [
     [

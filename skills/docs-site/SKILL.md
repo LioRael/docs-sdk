@@ -9,7 +9,7 @@ Start in the package that owns the docs build. Read its scripts and project inst
 
 ## Read the installed contract
 
-Read the CLI version resolved by that package. Its `docs/index.md` links to the version-matched manual and `llms.txt` lists common commands. Start with one relevant page. When working offline, the CLI also carries this Skill under `skills/docs-site/` in releases that ship it. For older releases, use their own manual and confirm commands and flags with the installed executable. Check Site package exports for configuration APIs before copying an example from the current website.
+Read the CLI version resolved by that package. Use `docs guide` for local commands and the [official Site guide](https://docs-sdk.dev/site/) for the task. Check the installed CLI's flags and Site package exports before copying an example.
 
 ## Pick your workflow
 
@@ -18,7 +18,7 @@ Read the CLI version resolved by that package. Its `docs/index.md` links to the 
 - Protect content or reuse an app's session. Follow [access control](references/access.md).
 - Move a site from another documentation framework. Follow the shared [migration workflow](references/migrate.md) and only the matching source notes.
 
-Start with prose in Markdown. Use a Template for shared output structure, a Collection for record-driven pages, and a View to select or compose material. Locate the owner of generated output with `docs explain TARGET` before editing it. Use declared Dimensions for published editions, Context for reading choices and persistence only for choices that need to survive navigation or sessions.
+Start with prose in Markdown. Use a Template for shared structure and a Collection for record-driven pages. Compose reusable content in a Document and use a View to query and organize documents. Locate the owner of generated output with `docs explain TARGET` before editing it. Use declared Dimensions for published editions, Context for reading choices and persistence only for choices that need to survive navigation or sessions.
 
 Use `_shared` and Include for inline reuse. Test each instance's props, state and Markdown fallback.
 

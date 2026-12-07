@@ -14,8 +14,10 @@ import {
   pageTitles,
   markPlainDirectory,
   isPlainDirectory,
+  bodyRenderer,
   discoveredCodePages,
   discoveredProjectPages,
+  prepareRouteSources,
   snapshotFiles,
   nativeViewProvenance,
 } from "./project-discovery.js"
@@ -63,6 +65,7 @@ import {
   type IncludedMarkdown,
   sectionEntityId,
   checkEditionRoutes,
+  isSourceAssetPath,
 } from "@docs-sdk-dev/core"
 import { type SourceAccess, sourceAccess } from "./source-access.js"
 import { type Snapshot, toolchainState, snapshotDigest } from "./project-snapshot.js"
@@ -210,6 +213,7 @@ const collectionHost = new WeakMap<
 >()
 
 export interface SourceHostOptions {
+  includeDrafts?: boolean
   sourceAccess?: SourceAccess
   signal?: AbortSignal
 }
@@ -222,6 +226,7 @@ export async function loadProject(
   {
     declarationsOnly = false,
     inspectSources = false,
+    includeDrafts,
     sourceCache,
     generationExecutor = createGenerationExecutor(),
     sourceAccess: authorized,
@@ -262,12 +267,14 @@ export async function loadProject(
   }
   let definition = await verifyResult<ProjectDefinition>(async (loader) => {
     const importFile = async (path: string) =>
-      path.endsWith(".template.json")
-        ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
-        : loader.import(
-            pathToFileURL(resolve(moduleRoot, path)).href,
-            import.meta.url + "?docs-config-entry",
-          )
+      path === "value.json" || path.endsWith("/value.json") || path.endsWith(".value.json")
+        ? { default: JSON.parse(snapshot.files.get(path)!.text) }
+        : path.endsWith(".template.json") || path.endsWith("/template.json")
+          ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
+          : loader.import(
+              pathToFileURL(resolve(moduleRoot, path)).href,
+              import.meta.url + "?docs-config-entry",
+            )
     const module = entry ? await importFile(entry) : {}
     const definition = await loadConfig(
       entry ? module.default : {},
@@ -430,6 +437,8 @@ export async function loadProject(
       },
       snapshotRevisionWith,
       { executor: generationExecutor, authority: access.revision, revision: hostRevision },
+      (read) => prepareRouteSources(snapshot, read),
+      includeDrafts,
     ),
   )
   const assets = prepared?.assets
@@ -555,8 +564,10 @@ export function project(
   candidate?: { file: string; text: string },
   fragments?: Parameters<typeof createCompiler>[1],
   assemblies?: ReturnType<typeof createPageAssemblyCache>,
-  options?: { renderPlan?: boolean },
+  options?: { renderPlan?: boolean; includeDrafts?: boolean },
 ) {
+  const includeDrafts = options?.includeDrafts === true
+  const draftFiles = new Set<string>()
   const restrictions = new AsyncLocalStorage<ReadonlySet<string>>()
   // An unsaved page an editor compiles with `draft` replaces the file for that compilation only.
   const drafts = new AsyncLocalStorage<{ file: string; text: string }>()
@@ -568,6 +579,14 @@ export function project(
       })
     const draft = drafts.getStore()
     if (draft?.file === source) return { text: draft.text, revision: digest(draft.text) }
+    if (draftFiles.has(source))
+      throw new DocsError(
+        "DOCS_CONTENT_REFERENCE",
+        "A published document cannot include a draft file.",
+        {
+          source,
+        },
+      )
     if (candidate?.file === source)
       return { text: candidate.text, revision: digest(candidate.text) }
     const file = snapshot.files.get(source) ?? definition.federation?.inputs.get(source)
@@ -592,12 +611,62 @@ export function project(
     definition.pageDiscovery,
     { explicitFiles: new Set(declaredPages.map(({ file }) => file)) },
   )
+  const scopedTemplates = new Map<
+    string,
+    NonNullable<ProjectDefinition["templateLayers"]>[number]
+  >()
+  for (const layer of definition.templateLayers ?? []) {
+    const owner = layer.directory
+      ? posix.dirname(layer.file)
+      : layer.file.replace(/\.template\.[^.]+$/, "")
+    const key = (layer.directory ? "directory:" : "file:") + owner
+    const previous = scopedTemplates.get(key)
+    if (previous)
+      throw new DocsError(
+        "DOCS_RESOURCE_CONFLICT",
+        "Template scope already declared by " + previous.file,
+        {
+          source: layer.file,
+        },
+      )
+    scopedTemplates.set(key, layer)
+  }
+  function applyTemplateConvention(page: PageInput): PageInput {
+    if (
+      page.meta?.template !== undefined ||
+      page.defaultOrigins?.some(({ field }) => field === "template")
+    )
+      return page
+    let match = scopedTemplates.get("file:" + page.file.replace(/(?:\.doc)?\.[^.]+$/, ""))
+    let directory = posix.dirname(page.file)
+    while (!match && directory !== ".") {
+      match = scopedTemplates.get("directory:" + directory)
+      directory = posix.dirname(directory)
+    }
+    return match
+      ? {
+          ...page,
+          meta: { data: {}, ...page.meta, template: match.id },
+          defaultOrigins: [
+            ...(page.defaultOrigins ?? []),
+            { field: "template", source: match.file, action: "set" },
+          ],
+        }
+      : page
+  }
+  function applyBodyRenderer(page: PageInput): PageInput {
+    if (page.nativeView) return page
+    const nativeView = bodyRenderer(snapshot, page.file)
+    return nativeView ? { ...page, nativeView } : page
+  }
   const authoredPages = [
-    ...discovery.pages.map(pageInput),
+    ...discovery.pages.map((page) => applyTemplateConvention(pageInput(page))),
     ...declaredPages.map((page) =>
-      applyFolderDefaults(page, discovery.defaultsFor(page.scope, page.file), page.file, true),
+      applyTemplateConvention(
+        applyFolderDefaults(page, discovery.defaultsFor(page.scope, page.file), page.file, true),
+      ),
     ),
-  ]
+  ].map(applyBodyRenderer)
   const requiredScopeRevision = digest(
     canonicalJson(
       snapshotFiles(snapshot)
@@ -605,19 +674,65 @@ export function project(
         .map(({ source, text }) => [source, text]),
     ),
   )
-  const pages = authoredPages.some((page) => page.nativeView)
-    ? validateNativePresentation(authoredPages, snapshot.files, nativeViewProvenance(snapshot))
+  for (const page of authoredPages)
+    if (page.draft !== undefined && typeof page.draft !== "boolean")
+      throw new DocsError("DOCS_PAGE_INVALID", "draft must be a boolean.", {
+        source: page.file,
+        field: "draft",
+      })
+  const draftPages = includeDrafts ? [] : authoredPages.filter((page) => page.draft)
+  const visiblePages = draftPages.length
+    ? authoredPages.filter((page) => !page.draft)
     : authoredPages
+  const visibleFiles = new Set(visiblePages.map(({ file }) => file))
+  for (const { file } of draftPages)
+    if (!visibleFiles.has(file) && /\.(?:mdx?|doc\.json)$/.test(file)) draftFiles.add(file)
+  const draftRefs = new Set(draftPages.map(({ scope, id }) => scope + "/" + id))
+  const pages = visiblePages.some((page) => page.nativeView)
+    ? validateNativePresentation(visiblePages, snapshot.files, nativeViewProvenance(snapshot))
+    : visiblePages
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const style = projectRouteStyle(definition, discoverConfig(snapshot.files).entry)
+  const axes = editionPolicy(definition.editions)?.axes
+  for (const page of pages)
+    for (const name of Object.keys(page.routeDimensions ?? {})) {
+      const axis = axes?.[name]
+      if (!axis || axis.kind === "preference")
+        throw new DocsError(
+          "DOCS_ROUTE_PARAMETERS",
+          "Route parameters can bind declared edition dimensions only.",
+          {
+            source: page.file,
+            field: name,
+          },
+        )
+    }
   const routeOfPage = (page: PageInput) =>
     editionRoute(
       { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} },
       page.slug ?? page.id,
       style,
       page.placementRoute,
+      page.routeDimensions,
     )
-  const authorRoutes = new Map(pages.map((page) => [page.file, routeOfPage(page)]))
+  const authorRoutes = new Map(
+    pages.filter((page) => !page.routeParameters).map((page) => [page.file, routeOfPage(page)]),
+  )
+  const dynamicRoutes = new Map<string, PageInput[]>()
+  for (const page of pages) {
+    if (!page.routeParameters) continue
+    const candidates = dynamicRoutes.get(page.file) ?? []
+    candidates.push(page)
+    dynamicRoutes.set(page.file, candidates)
+  }
+  function routeMatches(current: PageInput["routeParameters"], target: PageInput) {
+    return (
+      !target.routeParameters ||
+      Object.entries(target.routeParameters).every(
+        ([key, value]) => current && Object.hasOwn(current, key) && current[key] === value,
+      )
+    )
+  }
   const mountedAssets = new Map<string, string>()
   for (const path of snapshot.publicAssets.keys()) {
     const git = snapshot.files.get(path)?.git
@@ -637,7 +752,17 @@ export function project(
     (definition.siteThemes?.length ?? 0) > 0 ||
     snapshot.files.has("site/renderers.tsx")
   const linkRevision = digest(
-    JSON.stringify([[...authorRoutes], [...mountedAssets], origins, renderPlan]),
+    JSON.stringify([
+      options?.includeDrafts ?? false,
+      [...authorRoutes],
+      [...dynamicRoutes].map(([file, pages]) => [
+        file,
+        pages.map((page) => [page.routeParameters, routeOfPage(page)]),
+      ]),
+      [...mountedAssets],
+      origins,
+      renderPlan,
+    ]),
   )
   // Components run project code, so their projections are reused only while that code is unchanged.
   const components = componentRegistry(
@@ -658,11 +783,22 @@ export function project(
         )
       : undefined
   const resolvePackageInclude = packages?.include
-  const resolveLink = (source: string, url: string) => {
+  const resolveLink = (
+    source: string,
+    url: string,
+    routeParameters?: PageInput["routeParameters"],
+  ) => {
+    function routeForFile(file: string) {
+      const candidates = dynamicRoutes
+        .get(file)
+        ?.filter((target) => routeMatches(routeParameters, target))
+      if (candidates?.length === 1) return routeOfPage(candidates[0]!)
+      return authorRoutes.get(file)
+    }
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
     const sourceDirectory = posix.dirname(source)
-    let route = authorRoutes.get(posix.join(sourceDirectory, path))
+    let route = routeForFile(posix.join(sourceDirectory, path))
     const git = snapshot.files.get(source)?.git
     if (!route && !/%(?:2f|5c)/i.test(path)) {
       let decoded: string | undefined
@@ -672,7 +808,7 @@ export function project(
         /* Report an unresolved file link below. */
       }
       if (decoded !== undefined) {
-        route = authorRoutes.get(posix.join(sourceDirectory, decoded))
+        route = routeForFile(posix.join(sourceDirectory, decoded))
         if (!route && git)
           route = mountedAssets.get(`${git.source}:${posix.join(posix.dirname(git.path), decoded)}`)
       }
@@ -705,6 +841,48 @@ export function project(
       })
     return schema
   }
+  const valueLayers = new Map<string, NonNullable<ProjectDefinition["valueLayers"]>[number]>()
+  for (const layer of definition.valueLayers ?? []) {
+    const owner = layer.directory
+      ? posix.dirname(layer.file)
+      : layer.file.replace(/\.value\.[^.]+$/, "")
+    const key = (layer.directory ? "directory:" : "file:") + owner
+    const previous = valueLayers.get(key)
+    if (previous)
+      throw new DocsError(
+        "DOCS_RESOURCE_CONFLICT",
+        "Value scope already declared by " + previous.file,
+        {
+          source: layer.file,
+        },
+      )
+    valueLayers.set(key, layer)
+  }
+  function namedValues(source: string) {
+    const directories = [posix.dirname(source)]
+    while (directories[0] !== ".") directories.unshift(posix.dirname(directories[0]!))
+    const named: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue> = {
+      ...definition.values?.named,
+    }
+    const namedOrigins = new Map(Object.entries(definition.values?.namedOrigins ?? {}))
+    const stem = source.replace(/(?:\.doc)?\.[^.]+$/, "")
+    for (const key of [
+      ...directories.map((directory) => "directory:" + directory),
+      "file:" + stem,
+    ]) {
+      const layer = valueLayers.get(key)
+      if (!layer) continue
+      for (const [name, value] of Object.entries(layer.value)) {
+        Object.defineProperty(named, name, { value, enumerable: true, configurable: true })
+        namedOrigins.set(name, {
+          source: layer.file,
+          revision: snapshot.files.get(layer.file)?.revision,
+        })
+      }
+    }
+    return { named, namedOrigins: Object.fromEntries(namedOrigins) }
+  }
+
   const makeCompiler = (
     resolveDocumentInclude?: ResolveDocumentInclude,
     resolveFact?: ResolveMdxFact,
@@ -712,12 +890,14 @@ export function project(
     dimensionDefinitions?: NonNullable<
       Parameters<typeof createCompiler>[3]
     >["dimensionDefinitions"],
-    documentValues?: { props?: Arguments; state?: Arguments },
+    routeParameters?: PageInput["routeParameters"],
+    documentValues?: { params?: Arguments; props?: Arguments; state?: Arguments },
     captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
   ) =>
-    createCompiler(read, fragments, resolveLink, {
+    createCompiler(read, fragments, (source, link) => resolveLink(source, link, routeParameters), {
       sectionGeneration,
       dimensionDefinitions,
+      includeDrafts,
       entryDefaults(scope, entry) {
         if ("file" in entry) return entry
         return applyFolderDefaults(
@@ -749,6 +929,9 @@ export function project(
       contextBridge: definition.site?.context,
       values: {
         ...definition.values,
+        ...(routeParameters && {
+          resources: { ...definition.values?.resources, route: { params: routeParameters } },
+        }),
         ...documentValues,
         context: {
           ...Object.fromEntries(
@@ -757,6 +940,7 @@ export function project(
           ...definition.values?.context,
         },
       },
+      ...(valueLayers.size > 0 && { namedValues }),
       renderPlan,
       documentProps: documentValues?.props,
       captureTree,
@@ -863,14 +1047,16 @@ export function project(
         ? {
             template: page.meta?.template,
             layout: page.meta?.layout,
+            theme: page.meta?.theme,
             dimensions: page.dimensions,
             references: page.references,
           }
         : undefined,
+      source?.pageMetadata?.fields,
     )
     if (meta === undefined) return page
     const { meta: _previous, ...rest } = page as P & { meta?: unknown }
-    for (const field of ["template", "layout"] as const) {
+    for (const field of ["template", "layout", "theme"] as const) {
       if (!page.defaultOrigins?.some((origin) => origin.field === field)) continue
       if (page.meta?.[field] === undefined) delete meta[field]
       else meta[field] = page.meta[field]
@@ -1224,12 +1410,17 @@ export function project(
       group.push({ context: identity.dimensions ?? {}, ...target })
       local.set(ref, group)
     }
+    const localFiles = new Map<string, (typeof validated)[number][]>()
+    for (const page of validated) {
+      const pages = localFiles.get(page.file) ?? []
+      pages.push(page)
+      localFiles.set(page.file, pages)
+    }
     const authoredKeys = new Set(
       validated.map((page) =>
         documentKey({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }),
       ),
     )
-    const byFile = new Map(validated.map((page) => [page.file, page]))
     const shared = new Map<string, PageInput>()
     for (const page of validated) register(page, { page })
     function sharedPage(file: string) {
@@ -1269,16 +1460,31 @@ export function project(
     for (const group of discovered)
       for (const pending of group ?? [])
         if (!authoredKeys.has(pending.key)) register(pending.identity, { pending })
-    const completed = new Map<PageInput | Pending, Document>()
     const compiledTrees = new WeakMap<Document, NonNullable<IncludedMarkdown["tree"]>[]>()
     type Node = PageInput | Pending
+    type IncludeParams = NonNullable<ProjectDefinition["values"]>["params"]
+    const completed = new Map<Node, Map<string, Document>>()
+    function remember(node: Node, params: IncludeParams) {
+      let entries = completed.get(node)
+      if (!entries) completed.set(node, (entries = new Map()))
+      const key = params ? canonicalJson(params) : ""
+      return {
+        read() {
+          return entries.get(key)
+        },
+        store(document: Document) {
+          entries.set(key, document)
+        },
+      }
+    }
     const name = (node: Node) => ("file" in node ? node.file : node.key)
     function scopeCompiler(
       node: Node,
       chain: readonly Node[],
-      documentValues?: { props?: Arguments; state?: Arguments },
+      documentValues?: { params?: Arguments; props?: Arguments; state?: Arguments },
       captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
     ) {
+      const routeParameters = "file" in node ? node.routeParameters : undefined
       if (chain.includes(node))
         throw new DocsError(
           "DOCS_CONTENT_REFERENCE",
@@ -1292,11 +1498,25 @@ export function project(
           const file = relative
             ? posix.normalize(posix.join(posix.dirname(source), target.ref))
             : undefined
-          const reusable = file !== undefined && !byFile.has(file) ? sharedPage(file) : undefined
+          if (file !== undefined && (!isSourceAssetPath(file) || /[?#]/.test(file)))
+            throw new DocsError(
+              "DOCS_CONTENT_REFERENCE",
+              "Include src must resolve to a project file.",
+              at,
+            )
+          const reference = target.ref
+          const filePages =
+            file === undefined
+              ? []
+              : (localFiles.get(file) ?? []).filter((page) => routeMatches(routeParameters, page))
+          const reusable =
+            file !== undefined && !localFiles.has(file) && !draftFiles.has(file)
+              ? sharedPage(file)
+              : undefined
           const found = resolveContext<Member & { context: Record<string, string> }>(
             file === undefined
               ? (local.get(target.ref.replace(/^document:/, "")) ?? [])
-              : [byFile.get(file) ?? reusable].flatMap((page) =>
+              : [...filePages, ...(reusable ? [reusable] : [])].flatMap((page) =>
                   page
                     ? [
                         { context: page.dimensions ?? {}, page } satisfies Member & {
@@ -1308,7 +1528,17 @@ export function project(
             context,
           )
           if (found.status !== "exact")
-            throw new DocsError("DOCS_CONTENT_REFERENCE", target.ref + ": " + found.status, at)
+            throw new DocsError(
+              "DOCS_CONTENT_REFERENCE",
+              (
+                file !== undefined
+                  ? draftFiles.has(file)
+                  : draftRefs.has(target.ref.replace(/^document:/, ""))
+              )
+                ? "A published document cannot include a draft: " + target.ref
+                : target.ref + ": " + found.status,
+              at,
+            )
           const { generated, pending, page } = found.value
           if (target.args && !page)
             throw new DocsError(
@@ -1339,7 +1569,7 @@ export function project(
           if (target.section && !section)
             throw new DocsError(
               "DOCS_CONTENT_REFERENCE",
-              "Missing section " + target.section + " in " + target.ref,
+              "Missing section " + target.section + " in " + reference,
               { source },
             )
           const artifacts = (section ? [section] : doc.sections).flatMap((item) => item.artifacts)
@@ -1399,14 +1629,20 @@ export function project(
         resolveFact,
         facts,
         scoped?.definitions,
+        routeParameters,
         documentValues,
         captureTree,
       )
     }
-    async function compileEntry(entry: Pending, chain: readonly Node[] = []): Promise<Document> {
-      const cached = completed.get(entry)
+    async function compileEntry(
+      entry: Pending,
+      chain: readonly Node[] = [],
+      params?: IncludeParams,
+    ): Promise<Document> {
+      const memo = remember(entry, params)
+      const cached = memo.read()
       if (cached) return cached
-      const compiler = scopeCompiler(entry, chain)
+      const compiler = scopeCompiler(entry, chain, params ? { props: params } : undefined)
       const build = () =>
         entry.compile(
           entry.generated ? generatedCompiler(compiler, overlays, digest) : compiler,
@@ -1414,7 +1650,7 @@ export function project(
         )
       const document = await (host ? host.verifyResult(build) : build())
       attachImports(document, entry.key)
-      completed.set(entry, document)
+      memo.store(document)
       return document
     }
     function templateDataPath(source: string) {
@@ -1429,13 +1665,20 @@ export function project(
       inputs?: DocumentInputs,
       location?: { source: string; line?: number },
     ): Promise<Document> {
-      const cached = !args && completed.get(page)
+      const memo = remember(page, args)
+      const cached = !inputs && memo.read()
       if (cached && (!captureTree || compiledTrees.has(cached))) {
         for (const tree of compiledTrees.get(cached) ?? []) captureTree?.(tree)
         return cached
       }
-      const props = await bindDocumentProps(page, args, location)
+      const literalParams =
+        args && !inputs && !page.props && !page.content?.parameters && definition.values?.params
+          ? { ...definition.values.params, ...args }
+          : undefined
+      const propArgs = literalParams ? undefined : args
+      const props = await bindDocumentProps(page, propArgs, location)
       const values = {
+        ...(literalParams && { params: literalParams }),
         ...(props && { props }),
         ...(page.state && { state: page.state }),
       }
@@ -1489,7 +1732,7 @@ export function project(
         conditions ? { ...page, text: conditions.text } : page,
         compiler,
         current,
-        args,
+        propArgs,
         inputs,
       )
       attachImports(document, page.file)
@@ -1516,7 +1759,7 @@ export function project(
               },
               compiler,
               context,
-              args,
+              propArgs,
               inputs,
             )
             attachImports(variant, page.file)
@@ -1525,7 +1768,7 @@ export function project(
         )
       }
       if (trees.length) compiledTrees.set(document, trees)
-      if (!args) completed.set(page, document)
+      if (!inputs) memo.store(document)
       return document
     }
     const privateIds = new Set(definition.privateFacts?.map((fact) => fact.id))
@@ -1584,7 +1827,7 @@ export function project(
       inputs?: DocumentInputs,
     ) {
       const native = nativeEntities.get(documentKey(page))
-      if (page.meta && Object.hasOwn(page.meta, "template")) {
+      if (page.meta?.template != null) {
         const { template: id, data, sections, sectionOrder } = page.meta
         const registered = typeof id === "string" && definition.templates?.get(id)
         if (!registered)
@@ -1695,7 +1938,11 @@ export function project(
           source: overlay.file,
         })
     let factsRevision: string | undefined
-    const persist = !definition.access && !definition.privateFacts?.length && !candidate
+    const persist =
+      !definition.access &&
+      !definition.privateFacts?.length &&
+      !candidate &&
+      !(includeDrafts && authoredPages.some((page) => page.draft))
     // A declarative composition can depend on any captured local source. Reuse it only at the exact snapshot.
     const compositionRevision =
       persist &&
@@ -1713,7 +1960,11 @@ export function project(
         ? snapshot.revision
         : undefined
     const standalone =
-      assemblies && !definition.values && !definition.site?.context && !resolvePackageInclude
+      assemblies &&
+      !definition.values &&
+      !valueLayers.size &&
+      !definition.site?.context &&
+      !resolvePackageInclude
         ? await assemblies.assemble(
             validated,
             compilePage,
@@ -1751,6 +2002,7 @@ export function project(
                   : undefined
               return JSON.stringify([
                 style,
+                page.routeParameters,
                 linkRevision,
                 page,
                 sourceRevision,

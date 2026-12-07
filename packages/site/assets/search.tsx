@@ -109,9 +109,9 @@ function Search(props: {
     setTags([])
   }
   untrack(() => props.onMount(resetOnNavigation))
-  const preset = document.documentElement.dataset.docsPreset
-  const fumadocs = preset === "fumadocs"
-  const uiSdk = preset === "default"
+  const skin = document.documentElement.dataset.docsSkin
+  const fumadocs = skin === "fumadocs"
+  const uiSdk = skin !== "fumadocs"
   const closeFromInput = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || event.isComposing) return
     event.preventDefault()
@@ -168,7 +168,7 @@ function Search(props: {
         class={fumadocs ? "search-trigger" : undefined}
         aria-label={fumadocs || uiSdk ? labels.search : undefined}
       >
-        <SearchTriggerContent search={labels.search} searchDocs={labels.searchDocs} preset={preset}>
+        <SearchTriggerContent search={labels.search} searchDocs={labels.searchDocs} skin={skin}>
           {fumadocs ? (
             <DialogShortcut class="shortcut" aria-hidden="true">
               {({ text }) =>

@@ -111,7 +111,10 @@ export const discover = {
 }
 
 const projectResourcePattern =
-  /^(.*)\.(template|source|connection|view|collection|component|navigation|context|extension|outline|metadata|og-template|og-renderer)\.(ts|mts|js|mjs|json)$/
+  /^(.*)\.(template|source|connection|view|collection|component|navigation|context|extension|outline|metadata|og-template|og-renderer|value)\.(ts|mts|js|mjs|json)$/
+const scopedSourcePattern = /^(?:(.*)\/)?source\.(?:ts|mts|js|mjs)$/
+const scopedTemplatePattern = /^(?:(.*)\/)?template\.(?:ts|json)$/
+const scopedValuePattern = /^(?:(.*)\/)?value\.(?:ts|json)$/
 const scopedMetadataPattern = /^(?:(.*)\/)?metadata\.(?:ts|mts|js|mjs)$/
 type ProjectResourceKind =
   | "template"
@@ -127,6 +130,7 @@ type ProjectResourceKind =
   | "metadata"
   | "og-template"
   | "og-renderer"
+  | "value"
 
 export interface ProjectResourceDiscovery {
   /** Project-relative directories to scan. Defaults to content. */
@@ -146,13 +150,32 @@ const privateDirectories = new Set([
 
 export function projectResourceFile(file: string, root = "content") {
   const path = file.startsWith(root + "/") ? file.slice(root.length + 1) : file
+  const source = scopedSourcePattern.exec(path)
+  if (source)
+    return {
+      file,
+      kind: "source" as const,
+      id: source[1]?.replace(/^pages(?:\/|$)/, "") || "source",
+      directory: true,
+    }
+  const template = scopedTemplatePattern.exec(path)
+  if (template)
+    return {
+      file,
+      kind: "template" as const,
+      id: template[1]?.replace(/^pages(?:\/|$)/, "") || "template",
+      directory: true,
+    }
+  const value = scopedValuePattern.exec(path)
+  if (value) return { file, kind: "value" as const, id: value[1] ?? "", directory: true }
   const metadata = scopedMetadataPattern.exec(path)
   if (metadata) {
     const id = metadata[1]?.replace(/^pages(?:\/|$)/, "") ?? ""
     return { file, kind: "metadata" as const, id, directory: true }
   }
   const match = projectResourcePattern.exec(path)
-  if (!match || (match[3] === "json" && !["template", "outline"].includes(match[2]!))) return
+  if (!match || (match[3] === "json" && !["template", "outline", "value"].includes(match[2]!)))
+    return
   const kind = match[2] as ProjectResourceKind
   const parts = match[1]!.split("/")
   if (
@@ -185,6 +208,7 @@ export function discoverProjectResources(
   const exclude = options.exclude?.map(filePattern) ?? []
   return [...files].sort().flatMap((file) => {
     const root = roots.find((root) => file.startsWith(root + "/"))
+    if (/^value\.(?:ts|json)$/.test(file)) return [projectResourceFile(file)!]
     if (
       !root ||
       !isSourceAssetPath(file) ||

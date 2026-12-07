@@ -29,4 +29,8 @@ export {
   projectDeclarations,
   type ProjectSymbol,
   projectSymbols,
+  writeProjectDeclarations,
 } from "./project-symbols.js"
+export { projectAuthoringPaths } from "./project-discovery.js"
+
+export { scopedThemeFile } from "./project-discovery.js"

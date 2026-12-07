@@ -1,4 +1,9 @@
-import { conditionReferences, matchesCondition, type Condition } from "./condition.js"
+import {
+  conditionReferences,
+  matchesCondition,
+  remainingCondition,
+  type Condition,
+} from "./condition.js"
 import { createContextStore } from "./context-store.js"
 import {
   createPersistenceRuntime,
@@ -513,14 +518,40 @@ export function createDimensionRegistry<D extends Edition>(
     }
     for (const axis of registry.definitions(identity)) if (keys.has(axis.name)) include(axis)
     const required = registry.graph.filter((axis) => closure.has(axis))
-    const contexts = new Map<string, Context>()
+    const contexts = new Map<string, { context: Context; requested: Context }>()
+    const steps = required.map((axis, index) => {
+      const settled = new Set(required.slice(0, index).map(({ name }) => name))
+      const conditions = required
+        .slice(index)
+        .flatMap((axis) =>
+          [
+            axis.when,
+            ...Object.values(axis.valueConditions ?? {}),
+            ...(axis.defaults?.map(({ when }) => when) ?? []),
+          ].filter((condition) => condition !== undefined),
+        )
+      return { axis, settled, conditions, seen: new Set<string>() }
+    })
+    // A dependency can have many distinct inputs that collapse to one output.
+    // Bound actual resolver calls as well as the number of published contexts.
+    const budget = limit * (required.length + 1) * 4
+    let visited = 0
+    const location = { document: identity.scope + "/" + identity.id }
     const pick = (effective: Context) =>
       Object.fromEntries(Object.entries(effective).filter(([name]) => keys.has(name)))
     const current = pick(registry.resolve(identity, {}, {}, fixed).effective)
     function visit(index: number, requested: Context) {
+      if (++visited > budget)
+        throw new DocsError(
+          "DOCS_CONTEXT_CONTENT_INVALID",
+          "Reading context expansion exceeds " +
+            budget +
+            " resolution steps. Narrow the page's conditions.",
+          location,
+        )
       const state = registry.resolve(identity, requested, {}, fixed)
-      const axis = required[index]
-      if (!axis) {
+      const step = steps[index]
+      if (!step) {
         const context = pick(state.effective)
         const key = canonicalJson(context)
         if (!contexts.has(key)) {
@@ -528,25 +559,34 @@ export function createDimensionRegistry<D extends Edition>(
             throw new DocsError(
               "DOCS_CONTEXT_CONTENT_INVALID",
               "A page can publish up to " + limit + " reading contexts.",
-              {
-                document: identity.scope + "/" + identity.id,
-              },
+              location,
             )
-          contexts.set(key, requested)
+          contexts.set(key, { context, requested })
         }
         return
       }
-      const values = !Object.hasOwn(fixed, axis.name) ? state.available[axis.name] : undefined
+      // Equal settled output and remaining predicates admit the same suffixes.
+      const signature = canonicalJson([
+        Object.fromEntries(
+          Object.entries(pick(state.effective)).filter(([name]) => step.settled.has(name)),
+        ),
+        step.conditions.map((condition) =>
+          remainingCondition(condition, state.effective, step.settled),
+        ),
+      ])
+      if (step.seen.has(signature)) return
+      step.seen.add(signature)
+      const { name } = step.axis
+      const values = !Object.hasOwn(fixed, name) ? state.available[name] : undefined
       if (!values?.length) visit(index + 1, requested)
-      else for (const value of values) visit(index + 1, { ...requested, [axis.name]: value })
+      else for (const value of values) visit(index + 1, { ...requested, [name]: value })
     }
     visit(0, {})
     return {
       current,
-      variants: [...contexts.values()].flatMap((requested) => {
-        const context = pick(registry.resolve(identity, requested, {}, fixed).effective)
-        return canonicalJson(context) === canonicalJson(current) ? [] : [{ context, requested }]
-      }),
+      variants: [...contexts].flatMap(([key, variant]) =>
+        key === canonicalJson(current) ? [] : [variant],
+      ),
     }
   }
   return { ...registry, projections }

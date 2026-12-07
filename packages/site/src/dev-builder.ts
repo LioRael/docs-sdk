@@ -60,6 +60,7 @@ export function createDevBuilder(root: string) {
       const { hits, misses } = projections.stats()
       const ogCache: DevOgCache["documents"] = Object.create(null)
       const result = await buildProjectSnapshot(root, snapshot, {
+        includeDrafts: true,
         accessSsr: true,
         projections,
         assemblies,

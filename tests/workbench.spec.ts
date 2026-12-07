@@ -37,7 +37,18 @@ test("Workbench reviews, writes, restores and detects concurrent source edits", 
     await page.getByRole("button", { name: "Preview changes" }).click()
     await expect(page.getByRole("status")).toHaveText("Preview ready.")
     expect(await readFile(file, "utf8")).toBe(original)
+    const applied = page.waitForResponse((response) =>
+      response.url().endsWith("/__docs/workbench/apply"),
+    )
     await page.getByRole("button", { name: "Save reviewed changes" }).click()
+    const saved = await applied
+    expect(saved.ok()).toBe(true)
+    const replay = await page.request.post(saved.url(), {
+      headers: { origin: new URL(saved.url()).origin },
+      data: saved.request().postDataJSON(),
+    })
+    expect(replay.ok()).toBe(true)
+    expect((await replay.json()).status).toBe("already-current")
     await expect(page.getByRole("status")).toContainText("Saved")
     expect(await readFile(file, "utf8")).toBe(updated)
     await page.getByRole("button", { name: "Restore previous text" }).click()

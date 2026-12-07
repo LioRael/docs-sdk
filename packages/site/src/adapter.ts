@@ -572,13 +572,14 @@ export async function buildSiteAssets(
       await stylesheet(compileGeneratedStyle(theme.documentComponents), "document-components")
   }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
-  const { appearance, density, contrast, preset, cssMode } = design
+  const { appearance, density, contrast, preset, skin, cssMode } = design
   const theme: SiteRenderTheme = {
     appearance,
     cssMode,
     density,
     contrast,
     preset,
+    skin,
     code: {
       light: design.light.code.syntax,
       dark: design.dark.code.syntax,

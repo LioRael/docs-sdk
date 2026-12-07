@@ -87,6 +87,28 @@ export const discover = {
         return candidate ? [candidate] : []
       })
   },
+  /** Match framework filenames and optionally choose their path relative to the content owner. */
+  convention(path: (file: string) => string | undefined = (file) => file): ExampleDiscovery {
+    return ({ files }) =>
+      files.flatMap((module) => {
+        const location = path(module)
+        if (!location || !isConventionExample(location)) return []
+        const [, name, variant] = exampleFile.exec(location)!
+        const { directories, context } = dimensionDirectories(name!.split("/"), (message) =>
+          invalid(message, module),
+        )
+        if (Object.hasOwn(context, "framework"))
+          invalid("Specify the framework in the example filename.", module)
+        return [
+          {
+            id: directories.join("/"),
+            module,
+            when: { ...context, framework: variant! },
+            framework: variant === "next" ? "react" : (variant as Framework),
+          },
+        ]
+      })
+  },
   modules({ pattern }: { pattern: string }): ExampleDiscovery {
     const match = filePattern(pattern)
     return async (host) => {
@@ -123,21 +145,7 @@ export function isConventionExample(file: string) {
   return visible(file) && exampleFile.test(file)
 }
 
-const convention: ExampleDiscovery = ({ files }) =>
-  files.filter(isConventionExample).map((module) => {
-    const [, name, variant] = exampleFile.exec(module)!
-    const { directories, context } = dimensionDirectories(name!.split("/"), (message) =>
-      invalid(message, module),
-    )
-    if (Object.hasOwn(context, "framework"))
-      invalid("Specify the framework in the example filename.", module)
-    return {
-      id: directories.join("/"),
-      module,
-      when: { ...context, framework: variant! },
-      framework: variant === "next" ? "react" : (variant as Framework),
-    }
-  })
+const convention = discover.convention()
 
 const exampleData = fromJsonSchema<{ markdown: Record<string, string> }>({
   type: "object",

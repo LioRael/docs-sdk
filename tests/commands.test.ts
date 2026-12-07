@@ -247,3 +247,73 @@ test("official and qualified template shorthands use the existing review and pin
   )
   assert.throws(() => parseCommand("add", ["template", "faq", "--apply"]))
 })
+
+test("review and impact reject unknown, duplicate and incomplete arguments", () => {
+  for (const command of ["review", "impact"]) {
+    for (const args of [
+      ["--aginst", "dist"],
+      ["--against"],
+      ["--against", "one", "--against", "two"],
+      ["--format", "yaml"],
+      ["stray"],
+    ])
+      assert.throws(() => parseCommand(command, args), Error, command + " " + args.join(" "))
+  }
+  assert.deepEqual(
+    parseCommand("review", [
+      "--against",
+      "base",
+      "--baseline-pin",
+      review,
+      "--gate",
+      "strict",
+      "--format=markdown",
+    ]),
+    {
+      operation: "docs.review",
+      input: { against: "base", baselinePin: review, gate: "strict" },
+    },
+  )
+  assert.deepEqual(parseCommand("impact", ["--files", "--expected-snapshot", review]), {
+    operation: "docs.impact",
+    input: { mode: "files", expectedSnapshot: review },
+  })
+})
+
+test("workflow commands reject extra arguments, duplicate flags and missing values", () => {
+  for (const [command, args] of [
+    ["check", ["--unknown"]],
+    ["check", ["--changed", "--changed"]],
+    ["build", ["--ssr", "--ssr"]],
+    ["build", ["--expected-snapshot", "--profile"]],
+    ["validate", ["typo"]],
+    ["diagnostics", ["--unexpected"]],
+    ["deploy", ["static", "--revision", "--hybrid"]],
+    ["sources", ["inspect", "unexpected"]],
+    ["sources", ["sync"]],
+    ["sources", ["restore", "source", "unexpected"]],
+    ["module", ["publish", "--expected-snapshot"]],
+    ["preview", ["plan", "1.5"]],
+    ["migrate", ["fumadocs", "--preview", "--preview"]],
+    ["migrate", ["fumadocs", "--scope", "--preview"]],
+    ["migrate", ["fumadocs", "source", "unexpected"]],
+  ] as const)
+    assert.throws(() => parseCommand(command, args), command + " " + args.join(" "))
+})
+
+test("aliases accept inline option values and keep strict duplicate checks", () => {
+  assert.deepEqual(parseCommand("add", ["--registry=https://example.test/r/registry.json"]), {
+    operation: "registry.list",
+    input: { registry: "https://example.test/r/registry.json" },
+  })
+  assert.deepEqual(parseCommand("add", ["source", "helper", "--mode=copy", "--apply=token"]), {
+    operation: "registry.apply",
+    input: { name: "helper", package: "@docs-sdk-dev/site", mode: "copy", review: "token" },
+  })
+  assert.deepEqual(parseCommand("context", ["--changed", "--base=main"]), {
+    operation: "contracts.check",
+    input: { changed: true, base: "main" },
+  })
+  assert.throws(() => parseCommand("derivations", ["--require-current", "--require-current"]))
+  assert.throws(() => parseCommand("add", ["template", "starter", "--apply=A", "--apply=B"]))
+})

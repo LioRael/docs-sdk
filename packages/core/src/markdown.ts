@@ -132,6 +132,8 @@ export function compileMarkdown(
       ),
     )
   }
+  const shorthand = !isMdx && /\[![A-Z]+\]/.test(text)
+  if (shorthand) tree.children = tree.children.map((node) => projectMdx(node, source, section))
   captureTree?.(tree)
   const compiled = compileTree(text, source, tree, {
     section,
@@ -139,7 +141,7 @@ export function compileMarkdown(
     resolveLink,
     footnoteScope,
     losses,
-    reprint: isMdx || preparedTree !== undefined,
+    reprint: isMdx || shorthand || preparedTree !== undefined,
     origins,
   })
   const islands = new Map<string, Omit<NonNullable<Artifact["islands"]>[number], "name">>()

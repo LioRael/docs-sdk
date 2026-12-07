@@ -1288,23 +1288,13 @@
     },
     {
       "path": ["descriptions", "symbol:reference/linker-lock/verifyDocumentationLock"],
-      "from": "Authorize providers and select the actual project independently of the lock file.",
-      "value": "对提供方授权和实际项目的选择应独立于锁文件。"
+      "from": "Select the actual project independently of the lock file.",
+      "value": "独立于锁文件选择实际项目。"
     },
     {
       "path": ["descriptions", "symbol:reference/linker-upgrade/reviewDocumentationUpgrade"],
       "from": "Review two specific installed versions and documentation pins. Coverage is limited to the named exports and inspection scope.",
       "value": "复核两个指定安装版本及文档固定记录。检查范围限于具名导出和指定的检查作用域。"
-    },
-    {
-      "path": ["descriptions", "symbol:reference/linker/compareIntegrationLocks"],
-      "from": "Compare the JSON round-tripped lock by content, independent of object key order.",
-      "value": "按内容比较经过 JSON 往返的锁定记录，忽略对象键顺序。"
-    },
-    {
-      "path": ["descriptions", "symbol:reference/linker/resolveIntegration"],
-      "from": "Resolve only the supplied providers. The caller owns discovery, authorization and persistence.",
-      "value": "仅解析显式提供的提供方，发现、授权和持久化由调用方负责。"
     },
     {
       "path": ["descriptions", "symbol:reference/linker/resolveModuleImports"],

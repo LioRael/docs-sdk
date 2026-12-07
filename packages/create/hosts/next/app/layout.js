@@ -7,7 +7,7 @@ import { docs } from "../lib/docs.js"
 
 export default function Layout({ children }) {
   return (
-    <html lang="en" data-docs-preset="default" suppressHydrationWarning>
+    <html lang="en" data-docs-preset="default" data-docs-theme-scope="" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
         <style>{themeTokenStyles(resolveTheme())}</style>

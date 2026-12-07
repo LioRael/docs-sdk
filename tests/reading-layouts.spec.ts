@@ -56,7 +56,7 @@ export default { site: { title: "Delivery handbook", theme: ${theme} } }`,
         address,
         new URL("?theme=" + theme, embedded.resolvedUrls!.local[0]!).href,
       ]) {
-        await page.goto(url)
+        await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20_000 })
         const layout = page.locator(".reading-" + theme)
         await expect(layout.getByRole("heading", { level: 1 })).toBeVisible()
         if (theme === "scrub") {

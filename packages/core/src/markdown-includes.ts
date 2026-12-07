@@ -14,7 +14,7 @@ import {
   includeArguments,
 } from "./markdown-components.js"
 import { projectMdx } from "./markdown-mdx-projection.js"
-import { parseMdx } from "./markdown-mdx.js"
+import { mdxNamedValue, parseMdx } from "./markdown-mdx.js"
 import {
   documentNode,
   headingSlug,
@@ -392,13 +392,22 @@ export async function prepareIncludes(
       return documentNode({ type: "docsWhen", when, hidden: !visible, children })
     }
     if (readValue && name !== "Include") {
+      if (element.type === "mdxTextExpression" || element.type === "mdxFlowExpression") {
+        const key = mdxNamedValue(element.value ?? "")
+        if (key) {
+          const value = interpolateValues(
+            "{{" + key + "}}",
+            (ref) => readValue(ref, line, scope?.values),
+            { source, line },
+          )
+          const text = { type: "text" as const, value, position: node.position }
+          return element.type === "mdxTextExpression"
+            ? text
+            : { type: "paragraph", children: [text], position: node.position }
+        }
+      }
       const project = (text: string) =>
-        interpolateValues(
-          text,
-          (ref) => readValue(ref, line, scope?.values),
-          { source, line },
-          data,
-        )
+        interpolateValues(text, (ref) => readValue(ref, line, scope?.values), { source, line })
       function liveText(text: string): LiveText | undefined {
         if (!state && !inputs && !sharedKeys?.size) return
         const pieces: (string | DocumentValueReference)[] = []
@@ -536,7 +545,7 @@ export async function prepareIncludes(
       (name === "Reference" || name === "APIReference" || name === "Value") &&
       element.type.startsWith("mdxJsx")
     ) {
-      const props = bindingAttributes(element, false)
+      const props = bindingAttributes(element)
       const key = name === "Value" ? "ref" : "entity"
       if (!props)
         throw new DocsError("DOCS_CONTENT_REFERENCE", "Expected literal " + name + " attributes.", {
@@ -626,20 +635,23 @@ export async function prepareIncludes(
     return node
   }
   tree.children = tree.children.map((node) => bind(node) as typeof node)
-  const blocks: typeof tree.children = []
   const instances = new Set<string>()
-  for (const node of tree.children) {
+  async function expand(node: Node): Promise<Node[]> {
     const element = node as Jsx
     if (
       element.type !== "mdxJsxFlowElement" ||
       element.name !== "Include" ||
       components?.has("Include")
     ) {
-      blocks.push(node)
-      continue
+      if ("children" in node && Array.isArray(node.children)) {
+        const children: Node[] = []
+        for (const child of node.children) children.push(...(await expand(child)))
+        node.children = children as typeof node.children
+      }
+      return [node]
     }
     const at = { source, line: node.position?.start.line }
-    const props = bindingAttributes(element, true)
+    const props = bindingAttributes(element)
     const forwarded: Record<string, DocumentValueReference> = {}
     Object.setPrototypeOf(forwarded, null)
     const args = includeArguments(element, (token, path) => {
@@ -847,8 +859,10 @@ export async function prepareIncludes(
     }
     included.children.forEach(scope)
     receipts.push(result)
-    blocks.push(...included.children)
+    return included.children
   }
+  const blocks: typeof tree.children = []
+  for (const node of tree.children) blocks.push(...((await expand(node)) as typeof blocks))
   tree.children = hasLiveValues
     ? [
         documentNode({

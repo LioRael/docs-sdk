@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { join, resolve } from "node:path"
-import { apps, libraries, names, provider, scenarios } from "./maintenance-fixture.mjs"
+import { apps, libraries, names, provider, relayGuides, scenarios } from "./maintenance-fixture.mjs"
 
 const session = process.argv[2]
 if (!session) throw new Error("Pass the directory of a completed maintenance benchmark session.")
@@ -10,7 +10,7 @@ const cli = resolve("packages/cli/dist/cli.js")
 const from = apps.map((app) => "apps/" + app)
 const queries = [
   ...libraries.map((name) => ({ package: name, export: names[name] })),
-  { intent: "relay-handoff", providers: [provider] },
+  ...relayGuides.map((name) => ({ package: provider, export: name })),
 ]
 const report = {}
 for (const scenario of scenarios) {
@@ -29,9 +29,7 @@ for (const scenario of scenarios) {
     } else {
       for (const directory of from)
         for (const query of queries) {
-          const selector = query.package
-            ? ["--package", query.package, "--export", query.export]
-            : ["--intent", query.intent, "--provider", provider]
+          const selector = ["--package", query.package, "--export", query.export]
           const out = call([...selector, "--from", directory])
           bytes += Buffer.byteLength(out)
           results.push(JSON.parse(out))

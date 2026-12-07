@@ -21,10 +21,11 @@ import {
   type DocumentSurface,
   type SurfaceIslandRegistry,
 } from "@docs-sdk-dev/web/document"
+import { readingContextSurface } from "@docs-sdk-dev/web/context-bridge"
 import { useIslands } from "./island-effects.js"
-import { useIslandContext } from "./context.js"
+import { ContextSurface, useIslandContext, type ContextSurfaceProps } from "./context.js"
 import type { Identity } from "@docs-sdk-dev/core"
-import type { DocumentState } from "@docs-sdk-dev/web/runtime"
+import type { DocumentState, ResolvedDocument } from "@docs-sdk-dev/web/runtime"
 import * as Parts from "./document-parts.js"
 import { type Outline, type OutlineProjection } from "./outline.js"
 import { portableMarkdown, portableOutline } from "./portable-document.js"
@@ -33,7 +34,8 @@ import { useDocument } from "./runtime.js"
 
 type Exact = Extract<DocumentState, { status: "exact" }>
 export type PublishedDocument = Exact["document"]
-const Current = createContext<Exact | null>(null)
+type SelectedDocument = ResolvedDocument & { status: "exact" | "fallback" }
+const Current = createContext<SelectedDocument | null>(null)
 const AnchorPrefix = createContext<string | undefined>(undefined)
 
 export function useCurrentDocument() {
@@ -44,31 +46,62 @@ export function useCurrentDocument() {
 
 export type DocumentRootProps = Parameters<typeof Root>[0]
 
-function Root({
-  identity,
-  fallback,
+type DocumentFrameProps = ComponentProps<typeof Parts.Root> & {
+  anchorPrefix?: string
+  scrollRoot?: RefObject<HTMLElement | null>
+  surface?: DocumentSurface
+  activeAnchor?: string
+  persistence?: ContextSurfaceProps["persistence"]
+  urlSync?: boolean
+  onAnchor?(anchor: string): void
+}
+
+type IdentityRootProps = DocumentFrameProps & {
+  identity: Identity | string
+  fallback?(state: Exclude<DocumentState, Exact>): ReactNode
+}
+
+function Root(
+  props: IdentityRootProps | (DocumentFrameProps & { page: SelectedDocument }),
+): ReactNode {
+  if ("page" in props) {
+    const { page, ...frame } = props
+    return createElement(ResolvedDocumentRoot, { ...frame, state: page })
+  }
+  return createElement(IdentityRoot, props)
+}
+
+function IdentityRoot({ identity, fallback, ...props }: IdentityRootProps): ReactNode {
+  const state = useDocument(identity)
+  if (state.status !== "exact") return fallback?.(state) ?? null
+  return createElement(ResolvedDocumentRoot, { ...props, state })
+}
+
+function ResolvedDocumentRoot({
+  state,
   children,
   scrollRoot,
   anchorPrefix,
   surface,
   activeAnchor,
   onAnchor,
+  persistence,
+  urlSync,
   ...props
-}: ComponentProps<typeof Parts.Root> & {
-  identity: Identity | string
-  fallback?(state: Exclude<DocumentState, Exact>): ReactNode
-  anchorPrefix?: string
-  scrollRoot?: RefObject<HTMLElement | null>
-  surface?: DocumentSurface
-  activeAnchor?: string
-  onAnchor?(anchor: string): void
-}): ReactNode {
+}: DocumentFrameProps & { state: SelectedDocument }): ReactNode {
   const id = useId()
   const model = documentSurface(surface)
   const prefix = anchorPrefix ?? (model.local ? "docs-" + id : undefined)
-  const state = useDocument(identity)
-  if (state.status !== "exact") return fallback?.(state) ?? null
-  return createElement(
+  const context = useMemo(() => {
+    const contract = state.readContext()
+    return (
+      contract && {
+        ...readingContextSurface(contract, state.reading),
+        bindings: state.readContextBindings(),
+      }
+    )
+  }, [state])
+  const content = createElement(
     Current,
     { value: state },
     createElement(
@@ -79,6 +112,7 @@ function Root({
         {
           ...props,
           "data-docs-page": "",
+          "data-docs-theme-scope": "",
           "data-docs-anchor-prefix": prefix,
           "data-docs-local": model.local ? "" : undefined,
           "data-docs-surface": model.kind,
@@ -93,6 +127,16 @@ function Root({
       ),
     ),
   )
+  return context
+    ? createElement(ContextSurface, {
+        ...context,
+        identity: state.document.identity,
+        edition: state.document.identity.dimensions,
+        persistence,
+        urlSync: urlSync ?? !model.local,
+        children: content,
+      })
+    : content
 }
 
 function Title(props: Omit<ComponentProps<typeof Parts.Title>, "document">) {
@@ -120,7 +164,6 @@ function RenderCompiledBody({
             section: wrapper.closest<HTMLElement>("[data-docs-context-section]")?.dataset
               .docsContextSection,
           })),
-      portalRoot: (wrapper: HTMLElement) => wrapper.closest("[data-docs-page]") ?? wrapper,
     }),
     [context, sections],
   )
@@ -144,7 +187,7 @@ function RenderCompiledBody({
   )
 }
 
-type ReadState = { document: Exact; section?: string } & (
+type ReadState = { document: SelectedDocument; section?: string } & (
   { status: "read"; body?: Body } | { status: "error"; error: unknown }
 )
 

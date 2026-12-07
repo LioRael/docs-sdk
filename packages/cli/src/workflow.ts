@@ -3,6 +3,7 @@ import {
   canonicalJson,
   createNavigation,
   documentEntityId,
+  editionRoute,
   DocsError,
   isSourceAssetPath,
   markdownLinks,
@@ -21,6 +22,7 @@ import {
   project,
   projectPath,
   projectRedirects,
+  projectRouteStyle,
 } from "@docs-sdk-dev/node/internal/project"
 import {
   compileProjectNavigation,
@@ -31,7 +33,7 @@ import {
 import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 import { diagnose } from "./diagnostics.js"
 import { writeScaffoldSource } from "@docs-sdk-dev/node/internal/registry"
-import { navigationPath } from "@docs-sdk-dev/reader"
+import { navigationPath, navigationPresentation } from "@docs-sdk-dev/reader"
 import { discoverConfig } from "@docs-sdk-dev/node/internal/project"
 import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
 import { projectSymbols } from "@docs-sdk-dev/node/internal/project"
@@ -211,6 +213,7 @@ export async function explainProject(
     editions: state.editions,
     dimensions: state.definition.dimensions,
   }).for(page)
+  const groupPresentation = navigationPresentation(navigation.views, page.key)
   const directoryItem = navigation.groups.flatMap(({ items }) => items).find((item) => item.current)
   const defaults = (page.defaultOrigins ?? []).filter(({ source }) => publicSource(source))
   const entity = documentEntityId(page.identity)
@@ -218,6 +221,18 @@ export async function explainProject(
   const source = publicSource(authored)
     ? authored
     : page.provenance.find(({ source }) => publicSource(source))?.source
+  const style = projectRouteStyle(state.definition)
+  const binding = state.model.pages.find(
+    (input) =>
+      input.routeParameters &&
+      editionRoute(
+        { scope: input.scope, id: input.id, dimensions: input.dimensions ?? {} },
+        input.slug ?? input.id,
+        style,
+        input.placementRoute,
+        input.routeDimensions,
+      ) === page.route,
+  )
   const declaration = source && state.model.pages.find((input) => input.file === source)
   const props = declaration ? (declaration.props ?? declaration.content?.parameters) : undefined
   const reads = [
@@ -264,6 +279,11 @@ export async function explainProject(
       source: publicSource(templateSource) ? templateSource : undefined,
     },
     binding: page.binding,
+    ...(binding?.routeParameters && {
+      routeParameters: binding.routeParameters,
+      routeDimensions: binding.routeDimensions,
+      routeSources: binding.provenance?.filter(({ source }) => publicSource(source)),
+    }),
     defaults,
     outline: {
       selection:
@@ -310,6 +330,21 @@ export async function explainProject(
       .filter(({ source, target }) => source === entity || target === entity)
       .map(({ source, target, type }) => ({ source, target, type })),
     theme: state.definition.site?.theme ? "project" : "default",
+    presentation: {
+      navigationGroup: groupPresentation,
+      document: page.presentation,
+      resolved: {
+        sidebar: page.presentation?.sidebar ?? groupPresentation.sidebar ?? "sidebar",
+        toc: page.presentation?.toc ?? groupPresentation.toc ?? true,
+        outlineActions:
+          page.presentation?.outlineActions ?? groupPresentation.outlineActions ?? true,
+      },
+      theme: {
+        navigationGroup: groupPresentation.theme,
+        document: page.meta?.theme,
+        origin: defaults.findLast(({ field }) => field === "theme"),
+      },
+    },
     layout:
       layout === false || (typeof layout === "string" && ["home", "docs", "full"].includes(layout))
         ? layout
