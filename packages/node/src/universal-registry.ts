@@ -330,37 +330,34 @@ export async function installUniversalItem(
         throw invalid(filename, "A registry source changed before apply.")
     const files = await edits()
     const previous = await readRefactorJournal(directory, review)
+    let reviewed = files
+    const current = files.every(({ before, after }) => before === after)
     if (
       previous &&
-      previous.state !== "reverted" &&
+      previous.snapshot === materialRevision &&
       (previous.operation === undefined || previous.operation === "registry.install") &&
-      files.every(({ before, after }) => before === after)
+      (previous.state === "pending" || (previous.state === "applied" && current))
     ) {
       const journal = new Map(previous.files.map((entry) => [entry.file, entry]))
-      const reviewed = files.map((entry) => {
+      reviewed = files.map((entry) => {
         const prior = journal.get(entry.file)
         return prior ? { ...entry, before: prior.before } : entry
       })
-      if (hash(reviewed) === review) return { file, review, pin, status: "already-current" }
     }
-    if (hash(files) !== review)
+    if (hash(reviewed) !== review)
       throw invalid(filename, "Registry or target files changed. Review the current candidate.")
-    if (files.every(({ before, after }) => before === after))
-      return { file, review, pin, status: "already-current" }
-    await writeRefactor(
-      directory,
-      {
-        review,
-        snapshot: materialRevision,
-        operation: "registry.install",
-        files: files.filter(({ before, after }) => before !== after),
-      },
-      false,
-      {
-        scope: "registry",
-        resumePending: true,
-      },
-    )
-    return { file, review, pin, status: "applied" }
+    if (!current || previous?.state === "pending")
+      await writeRefactor(
+        directory,
+        {
+          review,
+          snapshot: materialRevision,
+          operation: "registry.install",
+          files: reviewed.filter(({ before, after }) => before !== after),
+        },
+        false,
+        { scope: "registry", resumePending: true },
+      )
+    return { file, review, pin, status: current ? "already-current" : "applied" }
   })
 }

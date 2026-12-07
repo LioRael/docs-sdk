@@ -172,15 +172,16 @@ export async function writeRefactor(
   const log = join(directory, journal.review + ".json")
   await mkdir(directory, { recursive: true })
   const previous = await readFile(log, "utf8").catch(missing)
+  let recovering = revert
   if (previous && !revert) {
     const saved = await readRefactorJournal(root, journal.review)
-    const canResume =
+    recovering =
       resumePending &&
       saved?.state === "pending" &&
       saved.snapshot === journal.snapshot &&
       (saved.operation === undefined || saved.operation === journal.operation) &&
       canonicalJson(saved.files) === canonicalJson(journal.files)
-    if (saved?.state !== "reverted" && !canResume)
+    if (saved?.state !== "reverted" && !recovering)
       throw new DocsError(
         "DOCS_WRITE_CONFLICT",
         "Inspect or revert the previous attempt before retrying.",
@@ -196,7 +197,7 @@ export async function writeRefactor(
     : [...journal.files].sort((a, b) => Number(a.after === null) - Number(b.after === null))
   for (const edit of edits) {
     const current = await currentRefactorBytes(root, edit.file, scope, edit.encoding)
-    if (current !== edit.before && (!revert || current !== edit.after))
+    if (current !== edit.before && (!recovering || current !== edit.after))
       throw new DocsError("DOCS_WRITE_CONFLICT", "Source bytes changed since review.", {
         source: edit.file,
       })
@@ -214,9 +215,9 @@ export async function writeRefactor(
   try {
     for (const edit of edits) {
       if (edit.before === edit.after) continue
-      // Recovery can resume a reversion after a process interruption.
+      // The journal may already have committed this file before an interruption.
       if (
-        revert &&
+        recovering &&
         (await currentRefactorBytes(root, edit.file, scope, edit.encoding)) === edit.after
       )
         continue

@@ -102,6 +102,36 @@ test("document move explains precise link edits and preserves identity", async (
   )
 })
 
+test("a reviewed refactor resumes partial writes after checking the original snapshot", async (t) => {
+  const root = await fixture(t, {
+    "content/guide/install.md": "# Install",
+    "content/guide/setup.md": "# Setup\n\n[Install](./install.md)\n",
+    "content/guide/limits.md": "# Limits",
+  })
+  const request = { kind: "document", from: "/guide/install/", to: "start/install" } as const
+  const { review, snapshot, files } = await previewRefactor(root, request)
+  const journal = join(root, ".docs-sdk/refactors", review + ".json")
+  await mkdir(dirname(journal), { recursive: true })
+  await writeFile(journal, JSON.stringify({ review, snapshot, files, state: "pending" }))
+  const inserted = files.find(({ before, after }) => before === null && after !== null)!
+  const destination = join(root, inserted.file)
+  await mkdir(dirname(destination), { recursive: true })
+  await writeFile(destination, inserted.after!)
+  await writeFile(join(root, "content/guide/limits.md"), "# Concurrent change")
+  await assert.rejects(applyRefactor(root, { ...request, review, expectedSnapshot: snapshot }), {
+    code: "DOCS_PLAN_STALE",
+  })
+  await readFile(join(root, "content/guide/install.md"), "utf8")
+  await writeFile(join(root, "content/guide/limits.md"), "# Limits")
+  assert.equal(
+    (await applyRefactor(root, { ...request, review, expectedSnapshot: snapshot })).status,
+    "applied",
+  )
+  assert.equal(JSON.parse(await readFile(journal, "utf8")).state, "applied")
+  assert.equal((await applyRefactor(root, { ...request, review })).status, "already_current")
+  await assert.rejects(readFile(join(root, "content/guide/install.md")), { code: "ENOENT" })
+})
+
 test("moved MDX rebases literal source blocks and composed document references", async (t) => {
   const root = await fixture(t, {
     "content/guide/install.mdx": `# Install\n\n<CodeBlock src='./receiver.ts' region="setup" />\n\n<Include src="./shared.md" />\n`,

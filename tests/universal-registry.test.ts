@@ -63,12 +63,33 @@ test("universal Registry files resolve dependencies and apply reviewed non-React
   assert.equal(listed.status, "ok", JSON.stringify(listed.diagnostics))
   const preview = await command("setup")
   assert.equal(preview.status, "ok", JSON.stringify(preview.diagnostics))
-  const { review } = preview.result as { review: string }
+  const { review, files, pin } = preview.result as {
+    review: string
+    files: { file: string; before: string | null; after: string }[]
+    pin: { revision: string }
+  }
   await assert.rejects(() => readFile(join(root, "content/setup.md")), { code: "ENOENT" })
   assert.notEqual((await command("outside")).status, "ok")
   assert.notEqual((await command("binary")).status, "ok")
+  const journal = join(root, ".docs-sdk/refactors", review + ".json")
+  await mkdir(join(root, ".docs-sdk/refactors"), { recursive: true })
+  const recorded = files.filter(({ before, after }) => before !== after)
+  await writeFile(
+    journal,
+    JSON.stringify({
+      review,
+      snapshot: pin.revision,
+      files: recorded,
+      state: "pending",
+      operation: "registry.install",
+    }),
+  )
+  await writeFile(join(root, "content/setup.md"), "Externally edited pending file.")
+  assert.notEqual((await command("setup", "--apply", review)).status, "ok")
+  await writeFile(join(root, "content/setup.md"), recorded[0]!.after)
   const applied = await command("setup", "--apply", review)
   assert.equal(applied.status, "ok", JSON.stringify(applied.diagnostics))
+  assert.equal(JSON.parse(await readFile(journal, "utf8")).state, "applied")
   assert.equal(
     await readFile(join(root, "content/setup.md"), "utf8"),
     "# Setup\n\nShared instructions.\n",

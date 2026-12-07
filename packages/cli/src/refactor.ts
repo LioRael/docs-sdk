@@ -1003,10 +1003,37 @@ export async function applyRefactor(
           review,
           files: previous.files.map(({ file }) => file),
         }
+      if (previous.state === "pending") {
+        const current = await capture(root)
+        const original = editSnapshotInputs(
+          current,
+          previous.files.map(({ file, before, encoding }) => [
+            file,
+            before !== null && encoding ? Buffer.from(before, encoding) : before,
+          ]),
+        )
+        if (
+          original.revision !== previous.snapshot ||
+          (expectedSnapshot !== undefined && expectedSnapshot !== previous.snapshot)
+        )
+          throw new DocsError(
+            "DOCS_PLAN_STALE",
+            "Project inputs outside the reviewed edit changed.",
+          )
+        const alreadyApplied = await allBytesMatch(root, previous.files, "after")
+        await writeRefactor(root, { ...previous, operation: "refactor.apply" }, false, {
+          resumePending: true,
+        })
+        return {
+          status: alreadyApplied ? ("already_current" as const) : ("applied" as const),
+          review,
+          files: previous.files.map(({ file }) => file),
+        }
+      }
       if (previous.state !== "reverted")
         throw new DocsError(
           "DOCS_WRITE_CONFLICT",
-          "The previous refactor changed or needs recovery. Preview the current project.",
+          "The previous refactor's target bytes changed. Preview the current project.",
         )
     }
     await captureExpected(root, expectedSnapshot)
