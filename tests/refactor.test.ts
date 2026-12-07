@@ -294,6 +294,59 @@ test("dimension rename changes declared values, edition folders, and inbound lin
   )
 })
 
+test("moving a page updates metadata navigation URLs and validates the candidate publication", async (t) => {
+  const root = await fixture(t, {
+    "content/guide/install.md": "# Install\n\n## Configure it\n",
+    "content/guide/overview.md": "# Overview\n",
+    "content/guide/_meta.ts": `
+      import { defineMeta, nav as navigation } from "@docs-sdk-dev/site/config"
+      export default defineMeta({
+        pages: ["install", navigation.group("Setup", [
+          navigation.link("Configure", "/guide/install/#configure-it"),
+          navigation.document("guide/install"),
+        ]), navigation.auto()],
+      })
+    `,
+    "content/reference/index.md": "# Reference",
+    "content/reference/_meta.json": JSON.stringify({
+      pages: [
+        { kind: "link", href: "/guide/install/", label: "Install instructions" },
+        { kind: "auto" },
+      ],
+    }),
+  })
+  const preview = await previewRefactor(root, {
+    kind: "document",
+    from: "/guide/install/",
+    to: "guide/start",
+  })
+  const navigation = preview.files.find((file) => file.file === "content/guide/_meta.ts")!.after!
+  const reference = preview.files.find(
+    (file) => file.file === "content/reference/_meta.json",
+  )!.after!
+  assert.match(navigation, /pages: \["start"/)
+  assert.match(navigation, /navigation.link\("Configure", "\/guide\/start\/#configure-it"\)/)
+  assert.match(navigation, /navigation.document\("guide\/install"\)/)
+  assert.match(reference, /"href":"\/guide\/start\/"/)
+  assert.deepEqual(preview.findings, [])
+  await applyRefactor(root, {
+    kind: "document",
+    from: "/guide/install/",
+    to: "guide/start",
+    review: preview.review,
+  })
+  assert.equal(
+    (
+      await previewRefactor(root, {
+        kind: "document",
+        from: "/guide/start/",
+        to: "reference/start",
+      })
+    ).routes[0]?.after,
+    "/reference/start/",
+  )
+})
+
 test("moving a page updates typed navigation with auto entries and preserves nearby comments", async (t) => {
   const root = await fixture(t, {
     "content/guide/install.md": "# Install\n",

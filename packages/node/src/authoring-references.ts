@@ -37,7 +37,9 @@ function literals(file: string, text: string): AuthoringReference[] {
     if (
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      !/^@docs-sdk-dev\/(?:core|reader)(?:\/|$)/.test(statement.moduleSpecifier.text)
+      !/^@docs-sdk-dev\/(?:(?:core|reader)(?:\/|$)|(?:site|node)\/config$)/.test(
+        statement.moduleSpecifier.text,
+      )
     )
       continue
     const bindings = statement.importClause?.namedBindings

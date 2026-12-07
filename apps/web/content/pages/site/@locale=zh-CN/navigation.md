@@ -25,13 +25,13 @@ export default defineMeta({
 
 目录元数据的 `pages` 可以混用文件名和导航节点。使用与 `navigation.ts` 相同的 `nav` 构建器，或在 `_meta.json` 中写入相同的 JSON 节点。页面配套导航文件仍可指定自己的侧栏。若同一目录同时使用元数据导航节点和独立导航文件，构建会报告来源冲突。
 
-```ts title="content/handbook/_meta.ts"
+```ts title="content/handbook/operations/_meta.ts"
 import { defineMeta, nav } from "@docs-sdk-dev/site/config"
 
 export default defineMeta({
   pages: [
     "index",
-    nav.group("Operations", [nav.document("handbook/backup")]),
+    nav.group("Operations", [nav.document("handbook/operations/backup")]),
     nav.separator("More topics"),
     nav.auto(),
   ],

@@ -28,6 +28,7 @@ import {
   sectionCompanion,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
+import { compileProjectNavigation } from "@docs-sdk-dev/node/internal/publication"
 import { publicationOptions, validateSemantics } from "@docs-sdk-dev/node/internal/site-build"
 import {
   moduleImportEdits,
@@ -492,6 +493,7 @@ async function proveCandidate(root: string, snapshot: Snapshot, files: readonly 
       ...publicationOptions(definition),
       snapshot: candidate,
     })
+    compileProjectNavigation(definition, documents, index, candidate)
     return {
       documents,
       index,
