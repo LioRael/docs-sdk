@@ -11,7 +11,7 @@ import {
   projectPath,
   snapshotFiles,
 } from "@docs-sdk-dev/node/internal/project"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import { commitReviewedSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 
 type MdxPreview = { file: string; expectedRevision?: string; edit?: MdxAttributeEdit }
 
@@ -109,7 +109,7 @@ export function applyMdx(
       throw new DocsError("DOCS_EDIT_INVALID", "Expected a locally owned MDX page.", {
         source: input.file,
       })
-    const path = await projectPath(root, input.file, ".mdx")
+    await projectPath(root, input.file, ".mdx")
     const alreadyCurrent = source.revision === input.candidateRevision
     if (alreadyCurrent && source.revision !== input.expectedRevision)
       return { status: "already_current", sourceApplied: false }
@@ -124,7 +124,7 @@ export function applyMdx(
         { source: input.file },
       )
     if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
-    await replaceSource(path, input.file, source.revision, candidate.candidate)
+    await commitReviewedSource(root, input.file, source.revision, candidate.candidate)
     return { status: "applied", sourceApplied: true }
   })
 }

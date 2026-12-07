@@ -7,7 +7,7 @@ import {
   pagesDirectory,
   projectPath,
 } from "@docs-sdk-dev/node/internal/project"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import { commitReviewedSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 
 export interface NavigationEdit {
   file: string
@@ -94,7 +94,13 @@ export function applyNavigation(
     }
     await review(request.file, target)
     if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
-    await replaceSource(target.path, request.file, target.source.revision, target.candidate)
+    await commitReviewedSource(
+      root,
+      request.file,
+      target.source.revision,
+      target.candidate,
+      target.snapshot.revision,
+    )
     return { status: "applied", sourceApplied: true }
   })
 }

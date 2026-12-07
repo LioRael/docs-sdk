@@ -1,5 +1,6 @@
 import { createMemo } from "solid-js"
 import { dynamic } from "@solidjs/web"
+import type { DimensionPreferenceProps } from "@docs-sdk-dev/web/dimension"
 import type { EditionPart } from "@docs-sdk-dev/core"
 
 export { createDimensionBehavior } from "@docs-sdk-dev/web/dimension"
@@ -25,7 +26,43 @@ export function DimensionOption(props: { part: EditionPart }) {
   })
   return <>{rendered()}</>
 }
+function Preference(props: DimensionPreferenceProps & { available: boolean }) {
+  const drawer = () => props.placement === "drawer"
+  return (
+    <nav
+      hidden={!props.available}
+      data-slot="edition-dimension"
+      class={
+        props.placement === "header" || drawer()
+          ? "docs-reading-preference docs-header-select"
+          : "docs-reading-preference"
+      }
+      data-docs-kind="preference"
+      data-docs-switcher={props.name}
+      data-docs-preference-placement={props.placement}
+      data-dimension={props.name}
+      aria-label={props.label}
+    >
+      {props.placement !== "header" && (
+        <span class={drawer() ? "docs-mobile-menu-label" : undefined}>{props.label}</span>
+      )}
+      <ul class="docs-preference-fallback">
+        {props.choices
+          .filter((choice) => choice.current)
+          .map((choice) => (
+            <li>
+              <span data-slot="edition-choice" data-unavailable={choice.available ? undefined : ""}>
+                {props.valueLabel?.(choice.value) ?? choice.value}
+              </span>
+            </li>
+          ))}
+      </ul>
+    </nav>
+  )
+}
+
 export const DimensionSwitcher = {
+  Preference,
   Root: dynamic(() => "nav" as const),
   Options: dynamic(() => "ul" as const),
   Trigger: dynamic(() => "summary" as const),

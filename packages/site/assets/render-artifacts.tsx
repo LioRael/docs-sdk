@@ -12,7 +12,7 @@ import {
 import { renderIslandPreview } from "@docs-sdk-dev/web/island-preview"
 import { checkRenderedContent } from "@docs-sdk-dev/web/content-anchors"
 import { createContextBridge, type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
-import { renderArtifact } from "@docs-sdk-dev/solid/render"
+import { ExamplePreviewFrame, renderArtifact } from "@docs-sdk-dev/solid/render"
 import { renderToString } from "@solidjs/web"
 import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
 import baseTheme from "virtual:docs-theme"
@@ -117,34 +117,15 @@ export function createArtifactRenderer({
       : resources?.examples[file]
     for (const asset of resource?.files ?? [])
       if (asset.kind === "style") exampleStyles.add("/" + asset.href)
-    const controls = !!example.controls?.props.length
     return (
-      <div data-docs-example-prerender="" inert aria-hidden="true">
-        {(hasCode || controls) && (
-          <div class="playground-toolbar">
-            {hasCode && (
-              <div class="playground-views">
-                <span class="docs-frame-tab" data-selected="">
-                  {labels.examplePreview}
-                </span>
-                <span class="docs-frame-tab">{labels.exampleCode}</span>
-              </div>
-            )}
-            {controls && (
-              <div class="playground-editor-actions">
-                <span class="playground-tool">{labels.props}</span>
-                {example.controls?.trace && (
-                  <span class="playground-tool">{labels.exampleTrace}</span>
-                )}
-                <span class="playground-tool">
-                  <ExampleResetIcon />
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-        <div class="example-body" innerHTML={html}></div>
-      </div>
+      <ExamplePreviewFrame
+        html={html}
+        labels={labels}
+        code={hasCode}
+        controls={!!example.controls?.props.length}
+        trace={!!example.controls?.trace}
+        resetIcon={<ExampleResetIcon />}
+      />
     )
   }
   function renderEmbeddedExamplePreview(attributes: Record<string, string>) {

@@ -1,3 +1,4 @@
+import { render } from "@solidjs/web"
 import { createComponent, createEffect, createMemo, createSignal, Show, untrack } from "solid-js"
 import {
   Select,
@@ -196,4 +197,60 @@ export const Dimension: {
   ContextPicker: ContextDimensionPicker,
   Switcher: DimensionSwitcher,
   Parts: DimensionSelectParts,
+}
+
+/** Activate a server-rendered preference control using the host's current reading. */
+export function mountDimensionPreference(
+  host: HTMLElement,
+  {
+    label,
+    choices,
+    select,
+    subscribe,
+  }: {
+    label: string
+    choices(): readonly DimensionSelectChoice[]
+    select(value: string): void
+    subscribe(refresh: () => void, signal: AbortSignal): void
+  },
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return
+  const fallback = host.querySelector("ul")
+  const container = host.ownerDocument.createElement("div")
+  host.append(container)
+  const dispose = render(() => {
+    const initial = choices()
+    const [current, update] = createSignal(initial)
+    subscribe(() => {
+      const next = choices()
+      host.hidden = !next.length
+      update(next)
+    }, signal)
+    host.hidden = !initial.length
+    return Show({
+      get when() {
+        return current().length > 0
+      },
+      get children() {
+        return createComponent(DimensionSelect, {
+          label,
+          get choices() {
+            return current()
+          },
+          select,
+        })
+      },
+    })
+  }, container)
+  if (fallback) fallback.hidden = true
+  signal.addEventListener(
+    "abort",
+    () => {
+      dispose()
+      container.remove()
+      if (fallback) fallback.hidden = false
+    },
+    { once: true },
+  )
 }

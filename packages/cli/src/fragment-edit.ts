@@ -8,7 +8,7 @@ import {
   project,
   projectPath,
 } from "@docs-sdk-dev/node/internal/project"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import { commitReviewedSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 import { validateSemantics } from "./web.js"
 
 export interface FragmentEdit {
@@ -112,7 +112,13 @@ export function applyFragment(
     }
     await review(root, input, target)
     if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
-    await replaceSource(target.path, input.file, target.source.revision, input.markdown)
+    await commitReviewedSource(
+      root,
+      input.file,
+      target.source.revision,
+      input.markdown,
+      target.snapshot.revision,
+    )
     return { status: "applied", sourceApplied: true }
   })
 }

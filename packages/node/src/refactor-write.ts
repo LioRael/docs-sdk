@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path"
 import { canonicalJson, DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import { createSource, replaceSource } from "./source-write.js"
 import { digest } from "./digest.js"
+import { captureExpected } from "./project-snapshot.js"
 
 export interface RefactorFile {
   file: string
@@ -18,7 +19,7 @@ const missing = (error: NodeJS.ErrnoException) => {
   return undefined
 }
 
-type WriteScope = "refactor" | "registry"
+type WriteScope = "refactor" | "registry" | "authoring"
 
 /** Validate ancestors separately so a missing destination can never be created through a symlink. */
 async function pathIn(
@@ -32,7 +33,9 @@ async function pathIn(
     file.split("/").some((part) => excluded.has(part)) ||
     (scope === "registry"
       ? !/^(?:content|site|skills|examples)\//.test(file)
-      : !/^(?:content\/|docs\.config\.)/.test(file) && !/\.[cm]?[jt]sx?$/.test(file))
+      : scope === "refactor" &&
+        !/^(?:content\/|docs\.config\.)/.test(file) &&
+        !/\.[cm]?[jt]sx?$/.test(file))
   )
     throw new DocsError("DOCS_WRITE_CONFLICT", "Expected an owned project source.", {
       source: file,
@@ -231,4 +234,32 @@ export async function writeRefactor(
     }
     throw error
   }
+}
+
+/** Record the exact file transition after the caller validates its review under the source lock. */
+export async function commitReviewedSource(
+  root: string,
+  file: string,
+  beforeRevision: string | null,
+  candidate: string,
+  expectedSnapshot?: string,
+) {
+  if (expectedSnapshot !== undefined) await captureExpected(root, expectedSnapshot)
+  const snapshot = expectedSnapshot ?? beforeRevision ?? digest("")
+  const before = await currentRefactorBytes(root, file, "authoring", "base64")
+  const currentRevision = before === null ? null : digest(Buffer.from(before, "base64"))
+  if (currentRevision !== beforeRevision)
+    throw new DocsError("DOCS_WRITE_CONFLICT", "Target changed immediately before write.", {
+      source: file,
+    })
+  const after = Buffer.from(candidate).toString("base64")
+  const review = digest(
+    canonicalJson(["source-edit", file, snapshot, beforeRevision, digest(candidate)]),
+  )
+  await writeRefactor(
+    root,
+    { review, snapshot, files: [{ file, before, after, encoding: "base64" }] },
+    false,
+    { scope: "authoring", resumePending: true },
+  )
 }

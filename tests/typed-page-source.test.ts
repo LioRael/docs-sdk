@@ -433,3 +433,73 @@ test("an authored semantic page retains native require APIs in captured CommonJS
   )
   assert.match(documentMarkdown((await compile())[0]!), /Documentation from CommonJS/)
 })
+
+test("templates bind colocated Source records by physical owner and keep their access and provenance", async (t) => {
+  const { put, compile } = await fixture(t)
+  await put(
+    "docs.config.ts",
+    `import { defineAccess } from "@docs-sdk-dev/core/access"
+     export default { access: defineAccess({ context: () => ({}), policies: { internal: () => false } }) }`,
+  )
+  await put(
+    "content/templates/notice.template.ts",
+    `import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+     export default defineTemplate({
+       id: "notice",
+       source: "content/templates/notice.template.ts",
+       sections: [{ id: "detail", build: ({ data }) => ({ markdown: data.message }) }],
+     })`,
+  )
+  await put("content/pages/guide/install.md", "---\ntemplate: notice\n---\n# Install")
+  await put("content/pages/guide/upgrade.md", "---\ntemplate: notice\n---\n# Upgrade")
+  await put(
+    "content/pages/guide/install.source.ts",
+    `import { inlineSource } from "@docs-sdk-dev/core/sources"
+     export default inlineSource(() => [
+       { id: "other", title: "Other", data: { message: "Another result" } },
+       { id: "install", title: "Install", access: "internal", data: { message: "Restricted steps" } },
+     ])`,
+  )
+  await put(
+    "content/pages/guide/source.ts",
+    `import { inlineSource } from "@docs-sdk-dev/core/sources"
+     export default inlineSource(() => [
+       { id: "install", title: "Install", data: { message: "Shadowed directory data" } },
+       { id: "upgrade", title: "Upgrade", data: { message: "Directory defaults" } },
+     ])`,
+  )
+  const pages = await compile()
+  const install = pages.find((page) => page.identity.id === "install")!
+  const upgrade = pages.find((page) => page.identity.id === "upgrade")!
+  assert.match(documentMarkdown(install), /Restricted steps/)
+  assert.doesNotMatch(documentMarkdown(install), /Shadowed directory data/)
+  assert.ok(
+    install.provenance.some(({ source }) => source === "content/pages/guide/install.source.ts"),
+  )
+  assert.ok(install.access?.includes("internal"))
+  assert.match(documentMarkdown(upgrade), /Directory defaults/)
+
+  await put(
+    "content/pages/guide/install.md",
+    "---\ntemplate: notice\nsourceBinding: { source: guide/install, record: other }\n---\n# Install",
+  )
+  assert.match(
+    documentMarkdown((await compile()).find((page) => page.identity.id === "install")!),
+    /Another result/,
+  )
+  await put(
+    "content/pages/guide/install.md",
+    "---\ntemplate: notice\nsourceBinding: { source: guide/install, record: missing }\n---\n# Install",
+  )
+  await assert.rejects(compile(), {
+    code: "DOCS_SOURCE_INVALID",
+    location: { source: "content/pages/guide/install.md", field: "sourceBinding" },
+  })
+  await put(
+    "content/pages/guide/install.md",
+    "---\ntemplate: notice\nsourceBinding: null\ndata: { message: Authored data }\n---\n# Install",
+  )
+  const authored = (await compile()).find((page) => page.identity.id === "install")!
+  assert.match(documentMarkdown(authored), /Authored data/)
+  assert.ok(!authored.access?.includes("internal"))
+})

@@ -103,6 +103,8 @@ Export the active framework’s `defineTheme` from `content/pages/guide/_theme.t
 
 Set `defaults: { theme: "product" }` in `_meta.json` or `_meta.ts`, or set `theme: product` in document frontmatter. The Site searches up the folder tree for the nearest `product.theme.tsx`. The document's explicit choice takes precedence over its same-name theme file. Set `theme: null` on a document to keep the global and directory themes and skip its named and same-name layers. For projects that use both renderers, use `_theme.solid.tsx` and `_theme.react.tsx`, or `product.theme.solid.tsx` and `product.theme.react.tsx`. The renderer-specific file takes precedence over the unsuffixed file, which can hold shared configuration such as tokens. Use folder metadata to configure navigation groups, and native components in the theme to customize individual reading regions. A layout or slot can place a particular dimension control with `dimensionControls?.("sidebar", "packageManager")`. Call `dimensionControls?.("navigation.filters")` to render the active choices together.
 
+Keep a document companion beside its owning source file. When two document files share a stem, give them distinct stems. Site reports unreferenced theme companions under `content/pages`.
+
 ## Page actions
 
 Use the `article.actions` slot to put actions below the title independently of the outline. For example, a page can set `presentation: { toc: false }` and keep the actions in the article.

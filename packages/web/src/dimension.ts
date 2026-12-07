@@ -176,3 +176,28 @@ export function navigateToEdition(
   const route = dimension.choices.find((choice) => choice.value === value)?.route
   if (route) navigate(route)
 }
+
+/** The host supplies the resolved axes and edition switchers from its current reading. */
+export function dimensionControlNames(
+  placement: string,
+  name: string | undefined,
+  definitions: readonly Pick<RegisteredDimension, "name">[],
+  editions: readonly Pick<EditionSwitcher, "dimension">[],
+) {
+  if (name) return [name]
+  if (placement !== "navigation.filters") return []
+  return [
+    ...new Set([
+      ...definitions.map((axis) => axis.name),
+      ...editions.map((axis) => axis.dimension),
+    ]),
+  ]
+}
+
+export interface DimensionPreferenceProps {
+  name: string
+  label: string
+  placement: string
+  choices: readonly { value: string; current?: boolean; available?: boolean }[]
+  valueLabel?(value: string): string
+}

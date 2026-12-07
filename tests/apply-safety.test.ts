@@ -116,6 +116,23 @@ test("apply refuses malformed requests, unknown or altered plans, a held lock an
       "applied",
       "the same plan applies once nothing stands in its way",
     )
+    const journals = resolve(fixture, ".docs-sdk/refactors")
+    const names = await readdir(journals)
+    assert.equal(names.length, 1)
+    const [journal] = names
+    const recorded = JSON.parse(await readFile(resolve(journals, journal!), "utf8"))
+    assert.equal(recorded.state, "applied")
+    assert.equal(recorded.snapshot, details.snapshot)
+    assert.deepEqual(recorded.files, [
+      {
+        file: details.editable!.file,
+        before: Buffer.from(original).toString("base64"),
+        after: (await readFile(target)).toString("base64"),
+        encoding: "base64",
+      },
+    ])
+    assert.equal((await apply(fixture, id)).status, "already_current")
+    assert.deepEqual(await readdir(journals), names)
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }

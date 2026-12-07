@@ -23,7 +23,7 @@ import {
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
 import { publicationTargets, type PublicationConfig } from "@docs-sdk-dev/node/internal/publication"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import { commitReviewedSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 import { moveOrder, writeOrder } from "./move.js"
 import {
   preparePublication,
@@ -694,7 +694,7 @@ export async function apply(root: string, id: string) {
         "The target is missing from the project snapshot.",
         { source: saved.file },
       )
-    const path = await projectPath(root, saved.file)
+    await projectPath(root, saved.file)
     if (current.revision === saved.afterRevision)
       return { status: "already_current", sourceApplied: false, artifactsPublished: false }
     if (current.revision !== saved.beforeRevision)
@@ -710,7 +710,13 @@ export async function apply(root: string, id: string) {
         "DOCS_WRITE_CONFLICT",
         "Plan target or candidate revision does not match.",
       )
-    await replaceSource(path, saved.file, saved.beforeRevision, saved.candidate)
+    await commitReviewedSource(
+      root,
+      saved.file,
+      saved.beforeRevision,
+      saved.candidate,
+      saved.snapshot,
+    )
     return { status: "applied", sourceApplied: true, artifactsPublished: false }
   })
 }

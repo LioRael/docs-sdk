@@ -15,6 +15,7 @@ export {
   readRefactorJournal,
   type RefactorFile,
   writeRefactor,
+  commitReviewedSource,
 } from "./refactor-write.js"
 export { writeDocumentMarkdown } from "./section-markdown.js"
 export { boundedBytes, readHttpResponse } from "./source-http-response.js"

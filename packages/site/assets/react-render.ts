@@ -1,3 +1,5 @@
+import { dimensionControlNames } from "@docs-sdk-dev/web/dimension"
+import { DimensionSwitcher } from "@docs-sdk-dev/react/dimension-picker"
 import { createElement as element, Fragment, type ReactElement } from "react"
 import { renderToStaticMarkup, renderToString } from "react-dom/server"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
@@ -126,15 +128,12 @@ function renderPage(
   )
   const editionLabels = editionTextFor(labels)
   const dimensionControls = (placement: string, name?: string) => {
-    if (!name && placement !== "navigation.filters") return null
-    const names = name
-      ? [name]
-      : [
-          ...new Set([
-            ...dimensionState.definitions.map((axis) => axis.name),
-            ...(navigation.switchers ?? []).map((dimension) => dimension.dimension),
-          ]),
-        ]
+    const names = dimensionControlNames(
+      placement,
+      name,
+      dimensionState.definitions,
+      navigation.switchers ?? [],
+    )
     return names.flatMap<ReactElement>((key) => {
       const axis = dimensionState.definitions.find((axis) => axis.name === key)
       if (!axis || axis.kind === "edition") {
@@ -150,24 +149,15 @@ function renderPage(
             ]
           : []
       }
-      const label = axis.label ?? editionLabels.dimension(axis.name)
-      const choices = editionModel.runtime.choices(document.identity, axis.name, dimensionRequest)
-      if (!choices.length) return []
       return [
-        element(
-          "nav",
-          {
-            key: axis.id,
-            "aria-label": label,
-            "data-docs-react-dimension": axis.name,
-            "data-slot": "edition-dimension",
-          },
-          element(
-            "span",
-            null,
-            axis.presentation?.valueLabels?.[reading[axis.name]!] ?? reading[axis.name],
-          ),
-        ),
+        element(DimensionSwitcher.Preference, {
+          key: axis.id,
+          name: axis.name,
+          label: axis.label ?? editionLabels.dimension(axis.name),
+          placement,
+          choices: editionModel.runtime.choices(document.identity, axis.name, dimensionRequest),
+          valueLabel: (value) => axis.presentation?.valueLabels?.[value] ?? value,
+        }),
       ]
     })
   }

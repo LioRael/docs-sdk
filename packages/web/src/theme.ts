@@ -298,4 +298,9 @@ export function composeThemes<Node>(
   return composeThemeLayers((component, props) => component(props), themes)
 }
 
-export { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "./scoped-themes.js"
+export {
+  createScopedThemes,
+  scopedStylesheets,
+  scopedThemeCompanion,
+  scopedTokenStyles,
+} from "./scoped-themes.js"

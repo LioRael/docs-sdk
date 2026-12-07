@@ -580,19 +580,21 @@ export async function fixProject(root: string, input: FixInput) {
       }
     }
   }
-  const { replaceSource, withSourceLock } = await import("@docs-sdk-dev/node/internal/authoring")
+  const { commitReviewedSource, withSourceLock } =
+    await import("@docs-sdk-dev/node/internal/authoring")
   return withSourceLock(root, async () => {
     const { snapshot, repairs } = await prepareFix(root, input)
     const selected = repairs.find((repair) => repair.review === input.review)
     if (!selected)
       throw new DocsError("DOCS_PLAN_STALE", "Preview the current fixes before applying.")
-    const path = await projectPath(
+    await projectPath(root, selected.file, selected.file.endsWith(".mdx") ? ".mdx" : ".md")
+    await commitReviewedSource(
       root,
       selected.file,
-      selected.file.endsWith(".mdx") ? ".mdx" : ".md",
+      selected.sourceRevision,
+      selected.after,
+      snapshot,
     )
-    await captureExpected(root, snapshot)
-    await replaceSource(path, selected.file, selected.sourceRevision, selected.after)
     return { status: "applied", snapshot, file: selected.file, edits: selected.edits }
   })
 }

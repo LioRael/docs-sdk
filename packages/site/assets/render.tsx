@@ -1,3 +1,4 @@
+import { dimensionControlNames } from "@docs-sdk-dev/web/dimension"
 import { composeThemes } from "@docs-sdk-dev/solid/theme"
 import { createNavigationRenderer } from "./render-navigation.tsx"
 import {
@@ -43,7 +44,7 @@ import {
   Pagination as PageNavigation,
   createNavigationBehavior,
 } from "@docs-sdk-dev/solid/navigation"
-import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
+import { DimensionSwitcher } from "@docs-sdk-dev/solid/context"
 import { Outline as OutlineParts, OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
@@ -214,17 +215,17 @@ function defaultHtmlPage(
     const parts = editions.dimensions[index]
     if (!parts) return null
     return (
-      <nav
+      <DimensionSwitcher.Root
         {...parts.attrs}
         data-docs-switcher={name}
         data-docs-kind="edition"
         class={fumadocs ? "edition-dimension" : undefined}
       >
         <span>{parts.label}</span>
-        <ul>
+        <DimensionSwitcher.Options>
           {parts.choices.map((choice, i) => (
             <li>
-              <EditionPart
+              <DimensionSwitcher.Option
                 part={{
                   ...choice,
                   attrs: {
@@ -235,20 +236,17 @@ function defaultHtmlPage(
               />
             </li>
           ))}
-        </ul>
-      </nav>
+        </DimensionSwitcher.Options>
+      </DimensionSwitcher.Root>
     )
   }
   const dimensionControls = (placement: string, name?: string) => {
-    if (!name && placement !== "navigation.filters") return null
-    const requested = name
-      ? [name]
-      : [
-          ...new Set([
-            ...dimensionState.definitions.map((axis) => axis.name),
-            ...editionState.dimensions.map((dimension) => dimension.dimension),
-          ]),
-        ]
+    const requested = dimensionControlNames(
+      placement,
+      name,
+      dimensionState.definitions,
+      editionState.dimensions,
+    )
     return requested.map((dimension) => {
       const axis = dimensionState.definitions.find((axis) => axis.name === dimension)
       if (!axis) return editionControl(dimension)
@@ -262,44 +260,15 @@ function defaultHtmlPage(
         return editionControl(dimension)
       }
       if (!runtime) return null
-      const mobile = placement === "drawer"
-      const active = !!dimensionState.available[axis.name]?.length
-      const label = axis.label ?? editionLabels.dimension(axis.name)
-      const choices = runtime.choices(identity, axis.name, dimensionRequest)
-      const valueLabel = (value: string) => axis.presentation?.valueLabels?.[value] ?? value
       return (
-        <nav
-          hidden={!active}
-          data-slot="edition-dimension"
-          class={
-            placement === "header" || mobile
-              ? "docs-reading-preference docs-header-select"
-              : "docs-reading-preference"
-          }
-          data-docs-kind="preference"
-          data-docs-switcher={axis.name}
-          data-docs-preference-placement={mobile ? "drawer" : placement}
-          data-dimension={axis.name}
-          aria-label={label}
-        >
-          {(placement !== "header" || mobile) && (
-            <span class={mobile ? "docs-mobile-menu-label" : undefined}>{label}</span>
-          )}
-          <ul class="docs-preference-fallback">
-            {choices
-              .filter((choice) => choice.current)
-              .map((choice) => (
-                <li>
-                  <span
-                    data-slot="edition-choice"
-                    data-unavailable={choice.available ? undefined : ""}
-                  >
-                    {valueLabel(choice.value)}
-                  </span>
-                </li>
-              ))}
-          </ul>
-        </nav>
+        <DimensionSwitcher.Preference
+          name={axis.name}
+          label={axis.label ?? editionLabels.dimension(axis.name)}
+          placement={placement}
+          available={!!dimensionState.available[axis.name]?.length}
+          choices={runtime.choices(identity, axis.name, dimensionRequest)}
+          valueLabel={(value) => axis.presentation?.valueLabels?.[value] ?? value}
+        />
       )
     })
   }
@@ -829,7 +798,7 @@ function defaultHtmlPage(
               <ul>
                 {editionList.items.map((item) => (
                   <li>
-                    <EditionPart part={item} />
+                    <DimensionSwitcher.Option part={item} />
                   </li>
                 ))}
               </ul>

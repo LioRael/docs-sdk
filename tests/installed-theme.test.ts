@@ -200,3 +200,26 @@ test("workspace theme capture excludes its own immutable Docs Site publications 
   const captured = await captureThemePackage(root, name)
   assert.deepEqual([...captured!.files.keys()], ["dist/theme.js", "package.json"])
 })
+
+test("a scoped theme reports ambiguous physical owners and unreferenced companions", async (t) => {
+  const root = await mkdtemp(resolve(".docs-sdk/scoped-owner-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const guide = join(root, "content/pages/guide")
+  await mkdir(guide, { recursive: true })
+  await writeFile(join(guide, "start.md"), "# First")
+  const module = 'export default { slots: { "article.after": () => "Themed" } }'
+  await writeFile(join(guide, "unused.theme.tsx"), module)
+  await assert.rejects(buildSite(root), {
+    code: "DOCS_SITE_INVALID",
+    message: /no matching document file or named reference/,
+    location: { source: "content/pages/guide/unused.theme.tsx", field: "theme" },
+  })
+  await rm(join(guide, "unused.theme.tsx"))
+  await writeFile(join(guide, "start.mdx"), "---\nid: second\nslug: second\n---\n# Second")
+  await writeFile(join(guide, "start.theme.tsx"), module)
+  await assert.rejects(buildSite(root), {
+    code: "DOCS_SITE_INVALID",
+    message: /start\.md, content\/pages\/guide\/start\.mdx/,
+    location: { source: "content/pages/guide/start.theme.tsx", field: "theme" },
+  })
+})

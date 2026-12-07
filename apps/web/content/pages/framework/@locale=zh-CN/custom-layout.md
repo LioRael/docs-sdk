@@ -102,6 +102,8 @@ Site 把当前可用的版本、偏好和语言控件放在 `navigation.filters`
 
 在 `_meta.json` 或 `_meta.ts` 中使用 `defaults: { theme: "product" }`，或在文档 frontmatter 中使用 `theme: product`。Site 会从当前目录向上查找最近的 `product.theme.tsx`。文档显式选择的主题优先于同名主题文件。将文档的 `theme` 设为 `null` 会保留全局和目录主题，并跳过命名主题和同名主题。当一个项目支持两个渲染框架时，使用 `_theme.solid.tsx`、`_theme.react.tsx` 或对应的 `product.theme.solid.tsx` 和 `product.theme.react.tsx`。Site 优先选择与当前渲染框架匹配的文件，通用文件适合共享令牌等不依赖 JSX 的配置。用 `_meta` 配置导航分组，在主题中用框架组件修改各个阅读区。布局或插槽可以调用 `dimensionControls?.("sidebar", "packageManager")` 放置指定维度的控件。调用 `dimensionControls?.("navigation.filters")` 可一起渲染当前可用的控件。
 
+把页面主题配套放在所属源文件旁。多个文档文件同名时，请为它们使用不同文件名。Site 会报告 `content/pages` 下没有归属也未被引用的主题配套。
+
 ## 页面操作
 
 用 `article.actions` 插槽把操作放在标题下方。页面即使通过 `presentation: { toc: false }` 隐藏页内目录，正文里的操作仍然可用。

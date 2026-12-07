@@ -14,7 +14,7 @@ import {
   type PositionalContentJsonEdit,
 } from "@docs-sdk-dev/core/content-json"
 import { capture, digest, projectPath, snapshotFiles } from "@docs-sdk-dev/node/internal/project"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import { commitReviewedSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 
 export type BlockEdit = { file: string } & (
   | (ContentJsonEdit & { expectedSourceRevision?: string })
@@ -227,7 +227,7 @@ export function applyBlock(
   request: BlockEdit & { expectedSnapshot: string; candidateRevision: string },
 ) {
   return withSourceLock(root, async () => {
-    const { path, report, candidate } = await review(root, request, request.candidateRevision)
+    const { report, candidate } = await review(root, request, request.candidateRevision)
     if (report.candidateRevision !== request.candidateRevision)
       throw new DocsError(
         "DOCS_WRITE_CONFLICT",
@@ -242,7 +242,13 @@ export function applyBlock(
         "Project inputs changed after block review. Review a new preview before applying.",
         { source: request.file },
       )
-    await replaceSource(path, request.file, report.sourceRevision, candidate)
+    await commitReviewedSource(
+      root,
+      request.file,
+      report.sourceRevision,
+      candidate,
+      report.snapshot,
+    )
     return { status: "applied", sourceApplied: true }
   })
 }
@@ -259,7 +265,7 @@ export function replaceContentJson(
 ) {
   return withSourceLock(root, async () => {
     const { file, candidate, expectedSourceRevision, candidateRevision } = request
-    const { path, source } = await localSource(root, file, ".json")
+    const { source } = await localSource(root, file, ".json")
     if (
       digest(candidate) !== candidateRevision ||
       Buffer.from(candidate).toString("utf8") !== candidate
@@ -277,7 +283,7 @@ export function replaceContentJson(
       throw new DocsError("DOCS_WRITE_CONFLICT", "The native document changed after review.", {
         source: file,
       })
-    await replaceSource(path, file, source.revision, candidate)
+    await commitReviewedSource(root, file, source.revision, candidate)
     return { status: "applied", sourceApplied: true }
   })
 }
@@ -306,7 +312,7 @@ export function applyContentUpgrade(
 ) {
   return withSourceLock(root, async () => {
     const { file, expectedSourceRevision, candidateRevision } = request
-    const { path, source } = await localSource(root, file, ".json")
+    const { source } = await localSource(root, file, ".json")
     if (source.revision !== expectedSourceRevision && source.revision !== candidateRevision)
       throw new DocsError("DOCS_PLAN_STALE", "The native document changed after review.", {
         source: file,
@@ -320,7 +326,7 @@ export function applyContentUpgrade(
       )
     if (source.revision === candidateRevision)
       return { status: "already_current", sourceApplied: false }
-    await replaceSource(path, file, source.revision, candidate)
+    await commitReviewedSource(root, file, source.revision, candidate)
     return { status: "applied", sourceApplied: true }
   })
 }

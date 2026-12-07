@@ -1,5 +1,6 @@
+import { scopedThemeCompanion } from "@docs-sdk-dev/web/theme"
 import { editSource } from "@docs-sdk-dev/core"
-import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, type NavigationDefinition } from "@docs-sdk-dev/core"
 import {
   ignoredInput,
   inputConfig,
@@ -9,6 +10,7 @@ import {
   digest,
   materializeSnapshot,
   scopedThemeFile,
+  snapshotFiles,
   toolchainState,
 } from "@docs-sdk-dev/node/internal/project"
 import {
@@ -18,7 +20,7 @@ import {
 } from "@docs-sdk-dev/node/internal/registry"
 import type { WithWeb } from "@docs-sdk-dev/node/internal/site-build"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
-import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { staticNativeHeadings } from "@docs-sdk-dev/web/content-anchors"
 import { clientFeaturesOption, type ClientFeature } from "./adapter-virtual-modules.js"
 import { buildSiteAssets } from "./adapter.js"
@@ -189,6 +191,70 @@ export const withWeb: WithWeb = async (
       )
         continue
       if (theme.framework || !scopedThemes.has(theme.key)) scopedThemes.set(theme.key, file)
+    }
+    if (scopedThemes.size) {
+      const owners = new Map<string, Set<string>>()
+      const declarations = new Set<string>()
+      function named(selection: unknown) {
+        if (typeof selection === "string") declarations.add(selection)
+      }
+      function navigationTheme(node: NavigationDefinition) {
+        if (node.kind !== "group" && node.kind !== "directory") return
+        named(node.presentation?.theme)
+        for (const child of node.children ?? []) if (child.kind !== "auto") navigationTheme(child)
+      }
+      for (const view of Object.values(site?.navigation?.views ?? {}))
+        if (!("records" in view)) view.forEach(navigationTheme)
+      for (const document of documents) named(document.meta?.theme)
+      for (const page of snapshotFiles(snapshot)) {
+        const file = page.source ?? page.path
+        if (!snapshot.files.has(file) || snapshot.files.get(file)?.git) continue
+        const key = scopedThemeCompanion(file)
+        const paths = owners.get(key) ?? new Set<string>()
+        paths.add(file)
+        owners.set(key, paths)
+      }
+      for (const document of documents) {
+        const source = editSource(document)
+        if (!source) continue
+        const key = scopedThemeCompanion(source)
+        const paths = owners.get(key) ?? new Set<string>()
+        paths.add(source)
+        owners.set(key, paths)
+      }
+      for (const [key, file] of scopedThemes) {
+        if (!key.endsWith(".theme")) continue
+        const choices = owners.get(key)
+        if (choices && choices.size > 1)
+          throw new DocsError(
+            "DOCS_SITE_INVALID",
+            "Several document files share this theme stem: " +
+              [...choices].sort().join(", ") +
+              ". Give the documents distinct stems.",
+            { source: file, field: "theme" },
+          )
+        // Access-filtered builds cannot diagnose unused named themes from a public projection.
+        // An imported theme can also be a private module of another project theme.
+        const name = posix.basename(key, ".theme")
+        if (
+          !choices &&
+          !declarations.has(name) &&
+          !access &&
+          file.startsWith("content/pages/") &&
+          ![...webSnapshot.files].some(
+            ([other, input]) =>
+              other !== file &&
+              /\.[cm]?[jt]sx?$/.test(other) &&
+              (input.text.includes("/" + posix.basename(key)) ||
+                input.text.includes("./" + posix.basename(key))),
+          )
+        )
+          throw new DocsError(
+            "DOCS_SITE_INVALID",
+            "This theme has no matching document file or named reference.",
+            { source: file, field: "theme" },
+          )
+      }
     }
     const customMarkup =
       vite ||

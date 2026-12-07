@@ -5,6 +5,11 @@ import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { type NativeDocsTheme } from "./theme.js"
 
+/** Match a companion to the physical document stem, including compound page extensions. */
+export function scopedThemeCompanion(source: string) {
+  return source.replace(/\.(?:(?:doc|page|view)\.)?(?:mdx?|json|tsx?)$/, "") + ".theme"
+}
+
 export function createScopedThemes<Node>(
   base: NativeDocsTheme<Node>,
   layers: Readonly<Record<string, NativeDocsTheme<Node>>>,
@@ -21,7 +26,8 @@ export function createScopedThemes<Node>(
       entry ??
       ["content/pages", document.identity.scope, document.identity.id].filter(Boolean).join("/")
     ).split("/")
-    const stem = parts.pop()!.replace(/\.(?:(?:doc|page|view)\.)?(?:mdx?|json|tsx?)$/, "")
+    const companion = scopedThemeCompanion(parts.join("/"))
+    parts.pop()
     const paths: string[] = []
     const add = (path: string) => {
       if (Object.hasOwn(layers, path) && !paths.includes(path)) paths.push(path)
@@ -57,8 +63,7 @@ export function createScopedThemes<Node>(
     if (typeof groupTheme === "string" && !(explicit && themeOrigin?.action === "clear"))
       addNamed(groupTheme, parts)
     if (explicit && typeof named === "string") addNamed(named, parts, origin)
-    const path = parts.join("/") + "/" + stem + ".theme"
-    if (!explicit && themeOrigin?.action !== "clear") add(path)
+    if (!explicit && themeOrigin?.action !== "clear") add(companion)
     if (!paths.length) return
     const key = paths.join("\n")
     let scoped = cache.get(key)

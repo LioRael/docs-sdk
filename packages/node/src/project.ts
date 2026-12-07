@@ -258,7 +258,15 @@ export async function loadProject(
         (file.startsWith(examplesDirectory) &&
           isConventionExample(file.slice(examplesDirectory.length)))),
   )
-  if (!entry && !extensions.length && !moduleFile && !hasExamples) {
+  const hasResources =
+    !entry &&
+    !extensions.length &&
+    !moduleFile &&
+    !hasExamples &&
+    discoverProjectResources(
+      [...snapshot.files].flatMap(([file, value]) => (value.git ? [] : [file])),
+    ).length > 0
+  if (!entry && !extensions.length && !moduleFile && !hasExamples && !hasResources) {
     const definition = loadThemeLabels(snapshot.files, { collections: () => ({}) })
     markPlainDirectory(definition, snapshot)
     await discoveredCodePages(snapshot, definition, moduleDirectory)
@@ -1961,6 +1969,11 @@ export function project(
         const variant = dataPath
           ? dataFiles.select(dataPath, { ...page.dimensions, ...context })
           : undefined
+        const bound = await definition.pageSourceData?.(page, context)
+        const assembled =
+          bound || variant
+            ? { ...bound?.data, ...variant?.data, ...dataFiles.fields(data, page.file) }
+            : data
         const definitionRevision = await templateRevision(registered)
         const build = () =>
           compiler.collection(
@@ -1969,9 +1982,19 @@ export function project(
               {
                 ...page,
                 source: page.file,
-                data: variant ? { ...variant.data, ...dataFiles.fields(data, page.file) } : data,
-                ...(variant && {
-                  provenance: [...(page.provenance ?? []), ...variant.provenance],
+                data: assembled,
+                ...((bound || variant) && {
+                  provenance: [
+                    ...(page.provenance ?? []),
+                    ...(bound?.provenance ?? []).map((item) => ({
+                      ...item,
+                      revision: item.revision ?? snapshot.files.get(item.source)?.revision,
+                    })),
+                    ...(variant?.provenance ?? []),
+                  ],
+                }),
+                ...(bound?.access.length && {
+                  inheritedAccess: [...(page.inheritedAccess ?? []), ...bound.access],
                 }),
               },
             ],
