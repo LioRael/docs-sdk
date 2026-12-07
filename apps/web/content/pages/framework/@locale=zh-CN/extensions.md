@@ -186,4 +186,4 @@ export default defineExtension({
 
 ## 迁移旧 Registry 固定记录
 
-运行 `docs registry migrate content/extensions/notes.extension.ts` 查看当前文件及候选内容。确认后，在同一命令中加上 `--apply <review>` 原地应用。复制的源文件和 JSON 模板保留路径及内容。已安装扩展改为普通的公开模块再导出。迁移先按旧记录核验已安装包，再移除该记录。迁移后由包管理器和锁文件控制依赖更新。依赖包实时加载的模板和没有可导入模块的绑定继续保留原来的记录。
+运行 `docs registry migrate content/extensions/notes.extension.ts` 查看当前文件及候选内容。确认后，在同一命令中加上 `--apply <review>` 原地应用。复制的源文件和 JSON 模板保留路径及内容。已安装扩展改为普通的公开模块再导出。迁移先按旧记录核验已安装包，再移除该记录。迁移后由包管理器和锁文件控制依赖更新。核验包版本和模板定义后，由包加载的模板会转成可编辑的本地数据。核验通过后，`content/.docs-sdk-registry/` 下的独立固定记录文件会被移除。请保留项目中的包和已有 import。

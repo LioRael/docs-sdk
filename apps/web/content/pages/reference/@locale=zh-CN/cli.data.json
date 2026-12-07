@@ -392,8 +392,8 @@
     },
     {
       "path": ["summaries", "registry.migrate.preview"],
-      "from": "Review the conversion of a pinned Registry resource into an ordinary local file.",
-      "value": "复核如何将有固定记录的 Registry 资源转为普通本地文件。"
+      "from": "Review the removal of a legacy Registry pin.",
+      "value": "复核如何移除旧 Registry 固定记录。"
     },
     {
       "path": ["summaries", "registry.preview"],

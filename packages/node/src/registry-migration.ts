@@ -5,6 +5,7 @@ import { currentRefactorBytes, readRefactorJournal, writeRefactor } from "./refa
 import { checkPackageBindings } from "./registry-source.js"
 import { registryActivationHeader } from "./snapshot-inputs.js"
 import { withSourceLock } from "./source-write.js"
+import { loadRegistryTemplate } from "./template-registry.js"
 
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
 
@@ -22,6 +23,10 @@ function conflict(file: string, message: string) {
 
 /** Convert an existing pin in place, preserving the owned file and its resource identity. */
 async function detach(root: string, file: string, before: string) {
+  if (file.startsWith("content/.docs-sdk-registry/") && file.endsWith(".package.json")) {
+    await checkPackageBindings(root, new Map([[file, before]]))
+    return null
+  }
   if (before.startsWith(registryActivationHeader)) {
     // Enforce the old catalog, dependency and byte pins before handing future updates to npm.
     await checkPackageBindings(root, new Map([[file, before]]))
@@ -30,13 +35,9 @@ async function detach(root: string, file: string, before: string) {
   if (file.endsWith(".json")) {
     const data = readJson(before)
     if (record(data) && record(data.registry) && data.definition !== undefined) {
-      if (data.registry.mode !== "copy")
-        throw conflict(
-          file,
-          "A package-backed template must keep its pin to load from the package.",
-        )
       if (digest(canonicalJson(data.definition)) !== data.registry.revision)
-        throw conflict(file, "The template changed after it was copied. Its pin was kept.")
+        throw conflict(file, "The template definition differs from its Registry pin.")
+      await loadRegistryTemplate(root, before, file)
       return JSON.stringify(data.definition, null, 2) + "\n"
     }
   }
@@ -56,19 +57,18 @@ async function detach(root: string, file: string, before: string) {
       throw conflict(file, "The copied source differs from its Registry pin.")
     return content
   }
-  throw conflict(file, "Expected a copied Registry resource or a pinned extension activation.")
+  throw conflict(file, "Expected a legacy copied resource, template or package binding.")
 }
 
-const reviewFor = (file: string, before: string, after: string) =>
+const reviewFor = (file: string, before: string, after: string | null) =>
   digest(canonicalJson(["registry-migrate", file, before, after]))
 
 export async function migrateRegistryPin(root: string, file: string, review?: string) {
   async function run() {
     const encoded = await currentRefactorBytes(root, file, "registry", "base64")
-    if (encoded === null) throw conflict(file, "The pinned Registry resource does not exist.")
-    let before: string
+    let before: string | null
     try {
-      before = decoder.decode(Buffer.from(encoded, "base64"))
+      before = encoded === null ? null : decoder.decode(Buffer.from(encoded, "base64"))
     } catch {
       throw conflict(file, "Expected a pinned Registry resource in UTF-8.")
     }
@@ -85,6 +85,7 @@ export async function migrateRegistryPin(root: string, file: string, review?: st
       )
         return { file, before: prior.before, after: before, review, status: "already-current" }
     }
+    if (before === null) throw conflict(file, "The pinned Registry resource does not exist.")
     const after = await detach(root, file, before)
     const candidate = reviewFor(file, before, after)
     if (!review) return { file, before, after, review: candidate, status: "preview" }

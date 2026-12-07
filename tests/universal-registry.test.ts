@@ -142,7 +142,7 @@ test("reviewed Registry migration detaches local copies and preserves their owne
   await mkdir(join(root, "content/templates"), { recursive: true })
   const hash = (text: string) => createHash("sha256").update(text).digest("hex")
   const markdown = "---\ntitle: Setup\n---\n\n# Setup\n"
-  const definition = { id: "reference", sections: [{ id: "body", title: "Reference" }] }
+  const definition = { id: "reference", sections: [{ id: "body", markdown: "Reference body." }] }
   const files = [
     {
       file: "content/setup.md",
@@ -198,11 +198,12 @@ test("reviewed Registry migration detaches local copies and preserves their owne
   }
 })
 
-test("an installed extension migration verifies the old pin before retaining its ordinary import", async (t) => {
+test("installed Registry migrations verify extension, template and source bindings before removing pinning", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-registry-extension-migrate-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const inside = join(root, "node_modules/fixture-registry")
   await mkdir(inside, { recursive: true })
+  const template = { id: "reference", sections: [{ id: "body", markdown: "Package reference." }] }
   await writeFile(
     join(inside, "package.json"),
     JSON.stringify({
@@ -210,7 +211,9 @@ test("an installed extension migration verifies the old pin before retaining its
       version: "1.0.0",
       type: "module",
       exports: { "./extension": "./extension.js" },
+      docsSdkTemplates: { reference: template },
       docsSdkRegistry: {
+        note: { kind: "source", source: "note.js", target: "content/sources/note.js" },
         fixture: {
           kind: "extension",
           source: "extension.js",
@@ -223,6 +226,7 @@ test("an installed extension migration verifies the old pin before retaining its
   const module = join(inside, "extension.js")
   const original = 'export default { id: "fixture/registry", version: "1.0.0" }\n'
   await writeFile(module, original)
+  await writeFile(join(inside, "note.js"), "export default null\n")
   const command = (name: string, args: string[]) => execute(root, parseCommand(name, args)!)
   const add = ["fixture", "--package", "fixture-registry"]
   const planned = await command("add", add)
@@ -242,4 +246,26 @@ test("an installed extension migration verifies the old pin before retaining its
     await readFile(join(root, file), "utf8"),
     'export { default } from "fixture-registry/extension"\n',
   )
+  for (const [request, after] of [
+    [["source", "note", "--package", "fixture-registry", "--mode", "package"], null],
+    [
+      ["template", "fixture-registry", "reference", "package"],
+      JSON.stringify(template, null, 2) + "\n",
+    ],
+  ] as [string[], string | null][]) {
+    const preview = await command("add", request)
+    assert.equal(preview.status, "ok", JSON.stringify(preview.diagnostics))
+    const { file, review } = preview.result as { file: string; review: string }
+    assert.equal((await command("add", [...request, "--apply", review])).status, "ok")
+    const plan = await command("registry", ["migrate", file])
+    assert.equal(plan.status, "ok", JSON.stringify(plan.diagnostics))
+    assert.equal((plan.result as { after: string | null }).after, after)
+    const apply = ["migrate", file, "--apply", (plan.result as { review: string }).review]
+    assert.equal((await command("registry", apply)).status, "ok")
+    if (after === null) await assert.rejects(readFile(join(root, file)), { code: "ENOENT" })
+    else assert.equal(await readFile(join(root, file), "utf8"), after)
+    const repeated = await command("registry", apply)
+    assert.equal((repeated.result as { status: string }).status, "already-current")
+  }
+  assert.equal(await readFile(join(inside, "note.js"), "utf8"), "export default null\n")
 })

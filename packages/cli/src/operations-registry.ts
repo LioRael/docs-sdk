@@ -250,7 +250,7 @@ export const registryOperations: readonly HostOperation[] = [
       idempotent: true,
       summary:
         action === "preview"
-          ? "Review the conversion of a pinned Registry resource into an ordinary local file."
+          ? "Review the removal of a legacy Registry pin."
           : "Migrate the reviewed Registry pin without changing the resource path.",
       input: {
         type: "object",
@@ -264,7 +264,7 @@ export const registryOperations: readonly HostOperation[] = [
         properties: {
           file: text,
           before: { type: "string" },
-          after: { type: "string" },
+          after: { type: ["string", "null"] },
           review: sha256,
           status: { enum: ["preview", "applied", "already-current"] },
         },
