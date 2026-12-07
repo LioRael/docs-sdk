@@ -456,8 +456,7 @@
         "variant": "document:framework/generation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "5a9f0f4a3369a89309ec85953be856f3b25e119612c22d07f0229cfdeaf65478",
-        "verification": "unverifiable"
+        "revision": "c4e2f5097ee8b654eaffaca826509e4c52d1999cbd4e1a987043445ae26b068e"
       }
     },
     "document:framework/hosts/astro@locale=zh-CN": {

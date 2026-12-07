@@ -8,6 +8,7 @@ import {
   expectReferenceFieldResponse,
   expectReferenceResponse,
   expectReferenceRoutes,
+  expectReferenceTemplateCondition,
   expectReferenceSearch,
   expectReferenceTabs,
   fieldQuery,
@@ -154,6 +155,7 @@ export default defineConfig({ site: { title: "Docs" },
       const origin = /http:\/\/localhost:\d+/.exec(line)?.[0]
       expect(origin).toBeTruthy()
       await expectReferenceRoutes(page, origin!)
+      await expectReferenceTemplateCondition(page, origin!)
       await page.goto(origin + referenceRoute)
       await expectReferenceTabs(page)
       await expectReferenceMetadata(page)

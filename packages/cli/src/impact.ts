@@ -34,10 +34,10 @@ import { documentOrderDiffers } from "@docs-sdk-dev/node/internal/publication"
 import {
   captureExpected,
   digest,
-  loadProject,
+  prepareProjectAnalysis,
+  type ProjectDefinition,
   pageTitles,
   presentationRevision,
-  project,
   projectRedirects,
   toolchainState,
   type Snapshot,
@@ -49,7 +49,7 @@ import { siteBasePath, siteRoot } from "./web.js"
 
 type CompiledProject = {
   snapshot: Snapshot
-  definition: Awaited<ReturnType<typeof loadProject>>
+  definition: ProjectDefinition
   documents: readonly Document[]
   index: SemanticIndex
   contracts?: ReturnType<typeof checkContracts> | null
@@ -327,7 +327,8 @@ export async function impact(
   let changedReceipts: string[]
   let removed: string[]
   try {
-    const definition = compiled?.definition ?? (await loadProject(root, current))
+    const analysis = compiled ?? (await prepareProjectAnalysis(root, current))
+    const { definition } = analysis
     const assets = (
       sources: readonly { assets?: readonly { path: string; revision?: string }[] }[],
     ) =>
@@ -350,7 +351,7 @@ export async function impact(
     sourceAssetLinksUnchecked =
       !sources.sourceAssets && sourceAssetChanges.some((change) => change.change !== "added")
     changedReceipts = changedKeys(receipts(beforeSources), receipts(afterSources))
-    const documents = compiled?.documents ?? (await project(current, definition).compile())
+    const documents = "documents" in analysis ? analysis.documents : await analysis.model.compile()
     navigationOrderChanged = documentOrderDiffers(manifest.documents, documents)
     const changedPublicFiles = new Set(
       publicChanges.filter((change) => change.change !== "removed").map((change) => change.path),

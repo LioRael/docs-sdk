@@ -8,6 +8,7 @@ import {
   expectConditionalDocument,
   expectReferenceResponse,
   expectReferenceRoutes,
+  expectReferenceTemplateCondition,
   expectReferenceSearch,
   expectReferenceTabs,
   fieldQuery,
@@ -101,6 +102,7 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
 }) => {
   test.setTimeout(120_000)
   await expectReferenceRoutes(browserPage, origin)
+  await expectReferenceTemplateCondition(browserPage, origin)
   await browserPage.goto(origin + referenceRoute)
   await expectReferenceTabs(browserPage)
   await expectReferenceAgent(await request.get(origin + "/api/agent/guide/reference"))

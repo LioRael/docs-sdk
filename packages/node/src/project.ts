@@ -98,7 +98,12 @@ import type { createPageAssemblyCache } from "./page-assembly-cache.js"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { validateNativePresentation } from "./source-views.js"
 import { packageIncludes } from "./package-includes.js"
-import { createSemanticReader, documentKey, resolveContext } from "@docs-sdk-dev/reader"
+import {
+  conditionReferences,
+  createSemanticReader,
+  documentKey,
+  resolveContext,
+} from "@docs-sdk-dev/reader"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"
 import { entryOverlays, generatedCompiler } from "./entry-overlays.js"
 import { record, type Arguments, type DocumentInputs } from "@docs-sdk-dev/reader/content-schema"
@@ -926,16 +931,18 @@ export function project(
     resolveDocumentInclude?: ResolveDocumentInclude,
     resolveFact?: ResolveMdxFact,
     facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">,
-    dimensionDefinitions?: NonNullable<
-      Parameters<typeof createCompiler>[3]
-    >["dimensionDefinitions"],
+    dimensionRegistry?: {
+      definitions: ReturnType<typeof createDimensionRegistry>["definitions"]
+      projections: ReturnType<typeof createDimensionRegistry>["projections"]
+    },
     routeParameters?: PageInput["routeParameters"],
     documentValues?: { params?: Arguments; props?: Arguments; state?: Arguments },
     captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
   ) =>
     createCompiler(read, fragments, (source, link) => resolveLink(source, link, routeParameters), {
       sectionGeneration,
-      dimensionDefinitions,
+      dimensionDefinitions: dimensionRegistry?.definitions,
+      dimensionProjections: dimensionRegistry?.projections,
       includeDrafts,
       entryDefaults(scope, entry) {
         if ("file" in entry) return entry
@@ -1202,7 +1209,11 @@ export function project(
           return available.resolve(id, context)
         },
       },
-      (identity) => scoped?.definitions(identity) ?? [],
+      {
+        definitions: (identity) => scoped?.definitions(identity) ?? [],
+        projections: (identity, keys, fixed) =>
+          scoped?.projections(identity, keys, fixed) ?? { current: {}, variants: [] },
+      },
     )
     const generated = generatedCompiler(compiler, overlays, digest)
     const orderFiles = new Set(
@@ -1684,7 +1695,7 @@ export function project(
         },
         resolveFact,
         facts,
-        scoped?.definitions,
+        scoped,
         routeParameters,
         documentValues,
         captureTree,
@@ -1760,11 +1771,25 @@ export function project(
       const bindingKind = sourceBindingKind(page)
       const source = bindingKind ? await definition.pageSource?.(page, bindingKind) : undefined
       const keys = new Set([...(path ? dataFiles.axes(path) : []), ...(source?.axes ?? [])])
+      const conditionKeys = new Set<string>()
+      if (template)
+        for (const section of template.sections)
+          conditionReferences(
+            section.when,
+            (message) => {
+              throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, {
+                source: template.source,
+                section: section.id,
+              })
+            },
+            (name) => conditionKeys.add(name),
+          )
       const selected = new Set(
         axes
           .filter(({ name, kind }) => keys.has(name) && kind === "preference")
           .map(({ name }) => name),
       )
+      for (const name of conditionKeys) selected.add(name)
       const conditions =
         raw !== undefined
           ? contextualMarkdown(
@@ -1968,7 +1993,7 @@ export function project(
                 }),
               },
             ],
-            { config, definitionRevision },
+            { config, definitionRevision, conditionContext: context },
           )
         const host = collectionHost.get(definition)
         const [document] = await (host ? host.verifyResult(build) : build())

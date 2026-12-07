@@ -9,6 +9,7 @@ import {
   expectReferenceFieldResponse,
   expectReferenceResponse,
   expectReferenceRoutes,
+  expectReferenceTemplateCondition,
   expectReferenceSearch,
   expectReferenceTabs,
   fieldQuery,
@@ -60,6 +61,7 @@ for (const framework of ["solid", "react"] as const) {
           ).toBeVisible()
           await expect(page.getByRole("link", { name: "GitHub", exact: true })).toHaveCount(0)
           await expectReferenceRoutes(page, new URL(host.url).origin)
+          await expectReferenceTemplateCondition(page, new URL(host.url).origin)
           await expectReferenceResponse(
             await request.get(url(referenceRoute), {
               headers: { accept: "text/markdown" },

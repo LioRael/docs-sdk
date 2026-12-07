@@ -202,6 +202,7 @@ export interface Template<Data> {
     id: string
     title?: string | ((input: { data: Data; source: string }) => string)
     required?: boolean
+    when?: import("@docs-sdk-dev/reader").Condition
     access?: AccessRule
     inheritedAccess?: AccessRules
     /** `source` is where the entry was declared, for provenance of text that comes from entry data. */

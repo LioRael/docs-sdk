@@ -132,6 +132,7 @@ export async function expectReferenceRoutes(page: Page, base: string) {
   await expect(page).toHaveURL(base + alpineRoute)
   await expect(page.getByRole("heading", { name: "Inspection interval" }).first()).toBeVisible()
   await expect(page.getByText(alpineText, { exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Anemometer calibration" })).toHaveCount(0)
   expect((await page.goto(base + coastalRoute + "#interval"))?.status()).toBe(200)
   await expect(page.getByText(coastalText, { exact: true })).toBeVisible()
   await expectToolReleases(page, base)
@@ -146,6 +147,13 @@ export async function expectReferenceRoutes(page: Page, base: string) {
   expect((await page.goto(override + "#callback-status"))?.status()).toBe(200)
   await expect(page.getByRole("heading", { name: "Response procedure", exact: true })).toBeVisible()
   await expect(page.locator("[data-response-body] #callback-status")).toBeVisible()
+}
+
+export async function expectReferenceTemplateCondition(page: Page, base: string) {
+  expect((await page.goto(base + alpineRoute + fieldQuery + "#calibration"))?.status()).toBe(200)
+  await expect(page.locator("#calibration")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Anemometer calibration" })).toBeVisible()
+  await expect(page.getByText("Record the anemometer serial number before calibrating.")).toBeVisible()
 }
 
 export async function expectToolReleases(page: Page, base: string) {

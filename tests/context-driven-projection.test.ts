@@ -92,6 +92,67 @@ serverassemblytoken aggregate query
     )
     await file("content/pages/guide/navigation-only.md", "# Navigation only")
     await file(
+      "content/pages/guide/directives.md",
+      [
+        "# Markdown conditions",
+        "",
+        ':::when{framework="react next"}',
+        "",
+        "Visible to React and Next readers.",
+        "",
+        ':::when{database="postgres"}',
+        "",
+        "Nested PostgreSQL instructions.",
+        "",
+        ":::",
+        "",
+        ":::",
+        "",
+        "```md",
+        ':::when{literal="unknown"}',
+        ":::",
+        "```",
+      ].join("\n"),
+    )
+    await file(
+      "content/conditional.template.json",
+      JSON.stringify({
+        id: "conditional",
+        sections: [
+          { id: "shared", title: "Shared", markdown: "All reading contexts." },
+          {
+            id: "server",
+            title: "Server setup",
+            markdown: "### Server procedure\n\nServer-only section marker.",
+            required: true,
+            when: ["all", { framework: ["react", "next"] }, ["not", { database: "sqlite" }]],
+          },
+        ],
+      }),
+    )
+    await file(
+      "content/pages/guide/conditional.md",
+      "---\ntemplate: conditional\ndata: {}\n---\n# Conditional sections\n",
+    )
+    await file(
+      "content/releases/item.collection.ts",
+      `import { defineCollection } from "@docs-sdk-dev/core/authoring"
+      import { inlineSource } from "@docs-sdk-dev/core/sources"
+      export default defineCollection({
+        scope: "releases",
+        from: inlineSource([{ id: "current", title: "Current release", data: {} }]),
+        template: {
+          id: "release", source: "content/releases/item.collection.ts",
+          sections: [
+            { id: "shared", title: "Shared", build: () => ({ markdown: "Shared release information." }) },
+            { id: "server", title: "Server setup", when: { framework: "next" },
+              build: () => ({ markdown: "Release-only section marker." }) },
+          ],
+        },
+      })`,
+    )
+
+    await file(
       "content/navigation/sidebar.navigation.ts",
       `
       import { defineNavigation, nav } from "@docs-sdk-dev/core"
@@ -125,6 +186,39 @@ serverassemblytoken aggregate query
       docs.reader.outline(identity, undefined, context)?.map(({ anchor }) => anchor),
       ["react-on-postgres"],
     )
+
+    const directive = await docs.withContext(context).read("guide/directives")
+    assert.ok(directive.status === "exact")
+    assert.match(directive.value.markdown, /Visible to React and Next readers/)
+    assert.match(directive.value.markdown, /Nested PostgreSQL instructions/)
+    const sqlite = await docs.withContext({ framework: "react" }).read("guide/directives")
+    assert.ok(sqlite.status === "exact")
+    assert.match(sqlite.value.markdown, /Visible to React and Next readers/)
+    assert.doesNotMatch(sqlite.value.markdown, /Nested PostgreSQL instructions/)
+    const directiveDefault = await docs.read("guide/directives")
+    assert.ok(directiveDefault.status === "exact")
+    assert.doesNotMatch(directiveDefault.value.markdown, /Visible to React and Next readers/)
+    assert.match(directiveDefault.value.markdown, /:::when\{literal="unknown"\}/)
+
+    const guide = await docs.withContext(context).read("guide/conditional")
+    assert.ok(guide.status === "exact")
+    assert.match(guide.value.markdown, /Server-only section marker/)
+    const conditionalOutline = docs.reader.outline(
+      { scope: "guide", id: "conditional" },
+      undefined,
+      context,
+    )
+    assert.match(JSON.stringify(conditionalOutline), /server-procedure/)
+    const guideDefault = await docs.read("guide/conditional")
+    assert.ok(guideDefault.status === "exact")
+    assert.doesNotMatch(guideDefault.value.markdown, /Server-only section marker/)
+
+    const release = await docs.withContext({ framework: "next" }).read("releases/current")
+    assert.ok(release.status === "exact")
+    assert.match(release.value.markdown, /Release-only section marker/)
+    const releaseDefault = await docs.read("releases/current")
+    assert.ok(releaseDefault.status === "exact")
+    assert.doesNotMatch(releaseDefault.value.markdown, /Release-only section marker/)
 
     const native = { scope: "guide", id: "native" }
     assert.equal(docs.reader.context(native, { requested: context }).status, "unavailable")

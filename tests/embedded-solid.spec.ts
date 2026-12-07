@@ -133,6 +133,14 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
         expect(selected.status).toBe("exact")
         if (selected.status !== "exact") throw new Error("Missing field projection")
         expectReferenceFieldProjection((await selected.read())!.markdown)
+        const alpine = runtime.resolvePage({
+          identity: "guide/reference-inputs/regions/europe/alpine",
+          context: fieldContext,
+          match: "exact",
+        })
+        expect(alpine.status).toBe("exact")
+        if (alpine.status !== "exact") throw new Error("Missing Alpine calibration projection")
+        expect((await alpine.read())?.markdown).toContain("Anemometer calibration")
         expect(
           runtime.resolvePage({
             identity: "guide/reference-inputs/regions/europe/field-check",

@@ -233,7 +233,10 @@ export type ProjectDefinition = Omit<
       templateConfig?: string
       templateOperations?: readonly "section.move"[]
       template: Pick<Template<unknown>, "id" | "source" | "revision" | "contract" | "schema"> & {
-        sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
+        sections: readonly Pick<
+          Template<never>["sections"][number],
+          "id" | "title" | "required" | "when"
+        >[]
       }
       compile: (compiler: Compilation, options: Options) => Promise<Document[]>
     }

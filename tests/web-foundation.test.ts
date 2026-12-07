@@ -426,7 +426,7 @@ test("Solid Site and the native React host preserve the compiler's anchors and l
   assert.equal(reader.resolve(document.identity).status, "exact")
 })
 
-test("a private-only package component does not enter the public Next client registry", async (t) => {
+test("the Next registry includes package components in public projections only", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/private-package-island-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -437,10 +437,13 @@ test("a private-only package component does not enter the public Next client reg
     resolve(root, "docs.config.ts"),
     `
     import { defineAccess } from "@docs-sdk-dev/core/access"
-    export default { access: defineAccess({
-      context: request => request.headers.has("authorization"),
-      policies: { members: allowed => allowed },
-    }) }
+    export default {
+      dimensions: { detail: { kind: "preference", values: ["summary", "full"], default: "summary" } },
+      access: defineAccess({
+        context: request => request.headers.has("authorization"),
+        policies: { members: allowed => allowed },
+      }),
+    }
   `,
   )
   await writeFile(
@@ -477,7 +480,7 @@ test("a private-only package component does not enter the public Next client reg
   )
   await writeFile(
     resolve(root, "content/pages/guide/public.mdx"),
-    "# Public document\n\n<MemberBadge />\n",
+    '# Public document\n\n<When detail="full">\n\n<MemberBadge />\n\n</When>\n',
   )
   await rm(resolve(root, "content/pages/guide/public.md"))
   await buildPublication(root, undefined, { privateOutput })

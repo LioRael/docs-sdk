@@ -20,6 +20,7 @@ test("next dev refreshes an open page in place after a content edit and shows bu
   const root = await mkdtemp(resolve(".docs-sdk/next-dev-refresh-"))
   await createProject(root, { framework: "next" })
   const guide = resolve(root, "content/guide/introduction.md")
+  const declarations = () => readFile(resolve(root, ".docs-sdk/project.d.ts"), "utf8")
   await appendFile(guide, `\n${filler}\n`)
   const original = await readFile(guide, "utf8")
   const probe = createServer().listen(0, "127.0.0.1")
@@ -52,6 +53,7 @@ test("next dev refreshes an open page in place after a content edit and shows bu
     await page.goto(`http://localhost:${address.port}/guide/introduction/`)
     await expect(page.getByRole("heading", { level: 1, name: "Introduction" })).toBeVisible()
     expect((await events).ok()).toBe(true)
+    expect(await declarations()).toContain('"/guide/introduction/"')
     await page.evaluate(() => {
       ;(window as unknown as { docsMarker: boolean }).docsMarker = true
       scrollTo(0, 900)
@@ -61,8 +63,10 @@ test("next dev refreshes an open page in place after a content edit and shows bu
     const marked = () =>
       page.evaluate(() => (window as unknown as { docsMarker?: boolean }).docsMarker === true)
 
-    await writeFile(guide, original + "\nAppended live text.\n")
+    await writeFile(guide, original + "\n## Live authoring anchor\n\nAppended live text.\n")
     await expect(page.getByText("Appended live text.")).toHaveCount(1, { timeout: 60_000 })
+    await expect.poll(declarations).toContain('"live-authoring-anchor"')
+    const lastGoodTypes = await declarations()
     expect(await marked(), "the document was not reloaded").toBe(true)
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(scroll)
 
@@ -71,10 +75,13 @@ test("next dev refreshes an open page in place after a content edit and shows bu
     const alert = page.getByRole("alert").filter({ hasText: "Build failed" })
     await expect(alert).toBeVisible({ timeout: 60_000 })
     await expect(alert).toContainText("DOCS_REFERENCE_UNKNOWN")
+    expect(await declarations()).toBe(lastGoodTypes)
     await expect(page.getByText("Appended live text.")).toHaveCount(1)
-    await writeFile(guide, original + "\nFixed live text.\n")
+    await writeFile(guide, original + "\n## Recovered authoring anchor\n\nFixed live text.\n")
     await expect(page.getByText("Fixed live text.")).toHaveCount(1, { timeout: 60_000 })
     await expect(alert).toHaveCount(0)
+    await expect.poll(declarations).toContain('"recovered-authoring-anchor"')
+    expect(await declarations()).not.toContain('"live-authoring-anchor"')
     expect(await marked(), "the document was not reloaded").toBe(true)
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM")

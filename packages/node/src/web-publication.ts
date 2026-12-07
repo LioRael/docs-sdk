@@ -102,7 +102,14 @@ function nativeLocalInputs(snapshot: Snapshot) {
 }
 
 function nativeInputRevisions(snapshot: Snapshot, documents: readonly Document[]) {
-  if (documents.some((document) => document.nativeView || hasPackageIslands(document)))
+  if (
+    documents.some(
+      (document) =>
+        document.nativeView ||
+        hasPackageIslands(document) ||
+        document.contextVariants?.some((variant) => hasPackageIslands(variant.document)),
+    )
+  )
     return Object.fromEntries(
       nativeLocalInputs(snapshot).map(([path, file]) => [path, file.revision]),
     )

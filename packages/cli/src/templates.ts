@@ -193,10 +193,11 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
       source: collection.template.source,
       definitionRevision: await input.templateRevision(collection.template),
       edit: "source-only",
-      sections: collection.template.sections.map(({ id, title, required }) => ({
+      sections: collection.template.sections.map(({ id, title, required, when }) => ({
         id,
         ...(typeof title === "string" && { title }),
         required: required ?? false,
+        ...(when !== undefined && { when }),
       })),
       ...(collection.template.schema?.jsonSchema && {
         dataSchema: collection.template.schema?.jsonSchema,
