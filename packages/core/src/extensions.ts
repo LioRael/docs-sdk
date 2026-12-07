@@ -105,7 +105,7 @@ export interface Extension {
   ogRenderers?: readonly import("./og.js").OgRendererDefinition[]
   connections?: readonly Connection[]
   examples?: readonly import("./source-reference.js").DefinedExample[]
-  pages?: readonly import("./template.js").PageInput[]
+  pages?: readonly (Omit<import("./template.js").PageInput, "file"> & { file?: string })[]
   redirects?: readonly import("./outputs.js").Redirect[]
   dimensions?: ExtensionDimensions
   operations?: readonly Operation<any, any, any>[]

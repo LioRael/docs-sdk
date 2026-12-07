@@ -21,6 +21,7 @@ import { extname, join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import type { Manifest } from "@docs-sdk-dev/reader"
 
+import { packedRelease } from "./packed-install.ts"
 import { testInstalledExtension } from "./test-installed-extension.ts"
 import { checkLensoDocs } from "./check-lenso-docs.ts"
 
@@ -68,25 +69,9 @@ const disclosure = { scope: "components", id: "disclosure", dimensions: {} }
 const callout = { ...disclosure, id: "callout" }
 
 try {
-  const packed = Object.values<{
-    name: string
-    filename: string
-    version: string
-    files: { path: string; size: number }[]
-  }>(
-    JSON.parse(
-      run(
-        "npm",
-        [
-          "pack",
-          "--json",
-          "--pack-destination",
-          scratch,
-          ...packages.flatMap((name) => ["--workspace", "@docs-sdk-dev/" + name]),
-        ],
-        checkout,
-      ),
-    ),
+  const release = packedRelease(scratch)
+  const packed = release.filter(({ name }) =>
+    packages.some((pkg) => name === "@docs-sdk-dev/" + pkg),
   )
   assert.deepEqual(
     packed.map((pkg) => pkg.name).sort(),
@@ -135,24 +120,10 @@ try {
       }
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
-        const manual = pkg.files.filter((file) => /^(docs|skills)\//.test(file.path))
+        assert.ok(paths.includes("llms.txt"), "Ship the command guide")
         assert.ok(
-          manual.every((file) => /\.(md|json)$/.test(file.path)),
-          "Ship text and the Reader inventory only",
-        )
-        assert.ok(paths.includes("docs/zh-CN/index.md"), "Ship the Simplified Chinese manual index")
-        const manualBudget = 1024 * 1024
-        const chineseBytes = manual
-          .filter((file) => file.path.startsWith("docs/zh-CN/"))
-          .reduce((sum, file) => sum + file.size, 0)
-        const defaultBytes = manual.reduce((sum, file) => sum + file.size, 0) - chineseBytes
-        assert.ok(
-          defaultBytes < manualBudget,
-          `Installed English manual, shared metadata and skills exceed 1 MiB: ${defaultBytes}`,
-        )
-        assert.ok(
-          chineseBytes < manualBudget,
-          `Installed Simplified Chinese manual exceeds 1 MiB: ${chineseBytes}`,
+          paths.every((path) => !/^(docs|skills)\//.test(path)),
+          "Install product Skills separately and use the official Site for CLI documentation",
         )
       }
       for (const path of [
@@ -165,21 +136,15 @@ try {
       ])
         assert.ok(paths.includes(path))
       assert.ok(paths.every((path) => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
-      return [pkg.name.split("/")[1]!, join(scratch, pkg.filename)] as const
+      return [pkg.name.split("/")[1]!, pkg.file] as const
     }),
   )
-  const [creator] = Object.values(
-    JSON.parse(
-      run(
-        "npm",
-        ["pack", "--json", "--pack-destination", scratch, "--workspace", "create-docs-sdk"],
-        checkout,
-      ),
-    ) as Record<string, { filename: string; files: { path: string }[] }>,
-  )
+  const creator = release.find(({ name }) => name === "create-docs-sdk")
+  if (!creator) throw new Error("Missing create-docs-sdk archive.")
+  const creatorArchive = creator.file
   assert.ok(
-    creator!.files.some((file) => file.path === "template/gitignore") &&
-      creator!.files.some((file) => file.path === "dist/cli.js"),
+    creator.files.some((file) => file.path === "template/gitignore") &&
+      creator.files.some((file) => file.path === "dist/cli.js"),
   )
   const localDependencies = new Map(
     await Promise.all(
@@ -208,7 +173,7 @@ try {
         "--no-audit",
         "--no-fund",
         ...[...closure].map((name) => tarballs.get(name)!),
-        ...(names.includes("cli") ? [join(scratch, creator!.filename)] : []),
+        ...(names.includes("cli") ? [creatorArchive] : []),
         ...(names.includes("site")
           ? [
               "@types/node@22.20.5",
@@ -742,10 +707,8 @@ try {
       "-e",
       `
     import assert from "node:assert/strict"
-    import { resolveIntegration } from "@docs-sdk-dev/linker"
-    const result = await resolveIntegration(process.cwd(), "integrate", { providers: ["absent-provider"] })
-    assert.equal(result.status, "no-applicable-guide")
-    assert.deepEqual(result.gaps, [{ package: "absent-provider", reason: "provider-missing" }])
+    import { resolveModuleImports } from "@docs-sdk-dev/linker"
+    assert.equal(typeof resolveModuleImports, "function")
     assert.throws(() => import.meta.resolve("@docs-sdk-dev/core"), { code: "ERR_MODULE_NOT_FOUND" })
   `,
     ],
@@ -1069,51 +1032,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
   assert.match(guide.markdown, /Serve the generated static files/)
   const shipped = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/llms.txt"), "utf8")
-  // The installed package carries the guides and the skill for its own version.
-  assert.match(
-    await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"),
-    /^# Docs SDK guides/,
-  )
-  const manual = docs(
-    headless,
-    "context",
-    "--package",
-    "@docs-sdk-dev/cli",
-    "--export",
-    "installation",
-    "--from",
-    ".",
-  )
-  assert.equal(manual.status, "exact")
-  assert.equal(
-    manual.software.version,
-    JSON.parse(
-      await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/package.json"), "utf8"),
-    ).version,
-  )
-  assert.match(manual.value.markdown, /npm create docs-sdk/)
-  const shippedSkills = join(headless, "node_modules/@docs-sdk-dev/cli/skills")
-  assert.deepEqual((await readdir(shippedSkills)).sort(), [
-    "docs-framework",
-    "docs-sdk",
-    "docs-site",
-  ])
-  for (const name of await readdir(shippedSkills)) {
-    assert.ok((await readdir(join(shippedSkills, name, "references"))).length)
-    assert.ok(
-      (await readFile(join(shippedSkills, name, "SKILL.md"), "utf8")).startsWith(
-        `---\nname: ${name}\n`,
-      ),
-    )
-  }
-  assert.match(
-    await readFile(
-      join(headless, "node_modules/@docs-sdk-dev/cli/docs/get-started/installation.md"),
-      "utf8",
-    ),
-    /^# Installation/,
-  )
-  const migrationDir = join(shippedSkills, "docs-site/references")
+  const migrationDir = join(checkout, "skills/docs-site/references")
   const migrationWorkflow = await readFile(join(migrationDir, "migrate.md"), "utf8")
   assert.ok(migrationWorkflow.includes("--preview > migration-plan.json"))
   assert.ok(migrationWorkflow.includes('--write --expected-plan "$revision"'))
@@ -1312,7 +1231,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   const creating = join(scratch, "creating")
   const started = performance.now()
   await createProject(creating)
-  run("npm", ["install", "--no-audit", "--no-fund", join(scratch, creator!.filename)], creating)
+  run("npm", ["install", "--no-audit", "--no-fund", creatorArchive], creating)
   const created = join(scratch, "created-docs")
   assert.match(
     run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch),
@@ -1343,7 +1262,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
         ]),
       ),
       overrides: {
-        "create-docs-sdk": "file:" + join(scratch, creator!.filename),
+        "create-docs-sdk": "file:" + creatorArchive,
         ...Object.fromEntries(
           [...tarballs]
             .filter(
@@ -1572,11 +1491,6 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     await readFile(join(markdownOnly, "dist/site/index.html"), "utf8"),
     /Introduction · Documentation/,
   )
-  assert.match(
-    await readFile(join(created, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"),
-    /^# Docs SDK guides/,
-    "AGENTS.md's paths exist",
-  )
 
   const plugin = docs(created, "add", "page-actions")
   assert.equal(plugin.file, "content/extensions/page-actions.extension.ts")
@@ -1618,7 +1532,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     const overrides = Object.fromEntries(
       [...tarballs].map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path]),
     )
-    overrides["create-docs-sdk"] = "file:" + join(scratch, creator!.filename)
+    overrides["create-docs-sdk"] = "file:" + creatorArchive
     // The published Site starter installed Site alone. Its scripts now delegate to the installed CLI.
     for (const name of new Set([...Object.keys(project.dependencies), "@docs-sdk-dev/cli"])) {
       const replacement = overrides[name]
@@ -1709,7 +1623,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
 
   console.log(
-    "Packed Core, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.",
+    "Packed Core, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the CLI command guide, migrations from the repository Skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.",
   )
 } finally {
   await rm(scratch, { recursive: true, force: true })

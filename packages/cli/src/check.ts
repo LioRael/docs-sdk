@@ -82,7 +82,9 @@ export async function check(
     derivations: derivations?.rows,
     additionalContracts: definition.contractRules,
   }
-  const contracts = checkContracts(index, reader, contractOptions)
+  const fullContracts = () => checkContracts(index, reader, contractOptions)
+  // A standalone check needs the impact graph, not the complete report that review publishes.
+  const contracts = onImpact ? fullContracts() : undefined
 
   let only: Set<string> | undefined
   let acknowledgementsChanged = false
@@ -100,7 +102,7 @@ export async function check(
     const previous = await impact(
       root,
       { against, baselinePin },
-      { snapshot, definition, documents, index, contracts },
+      { snapshot, definition, documents, index, contracts: contracts ?? null },
     ).catch((error) => {
       if (
         against !== undefined ||
@@ -113,7 +115,9 @@ export async function check(
     baseline = previous?.baseline
     acknowledgementsChanged =
       (previous?.changes.some(({ path }) => path === derivationLockFile) ?? false) ||
-      (previous?.mode === "semantic" && previous.contractsChanged && against !== undefined)
+      (previous?.mode === "semantic" &&
+        against !== undefined &&
+        (!contracts || previous.contractsChanged))
     if (previous)
       affected = [
         ...new Set([
@@ -174,7 +178,9 @@ export async function check(
     ...(baseline && { baseline }),
     ...(affected && { affected }),
     scope,
-    ...(only ? checkContracts(index, reader, { ...contractOptions, only }) : contracts),
+    ...(only
+      ? checkContracts(index, reader, { ...contractOptions, only })
+      : (contracts ?? fullContracts())),
   }
 }
 

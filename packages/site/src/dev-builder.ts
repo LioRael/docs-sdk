@@ -36,6 +36,7 @@ export function createDevBuilder(root: string) {
     try {
       const ogCache: DevOgCache["documents"] = Object.create(null)
       const result = await buildSite(root, {
+        includeDrafts: true,
         accessSsr: true,
         projections,
         assemblies,

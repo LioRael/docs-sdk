@@ -113,7 +113,7 @@ function staticMetadata(text: string, source: string) {
 
 const declarations = new WeakMap<{ text: string }, string>()
 export function folderInput(path: string, file: { text: string }, source = path) {
-  if (!/(?:^|\/)_?meta\.ts$/.test(path)) return { path, source, text: file.text }
+  if (!/(?:^|[/.])_?meta\.ts$/.test(path)) return { path, source, text: file.text }
   let json = declarations.get(file)
   if (json === undefined) {
     json = staticMetadata(file.text, source)

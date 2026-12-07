@@ -30,4 +30,4 @@ Git 安装提供工作流程。API 和命令以使用方实际安装版本的文
 
 选择 [Site](/zh-CN/site/agent-quick-start/)、[Framework](/zh-CN/framework/agent-quick-start/)或 [SDK](/zh-CN/sdk/agent-quick-start/) 的 Agent 快速入门。提示词会提供接入步骤和加载 Skill 的指令。手动接入请参考[安装指南](/zh-CN/get-started/installation/)。
 
-离线的 Site 工作区如果已经安装 CLI，可读取该版本随包提供的 `skills/docs-site/SKILL.md`。手动安装到 Agent 时，请一并复制目录里的参考资料。
+离线使用时，保留已安装的 Skill 目录及其参考资料。

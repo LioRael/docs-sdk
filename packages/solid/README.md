@@ -125,7 +125,7 @@ Use `createReferenceBehavior(runtime, { href, describeEntity, allowed })` from `
 
 ## Scoped dimension controls
 
-The Site theme renders declared edition choices as static links. Preferences can opt into a picker with `presentation: { regions: ["document-header"] }`. Built-in placements include `header`, `sidebar` and `document-header`. A custom theme region can render its own named placement with `props.dimensionControls?.("my-inspector")`. Inline `<Tabs context="inputMethod">` and pickers for the same visible definition share selection.
+The Site theme renders declared edition choices as static links. The Site puts active edition and preference controls in the `navigation.filters` slot. A custom theme can set that slot to `null` and place individual controls with `props.dimensionControls?.("header", "inputMethod")`. Inline `<Tabs context="inputMethod">` and pickers for the same visible definition share selection.
 
 Embedded hosts can use the same state without a theme. Create one behavior per publication and reuse it across controls. The published identity selects the applicable project, scope and document definitions.
 

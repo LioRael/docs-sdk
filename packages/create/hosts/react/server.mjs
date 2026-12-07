@@ -318,7 +318,7 @@ async function openRuntime() {
     const markup = renderToString(
       createElement(
         "html",
-        { lang: page.locale, "data-docs-preset": "default" },
+        { lang: page.locale, "data-docs-preset": "default", "data-docs-theme-scope": "" },
         createElement(
           "head",
           null,

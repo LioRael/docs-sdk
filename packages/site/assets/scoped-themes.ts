@@ -1,49 +1,62 @@
-import { DocsError, type Document } from "@docs-sdk-dev/core"
+import { DocsError, editSource, isSourceAssetPath, type Document } from "@docs-sdk-dev/core"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
-import { composeThemes, type NativeDocsTheme } from "@docs-sdk-dev/web/theme"
+import { type NativeDocsTheme } from "@docs-sdk-dev/web/theme"
 
 export function createScopedThemes<Node>(
   base: NativeDocsTheme<Node>,
   layers: Readonly<Record<string, NativeDocsTheme<Node>>>,
+  compose: (...themes: readonly NativeDocsTheme<Node>[]) => NativeDocsTheme<Node>,
 ) {
   const cache = new Map<
     string,
-    { theme: NativeDocsTheme<Node>; tokens: boolean; paths: readonly string[] }
+    { theme: NativeDocsTheme<Node>; tokens: boolean; paths: readonly string[]; shell: string }
   >()
-  return function themeFor(document: Document) {
-    const entry = document.provenance.find(
-      ({ layer, git, source }) => layer === "entry" && !git && source.startsWith("content/pages/"),
-    )?.source
+  return function themeFor(document: Document, groupTheme?: string | null) {
+    const source = editSource(document)
+    const entry = source && isSourceAssetPath(source) ? source : undefined
     const parts = (
       entry ??
       ["content/pages", document.identity.scope, document.identity.id].filter(Boolean).join("/")
     ).split("/")
     const stem = parts.pop()!.replace(/\.(?:(?:doc|page|view)\.)?(?:mdx?|json|tsx?)$/, "")
-    const paths = []
-    for (let depth = 2; depth <= parts.length; depth++) {
-      const path = parts.slice(0, depth).join("/") + "/_theme"
-      if (Object.hasOwn(layers, path)) paths.push(path)
+    const paths: string[] = []
+    const add = (path: string) => {
+      if (Object.hasOwn(layers, path) && !paths.includes(path)) paths.push(path)
     }
+    const folders = (path: readonly string[]) => {
+      for (let depth = 1; depth <= path.length; depth++)
+        add(path.slice(0, depth).join("/") + "/_theme")
+    }
+    folders(parts)
     const named = document.meta?.theme
-    if (named !== undefined && named !== null && typeof named === "string") {
-      const path = Array.from(
-        { length: parts.length - 1 },
-        (_, index) => parts.slice(0, parts.length - index).join("/") + "/" + named + ".theme",
-      ).find((path) => Object.hasOwn(layers, path))
-      if (!path)
+    const themeOrigin = document.defaultOrigins?.findLast(({ field }) => field === "theme")
+    const origin = themeOrigin?.source
+    const explicit = origin ? !/(?:^|\/)_?meta\.(?:ts|json)$/.test(origin) : named !== undefined
+    function addNamed(name: string, owner: readonly string[], declaredAt?: string) {
+      const candidates = Array.from(
+        { length: owner.length },
+        (_, index) => owner.slice(0, owner.length - index).join("/") + "/" + name + ".theme",
+      )
+      const namedPath = candidates.find((path) => Object.hasOwn(layers, path))
+      if (!namedPath)
         throw new DocsError(
           "DOCS_SITE_INVALID",
-          "The named scoped theme is not available for this page.",
-          {
-            source: entry,
-            field: "theme",
-          },
+          "The scoped theme " + name + " is unavailable for " + (entry ?? document.route) + ".",
+          { source: declaredAt ?? entry, field: "theme" },
         )
-      paths.push(path)
+      add(namedPath)
     }
+    if (!explicit && typeof named === "string") {
+      const owner = origin && isSourceAssetPath(origin) ? origin.split("/").slice(0, -1) : parts
+      if (owner !== parts) folders(owner)
+      if (groupTheme !== null) addNamed(named, owner, origin)
+    }
+    if (typeof groupTheme === "string" && !(explicit && themeOrigin?.action === "clear"))
+      addNamed(groupTheme, parts)
+    if (explicit && typeof named === "string") addNamed(named, parts, origin)
     const path = parts.join("/") + "/" + stem + ".theme"
-    if (Object.hasOwn(layers, path) && !paths.includes(path)) paths.push(path)
+    if (!explicit && themeOrigin?.action !== "clear") add(path)
     if (!paths.length) return
     const key = paths.join("\n")
     let scoped = cache.get(key)
@@ -61,9 +74,25 @@ export function createScopedThemes<Node>(
         return layer
       })
       scoped = {
-        theme: composeThemes(base, ...selected),
+        theme: compose(base, ...selected),
         paths,
         tokens: selected.some((theme) => theme.tokens !== undefined),
+        shell: paths
+          .filter((_, index) => {
+            const layer = selected[index]!
+            return (
+              [layer.Header, layer.Sidebar, layer.Footer, layer.Pagination].some(
+                (region) => region !== undefined,
+              ) ||
+              Object.keys(layer.slots ?? {}).some(
+                (slot) =>
+                  slot !== "navigation.filters" &&
+                  !slot.startsWith("article.") &&
+                  !slot.startsWith("outline."),
+              )
+            )
+          })
+          .join(" "),
       }
       cache.set(key, scoped)
     }
@@ -82,6 +111,6 @@ export function scopedTokenStyles<Node>(
   scoped: ReturnType<ReturnType<typeof createScopedThemes<Node>>>,
   config?: ThemeConfig,
 ) {
-  if (!scoped?.tokens || config?.cssMode === "replace") return
+  if (!scoped?.tokens) return
   return themeTokenStyles(resolveTheme(config, scoped.theme.tokens))
 }

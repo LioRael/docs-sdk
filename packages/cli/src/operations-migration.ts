@@ -1,13 +1,7 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
+import type { MigrationSection } from "./migrate.js"
 import { migrationFrameworks } from "./framework-migration.js"
-import {
-  applyMigration,
-  migrateDocumentation,
-  migrationFile,
-  migrationPage,
-  type MigrationSection,
-} from "./migrate.js"
 
 import { text, sourceLine, offset, sha256, chunkByteLimit, paths } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
@@ -201,8 +195,10 @@ export const migrationOperations: readonly HostOperation[] = [
         },
       },
     },
-    run: (input: Parameters<typeof migrateDocumentation>[1], { root }: Host) =>
-      migrateDocumentation(root, input),
+    run: async (
+      input: Parameters<typeof import("./migrate.js").migrateDocumentation>[1],
+      { root }: Host,
+    ) => (await import("./migrate.js")).migrateDocumentation(root, input),
   }),
   defineOperation({
     id: "docs.migrate.page",
@@ -252,7 +248,10 @@ export const migrationOperations: readonly HostOperation[] = [
         properties: { section: { enum: [section] }, items: { type: "array", items } },
       })),
     },
-    run: (input: Parameters<typeof migrationPage>[1], { root }: Host) => migrationPage(root, input),
+    run: async (
+      input: Parameters<typeof import("./migrate.js").migrationPage>[1],
+      { root }: Host,
+    ) => (await import("./migrate.js")).migrationPage(root, input),
   }),
   defineOperation({
     id: "docs.migrate.file",
@@ -297,7 +296,10 @@ export const migrationOperations: readonly HostOperation[] = [
         nextCursor: text,
       },
     },
-    run: (input: Parameters<typeof migrationFile>[1], { root }: Host) => migrationFile(root, input),
+    run: async (
+      input: Parameters<typeof import("./migrate.js").migrationFile>[1],
+      { root }: Host,
+    ) => (await import("./migrate.js")).migrationFile(root, input),
   }),
   defineOperation({
     id: "docs.migrate.apply",
@@ -342,7 +344,9 @@ export const migrationOperations: readonly HostOperation[] = [
         next: text,
       },
     },
-    run: (input: Parameters<typeof applyMigration>[1], { root }: Host) =>
-      applyMigration(root, input),
+    run: async (
+      input: Parameters<typeof import("./migrate.js").applyMigration>[1],
+      { root }: Host,
+    ) => (await import("./migrate.js")).applyMigration(root, input),
   }),
 ]

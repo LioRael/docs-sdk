@@ -115,6 +115,38 @@ test("dependency order projects only active and available values, with determini
   )
 })
 
+test("static projections prune equivalent branches before reaching the work budget", () => {
+  const names = Array.from({ length: 14 }, (_, index) => "option" + index)
+  const definitions: DimensionDefinitions = {
+    ...Object.fromEntries(names.map((name) => [name, { values: ["off", "on"], default: "off" }])),
+    projection: {
+      values: ["mixed", "allOff", "allOn"],
+      default: "mixed",
+      defaults: [
+        { value: "allOff", when: Object.fromEntries(names.map((name) => [name, "off"])) },
+        { value: "allOn", when: Object.fromEntries(names.map((name) => [name, "on"])) },
+      ],
+    },
+  }
+  const registry = createDimensionRegistry(
+    [intro],
+    [{ owner: { kind: "project" }, source: "docs.config.ts", definitions }],
+  )
+  const keys = new Set(["projection"])
+  const result = registry.projections(intro.identity, keys, {}, 3)
+  assert.deepEqual(result.current, { projection: "allOff" })
+  assert.deepEqual(result.variants.map(({ context }) => context.projection).sort(), [
+    "allOn",
+    "mixed",
+  ])
+  for (const variant of result.variants)
+    assert.equal(
+      registry.resolve(intro.identity, variant.requested).effective.projection,
+      variant.context.projection,
+    )
+  assert.throws(() => registry.projections(intro.identity, keys, {}, 2), /up to 2 reading contexts/)
+})
+
 test("transient fallback preserves persisted intent across inactivation and reactivation", () => {
   const records = new Map<string, string>()
   const persistence = createPersistenceRuntime({

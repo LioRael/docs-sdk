@@ -103,6 +103,7 @@ type DocumentValues = Pick<ValueEnvironment, "props" | "state" | "data"> & {
 }
 
 export interface PageInput {
+  draft?: boolean
   props?: Record<string, DocumentProp> | StandardSchemaV1<unknown, Arguments>
   state?: Arguments
   derivedState?: DocumentStateDerivations
@@ -134,6 +135,8 @@ export interface PageInput {
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   slug?: string
   placementRoute?: string
+  routeParameters?: Readonly<Record<string, string>>
+  routeDimensions?: Readonly<Record<string, string>>
   meta?: Record<string, unknown>
   references?: Document["references"]
   derivedFrom?: Document["derivedFrom"]
@@ -495,6 +498,20 @@ export function resolveOrder(ids: readonly string[], order: unknown, source: str
   return [...encountered, ...ids.filter((id) => !encountered.has(id))]
 }
 
+function insertSections(order: readonly string[], config: TemplateConfig) {
+  const before = new Map<string, string[]>()
+  const after = new Map<string, string[]>()
+  for (const [id, { position }] of Object.entries(config.sections ?? {})) {
+    if (!position) continue
+    const anchor = position.before ?? position.after!
+    const positions = position.before === undefined ? after : before
+    const siblings = positions.get(anchor) ?? []
+    siblings.push(id)
+    positions.set(anchor, siblings)
+  }
+  return order.flatMap((id) => [...(before.get(id) ?? []), id, ...(after.get(id) ?? [])])
+}
+
 export function validateConfig(
   ids: readonly string[],
   value: unknown,
@@ -508,13 +525,31 @@ export function validateConfig(
       invalid("Expected an object of section overrides.", source, "sections")
     const valid = new Set(ids)
     for (const [id, patch] of Object.entries(value.sections)) {
-      if (!valid.has(id))
+      if (!object(patch)) invalid("Expected a section override.", source, `sections.${id}`)
+      const position = patch.position
+      if (position === undefined && !valid.has(id))
         throw new DocsError("DOCS_SECTION_UNKNOWN", `Unknown section ${id}.`, {
           source,
           section: id,
         })
-      if (!object(patch)) invalid("Expected a section override.", source, `sections.${id}`)
+      if (position !== undefined) {
+        const field = `sections.${id}.position`
+        if (valid.has(id) || !identifier.test(id) || !object(position))
+          invalid("Only a new section may declare its position.", source, field)
+        const fields = Object.keys(position)
+        const anchor = position.before ?? position.after
+        if (
+          fields.length !== 1 ||
+          !["before", "after"].includes(fields[0]!) ||
+          typeof anchor !== "string" ||
+          !valid.has(anchor)
+        )
+          invalid("Choose before or after an existing section.", source, field)
+        if (!checkContent(patch.replace))
+          invalid("A new section requires replacement content.", source, `sections.${id}.replace`)
+      }
       for (const [key, field] of Object.entries(patch)) {
+        if (key === "position") continue
         if (key === "access") {
           accessRules(field, source)
           continue
@@ -605,8 +640,9 @@ export function editionRoute(
   slug: string,
   style: readonly string[] | RouteStyle = defaultDimensions,
   placementRoute?: string,
+  routeDimensions?: Readonly<Record<string, string>>,
 ) {
-  return routeFor(identity, slug, "", routeStyleOf(style), placementRoute)
+  return routeFor(identity, slug, "", routeStyleOf(style), placementRoute, routeDimensions)
 }
 function routeFor(
   identity: Identity,
@@ -614,6 +650,7 @@ function routeFor(
   source: string,
   style: RouteStyle,
   placementRoute?: string,
+  routeDimensions?: Readonly<Record<string, string>>,
 ) {
   if (
     !identity.scope.split("/").every((part) => identifier.test(part)) ||
@@ -621,7 +658,9 @@ function routeFor(
     !identifier.test(slug)
   )
     invalid("Invalid scope, ID or slug.", source)
-  const edition = editionEntries(identity.dimensions ?? {}, style.order)
+  const edition = editionEntries(identity.dimensions ?? {}, style.order).filter(
+    ([key]) => !Object.hasOwn(routeDimensions ?? {}, key),
+  )
   if (edition.some(([key, value]) => !identifier.test(key) || !dimensionValue.test(value)))
     invalid("Invalid dimension name or value.", source)
   let prefix = "/" + identity.scope
@@ -749,16 +788,26 @@ export function createCompiler(
       revision?: string
     }
     values?: ValueEnvironment
+    namedValues?(source: string): Pick<ValueEnvironment, "named" | "namedOrigins">
     documentProps?: Arguments
     validateAccess?(rules: AccessRules, source: string): void
     recordAccessContexts?: boolean
     renderPlan?: boolean
     captureTree?: (tree: ReturnType<typeof import("./markdown-mdx.js").parseMdx>) => void
     componentsRevision?: string
+    includeDrafts?: boolean
     entryDefaults?<Data>(scope: string, entry: Entry<Data>): Entry<Data>
     validateEntryMetadata?<Data>(scope: string, entry: Entry<Data>): Promise<Entry<Data>>
   } = {},
 ) {
+  function includeEntry(entry: Entry<unknown>, source?: string) {
+    if (entry.draft !== undefined && typeof entry.draft !== "boolean")
+      throw new DocsError("DOCS_PAGE_INVALID", "draft must be a boolean.", {
+        source: entry.source ?? source,
+        field: "draft",
+      })
+    return options.includeDrafts === true || entry.draft !== true
+  }
   const entryDefaults = options.entryDefaults
   const validateEntryMetadata = options.validateEntryMetadata
   const configuredDimensions = options.dimensionDefinitions
@@ -866,19 +915,30 @@ export function createCompiler(
     const provenance: Provenance[] = []
     const entities = new Set<string>()
     const reads: import("./values.js").ValueObservation[] = []
+    const named = options.namedValues?.(source) ?? options.values
+    const data = documentValues?.data ?? options.values?.data
     function readValue(
       ref: ValueReference,
       line?: number,
       params?: import("./content-schema.js").Arguments,
       local?: Record<string, string>,
     ) {
+      const reference =
+        ref.kind === "value" &&
+        !Object.hasOwn(named?.named ?? {}, ref.key) &&
+        record(data) &&
+        Object.hasOwn(data, ref.key)
+          ? { ...ref, kind: "data" as const }
+          : ref
       const result = resolveValue(
-        ref,
+        reference,
         {
           ...options.values,
-          props: params ?? documentValues?.props ?? options.values?.props,
+          ...named,
+          params: params ?? options.values?.params,
+          props: documentValues?.props ?? options.values?.props,
           state: documentValues?.state ?? options.values?.state,
-          data: documentValues?.data ?? options.values?.data,
+          data,
           context: { ...options.values?.context, ...context, ...local },
         },
         { source, line },
@@ -922,7 +982,7 @@ export function createCompiler(
       value: (ref: ValueReference, args: import("./content-schema.js").Arguments) =>
         readValue(ref, undefined, args),
     }
-    return { readValue, provenance, entities, projections, reads }
+    return { readValue, provenance, entities, projections, reads, named: named?.named }
   }
 
   function fileAccess(text: string, source: string) {
@@ -1227,7 +1287,7 @@ export function createCompiler(
         ]),
         example: undefined,
         provenance: [
-          { source },
+          { source, ...(content.evidence && { evidence: content.evidence }) },
           assembly,
           ...values.provenance,
           ...result.dependencies.flatMap((dep) => dep.provenance),
@@ -1252,7 +1312,7 @@ export function createCompiler(
     const included =
       !fallback &&
       (includes ||
-        hasValueToken(loaded.text, !!dataKeys?.size) ||
+        hasValueToken(loaded.text, !!dataKeys?.size || !!Object.keys(values.named ?? {}).length) ||
         /^:::(?:scope|example)\s/m.test(loaded.text))
         ? await prepareIncludes(
             loaded.text,
@@ -1289,7 +1349,7 @@ export function createCompiler(
           )
         : undefined
     // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.
-    const usesRegistry = source.endsWith(".mdx") && !!components
+    const usesRegistry = source.endsWith(".mdx") && !!localComponents
     const reusable =
       !options.captureTree &&
       !fallback &&
@@ -1303,9 +1363,15 @@ export function createCompiler(
       headingLevel,
       resolveLink ? options.linkRevision : null,
       footnoteScope,
-      usesRegistry ? options.componentsRevision : null,
+      usesRegistry
+        ? [
+            options.componentsRevision,
+            assembly.source,
+            [...localComponents!.keys()].sort(),
+            Object.entries(effective).sort(([a], [b]) => a.localeCompare(b)),
+          ]
+        : null,
       !!options.renderPlan,
-      ...(grouped ? [effective] : []),
     ])
     let rendered = reusable ? cache.get(key) : undefined
     if (!rendered) {
@@ -1404,7 +1470,11 @@ export function createCompiler(
         ...values.entities,
       ]),
       provenance: [
-        { source, ...(loaded.revision !== undefined && { revision: loaded.revision }) },
+        {
+          source,
+          ...(loaded.revision !== undefined && { revision: loaded.revision }),
+          ...(content.evidence && { evidence: content.evidence }),
+        },
         assembly,
         ...values.provenance,
         ...receipts.flatMap((item) => item.provenance),
@@ -1422,6 +1492,7 @@ export function createCompiler(
       showMetadata?: readonly string[]
       slug?: string
       placementRoute?: string
+      routeDimensions?: Readonly<Record<string, string>>
       access?: AccessRule
       editionAccess?: AccessRule
       inheritedAccess?: AccessRules
@@ -1478,7 +1549,14 @@ export function createCompiler(
     }
 
     const declarations = documentDimensions(scope, entry, source)
-    const route = routeFor(identity, entry.slug ?? entry.id, source, style, entry.placementRoute)
+    const route = routeFor(
+      identity,
+      entry.slug ?? entry.id,
+      source,
+      style,
+      entry.placementRoute,
+      entry.routeDimensions,
+    )
     const accessOrigins = [...validateOrigins(entry.accessOrigins, source)]
     for (const kind of ["document", "edition"] as const) {
       const rules = declaration(kind === "document" ? entry.access : entry.editionAccess, source)
@@ -1634,6 +1712,7 @@ export function createCompiler(
 
   return {
     withNativeView,
+    includeEntry,
     entryDefaults: entryDefaults ?? (<Data>(_scope: string, entry: Entry<Data>) => entry),
     async page(
       page: PageInput,
@@ -1762,9 +1841,10 @@ export function createCompiler(
       },
     ): Promise<Document[]> {
       const { template } = collection
+      const included = suppliedEntries.filter((entry) => includeEntry(entry, collection.source))
       const defaultsApplied = entryDefaults
-        ? suppliedEntries.map((entry) => entryDefaults(collection.scope, entry))
-        : suppliedEntries
+        ? included.map((entry) => entryDefaults(collection.scope, entry))
+        : included
       const entries =
         validateEntryMetadata && defaultsApplied.some((entry) => entry.metadataSchema)
           ? await Promise.all(
@@ -1787,21 +1867,26 @@ export function createCompiler(
         configSource,
       )
       const definitions = new Map(template.sections.map((section) => [section.id, section]))
+      const inheritedIds = insertSections(ids, config)
+      const sharedOrder = insertSections(
+        resolveOrder(ids, config.order ?? [], configSource),
+        config,
+      )
       const sectionDefaults = new Map(
-        template.sections.map((section) => {
-          const inherited = section.inheritedAccess ?? []
+        sharedOrder.map((id) => {
+          const section = definitions.get(id)
+          const inherited = section?.inheritedAccess ?? []
           validateAccess(inherited, template.source)
           return [
-            section.id,
+            id,
             [
               ...inherited,
-              ...declaration(section.access, template.source),
-              ...declaration(config.sections?.[section.id]?.access, configSource),
+              ...declaration(section?.access, template.source),
+              ...declaration(config.sections?.[id]?.access, configSource),
             ],
           ]
         }),
       )
-      const sharedOrder = resolveOrder(ids, config.order ?? [], configSource)
       const bases = entries.map((entry) =>
         baseDocument(collection.scope, entry, entry.source ?? collection.source ?? template.source),
       )
@@ -1905,14 +1990,21 @@ export function createCompiler(
             }
             data = result.value
           }
-          const own = validateConfig(ids, { order: entry.order, sections: entry.sections }, source)
-          const entrySections = sectionAccess(entry.sectionAccess, ids, source)
+          const own = validateConfig(
+            inheritedIds,
+            { order: entry.order, sections: entry.sections },
+            source,
+          )
+          const order = insertSections(
+            own.order === undefined ? sharedOrder : resolveOrder(inheritedIds, own.order, source),
+            own,
+          )
+          const entrySections = sectionAccess(entry.sectionAccess, order, source)
           for (const rules of entrySections.values()) validateAccess(rules, source)
-          const order = own.order === undefined ? sharedOrder : resolveOrder(ids, own.order, source)
           const omitted: Document["omitted"] = []
           const sections: Document["sections"] = []
           for (const id of order) {
-            const definition = definitions.get(id)!
+            const definition = definitions.get(id)
             const shared =
               config.sections && Object.hasOwn(config.sections, id)
                 ? config.sections[id]
@@ -1941,9 +2033,9 @@ export function createCompiler(
             const omit = select("omit")
             const title =
               select("title").value ??
-              (typeof definition.title === "function"
+              (typeof definition?.title === "function"
                 ? definition.title({ data, source })
-                : definition.title)
+                : definition?.title)
             let generation: import("./generation.js").GenerationPlan | undefined
             const artifacts: Document["sections"][number]["artifacts"] = []
             if (!omit.value) {
@@ -1955,7 +2047,7 @@ export function createCompiler(
               let body: Contents | null
               if (!defaultBody) body = replace.value === false ? null : replace.value!
               else {
-                const result = await definition.build(sectionInput)
+                const result = (await definition?.build(sectionInput)) ?? null
                 if (isPreparedSection(result)) {
                   generation = {
                     ...result.plan,
@@ -2047,7 +2139,7 @@ export function createCompiler(
                 }
               }
             }
-            if (!artifacts.length && definition.required)
+            if (!artifacts.length && definition?.required)
               throw new DocsError(
                 "DOCS_REQUIRED_SECTION_EMPTY",
                 `Required section ${id} must have content.`,

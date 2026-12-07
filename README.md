@@ -45,7 +45,7 @@ bun run test:pack
 
 Run `bun run watch:packages` to keep JavaScript and declarations current while editing the SDK. Use `bun run build:packages` for a one-time build.
 
-When changing a public API, update the relevant guide and its examples in the same change. After editing the official manual or skill, run `bun run guide` and `bun run docs:package` to refresh the installed copies. See [AGENTS.md](AGENTS.md) for development commands and architecture boundaries.
+When changing a public API, update the relevant guide and its examples in the same change. Run `bun run guide` for CLI command changes and `bun run docs:package` for changes to the guides shipped by SDK packages. Install the official Skills from this repository. See [AGENTS.md](AGENTS.md) for development commands and architecture boundaries.
 
 ## Release packages
 

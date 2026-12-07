@@ -1,6 +1,5 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
-import { diffPublicationPage, diffPublications } from "./publication-diff.js"
 import { publicationHistory, rollbackPublication } from "@docs-sdk-dev/node/internal/publication"
 import { verifySite } from "@docs-sdk-dev/node/internal/publication"
 
@@ -85,8 +84,10 @@ export const publicationManagementOperations: readonly HostOperation[] = [
       properties: diffInputs,
     },
     output: publicationDiffOutput,
-    run: (input: Parameters<typeof diffPublications>[1], { root }: Host) =>
-      diffPublications(root, input),
+    run: async (
+      input: Parameters<typeof import("./publication-diff.js").diffPublications>[1],
+      { root }: Host,
+    ) => (await import("./publication-diff.js")).diffPublications(root, input),
   }),
   defineOperation({
     id: "docs.diff.page",
@@ -130,8 +131,10 @@ export const publicationManagementOperations: readonly HostOperation[] = [
         properties: { section: { enum: [section] }, items: { type: "array", items } },
       })),
     },
-    run: (input: Parameters<typeof diffPublicationPage>[1], { root }: Host) =>
-      diffPublicationPage(root, input),
+    run: async (
+      input: Parameters<typeof import("./publication-diff.js").diffPublicationPage>[1],
+      { root }: Host,
+    ) => (await import("./publication-diff.js")).diffPublicationPage(root, input),
   }),
   defineOperation({
     id: "docs.history",

@@ -12,6 +12,7 @@ import {
   type Context,
   type PublishedNavigation,
   type NavigationPlacement,
+  type NavigationPresentation,
   type SemanticIndex,
 } from "@docs-sdk-dev/reader"
 import { queryCollection, type CollectionRecord } from "@docs-sdk-dev/reader/collection"
@@ -22,7 +23,11 @@ import { localizedText, type LocalizedText } from "./navigation.js"
 
 type Reference = ReturnType<typeof doc>
 type NodeOptions = { id?: string; title?: LocalizedText; context?: Context; when?: Condition }
-type GroupOptions = NodeOptions & { role?: string; description?: LocalizedText }
+type GroupOptions = NodeOptions & {
+  role?: string
+  description?: LocalizedText
+  presentation?: NavigationPresentation
+}
 type DirectoryOptions = GroupOptions & {
   children?: readonly (NavigationDefinition | AutomaticPages)[]
 }
@@ -33,6 +38,7 @@ export type NavigationDefinition = NodeOptions &
         label: LocalizedText
         role?: string
         description?: LocalizedText
+        presentation?: NavigationPresentation
         children: readonly NavigationDefinition[]
       }
     | (DirectoryOptions & { kind: "directory"; path: string })
@@ -357,12 +363,35 @@ export function compileNavigationViews(
           }
           active.delete(node)
           if (node.kind === "directory" && !children.length) return []
+          const presentation = node.presentation
+          if (
+            presentation !== undefined &&
+            (!presentation ||
+              typeof presentation !== "object" ||
+              Array.isArray(presentation) ||
+              Object.keys(presentation).some(
+                (field) => !["theme", "toc", "sidebar", "outlineActions"].includes(field),
+              ) ||
+              (presentation.theme != null &&
+                (typeof presentation.theme !== "string" ||
+                  !/^[a-z0-9][a-z0-9.-]*$/.test(presentation.theme))) ||
+              (presentation.toc !== undefined && typeof presentation.toc !== "boolean") ||
+              (presentation.outlineActions !== undefined &&
+                typeof presentation.outlineActions !== "boolean") ||
+              (presentation.sidebar !== undefined &&
+                presentation.sidebar !== false &&
+                (typeof presentation.sidebar !== "string" || !presentation.sidebar.trim())))
+          )
+            return fail(
+              "Use a named theme, a named sidebar, or a boolean outline setting on a navigation group.",
+            )
           return [
             {
               id,
               title: title(node.title ?? label),
               kind: node.role ?? "group",
               ...(node.description !== undefined && { description: title(node.description) }),
+              ...(presentation && { presentation }),
               children,
             },
           ]

@@ -6,7 +6,7 @@ description: "读取已安装的手册，或查询特定产品的发布物。"
 
 ## 在 Docs SDK 项目上工作 [#work-on-a-docs-sdk-project]
 
-在项目的使用方工作区加载[对应产品的 Skill](/zh-CN/agent/skills/)，并从该工作区的锁文件和安装目录确定实际版本。如果包提供 `@docs-sdk-dev/<package>/docs/index.md`，先看索引，再打开当前任务所需的指南。Site 和 CLI 的任务也可使用 CLI 包内的 `docs/index.md` 和 `llms.txt`。
+在项目的使用方工作区加载[对应产品的 Skill](/zh-CN/agent/skills/)，并从该工作区的锁文件和安装目录确定实际版本。如果包提供 `@docs-sdk-dev/<package>/docs/index.md`，先看索引，再打开当前任务所需的指南。处理 Site 和 CLI 任务时，使用官方指南，并运行 `docs guide` 查看当前安装版本的命令。
 
 Reader 或 Framework 使用方可以直接查自己的随包文档、导出和类型声明。旧版本没有随包文档时，结合该发行版的 README 和声明文件核对官网使用的 API、签名和宿主要求。从 Git 安装的 Skill 可能包含晚于项目当前版本的工作流程。
 
@@ -21,10 +21,10 @@ docs context "How do I install the command line tools?"
 Context 返回发布物中匹配的内容和出处。如果某项能力通过软件包的文档导出分发，从它的实际使用方解析。
 
 ```sh
-docs context --package @docs-sdk-dev/cli --export installation --from .
+docs context --package my-sdk --export getting-started --from .
 ```
 
-包必须声明这个导出。旧版如果没有声明，仍可读取它随包安装的文件。
+将 `my-sdk` 和 `getting-started` 替换为已安装的包及其声明的文档导出。
 
 任务涉及特定框架时，在检索或读取请求中传入对应偏好。还需要语言、版本或其他已声明的选项时，把它们放进同一请求。
 

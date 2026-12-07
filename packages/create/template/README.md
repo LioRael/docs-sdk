@@ -13,7 +13,7 @@ Create or edit pages under `content`. For example, `content/guide/deploy.md` bec
 
 ## TypeScript authoring
 
-Add a `.ts` semantic document or a Solid `.tsx` view under `content`. This starter includes the JSX settings and packages used by the native authoring guide at `node_modules/@docs-sdk-dev/cli/docs/site/authoring.md`. Run `npm run typecheck` after editing TypeScript.
+Add a `.ts` semantic document or a Solid `.tsx` view under `content`. This starter includes the JSX settings and packages used by the [native authoring guide](https://docs-sdk.dev/site/authoring/). Run `npm run typecheck` after editing TypeScript.
 
 ## Theme customization
 
@@ -27,7 +27,7 @@ export default defineConfig({
 })
 ```
 
-For preset selection and typed Solid slots, read `node_modules/@docs-sdk-dev/cli/docs/reference/configuration.md`.
+For preset selection and typed Solid slots, read the [configuration reference](https://docs-sdk.dev/reference/configuration/).
 
 ## Enable an extension
 
@@ -54,4 +54,4 @@ dimensionDefinitions:
 </Tabs>
 ```
 
-Both choices use `/guide/verify/`. To share this choice across the guides, set `defaults.dimensionDefinitions` in `content/guide/_meta.json`. For a translation, add an actual edition in an `@locale=fr` folder. The logical document inherits its definitions across all editions. The installed CLI guide `docs/site/editions.md` covers defaults, sparse availability and migration.
+Both choices use `/guide/verify/`. To share this choice across the guides, set `defaults.dimensionDefinitions` in `content/guide/_meta.json`. For a translation, add an actual edition in an `@locale=fr` folder. The logical document inherits its definitions across all editions. The [official editions guide](https://docs-sdk.dev/site/editions/) covers defaults, sparse availability and migration.

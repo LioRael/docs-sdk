@@ -93,8 +93,13 @@ export async function capture(root: string, authorized?: SourceAccess) {
   return { files, publicAssets, revision, ...(environment && { environment }) }
 }
 
-export function replaceSnapshotInput(snapshot: Snapshot, path: string, text: string): Snapshot {
-  const bytes = Buffer.from(text)
+export function replaceSnapshotInput(
+  snapshot: Snapshot,
+  path: string,
+  input: string | Uint8Array,
+): Snapshot {
+  const bytes = typeof input === "string" ? Buffer.from(input, "utf8") : Buffer.from(input)
+  const text = typeof input === "string" ? input : bytes.toString("utf8")
   const files = new Map(snapshot.files)
   files.set(path, { text, revision: digest(bytes), bytes: () => new Uint8Array(bytes) })
   const publicAssets = new Map(snapshot.publicAssets)

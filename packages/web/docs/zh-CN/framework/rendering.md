@@ -56,10 +56,9 @@ Read the publication from its deployed URL.
 
 ```ts
 import { value } from "@docs-sdk-dev/core"
-import { defineView } from "@docs-sdk-dev/core/authoring"
+import { defineDocument } from "@docs-sdk-dev/core/authoring"
 import { content } from "@docs-sdk-dev/core/content"
 import { defineContextKey } from "@docs-sdk-dev/core/context"
-import { defineConfig } from "@docs-sdk-dev/site/config"
 
 const runtime = defineContextKey({
   id: "runtime",
@@ -68,15 +67,17 @@ const runtime = defineContextKey({
   writable: true,
 })
 
-export default defineConfig({
+export default {
   site: {
     context: { keys: [runtime], grants: { Tabs: { read: ["runtime"], write: ["runtime"] } } },
   },
-  views: [
-    defineView({
+  pages: [
+    defineDocument({
       id: "read-help",
+      scope: "views",
+      file: "docs.config.ts",
       title: "Read the help article",
-      content: [
+      parts: [
         content.tabs({
           bind: value.bind(value.context(runtime)),
           items: ({ context }) =>
@@ -93,7 +94,7 @@ export default defineConfig({
       ],
     }),
   ],
-})
+}
 ```
 
 分支内容由发布者求值。把写权限授给实际修改该键的组件即可。同一个选择可以绑定到多个位置。

@@ -5,14 +5,17 @@
   color: var(--docs-color-text, inherit);
   background: var(--docs-color-canvas, transparent);
 }
+
 .docs-ui-panel [data-docs-layout] {
   display: grid;
-  gap: var(--docs-layout-gap, 1.5rem);
+  gap: var(--docs-layout-column-gap, 1.5rem);
   align-items: start;
 }
+
 .docs-ui-panel [data-docs-layout] > * {
   min-inline-size: 0;
 }
+
 @container (min-width: 48rem) {
   .docs-ui-panel [data-docs-layout] {
     --docs-panel-nav: ;
@@ -27,7 +30,8 @@
   }
 }
 
-:where([data-slot="button"], [data-slot="select-trigger"], [data-slot="input"]) {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :where([data-slot="button"], [data-slot="select-trigger"], [data-slot="input"]) {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -39,35 +43,41 @@
   color: inherit;
   font: inherit;
 }
-:where([data-slot="button"], [data-slot="select-trigger"], [data-slot="input"]):focus-visible {
+
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :where([data-slot="button"], [data-slot="select-trigger"], [data-slot="input"]):focus-visible {
   outline: 2px solid var(--docs-color-focus, Highlight);
   outline-offset: 2px;
 }
-:where([data-slot="button"], [data-slot="select-trigger"], [data-slot="input"]):is(
-  :disabled,
-  [data-disabled]
-) {
+
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :where([data-slot="button"], [data-slot="select-trigger"], [data-slot="input"]):is(
+    :disabled,
+    [data-disabled]
+  ) {
   opacity: 0.55;
 }
 
 /* Shared popup styling for the documented UI SDK parts. */
-:root {
+
+:where([data-docs-theme-scope], html[data-docs-preset]) {
   --docs-control-surface: light-dark(white, #1a1a19);
   --docs-control-shadow:
     inset 0 0 0 1px var(--docs-popup-text), 0 2px 3px -1px light-dark(#17171729, #0009);
-  --docs-popup-surface: light-dark(white, #212120);
+  --docs-popup-surface: var(--docs-color-elevated, light-dark(white, #212120));
   --docs-popup-hover: light-dark(#f4f4f3, #262625);
-  --docs-popup-text: light-dark(#171717, #dedcd7);
-  --docs-popup-border: light-dark(#a2a2a0, #6f6e6b);
+  --docs-popup-text: var(--docs-color-text, light-dark(#171717, #dedcd7));
+  --docs-popup-border: var(--docs-color-border, light-dark(#a2a2a0, #6f6e6b));
   --docs-popup-shadow:
     0 2px 4px -1px light-dark(#1717170f, #0008), 0 9px 22px -6px light-dark(#17171729, #000c);
 }
 
-:where(
-  [data-slot="select-trigger"]:not(:has(> svg)),
-  .docs-header-menu-trigger,
-  .docs-header-select > .docs-preference-fallback
-)::after {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :where(
+    [data-slot="select-trigger"]:not(:has(> svg)),
+    .docs-header-menu-trigger,
+    .docs-header-select > .docs-preference-fallback
+  )::after {
   content: "";
   flex: none;
   inline-size: 6px;
@@ -78,38 +88,41 @@
   rotate: 45deg;
 }
 
-:is(
-  details[open] > .docs-header-menu-trigger,
-  .docs-header-menu-trigger[data-open],
-  [data-slot="select-trigger"][data-open]
-)::after {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is(
+    details[open] > .docs-header-menu-trigger,
+    .docs-header-menu-trigger[data-open],
+    [data-slot="select-trigger"][data-open]
+  )::after {
   translate: 0 1px;
   rotate: 225deg;
 }
 
-:is(
-  .docs-header-menu .docs-header-menu-panel,
-  [data-slot="select-content"],
-  [data-slot="menu-content"]
-) {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is(
+    .docs-header-menu .docs-header-menu-panel,
+    [data-slot="select-content"],
+    [data-slot="menu-content"]
+  ) {
   min-inline-size: min(max(176px, var(--anchor-width, 0px)), calc(100vw - 16px));
   padding: 5px;
 }
 
-:where(
-  .docs-header-menu .docs-header-menu-panel,
-  [data-slot="select-content"],
-  [data-slot="menu-content"],
-  [data-slot="popover-content"],
-  [data-slot="tooltip-content"]
-) {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :where(
+    .docs-header-menu .docs-header-menu-panel,
+    [data-slot="select-content"],
+    [data-slot="menu-content"],
+    [data-slot="popover-content"],
+    [data-slot="tooltip-content"]
+  ) {
   box-sizing: border-box;
   max-inline-size: calc(100vw - 16px);
   max-block-size: var(--available-height, 16rem);
   margin: 0;
   overflow: auto;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--docs-shape-panel-radius, 0);
   background: var(--docs-popup-surface);
   color: var(--docs-popup-text);
   box-shadow:
@@ -119,24 +132,32 @@
   line-height: 20px;
 }
 
-:where([data-slot="popover-content"], [data-slot="tooltip-content"]) {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :where([data-slot="popover-content"], [data-slot="tooltip-content"]) {
   box-shadow:
     0 0 0 1px var(--docs-popup-border),
     var(--docs-popup-shadow);
 }
-:where([data-slot="popover-content"]) {
+
+:where([data-docs-theme-scope], html[data-docs-preset]) :where([data-slot="popover-content"]) {
   inline-size: 18rem;
   padding: 16px;
   font-size: 13px;
 }
-:where([data-slot="tooltip-content"]) {
+
+:where([data-docs-theme-scope], html[data-docs-preset]) :where([data-slot="tooltip-content"]) {
   max-inline-size: min(16rem, var(--available-width, 16rem));
   padding: 6px 10px;
   font-size: 12px;
   line-height: 16px;
 }
 
-:is(.docs-header-menu .docs-header-menu-link, [data-slot="select-item"], [data-slot="menu-item"]) {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is(
+    .docs-header-menu .docs-header-menu-link,
+    [data-slot="select-item"],
+    [data-slot="menu-item"]
+  ) {
   position: relative;
   display: flex;
   align-items: center;
@@ -149,25 +170,30 @@
   text-decoration: none;
 }
 
-:is(
-  .docs-header-menu .docs-header-menu-link:is(:hover, :focus-visible),
-  :is([data-slot="select-item"], [data-slot="menu-item"])[data-highlighted]
-) {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is(
+    .docs-header-menu .docs-header-menu-link:is(:hover, :focus-visible),
+    :is([data-slot="select-item"], [data-slot="menu-item"])[data-highlighted]
+  ) {
   background: var(--docs-popup-hover);
 }
 
-[data-slot="select-item"][data-highlighted] {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-slot="select-item"][data-highlighted] {
   box-shadow: inset 0 0 0 1px var(--docs-popup-text);
 }
 
-.docs-header-menu .docs-header-menu-link[aria-current] {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  .docs-header-menu
+  .docs-header-menu-link[aria-current] {
   text-decoration: none;
 }
 
-:is(
-  .docs-header-menu .docs-header-menu-link[aria-current],
-  [data-slot="select-item"][aria-selected="true"]
-)::after {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is(
+    .docs-header-menu .docs-header-menu-link[aria-current],
+    [data-slot="select-item"][aria-selected="true"]
+  )::after {
   content: "";
   position: absolute;
   inset-inline-end: 10px;
@@ -180,12 +206,13 @@
   border-width: 0 0 1px 1px;
 }
 
-[data-slot="select-item"][data-disabled] {
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-slot="select-item"][data-disabled] {
   opacity: 0.5;
 }
 
 /* UI SDK documentation Frame, ComponentGrid, Callout, Steps and reference rows. */
-:root {
+
+:where([data-docs-theme-scope], html[data-docs-preset]) {
   --docs-reference-ink: var(--docs-color-text, light-dark(oklch(0.145 0 0), oklch(0.985 0 0)));
   --docs-reference-subtle: light-dark(oklch(0.48 0 0), oklch(0.72 0 0));
   --docs-reference-background: light-dark(
@@ -201,7 +228,7 @@
   --docs-reference-code: var(--docs-typography-code, ui-monospace, monospace);
 }
 
-:where(:root:not([data-docs-preset]), :root[data-docs-preset="default"]) {
+:where(:where([data-docs-theme-scope], html[data-docs-preset]):not([data-docs-skin="fumadocs"])) {
   :where(
     [data-docs-callout],
     [data-docs-cards] > li,
@@ -524,8 +551,8 @@
   }
 }
 
-.docs-frame-tab,
-:where(:root:not([data-docs-preset]), :root[data-docs-preset="default"])
+:where([data-docs-theme-scope], html[data-docs-preset]) .docs-frame-tab,
+:where(:where([data-docs-theme-scope], html[data-docs-preset]):not([data-docs-skin="fumadocs"]))
   .docs-tabs
   > [data-slot="tabs"]
   > [role="tablist"]
@@ -555,7 +582,8 @@
     outline-offset: -2px;
   }
 }
-:where(:root:not([data-docs-preset]), :root[data-docs-preset="default"]) {
+
+:where(:where([data-docs-theme-scope], html[data-docs-preset]):not([data-docs-skin="fumadocs"])) {
   .docs-tabs > [data-slot="tabs"] > [role="tablist"] {
     display: flex;
     gap: 4px;

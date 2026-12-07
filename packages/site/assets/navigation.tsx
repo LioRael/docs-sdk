@@ -28,7 +28,7 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
     const restoreFocus = summary.contains(document.activeElement)
     folder.replaceWith(host)
     const mobileMenu =
-      document.documentElement.dataset.docsPreset === "default" &&
+      document.documentElement.dataset.docsSkin !== "fumadocs" &&
       host.classList.contains("nav-mobile")
     const [open, setOpen] = createSignal(folder.open)
     let trigger!: HTMLButtonElement

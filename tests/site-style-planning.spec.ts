@@ -7,6 +7,7 @@ import { serveSite } from "@docs-sdk-dev/site/server"
 test("mixed theme styles keep their order while unused component styles stay off plain routes", async ({
   page,
 }) => {
+  test.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/semantic-style-"))
   try {

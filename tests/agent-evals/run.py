@@ -21,7 +21,7 @@ ARGS.add_argument("--runtime", required=True, type=Path)
 ARGS.add_argument("--out", required=True, type=Path)
 ARGS.add_argument("--tasks", nargs="+", choices=TASKS, default=DEFAULT_TASKS)
 ARGS.add_argument("--arms", nargs="+", choices=["A", "B", "C", "D"], default=["A", "B", "C"])
-ARGS.add_argument("--docs", type=Path, default=ROOT / "packages/cli/docs")
+ARGS.add_argument("--docs", type=Path, default=ROOT / "apps/web/content/pages")
 ARGS.add_argument("--skill", type=Path, default=ROOT / "skills")
 ARGS.add_argument("--legacy-skill", type=Path)
 ARGS.add_argument("--model", default="gpt-6.2-sol")
@@ -63,7 +63,7 @@ def setup_modules(root, runtime, arm, old, skill):
         if package.name == "cli" and arm in ("B", "C", "D"):
             docs = package / "docs" if old else args.docs
             if docs.exists():
-                shutil.copytree(docs, dest / "docs")
+                shutil.copytree(docs, root / ".reference/docs")
     if arm in ("C", "D"):
         source = args.legacy_skill if arm == "D" else args.skill / skill
         if arm == "C" and (args.skill / "SKILL.md").is_file():
@@ -116,7 +116,7 @@ def run_case(case):
     manual = (
         "Official guides ship in the installed product package's docs/ directory when available."
         if skill != "docs-site"
-        else "Official guides are available under node_modules/@docs-sdk-dev/cli/docs when shipped for this version."
+        else "An offline snapshot of the official guides, when supplied, is under .reference/docs."
     )
     context = {
         "A": "No official guides or Skill are supplied.",

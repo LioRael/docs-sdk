@@ -8,7 +8,25 @@ description: "在应用的路由和会话内组合正文、导航、目录与阅
 
 ## 接入页内目录 [#attach-an-outline]
 
-使用当前文档解析后的目录。目录视图声明了分组时，再渲染嵌套分组。用发布物中的锚点值生成链接。自定义文档容器需要跟踪滚动位置时，给 `Document.Root` 设置 `trackOutline`。正文在嵌套面板内滚动时，在实际承担滚动的元素上加 `data-docs-scroll-root`。
+使用当前文档解析后的目录。目录视图声明了分组时，再渲染嵌套分组。用发布物中的锚点值生成链接。在 React 或 Next.js 的嵌套滚动面板中跟踪页内目录时，在服务端 `Document.Root` 启用 `trackOutline`，并在实际滚动的面板上加 `data-docs-scroll-root`。用已解析的锚点构建目录，再将它放进同一个文档根节点。
+
+```tsx
+import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+import { Document } from "@docs-sdk-dev/react/server"
+
+export function ReadingPane({ document }: { document: CompiledDocument }) {
+  return (
+    <Document.Root trackOutline>
+      <div data-docs-scroll-root style={{ maxHeight: "70vh", overflowY: "auto" }}>
+        <Document.Title document={document} />
+        <Document.Content document={document} />
+      </div>
+    </Document.Root>
+  )
+}
+```
+
+在应用中托管 Solid 文档时，通过 `Document.Root` 的 `scrollRoot` 属性传入滚动元素。
 
 从目录点击、在新标签页打开，以及从客户端水合前复制链接，分别验证同一个标题。目录中隐藏的标题仍然可以在正文里保留有效锚点。
 
@@ -22,8 +40,33 @@ description: "在应用的路由和会话内组合正文、导航、目录与阅
 
 用共享令牌配置排版、界面底色和状态色，用宿主框架的 `defineTheme` 定义具名区域和自定义渲染器。Next.js 的服务端布局可以在客户端控件水合前应用生成的令牌 CSS。只把需要浏览器状态的最小部分放进客户端组件。分别在浅色和深色外观下打开带片段的 URL，检查首次渲染。
 
+## 自定义主题插槽 [#customize-individual-theme-slots]
+
+用 `defineTheme` 修改指定插槽，保留默认布局。省略的插槽继承上一层。传入组件可以替换插槽，也可以渲染 `children` 来包裹默认内容。把插槽设为 `null` 会移除其内容。
+
+```tsx
+import { defineTheme, staticRegion } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  slots: {
+    "brand.after": staticRegion(() => <a href="/status/">Service status</a>),
+    "header.end": staticRegion(({ children }) => <div class="header-controls">{children}</div>),
+    "article.before": ({ document }) => <p>Guide {document.identity.id}</p>,
+    "outline.actions": null,
+  },
+})
+```
+
+React 从 `@docs-sdk-dev/react/theme` 导入同一组 API。品牌、头部和导航插槽位于 Site 的持久布局中。组件在不同文档间渲染相同标记时，可用 `staticRegion` 标记。正文和目录插槽跟随当前文档。默认 Site 支持在软导航时更新页面作用域的样式和令牌。更换持久布局内容或使用自定义布局时，可能需要整页加载。
+
+Site 把当前可用的版本、偏好和语言控件放在 `navigation.filters` 中。将插槽设为 `null` 可以隐藏自动控件，通过 `dimensionControls?.("header", "framework")` 可以放置指定维度。令牌预设控制外观。Solid 站点可使用 `site.theme.skin: "fumadocs"` 选择 Fumadocs 外观。
+
 ## 设置 Site 主题的作用域 [#scope-a-site-theme]
+
+在 `nav.group` 中设置 `presentation: { theme: "product", toc: false }`，可以为分组内的文档选择命名主题并隐藏页面上的目录。文档出现在多个侧栏分组时，无论读者如何进入该路由，都由第一个位置继承展示设置。文档可以在自己的 `presentation` 中覆盖侧栏或目录设置，语义大纲仍可由读者和工具读取。
+
+把 `Header` 或 `Outline` 等区域设为 `null`，可在当前作用域隐藏它。传入组件并渲染其子节点，可以包裹继承的区域。
 
 在 `content/pages/guide/_theme.tsx` 中导出当前渲染框架的 `defineTheme`，即可为整个目录设置主题。构建时依次应用全局主题、从外到内的目录主题、所选的命名主题，以及与文档同名的主题。例如 `guide/setup.md` 可以用 `guide/setup.theme.tsx` 覆盖页内目录操作或整个 `Layout`。同一个主题可提供布局、插槽、内容渲染器、令牌和 CSS。
 
-在 `_meta.json` 或 `_meta.ts` 中使用 `defaults: { theme: "product" }`，或在文档 frontmatter 中使用 `theme: product`。Site 会从当前目录向上查找最近的 `product.theme.tsx`。当一个项目支持两个渲染框架时，使用 `_theme.solid.tsx`、`_theme.react.tsx` 或对应的 `product.theme.solid.tsx` 和 `product.theme.react.tsx`。Site 优先选择与当前渲染框架匹配的文件，通用文件适合共享令牌等不依赖 JSX 的配置。用 `_meta` 配置导航分组，在主题中用框架组件修改各个阅读区。布局或插槽可以调用 `dimensionControls?.("sidebar", "packageManager")` 放置指定维度的控件。省略维度名时会渲染该区域配置的维度。
+在 `_meta.json` 或 `_meta.ts` 中使用 `defaults: { theme: "product" }`，或在文档 frontmatter 中使用 `theme: product`。Site 会从当前目录向上查找最近的 `product.theme.tsx`。文档显式选择的主题优先于同名主题文件。将文档的 `theme` 设为 `null` 会保留全局和目录主题，并跳过命名主题和同名主题。当一个项目支持两个渲染框架时，使用 `_theme.solid.tsx`、`_theme.react.tsx` 或对应的 `product.theme.solid.tsx` 和 `product.theme.react.tsx`。Site 优先选择与当前渲染框架匹配的文件，通用文件适合共享令牌等不依赖 JSX 的配置。用 `_meta` 配置导航分组，在主题中用框架组件修改各个阅读区。布局或插槽可以调用 `dimensionControls?.("sidebar", "packageManager")` 放置指定维度的控件。调用 `dimensionControls?.("navigation.filters")` 可一起渲染当前可用的控件。

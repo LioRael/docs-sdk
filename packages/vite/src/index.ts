@@ -1,13 +1,12 @@
-import { randomUUID } from "node:crypto"
-import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
+import { realpath, stat } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path"
+import { isAbsolute, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DocsError } from "@docs-sdk-dev/core"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
 import { publicationAssetBytes } from "@docs-sdk-dev/node/internal/publication"
 import type { Snapshot } from "@docs-sdk-dev/node/internal/project"
-import { projectDeclarations } from "@docs-sdk-dev/node/internal/project"
+import { projectDeclarations, writeProjectDeclarations } from "@docs-sdk-dev/node/internal/project"
 import { ignoredInput } from "@docs-sdk-dev/node/internal/project-inputs"
 import {
   compileWebPublication,
@@ -92,24 +91,6 @@ function moduleRegistry(root: string, documents: Parameters<typeof webModules>[0
   ].join("\n")
 }
 
-async function writeDeclarations(root: string, declarations: string) {
-  const path = resolve(root, ".docs-sdk/vite-project.d.ts")
-  if (
-    (await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== "ENOENT") throw error
-    })) === declarations
-  )
-    return
-  const pending = path + "." + randomUUID()
-  await mkdir(dirname(path), { recursive: true })
-  try {
-    await writeFile(pending, declarations, { flag: "wx" })
-    await rename(pending, path)
-  } finally {
-    await rm(pending, { force: true })
-  }
-}
-
 /** Compile documentation inside Vite's existing build and dev lifecycle. */
 export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
   const cache = createWebPublicationCache()
@@ -184,7 +165,8 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
           { source: path },
         )
     }
-    if (declarations !== undefined) await writeDeclarations(root, declarations)
+    if (declarations !== undefined)
+      await writeProjectDeclarations(resolve(root, ".docs-sdk/vite-project.d.ts"), declarations)
     return {
       publication,
       modules: moduleRegistry(root, publication.documents),

@@ -39,7 +39,69 @@ Values from the closest folder win. Dimensions and context values merge by key. 
 
 Access rules from every enclosing scope must pass. A context default uses a declared key, and `locked` keeps descendants from changing that value. Folder metadata can narrow existing grants and never creates new grants. Use `docs explain /reference/recovery/` to see which source contributed a default.
 
+Put page-specific defaults in a `guide.meta.ts` or `guide.meta.json` file beside `guide.md`. A TypeScript file default-exports a serializable object. Frontmatter overrides ordinary defaults. Access requirements from the companion, document and enclosing folders accumulate. Declare each section’s access in one place.
+
+## Share build-time Values
+
+Put shared JSON values in `value.ts` or `value.json`. The root file applies to the project. A file under `content/` or any ancestor folder applies to its pages. A companion such as `setup.value.json` applies to `setup.md` or `setup.mdx`. The nearest declaration replaces each matching key, including objects and `null`.
+
+```json title="content/guides/setup.value.json"
+{
+  "version": "1.2.3",
+  "registry": { "name": "npm" }
+}
+```
+
+Use a bare reference in prose, or select a field explicitly. For MDX, use `<Value ref="registry#name" />` to read a field. Configured data, reading preferences and include parameters still use their explicit namespaces.
+
+```markdown
+Install version {{version}} from {{registry#name}}.
+```
+
+A TypeScript file default-exports the same JSON shape and runs with the project's trusted build configuration. Its imports are subject to the captured project inputs. Any value printed in a document can appear in the published Markdown, search, and agent output. Register trusted calculations with `values.computed`. Use `{{compute.name}}` for a calculation with no inputs or `{{compute(name,{"version":"v2"})}}` to pass JSON inputs.
+
+## Generate pages from dynamic folders
+
+Name a folder `[product]` to give it a route parameter. List the allowed keys in that folder's `_meta.json`. A key is the stable identity component. Set a separate slug when the URL should use a different spelling.
+
+```json title="content/products/[product]/_meta.json"
+{
+  "params": {
+    "product": [{ "key": "toolkit", "slug": "ui" }, "cli"]
+  }
+}
+```
+
+A nested folder can enumerate records from a local Source. The Source receives the stable ancestor keys in `routeParameters`. Its record IDs become stable keys, and an optional record slug becomes the URL segment.
+
+```json title="content/products/[product]/[version]/_meta.json"
+{ "params": { "version": { "source": "./source.ts" } } }
+```
+
+```ts title="content/products/[product]/[version]/source.ts"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
+
+export default inlineSource(({ routeParameters }) => {
+  const id = routeParameters?.product === "toolkit" ? "v2" : "v1"
+  return [{ id, title: id, data: {} }]
+})
+```
+
+When a Source already lists complete combinations, add `"routeTuples": { "source": "./source.ts" }` to the leaf folder’s `_meta.json`. Each record supplies all the path parameters in `data.params` as stable strings or objects with `key` and `slug`. The same combinations apply to the pages under that folder. Use either tuples or separate declarations for a parameter.
+
+To use a route parameter as an edition, specify the declared dimension in that parameter's configuration. For example, `"release": { "dimension": "version", "values": ["v1", "v2"] }` uses the parameter in the URL and the `version` dimension in the document identity. Ordinary parameters continue to distinguish separate documents.
+
+Put `index.md` inside the folder for its landing page, or add a named page such as `installation.md`. An empty Source result publishes no pages for that binding. In Markdown, `{{resource.route#params.product}}` reads the current stable product key. Relative links between pages in the same binding resolve to their generated URLs. The physical source file and nearby Values, templates and metadata still control authoring.
+
+Set `draft: true` on a document to keep it in local development until it is ready to publish. Markdown and MDX use frontmatter, JSON uses the document field, and a TypeScript page uses its `meta` export. Generated records can set the same flag. Public builds omit the draft and its record-owned assets, and a public document cannot include a draft.
+
+For TypeScript code in the same project, import `DocumentId`, `DocumentRoute` and `DocumentScope` from `.docs-sdk/project.d.ts`. Site regenerates these declarations after a successful build. `DocumentRoute<"guide/start">` includes the published paths of that document's editions. Run `docs explain /guide/start/` to inspect the route and its source binding.
+
 ## Write prose
+
+Keep a preview beside its guide by placing `counter.solid.tsx` and `counter.react.tsx` in `content/pages/guide/`. Reference both implementations from MDX with `<Example ref="guide/counter" />`. Use the same stem to share one ID across frameworks. The preview files have their own source paths and generate no pages.
+
+For a callout, start a blockquote with `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]` on its own line. Put an ordered list after `> [!STEPS]`, or fenced code blocks with distinct titles or languages after `> [!CODEGROUP]`. Leave a quoted blank line before the list or code blocks. These render like the corresponding MDX components.
 
 ```markdown
 # Restore a backup
@@ -141,6 +203,8 @@ export default function RetryGuide({ children }: NativePageProps) {
 ```
 
 ## Give an existing page a custom view
+
+Put `recovery.render.tsx` beside `recovery.md` to replace its body in Site or Next.js. The route, title, surrounding layout and portable content still come from the document. Render the original body with the component's `children` prop. Keep the document's heading anchors available in the rendered body.
 
 Attach a view to an existing source in `docs.config.ts`. The source keeps its route, title, editions and semantic body. The view renders the original body using `<Content />` in Solid or `children` in React.
 

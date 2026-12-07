@@ -126,8 +126,8 @@ test("colocated resources, trusted activation and imported declarations share th
   `,
   )
   await put(
-    "content/pages/guide/overview.view.ts",
-    'export default { id: "overview", content: [{ markdown: "Generated overview." }] }',
+    "content/pages/guide/overview.ts",
+    'export const meta = { title: "Overview" }; export default { markdown: "Generated overview." }',
   )
   await put(
     "content/pages/guide/help.component.ts",
@@ -201,8 +201,8 @@ test("an activated extension uses the host's publication and request access poli
     import { defineExtension } from "@docs-sdk-dev/core/extensions"
     export default defineExtension({
       id: "acme/member", version: "1.0.0",
-      views: [{ id: "member", title: "Member guide", access: "member",
-        content: [{ markdown: "Extension member-only proof." }] }],
+      pages: [{ id: "member", title: "Member guide", scope: "views", access: "member",
+        parts: [{ markdown: "Extension member-only proof." }] }],
     })
   `,
   )

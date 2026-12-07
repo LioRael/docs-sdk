@@ -20,8 +20,6 @@
     "dist/*.js.map",
     "dist/*.d.ts",
     "llms.txt",
-    "docs",
-    "skills",
     "lenso"
   ],
   "bin": {
@@ -81,10 +79,5 @@
     "@docs-sdk-dev/site": {
       "optional": true
     }
-  },
-  "docsSdk": {
-    "schemaVersion": 1,
-    "distribution": "embedded",
-    "inventoryRevision": "8fa63effc968c80d924877189b884f7abe410378ee0eb56b5f2fc69d77d93968"
   }
 }

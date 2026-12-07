@@ -388,7 +388,7 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
   {
     name: "context",
     arguments:
-      "<query> [context-json | --page <url>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]",
+      "<query> [context-json | --page <url>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> [--from <directory>] [--context <json>]",
     operation: "docs.context",
   },
   bind(
@@ -440,20 +440,20 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     "--against <dist-dir> --baseline-pin <sha256> [--expected-snapshot <sha256>] [--gate report|errors|strict] [--format markdown]",
     "docs.review",
     (args) => {
-      const flag = (name: string) => {
-        const index = args.indexOf(name)
-        return index < 0 ? undefined : (args[index + 1] ?? "")
-      }
-      return {
-        input: {
-          against: flag("--against"),
-          baselinePin: flag("--baseline-pin"),
-          ...(args.includes("--expected-snapshot") && {
-            expectedSnapshot: flag("--expected-snapshot"),
-          }),
-          ...(args.includes("--gate") && { gate: flag("--gate") }),
-        },
-      }
+      const {
+        positional,
+        input: { format, ...input },
+      } = workflowArgs(args, {
+        against: "against",
+        "baseline-pin": "baselinePin",
+        "expected-snapshot": "expectedSnapshot",
+        gate: "gate",
+        format: "format",
+      })
+      if (positional.length) throw new Error("Unexpected review argument: " + positional[0])
+      if (format !== undefined && format !== "markdown" && format !== "json" && format !== "text")
+        throw new Error("Expected --format markdown, json or text.")
+      return { input }
     },
   ),
   bind(
@@ -461,17 +461,23 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]",
     "docs.impact",
     (args) => {
-      const against = args.indexOf("--against"),
-        baselinePin = args.indexOf("--baseline-pin"),
-        snapshot = args.indexOf("--expected-snapshot")
-      return {
-        input: {
-          ...(args.includes("--files") && { mode: "files" }),
-          ...(against >= 0 && { against: args[against + 1] ?? "" }),
-          ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }),
-          ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }),
+      const {
+        positional,
+        input: { files, format, ...input },
+      } = workflowArgs(
+        args,
+        {
+          against: "against",
+          "baseline-pin": "baselinePin",
+          "expected-snapshot": "expectedSnapshot",
+          format: "format",
         },
-      }
+        { files: "files" },
+      )
+      if (positional.length) throw new Error("Unexpected impact argument: " + positional[0])
+      if (format !== undefined && format !== "markdown" && format !== "json" && format !== "text")
+        throw new Error("Expected --format markdown, json or text.")
+      return { input: { ...input, ...(files && { mode: "files" }) } }
     },
   ),
   {
@@ -658,7 +664,7 @@ export const help = [
 const json = (value: string | undefined, fallback: unknown) =>
   value === undefined ? fallback : JSON.parse(value)
 
-function workflowArgs(
+export function workflowArgs(
   args: readonly string[],
   options: Readonly<Record<string, string>>,
   switches: Readonly<Record<string, string>> = {},
@@ -749,36 +755,34 @@ export function parseCommand(
       }
     }
     case "add": {
-      if (!args.length || args[0] === "--package" || args[0] === "--registry")
+      const isFlag = (value: string | undefined, flag: string) =>
+        value === flag || value?.startsWith(flag + "=") === true
+      const hasFlag = (values: readonly string[], flag: string) =>
+        values.some((value) => isFlag(value, flag))
+      if (!args.length || isFlag(args[0], "--package") || isFlag(args[0], "--registry"))
         return parseCommand("registry", [
           "list",
           ...(args.length ? args : ["--package", "@docs-sdk-dev/core"]),
         ])
-      if (args[0] === "source" && args.includes("--mode")) {
-        const parts = args.slice(1)
-        const i = parts.indexOf("--apply")
-        if (i >= 0) parts[i] = "--review"
-        if (!parts.includes("--package") && !parts.includes("--registry"))
-          parts.push("--package", "@docs-sdk-dev/site")
-        return parseCommand("registry", [i >= 0 ? "apply" : "preview", ...parts])
-      }
-      if (args[0] === "source") return parseCommand("eject", args.slice(1))
       if (args[0] !== "template") {
-        const parts = [...args]
-        const apply = parts.indexOf("--apply")
-        if (apply >= 0) parts[apply] = "--review"
-        if (!parts.includes("--package") && !parts.includes("--registry"))
-          parts.push("--package", "@docs-sdk-dev/core")
-        return parseCommand("registry", [apply >= 0 ? "apply" : "preview", ...parts])
+        const source = args[0] === "source"
+        const values = source ? args.slice(1) : args
+        if (source && !hasFlag(values, "--mode")) return parseCommand("eject", values)
+        const parts = values.map((value) =>
+          isFlag(value, "--apply") ? "--review" + value.slice("--apply".length) : value,
+        )
+        if (!hasFlag(parts, "--package") && !hasFlag(parts, "--registry"))
+          parts.push("--package", source ? "@docs-sdk-dev/site" : "@docs-sdk-dev/core")
+        return parseCommand("registry", [
+          hasFlag(values, "--apply") ? "apply" : "preview",
+          ...parts,
+        ])
       }
-      const flag = args.indexOf("--apply")
-      const [kind, ...parts] = flag < 0 ? args : args.slice(0, flag)
-      const review = flag < 0 ? undefined : args[flag + 1]
-      if (
-        kind !== "template" ||
-        !parts.length ||
-        (flag >= 0 && (!review || flag + 2 !== args.length))
-      )
+      const {
+        positional: parts,
+        input: { review },
+      } = workflowArgs(args.slice(1), { apply: "review" })
+      if (!parts.length)
         throw new Error(
           "Expected add template <name|package/name> [copy|package] [--apply <review>].",
         )
@@ -796,81 +800,75 @@ export function parseCommand(
       }
     }
     case "sources": {
-      if (args[0] === "inspect") return { operation: "sources.inspect", input: {} }
-      if (args[0] !== "sync" && args[0] !== "restore")
-        throw new Error("Expected sources sync or sources restore followed by the source name.")
-      return { operation: "sources." + args[0], input: { name: args[1] ?? "" } }
-    }
-    case "module":
+      const [action, source, ...rest] = args
+      if (action === "inspect" && args.length === 1)
+        return { operation: "sources.inspect", input: {} }
       if (
-        args[0] !== "publish" ||
-        !(args.length === 1 || (args.length === 3 && args[1] === "--expected-snapshot"))
+        (action !== "sync" && action !== "restore") ||
+        !source ||
+        source.startsWith("-") ||
+        rest.length
       )
+        throw new Error("Expected sources inspect, sources sync <name> or sources restore <name>.")
+      return { operation: "sources." + action, input: { name: source } }
+    }
+    case "module": {
+      if (args[0] !== "publish")
         throw new Error("Expected module publish [--expected-snapshot <sha256>].")
-      return {
-        operation: "module.publish",
-        input: args.length === 1 ? {} : { expectedSnapshot: args[2] },
-      }
+      const { positional, input } = workflowArgs(args.slice(1), {
+        "expected-snapshot": "expectedSnapshot",
+      })
+      if (positional.length) throw new Error("Unexpected module publish argument.")
+      return { operation: "module.publish", input }
+    }
     case "build": {
-      const pin = args.indexOf("--expected-snapshot")
-      const isolated = args.includes("--isolated")
-      const ssr = args.includes("--ssr")
-      const profile = args.includes("--profile")
-      if (isolated && ssr)
-        throw new Error(
-          "Use docs build --ssr for a deployable Site, or --isolated for a private verification build.",
-        )
-      const flags = args.filter((_, i) => pin < 0 || (i !== pin && i !== pin + 1))
-      if (flags.some((flag) => !["--isolated", "--ssr", "--profile"].includes(flag)))
+      const {
+        positional,
+        input: { isolated, ...input },
+      } = workflowArgs(
+        args,
+        {
+          "expected-snapshot": "expectedSnapshot",
+        },
+        { isolated: "isolated", ssr: "ssr", profile: "profile" },
+      )
+      if (positional.length)
         throw new Error(
           "Expected docs build [--ssr | --isolated] [--profile] [--expected-snapshot <sha256>].",
         )
+      if (isolated && input.ssr)
+        throw new Error(
+          "Use docs build --ssr for a deployable Site, or --isolated for a private verification build.",
+        )
       return {
         operation: isolated ? "docs.build.isolated" : "docs.build",
-        ...(ssr || profile || pin >= 0
-          ? {
-              input: {
-                ...(ssr && { ssr: true }),
-                ...(profile && { profile: true }),
-                ...(pin >= 0 && { expectedSnapshot: args[pin + 1] ?? "" }),
-              },
-            }
-          : {}),
+        ...(Object.keys(input).length && { input }),
       }
     }
     case "deploy": {
       const verify = args[0] === "verify"
-      const [target, ...flags] = verify ? args.slice(1) : args
-      let hybrid = false
-      let revision: string | undefined
-      const invalid = () =>
-        new Error(
+      const {
+        positional: [target, ...rest],
+        input,
+      } = workflowArgs(
+        verify ? args.slice(1) : args,
+        { revision: "revision" },
+        { hybrid: "hybrid" },
+      )
+      if (!target || !["static", "node", "vercel", "cloudflare"].includes(target) || rest.length)
+        throw new Error(
           "Expected docs deploy [verify] <static|node|vercel|cloudflare> [--hybrid] [--revision <build-sha256>].",
         )
-      if (!target || !["static", "node", "vercel", "cloudflare"].includes(target)) throw invalid()
-      for (let i = 0; i < flags.length; i++) {
-        if (flags[i] === "--hybrid" && !hybrid) hybrid = true
-        else if (
-          flags[i] === "--revision" &&
-          revision === undefined &&
-          flags[i + 1] &&
-          !flags[i + 1]!.startsWith("--")
-        )
-          revision = flags[++i]
-        else throw invalid()
-      }
       return {
         operation: verify ? "docs.deploy.verify" : "docs.deploy.prepare",
-        input: { target, ...(hybrid && { hybrid }), ...(revision !== undefined && { revision }) },
+        input: { target, ...input },
       }
     }
     case "diagnostics":
     case "validate": {
-      const pin = args.indexOf("--expected-snapshot")
-      return {
-        operation: `docs.${name}`,
-        ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }),
-      }
+      const { positional, input } = workflowArgs(args, { "expected-snapshot": "expectedSnapshot" })
+      if (positional.length) throw new Error("Unexpected " + name + " argument.")
+      return { operation: `docs.${name}`, ...(Object.keys(input).length && { input }) }
     }
     case "template":
     case "explain": {
@@ -929,31 +927,40 @@ export function parseCommand(
     case "plan-artifacts":
     case "plan-inputs":
     case "template-preview":
-    case "preview":
+    case "preview": {
+      const {
+        positional: [planId, offset, limit, ...rest],
+      } = workflowArgs(args, {})
+      if (
+        !planId ||
+        rest.length ||
+        (offset !== undefined && !/^\d+$/.test(offset)) ||
+        (limit !== undefined && !/^\d+$/.test(limit))
+      )
+        throw new Error("Expected " + name + " <plan> [offset] [limit].")
       return {
         operation:
           commands.find((command) => command.name === name)?.operation ?? "template.preview",
         input: {
-          planId: args[0] ?? "",
-          ...(args[1] !== undefined && { offset: Number(args[1]) }),
-          ...(args[2] !== undefined && { limit: Number(args[2]) }),
+          planId,
+          ...(offset !== undefined && { offset: Number(offset) }),
+          ...(limit !== undefined && { limit: Number(limit) }),
         },
       }
+    }
     case "check": {
-      const base = args.indexOf("--base")
-      const against = args.indexOf("--against"),
-        baselinePin = args.indexOf("--baseline-pin"),
-        snapshot = args.indexOf("--expected-snapshot")
-      return {
-        operation: "contracts.check",
-        input: {
-          ...(base >= 0 && { base: args[base + 1] ?? "" }),
-          ...(args.includes("--changed") && { changed: true }),
-          ...(against >= 0 && { against: args[against + 1] ?? "" }),
-          ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }),
-          ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }),
+      const { positional, input } = workflowArgs(
+        args,
+        {
+          base: "base",
+          against: "against",
+          "baseline-pin": "baselinePin",
+          "expected-snapshot": "expectedSnapshot",
         },
-      }
+        { changed: "changed" },
+      )
+      if (positional.length) throw new Error("Unexpected check argument.")
+      return { operation: "contracts.check", input }
     }
     case "context": {
       if (args[0] === "--document") {
@@ -972,14 +979,7 @@ export function parseCommand(
         if (args.length !== 2) throw new Error("Expected a batch JSON object.")
         return { operation: "docs.context", input: { batch: json(args[1], null) } }
       }
-      if (args[0] === "--changed") {
-        const flags = new Set(["--base", "--against", "--baseline-pin", "--expected-snapshot"])
-        for (let i = 1; i < args.length; i += 2) {
-          if (!flags.delete(args[i]!) || !args[i + 1] || args[i + 1]!.startsWith("--"))
-            throw new Error("Expected a changed-context baseline or snapshot option.")
-        }
-        return parseCommand("check", args)
-      }
+      if (args[0] === "--changed") return parseCommand("check", args)
       if (!args[0]?.startsWith("--")) {
         if (args.length === 3 && args[1] === "--page")
           return { operation: "docs.context", input: { query: args[0], page: args[2] } }
@@ -990,90 +990,104 @@ export function parseCommand(
           input: { query: args[0] ?? "", ...(args[1] && { context: json(args[1], {}) }) },
         }
       }
-      const input: Record<string, unknown> = {}
-      const providers: string[] = []
-      for (let i = 0; i < args.length; i += 2) {
-        const flag = args[i]!,
-          value = args[i + 1]
-        if (!value || value.startsWith("--")) throw new Error(`Missing value for ${flag}.`)
-        if (flag === "--provider") providers.push(value)
-        else {
-          const key = flag.slice(2)
-          if (
-            !["--package", "--export", "--from", "--context", "--intent"].includes(flag) ||
-            Object.hasOwn(input, key)
-          )
-            throw new Error(`Unexpected option ${flag}.`)
-          input[key] = flag === "--context" ? json(value, {}) : value
-        }
-      }
+      const { input, positional } = workflowArgs(args, {
+        package: "package",
+        export: "export",
+        from: "from",
+        context: "context",
+      })
+      if (
+        positional.length ||
+        typeof input.package !== "string" ||
+        typeof input.export !== "string"
+      )
+        throw new Error("Expected --package <name> and --export <name>.")
       return {
         operation: "docs.context",
-        input: { ...input, ...(providers.length && { providers }) },
+        input: {
+          ...input,
+          ...(typeof input.context === "string" && { context: json(input.context, {}) }),
+        },
       }
     }
     case "migrate": {
-      const flag = (flagName: string) => args.indexOf(flagName)
-      const preview = flag("--preview")
-      const pin = flag("--expected-plan")
-      const scope = flag("--scope")
-      const sourceBase = flag("--source-base")
-      const locales = flag("--locales")
-      const defaultLocale = flag("--default-locale")
-      const parser = flag("--i18n-parser")
-      const hide = flag("--hide-locale")
-      const write = flag("--write")
-      const undo = flag("--undo")
-      const languages = locales === -1 ? [] : (args[locales + 1] ?? "").split(",").filter(Boolean)
-      // --write may name its folder; the default is content/pages/<scope>.
-      const writeValue =
-        write !== -1 && args[write + 1] !== undefined && !args[write + 1]!.startsWith("--")
-      if (undo >= 0 && (pin < 0 || write >= 0 || preview >= 0))
+      const write = args.indexOf("--write")
+      const hasTarget = write >= 0 && !!args[write + 1] && !args[write + 1]!.startsWith("-")
+      const normalized = hasTarget
+        ? args.map((argument, index) => (index === write ? "--write-target" : argument))
+        : args
+      if (args.includes("--write-target"))
+        throw new Error("Set the migration target with --write <directory>.")
+      const {
+        positional: [from, source, ...rest],
+        input,
+      } = workflowArgs(
+        normalized,
+        {
+          "expected-plan": "expectedPlan",
+          scope: "scope",
+          "source-base": "sourceBasePath",
+          locales: "locales",
+          "default-locale": "defaultLocale",
+          "i18n-parser": "parser",
+          "hide-locale": "hideLocale",
+          "write-target": "target",
+        },
+        { preview: "preview", write: "write", undo: "undo" },
+      )
+      const {
+        expectedPlan,
+        scope,
+        sourceBasePath,
+        locales,
+        defaultLocale,
+        parser,
+        hideLocale,
+        target,
+        preview,
+        write: writeDefault,
+        undo,
+      } = input
+      if (!from || rest.length || (writeDefault && target))
+        throw new Error("Expected migrate <framework> [source] with migration options.")
+      if (undo && (!expectedPlan || writeDefault || target || preview))
         throw new Error(
           "--undo requires --expected-plan and cannot be combined with preview or write.",
         )
-      if ((pin >= 0 && write < 0 && undo < 0) || (preview >= 0 && write >= 0))
+      if (
+        (expectedPlan && !writeDefault && !target && !undo) ||
+        (preview && (writeDefault || target))
+      )
         throw new Error("Use --preview when reading a plan and --expected-plan with --write.")
-      const valued = [pin, scope, sourceBase, locales, defaultLocale, parser, hide]
-        .filter((index) => index >= 0)
-        .flatMap((index) => [index, index + 1])
-      const flags = new Set([
-        preview,
-        undo,
-        ...valued,
-        ...(write === -1 ? [] : writeValue ? [write, write + 1] : [write]),
-      ])
-      const positional = args.filter((_, index) => !flags.has(index))
-      const input = {
-        from: positional[0] ?? "",
-        ...(positional[1] ? { source: positional[1] } : {}),
-        ...(scope === -1 ? {} : { scope: args[scope + 1] ?? "" }),
-        ...(sourceBase === -1 ? {} : { sourceBasePath: args[sourceBase + 1] ?? "" }),
-        ...(locales === -1 && defaultLocale === -1
-          ? {}
-          : {
-              i18n: {
-                languages,
-                // The first listed language is the default unless --default-locale names one.
-                defaultLanguage:
-                  defaultLocale === -1 ? (languages[0] ?? "") : (args[defaultLocale + 1] ?? ""),
-                ...(parser === -1 ? {} : { parser: args[parser + 1] }),
-                ...(hide === -1 ? {} : { hideLocale: args[hide + 1] }),
-              },
-            }),
+      if ((parser || hideLocale) && !locales && !defaultLocale)
+        throw new Error("An i18n parser or hidden locale requires declared locales.")
+      const languages = typeof locales === "string" ? locales.split(",").filter(Boolean) : []
+      const settings = {
+        from,
+        ...(source && { source }),
+        ...(scope && { scope }),
+        ...(sourceBasePath && { sourceBasePath }),
+        ...((locales || defaultLocale) && {
+          i18n: {
+            languages,
+            defaultLanguage: defaultLocale ?? languages[0] ?? "",
+            ...(parser && { parser }),
+            ...(hideLocale && { hideLocale }),
+          },
+        }),
       }
-      return write === -1 && undo === -1
+      return !writeDefault && !target && !undo
         ? {
             operation: "docs.migrate",
-            input: { ...input, ...(preview >= 0 && { includeContent: true }) },
+            input: { ...settings, ...(preview && { includeContent: true }) },
           }
         : {
             operation: "docs.migrate.apply",
             input: {
-              ...input,
-              ...(undo >= 0 && { revert: true }),
-              ...(writeValue ? { target: args[write + 1]! } : {}),
-              ...(pin >= 0 && { expectedPlan: args[pin + 1] ?? "" }),
+              ...settings,
+              ...(undo && { revert: true }),
+              ...(target && { target }),
+              ...(expectedPlan && { expectedPlan }),
             },
           }
     }
@@ -1100,6 +1114,7 @@ export function parseCommand(
       for (let index = plan ? 1 : 0; index < args.length; index++) {
         const flag = args[index]!
         if (!plan && flag === "--require-current") {
+          if (input.requireCurrent) throw new Error("Unexpected option --require-current.")
           input.requireCurrent = true
           continue
         }

@@ -23,6 +23,7 @@ export type DocumentHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 export function Root(
   props: ComponentPropsWithoutRef<"article"> & {
     "data-docs-page"?: ""
+    "data-docs-theme-scope"?: ""
     "data-docs-anchor-prefix"?: string
     "data-docs-local"?: ""
     "data-docs-surface"?: string

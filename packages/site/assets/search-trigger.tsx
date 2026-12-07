@@ -22,11 +22,11 @@ export function SearchIcon(props: { class: string }) {
 export function SearchTriggerContent(props: {
   search: string
   searchDocs: string
-  preset?: string
+  skin?: string
   children?: JSX.Element
 }) {
-  const fumadocs = () => props.preset === "fumadocs"
-  const uiSdk = () => props.preset === "default"
+  const fumadocs = () => props.skin === "fumadocs"
+  const uiSdk = () => props.skin === "default"
   return (
     <>
       {(fumadocs() || uiSdk()) && (

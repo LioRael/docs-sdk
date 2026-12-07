@@ -1,15 +1,15 @@
-import { examples as discoverExamples, isConventionExample } from "@docs-sdk-dev/core/sources"
+import type { ReadRouteSource } from "./route-parameters.js"
+import {
+  discover as exampleDiscovery,
+  examples as discoverExamples,
+  isConventionExample,
+} from "@docs-sdk-dev/core/sources"
+import { colocatedExamplePath } from "./project-discovery.js"
 import { isDocumentCollection, isDocumentView, type LocatedDocumentView } from "./document-views.js"
 import { isJsonValue } from "@docs-sdk-dev/reader/content-schema"
 import { isSource } from "@docs-sdk-dev/core/sources"
 import { localeDimension } from "@docs-sdk-dev/reader"
-import {
-  isComposedView,
-  isSourceView,
-  placeSourceViews,
-  viewCollections,
-  viewPage,
-} from "./source-views.js"
+import { isSourceView, placeSourceViews, viewCollections } from "./source-views.js"
 import type { SourceReuse } from "./source-cache.js"
 import { sourceSession } from "./source-session.js"
 import {
@@ -94,7 +94,9 @@ function prepareCollection<Data>(
     ...collection,
     cache,
     async discover(compiler: Compilation, options: Options): Promise<DiscoveredEntry[]> {
-      const records = await entries()
+      const records = (await entries()).filter((entry) =>
+        compiler.includeEntry(entry, collection.source),
+      )
       if (!records.length) await compiler.collection(collection, [], options)
       return records.map((entry) => {
         const resolved = compiler.entryDefaults(collection.scope, entry)
@@ -157,6 +159,7 @@ export type ProjectDefinition = Omit<
   siteThemes?: readonly SiteThemeLayer[]
   outlineDefault?: string
   metadataLayers?: readonly MetadataLayer[]
+  valueLayers?: Awaited<ReturnType<typeof loadProjectResources>>["values"]
   connections?: ReadonlyMap<string, Connection>
   resourceOrigins?(): readonly ProjectResourceOrigin[]
   extensionActivations?: ReadonlyMap<string, "activation-file" | "project-declaration">
@@ -169,6 +172,7 @@ export type ProjectDefinition = Omit<
   >
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
+  templateLayers?: readonly { id: string; file: string; directory: boolean }[]
   prepareSources?(
     read: ReadSource,
     files: readonly string[],
@@ -178,6 +182,8 @@ export type ProjectDefinition = Omit<
     readModule?: SourceContext["readMetadataModule"],
     snapshotRevisionWith?: SourceContext["snapshotRevisionWith"],
     generation?: SourceContext["generation"],
+    prepareRoutes?: (read: ReadRouteSource) => Promise<void>,
+    includeDrafts?: boolean,
   ): Promise<{
     examples: import("@docs-sdk-dev/core").DefinedExample[]
     pages: import("@docs-sdk-dev/core").PageInput[]
@@ -256,7 +262,7 @@ export async function loadConfig(
 ): Promise<ProjectDefinition> {
   const declaration = typeof exported === "function" ? await exported({ environment }) : exported
   let config: DocsConfig =
-    isSourceView(declaration) || isComposedView(declaration) || isDocumentView(declaration)
+    isSourceView(declaration) || isDocumentView(declaration)
       ? { views: [declaration] }
       : declaration
   if (!config || typeof config !== "object" || Array.isArray(config))
@@ -677,6 +683,10 @@ export async function loadConfig(
     ],
     ({ value, id }) => value.id ?? id,
   )
+  const templateLayers = local.templates.flatMap(({ value, id, file, directory }) => {
+    const name = value.id ?? id
+    return name && templateEntries.has(name) ? [{ id: name, file, directory }] : []
+  })
   const templateOrigins = new Map(
     [...templateEntries].map(([id, { value, file }]) => [value, { id, source: file }]),
   )
@@ -742,23 +752,26 @@ export async function loadConfig(
   const views: LinkedView[] = []
   const viewEntries = new Map<string, Located<ProjectViewDefinition>>()
   const viewSources = new Map<LinkedView, string>()
-  const composed: import("@docs-sdk-dev/core").PageInput[] = []
   const documentViews: LocatedDocumentView[] = []
   const seenViews = new Set<ProjectViewDefinition>()
   for (const { value, file, id: inferred } of viewLocations) {
     if (seenViews.has(value)) continue
     seenViews.add(value)
-    if (!isSourceView(value) && !isComposedView(value) && !isDocumentView(value))
-      throw new DocsError("DOCS_RESOURCE_INVALID", "Define a source query or composed view.", {
-        source: file,
-      })
+    if (!isSourceView(value) && !isDocumentView(value))
+      throw new DocsError(
+        "DOCS_RESOURCE_INVALID",
+        "Define a source or document query. Compose authored pages with Document and Include.",
+        {
+          source: file,
+        },
+      )
     const id = value.id ?? inferred
     if (!id)
       throw new DocsError("DOCS_RESOURCE_INVALID", "Discover this view or supply its ID.", {
         source: file,
       })
     const previous = viewEntries.get(id)
-    if (previous && !(isComposedView(previous.value) && isComposedView(value)))
+    if (previous)
       throw new DocsError(
         "DOCS_PROJECT_INVALID",
         `Duplicate view ${id}. Previous definition: ${previous.file}.`,
@@ -770,13 +783,7 @@ export async function loadConfig(
       views.push(view)
       viewSources.set(view, file)
     } else if (isDocumentView(value)) documentViews.push({ ...value, id, file })
-    else composed.push(viewPage({ ...value, id }, file))
   }
-  const namedQueries = indexResources(
-    "view",
-    views.map((value) => ({ value, file: viewSources.get(value)! })),
-    ({ value }) => value.id,
-  )
   for (const view of views)
     if ("access" in view && view.access !== undefined)
       throw new DocsError(
@@ -784,21 +791,6 @@ export async function loadConfig(
         "Apply access to the source collection used by this view.",
         { source: viewSources.get(view) },
       )
-  const placed = new Set<string>()
-  for (const page of composed) {
-    const edition = JSON.stringify([
-      page.scope,
-      page.id,
-      Object.entries(page.dimensions ?? {}).sort(),
-    ])
-    const queryId = [page.scope.slice("views".length + 1), page.id].filter(Boolean).join("/")
-    const queryScope = page.scope === "views" || page.scope.startsWith("views/")
-    if (placed.has(edition) || (queryScope && namedQueries.has(queryId)))
-      throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate view " + page.id, {
-        source: page.file,
-      })
-    placed.add(edition)
-  }
   for (const view of views)
     if (config.site?.navigation?.views && Object.hasOwn(config.site.navigation.views, view.id))
       throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate navigation view " + view.id, {
@@ -1039,6 +1031,8 @@ export async function loadConfig(
     ...(typeof config.site?.outline === "string" && { outlineDefault: config.site.outline }),
     ...(outlineEntries.size && { outlineViews: namedOutlines }),
     ...(metadataLayers.length && { metadataLayers }),
+    ...(templateLayers.length && { templateLayers }),
+    ...(local.values.length && { valueLayers: local.values }),
     ...(ogTemplates.length && { ogTemplates }),
     ...(ogRenderers.length && { ogRenderers }),
     ...(dimensionDeclarations.length && { dimensionDeclarations }),
@@ -1048,11 +1042,11 @@ export async function loadConfig(
       }),
     ...(documentViews.length && { documentViews }),
     pages: [
-      ...new Set([
-        ...(config.pages ?? []),
-        ...extensionList.flatMap((extension) => extension.pages ?? []),
-      ]),
-      ...composed,
+      ...new Map(
+        [...contributions((extension) => extension.pages), ...locate(config.pages)].map(
+          ({ value, file }) => [value, { ...value, file: value.file ?? file }],
+        ),
+      ).values(),
     ],
     examples: [
       ...new Set([
@@ -1142,6 +1136,8 @@ export async function loadConfig(
       readModule,
       snapshotRevisionWith,
       generation,
+      prepareRoutes,
+      includeDrafts,
     ) {
       const independent = [...sourceNames].map(([id, { value: from, file }]) => ({
         id,
@@ -1161,6 +1157,20 @@ export async function loadConfig(
           from: discoverExamples({ root: "content/examples" }),
           source: examplesPath,
         })
+      const examplePath = colocatedExamplePath(config.pageDiscovery)
+      const colocatedId = "examples/root"
+      const colocated =
+        !sourceNames.has(colocatedId) && files.some(examplePath)
+          ? {
+              id: colocatedId,
+              from: discoverExamples({
+                root: ".",
+                discover: [exampleDiscovery.convention(examplePath)],
+              }),
+              source: "content",
+            }
+          : undefined
+      if (colocated) independent.push(colocated)
       const session = sourceSession(
         read,
         files,
@@ -1172,6 +1182,38 @@ export async function loadConfig(
         readModule,
         snapshotRevisionWith,
         generation,
+        includeDrafts,
+      )
+      const routeModules = new Map(local.sources.map(({ file, value }) => [file, value]))
+      const consumers = new Set<string>()
+      await prepareRoutes?.(async (file, parents) => {
+        const from = routeModules.get(file)
+        if (!from)
+          throw new DocsError(
+            "DOCS_ROUTE_PARAMETERS",
+            "Use a captured project Source to enumerate this route.",
+            { source: file },
+          )
+        consumers.add(file)
+        const records = await session.routeRecords(from, file, parents)
+        return records.map((record) => ({
+          key: record.id,
+          slug: record.slug ?? record.id,
+          parameters:
+            record.data && typeof record.data === "object" && "params" in record.data
+              ? (record.data as { params?: unknown }).params
+              : undefined,
+          access: session.recordRules(record, record.source ?? file),
+          provenance: [
+            { source: file },
+            ...(record.source && record.source !== file ? [{ source: record.source }] : []),
+            ...(record.provenance ?? []),
+          ],
+        }))
+      })
+      // Colocated code becomes public through its document's example placement and access rules.
+      const publishedInputs = independent.filter(
+        (input) => input !== colocated && !consumers.has(input.source),
       )
       const registerPlacements = (effective: ReturnType<typeof resolveCollections>) => {
         const inputs = [...effective.groups.values()]
@@ -1196,14 +1238,18 @@ export async function loadConfig(
       }
       const effective = resolveCollections()
       const { inputs, placements } = registerPlacements(effective)
-      const published = await session.publish(independent)
+      const published = await session.publish(publishedInputs)
       const direct = inputs.filter((item) => !item.template)
-      const privateFacts = independent.length
-        ? (await session.collect(independent, false, (record) => !record.document)).entities
+      const privateFacts = publishedInputs.length
+        ? (await session.collect(publishedInputs, false, (record) => !record.document)).entities
         : []
       prepared = { session, groups: effective }
       const collected = await session.collect(direct)
-      const standalone = await session.collect(independent, false, (record) => !!record.document)
+      const standalone = await session.collect(
+        publishedInputs,
+        false,
+        (record) => !!record.document,
+      )
       const templatedAssets = await session.collect(
         inputs.filter((collection) => collection.template),
         false,
@@ -1225,7 +1271,12 @@ export async function loadConfig(
         localeDimension(policy),
       )
       const examples = new Map<string, import("@docs-sdk-dev/core").DefinedExample>()
-      for (const collection of [...inputs, ...independent, ...placements]) {
+      for (const collection of [
+        ...inputs,
+        ...publishedInputs,
+        ...placements,
+        ...(colocated ? [colocated] : []),
+      ]) {
         const members = isSource(collection.from) ? [collection.from] : collection.from
         if (!members.some((source) => "exampleSource" in source && source.exampleSource)) continue
         for (const record of await session.select(collection))

@@ -4,9 +4,20 @@ import { copyReferencePublication } from "./reference-publication.js"
 
 export async function writeSiteRendererProject(root: string, framework: "solid" | "react") {
   const files: Record<string, string> = {
-    "docs.config.ts": `export default { site: { title: "Framework guide", url: "https://example.test", agent: true${framework === "react" ? ', renderer: "react"' : ""} } }`,
+    "docs.config.ts": `export default { site: { title: "Framework guide", url: "https://example.test", agent: true, editUrl: "https://github.com/acme/docs/edit/main/{path}"${framework === "react" ? ', renderer: "react"' : ""} } }`,
     "content/pages/guide/setup.md":
-      "# Setup\n\n## Configure it\n\nInstall the toolkit.\n\n```text\nexample commands\n```",
+      "---\ntitle: Setup\n---\n\n## Configure it\n\nInstall the toolkit.\n\n```text\nexample commands\n```",
+    "content/pages/guide/setup.render.tsx":
+      'export default function SetupBody(props) { return <section data-setup-body>{props.children}</section> }',
+    "content/pages/guide/setup.meta.json":
+      '{"title":"Setup default","description":"Install the toolkit with the setup checklist."}',
+    "content/pages/guide/orphan.render.tsx": 'export default () => <p>Unattached renderer</p>',
+    "content/pages/guide/selected.md": "---\ntheme: guide-layout\n---\n\n# Named theme",
+    "content/pages/guide/selected.theme.tsx":
+      'export default { ArticleHeader: () => <p>Automatic override</p> }',
+    "content/pages/guide/inherited.md": "---\ntheme: null\n---\n\n# Inherited theme",
+    "content/pages/guide/inherited.theme.tsx":
+      'export default { ArticleHeader: () => <p>Automatic override</p> }',
     "content/pages/guide/_meta.json": '{ "defaults": { "theme": "guide-layout" } }',
     "content/pages/guide/guide-layout.theme.tsx":
       'import "./guide-layout.css"; export default { Header: (props) => <div data-scope="named">{props.children}</div> }',
@@ -17,7 +28,26 @@ export async function writeSiteRendererProject(root: string, framework: "solid" 
       'export default { ArticleHeader: (props) => <div data-scope="folder">{props.children}</div> }',
     "content/pages/guide/_theme.react.tsx":
       'export default { ArticleHeader: (props) => <div data-scope="react-folder">{props.children}</div> }',
-    "content/pages/overview.md": "# Overview\n\n[Read the controls guide](/interactions/)",
+    "content/field/manual.md": "# Field manual\n\n## Field steps\n\nFollow the prescribed checks.",
+    "content/field/_theme.tsx": 'export default { Header: null, ArticleHeader: (props) => <div data-scope="flat">{props.children}</div> }',
+    "content/pages/overview.md": "# Overview\n\n[Read the controls guide](/interactions/)\n\n[Read the scoped guide](/portable/)",
+    "content/pages/portable.md":
+      "# Portable guide\n\n[Back to overview](/overview/)\n\n## First\n\nRead the guide.\n\n## Second\n\nFollow the guide.",
+    "content/pages/portable.theme.tsx": `
+      import "./portable.css"
+      import { defineTheme } from "@docs-sdk-dev/${framework}/theme"
+      const base = defineTheme({ slots: {
+        "article.before": () => <p>Before portable article</p>,
+        "article.after": () => <p>After portable article</p>,
+        "outline.actions": () => <p>Base outline action</p>,
+      } })
+      export default defineTheme({
+        extends: base,
+        slots: { "outline.actions": null },
+        tokens: { colors: { accent: "#112233" } },
+      })
+    `,
+    "content/pages/portable.css": "html { --portable-scope-test: applied }",
     "content/pages/interactions.mdx": `# Controls
 
 <Tabs>
@@ -44,13 +74,20 @@ Account answer.
   Layout: ({ regions }) => <div data-custom-layout>{regions.header()}{regions.navigation()}{regions.article()}{regions.outline()}{regions.footer()}</div>,
 }`,
     "content/pages/guide/setup.theme.tsx":
-      'export default { OutlineActions: () => <a href="#configure-it">Setup shortcut</a>, tokens: { colors: { accent: "#0c2238" } } }',
+      'export default { slots: { "outline.actions": ({ children }) => <div>{children}<a href="#configure-it">Setup shortcut</a></div>, "header.end": ({ children }) => <div data-header-controls>{children}</div> }, tokens: { colors: { accent: "#0c2238" } } }',
+  }
+  if (framework === "solid") {
+    files["content/pages/guide/_setup-defaults.ts"] =
+      'export const description = "Install the toolkit with the setup checklist."'
+    files["content/pages/guide/setup.meta.ts"] =
+      'import { description } from "./_setup-defaults.ts"; export default { title: "Setup default", description }'
+    delete files["content/pages/guide/setup.meta.json"]
   }
   if (framework === "react") {
     files["docs.config.ts"] = `
           import { defineComponent, defineExample, schema, source } from "@docs-sdk-dev/core"
           export default {
-            site: { title: "Framework guide", renderer: "react", url: "https://example.test", agent: true },
+            site: { title: "Framework guide", renderer: "react", url: "https://example.test", agent: true, editUrl: "https://github.com/acme/docs/edit/main/{path}" },
             components: [
               defineComponent({ name: "VueCounter", framework: "vue", web: "site/vue-counter.vue", activation: "interaction", preload: "none", markdown: () => "Portable Vue counter." }),
               defineComponent({ name: "SvelteCounter", framework: "svelte", web: "site/svelte-counter.svelte", activation: "interaction", preload: "none", markdown: () => "Portable Svelte counter." }),
@@ -80,14 +117,11 @@ Account answer.
       await cp(join("examples/astro/src/components", file), join(root, "site", file))
     files["content/extensions/page-actions.extension.ts"] =
       'import { defineExtension } from "@docs-sdk-dev/core/extensions"; export default defineExtension({ id: "project/actions", version: "1.0.0", siteThemes: [{ id: "page-actions", server: "@docs-sdk-dev/site/plugins/page-actions", package: true, export: "pageActions", factory: { options: { placement: "outline" } } }] })'
-    files["content/views/counter.view.ts"] = `
-          import { defineView } from "@docs-sdk-dev/core/authoring"
+    files["content/pages/views/counter.page.tsx"] = `
           import { content } from "@docs-sdk-dev/core/content"
-          export default defineView({
-            id: "counter", title: "Counter page",
-            content: [content.group([content.paragraph("Counter fallback.")])],
-            view: { module: "site/counter.tsx", interactive: true },
-          })
+          export { default } from "../../../site/counter.js"
+          export const meta = { id: "counter", title: "Counter page", interactive: true }
+          export const body = content.group([content.paragraph("Counter fallback.")])
         `
     files["site/counter.tsx"] = `
           import { useState } from "react"

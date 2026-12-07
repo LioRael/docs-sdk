@@ -13,7 +13,7 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
   const { model, panels, code } = state
   const containers = new Map<string, HTMLElement>()
   const host = document.createElement("div")
-  const fumadocs = document.documentElement.dataset.docsPreset === "fumadocs"
+  const fumadocs = document.documentElement.dataset.docsSkin === "fumadocs"
   host.className = "docs-tabs"
   if (code) host.setAttribute("data-docs-code-tabs", "")
   list.before(host)

@@ -1,17 +1,5 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
-import { applyNavigation, previewNavigation } from "./navigation-edit.js"
-import {
-  applyBlock,
-  applyContentUpgrade,
-  inspectBlocks,
-  previewBlock,
-  previewContentUpgrade,
-  readBlock,
-  replaceContentJson,
-} from "./block-edit.js"
-import { applyFragment, previewFragment } from "./fragment-edit.js"
-import { applyMdx, inspectMdx, previewMdx } from "./mdx-preview.js"
 
 import { text, offset, sourceWriteResult, sha256, context, paths } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
@@ -126,7 +114,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         },
       },
     },
-    run: (input: Parameters<typeof inspectBlocks>[1], { root }: Host) => inspectBlocks(root, input),
+    run: async (
+      input: Parameters<typeof import("./block-edit.js").inspectBlocks>[1],
+      { root }: Host,
+    ) => (await import("./block-edit.js")).inspectBlocks(root, input),
   }),
   defineOperation({
     id: "block.read",
@@ -163,7 +154,8 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         nextCursor: text,
       },
     },
-    run: (input: Parameters<typeof readBlock>[1], { root }: Host) => readBlock(root, input),
+    run: async (input: Parameters<typeof import("./block-edit.js").readBlock>[1], { root }: Host) =>
+      (await import("./block-edit.js")).readBlock(root, input),
   }),
   defineOperation({
     id: "block.preview",
@@ -202,7 +194,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         replacement: text,
       },
     },
-    run: (input: Parameters<typeof previewBlock>[1], { root }: Host) => previewBlock(root, input),
+    run: async (
+      input: Parameters<typeof import("./block-edit.js").previewBlock>[1],
+      { root }: Host,
+    ) => (await import("./block-edit.js")).previewBlock(root, input),
   }),
   defineOperation({
     id: "block.apply",
@@ -229,7 +224,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
       },
     },
     output: sourceWriteResult,
-    run: (input: Parameters<typeof applyBlock>[1], { root }: Host) => applyBlock(root, input),
+    run: async (
+      input: Parameters<typeof import("./block-edit.js").applyBlock>[1],
+      { root }: Host,
+    ) => (await import("./block-edit.js")).applyBlock(root, input),
   }),
   defineOperation({
     id: "content.replace",
@@ -253,8 +251,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
       },
     },
     output: sourceWriteResult,
-    run: (input: Parameters<typeof replaceContentJson>[1], { root }: Host) =>
-      replaceContentJson(root, input),
+    run: async (
+      input: Parameters<typeof import("./block-edit.js").replaceContentJson>[1],
+      { root }: Host,
+    ) => (await import("./block-edit.js")).replaceContentJson(root, input),
   }),
   defineOperation({
     id: "content.upgrade.preview",
@@ -295,8 +295,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         candidate: text,
       },
     },
-    run: (input: Parameters<typeof previewContentUpgrade>[1], { root }: Host) =>
-      previewContentUpgrade(root, input),
+    run: async (
+      input: Parameters<typeof import("./block-edit.js").previewContentUpgrade>[1],
+      { root }: Host,
+    ) => (await import("./block-edit.js")).previewContentUpgrade(root, input),
   }),
   defineOperation({
     id: "content.upgrade.apply",
@@ -318,8 +320,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
       },
     },
     output: sourceWriteResult,
-    run: (input: Parameters<typeof applyContentUpgrade>[1], { root }: Host) =>
-      applyContentUpgrade(root, input),
+    run: async (
+      input: Parameters<typeof import("./block-edit.js").applyContentUpgrade>[1],
+      { root }: Host,
+    ) => (await import("./block-edit.js")).applyContentUpgrade(root, input),
   }),
   defineOperation({
     id: "fragment.preview",
@@ -349,8 +353,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
       ],
       properties: { ...reviewedSource, variant: text, changedRoutes: paths },
     },
-    run: (input: Parameters<typeof previewFragment>[1], { root }: Host) =>
-      previewFragment(root, input),
+    run: async (
+      input: Parameters<typeof import("./fragment-edit.js").previewFragment>[1],
+      { root }: Host,
+    ) => (await import("./fragment-edit.js")).previewFragment(root, input),
   }),
   defineOperation({
     id: "fragment.apply",
@@ -375,7 +381,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
       },
     },
     output: sourceWriteResult,
-    run: (input: Parameters<typeof applyFragment>[1], { root }: Host) => applyFragment(root, input),
+    run: async (
+      input: Parameters<typeof import("./fragment-edit.js").applyFragment>[1],
+      { root }: Host,
+    ) => (await import("./fragment-edit.js")).applyFragment(root, input),
   }),
   defineOperation({
     id: "navigation.preview",
@@ -397,8 +406,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
       required: ["file", "before", "after", "snapshot", "sourceRevision", "candidateRevision"],
       properties: { ...reviewedSource, before: paths, after: paths },
     },
-    run: (input: Parameters<typeof previewNavigation>[1], { root }: Host) =>
-      previewNavigation(root, input),
+    run: async (
+      input: Parameters<typeof import("./navigation-edit.js").previewNavigation>[1],
+      { root }: Host,
+    ) => (await import("./navigation-edit.js")).previewNavigation(root, input),
   }),
   defineOperation({
     id: "navigation.apply",
@@ -422,8 +433,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
       },
     },
     output: sourceWriteResult,
-    run: (input: Parameters<typeof applyNavigation>[1], { root }: Host) =>
-      applyNavigation(root, input),
+    run: async (
+      input: Parameters<typeof import("./navigation-edit.js").applyNavigation>[1],
+      { root }: Host,
+    ) => (await import("./navigation-edit.js")).applyNavigation(root, input),
   }),
   defineOperation({
     id: "content.mdx.inspect",
@@ -458,7 +471,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         nextOffset: { type: "integer", minimum: 1 },
       },
     },
-    run: (input: Parameters<typeof inspectMdx>[1], { root }: Host) => inspectMdx(root, input),
+    run: async (
+      input: Parameters<typeof import("./mdx-preview.js").inspectMdx>[1],
+      { root }: Host,
+    ) => (await import("./mdx-preview.js")).inspectMdx(root, input),
   }),
   defineOperation({
     id: "content.mdx.preview",
@@ -497,7 +513,10 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         },
       },
     },
-    run: (input: Parameters<typeof previewMdx>[1], { root }: Host) => previewMdx(root, input),
+    run: async (
+      input: Parameters<typeof import("./mdx-preview.js").previewMdx>[1],
+      { root }: Host,
+    ) => (await import("./mdx-preview.js")).previewMdx(root, input),
   }),
   defineOperation({
     id: "content.mdx.apply",
@@ -521,6 +540,7 @@ export const sourceEditingOperations: readonly HostOperation[] = [
       },
     },
     output: sourceWriteResult,
-    run: (input: Parameters<typeof applyMdx>[1], { root }: Host) => applyMdx(root, input),
+    run: async (input: Parameters<typeof import("./mdx-preview.js").applyMdx>[1], { root }: Host) =>
+      (await import("./mdx-preview.js")).applyMdx(root, input),
   }),
 ]

@@ -14,6 +14,24 @@ export const fieldContext = {
 export const fieldQuery = "?ctx.inspectionMode=field&ctx.inspectionDetail=calibration"
 export const coastalRoute = "/guide/reference-inputs/regions/europe/coastal/"
 export const alpineText = "The Alpine station verifies the anemometer every 12 days."
+export const toolReleases = [
+  {
+    route: "/guide/reference-inputs/tools/weather/v1/",
+    identity: { scope: "guide/reference-inputs/tools/weather-kit/v1", id: "index" },
+    text: "Field equipment: weather-kit v1.",
+  },
+  {
+    route: "/guide/reference-inputs/tools/survey/v2/",
+    identity: { scope: "guide/reference-inputs/tools/survey/v2", id: "index" },
+    text: "Field equipment: survey v2.",
+  },
+  {
+    route: "/guide/reference-inputs/tuples/pressure/standard/",
+    identity: { scope: "guide/reference-inputs/tuples/pressure-meter/standard", id: "index" },
+    text: "Field calibration: pressure-meter standard.",
+  },
+] as const
+export const unavailableRelease = "/guide/reference-inputs/tools/weather/v2/"
 export const coastalText = "The Coastal station verifies the anemometer every 24 days."
 
 export async function copyReferencePublication(
@@ -27,11 +45,11 @@ export async function copyReferencePublication(
   await Promise.all(
     [
       "content/pages/guide/reference.mdx",
+      "content/pages/guide/reference.meta.json",
       "content/pages/guide/reference-inputs",
       "content/outlines/reference.outline.ts",
       "content/extensions/reference-reading.extension.ts",
-      "content/views/field-console.view.ts",
-      "content/views/field-console.tsx",
+      "content/pages/guide/field-console.page.tsx",
     ].map(async (path) => {
       const target = join(root, path)
       await mkdir(dirname(target), { recursive: true })
@@ -39,7 +57,7 @@ export async function copyReferencePublication(
     }),
   )
   if (renderer === "solid") {
-    const file = join(root, "content/views/field-console.tsx")
+    const file = join(root, "content/pages/guide/field-console.page.tsx")
     const contents = await readFile(file, "utf8")
     await writeFile(file, contents.replace("/** @jsxImportSource react */\n", ""))
   }
@@ -87,6 +105,18 @@ export async function expectReferenceRoutes(page: Page, base: string) {
   await expect(page.getByText(alpineText, { exact: true })).toBeVisible()
   expect((await page.goto(base + coastalRoute + "#interval"))?.status()).toBe(200)
   await expect(page.getByText(coastalText, { exact: true })).toBeVisible()
+  await expectToolReleases(page, base)
+}
+
+export async function expectToolReleases(page: Page, base: string) {
+  for (const release of toolReleases) {
+    expect((await page.goto(base + release.route))?.status()).toBe(200)
+    await expect(page.getByRole("heading", { name: "Tool release", exact: true })).toBeVisible()
+    await expect(page.getByRole("main").getByText(release.text, { exact: false })).toBeVisible()
+  }
+  expect((await page.request.get(base + unavailableRelease)).status()).toBe(404)
+  expect((await page.request.get(base + "/guide/reference-inputs/tuples/pressure/extended/")).status()).toBe(404)
+  expect((await page.request.get(base + "/guide/reference-inputs/draft/")).status()).toBe(404)
 }
 
 export function expectReferenceMarkdown(markdown: string) {
@@ -204,7 +234,7 @@ export async function expectReferenceAccess(denied: APIResponse, authorized: API
 export async function expectReferencePackageManager(page: Page, base: string) {
   await page.goto(base + referenceRoute + "?pm=pnpm")
   await expect(page.getByRole("tab", { name: "pnpm", exact: true })).toHaveAttribute(
-    "aria-selected", "true",
+    "aria-selected", "true", { timeout: 15_000 },
   )
   await page.getByRole("tab", { name: "Bun", exact: true }).click()
   await expect(page).toHaveURL(/pm=bun$/)

@@ -109,7 +109,7 @@ async function measureDev(project: string, variant: "site" | "astro") {
     const before = await readFile(file, "utf8")
     const begin = performance.now()
     await writeFile(file, before + "\nThe incremental weather report is ready.\n")
-    while (performance.now() - begin < 30_000) {
+    while (performance.now() - begin < 90_000) {
       if ((await (await fetch(url)).text()).includes("The incremental weather report is ready."))
         return { startupMs: host.startupMs, editToResponseMs: performance.now() - begin }
       await delay(30)
@@ -184,8 +184,9 @@ try {
           staticOutput: await measureTree(join(project, "dist/site")),
           adapterOutput: "output" in host ? await measureTree(String(host.output)) : undefined,
         }
+        console.log(JSON.stringify(run))
         const dev = await measureDev(project + "-dev", variant)
-        console.log(JSON.stringify({ ...run, dev }))
+        console.log(JSON.stringify({ round, variant, dev }))
       } finally {
         await host.close()
       }

@@ -17,6 +17,7 @@ import {
   docsLayoutMode,
   docsPageRegions,
   resolveDocsLayout,
+  staticRegion,
   type DocsLayoutProps as LayoutProps,
   type DocsRegions as Regions,
   type NativeDocsTheme,
@@ -54,8 +55,8 @@ function pageLayout(props: DocsLayoutProps, full = false) {
 }
 
 export const uiSdkTheme = defineTheme({
-  Layout: (props) => pageLayout(props),
-  FullLayout: (props) => pageLayout(props, true),
+  Layout: staticRegion((props: DocsLayoutProps) => pageLayout(props)),
+  FullLayout: staticRegion((props: DocsLayoutProps) => pageLayout(props, true)),
 })
 
 const articleOnly: Layout = (props) => <>{props.regions.article()}</>
@@ -97,7 +98,4 @@ export type MountTheme = (root: ParentNode, signal: AbortSignal) => void
 
 export { defineTheme } from "./theme-definition.js"
 export { staticRegion } from "@docs-sdk-dev/web/theme"
-import { composeThemes as composeNativeThemes } from "@docs-sdk-dev/web/theme"
-/** Compose theme plugins in order: renderers merge and later plugins wrap earlier ones' regions. */
-export const composeThemes = (...themes: readonly SolidDocsTheme[]): SolidDocsTheme =>
-  composeNativeThemes<JSX.Element>(...themes) as SolidDocsTheme
+export { composeThemes } from "./theme-definition.js"

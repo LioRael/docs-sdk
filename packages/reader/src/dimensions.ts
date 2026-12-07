@@ -68,7 +68,6 @@ export interface Dimension {
   /** Explicit Context binding published by the authoring contract. */
   contextKey?: string
   presentation?: {
-    regions: readonly string[]
     /** Display text keyed by the published value. */
     valueLabels?: Readonly<Record<string, string>>
   }
@@ -125,8 +124,6 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
     if (
       axis.presentation !== undefined &&
       (!axis.presentation ||
-        !Array.isArray(axis.presentation.regions) ||
-        axis.presentation.regions.some((region) => typeof region !== "string" || !region.trim()) ||
         (axis.presentation.valueLabels !== undefined &&
           (!axis.presentation.valueLabels ||
             typeof axis.presentation.valueLabels !== "object" ||

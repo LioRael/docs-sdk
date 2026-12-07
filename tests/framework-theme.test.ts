@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { renderToString } from "@solidjs/web"
+import { createCompiler } from "@docs-sdk-dev/core"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import {
@@ -101,5 +102,42 @@ test("Solid and React inherit the same token overrides and region order", async 
   assert.equal(
     renderToStaticMarkup(createElement(ReactLayout, { ...props, theme: embedded, regions })),
     "Article",
+  )
+})
+
+test("React theme layers render named slots as native components and respect cleared ancestors", async () => {
+  const { createElement, useId } = await import("react")
+  const { renderToStaticMarkup } = await import("react-dom/server")
+  const { defineTheme, composeThemes } = await import("@docs-sdk-dev/react/theme")
+  const base = defineTheme({
+    slots: {
+      "article.before": ({ children }) => createElement("p", { id: useId() }, "Base ", children),
+    },
+  })
+  const outer = defineTheme({
+    slots: { "article.before": ({ children }) => createElement("div", { id: useId() }, children) },
+  })
+  const document = await createCompiler(async () => ({
+    text: "Documentation.",
+    revision: "1",
+  })).page({
+    id: "install",
+    scope: "help",
+    title: "Install",
+    file: "install.md",
+  })
+  const regionProps = { ...props, document, children: "Article" }
+  const inherited = composeThemes(base, { slots: { "article.before": undefined } }, outer)
+  const Slot = inherited.slots!["article.before"]!
+  const markup = renderToStaticMarkup(createElement(Slot, regionProps))
+  const matches = [...markup.matchAll(/id="([^"]+)"/g)]
+  assert.equal(matches.length, 2)
+  assert.notEqual(matches[0]![1], matches[1]![1])
+  assert.match(markup, /Base Article/)
+  const cleared = composeThemes(base, { slots: { "article.before": null } }, outer)
+  const Cleared = cleared.slots!["article.before"]!
+  assert.match(
+    renderToStaticMarkup(createElement(Cleared, regionProps)),
+    /^<div id="[^"]+"><\/div>$/,
   )
 })

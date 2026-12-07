@@ -2,14 +2,13 @@
 
 `@docs-sdk-dev/cli` provides the `docs` executable for Node 22.12+. Create Markdown or MDX pages under `content/pages`. A root `docs.config.ts` can register reference collections, redirects and documentation contracts.
 
-| Command                                                             | Result                                                                                              |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `docs dev`                                                          | Preview the Site and rebuild after edits.                                                           |
-| `docs build`                                                        | Publish a local revision with the Solid adapter.                                                    |
-| `docs context "question" --page <url>`                              | Find applicable sections and source evidence using the shared page's edition.                       |
-| `docs context --package <name> --export <key> --from <directory>`   | Read the installed software version's public documentation export.                                  |
-| `docs context --intent <goal> --provider <name> --from <directory>` | Resolve a third-party integration guide. Install the optional `@docs-sdk-dev/linker` for this form. |
-| `docs check --changed`                                              | Check current source, with contract findings, affected editions and locations to edit.              |
+| Command                                                           | Result                                                                                 |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `docs dev`                                                        | Preview the Site and rebuild after edits.                                              |
+| `docs build`                                                      | Publish a local revision with the Solid adapter.                                       |
+| `docs context "question" --page <url>`                            | Find applicable sections and source evidence using the shared page's edition.          |
+| `docs context --package <name> --export <key> --from <directory>` | Read the installed software version's public documentation export.                     |
+| `docs check --changed`                                            | Check current source, with contract findings, affected editions and locations to edit. |
 
 Use `npm exec -- docs` to run the installed command. Every command accepts `--root <directory>`. Use native file tools for ordinary Markdown edits.
 
@@ -84,3 +83,11 @@ Each public document or section gets a page in the root navigation and search in
 For a published dependency, supply `{ package, version, inventoryRevision, scope }` in `modules` instead. A conflicting placement or missing explicitly named workspace package fails the build. Projects with a restricted `docs.inputs.json` include their workspace manifest directories in the snapshot.
 
 To publish an individual TypeScript declaration as a public fact, use `typescriptDeclarations` from `@docs-sdk-dev/typescript` in the adapter's `sources` array. For example, `typescriptDeclarations({ name: "colors", path: "types.d.ts", exports: { formatter: "Formatter" } })` publishes both the source page and an attributed `formatter` entity export for picocolors 1.1.1. The entity records the declaration text, source lines, source digest and TypeScript extractor version. Missing symbols and re-exports outside the selected file produce an explicit gap.
+
+For product workflows, install a Skill from the repository. The official guides cover configuration and integration.
+
+```sh
+npx skills@latest add LioRael/docs-sdk --skill docs-site
+```
+
+[Official Site guide](https://docs-sdk.dev/site/)

@@ -38,7 +38,69 @@ export default defineMeta({
 
 页面必须通过每一层作用域的访问规则。上下文默认值必须使用已声明的键。设置 `locked` 后，下级无法修改该值。目录元数据可以收紧已有授权。要查看某个默认值来自哪里，运行 `docs explain /reference/recovery/`。
 
+在 `guide.md` 旁放置 `guide.meta.ts` 或 `guide.meta.json`，即可为单页设置默认值。TypeScript 文件默认导出可序列化对象。Frontmatter 优先于这些默认值。配套文件、正文和上层目录的访问规则会累积。每个章节的访问规则只需在一处声明。
+
+## 共享构建期 Value [#share-build-time-values]
+
+用 `value.ts` 或 `value.json` 保存共享 JSON 值。根目录的文件适用于整个项目，`content/` 及父目录中的文件适用于其下的页面。`setup.value.json` 这样的配套文件只作用于同名的 `setup.md` 或 `setup.mdx`。同一个键由最近的声明替换，对象和 `null` 也遵循这条规则。
+
+```json title="content/guides/setup.value.json"
+{
+  "version": "1.2.3",
+  "registry": { "name": "npm" }
+}
+```
+
+正文可直接引用普通 Value，也可显式选择字段。MDX 中可以用 `<Value ref="registry#name" />` 读取字段。配置数据、阅读偏好和 Include 参数继续使用各自的显式命名空间。
+
+```markdown
+Install version {{version}} from {{registry#name}}.
+```
+
+TypeScript 文件默认导出相同的 JSON 结构，并使用项目可信的构建配置运行。它导入的文件受项目输入快照约束。出现在文档中的值也可能进入已发布的 Markdown、搜索和 Agent 输出。
+
+## 从动态目录生成页面 [#generate-pages-from-dynamic-folders]
+
+将目录命名为 `[product]` 可声明路由参数。在该目录的 `_meta.json` 里列出允许的键。键用于组成稳定标识，URL 需要不同拼写时可以单独设置 slug。
+
+```json title="content/products/[product]/_meta.json"
+{
+  "params": {
+    "product": [{ "key": "toolkit", "slug": "ui" }, "cli"]
+  }
+}
+```
+
+嵌套目录可以用本地 Source 枚举记录。Source 从 `routeParameters` 读取父级的稳定键。源记录的 ID 成为稳定键，可选的 slug 成为 URL 路径段。
+
+```json title="content/products/[product]/[version]/_meta.json"
+{ "params": { "version": { "source": "./source.ts" } } }
+```
+
+```ts title="content/products/[product]/[version]/source.ts"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
+
+export default inlineSource(({ routeParameters }) => {
+  const id = routeParameters?.product === "toolkit" ? "v2" : "v1"
+  return [{ id, title: id, data: {} }]
+})
+```
+
+在目录内添加 `index.md` 作为入口，也可添加 `installation.md` 等具名页面。Source 返回空列表时，对应绑定不会生成页面。Markdown 中的 `{{resource.route#params.product}}` 读取当前产品的稳定键。同一绑定下页面之间的相对链接会跳转到生成后的 URL。Value、模板和元数据仍沿实际源文件所在目录解析。
+
+如果 Source 已经返回完整的组合，在叶目录的 `_meta.json` 中声明 `"routeTuples": { "source": "./source.ts" }`。每条记录的 `data.params` 必须为各路径参数提供稳定字符串，或包含 `key` 和 `slug` 的对象。叶目录下的文档共用这份组合，同一参数只能由一种方式枚举。
+
+要用路径参数表示文档版本，可在参数配置中指定已声明的维度，例如 `"release": { "dimension": "version", "values": ["v1", "v2"] }`。路径使用参数值，文档身份中的版本使用 `version` 维度。普通参数仍区分不同文档。
+
+在文档上设置 `draft: true`，可以在正式发布前保留本地开发预览。Markdown 和 MDX 写在 frontmatter，JSON 使用文档字段，TypeScript 页面使用 `meta` 导出。生成记录也可设置同一字段。公开构建会排除草稿及其记录所属的资源，公开文档不能嵌入草稿。
+
+同一项目的 TypeScript 代码可以从 `.docs-sdk/project.d.ts` 导入 `DocumentId`、`DocumentRoute` 和 `DocumentScope`。Site 会在成功构建后重新生成声明。`DocumentRoute<"guide/start">` 包含该文档各个已发布版本的路径。运行 `docs explain /guide/start/` 可以查看路由及其来源绑定。
+
 ## 编写正文
+
+可将 `counter.solid.tsx` 与 `counter.react.tsx` 放在 `content/pages/guide/` 中，让预览与指南放在一起。在 MDX 中用 `<Example ref="guide/counter" />` 引用两个实现。两种框架共用同一个文件名前缀和示例 ID，预览文件有各自的源码路径，构建时不会生成页面。
+
+在引用块的第一行单独写 `> [!NOTE]`、`> [!TIP]`、`> [!IMPORTANT]`、`> [!WARNING]` 或 `> [!CAUTION]`，即可添加提示。在 `> [!STEPS]` 后写有序列表，在 `> [!CODEGROUP]` 后写标题或语言各不相同的围栏代码块。标记与列表或代码块之间留一个带 `>` 的空行。它们与对应的 MDX 组件采用同样的渲染方式。
 
 ```markdown
 # Restore a backup
@@ -140,6 +202,8 @@ export default function RetryGuide({ children }: NativePageProps) {
 ```
 
 ## 为已有页面添加自定义视图
+
+将 `recovery.render.tsx` 放在 `recovery.md` 旁，即可在 Site 或 Next.js 里替换页面正文。路由、标题、外层布局和可移植内容仍由文档定义。通过组件的 `children` 属性渲染原正文，并保留文档的标题锚点。
 
 在 `docs.config.ts` 中将视图关联到已有源文件。源文件保留路由、标题、版本和语义正文。Solid 视图使用 `<Content />` 渲染原正文，React 视图则使用 `children`。
 

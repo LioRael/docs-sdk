@@ -25,7 +25,13 @@ test("document move explains precise link edits and preserves identity", async (
     "content/guide/setup.md":
       "# Setup\n\n[Install](./install.md?mode=auto#details)\n\n`[Install](./install.md)`\n",
     "content/guide/_meta.json": '{"pages":["install","setup"]}\n',
+    "content/guide/install.meta.json": '{"description":"Installation notes."}',
+    "content/guide/install.render.tsx":
+      'import { label } from "./_label.js"; export default (props) => <section aria-label={label}>{props.children}</section>',
+    "content/guide/_label.ts": 'export const label = "Instructions"',
   })
+  const cover = await readFile(join(workspace, "apps/web/content/og.png"))
+  await writeFile(join(root, "content/guide/install.og.png"), cover)
   const request = { kind: "document", from: "/guide/install/", to: "get-started/install" } as const
   const preview = await previewRefactor(root, request)
   assert.deepEqual(preview.routes, [
@@ -37,6 +43,14 @@ test("document move explains precise link edits and preserves identity", async (
   ])
   assert.deepEqual(preview.redirects, [])
   assert.deepEqual(preview.findings, [])
+  assert.equal(
+    preview.files.find(({ file }) => file === "content/get-started/install.meta.json")?.after,
+    '{"description":"Installation notes."}',
+  )
+  assert.match(
+    preview.files.find(({ file }) => file === "content/get-started/install.render.tsx")!.after!,
+    /from "\.\.\/guide\/_label\.js"/,
+  )
   assert.match(
     preview.files.find((entry) => entry.file === "content/get-started/install.md")!.after!,
     /\[Setup\]\(\/guide\/setup\/\)/,
@@ -61,7 +75,13 @@ test("document move explains precise link edits and preserves identity", async (
     code: "DOCS_PLAN_STALE",
   })
   await assert.rejects(readFile(join(root, "content/guide/install.md")))
+  assert.deepEqual(await readFile(join(root, "content/get-started/install.og.png")), cover)
+  await assert.rejects(readFile(join(root, "content/guide/install.og.png")), { code: "ENOENT" })
   assert.equal((await revertRefactor(root, preview.review)).status, "reverted")
+  assert.deepEqual(await readFile(join(root, "content/guide/install.og.png")), cover)
+  await assert.rejects(readFile(join(root, "content/get-started/install.og.png")), {
+    code: "ENOENT",
+  })
   assert.match(
     await readFile(join(root, "content/guide/install.md"), "utf8"),
     /\[Setup\]\(\.\/setup\.md\)/,

@@ -1,3 +1,4 @@
+import { validPresentation } from "./folder-defaults.js"
 import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import { DocsError, type Document } from "./model.js"
 import type { MetadataInput, MetadataLayer, OgImageInput } from "./metadata.js"
@@ -11,6 +12,7 @@ export const pageFields = [
   "availability",
   "title",
   "description",
+  "draft",
   "order",
   "id",
   "slug",
@@ -57,6 +59,7 @@ const authoringControls = new Set([
   "actions",
   "layout",
   "rendererProfile",
+  "presentation",
   "template",
   "data",
   "sections",
@@ -71,8 +74,18 @@ export function remainingPageFields(values: Readonly<Record<string, unknown>>) {
 }
 
 export function splitDocumentMetadata(authored: Readonly<Record<string, unknown>>, source: string) {
-  const { actions, layout, rendererProfile } = authored
+  const { actions, layout, rendererProfile, presentation: settings } = authored
+  if (settings !== undefined && settings !== null && !validPresentation(settings))
+    throw new DocsError(
+      "DOCS_PAGE_INVALID",
+      "Use a boolean toc or outlineActions setting or a named sidebar.",
+      {
+        source,
+        field: "presentation",
+      },
+    )
   const presentation: NonNullable<Document["presentation"]> = {
+    ...(validPresentation(settings) ? settings : {}),
     ...(Array.isArray(actions) && {
       actions: actions.flatMap((item: unknown) =>
         object(item) && typeof item.text === "string" && typeof item.href === "string"

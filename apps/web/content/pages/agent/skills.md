@@ -25,10 +25,10 @@ npx skills@latest add LioRael/docs-sdk --skill docs-sdk
 
 You can pass several names after `--skill` when a workspace uses several products. In the current conversation, ask your agent to open the installed `SKILL.md` and apply it before continuing. Use the path printed by the installer, such as `.agents/skills/docs-site/SKILL.md`. Keep the product and workspace scope in `AGENTS.md` so future conversations can find it.
 
-The Git installation gives the agent its workflow. Match APIs to the package actually installed by the consuming workspace. Read its bundled guide and declarations or use the manual shipped by the existing CLI. An older release may use different imports or commands. See [documentation for agents](/agent/documentation/).
+The Git installation gives the agent its workflow. Use the official guides and verify APIs against the consuming workspace’s installed declarations and CLI commands. An older release may use different imports or flags. See [documentation for agents](/agent/documentation/).
 
 ## Before a project exists
 
 Use the Agent quick start for [Site](/site/agent-quick-start/), [Framework](/framework/agent-quick-start/) or [SDK](/sdk/agent-quick-start/). It includes the setup commands and the instruction to load the product Skill. For manual setup, see [Installation](/get-started/installation/).
 
-For an offline Site workspace with the CLI already installed, open the `skills/docs-site/SKILL.md` copy in the CLI package when that release ships it. If you install it into your agent manually, copy the directory with its references.
+For offline use, keep a local copy of the installed Skill directory and its references.

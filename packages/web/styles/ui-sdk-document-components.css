@@ -1,5 +1,5 @@
 /* UI SDK documentation components used within the article. */
-:where(:root:not([data-docs-preset]), :root[data-docs-preset="default"]) {
+:where(:where([data-docs-theme-scope], html[data-docs-preset]):not([data-docs-skin="fumadocs"])) {
   [data-docs-callout] {
     margin-block: 24px;
     padding: 12px 16px;

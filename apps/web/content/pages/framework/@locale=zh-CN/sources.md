@@ -33,7 +33,7 @@ export default defineView({
 })
 ```
 
-两个模块均可省略显式 ID。为方便维护，也可以把相关文件放在同一个功能目录。例如，`content/handbook/featured.view.ts` 的限定 ID 是 `handbook/featured`。若未自定义路由，该视图将发布在 `/views/handbook/featured/`。需要在移动资源后保留 ID，或编程式宿主无法从路径推导 ID 时，可以显式指定。扩展或编程式配置导入已发现的定义时，仍使用同一个资源。
+两个模块均可省略显式 ID。为方便维护，也可以把相关文件放在同一个功能目录。例如，`content/handbook/featured.view.ts` 的限定 ID 是 `handbook/featured`。需要在移动资源后保留 ID，或编程式宿主无法从路径推导 ID 时，可以显式指定。扩展或编程式配置导入已发现的定义时，仍使用同一个资源。
 
 ## 列出项目已有文档
 

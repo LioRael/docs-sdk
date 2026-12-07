@@ -36,6 +36,8 @@ export default defineConfig({
 
 设计仍沿用主题的其余布局时，只覆盖具名区域。若宿主管理正文、导航、目录和工具的整体布局，可以替换整个布局。保留发布物中的可分享链接，并确保交互控件尚未加载时仍能阅读正文。滚动容器和正文锚点见[构建文档布局](/zh-CN/framework/custom-layout/)。
 
+要定制已安装的主题，在 `site/theme.tsx` 中导入它，再将它传给当前渲染器的 `defineTheme` 的 `extends`。要直接使用主题包，在 `docs.config.ts` 中设置 `site.theme.module`。每个项目选择一个主题入口。
+
 ## 按目录和文档定制主题
 
 目录默认值、命名主题和文档覆盖见 [Site 作用域布局](/zh-CN/framework/custom-layout/#scope-a-site-theme)。

@@ -11,10 +11,11 @@ export const notes = ({ title }) => defineExtension({
     web: source.packageModule("@docs-dx/notes/client"),
     markdown: () => "Portable release counter.",
   })],
-  views: [{
+  pages: [{
     id: "release-notes",
+    scope: "views",
     title,
-    route: "/guide/release-notes/",
-    content: [{ markdown: "Includes the extension's published release summary." }],
+    placementRoute: "/guide/release-notes/",
+    parts: [{ markdown: "Includes the extension's published release summary." }],
   }],
 })

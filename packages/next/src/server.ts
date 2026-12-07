@@ -16,7 +16,6 @@ import {
   localeDimension,
   type Context,
   type Manifest,
-  type PublishedMarkdownRead,
 } from "@docs-sdk-dev/reader"
 import { type NativePageModule, type PresentedPage } from "@docs-sdk-dev/react/server"
 import {
@@ -34,8 +33,8 @@ import { type IslandResource } from "@docs-sdk-dev/web/islands"
 import { resourcePreviewCandidates } from "@docs-sdk-dev/web/resource-preview"
 import {
   readAgentContext,
+  prepareRequestPage,
   createDocsRuntime,
-  type DocsRuntime,
   type RuntimeReader,
 } from "@docs-sdk-dev/web/runtime"
 import { toNextMetadata } from "./metadata.js"
@@ -204,27 +203,27 @@ export function createDocs(settings: {
       metadata: resolvedMetadata,
       request,
       preferences,
+      selected,
     }: {
       private?: true
       routeView?: RouteView
       metadata?: ResolvedMetadata
       request?: Request
       preferences?: () => Awaitable<DocsRequestPreferences | undefined>
+      selected?: Awaited<ReturnType<typeof pageFor>>
     } = {},
   ): Promise<PresentedPage | null> {
     if (!entry) return null
-    const page = pageFor(lookup.runtime, entry)
-    if (!page) return null
-    const document = await page.loadCompiledDocument({ signal: request?.signal })
-    if (!document) return null
-    const context = page.readContext()
-    const prepared =
-      context &&
-      (await lookup.presentContext(document.identity, context, {
+    const { page, presentation: prepared } =
+      selected ??
+      (await pageFor(publication, lookup, entry, {
         request,
         restricted,
         preferences: await preferences?.(),
       }))
+    if (!page) return null
+    const document = await page.loadCompiledDocument({ signal: request?.signal })
+    if (!document) return null
     const { personalized, ...pageContext } = prepared ?? {}
     if (
       routeView &&
@@ -268,29 +267,21 @@ export function createDocs(settings: {
     }
   }
 
-  function pageFor(runtime: DocsRuntime, entry: PageEntry | undefined) {
-    if (!entry) return
-    const page = runtime.resolvePage({ identity: entry.identity, match: "exact" })
-    return page.status === "exact" ? page : undefined
-  }
-
-  async function contextFor(
-    runtime: DocsRuntime,
-    entry: PageEntry | undefined,
-    section?: string,
-  ): Promise<(PublishedMarkdownRead & { buildRevision: string }) | null> {
-    const page = pageFor(runtime, entry)
-    return page ? readAgentContext(page, section) : null
-  }
-
-  async function markdownFor(
-    runtime: DocsRuntime,
-    entry: PageEntry | undefined,
+  function pageFor(
+    publication: DocsPublication,
+    lookup: ReturnType<typeof index>,
+    entry: PageEntry,
+    options?: Parameters<typeof lookup.presentContext>[2],
     context?: Context,
   ) {
-    if (!entry) return
-    const page = runtime.resolvePage({ identity: entry.identity, context, match: "exact" })
-    return page.status === "exact" ? (await page.read())?.markdown : undefined
+    return prepareRequestPage(
+      lookup.runtime,
+      entry,
+      publication.readContext?.(entry),
+      lookup.presentContext,
+      options,
+      context,
+    )
   }
 
   function resourcePath(path: readonly string[]) {
@@ -337,6 +328,27 @@ export function createDocs(settings: {
       lookup ??= index(publication!, basePath(publication!), runtime)
       return { lookup, entry: lookup.routes.get(route(slug)) }
     }
+    const selections = new Map<string, ReturnType<typeof pageFor>>()
+    async function selectionFor(slug: readonly string[], context?: Context) {
+      const { lookup, entry } = entryFor(slug)
+      if (!entry) return { lookup, entry, selected: undefined }
+      let pending = context === undefined ? selections.get(entry.key) : undefined
+      if (!pending) {
+        pending = scope
+          .preferences()
+          .then((preferences) =>
+            pageFor(
+              publication!,
+              lookup,
+              entry,
+              { request, restricted: true, preferences },
+              context,
+            ),
+          )
+        if (context === undefined) selections.set(entry.key, pending)
+      }
+      return { lookup, entry, selected: await pending }
+    }
     function publicEntryFor(slug: readonly string[], entry: PageEntry | undefined) {
       if (!entry) return
       const publicEntry = publicIndex(publicView).routes.get(route(slug))
@@ -350,17 +362,18 @@ export function createDocs(settings: {
       dispose: scope.dispose,
       reader: runtime.reader,
       async getPage(slug: readonly string[]) {
-        const { lookup, entry } = entryFor(slug)
-        const publicEntry = publicEntryFor(slug, entry)
+        const { lookup, entry, selected } = await selectionFor(slug)
+        const publicEntry = publicEntryFor(slug, selected?.page?.document)
         return present(publication, lookup, entry, {
           private: true,
           request,
-          preferences: scope.preferences,
+          selected,
           metadata: publicEntry && pageMetadata(publicView, publicEntry),
         })
       },
-      getMetadata(slug: readonly string[]) {
-        const publicEntry = publicEntryFor(slug, entryFor(slug).entry)
+      async getMetadata(slug: readonly string[]) {
+        const { selected } = await selectionFor(slug)
+        const publicEntry = publicEntryFor(slug, selected?.page?.document)
         return publicEntry
           ? metadata(
               publicView,
@@ -374,11 +387,13 @@ export function createDocs(settings: {
         if (!entryFor(slug).entry)
           return publication.manifest.redirects?.find((item) => item.from === route(slug))?.to
       },
-      getAgentContext(slug: readonly string[], section?: string) {
-        return contextFor(runtime, entryFor(slug).entry, section)
+      async getAgentContext(slug: readonly string[], section?: string) {
+        const { selected } = await selectionFor(slug)
+        return selected?.page ? readAgentContext(selected.page, section) : null
       },
-      getMarkdown(slug: readonly string[], context?: Context) {
-        return markdownFor(runtime, entryFor(slug).entry, context)
+      async getMarkdown(slug: readonly string[], context?: Context) {
+        const { selected } = await selectionFor(slug, context)
+        return (await selected?.page?.read())?.markdown
       },
       async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
         return runtime.facts.resolve(...args)
@@ -438,11 +453,26 @@ export function createDocs(settings: {
         metadata: entry && pageMetadata(publication, entry),
       })
     },
+    /** Select public metadata with the same request preferences as getPageForRequest. */
+    async getMetadataForRequest(slug: readonly string[], request: Request) {
+      await connection()
+      const { publication, lookup, entry } = await publicPage(slug)
+      if (!entry) return {}
+      const { page } = await pageFor(publication, lookup, entry, {
+        request,
+        preferences: await settings.persistenceForRequest?.(request),
+      })
+      return page
+        ? metadata(publication, page.document, basePath(publication), lookup.languages)
+        : {}
+    },
     /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */
     async getIslandPreloadPlan(slug: readonly string[]): Promise<IslandResource | null> {
       const { publication, entry, lookup } = await publicPage(slug)
       if (!publication.readResource) return null
-      const document = await pageFor(lookup.runtime, entry)?.loadCompiledDocument()
+      if (!entry) return null
+      const { page } = await pageFor(publication, lookup, entry)
+      const document = await page?.loadCompiledDocument()
       if (!document) return null
       const files = selectIslandPreloads(
         resourcePreviewCandidates(document, basePath(publication), true),
@@ -489,9 +519,11 @@ export function createDocs(settings: {
       if (!entry)
         return publication.manifest.redirects?.find((item) => item.from === route(slug))?.to
     },
-    async getAgentContext(slug: readonly string[], section?: string) {
-      const { lookup, entry } = await publicPage(slug)
-      return contextFor(lookup.runtime, entry, section)
+    async getAgentContext(slug: readonly string[], section?: string, context?: Context) {
+      const { publication, lookup, entry } = await publicPage(slug)
+      if (!entry) return null
+      const { page } = await pageFor(publication, lookup, entry, undefined, context)
+      return page ? readAgentContext(page, section) : null
     },
     async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
       return publicIndex(await settings.publicPublication()).runtime.facts.resolve(...args)
@@ -500,8 +532,10 @@ export function createDocs(settings: {
       return publicIndex(await settings.publicPublication()).runtime.search(text, options)
     },
     async getMarkdown(slug: readonly string[], context?: Context) {
-      const { lookup, entry } = await publicPage(slug)
-      return markdownFor(lookup.runtime, entry, context)
+      const { publication, lookup, entry } = await publicPage(slug)
+      if (!entry) return
+      const { page } = await pageFor(publication, lookup, entry, undefined, context)
+      return (await page?.read())?.markdown
     },
   }
 }

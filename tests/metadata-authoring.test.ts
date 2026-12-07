@@ -69,6 +69,39 @@ test("SEO declarations follow project discovery and coexist with application fro
   )
 })
 
+test("companion access requirements accumulate with document access and preserve section ownership", () => {
+  const companion = {
+    source: "content/pages/guide/start.meta.json",
+    fields: { access: "staff", sectionAccess: { internal: "writer" } },
+  }
+  const source = "content/pages/guide/start.md"
+  const document = readPage(
+    "guide/start.md",
+    "---\naccess: member\nsectionAccess: { appendix: member }\n---\n# Start",
+    source,
+    undefined,
+    undefined,
+    undefined,
+    companion,
+  )
+  assert.deepEqual(document.inheritedAccess, ["staff"])
+  assert.equal(document.access, "member")
+  assert.deepEqual(document.sectionAccess, { internal: "writer", appendix: "member" })
+  assert.throws(
+    () =>
+      readPage(
+        "guide/start.md",
+        "---\nsectionAccess: { internal: member }\n---\n# Start",
+        source,
+        undefined,
+        undefined,
+        undefined,
+        companion,
+      ),
+    { location: { source, field: "sectionAccess.internal" } },
+  )
+})
+
 test("metadata is unified across page formats, view generation and installed extension activation", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-metadata-authoring-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -160,16 +193,11 @@ test("metadata is unified across page formats, view generation and installed ext
   `,
   )
   await put(
-    "content/views/generated.view.ts",
+    "content/pages/views/generated.page.ts",
     `
-    export default {
-      id: "generated",
-      title: "Generated",
-      metadata: { title: "Generated card" },
-      meta: { audience: "maintainers", provenance: "bad-field" },
-      showMetadata: ["audience"],
-      content: [{ markdown: "Generated page." }],
-    }
+    export const meta = { id: "generated", title: "Generated", audience: "maintainers", provenance: "bad-field", showMetadata: ["audience"] }
+    export const metadata = { title: "Generated card" }
+    export default { markdown: "Generated page." }
   `,
   )
   const snapshot = await capture(root)

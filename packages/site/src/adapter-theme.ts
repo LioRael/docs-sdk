@@ -3,6 +3,13 @@ import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import type { ResolvedTheme } from "@docs-sdk-dev/core/theme"
 
+/** The standalone Site owns its document. Host integrations retain the subtree selectors in the source CSS. */
+function forWholeDocument(css: string) {
+  return css
+    .replaceAll(/:where\(\[data-docs-theme-scope\],\s*html\[data-docs-preset\]\)\s+(?=[^{\s])/g, "")
+    .replaceAll(":where([data-docs-theme-scope], html[data-docs-preset])", ":root")
+}
+
 export async function themeStyles(
   theme: ResolvedTheme,
   output: string,
@@ -13,12 +20,12 @@ export async function themeStyles(
   const readShared = (file: string) =>
     readFile(new URL(import.meta.resolve("@docs-sdk-dev/web/" + file)))
   const presetStylesheet =
-    theme.preset === "default"
-      ? readShared("default-theme.css").then((bytes) => bytes.toString("utf8"))
-      : theme.preset === "fumadocs"
+    theme.skin === "default"
+      ? readShared("default-theme.css").then((bytes) => forWholeDocument(bytes.toString("utf8")))
+      : theme.skin === "fumadocs"
         ? readAsset("fumadocs.css")
         : ""
-  const fumadocs = theme.preset === "fumadocs"
+  const fumadocs = theme.skin === "fumadocs"
   const [components, sharedControls, documentComponents, presetStyles, upstream, license] =
     await Promise.all([
       // Site loads this stylesheet with the request widget; direct host imports retain it.
@@ -28,7 +35,7 @@ export async function themeStyles(
       readShared("ui-sdk-layout.css").then((bytes) =>
         bytes.toString("utf8").replace('@import "./ui-sdk-document-components.css";', ""),
       ),
-      theme.preset === "default"
+      theme.skin === "default"
         ? readShared("internal/ui-sdk-document-components.css").then((bytes) =>
             bytes.toString("utf8"),
           )
@@ -45,7 +52,7 @@ export async function themeStyles(
     ])
   const fontFiles = ["Geist", "Geist-Latin", "Geist-Mono", "Geist-Mono-Latin"]
   const fonts =
-    theme.preset === "default"
+    theme.skin === "default"
       ? await Promise.all([
           readShared("fonts.css").then((bytes) => bytes.toString("utf8")),
           readShared("fonts/Geist-OFL.txt").then(async (notice) => {
@@ -84,14 +91,13 @@ export async function themeStyles(
     .replaceAll(/(?:width < 80rem|max-width: 64rem)/g, `width <= ${narrowBreakpoint}`)
   const tokens = themeTokenStyles(theme)
   function styles(documentRules = "") {
-    const shared = sharedControls + components
+    const shared = forWholeDocument(sharedControls + components)
     const rules = fumadocs
       ? `@layer shared, lenso-docs, lenso-theme, adapter;
-@layer shared { ${sharedControls}
-${components} }
+@layer shared { ${shared} }
 ${lensoStyles}
 @layer adapter { ${presetStyles} }`
-      : shared + presetStyles + documentRules
+      : shared + presetStyles + forWholeDocument(documentRules)
     const responsive = rules
       .replaceAll("/* mobile */560px", mobileBreakpoint)
       .replaceAll("/* narrow */900px", narrowBreakpoint)
