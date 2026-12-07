@@ -510,6 +510,9 @@ export async function buildSiteAssets(
         await cp(server, join(temporary, "server"), { recursive: true })
         await cp(output, join(temporary, "public"), { recursive: true })
         if (
+          options.theme ||
+          options.scopedThemes?.length ||
+          options.themePlugins?.length ||
           options.themePackage ||
           options.themeClientPackage ||
           options.persistenceModules?.length

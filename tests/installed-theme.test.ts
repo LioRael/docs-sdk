@@ -164,6 +164,19 @@ test("builds a package export and lazy client from the consumer, and detects edi
   const composed = await build()
   assert.match(composed.html, /alternate export/)
   assert.match(composed.html, /Local article/)
+  assert.equal((await build()).webCache, "hit")
+  await writeFile(
+    join(pkg, "local-next.tsx"),
+    "export default {Footer: () => <footer>next export under local theme</footer>}",
+  )
+  await writeFile(
+    join(pkg, "package.json"),
+    JSON.stringify({ ...manifest, exports: { ...manifest.exports, ".": "./local-next.tsx" } }),
+  )
+  const next = await build()
+  assert.equal(next.webCache, "miss")
+  assert.match(next.html, /next export under local theme/)
+  assert.match(next.html, /Local article/)
 })
 
 test("workspace theme capture excludes its own immutable Docs Site publications and retains distribution files", async (t) => {
