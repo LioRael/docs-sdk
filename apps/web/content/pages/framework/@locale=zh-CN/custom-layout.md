@@ -92,6 +92,10 @@ Site 把当前可用的版本、偏好和语言控件放在 `navigation.filters`
 
 如果 Framework 宿主自行装配区域，可从对应框架的 theme 入口导入 `DocsRegion`。将插槽组件作为 `override` 传入，同时传入当前区域的属性和默认子内容，即可沿用同样的插槽规则。
 
+`DocsPage`、`DocsPanel`、`DocsEmbed` 和 `DocsDialog` 会按文档的 `rendererProfile` 将主题的 `renderers` 应用到已发布的 HTML。自行组装阅读界面时，可以直接向 `Document.Content` 传入 `theme`，并设置 `format="auto"` 读取编译结果。用 `renderDefault()` 包裹原元素可保留它的锚点。用 `renderIslandFallback()` 自定义交互示例的静态预览时，会保留客户端挂载点和原始子内容。缺少渲染计划的旧版发布物仍会显示已发布的 HTML。
+
+使用 `site.theme.cssMode: "extend"` 可在默认皮肤之后加载 `site/style.css`。选择 `"replace-skin"` 时，该文件提供外观样式，并可使用生成的全局和作用域 CSS 令牌。如果样式表也自行提供所有令牌，使用 `"replace"`。两种替换模式都需要 `site/style.css`。
+
 ## 设置 Site 主题的作用域 [#scope-a-site-theme]
 
 在 `nav.group` 中设置 `presentation: { theme: "product", toc: false }`，可以为分组内的文档选择命名主题并隐藏页面上的目录。文档出现在多个侧栏分组时，无论读者如何进入该路由，都由第一个位置继承展示设置。文档可以在自己的 `presentation` 中覆盖侧栏或目录设置，语义大纲仍可由读者和工具读取。

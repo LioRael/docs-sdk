@@ -21,6 +21,9 @@ import {
   type DocumentSurface,
   type SurfaceIslandRegistry,
 } from "@docs-sdk-dev/web/document"
+import { labelsFor } from "@docs-sdk-dev/web/labels"
+import type { ThemeContent } from "@docs-sdk-dev/web/renderers"
+import { surfaceMarkup } from "./surface-markup.js"
 import { readingContextSurface } from "@docs-sdk-dev/web/context-bridge"
 import { useIslands } from "./island-effects.js"
 import { ContextSurface, useIslandContext, type ContextSurfaceProps } from "./context.js"
@@ -36,7 +39,9 @@ type Exact = Extract<DocumentState, { status: "exact" }>
 export type PublishedDocument = Exact["document"]
 type SelectedDocument = ResolvedDocument & { status: "exact" | "fallback" }
 const Current = createContext<SelectedDocument | null>(null)
-const AnchorPrefix = createContext<string | undefined>(undefined)
+const Frame = createContext<{ prefix?: string; surface: "page" | "embedded" }>({
+  surface: "embedded",
+})
 
 export function useCurrentDocument() {
   const current = useContext(Current)
@@ -105,8 +110,8 @@ function ResolvedDocumentRoot({
     Current,
     { value: state },
     createElement(
-      AnchorPrefix,
-      { value: prefix },
+      Frame,
+      { value: { prefix, surface: model.layout } },
       createElement(
         Parts.Root,
         {
@@ -152,7 +157,10 @@ type CompiledBody = Extract<Body, { kind: "compiled" }>
 function RenderCompiledBody({
   sections,
   registry,
-}: CompiledBody & { registry?: SurfaceIslandRegistry }) {
+  theme,
+}: CompiledBody & { registry?: SurfaceIslandRegistry; theme?: ThemeContent<ReactNode> }) {
+  const { locale } = useCurrentDocument()
+  const { surface } = useContext(Frame)
   const root = useRef<HTMLDivElement>(null)
   const context = useIslandContext()
   const options = useMemo(
@@ -165,14 +173,16 @@ function RenderCompiledBody({
               .docsContextSection,
           })),
     }),
-    [context, sections],
+    [context, sections, theme],
   )
   useIslands(root, registry, options)
   return createElement(
     "div",
     { ref: root, className: "prose" },
-    sections.map(({ id, section, title, html }) =>
-      createElement(
+    sections.map(({ id, section, title, html, render }) => {
+      const rendered =
+        theme && render?.(theme, surfaceMarkup, { locale, surface, labels: labelsFor(locale) })
+      return createElement(
         "section",
         {
           key: id,
@@ -181,9 +191,11 @@ function RenderCompiledBody({
           "aria-labelledby": title ? id + "-heading" : undefined,
         },
         title && createElement("h2", { id: id + "-heading" }, title),
-        createElement("div", { dangerouslySetInnerHTML: { __html: html } }),
-      ),
-    ),
+        rendered
+          ? createElement("div", null, rendered.body)
+          : createElement("div", { dangerouslySetInnerHTML: { __html: html } }),
+      )
+    }),
   )
 }
 
@@ -197,6 +209,7 @@ function Content({
   section,
   format,
   registry,
+  theme,
   loading,
   missing,
   onError,
@@ -205,13 +218,15 @@ function Content({
   section?: string
   format?: "auto" | "markdown"
   registry?: SurfaceIslandRegistry
+  theme?: ThemeContent<ReactNode>
   loading?: ReactNode
   missing?: ReactNode
   onError?(error: unknown, retry: () => void): ReactNode
   render?(markdown: string, document: PublishedDocument): ReactNode
 }): ReactNode {
   const document = useCurrentDocument()
-  const prefix = useContext(AnchorPrefix)
+  const { prefix } = useContext(Frame)
+  const renderPlan = !!(theme?.renderers || theme?.profiles)
   const [result, setResult] = useState<ReadState>()
   const [attempt, setAttempt] = useState(0)
   const retry = () => {
@@ -224,6 +239,7 @@ function Content({
       section,
       prefix,
       format: render ? "markdown" : format,
+      renderPlan,
       signal: lifetime.signal,
     }).then(
       (body) => {
@@ -234,7 +250,7 @@ function Content({
       },
     )
     return () => lifetime.abort()
-  }, [document, section, prefix, format, !!render, attempt])
+  }, [document, section, prefix, format, !!render, renderPlan, attempt])
   if (!result || result.document !== document || result.section !== section) return loading ?? null
   if (result.status === "error") {
     if (onError) return onError(result.error, retry)
@@ -242,7 +258,7 @@ function Content({
   }
   if (!result.body) return missing ?? null
   if (result.body.kind === "compiled")
-    return createElement(RenderCompiledBody, { ...result.body, registry })
+    return createElement(RenderCompiledBody, { ...result.body, registry, theme })
   return render
     ? render(result.body.markdown, document.document)
     : portableMarkdown(document.document, result.body.markdown, section, prefix)
@@ -253,7 +269,7 @@ function Section({
   ...props
 }: Omit<ComponentProps<typeof Parts.Section<PublishedDocument>>, "document">) {
   const { document } = useCurrentDocument()
-  const prefix = useContext(AnchorPrefix)
+  const { prefix } = useContext(Frame)
   return createElement(Parts.Section<PublishedDocument>, {
     ...props,
     document,
@@ -306,7 +322,7 @@ function DocumentOutline({
   view?: OutlineProjection | string
 }) {
   const entries = useCurrentDocument().selectOutline(view)
-  const prefix = useContext(AnchorPrefix)
+  const { prefix } = useContext(Frame)
   return portableOutline(entries, prefix, props)
 }
 

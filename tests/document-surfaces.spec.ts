@@ -2,6 +2,41 @@ import { expect, test } from "@playwright/test"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { build } from "vite"
+import { componentRegistry, createCompiler, defineComponent } from "@docs-sdk-dev/core"
+
+const counter = defineComponent({
+  name: "Counter",
+  web: "counter.tsx",
+  activation: "eager",
+  markdown: () => "Portable counter.",
+})
+const compiler = createCompiler(
+  async () => ({ text: "", revision: "test" }),
+  undefined,
+  undefined,
+  {
+    components: componentRegistry([counter]),
+    renderPlan: true,
+  },
+)
+const compileBody = async (text: string) =>
+  (await compiler.page({ id: "body", scope: "help", title: "Body", file: "body.mdx", text }))
+    .sections[0]!.artifacts[0]!
+
+const startBody = await compileBody(
+  [
+    "### Instructions",
+    "",
+    "[Jump to instructions](#instructions)",
+    "",
+    "[Open another topic](/help/other/)",
+    "",
+    "<Counter>",
+    "Original counter instruction.",
+    "</Counter>",
+  ].join("\n"),
+)
+const otherBody = await compileBody("### Instructions")
 
 const source = `
   import { documentKey, documentEntityId, variantId } from "@docs-sdk-dev/reader"
@@ -14,7 +49,7 @@ const source = `
       sections: [
         {
           id: "setup", title: "Setup", markdown: id + "-setup.md", provenance: [],
-          artifacts: [{ html: body }],
+          artifacts: [body],
           headings: [{ id: "instructions", text: "Instructions", depth: 3 }],
         },
         {
@@ -24,17 +59,12 @@ const source = `
       ],
     }
   }
-  const start = makePage("start", "Start here", [
-    '<h3 id="instructions">Instructions</h3>',
-    '<p><a href="#instructions">Jump to instructions</a></p>',
-    '<p><a href="/help/other/">Open another topic</a></p>',
-    '<div data-docs-island data-docs-component="counter" data-docs-activation="eager" data-docs-props="{}"></div>',
-  ].join(""))
-  const other = makePage("other", "Another topic", '<h3 id="instructions">Instructions</h3>')
+  const start = makePage("start", "Start here", ${JSON.stringify(startBody)})
+  const other = makePage("other", "Another topic", ${JSON.stringify(otherBody)})
   other.presentation = { toc: false, sidebar: "related" }
-  start.presentation = { sidebar: "primary" }
-  const automatic = makePage("automatic", "Automatic help", start.sections[0].artifacts[0].html)
-  const conditional = makePage("comfort", "Comfortable reading guide", "<p>Additional help</p>")
+  start.presentation = { sidebar: "primary", rendererProfile: "help", layout: "full" }
+  const automatic = makePage("automatic", "Automatic help", start.sections[0].artifacts[0])
+  const conditional = makePage("comfort", "Comfortable reading guide", { html: "<p>Additional help</p>" })
   conditional.availability = { density: "comfortable" }
   const documents = [start, other, automatic, conditional]
   const runtime = createDocsRuntime({
@@ -63,7 +93,7 @@ const source = `
         keys: [{ id: "density", default: "compact", values: ["compact", "comfortable"], url: true }],
         dimensionBindings: { density: "project:density" },
         dimensionSelection: { names: { density: "density" }, edition: {} },
-        grants: { counter: { read: ["density"], write: ["density"] } },
+        grants: { Counter: { read: ["density"], write: ["density"] } },
       }),
       search: async (text, options) => text.startsWith("other") &&
         (options?.acceptDocument?.(variantId(documentEntityId(other.identity), other.identity.dimensions)) ?? true)
@@ -81,8 +111,9 @@ const source = `
   }
   window.islandMounts = 0
   window.islandDisposals = 0
-  const registry = { counter: async () => ({ host, context }) => {
+  const registry = { Counter: async () => ({ host, context, children }) => {
     const text = document.createElement("button")
+    text.dataset.slot = children.map((child) => child.textContent).join("").trim()
     const update = () => { text.textContent = "Interactive instance: " + context?.get("density") }
     update()
     text.addEventListener("click", () => {
@@ -113,6 +144,14 @@ for (const framework of ["solid", "react"] as const) {
         const theme = defineTheme({
           ArticleHeader: (props) => Region({ get children() { return props.children }, "data-partial-header": "" }),
           Pagination: () => Region({ children: "Custom adjacent links" }),
+          profiles: { help: { renderers: {
+            heading: { variants: { 3: ({ node, context, renderDefault }) => Region({
+              "data-rendered-anchor": node.anchor,
+              "data-rendered-surface": context.surface,
+              get children() { return renderDefault() },
+            }) } },
+            "component:Counter": ({ renderIslandFallback }) => renderIslandFallback(() => "Themed counter fallback"),
+          } } },
           slots: {
             "header.start": () => Region({ children: "Custom header start" }),
             "brand.after": () => Region({ children: "Custom brand suffix" }),
@@ -144,6 +183,12 @@ for (const framework of ["solid", "react"] as const) {
         const theme = defineTheme({
           ArticleHeader: ({ children }) => h("div", { "data-partial-header": "" }, children),
           Pagination: () => h("span", null, "Custom adjacent links"),
+          profiles: { help: { renderers: {
+            heading: { variants: { 3: ({ node, context, renderDefault }) =>
+              h("div", { "data-rendered-anchor": node.anchor, "data-rendered-surface": context.surface }, renderDefault()),
+            } },
+            "component:Counter": ({ renderIslandFallback }) => renderIslandFallback(() => "Themed counter fallback"),
+          } } },
           slots: {
             "header.start": () => h("span", null, "Custom header start"),
             "brand.after": () => h("span", null, "Custom brand suffix"),
@@ -196,7 +241,7 @@ for (const framework of ["solid", "react"] as const) {
       expect(initialRequests).toHaveLength(3)
       expect(initialRequests.every(({ match }) => match !== "exact")).toBe(true)
       const full = page.locator("[data-docs-experience=page]")
-      await expect(full.locator("[data-docs-layout]")).toBeVisible()
+      await expect(full.locator("[data-docs-layout]")).toHaveAttribute("data-layout", "full")
       for (const label of [
         "Custom adjacent links",
         "Custom header start",
@@ -217,6 +262,7 @@ for (const framework of ["solid", "react"] as const) {
       const panel = page.locator("[data-docs-experience=panel]")
       const inline = page.locator("[data-docs-experience=inline]")
       const density = panel.getByRole("button", { name: "Interactive instance: compact" })
+      await expect(density).toHaveAttribute("data-slot", "Original counter instruction.")
       await density.click()
       await expect(
         panel.getByRole("button", { name: "Interactive instance: comfortable" }),
@@ -226,6 +272,18 @@ for (const framework of ["solid", "react"] as const) {
       const inlineAnchor = inline.getByRole("heading", { name: "Instructions" })
       await expect(panelAnchor).toBeVisible()
       await expect(inlineAnchor).toBeVisible()
+      const themedPanel = panel.locator('[data-rendered-surface="embedded"]')
+      await expect(themedPanel).toHaveAttribute(
+        "data-rendered-anchor",
+        (await panelAnchor.getAttribute("id"))!,
+      )
+      await expect(themedPanel).toContainText("Instructions")
+      await expect(full.locator('[data-rendered-surface="page"]')).toHaveAttribute(
+        "data-rendered-anchor",
+        "instructions",
+      )
+      await expect(full.getByText("Themed counter fallback")).toBeVisible()
+      await expect(inline.locator("[data-rendered-surface]")).toHaveCount(0)
       expect(await panelAnchor.getAttribute("id")).not.toBe(await inlineAnchor.getAttribute("id"))
       await expect(inline.getByText("Additional material")).toHaveCount(0)
       await panel.getByRole("link", { name: "Jump to instructions" }).click()

@@ -57,6 +57,7 @@ import {
   partitionRendererStylesheet,
 } from "./style-graph.js"
 import { themeStyles } from "./adapter-theme.js"
+import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { createRequire } from "node:module"
 import { staticChunkClosure } from "./chunk-closure.js"
 import type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/web/islands"
@@ -563,8 +564,11 @@ export async function buildSiteAssets(
     styles.add(href)
     if (feature) featureStyles[href] = feature
   }
-  if (design.cssMode === "replace" && css === undefined)
-    throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
+  if (design.cssMode !== "extend" && css === undefined)
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      `site.theme.cssMode ${design.cssMode} requires site/style.css.`,
+    )
   if (design.cssMode === "extend") {
     const theme = await themeStyles(design, output, digest)
     await stylesheet(
@@ -575,6 +579,8 @@ export async function buildSiteAssets(
       await stylesheet(compileGeneratedStyle(theme.documentComponents), "document-components")
     await stylesheet(compileGeneratedStyle(theme.codeLines), "code-lines")
   }
+  if (design.cssMode === "replace-skin")
+    await stylesheet(compileGeneratedStyle(themeTokenStyles(design)))
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset, skin, cssMode } = design
   const theme: SiteRenderTheme = {
@@ -677,7 +683,7 @@ export async function buildSiteAssets(
       return files?.length ? [[key, files.map((file) => "/" + file)]] : []
     }),
   )
-  if (css !== undefined && design.cssMode === "extend") await stylesheet(css)
+  if (css !== undefined && design.cssMode !== "replace") await stylesheet(css)
   const built = new Set(
     Object.entries(manifest)
       .filter(([, chunk]) => chunk.isDynamicEntry)

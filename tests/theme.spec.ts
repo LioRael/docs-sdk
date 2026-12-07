@@ -193,19 +193,29 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     await english("Light").click()
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(252, 252, 252)")
 
-    const next = server.next()
     const file = resolve(root, "docs.config.ts")
-    await writeFile(
-      file,
-      (await readFile(file, "utf8")).replace(
-        'appearance: "dark"',
-        'cssMode: "replace", appearance: "dark"',
-      ),
-    )
-    const rebuilt = await next
-    expect(rebuilt).toMatchObject({ type: "built" })
-    const replaced = links(await (await fetch(url)).text())
-    expect(replaced).toEqual([links(html)[2], links(html)[1]])
+    const config = await readFile(file, "utf8")
+    for (const cssMode of ["replace-skin", "replace"]) {
+      const next = server.next()
+      await writeFile(
+        file,
+        config.replace('appearance: "dark"', `cssMode: "${cssMode}", appearance: "dark"`),
+      )
+      expect(await next).toMatchObject({ type: "built" })
+      const styles = links(await (await fetch(url)).text())
+      const replacement = await staticContext.newPage()
+      await replacement.goto(url)
+      await expect(replacement.locator(".layout")).toHaveCSS("display", "block")
+      await expect(replacement.locator("html")).toHaveCSS("--docs-color-accent", "#426090")
+      if (cssMode === "replace-skin") {
+        expect(styles).toHaveLength(3)
+        await expect(replacement.locator("html")).toHaveCSS("--docs-layout-content-width", "700px")
+      } else {
+        expect(styles).toEqual([links(html)[2], links(html)[1]])
+        await expect(replacement.locator("html")).toHaveCSS("--docs-layout-content-width", "")
+      }
+      await replacement.close()
+    }
   } finally {
     // Close live-reload connections before waiting for the dev server to drain.
     await Promise.all([context.close(), staticContext.close()])

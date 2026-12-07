@@ -87,7 +87,8 @@ function ExperienceLayout(
     if (model().local) return props.theme
     return props.theme ? composeThemes(uiSdkTheme, props.theme) : uiSdkTheme
   })
-  const hasLayout = () => !!resolveDocsLayout(theme(), model().layout)
+  const full = () => !model().local && current().document.presentation?.layout === "full"
+  const hasLayout = () => !!resolveDocsLayout(theme(), model().layout, full())
   const Region = (
     props: ({ name: RegionName; slot?: never } | { slot: ThemeSlot; name?: never }) & {
       children?: JSX.Element
@@ -116,6 +117,7 @@ function ExperienceLayout(
     <div data-docs-reading-content="">
       <Document.Content
         render={props.content?.render}
+        theme={props.content?.theme ?? theme()}
         registry={props.content?.registry}
         persistence={props.content?.persistence ?? props.persistence}
         urlSync={props.content?.urlSync ?? props.urlSync ?? !model().local}
@@ -251,6 +253,7 @@ function ExperienceLayout(
       <DocsLayout
         theme={theme()}
         surface={model().layout}
+        full={full()}
         document={current().document}
         navigation={current().navigation}
         locale={current().locale}

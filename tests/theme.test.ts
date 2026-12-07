@@ -103,10 +103,14 @@ test("invalid themes identify the configuration field, including unused registra
 })
 
 test("validating replacement mode requires a captured stylesheet", () => {
-  assert.throws(() => siteSettings({ theme: { cssMode: "replace" } }, [], false), {
-    code: "DOCS_SITE_INVALID",
-    message: /site.theme.cssMode replace requires site\/style.css/,
-  })
+  for (const cssMode of ["replace", "replace-skin"] as const) {
+    assert.throws(() => siteSettings({ theme: { cssMode } }, [], false), {
+      code: "DOCS_SITE_INVALID",
+      message: `site.theme.cssMode ${cssMode} requires site/style.css.`,
+    })
+    assert.doesNotThrow(() => siteSettings({ theme: { cssMode } }, [], true))
+    assert.equal(resolveTheme({ cssMode }).cssMode, cssMode)
+  }
 })
 
 test("Solid theme composition preserves layouts and renderer profiles", () => {

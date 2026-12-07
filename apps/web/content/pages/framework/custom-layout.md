@@ -93,6 +93,10 @@ In the default Site theme, use `navigation.drawer` for links and controls inside
 
 Framework hosts can apply these same slot semantics when they assemble their own regions. Import `DocsRegion` from the selected framework’s theme entry and pass the slot component as `override`, along with the current region props and fallback children.
 
+`DocsPage`, `DocsPanel`, `DocsEmbed` and `DocsDialog` apply a theme's `renderers` and the document's `rendererProfile` to published HTML. Pass `theme` directly to `Document.Content` when assembling a custom surface and set `format="auto"` to read its compiled output. Use `renderDefault()` inside a wrapper to keep the original element and its anchor. Use `renderIslandFallback()` to customize an island's static preview and keep its client mount and authored children. Older publications without render plans still display their published HTML.
+
+Set `site.theme.cssMode: "extend"` to add `site/style.css` after the default skin. With `"replace-skin"`, that file supplies the skin and can use the generated global and scoped CSS tokens. Use `"replace"` when your stylesheet also supplies all tokens. Both replacement modes require `site/style.css`.
+
 ## Scope a Site theme [#scope-a-site-theme]
 
 Set `presentation: { theme: "product", toc: false }` on a `nav.group` to apply the named theme and hide the visible table of contents for its documents. When a document appears in several sidebar groups, the first placement supplies its inherited presentation for every entry to that route. A document can override the inherited sidebar or table of contents in its own `presentation`. Its semantic outline remains available to readers and tools.

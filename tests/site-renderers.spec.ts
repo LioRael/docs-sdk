@@ -280,7 +280,7 @@ for (const renderer of ["solid", "react"] as const) {
   test(`${renderer} scoped layouts can place conditional reading controls under a mount path`, async ({
     page,
   }) => {
-    test.setTimeout(60_000)
+    test.setTimeout(90_000)
     await mkdir(".docs-sdk", { recursive: true })
     const root = await mkdtemp(resolve(".docs-sdk/site-reading-"))
     let host: Awaited<ReturnType<typeof serveSite>> | undefined
@@ -410,6 +410,7 @@ for (const renderer of ["solid", "react"] as const) {
       await page.getByRole("combobox", { name: "Runtime" }).click()
       await expect(page.getByRole("option", { name: "browser" })).toBeVisible()
       await page.goto(new URL("/manual/reading/full/", host.url).href)
+      await expect(page.locator("[data-docs-layout]")).toHaveAttribute("data-layout", "full")
       await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()
       await page.goto(new URL("/manual/reading/cleared/", host.url).href)
       await expect(page.getByRole("heading", { name: "Cleared theme" })).toBeVisible()
@@ -427,6 +428,31 @@ for (const renderer of ["solid", "react"] as const) {
       await page.goto(new URL("/manual/reading/disabled/", host.url).href)
       await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#765432")
       await expect(page.getByRole("combobox", { name: "Runtime" })).toHaveCount(0)
+
+      await host.close()
+      host = undefined
+      await mkdir(join(root, "site"), { recursive: true })
+      await writeFile(
+        join(root, "site/style.css"),
+        "main { color: var(--docs-color-accent, navy) }",
+      )
+      const config = join(root, "docs.config.ts")
+      const source = await readFile(config, "utf8")
+      for (const cssMode of ["replace-skin", "replace"]) {
+        await writeFile(
+          config,
+          source.replace("site: {", `site: { theme: { cssMode: "${cssMode}" },`),
+        )
+        await buildSite(root, { ssr: true })
+        host = await serveSite(root, { port: 0, host: "127.0.0.1" })
+        await page.goto(new URL("/manual/reading/named/", host.url).href)
+        await expect(page.getByRole("main")).toHaveCSS(
+          "color",
+          cssMode === "replace-skin" ? "rgb(118, 84, 50)" : "rgb(0, 0, 128)",
+        )
+        await host.close()
+        host = undefined
+      }
     } finally {
       await host?.close()
       await rm(root, { recursive: true, force: true })

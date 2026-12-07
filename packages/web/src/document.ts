@@ -200,17 +200,21 @@ export function documentLocationKey(identity: Identity | string) {
   return typeof identity === "string" ? identity : documentKey(identity)
 }
 
+export type { SurfaceMarkup } from "./surface-content.js"
+
 export async function readDocumentBody(
   page: import("./runtime.js").ResolvedDocument,
   {
     section,
     prefix,
     format,
+    renderPlan,
     signal,
   }: {
     section?: string
     prefix?: string
     format?: "auto" | "markdown"
+    renderPlan?: boolean
     signal?: AbortSignal
   },
 ) {
@@ -220,7 +224,7 @@ export async function readDocumentBody(
       signal?.throwIfAborted()
       const { surfaceContent } = await import("./surface-content.js")
       signal?.throwIfAborted()
-      const sections = surfaceContent(document, section, prefix)
+      const sections = surfaceContent(document, section, prefix, renderPlan === true)
       return sections.length ? { kind: "compiled" as const, sections } : undefined
     }
   }

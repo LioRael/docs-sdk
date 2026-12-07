@@ -79,14 +79,16 @@ export const uiSdkTheme = defineTheme({
 export function DocsLayout({
   theme,
   surface = "embedded",
+  full,
   regions,
   ...props
 }: Omit<DocsLayoutProps, "regions"> & {
   theme?: ReactDocsTheme
   surface?: "page" | "embedded"
+  full?: boolean
   regions: Pick<DocsRegions, "article"> & Partial<DocsRegions>
 }): ReactNode {
-  const Layout = resolveDocsLayout(theme, surface)
+  const Layout = resolveDocsLayout(theme, surface, full)
   return Layout
     ? createElement(Layout, { ...props, regions: completeDocsRegions(regions) })
     : regions.article()

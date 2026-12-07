@@ -82,11 +82,12 @@ export function DocsLayout(
   props: Omit<DocsLayoutProps, "regions"> & {
     theme?: SolidDocsTheme
     surface?: "page" | "embedded"
+    full?: boolean
     regions: Pick<DocsRegions, "article"> & Partial<DocsRegions>
   },
 ): JSX.Element {
   const Layout = dynamic(
-    () => resolveDocsLayout(props.theme, props.surface ?? "embedded") || articleOnly,
+    () => resolveDocsLayout(props.theme, props.surface ?? "embedded", props.full) || articleOnly,
   )
   return Layout({
     get document() {

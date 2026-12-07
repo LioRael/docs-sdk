@@ -144,7 +144,8 @@ export interface ThemeConfig {
   density?: Density
   contrast?: Contrast
   tokens?: ThemeTokens
-  cssMode?: "extend" | "replace"
+  /** Keep the built-in skin, replace only the skin, or supply all styles including tokens. */
+  cssMode?: "extend" | "replace-skin" | "replace"
 }
 export interface ResolvedTheme {
   preset: string
@@ -152,7 +153,7 @@ export interface ResolvedTheme {
   appearance: Appearance
   density: Density
   contrast: Contrast
-  cssMode: "extend" | "replace"
+  cssMode: NonNullable<ThemeConfig["cssMode"]>
   light: Values
   dark: Values
 }
@@ -417,7 +418,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     density,
     contrast,
     appearance: choice(config.appearance, ["system", "light", "dark"], "appearance"),
-    cssMode: choice(config.cssMode, ["extend", "replace"], "cssMode"),
+    cssMode: choice(config.cssMode, ["extend", "replace-skin", "replace"], "cssMode"),
     light: resolve("light"),
     dark: resolve("dark"),
   }

@@ -107,6 +107,7 @@ function ExperienceLayout({
       { "data-docs-reading-content": "" },
       createElement(Document.Content, {
         format: "auto",
+        theme,
         loading: createElement("p", { role: "status" }, labels.documentLoading),
         missing: createElement("p", null, labels.documentSectionUnavailable),
         onError: (_error, retry) =>
@@ -204,10 +205,12 @@ function ExperienceLayout({
       pagination(),
       namedSlot("article.after"),
     )
-  const layout = resolveDocsLayout(theme, model.layout)
+  const full = !model.local && document.presentation?.layout === "full"
+  const layout = resolveDocsLayout(theme, model.layout, full)
     ? createElement(DocsLayout, {
         theme,
         surface: model.layout,
+        full,
         document,
         navigation,
         labels,

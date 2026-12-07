@@ -52,7 +52,12 @@ import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { editionParts, scopeBreadcrumbs } from "@docs-sdk-dev/core"
 import { type NavigationItem } from "@docs-sdk-dev/reader"
 import baseTheme, { localLayout, localPage, scopedThemes } from "virtual:docs-theme"
-import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "@docs-sdk-dev/web/theme"
+import {
+  createScopedThemes,
+  resolveDocsLayout,
+  scopedStylesheets,
+  scopedTokenStyles,
+} from "@docs-sdk-dev/web/theme"
 import DefaultPageLayout from "./registry/layout.tsx"
 import {
   DocsLayout,
@@ -286,7 +291,7 @@ function defaultHtmlPage(
   const native = auth?.dynamic ? undefined : nativePage(document)
   const full = (native?.view.layout ?? document.presentation?.layout) === "full"
   const bare = native?.view.layout === false
-  const themeLayout = full ? theme.FullLayout : theme.Layout
+  const themeLayout = resolveDocsLayout(theme, "page", full)
   const customLayout =
     native?.view.layout === "custom"
       ? native.page.Layout
@@ -469,7 +474,7 @@ function defaultHtmlPage(
     : sidebarView
       ? sidebarView.next
       : withinSection(navigation.next)
-  const useBuiltInStyles = assets.theme?.cssMode !== "replace"
+  const useBuiltInStyles = (assets.theme?.cssMode ?? "extend") === "extend"
   const searchLocales = Object.keys(site.search ?? {}).filter((locale) => locale !== "all")
   const searchControl = () =>
     auth?.dynamic ? (
@@ -1355,7 +1360,10 @@ function defaultHtmlPage(
         </footer>
       </Footer>
     )
-  const Layout = customLayout ?? themeLayout ?? (!full && uiSdk ? uiSdkTheme.Layout : undefined)
+  const Layout =
+    customLayout ??
+    themeLayout ??
+    (uiSdk && (!localLayout || !full) ? resolveDocsLayout(uiSdkTheme, "page", full) : undefined)
   // An ArticleHeader renders inside the article region, which soft navigation replaces with the next page's, and a
   // static region adds the same markup on every page.
   const softNavigation =
@@ -1367,7 +1375,78 @@ function defaultHtmlPage(
     ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(
       (region) => region && !isStaticRegion(region),
     )
-  const PageLayout = localLayout ?? DefaultPageLayout
+  const PageLayout = localLayout ?? (fumadocs ? DefaultPageLayout : undefined)
+  const themeLayoutContent = Layout
+    ? () => (
+        <DocsLayout
+          surface="page"
+          theme={full ? { FullLayout: Layout } : { Layout }}
+          full={full}
+          document={{
+            identity: document.identity,
+            title: document.title,
+            description: document.description,
+            route: document.route,
+            meta: document.meta,
+            showMetadata: document.showMetadata,
+            presentation: document.presentation,
+            template: document.template,
+          }}
+          siteTitle={site.title}
+          locale={lang}
+          labels={labels}
+          navigation={navigation}
+          dimensionControls={dimensionControls}
+          regions={{
+            header,
+            article,
+            articleHeader,
+            content,
+            pagination,
+            footer,
+            search: customLayout ? searchControl : () => null,
+            navigation: customLayout
+              ? () => (
+                  <Sidebar {...region}>
+                    <Slot name="navigation.before" />
+                    {filters()}
+                    {sidebarSetting !== false && (
+                      <nav data-slot="docs-sidebar" aria-label={labels.documentationNavigation}>
+                        {navigationTree(false)}
+                      </nav>
+                    )}
+                    <Slot name="navigation.after" />
+                  </Sidebar>
+                )
+              : navigationRegion,
+            outline: customLayout
+              ? () => (
+                  <Outline {...region}>
+                    <Slot name="outline.before" />
+                    {toc && outline.length > 0 && (
+                      <OutlineParts.Root data-slot="docs-outline" aria-label={labels.onThisPage}>
+                        {grouped(outline) ? (
+                          renderOutline(outlineLayout(outline))
+                        ) : (
+                          <ul>
+                            {outline.map((item) => (
+                              <li>{outlineLink(item)}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </OutlineParts.Root>
+                    )}
+                    {outlineActions()}
+                    <Slot name="outline.after" />
+                  </Outline>
+                )
+              : full
+                ? () => null
+                : desktopOutline,
+          }}
+        />
+      )
+    : undefined
   const page = renderToString(() => (
     <NoHydration>
       <html
@@ -1489,7 +1568,7 @@ function defaultHtmlPage(
             <main id="main" {...articleMetadata}>
               {nativeView?.content()}
             </main>
-          ) : (
+          ) : PageLayout ? (
             <PageLayout
               fumadocs={fumadocs}
               home={home}
@@ -1500,83 +1579,10 @@ function defaultHtmlPage(
               article={article}
               desktopOutline={full ? () => null : desktopOutline}
               footer={footer}
-              themeLayout={
-                Layout
-                  ? () => (
-                      <DocsLayout
-                        surface="page"
-                        theme={{ Layout }}
-                        document={{
-                          identity: document.identity,
-                          title: document.title,
-                          description: document.description,
-                          route: document.route,
-                          meta: document.meta,
-                          showMetadata: document.showMetadata,
-                          presentation: document.presentation,
-                          template: document.template,
-                        }}
-                        siteTitle={site.title}
-                        locale={lang}
-                        labels={labels}
-                        navigation={navigation}
-                        dimensionControls={dimensionControls}
-                        regions={{
-                          header,
-                          article,
-                          articleHeader,
-                          content,
-                          pagination,
-                          footer,
-                          search: customLayout ? searchControl : () => null,
-                          navigation: customLayout
-                            ? () => (
-                                <Sidebar {...region}>
-                                  <Slot name="navigation.before" />
-                                  {filters()}
-                                  {sidebarSetting !== false && (
-                                    <nav
-                                      data-slot="docs-sidebar"
-                                      aria-label={labels.documentationNavigation}
-                                    >
-                                      {navigationTree(false)}
-                                    </nav>
-                                  )}
-                                  <Slot name="navigation.after" />
-                                </Sidebar>
-                              )
-                            : navigationRegion,
-                          outline: customLayout
-                            ? () => (
-                                <Outline {...region}>
-                                  <Slot name="outline.before" />
-                                  {toc && outline.length > 0 && (
-                                    <OutlineParts.Root
-                                      data-slot="docs-outline"
-                                      aria-label={labels.onThisPage}
-                                    >
-                                      {grouped(outline) ? (
-                                        renderOutline(outlineLayout(outline))
-                                      ) : (
-                                        <ul>
-                                          {outline.map((item) => (
-                                            <li>{outlineLink(item)}</li>
-                                          ))}
-                                        </ul>
-                                      )}
-                                    </OutlineParts.Root>
-                                  )}
-                                  {outlineActions()}
-                                  <Slot name="outline.after" />
-                                </Outline>
-                              )
-                            : desktopOutline,
-                        }}
-                      />
-                    )
-                  : undefined
-              }
+              themeLayout={themeLayoutContent}
             />
+          ) : (
+            themeLayoutContent?.()
           )}
         </body>
       </html>
