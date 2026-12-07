@@ -33,7 +33,12 @@ import {
   pageContextAttributes,
   resolvePageState,
 } from "./render-page-state.ts"
-import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "@docs-sdk-dev/web/theme"
+import {
+  createScopedThemes,
+  resolveDocsLayout,
+  scopedStylesheets,
+  scopedTokenStyles,
+} from "@docs-sdk-dev/web/theme"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 
 import { themeChangesMarkup } from "./theme-markup.ts"
@@ -306,6 +311,14 @@ function renderPage(
               siteTitle: site.title,
               access: auth,
               search,
+              searchInLayout: !!(
+                (native && view?.layout === "custom") ||
+                resolveDocsLayout(
+                  theme,
+                  "page",
+                  (view?.layout ?? document.presentation?.layout) === "full",
+                )
+              ),
               headerActions: repositoryLink,
               outlineActions:
                 edit && element("a", { className: "edit", href: edit }, labels.editPage),

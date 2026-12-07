@@ -8,7 +8,9 @@ import {
 } from "@docs-sdk-dev/core/internal/reading"
 import { documentKey, type Manifest, type RegisteredDimension } from "@docs-sdk-dev/reader"
 import type { ContextController } from "@docs-sdk-dev/core/context"
-import type { Identity } from "@docs-sdk-dev/reader"
+import type { createReader, Identity } from "@docs-sdk-dev/reader"
+import { createReadingPreferences } from "./reading.js"
+import type { ResolvedDocument } from "./runtime.js"
 
 type DimensionPage = Manifest["documents"][number]
 
@@ -253,4 +255,65 @@ export function createReadingDimensionControls({
         return switcher ? [{ kind: "edition", switcher, name }] : []
       },
     )
+}
+
+/** Prepare named controls for an independent document surface using its pinned reading and local setters. */
+export function createDocumentDimensionControls(
+  reader: Pick<ReturnType<typeof createReader>, "context">,
+  page: Pick<ResolvedDocument, "document" | "reading" | "navigation">,
+  text: EditionText,
+  select: (id: string, value: string) => void,
+) {
+  const identity = page.document.identity
+  const { locked, persisted, requested } = page.reading
+  const request = {
+    edition: identity.dimensions,
+    locked,
+    persisted,
+    requested: { ...requested, ...page.reading.fallback },
+  }
+  const state = reader.context(identity, request)
+  const axes = new Map(state.definitions.map((axis) => [axis.name, axis]))
+  const controls = createReadingDimensionControls({
+    ...state,
+    editions: page.navigation.switchers,
+    text,
+    choices(name) {
+      return (state.available[name] ?? []).map((value) => {
+        const next = reader.context(identity, {
+          ...request,
+          requested: { ...request.requested, [name]: value },
+        })
+        return {
+          value,
+          current: state.effective[name] === value,
+          available:
+            !Object.hasOwn(locked ?? {}, name) && next.effective[name] === value && !!next.document,
+        }
+      })
+    },
+  })
+  return (placement: string, name?: string) =>
+    controls(placement, name).map((control) => {
+      if (control.kind === "edition") return control
+      const { name, label, valueLabel, choices, available } = control.props
+      const axis = axes.get(name)!
+      const behavior = createReadingPreferences(
+        { [name]: { values: choices.map(({ value }) => value) } },
+        {
+          read: () => state.effective,
+          change: (_name, value) => select(axis.id, value),
+          allowed: (_name, value) =>
+            choices.some((choice) => choice.value === value && choice.available),
+        },
+      )
+      return {
+        kind: "preference" as const,
+        name,
+        label,
+        ...(valueLabel && { optionLabel: valueLabel }),
+        available,
+        behavior,
+      }
+    })
 }

@@ -287,11 +287,7 @@ function defaultHtmlPage(
   const bare = native?.view.layout === false
   const themeLayout = resolveDocsLayout(theme, "page", full)
   const customLayout =
-    native?.view.layout === "custom"
-      ? native.page.Layout
-      : isStaticRegion(themeLayout)
-        ? undefined
-        : themeLayout
+    native?.view.layout === "custom" ? (native.page.Layout ?? themeLayout) : themeLayout
   const home = document.presentation?.layout === "home"
   const actions = home ? (document.presentation?.actions ?? []) : []
   const { edit, repository } = siteDocumentLinks(document, site)
@@ -1357,7 +1353,6 @@ function defaultHtmlPage(
     )
   const Layout =
     customLayout ??
-    themeLayout ??
     (uiSdk && (!localLayout || !full) ? resolveDocsLayout(uiSdkTheme, "page", full) : undefined)
   // An ArticleHeader renders inside the article region, which soft navigation replaces with the next page's, and a
   // static region adds the same markup on every page.

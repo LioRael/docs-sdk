@@ -528,7 +528,7 @@
         "variant": "document:framework/reading@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "e11eb108d14e56fa89d5ea84812b7c59231319d47b291c172e6d96ef5c39d7c0"
+        "revision": "18ce3cd13503cb0bdb60864fb95c6b11538ecf8f3ec2cf13252c8d31e065d12a"
       }
     },
     "document:framework/rendering@locale=zh-CN": {

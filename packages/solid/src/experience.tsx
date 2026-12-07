@@ -2,6 +2,7 @@ import { createComponent, createMemo, createSignal, For, Show, untrack } from "s
 import { clientOnly, dynamic, type JSX } from "@solidjs/web"
 import type { Context, Identity } from "@docs-sdk-dev/core"
 import { editionParts } from "@docs-sdk-dev/core"
+import { doc } from "@docs-sdk-dev/reader"
 import { Button } from "@ui-sdk/solid/button"
 import {
   createDocumentInstance,
@@ -12,6 +13,7 @@ import {
   publicationRoute,
   type DocumentSurface,
 } from "@docs-sdk-dev/web/document"
+import { createDocumentDimensionControls } from "@docs-sdk-dev/web/dimension"
 import { documentSidebar } from "@docs-sdk-dev/web/navigation"
 import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
 import type { BrowserPersistenceOptions } from "@docs-sdk-dev/web/persistence"
@@ -38,6 +40,8 @@ export interface DocsExperienceProps {
   identity: Identity | string
   context?: Context
   fallbackContext?: Context
+  /** Host-enforced values stay visible but cannot be changed from this surface. */
+  lockedContext?: Context
   section?: string
   anchorPrefix?: string
   siteTitle?: string
@@ -68,6 +72,7 @@ function ExperienceLayout(
   props: DocsExperienceProps & {
     surface: DocumentSurface
     navigate(route: string): boolean
+    selectReading(id: string, value: string): void
   },
 ) {
   const runtime = useDocsRuntime()
@@ -83,6 +88,28 @@ function ExperienceLayout(
     return value && createNavigationBehavior(value, document.key)
   })
   const siteTitle = () => props.siteTitle ?? labels().documentationNavigation
+  const readingControls = createMemo(() =>
+    createDocumentDimensionControls(
+      runtime().reader,
+      current(),
+      editionTextFor(labels()),
+      props.selectReading,
+    ),
+  )
+  const dimensionControls = (placement: string, name?: string) =>
+    readingControls()(placement, name).map((control) => {
+      if (control.kind === "preference")
+        return control.available ? <Reading.Preference {...control} /> : null
+      return renderEditions(
+        editionParts(
+          {
+            dimensions: [control.switcher],
+            editions: [],
+          },
+          editionTextFor(labels()),
+        ),
+      )
+    })
   const theme = createMemo(() => {
     if (model().local) return props.theme
     return props.theme ? composeThemes(uiSdkTheme, props.theme) : uiSdkTheme
@@ -102,6 +129,7 @@ function ExperienceLayout(
       locale={current().locale}
       labels={labels()}
       siteTitle={siteTitle()}
+      dimensionControls={dimensionControls}
     >
       {props.children}
     </DocsRegion>
@@ -165,24 +193,27 @@ function ExperienceLayout(
       editionTextFor(labels()),
     )
   }
+  const renderEditions = (value: ReturnType<typeof editionParts>) => (
+    <For each={value.dimensions}>
+      {(dimension) => (
+        <nav {...dimension.attrs}>
+          {dimension.label}
+          <ul>
+            {dimension.choices.map((part) => (
+              <li>
+                <DimensionSwitcher.Option part={part} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </For>
+  )
   const editions = () => (
     <Show
       when={(props.navigation ?? model().navigation) && current().navigation.switchers.length > 0}
     >
-      <For each={parts().dimensions}>
-        {(dimension) => (
-          <nav {...dimension.attrs}>
-            {dimension.label}
-            <ul>
-              {dimension.choices.map((part) => (
-                <li>
-                  <DimensionSwitcher.Option part={part} />
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-      </For>
+      {renderEditions(parts())}
     </Show>
   )
   const search = () => (
@@ -266,6 +297,7 @@ function ExperienceLayout(
         locale={current().locale}
         labels={labels()}
         siteTitle={siteTitle()}
+        dimensionControls={dimensionControls}
         regions={{
           header,
           article,
@@ -307,13 +339,23 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
         : undefined,
     })
   }
-  const page = createMemo(() =>
-    runtime().resolvePage({
-      identity: current().identity,
-      context: props.context,
+  function selectReading(id: string, value: string) {
+    instance().selectReading(id, value)
+    update((value) => value + 1)
+  }
+  const page = createMemo(() => {
+    const location = current().identity
+    const identity = typeof location === "string" ? doc(location) : location
+    return runtime().resolvePage({
+      identity,
+      context: {
+        ...props.context,
+        ...instance().reading(() => runtime().reader.context(identity).definitions),
+      },
+      locked: props.lockedContext,
       fallback: props.fallbackContext,
-    }),
-  )
+    })
+  })
   const exact = () => {
     const result = page()
     return result.status === "exact" || result.status === "fallback" ? result : undefined
@@ -358,7 +400,7 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
           anchorPrefix={props.anchorPrefix}
           onAnchor={(anchor) => props.onAnchor?.(anchor)}
         >
-          <ExperienceLayout {...props} navigate={navigate} />
+          <ExperienceLayout {...props} navigate={navigate} selectReading={selectReading} />
         </Document.Root>
       </Root>
     </Show>

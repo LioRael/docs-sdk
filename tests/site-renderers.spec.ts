@@ -315,18 +315,21 @@ for (const renderer of ["solid", "react"] as const) {
       await writeFile(
         join(root, "content/pages/reading/guide.theme.tsx"),
         `
+        ${renderer === "solid" ? 'import { staticRegion } from "@docs-sdk-dev/solid/theme"' : ""}
+        const Layout = ({ regions, dimensionControls }) => <div>
+          {regions.header()}
+          <div data-site-layout-search>{regions.search()}</div>
+          <aside aria-label="Custom reading options">
+            {dimensionControls("tools", "runtime")}
+            {dimensionControls("tools", "detail")}
+            {dimensionControls("tools", "display")}
+          </aside>
+          {regions.article()}
+          {regions.outline()}
+          <div data-reading-footer>{dimensionControls("footer", "runtime")}</div>
+        </div>
         export default {
-          Layout: ({ regions, dimensionControls }) => <div>
-            {regions.header()}
-            <aside aria-label="Custom reading options">
-              {dimensionControls("tools", "runtime")}
-              {dimensionControls("tools", "detail")}
-              {dimensionControls("tools", "display")}
-            </aside>
-            {regions.article()}
-            {regions.outline()}
-            <div data-reading-footer>{dimensionControls("footer", "runtime")}</div>
-          </div>,
+          Layout: ${renderer === "solid" ? "staticRegion(Layout)" : "Layout"},
           slots: { "outline.actions": () => <a href="#options">Outline action disabled by the page</a> },
         }
       `,
@@ -361,6 +364,11 @@ for (const renderer of ["solid", "react"] as const) {
       await expect(
         page.getByRole("link", { name: "Outline action disabled by the page" }),
       ).toHaveCount(0)
+      await expect(
+        page
+          .locator("[data-site-layout-search]")
+          .getByRole("button", { name: /^Search( the docs)?$/ }),
+      ).toBeVisible()
       const tools = page.getByRole("complementary", { name: "Custom reading options" })
       await expect(tools.getByRole("combobox", { name: "Display" })).toHaveCount(0)
       const firstRuntime = tools.getByRole("combobox", { name: "Runtime" })

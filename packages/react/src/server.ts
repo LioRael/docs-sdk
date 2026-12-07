@@ -118,6 +118,8 @@ interface PageOptions {
   siteTitle?: string
   link?: DocsLink
   search?: ReactNode
+  /** Give an authored page Layout its search region separately from the header. */
+  searchInLayout?: boolean
   headerActions?: ReactNode
   outlineActions?: ReactNode
   islands?: ReactNode
@@ -137,6 +139,7 @@ function documentShell({
   siteTitle,
   link,
   search,
+  searchInLayout,
   headerActions,
   outlineActions,
   islands,
@@ -164,6 +167,7 @@ function documentShell({
   const locale = page.locale ?? document.identity.dimensions.locale ?? "en"
   const base = page.basePath ?? page.resourceBase
   const Layout = pageLayout(page, theme, surface)
+  const headerSearch = searchInLayout ? undefined : search
   const view = navigation.views?.products
   const products =
     surface === "page" && view && isStaticRegion(Layout)
@@ -364,19 +368,19 @@ function documentShell({
                           : createElement(Link, { ...docsChrome.brand, children: siteTitle }),
                         namedSlot("brand.after"),
                         primaryNavigation(),
-                        (search || headerActions || theme.slots?.["header.end"]) &&
+                        (headerSearch || headerActions || theme.slots?.["header.end"]) &&
                           createElement(
                             "div",
                             docsChrome.headerActions,
                             namedSlot(
                               "header.end",
-                              createElement(Fragment, null, search, headerActions),
+                              createElement(Fragment, null, headerSearch, headerActions),
                             ),
                           ),
                         access && createElement(DocsAccess, { ...access, labels, theme }),
                       ),
                     ),
-            search: surface === "embedded" ? () => search : empty,
+            search: surface === "embedded" || searchInLayout ? () => search : empty,
             footer: () => slot("Footer", footer),
             pagination,
             content,

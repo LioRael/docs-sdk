@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react"
 import type { Context, Identity } from "@docs-sdk-dev/core"
+import { doc } from "@docs-sdk-dev/reader"
 import { Button } from "@ui-sdk/react/button"
 import {
   Dialog,
@@ -36,6 +37,7 @@ import {
   type RegionName,
   type ThemeSlot,
 } from "@docs-sdk-dev/web/theme"
+import { createDocumentDimensionControls } from "@docs-sdk-dev/web/dimension"
 import { documentSidebar } from "@docs-sdk-dev/web/navigation"
 import { DocsRegion } from "./theme.js"
 import { EditionNavigation, NavigationTree } from "./navigation.js"
@@ -48,6 +50,8 @@ export interface DocsExperienceProps {
   identity: Identity | string
   context?: Context
   fallbackContext?: Context
+  /** Host-enforced values stay visible but cannot be changed from this surface. */
+  lockedContext?: Context
   section?: string
   anchorPrefix?: string
   siteTitle?: string
@@ -71,10 +75,16 @@ export interface DocsExperienceProps {
 function ExperienceLayout({
   surface,
   navigate,
+  selectReading,
   ...props
-}: DocsExperienceProps & { surface: DocumentSurface; navigate(route: string): boolean }) {
+}: DocsExperienceProps & {
+  surface: DocumentSurface
+  navigate(route: string): boolean
+  selectReading(id: string, value: string): void
+}) {
   const runtime = useDocsRuntime()
-  const { document, locale, navigation, reading, access } = useCurrentDocument()
+  const page = useCurrentDocument()
+  const { document, locale, navigation, reading, access } = page
   const model = documentSurface(surface)
   const labels = labelsFor(locale)
   const presentation = resolveDocumentPresentation(document, navigation)
@@ -85,7 +95,37 @@ function ExperienceLayout({
       ? composeThemes(uiSdkTheme, props.theme)
       : uiSdkTheme
   const siteTitle = props.siteTitle ?? labels.documentationNavigation
-  const region = { document, navigation, locale, labels, siteTitle, visibility: access }
+  const dimensionText = editionTextFor(labels)
+  let readingControls: ReturnType<typeof createDocumentDimensionControls> | undefined
+  const dimensionControls = (placement: string, name?: string) => {
+    readingControls ??= createDocumentDimensionControls(
+      runtime.reader,
+      page,
+      dimensionText,
+      selectReading,
+    )
+    return readingControls(placement, name).map((control) => {
+      if (control.kind === "preference")
+        return control.available
+          ? createElement(Reading.Preference, { key: control.name, ...control })
+          : null
+      return createElement(EditionNavigation, {
+        key: control.name,
+        switchers: [control.switcher],
+        editions: [],
+        text: dimensionText,
+      })
+    })
+  }
+  const region = {
+    document,
+    navigation,
+    locale,
+    labels,
+    siteTitle,
+    dimensionControls,
+    visibility: access,
+  }
   const renderRegion = (component: ReactDocsTheme[RegionName], children?: ReactNode) =>
     createElement(DocsRegion, { ...region, override: component, children })
   const slot = (name: RegionName, children?: ReactNode) => renderRegion(theme?.[name], children)
@@ -137,7 +177,7 @@ function ExperienceLayout({
     createElement(EditionNavigation, {
       editions: navigation.editions,
       switchers: navigation.switchers,
-      text: editionTextFor(labels),
+      text: dimensionText,
     })
   const search = () =>
     (props.search ?? model.search) &&
@@ -219,6 +259,7 @@ function ExperienceLayout({
         labels,
         locale,
         siteTitle,
+        dimensionControls,
         regions: {
           header,
           footer,
@@ -255,10 +296,19 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
         : undefined,
     })
   }
+  function selectReading(id: string, value: string) {
+    instance.selectReading(id, value)
+    update((value) => value + 1)
+  }
   const current = instance.current()
+  const identity = typeof current.identity === "string" ? doc(current.identity) : current.identity
   const page = runtime.resolvePage({
-    identity: current.identity,
-    context: props.context,
+    identity,
+    context: {
+      ...props.context,
+      ...instance.reading(() => runtime.reader.context(identity).definitions),
+    },
+    locked: props.lockedContext,
     fallback: props.fallbackContext,
   })
   if (page.status !== "exact" && page.status !== "fallback")
@@ -300,7 +350,7 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
       activeAnchor: current.anchor,
       anchorPrefix: props.anchorPrefix,
       onAnchor: props.onAnchor,
-      children: createElement(ExperienceLayout, { ...props, navigate }),
+      children: createElement(ExperienceLayout, { ...props, navigate, selectReading }),
     }),
   )
 }

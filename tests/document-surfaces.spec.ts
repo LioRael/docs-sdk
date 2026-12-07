@@ -83,7 +83,9 @@ const source = `
           owner: { kind: "project" },
           source: "docs.config.ts",
           definitions: {
-            density: { kind: "preference", default: "compact", values: ["compact", "comfortable"] },
+            density: { kind: "preference", default: "compact", values: ["compact", "comfortable"], label: "Surface density" },
+            detail: { kind: "preference", default: "summary", values: ["summary", "full"],
+              label: "Surface detail", when: { density: "comfortable" } },
           },
         }],
       },
@@ -153,7 +155,16 @@ for (const framework of ["solid", "react"] as const) {
             "component:Counter": ({ renderIslandFallback }) => renderIslandFallback(() => "Themed counter fallback"),
           } } },
           slots: {
-            "header.start": () => Region({ children: "Custom header start" }),
+            "header.start": (props) => Region({
+              get children() {
+                return [
+                  Region({ children: "Custom header start" }),
+                  props.dimensionControls?.("surface-header", "density"),
+                  props.dimensionControls?.("surface-header", "detail"),
+                  props.dimensionControls?.("surface-header", "missing"),
+                ]
+              },
+            }),
             "brand.after": () => Region({ children: "Custom brand suffix" }),
             "navigation.filters": () => Region({ children: "Custom navigation filter" }),
             "outline.actions": () => "Custom outline action",
@@ -169,7 +180,7 @@ for (const framework of ["solid", "react"] as const) {
           return [
             h(DocsPage, { identity: start.identity, theme }),
             h(DocsPanel, { identity: start.identity, theme, content: { registry } }),
-            h(DocsEmbed, { identity: start.identity, section: "setup" }),
+            h(DocsEmbed, { identity: start.identity, section: "setup", theme, lockedContext: { density: "compact" }, content: { theme: {} } }),
             h(DocsDialog, { identity: automatic.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
             h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
             h(DocsAccess, { status: "denied", denied: "/plans/" }),
@@ -190,7 +201,12 @@ for (const framework of ["solid", "react"] as const) {
             "component:Counter": ({ renderIslandFallback }) => renderIslandFallback(() => "Themed counter fallback"),
           } } },
           slots: {
-            "header.start": () => h("span", null, "Custom header start"),
+            "header.start": ({ dimensionControls }) => h("div", null,
+              h("span", null, "Custom header start"),
+              dimensionControls?.("surface-header", "density"),
+              dimensionControls?.("surface-header", "detail"),
+              dimensionControls?.("surface-header", "missing"),
+            ),
             "brand.after": () => h("span", null, "Custom brand suffix"),
             "navigation.filters": () => h("span", null, "Custom navigation filter"),
             "outline.actions": () => "Custom outline action",
@@ -205,7 +221,7 @@ for (const framework of ["solid", "react"] as const) {
         createRoot(document.querySelector("main")).render(h(DocsProvider, { runtime },
           h(DocsPage, { identity: start.identity, theme }),
           h(DocsPanel, { identity: start.identity, theme, content: { registry } }),
-          h(DocsEmbed, { identity: start.identity, section: "setup" }),
+          h(DocsEmbed, { identity: start.identity, section: "setup", theme, lockedContext: { density: "compact" }, content: { theme: {} } }),
           h(DocsDialog, { identity: automatic.identity, context: { density: "comfortable" }, title: "Product help", trigger: "Open help", content: { registry } }),
           h(SearchDialog, { label: "Find help", search: (text, signal) => runtime.search(text, { signal }), navigate: (route) => { window.searchSelection = route } }),
           h(DocsAccess, { status: "denied", denied: "/plans/" }),
@@ -261,6 +277,18 @@ for (const framework of ["solid", "react"] as const) {
       await expect(full.getByRole("progressbar", { name: "Reading progress" })).toBeVisible()
       const panel = page.locator("[data-docs-experience=panel]")
       const inline = page.locator("[data-docs-experience=inline]")
+      const fullDensity = full.getByRole("combobox", { name: "Surface density" })
+      await expect(fullDensity).toBeEnabled()
+      await expect(inline.getByRole("combobox", { name: "Surface density" })).toBeDisabled()
+      await expect(full.getByRole("combobox", { name: "Surface detail" })).toHaveCount(0)
+      await expect(full.getByRole("combobox", { name: "missing" })).toHaveCount(0)
+      await fullDensity.click()
+      await page.getByRole("option", { name: "comfortable" }).click()
+      await expect(full.getByRole("combobox", { name: "Surface detail" })).toBeVisible()
+      await expect(panel.getByRole("combobox", { name: "Surface detail" })).toHaveCount(0)
+      await fullDensity.click()
+      await page.getByRole("option", { name: "compact" }).click()
+      await expect(full.getByRole("combobox", { name: "Surface detail" })).toHaveCount(0)
       const density = panel.getByRole("button", { name: "Interactive instance: compact" })
       await expect(density).toHaveAttribute("data-slot", "Original counter instruction.")
       await density.click()
