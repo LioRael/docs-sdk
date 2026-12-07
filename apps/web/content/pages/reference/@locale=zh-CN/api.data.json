@@ -88,8 +88,8 @@
     },
     {
       "path": ["descriptions", "symbol:reference/cli/agentGuide"],
-      "from": "The agent guide for this installed version, generated from the operation registry so it cannot describe tools\nthat do not exist. `packages/cli/llms.txt` is a copy that a test keeps identical.",
-      "value": "与当前安装版本匹配的 Agent 指南，根据操作注册表生成。`packages/cli/llms.txt` 中的副本通过测试保持一致。"
+      "from": "The agent guide for this installed version, generated from the operation registry so it cannot describe tools\nthat do not exist.",
+      "value": "根据当前安装版本的操作注册表生成 Agent 指南，只介绍这个版本提供的命令。"
     },
     {
       "path": ["descriptions", "symbol:reference/cli/audit"],
