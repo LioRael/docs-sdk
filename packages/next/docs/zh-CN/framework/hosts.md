@@ -39,6 +39,8 @@ Next 入门项目为公开原生页面生成 App Router 入口，使某个页面
 
 设置 `DOCS_SDK_PROJECTION_CACHE=on` 可以持久化兼容的 Markdown 投影，设置 `DOCS_SDK_INDEX_CACHE=on` 可以持久化语义实体和搜索文本。宿主在构建和开发服务器重启后复用项目 `.docs-sdk/cache` 下的缓存。投影是否可复用取决于宿主的渲染输入。
 
+设置 `DOCS_SDK_ASSEMBLY_CACHE=on` 后，兼容的 Site 和原生 Web 构建可以共享页面编译结果。独立页面随输入和渲染计划失效。本地声明式 Include 和 JSON 模板随完整快照失效。受保护项目和可执行的组合内容由宿主编译。
+
 安装同一个 Docs SDK 发布版本或源码快照的包。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
 
 ## 组合文档

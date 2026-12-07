@@ -3,10 +3,11 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import type { Manifest } from "@docs-sdk-dev/reader"
-import { previewScaffold, applyScaffold } from "@docs-sdk-dev/node/internal/registry"
+import { previewScaffold } from "@docs-sdk-dev/node/internal/registry"
 import {
   applyWorkbench,
   previewWorkbench,
+  scaffoldWorkbenchSource,
   workbenchSource,
 } from "@docs-sdk-dev/node/internal/site-build"
 import { buildWorkbench } from "./workbench-bundle.js"
@@ -122,7 +123,7 @@ export function workbenchHandler(root: string) {
           result = await previewScaffold(root, input)
           break
         case "/scaffold-apply":
-          result = await applyScaffold(root, input)
+          result = await scaffoldWorkbenchSource(root, input)
           break
         default:
           send(404, "text/plain", "Unknown Workbench operation.")

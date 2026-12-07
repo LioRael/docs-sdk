@@ -41,4 +41,9 @@ export {
   type SiteStyleFeature,
   type WithWeb,
 } from "./web-adapter.js"
-export { applyWorkbench, previewWorkbench, workbenchSource } from "./workbench.js"
+export {
+  applyWorkbench,
+  previewWorkbench,
+  scaffoldWorkbenchSource,
+  workbenchSource,
+} from "./workbench.js"

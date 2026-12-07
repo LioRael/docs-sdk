@@ -21,8 +21,7 @@ import { createSource, withSourceLock } from "./source-write.js"
 
 export type ScaffoldInput = { identity: Identity; format: "markdown" | "mdx" | "json" | "overlay" }
 
-/** Compile the prospective source through reconciliation before offering its exact bytes for review. */
-export async function previewScaffold(root: string, { identity, format }: ScaffoldInput) {
+async function prepareScaffold(root: string, { identity, format }: ScaffoldInput) {
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
@@ -108,36 +107,45 @@ export async function previewScaffold(root: string, { identity, format }: Scaffo
           ),
         )
   return {
-    key,
-    file,
-    source,
-    snapshot: snapshot.revision,
-    review,
-    removedSections,
-    losses,
-    flattenedArtifacts:
-      format === "overlay"
-        ? []
-        : upstream.sections.flatMap((section) =>
-            section.artifacts.flatMap((artifact, i) =>
-              artifact.example ||
-              artifact.embeddedExamples?.length ||
-              artifact.losses?.length ||
-              artifact.islands?.length ||
-              artifact.externalReferences?.length ||
-              artifact.derivedFrom?.length ||
-              artifact.valueReads?.length ||
-              artifact.outline?.length
-                ? [section.id + "/" + i]
-                : [],
+    definition,
+    result: {
+      key,
+      file,
+      source,
+      snapshot: snapshot.revision,
+      review,
+      removedSections,
+      losses,
+      flattenedArtifacts:
+        format === "overlay"
+          ? []
+          : upstream.sections.flatMap((section) =>
+              section.artifacts.flatMap((artifact, i) =>
+                artifact.example ||
+                artifact.embeddedExamples?.length ||
+                artifact.losses?.length ||
+                artifact.islands?.length ||
+                artifact.externalReferences?.length ||
+                artifact.derivedFrom?.length ||
+                artifact.valueReads?.length ||
+                artifact.outline?.length
+                  ? [section.id + "/" + i]
+                  : [],
+              ),
             ),
-          ),
+    },
   }
 }
 
-export function applyScaffold(root: string, input: ScaffoldInput & { review: string }) {
+/** Compile the prospective source through reconciliation before offering its exact bytes for review. */
+export async function previewScaffold(root: string, input: ScaffoldInput) {
+  return (await prepareScaffold(root, input)).result
+}
+
+export function applyReviewedScaffold(root: string, input: ScaffoldInput & { review: string }) {
   return withSourceLock(root, async () => {
-    const result = await previewScaffold(root, input)
+    const prepared = await prepareScaffold(root, input)
+    const { result } = prepared
     if (result.review !== input.review)
       throw new DocsError(
         "DOCS_PLAN_STALE",
@@ -145,8 +153,12 @@ export function applyScaffold(root: string, input: ScaffoldInput & { review: str
         { source: result.file },
       )
     await writeScaffoldSource(root, result)
-    return result
+    return prepared
   })
+}
+
+export async function applyScaffold(root: string, input: ScaffoldInput & { review: string }) {
+  return (await applyReviewedScaffold(root, input)).result
 }
 
 /** Write the reviewed bytes while the caller holds the project source lock. */

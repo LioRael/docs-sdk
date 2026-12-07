@@ -144,8 +144,10 @@ export default { collections: [{ id: "auto",
     await expect(generated).toHaveAttribute("aria-current", "page")
     await page.getByRole("button", { name: "Preview changes" }).click()
     await expect(page.getByRole("status")).toHaveText("Preview ready.")
+    requestsAfterReview.length = 0
     await page.getByRole("button", { name: "Save reviewed changes" }).click()
     await expect(page.getByRole("status")).toContainText("Saved")
+    expect(requestsAfterReview).not.toContain("/__docs/workbench/source")
     const overlay = JSON.parse(
       await readFile(join(root, "content/pages/auto/news.doc.json"), "utf8"),
     )

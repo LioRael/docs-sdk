@@ -8,10 +8,12 @@ export function watchInputs(
   includes: (path: string) => boolean,
   onChange: () => void,
 ) {
-  const watchers = new Map<string, { watcher: FSWatcher; device: number; inode: number }>()
+  const watchers = new Map<string, { watcher: FSWatcher; device: bigint; inode: bigint }>()
   let timer: NodeJS.Timeout | undefined
   let structuralChange = false
   let closed = false
+  const directoryStat = (directory: string) =>
+    lstatSync(resolve(root, directory), { bigint: true, throwIfNoEntry: false })
 
   function schedule(structural: boolean) {
     // Keep the longer quiet period through the whole burst when an editor replaces a file.
@@ -32,7 +34,7 @@ export function watchInputs(
     function visit(directory: string) {
       const path = resolve(root, directory)
       try {
-        const stat = lstatSync(path, { throwIfNoEntry: false })
+        const stat = directoryStat(directory)
         if (!stat?.isDirectory()) return
         const previous = watchers.get(directory)
         if (previous?.inode !== stat.ino || previous.device !== stat.dev) {
@@ -70,9 +72,32 @@ export function watchInputs(
       }
   }
 
+  // ReadDirectoryChangesW can leave a live handle on a directory moved away from its watched path.
+  const reconcile =
+    process.platform === "win32"
+      ? setInterval(() => {
+          for (const [directory, previous] of watchers) {
+            try {
+              const current = directoryStat(directory)
+              if (
+                current?.isDirectory() &&
+                current.ino === previous.inode &&
+                current.dev === previous.device
+              )
+                continue
+            } catch {
+              // Let refresh report the filesystem error through the normal build path.
+            }
+            schedule(true)
+            break
+          }
+        }, 250).unref()
+      : undefined
+
   function close() {
     closed = true
     clearTimeout(timer)
+    clearInterval(reconcile)
     for (const { watcher } of watchers.values()) watcher.close()
     watchers.clear()
   }
