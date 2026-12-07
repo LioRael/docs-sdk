@@ -30,7 +30,7 @@ import {
   isBlock,
   stepsOf,
 } from "./markdown-components.js"
-import { type ComponentRegistry, componentProps } from "./components.js"
+import { type ComponentRegistry, componentProps, resolveExampleAsset } from "./components.js"
 import { projectExample, contentScope } from "./source-reference.js"
 import { blockLosses } from "@docs-sdk-dev/reader/composition"
 import {
@@ -103,7 +103,7 @@ function projectComponent(
         "Use a standalone Example reference with no children.",
         location,
       )
-    let asset = definition.exampleAssets.get(String(props.ref))
+    let asset = resolveExampleAsset(definition.exampleAssets, String(props.ref), location)
     if (!asset)
       throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + props.ref, location)
     if (props.context !== undefined || props.locked !== undefined)

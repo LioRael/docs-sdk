@@ -99,7 +99,7 @@ For TypeScript code in the same project, import `DocumentId`, `DocumentRoute` an
 
 ## Write prose
 
-Keep a preview beside its guide by placing `counter.solid.tsx` and `counter.react.tsx` in `content/pages/guide/`. Reference both implementations from MDX with `<Example ref="guide/counter" />`. Use the same stem to share one ID across frameworks. The preview files have their own source paths and generate no pages.
+Put `counter.solid.tsx` beside a page and give it a default component export. Use `<Example ref="./counter" />` in MDX or a `:::example ./counter` block closed by `:::` in Markdown. The reference resolves from the file that contains it. The example file creates no page route. The same stem can have React, Vue or Svelte implementations. Declare a `framework` preference in `_meta.json` or your project config to set the initial implementation and let readers switch between available variants.
 
 For a callout, start a blockquote with `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]` on its own line. Put an ordered list after `> [!STEPS]`, or fenced code blocks with distinct titles or languages after `> [!CODEGROUP]`. Leave a quoted blank line before the list or code blocks. These render like the corresponding MDX components.
 

@@ -17,6 +17,12 @@ import type {
   ExampleVerification,
 } from "./model.js"
 
+export function conventionExampleFile(file: string) {
+  if (file.split("/").some((part) => /^[._]/.test(part))) return
+  const match = /^(.*)\.(solid|react|vue|svelte|next)\.(?:jsx?|tsx?|vue|svelte)$/.exec(file)
+  if (match) return { stem: match[1]!, framework: match[2]! }
+}
+
 export const islandPreloadPolicies = [
   "auto",
   "eager",

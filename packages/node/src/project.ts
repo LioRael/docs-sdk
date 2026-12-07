@@ -15,6 +15,7 @@ import {
   markPlainDirectory,
   isPlainDirectory,
   bodyRenderer,
+  colocatedExamplePath,
   sectionCompanion,
   discoveredCodePages,
   discoveredProjectPages,
@@ -249,11 +250,13 @@ export async function loadProject(
       ? "content/documentation.module.ts"
       : undefined
   const examplesDirectory = "content/examples/"
+  const colocatedExample = colocatedExamplePath()
   const hasExamples = [...snapshot.files].some(
     ([file, value]) =>
       !value.git &&
-      file.startsWith(examplesDirectory) &&
-      isConventionExample(file.slice(examplesDirectory.length)),
+      (colocatedExample(file) !== undefined ||
+        (file.startsWith(examplesDirectory) &&
+          isConventionExample(file.slice(examplesDirectory.length)))),
   )
   if (!entry && !extensions.length && !moduleFile && !hasExamples) {
     const definition = loadThemeLabels(snapshot.files, { collections: () => ({}) })

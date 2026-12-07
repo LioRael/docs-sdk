@@ -72,7 +72,7 @@ export default {dimensions:{framework:{kind:"preference",values:["react","vue","
     )
     await file(
       "content/pages/guide/other.mdx",
-      '# Other tables\n\n<Example ref="from-json" />\n\n<Example ref="provided" />\n\n<Example ref="welcome" />\n\n<Example ref="guide/nearby" />',
+      '# Other tables\n\n<Example ref="from-json" />\n\n<Example ref="provided" />\n\n<Example ref="welcome" />\n\n<Example ref="./nearby" />',
     )
     server = await serveDev(root, { port: 0, log() {} })
     const address = (path: string) => new URL(path, server!.url).href
@@ -115,6 +115,45 @@ export default {dimensions:{framework:{kind:"preference",values:["react","vue","
       { type: "example" },
     )
     expect(rows.some((row) => row.value.files.includes("variants/vue/label.ts"))).toBe(true)
+  } finally {
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("a project without config activates an example beside its page", async ({ page }) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/plain-examples-"))
+  let server: Awaited<ReturnType<typeof serveDev>> | undefined
+  try {
+    const content = join(root, "content")
+    await mkdir(content)
+    await writeFile(
+      join(content, "_meta.json"),
+      JSON.stringify({
+        defaults: {
+          dimensionDefinitions: {
+            framework: { kind: "preference", values: ["solid", "react"], default: "solid" },
+          },
+        },
+      }),
+    )
+    await writeFile(join(content, "index.mdx"), '# Example\n\n<Example ref="./counter" />\n')
+    await writeFile(
+      join(content, "markdown.md"),
+      "# Markdown example\n\n:::example ./counter\n:::\n",
+    )
+    await writeFile(
+      join(content, "counter.solid.tsx"),
+      'import {createSignal} from "solid-js"; export default function Counter() { const [count, setCount] = createSignal(0); return <button onClick={() => setCount(count() + 1)}>Count {count()}</button> }',
+    )
+    server = await serveDev(root, { port: 0, log() {} })
+    for (const path of ["/", "/markdown/"]) {
+      await page.goto(new URL(path, server.url).href)
+      await page.getByRole("button", { name: "Count 0" }).click()
+      await expect(page.getByRole("button", { name: "Count 1" })).toBeVisible()
+    }
+    expect((await page.request.get(new URL("/counter.solid/", server.url).href)).status()).toBe(404)
   } finally {
     await server?.close()
     await rm(root, { recursive: true, force: true })

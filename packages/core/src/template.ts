@@ -34,7 +34,7 @@ import {
   type LiteralBlock,
 } from "./content-schema.js"
 import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/composition"
-import type { ComponentRegistry } from "./components.js"
+import { type ComponentRegistry, resolveExampleAsset } from "./components.js"
 import {
   bindingMarkup,
   compileMarkdown,
@@ -1190,11 +1190,18 @@ export function createCompiler(
         )
     }
     if ("exampleRef" in content && content.exampleRef) {
-      const asset = localComponents?.get("Example")?.exampleAssets?.get(content.exampleRef)
+      const location = { source: content.source ?? assembly.source }
+      const asset = resolveExampleAsset(
+        localComponents?.get("Example")?.exampleAssets,
+        content.exampleRef,
+        location,
+      )
       if (!asset)
-        throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + content.exampleRef, {
-          source: assembly.source,
-        })
+        throw new DocsError(
+          "DOCS_EXAMPLE_INVALID",
+          "Unknown example: " + content.exampleRef,
+          location,
+        )
       content = placement
         ? selectExample(
             { ...asset, example: { ...asset.example, contextScope: placement } },

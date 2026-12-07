@@ -27,7 +27,7 @@ import {
 } from "./markdown-renderer.js"
 import { type ProjectionLoss, DocsError } from "./model.js"
 import { mergeContentScope, contentScope } from "./source-reference.js"
-import { type ComponentRegistry } from "./components.js"
+import { type ComponentRegistry, resolveExampleAsset } from "./components.js"
 import {
   type ValueReference,
   interpolateValues,
@@ -346,11 +346,11 @@ export async function prepareIncludes(
     ) {
       const directive = /^:::example[ \t]+([^\s]+)[ \t]*\n:::[ \t]*$/.exec(node.children[0].value)
       if (directive) {
-        if (!components?.get("Example")?.exampleAssets?.has(directive[1]!))
-          throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + directive[1], {
-            source,
-            line: node.position?.start.line,
-          })
+        const location = { source, line: node.position?.start.line }
+        if (
+          !resolveExampleAsset(components?.get("Example")?.exampleAssets, directive[1]!, location)
+        )
+          throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + directive[1], location)
         const synthetic = {
           type: "mdxJsxFlowElement",
           name: "Example",

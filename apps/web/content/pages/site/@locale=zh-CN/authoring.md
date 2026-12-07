@@ -98,7 +98,7 @@ export default inlineSource(({ routeParameters }) => {
 
 ## 编写正文
 
-可将 `counter.solid.tsx` 与 `counter.react.tsx` 放在 `content/pages/guide/` 中，让预览与指南放在一起。在 MDX 中用 `<Example ref="guide/counter" />` 引用两个实现。两种框架共用同一个文件名前缀和示例 ID，预览文件有各自的源码路径，构建时不会生成页面。
+将 `counter.solid.tsx` 放在页面旁，并默认导出组件。MDX 中使用 `<Example ref="./counter" />`。Markdown 中使用 `:::example ./counter` 开始区块，另起一行用 `:::` 结束。引用以所在文件为基准解析。示例文件不会生成页面路由。同一文件名前缀也可以提供 React、Vue 或 Svelte 实现。在 `_meta.json` 或项目配置中声明 `framework` 阅读偏好，设置默认实现并让读者在可用的实现间切换。
 
 在引用块的第一行单独写 `> [!NOTE]`、`> [!TIP]`、`> [!IMPORTANT]`、`> [!WARNING]` 或 `> [!CAUTION]`，即可添加提示。在 `> [!STEPS]` 后写有序列表，在 `> [!CODEGROUP]` 后写标题或语言各不相同的围栏代码块。标记与列表或代码块之间留一个带 `>` 的空行。它们与对应的 MDX 组件采用同样的渲染方式。
 
