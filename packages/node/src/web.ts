@@ -1,3 +1,4 @@
+import { planProjectPublication, preparePublicPublicationView } from "./publication-plan.js"
 import { isAgentApiPath } from "./agent-delivery.js"
 import { prepareAgentPublication } from "./agent-publication.js"
 import { digestCanonicalArray } from "./digest.js"
@@ -73,9 +74,7 @@ import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
 import {
   planPublicationAccess,
-  populateAccessPresentation,
   publicationAssetBytes,
-  publicPublicationAccess,
   type PublicationAccessPlan,
   type PublicationAccessView,
 } from "./access-publication.js"
@@ -673,11 +672,11 @@ export async function writeOutputs(
     editions,
     accessDelivery,
   }),
+  selected = publicationTargets(publication),
 ) {
   if (ssr) documents = web?.prepareCode?.(documents) ?? documents
   const publicFiles = assetFiles(snapshot, sourceAssets)
   const policy = editionPolicy(editions)
-  const selected = publicationTargets(publication)
   const assets = web
     ? await readdir(join(output, "assets"), { recursive: true, withFileTypes: true })
     : []
@@ -1420,14 +1419,18 @@ export async function withDelivery(
   run: (output: string, web?: WebBuild) => Promise<void>,
   stateRoot = root,
   withWeb?: WithWeb,
+  prepared?: ReturnType<typeof planProjectPublication>,
 ) {
-  if (
-    !options.accessDelivery &&
-    options.projectDefinition &&
-    planPublicationAccess(options.projectDefinition, documents, snapshot)
-  )
-    throw staticAccessError()
-  if (publicationTargets(options.publication).targets.has("web")) {
+  const plan =
+    prepared ??
+    planProjectPublication(
+      snapshot,
+      documents,
+      options.accessDelivery ? undefined : options.projectDefinition,
+      options.publication,
+    )
+  if (!options.accessDelivery && plan.access) throw staticAccessError()
+  if (plan.targets.targets.has("web")) {
     if (!withWeb)
       throw new DocsError(
         "DOCS_WEB_ADAPTER_MISSING",
@@ -1591,12 +1594,14 @@ export async function preparePublication(
   documents: Document[],
   options: Omit<OutputOptions, "snapshot">,
   builders: OutputBuilders = {},
+  prepared?: ReturnType<typeof planProjectPublication>,
 ) {
   const { accessDelivery, projectDefinition } = options
   if (
     !accessDelivery &&
-    projectDefinition &&
-    planPublicationAccess(projectDefinition, documents, snapshot)
+    (prepared
+      ? prepared.access
+      : projectDefinition && planPublicationAccess(projectDefinition, documents, snapshot))
   )
     throw staticAccessError()
   if (accessDelivery && (!options.ssr || !web?.accessBundleRevision)) throw staticAccessError()
@@ -1717,6 +1722,7 @@ export async function preparePublication(
     { ...options, snapshot: publicSnapshot, metadata: metadata || undefined },
     builders,
     semantics,
+    prepared?.targets,
   )
   if (accessDelivery)
     await storeSiteAccess(output, revision, snapshot, accessDelivery, web?.prepareCode)
@@ -1763,9 +1769,9 @@ export async function publish(
   accessSsr = false,
   observeDocuments?: (previous: PublicationRecord, current: PublicationRecord) => Promise<void>,
 ) {
-  const targets = publicationTargets(options.publication)
   const definition = options.projectDefinition
-  const plan = definition && planPublicationAccess(definition, documents, snapshot)
+  const delivery = planProjectPublication(snapshot, documents, definition, options.publication)
+  const { targets, access: plan } = delivery
   if (accessSsr) options = { ...options, dev: true, ...(plan && { ssr: true }) }
   if (options.ssr && !targets.targets.has("web"))
     throw new DocsError(
@@ -1785,7 +1791,7 @@ export async function publish(
       { ...options, snapshot },
       builders.entities?.build,
     )
-    populateAccessPresentation(plan, definition, documents, index, snapshot)
+    const view = preparePublicPublicationView(plan, definition, documents, index, snapshot)
     const files = [
       ...(assetFiles(snapshot, definition.sourceAssets) ?? []),
       ...plan.privateAssets
@@ -1803,7 +1809,6 @@ export async function publish(
         "The /api/docs path is reserved by the access-aware Site.",
       )
     const auth = siteAuth(definition.site, documents, definition.redirects ?? [], files)
-    const view = publicPublicationAccess(plan, documents)
     const accessDelivery = { plan, view, definition, documents, auth, files }
     const publicAssets = new Map(
       [...(definition.sourceAssets ?? [])].filter(([path]) => view.allowsAsset("/" + path)),
@@ -1885,7 +1890,15 @@ export async function publish(
       webCacheReason = web?.cacheReason
       devProxy = web?.devProxy
       compiledExamples = web?.compiledExamples ?? 0
-      const sealed = await preparePublication(output, web, snapshot, documents, options, builders)
+      const sealed = await preparePublication(
+        output,
+        web,
+        snapshot,
+        documents,
+        options,
+        builders,
+        delivery,
+      )
       revision = sealed.inventory.buildRevision
       inventoryRevision = sealed.revision
       const server = options.ssr ? await sealArtifacts(serverStage(output), revision) : undefined
@@ -1937,6 +1950,7 @@ export async function publish(
     },
     stateRoot,
     withWeb,
+    delivery,
   )
   if (
     previousPublication &&

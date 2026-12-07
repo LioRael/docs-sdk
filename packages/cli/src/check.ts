@@ -12,7 +12,11 @@ import { assetFiles, checkSite } from "./web.js"
 import { gitBaseline } from "./git-baseline.js"
 import { impact } from "./impact.js"
 import { chunkOffset } from "./read-chunk.js"
-import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
+import {
+  captureExpected,
+  digest,
+  prepareProjectAnalysis,
+} from "@docs-sdk-dev/node/internal/project"
 
 import { derivationLockFile } from "@docs-sdk-dev/node/internal/authoring"
 import { compileProjectNavigation } from "@docs-sdk-dev/node/internal/publication"
@@ -55,8 +59,8 @@ export async function check(
   const snapshot = await captureExpected(root, options.expectedSnapshot)
   const git = options.base && (await gitBaseline(root, options.base, snapshot))
   if (git && git.against) ({ against, baselinePin } = git)
-  const definition = await loadProject(root, snapshot)
-  const documents = await project(snapshot, definition).compile()
+  const { definition, model } = await prepareProjectAnalysis(root, snapshot)
+  const documents = await model.compile()
   checkSite(
     documents,
     definition.redirects,

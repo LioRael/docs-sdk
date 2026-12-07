@@ -1,4 +1,4 @@
-export { analyzeProjectSemantics } from "./project-analysis.js"
+export { analyzeProjectSemantics, prepareProjectAnalysis } from "./project-analysis.js"
 export { discoverConfig, type DiscoveredEntry, type ProjectDefinition } from "./load-config.js"
 export {
   capture,

@@ -1,5 +1,4 @@
 import { composeThemes } from "@docs-sdk-dev/solid/theme"
-import { navigationPresentation } from "@docs-sdk-dev/web/navigation"
 import { createNavigationRenderer } from "./render-navigation.tsx"
 import {
   privatePageHistoryScript,
@@ -21,8 +20,10 @@ import { sidebarScrollScript } from "./sidebar-scroll.ts"
 import { productNavigation } from "@docs-sdk-dev/web/navigation"
 import {
   docsChrome,
+  resolveDocumentPresentation,
   hasChangingShellSlots,
   isStaticRegion,
+  type RegionName,
   type ThemeSlot,
 } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
@@ -45,15 +46,16 @@ import {
 import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { Outline as OutlineParts, OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/reader"
-import { dynamic, NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
+import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { editionParts, scopeBreadcrumbs } from "@docs-sdk-dev/core"
 import { type NavigationItem } from "@docs-sdk-dev/reader"
 import baseTheme, { localLayout, localPage, scopedThemes } from "virtual:docs-theme"
-import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "./scoped-themes.ts"
+import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "@docs-sdk-dev/web/theme"
 import DefaultPageLayout from "./registry/layout.tsx"
 import {
   DocsLayout,
+  DocsRegion,
   uiSdkTheme,
   themeRenderers,
   type ThemeRegionProps,
@@ -121,11 +123,16 @@ function defaultHtmlPage(
     navigation,
     outline,
   } = resolvePageState(inputDocument, documents, site, snapshot)
-  const group = navigationPresentation(navigation.views, canonicalDocument.key)
-  const toc = document.presentation?.toc ?? group.toc ?? true
-  const showOutlineActions = document.presentation?.outlineActions ?? group.outlineActions ?? true
-  const sidebarSetting = document.presentation?.sidebar ?? group.sidebar
-  const scopedTheme = themeFor(canonicalDocument, group.theme)
+  const {
+    toc,
+    outlineActions: showOutlineActions,
+    sidebar: sidebarSetting,
+    theme: groupTheme,
+  } = resolveDocumentPresentation(
+    { key: canonicalDocument.key, presentation: document.presentation },
+    navigation,
+  )
+  const scopedTheme = themeFor(canonicalDocument, groupTheme)
   const theme = scopedTheme ? { ...baseTheme, ...scopedTheme.theme } : baseTheme
   const scopedStyles = scopedTokenStyles(scopedTheme, assets.themeConfig)
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
@@ -374,21 +381,21 @@ function defaultHtmlPage(
     home,
     mobileSwitchers,
   })
-  const fallback = (props: ThemeRegionProps) => <>{props.children}</>
-  const empty = () => null
-  const regionComponent = (component: typeof theme.Header) =>
-    component === null ? empty : (component ?? fallback)
-  const Slot = (props: { name: ThemeSlot; children?: JSX.Element }) => {
-    const Region = dynamic(() => regionComponent(theme.slots?.[props.name]))
-    return <Region {...region}>{props.children ?? null}</Region>
-  }
-  const Header = regionComponent(theme.Header)
-  const Sidebar = regionComponent(theme.Sidebar)
-  const Outline = regionComponent(theme.Outline)
-  const OutlineActions = regionComponent(theme.OutlineActions)
-  const Footer = regionComponent(theme.Footer)
-  const ArticleHeader = regionComponent(theme.ArticleHeader)
-  const Pagination = regionComponent(theme.Pagination)
+  const regionComponent = (name: RegionName) => (props: ThemeRegionProps) => (
+    <DocsRegion {...props} override={theme[name]} />
+  )
+  const Slot = (props: { name: ThemeSlot; children?: JSX.Element }) => (
+    <DocsRegion {...region} override={theme.slots?.[props.name]}>
+      {props.children ?? null}
+    </DocsRegion>
+  )
+  const Header = regionComponent("Header")
+  const Sidebar = regionComponent("Sidebar")
+  const Outline = regionComponent("Outline")
+  const OutlineActions = regionComponent("OutlineActions")
+  const Footer = regionComponent("Footer")
+  const ArticleHeader = regionComponent("ArticleHeader")
+  const Pagination = regionComponent("Pagination")
   const appearance = assets.theme?.appearance ?? "system"
   const region = {
     dimensionControls,
@@ -1044,6 +1051,7 @@ function defaultHtmlPage(
     labels,
     lang,
     profile,
+    theme,
     renderers,
     useBuiltInStyles,
     fumadocs,

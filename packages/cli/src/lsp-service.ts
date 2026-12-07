@@ -26,7 +26,7 @@ import { createSemanticReader, semanticOutline } from "@docs-sdk-dev/reader"
 import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/project"
 import {
   capture,
-  loadProject,
+  prepareProjectAnalysis,
   project,
   projectAuthoringPaths,
   snapshotFiles,
@@ -257,14 +257,16 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     let snapshot: Snapshot | undefined
     try {
       snapshot = await capture(root)
-      const definition = await loadProject(root, snapshot)
+      const analysis = await prepareProjectAnalysis(root, snapshot, { projections })
+      const { definition } = analysis
       paths = projectAuthoringPaths(definition.pageDiscovery)
       // A page that cannot be read is left out, so the rest of the site still gives routes, anchors and links.
       let files = snapshot
       let model: Model
       for (;;) {
         try {
-          model = project(files, definition, undefined, projections)
+          model =
+            files === snapshot ? analysis.model : project(files, definition, undefined, projections)
           break
         } catch (error) {
           const source = isDocsError(error) ? error.location.source : undefined

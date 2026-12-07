@@ -1,3 +1,5 @@
+import { prepareProjectAnalysis } from "./project-analysis.js"
+import { planProjectPublication, preparePublicPublicationView } from "./publication-plan.js"
 import { publishDimensionPlacements } from "./published-dimensions.js"
 import { localeDimension } from "@docs-sdk-dev/reader"
 import { mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
@@ -21,14 +23,7 @@ import {
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/reader"
-import {
-  captureExpected,
-  createPageAssemblyCache,
-  digest,
-  loadProject,
-  pageTitles,
-  project,
-} from "./project.js"
+import { captureExpected, createPageAssemblyCache, digest, pageTitles } from "./project.js"
 import {
   assetFiles,
   checkSite,
@@ -41,13 +36,7 @@ import { prepareMetadata, webMetadataResources } from "./metadata-publication.js
 import { annotateDocuments } from "./code-annotations.js"
 import { attachExampleVerifications } from "./example-verifications.js"
 import { openCompilationStores } from "./projection-cache.js"
-import {
-  compileProjectNavigation,
-  planPublicationAccess,
-  populateAccessPresentation,
-  publicationAssetBytes,
-  publicPublicationAccess,
-} from "./access-publication.js"
+import { compileProjectNavigation, publicationAssetBytes } from "./access-publication.js"
 import type { ProjectDefinition } from "./load-config.js"
 import type { Snapshot } from "./project.js"
 
@@ -150,23 +139,19 @@ async function compilePublication(
     cache?.entities ?? (stores?.entities && createSemanticIndexBuilder(stores.entities.cache))
   const records =
     cache?.search ?? (stores?.search && createSearchRecordBuilder(stores.search.cache).records)
-  const sourceCache = cache?.assemblies.sources?.begin()
-  const definition = await loadProject(root, snapshot, undefined, false, {
-    sourceCache,
-    generationExecutor: cache?.assemblies.generation,
-  })
-  const compiled = await project(
-    snapshot,
-    definition,
-    undefined,
-    cache?.projections ?? stores?.projections?.cache,
-    cache?.assemblies ??
+  const analysis = await prepareProjectAnalysis(root, snapshot, {
+    projections: cache?.projections ?? stores?.projections?.cache,
+    assemblies:
+      cache?.assemblies ??
       (stores?.assemblies &&
         createPageAssemblyCache({ persisted: stores.assemblies.cache, cacheSources: false })),
-    { renderPlan: true },
-  ).compile()
+    sourceAssemblies: cache?.assemblies,
+    renderPlan: true,
+  })
+  const { definition } = analysis
+  const compiled = await analysis.model.compile()
   const annotated = annotateCode ? annotateDocuments(compiled, annotateCode) : compiled
-  const plan = planPublicationAccess(definition, annotated, snapshot)
+  const { access: plan } = planProjectPublication(snapshot, annotated, definition)
   if (plan && !isRuntime) throw protectedPublication()
   const { index } = validateSemantics(
     annotated,
@@ -182,7 +167,7 @@ async function compilePublication(
   })
   async function commitCaches() {
     await (cache ?? stores)?.save()
-    await sourceCache?.commit()
+    await analysis.commitSources()
   }
   // Recorded example verification travels with the artifact that shows each example, for a theme's ExampleStatus.
   const documents = plan ? annotated : attachExampleVerifications(annotated, index)
@@ -205,7 +190,7 @@ async function compilePublication(
   const basePath = siteBasePath(settings.root)
   async function withMetadata(
     publication: NativeWebPublication,
-    view?: ReturnType<typeof publicPublicationAccess>,
+    view?: ReturnType<typeof preparePublicPublicationView>,
   ) {
     const value = await prepareMetadata({
       root,
@@ -250,7 +235,7 @@ async function compilePublication(
     return { publication }
   }
 
-  populateAccessPresentation(plan, definition, documents, index, snapshot)
+  const view = preparePublicPublicationView(plan, definition, documents, index, snapshot)
 
   const resources = Object.fromEntries(
     [...allAssets!].map(([path, bytes]) => [
@@ -279,7 +264,6 @@ async function compilePublication(
       presentation,
     ]),
   )
-  const view = publicPublicationAccess(plan, documents)
   const publication = createWebPublicationView(
     view,
     buildRevision,

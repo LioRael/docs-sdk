@@ -1,3 +1,4 @@
+import { prepareProjectAnalysis } from "./project-analysis.js"
 import { resolve } from "node:path"
 import {
   createDocumentationEvents,
@@ -10,8 +11,6 @@ import {
 } from "@docs-sdk-dev/core"
 import {
   digest,
-  loadProject,
-  project,
   type Snapshot,
   type SourceHostOptions,
   createPageAssemblyCache,
@@ -87,19 +86,17 @@ export async function buildSnapshot(
     assemblies ??
     (stores.assemblies &&
       createPageAssemblyCache({ persisted: stores.assemblies.cache, cacheSources: false }))
-  const sourceCache = assemblies?.sources?.begin()
   const projectLoaded = startBuildPhase(phasesMs, "loadProject")
-  const definition = await loadProject(root, snapshot, undefined, false, {
-    sourceCache,
-    generationExecutor: assemblies?.generation,
-    ...sourceHost,
+  const analysis = await prepareProjectAnalysis(root, snapshot, {
+    sourceHost,
     includeDrafts,
+    projections: projections ?? disk?.cache,
+    assemblies: pageAssemblies,
+    sourceAssemblies: assemblies,
   })
+  const { definition } = analysis
   projectLoaded?.()
-  const compile = () =>
-    project(snapshot, definition, undefined, projections ?? disk?.cache, pageAssemblies, {
-      includeDrafts,
-    }).compile()
+  const compile = () => analysis.model.compile()
   const deliver = (
     documents: Awaited<ReturnType<typeof compile>>,
     observeDocuments?: (previous: PublicationRecord, current: PublicationRecord) => Promise<void>,
@@ -117,7 +114,7 @@ export async function buildSnapshot(
     )
   const finish = async () => {
     await stores.save()
-    await sourceCache?.commit()
+    await analysis.commitSources()
   }
   const subscriptions = definition.registry?.ordered.filter((extension) => extension.events)
   const lifecycle =

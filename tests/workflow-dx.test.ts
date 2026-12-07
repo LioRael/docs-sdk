@@ -68,7 +68,7 @@ test("explain uses effective navigation and the public access view", async (t) =
     "content/guide/_meta.json",
     '{"defaults":{"navigation":{"hidden":true},"layout":"full"}}',
   )
-  await put("content/guide/visible.md", "# Discoverable by route")
+  await put("content/guide/visible.md", "# Discoverable by route\n\n## Recovery")
   await put("content/private/_meta.json", '{"defaults":{"access":"member"}}')
   await put("content/private/record.md", "# Confidential runbook")
   await put("content/guide/registered.md", "A programmatically registered document.\n")
@@ -94,7 +94,15 @@ test("explain uses effective navigation and the public access view", async (t) =
       ({ field, source }) => field === "navigation" && source === "content/guide/_meta.json",
     ),
   )
-  const denied = await explainProject(root, { target: "/private/record/" })
+  const anchored = await explainProject(root, {
+    target: "/guide/visible?ctx.mode=brief#%72ecovery",
+  })
+  assert.ok("anchor" in anchored)
+  assert.deepEqual(anchored.anchor, { id: "recovery", exists: true })
+  const broken = await explainProject(root, { target: "/guide/visible/#missing" })
+  assert.ok("anchor" in broken)
+  assert.deepEqual(broken.anchor, { id: "missing", exists: false })
+  const denied = await explainProject(root, { target: "/private/record/#record" })
   assert.equal(denied.status, "not-found")
   assert.doesNotMatch(JSON.stringify(denied), /Confidential|content\/private/)
 })

@@ -14,7 +14,8 @@ import { checkRenderedContent } from "@docs-sdk-dev/web/content-anchors"
 import { createContextBridge, type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { renderToString } from "@solidjs/web"
-import theme from "virtual:docs-theme"
+import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
+import baseTheme from "virtual:docs-theme"
 import renderMath from "virtual:docs-math"
 import { defaultExamplePreview } from "./example-preview.tsx"
 import { ExampleResetIcon } from "./example-reset-icon.tsx"
@@ -32,6 +33,7 @@ export function createArtifactRenderer({
   labels,
   lang,
   profile,
+  theme,
   renderers,
   useBuiltInStyles,
   fumadocs,
@@ -45,12 +47,15 @@ export function createArtifactRenderer({
   labels: ReturnType<typeof resolvePageState>["labels"]
   lang: string
   profile?: string
+  theme: SolidDocsTheme
   renderers: Parameters<typeof renderArtifact>[2]
   useBuiltInStyles: boolean
   fumadocs: boolean
   uiSdk: boolean
 }) {
   const islandPreviews = assets.script && !site.auth?.dynamic ? theme.islandPreviews : undefined
+  const exampleStatus = theme.ExampleStatus
+  const usesPublishedAnnotations = theme.annotateCode === baseTheme.annotateCode
   const stableExampleFrames = !!assets.script && useBuiltInStyles
   const exampleStyles = new Set<string>()
   function selectExample(
@@ -207,7 +212,8 @@ export function createArtifactRenderer({
     if (body !== artifact.html) checkRenderedContent(artifact, body)
     const html = highlightHtml(body, renderMath, assets.theme?.code, uiSdk, {
       annotator: assets.compileCode === false ? undefined : theme.annotateCode,
-      annotations: body === artifact.html ? artifact.codeAnnotations : undefined,
+      annotations:
+        usesPublishedAnnotations && body === artifact.html ? artifact.codeAnnotations : undefined,
       blocks: assets.codeBlocks?.get(body),
       source: artifact.provenance[0]?.source,
     }).replace(
@@ -215,13 +221,12 @@ export function createArtifactRenderer({
       (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`,
     )
     const statuses = new Map(
-      theme.ExampleStatus
+      exampleStatus
         ? (artifact.embeddedExamples ?? []).flatMap((example) => {
             const verifications = site.exampleVerifications?.[example.id]
             if (!verifications) return []
             const markup = renderToString(
-              () =>
-                theme.ExampleStatus!({ example: example.id, verifications, locale: lang, labels }),
+              () => exampleStatus({ example: example.id, verifications, locale: lang, labels }),
               { noScripts: true },
             )
             return markup ? [[example.id, markup] as const] : []

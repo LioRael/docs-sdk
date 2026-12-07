@@ -294,7 +294,7 @@ for (const renderer of ["solid", "react"] as const) {
           site: {
             renderer: "${renderer}", url: "https://example.test/manual/",
             navigation: { views: { sidebar: [
-              nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/full")], { presentation: { theme: "primary", toc: false } }),
+              nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
               nav.group("Secondary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/disabled")], { presentation: { theme: "secondary" } }),
             ] } },
           },
@@ -334,6 +334,12 @@ for (const renderer of ["solid", "react"] as const) {
           "navigation.drawer": () => <a href="#one">Jump to the first option</a>,
         } }`,
         "full.md": "---\nlayout: full\n---\n\n# Full-width filters",
+        "cleared.md": "---\ntheme: null\n---\n\n# Cleared theme",
+        "named.md": "---\ntheme: secondary\n---\n\n# Selected theme",
+        "cleared.theme.tsx":
+          'export default { slots: { "article.after": () => "Discarded companion theme" } }',
+        "named.theme.tsx":
+          'export default { slots: { "article.after": () => "Discarded companion theme" } }',
         "disabled.md": "# Filters disabled",
         "disabled.theme.tsx": 'export default { slots: { "navigation.filters": null } }',
       }))
@@ -405,6 +411,19 @@ for (const renderer of ["solid", "react"] as const) {
       await expect(page.getByRole("option", { name: "browser" })).toBeVisible()
       await page.goto(new URL("/manual/reading/full/", host.url).href)
       await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()
+      await page.goto(new URL("/manual/reading/cleared/", host.url).href)
+      await expect(page.getByRole("heading", { name: "Cleared theme" })).toBeVisible()
+      await expect(page.getByText("Discarded companion theme")).toHaveCount(0)
+      expect(
+        await page
+          .locator("html")
+          .evaluate((element) =>
+            getComputedStyle(element).getPropertyValue("--docs-color-accent").trim(),
+          ),
+      ).not.toBe("#123456")
+      await page.goto(new URL("/manual/reading/named/", host.url).href)
+      await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#765432")
+      await expect(page.getByText("Discarded companion theme")).toHaveCount(0)
       await page.goto(new URL("/manual/reading/disabled/", host.url).href)
       await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#765432")
       await expect(page.getByRole("combobox", { name: "Runtime" })).toHaveCount(0)

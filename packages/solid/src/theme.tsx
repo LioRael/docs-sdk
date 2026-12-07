@@ -10,6 +10,7 @@ export {
   type ContentRendererProps,
   type ContentRenderers,
 } from "./renderers.js"
+import { omit } from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
 import {
   completeDocsRegions,
@@ -19,6 +20,7 @@ import {
   resolveDocsLayout,
   staticRegion,
   type DocsLayoutProps as LayoutProps,
+  type DocsRegionProps as RegionOverrideProps,
   type DocsRegions as Regions,
   type NativeDocsTheme,
   type ThemeRegionProps as RegionProps,
@@ -33,6 +35,20 @@ export type SolidDocsTheme = NativeDocsTheme<JSX.Element> & {
     Record<string, import("@docs-sdk-dev/web/island-preview").IslandPreview>
   >
 }
+export type DocsRegionProps = RegionOverrideProps<JSX.Element>
+
+const useRegionChildren = (props: ThemeRegionProps) => <>{props.children}</>
+const hideRegion = () => null
+
+/** A region inherits its children, can be replaced, or can be hidden with an explicit null. */
+export function DocsRegion(props: DocsRegionProps): JSX.Element {
+  const region = omit(props, "override")
+  const Component = dynamic(() =>
+    props.override === null ? hideRegion : (props.override ?? useRegionChildren),
+  )
+  return <Component {...region} />
+}
+
 type Layout = NonNullable<SolidDocsTheme["Layout"]>
 
 /** The first-party Site shell. Each host supplies its own region contents. */

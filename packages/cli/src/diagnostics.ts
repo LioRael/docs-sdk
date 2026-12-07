@@ -8,7 +8,7 @@ import {
 } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { assetFiles, checkSite, siteSettings } from "./web.js"
-import { captureExpected, loadProject, project } from "@docs-sdk-dev/node/internal/project"
+import { captureExpected, prepareProjectAnalysis } from "@docs-sdk-dev/node/internal/project"
 import {
   compileProjectNavigation,
   planPublicationAccess,
@@ -28,8 +28,8 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
     diagnostics,
   })
   try {
-    const definition = await loadProject(root, snapshot)
-    const documents = await project(snapshot, definition).compile()
+    const { definition, model } = await prepareProjectAnalysis(root, snapshot)
+    const documents = await model.compile()
     const errors: DocsError[] = []
     const metadataFindings: DocumentationDiagnostic[] = []
     try {

@@ -1,4 +1,4 @@
-import { analyzeProjectSemantics } from "./project-analysis.js"
+import { analyzeProjectSemantics, prepareProjectAnalysis } from "./project-analysis.js"
 import { resolve } from "node:path"
 import {
   canonicalJson,
@@ -9,15 +9,7 @@ import {
   type DerivationRow,
 } from "@docs-sdk-dev/core"
 import { derivationLockFile, formatDerivationLock, readDerivationLock } from "./derivation-lock.js"
-import {
-  capture,
-  captureExpected,
-  digest,
-  loadProject,
-  project,
-  projectPath,
-  type Snapshot,
-} from "./project.js"
+import { capture, captureExpected, digest, projectPath, type Snapshot } from "./project.js"
 import { createSource, replaceSource, withSourceLock } from "./source-write.js"
 
 export type DerivationSelection = Omit<DerivationFilter, "status">
@@ -30,8 +22,8 @@ export interface DerivationReportOptions extends DerivationFilter {
 
 async function inspect(root: string, expectedSnapshot?: string) {
   const snapshot = await captureExpected(root, expectedSnapshot)
-  const definition = await loadProject(root, snapshot)
-  const documents = await project(snapshot, definition).compile()
+  const { definition, model } = await prepareProjectAnalysis(root, snapshot)
+  const documents = await model.compile()
   const { index, diagnostics, derivations } = analyzeProjectSemantics(documents, definition, {
     snapshot,
   })

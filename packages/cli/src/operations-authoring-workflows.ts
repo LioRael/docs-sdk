@@ -72,6 +72,7 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
       kind: text,
       source: text,
       defaults: workflowItems,
+      anchor: workflowOutput(["id", "exists"], { id: text, exists: { type: "boolean" } }),
       documentValues: workflowOutput(["reads"], {
         props: { type: "object" },
         state: { type: "array", items: text },

@@ -91,6 +91,8 @@ The Site puts active edition, preference and language controls in `navigation.fi
 
 In the default Site theme, use `navigation.drawer` for links and controls inside the mobile navigation menu. For example, `"navigation.drawer": ({ dimensionControls }) => dimensionControls?.("drawer", "framework")` adds the framework control there. A copy in another region uses the same reading selection.
 
+Framework hosts can apply these same slot semantics when they assemble their own regions. Import `DocsRegion` from the selected framework’s theme entry and pass the slot component as `override`, along with the current region props and fallback children.
+
 ## Scope a Site theme [#scope-a-site-theme]
 
 Set `presentation: { theme: "product", toc: false }` on a `nav.group` to apply the named theme and hide the visible table of contents for its documents. When a document appears in several sidebar groups, the first placement supplies its inherited presentation for every entry to that route. A document can override the inherited sidebar or table of contents in its own `presentation`. Its semantic outline remains available to readers and tools.

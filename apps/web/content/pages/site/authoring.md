@@ -97,6 +97,8 @@ Set `draft: true` on a document to keep it in local development until it is read
 
 For TypeScript code in the same project, import `DocumentId`, `DocumentRoute` and `DocumentScope` from `.docs-sdk/project.d.ts`. Site regenerates these declarations after a successful build. `DocumentRoute<"guide/start">` includes the published paths of that document's editions. Run `docs explain /guide/start/` to inspect the route and its source binding.
 
+To diagnose a heading link, run `docs explain "/guide/start/#installation" --format json`. The `anchor` result says whether the fragment matches a compiled heading, section or explicit anchor on the public page.
+
 ## Write prose
 
 Put `counter.solid.tsx` beside a page and give it a default component export. Use `<Example ref="./counter" />` in MDX or a `:::example ./counter` block closed by `:::` in Markdown. The reference resolves from the file that contains it. The example file creates no page route. The same stem can have React, Vue or Svelte implementations. Declare a `framework` preference in `_meta.json` or your project config to set the initial implementation and let readers switch between available variants.

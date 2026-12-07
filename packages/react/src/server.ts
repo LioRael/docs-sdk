@@ -1,4 +1,3 @@
-import { navigationPresentation } from "@docs-sdk-dev/web/navigation"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
@@ -23,6 +22,7 @@ import {
 import {
   docsChrome,
   resolveDocsLayout,
+  resolveDocumentPresentation,
   isStaticRegion,
   type RegionName,
   type ThemeSlot,
@@ -43,7 +43,13 @@ import {
   TableOfContents,
   type DocsLink,
 } from "./navigation.js"
-import { themeRenderers, uiSdkTheme, type DocsLayoutProps, type ReactDocsTheme } from "./theme.js"
+import {
+  DocsRegion,
+  themeRenderers,
+  uiSdkTheme,
+  type DocsLayoutProps,
+  type ReactDocsTheme,
+} from "./theme.js"
 import { ContextSurface, type ContextSurfaceProps } from "./context.js"
 import { ProtectedPage } from "./protected-page.js"
 import { IslandResourceHints, eagerResourcePreviews } from "./island-resources.js"
@@ -145,9 +151,11 @@ function documentShell({
   const { document, navigation } = page
   const { native } = page
   const nativeLayout = (native && document.nativeView?.layout) ?? document.presentation?.layout
-  const group = navigationPresentation(navigation.views, document.key)
-  const toc = document.presentation?.toc ?? group.toc ?? true
-  const showOutlineActions = document.presentation?.outlineActions ?? group.outlineActions ?? true
+  const {
+    toc,
+    outlineActions: showOutlineActions,
+    sidebar: sidebarSetting,
+  } = resolveDocumentPresentation(document, navigation)
   const outline = !toc || (native && !document.nativeView?.semantic) ? [] : page.outline
   const rendererProfile = profile ?? documentRendererProfile(document)
   const windowSize =
@@ -203,7 +211,6 @@ function documentShell({
           ),
         )
       : null
-  const sidebarSetting = document.presentation?.sidebar ?? group.sidebar
   const sidebar =
     sidebarSetting === false ? undefined : navigation.views?.[sidebarSetting ?? "sidebar"]
   const header = navigation.views?.header
@@ -241,13 +248,8 @@ function documentShell({
       }),
     )
   }
-  const renderRegion = (Region: ReactDocsTheme[RegionName], children: ReactNode) => {
-    return Region === null
-      ? null
-      : Region
-        ? createElement(Region, { ...region, children })
-        : children
-  }
+  const renderRegion = (override: ReactDocsTheme[RegionName], children: ReactNode) =>
+    DocsRegion({ ...region, override, children })
   const slot = (name: RegionName, children?: ReactNode) => renderRegion(theme[name], children)
   const namedSlot = (name: ThemeSlot, children?: ReactNode) =>
     renderRegion(theme.slots?.[name], children)

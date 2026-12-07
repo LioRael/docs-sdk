@@ -96,6 +96,8 @@ export default inlineSource(({ routeParameters }) => {
 
 同一项目的 TypeScript 代码可以从 `.docs-sdk/project.d.ts` 导入 `DocumentId`、`DocumentRoute` 和 `DocumentScope`。Site 会在成功构建后重新生成声明。`DocumentRoute<"guide/start">` 包含该文档各个已发布版本的路径。运行 `docs explain /guide/start/` 可以查看路由及其来源绑定。
 
+排查标题链接时，运行 `docs explain "/guide/start/#installation" --format json`。`anchor` 会指出片段是否匹配公开页面中已编译的标题、章节或显式锚点。
+
 ## 编写正文
 
 将 `counter.solid.tsx` 放在页面旁，并默认导出组件。MDX 中使用 `<Example ref="./counter" />`。Markdown 中使用 `:::example ./counter` 开始区块，另起一行用 `:::` 结束。引用以所在文件为基准解析。示例文件不会生成页面路由。同一文件名前缀也可以提供 React、Vue 或 Svelte 实现。在 `_meta.json` 或项目配置中声明 `framework` 阅读偏好，设置默认实现并让读者在可用的实现间切换。

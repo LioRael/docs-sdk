@@ -30,7 +30,14 @@ import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
 import type { DocumentState } from "@docs-sdk-dev/web/runtime"
 import { Document, useCurrentDocument, type DocumentContentProps } from "./document-client.js"
 import { DocsLayout, uiSdkTheme, composeThemes, type ReactDocsTheme } from "./theme.js"
-import { resolveDocsLayout, type RegionName, type ThemeSlot } from "@docs-sdk-dev/web/theme"
+import {
+  resolveDocsLayout,
+  resolveDocumentPresentation,
+  type RegionName,
+  type ThemeSlot,
+} from "@docs-sdk-dev/web/theme"
+import { namedNavigationView } from "@docs-sdk-dev/web/navigation"
+import { DocsRegion } from "./theme.js"
 import { EditionNavigation, NavigationTree } from "./navigation.js"
 import { SectionSearch } from "./search.js"
 import { useDocsRuntime } from "./runtime.js"
@@ -70,7 +77,14 @@ function ExperienceLayout({
   const { document, locale, navigation, reading, access } = useCurrentDocument()
   const model = documentSurface(surface)
   const labels = labelsFor(locale)
-  const view = runtime.reader.navigation(document.identity)?.view
+  const presentation = resolveDocumentPresentation(document, navigation)
+  const view =
+    presentation.sidebar === false
+      ? undefined
+      : (namedNavigationView(navigation, presentation.sidebar) ??
+        (presentation.sidebar === "sidebar"
+          ? runtime.reader.navigation(document.identity)?.view
+          : undefined))
   const theme = model.local
     ? props.theme
     : props.theme
@@ -79,11 +93,7 @@ function ExperienceLayout({
   const siteTitle = props.siteTitle ?? labels.documentationNavigation
   const region = { document, navigation, locale, labels, siteTitle, visibility: access }
   const renderRegion = (component: ReactDocsTheme[RegionName], children?: ReactNode) =>
-    component === null
-      ? null
-      : component
-        ? createElement(component, { ...region, children })
-        : children
+    createElement(DocsRegion, { ...region, override: component, children })
   const slot = (name: RegionName, children?: ReactNode) => renderRegion(theme?.[name], children)
   const namedSlot = (name: ThemeSlot) => renderRegion(theme?.slots?.[name])
   const articleHeader = () =>
@@ -122,8 +132,8 @@ function ExperienceLayout({
         Fragment,
         null,
         namedSlot("outline.before"),
-        createElement(Document.Outline, { "aria-label": labels.onThisPage }),
-        slot("OutlineActions", namedSlot("outline.actions")),
+        presentation.toc && createElement(Document.Outline, { "aria-label": labels.onThisPage }),
+        presentation.outlineActions && slot("OutlineActions", namedSlot("outline.actions")),
         namedSlot("outline.after"),
       ),
     )

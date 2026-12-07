@@ -1,7 +1,7 @@
 import { DocsError, editSource, isSourceAssetPath, type Document } from "@docs-sdk-dev/core"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
-import { type NativeDocsTheme } from "@docs-sdk-dev/web/theme"
+import { type NativeDocsTheme } from "./theme.js"
 
 export function createScopedThemes<Node>(
   base: NativeDocsTheme<Node>,

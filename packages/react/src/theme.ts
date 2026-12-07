@@ -8,6 +8,7 @@ import {
   resolveDocsLayout,
   staticRegion,
   type DocsLayoutProps as LayoutProps,
+  type DocsRegionProps as RegionOverrideProps,
   type DocsRegions as Regions,
   type NativeDocsTheme,
   type ThemeRegionProps as RegionProps,
@@ -26,6 +27,14 @@ export type DocsLayoutProps = LayoutProps<ReactNode>
 export type DocsRegions = Regions<ReactNode>
 export type ThemeRegionProps = RegionProps<ReactNode>
 export type ReactDocsTheme = NativeDocsTheme<ReactNode>
+
+export type DocsRegionProps = RegionOverrideProps<ReactNode>
+
+/** A region inherits its children, can be replaced, or can be hidden with an explicit null. */
+export function DocsRegion({ override, ...region }: DocsRegionProps): ReactNode {
+  if (override === null) return null
+  return override ? createElement(override, region) : region.children
+}
 
 export const defineRenderers = (
   renderers: ContentRenderers<ReactNode>,

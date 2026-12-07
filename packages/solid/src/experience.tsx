@@ -12,6 +12,7 @@ import {
   publicationRoute,
   type DocumentSurface,
 } from "@docs-sdk-dev/web/document"
+import { namedNavigationView } from "@docs-sdk-dev/web/navigation"
 import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
 import type { BrowserPersistenceOptions } from "@docs-sdk-dev/web/persistence"
 import type { DocumentState } from "@docs-sdk-dev/web/runtime"
@@ -20,14 +21,13 @@ import {
   useCurrentDocument,
   type DocumentContentProps,
 } from "@docs-sdk-dev/solid/document"
+import { DocsLayout, DocsRegion, uiSdkTheme, composeThemes, type SolidDocsTheme } from "./theme.js"
 import {
-  DocsLayout,
-  uiSdkTheme,
-  composeThemes,
-  type SolidDocsTheme,
-  type ThemeRegionProps,
-} from "./theme.js"
-import { resolveDocsLayout, type RegionName, type ThemeSlot } from "@docs-sdk-dev/web/theme"
+  resolveDocsLayout,
+  resolveDocumentPresentation,
+  type RegionName,
+  type ThemeSlot,
+} from "@docs-sdk-dev/web/theme"
 import { NavigationTree, createNavigationBehavior } from "./navigation.js"
 import { DimensionSwitcher } from "./context.js"
 import type { SurfaceDialogProps } from "./experience-dialog.js"
@@ -74,9 +74,16 @@ function ExperienceLayout(
   const current = useCurrentDocument()
   const model = () => documentSurface(props.surface)
   const labels = createMemo(() => labelsFor(current().locale))
+  const presentation = createMemo(() =>
+    resolveDocumentPresentation(current().document, current().navigation),
+  )
   const view = createMemo(() => {
-    const { document } = current()
-    const value = runtime().reader.navigation(document.identity)?.view
+    const sidebar = presentation().sidebar
+    if (sidebar === false) return
+    const { document, navigation } = current()
+    const value =
+      namedNavigationView(navigation, sidebar) ??
+      (sidebar === "sidebar" ? runtime().reader.navigation(document.identity)?.view : undefined)
     return value && createNavigationBehavior(value, document.key)
   })
   const siteTitle = () => props.siteTitle ?? labels().documentationNavigation
@@ -85,31 +92,23 @@ function ExperienceLayout(
     return props.theme ? composeThemes(uiSdkTheme, props.theme) : uiSdkTheme
   })
   const hasLayout = () => !!resolveDocsLayout(theme(), model().layout)
-  const passthrough = (props: ThemeRegionProps) => <>{props.children}</>
-  const empty = () => null
   const Region = (
     props: ({ name: RegionName; slot?: never } | { slot: ThemeSlot; name?: never }) & {
       children?: JSX.Element
     },
-  ) => {
-    const Component = dynamic(() => {
-      const active = theme()
-      const region = props.slot === undefined ? active?.[props.name] : active?.slots?.[props.slot]
-      return region === null ? empty : (region ?? passthrough)
-    })
-    return (
-      <Component
-        document={current().document}
-        visibility={current().access}
-        navigation={current().navigation}
-        locale={current().locale}
-        labels={labels()}
-        siteTitle={siteTitle()}
-      >
-        {props.children}
-      </Component>
-    )
-  }
+  ) => (
+    <DocsRegion
+      override={props.slot === undefined ? theme()?.[props.name] : theme()?.slots?.[props.slot]}
+      document={current().document}
+      visibility={current().access}
+      navigation={current().navigation}
+      locale={current().locale}
+      labels={labels()}
+      siteTitle={siteTitle()}
+    >
+      {props.children}
+    </DocsRegion>
+  )
   const articleHeader = () => (
     <Region name="ArticleHeader">
       <Document.Title level={model().local ? 2 : 1} />
@@ -142,10 +141,14 @@ function ExperienceLayout(
     <Show when={props.outline ?? model().outline}>
       <Region name="Outline">
         <Region slot="outline.before" />
-        <Document.Outline label={labels().onThisPage} />
-        <Region name="OutlineActions">
-          <Region slot="outline.actions" />
-        </Region>
+        <Show when={presentation().toc}>
+          <Document.Outline label={labels().onThisPage} />
+        </Show>
+        <Show when={presentation().outlineActions}>
+          <Region name="OutlineActions">
+            <Region slot="outline.actions" />
+          </Region>
+        </Show>
         <Region slot="outline.after" />
       </Region>
     </Show>

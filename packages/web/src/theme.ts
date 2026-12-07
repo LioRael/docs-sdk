@@ -1,3 +1,4 @@
+export { resolveDocumentPresentation } from "@docs-sdk-dev/reader"
 import type { Labels } from "./labels-runtime.js"
 import type { Document } from "@docs-sdk-dev/core"
 import type { PageModel, RuntimeVisibility } from "./runtime.js"
@@ -46,6 +47,10 @@ export interface ThemeRegionProps<Node> {
   labels?: Labels
   siteTitle: string
   children: Node
+}
+
+export type DocsRegionProps<Node> = ThemeRegionProps<Node> & {
+  override?: ((props: ThemeRegionProps<Node>) => Node) | null
 }
 
 export type DocsRegions<Node> = Record<
@@ -292,3 +297,5 @@ export function composeThemes<Node>(
 ): NativeDocsTheme<Node> {
   return composeThemeLayers((component, props) => component(props), themes)
 }
+
+export { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "./scoped-themes.js"

@@ -19,6 +19,7 @@ import {
   digest,
   loadProject,
   pagesDirectory,
+  prepareProjectAnalysis,
   pageTitles,
   project,
   projectPath,
@@ -27,23 +28,20 @@ import {
 } from "@docs-sdk-dev/node/internal/project"
 import {
   compileProjectNavigation,
-  planPublicationAccess,
-  populateAccessPresentation,
-  publicPublicationAccess,
+  planProjectPublication,
+  preparePublicPublicationView,
 } from "@docs-sdk-dev/node/internal/publication"
-import { navigationPath, navigationPresentation } from "@docs-sdk-dev/reader"
+import { navigationPath, resolveDocumentPresentation } from "@docs-sdk-dev/reader"
 import { discoverConfig } from "@docs-sdk-dev/node/internal/project"
 import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
 import { projectSymbols } from "@docs-sdk-dev/node/internal/project"
 
 async function inspectProject(root: string, snapshot: Snapshot) {
-  const definition = await loadProject(root, snapshot)
-  const model = project(snapshot, definition)
+  const { definition, model } = await prepareProjectAnalysis(root, snapshot)
   const compiled = await model.compile({ checkLinks: false })
   const { index } = analyzeProjectSemantics(compiled, definition, { derivations: false })
-  const plan = planPublicationAccess(definition, compiled, snapshot)
-  if (plan) populateAccessPresentation(plan, definition, compiled, index, snapshot)
-  const view = plan && publicPublicationAccess(plan, compiled)
+  const { access: plan } = planProjectPublication(snapshot, compiled, definition)
+  const view = plan && preparePublicPublicationView(plan, definition, compiled, index, snapshot)
   const documents = view ? view.documents : compiled
   const declarations = view ? view.dimensionDeclarations : definition.dimensionDeclarations
   const titles = view
@@ -123,7 +121,12 @@ export async function explainProject(
   const state = await inspectProject(root, snapshot)
   const publicSource = (source: string | undefined): source is string =>
     source !== undefined && isSourceAssetPath(source) && !state.privateSources.has(source)
-  const route = target.startsWith("/") && !target.endsWith("/") ? target + "/" : target
+  const address =
+    target.startsWith("/") && !target.startsWith("//")
+      ? new URL("https://docs.invalid" + target)
+      : undefined
+  const path = address?.pathname ?? target
+  const route = address && !path.endsWith("/") ? path + "/" : path
   const redirect = state.redirects.find((item) => item.from === route)
   const lookup = redirect?.to ?? route
   const exact = state.documents.filter((page) =>
@@ -204,7 +207,7 @@ export async function explainProject(
     editions: state.editions,
     dimensions: state.definition.dimensions,
   }).for(page)
-  const groupPresentation = navigationPresentation(navigation.views, page.key)
+  const { group, theme, ...presentation } = resolveDocumentPresentation(page, navigation)
   const directoryItem = navigation.groups.flatMap(({ items }) => items).find((item) => item.current)
   const defaults = (page.defaultOrigins ?? []).filter(({ source }) => publicSource(source))
   const entity = documentEntityId(page.identity)
@@ -253,6 +256,18 @@ export async function explainProject(
     route: page.route,
     identity: page.identity,
     ...(redirect && { redirect }),
+    ...(address?.hash && {
+      anchor: (() => {
+        const fragment = address.hash.slice(1)
+        let id = fragment
+        try {
+          id = decodeURIComponent(fragment)
+        } catch {
+          // Keep malformed fragment bytes so callers can identify the broken URL.
+        }
+        return { id, exists: pageAnchors(page).includes(id) }
+      })(),
+    }),
     source,
     origin: page.origin?.kind ?? "authored",
     discovery:
@@ -322,16 +337,11 @@ export async function explainProject(
       .map(({ source, target, type }) => ({ source, target, type })),
     theme: state.definition.site?.theme ? "project" : "default",
     presentation: {
-      navigationGroup: groupPresentation,
+      navigationGroup: group,
       document: page.presentation,
-      resolved: {
-        sidebar: page.presentation?.sidebar ?? groupPresentation.sidebar ?? "sidebar",
-        toc: page.presentation?.toc ?? groupPresentation.toc ?? true,
-        outlineActions:
-          page.presentation?.outlineActions ?? groupPresentation.outlineActions ?? true,
-      },
+      resolved: presentation,
       theme: {
-        navigationGroup: groupPresentation.theme,
+        navigationGroup: theme,
         document: page.meta?.theme,
         origin: defaults.findLast(({ field }) => field === "theme"),
       },

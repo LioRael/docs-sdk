@@ -31,11 +31,20 @@ const source = `
     '<div data-docs-island data-docs-component="counter" data-docs-activation="eager" data-docs-props="{}"></div>',
   ].join(""))
   const other = makePage("other", "Another topic", '<h3 id="instructions">Instructions</h3>')
+  other.presentation = { toc: false, sidebar: "related" }
   const documents = [start, other]
   const runtime = createDocsRuntime({
     reader: {
       manifest: {
         schemaVersion: 1, buildRevision: "surface-test", documents,
+        navigationViews: [
+          { name: "sidebar", context: {}, reads: [], nodes: [
+            { id: "start-default", kind: "document", document: start.key, route: start.route, title: "Primary guide" },
+          ] },
+          { name: "related", context: {}, reads: [], nodes: [
+            { id: "start-related", kind: "document", document: start.key, route: start.route, title: "Related starter" },
+          ] },
+        ],
         dimensionDeclarations: [{
           owner: { kind: "project" },
           source: "docs.config.ts",
@@ -177,6 +186,8 @@ for (const framework of ["solid", "react"] as const) {
           .getByRole("heading", { name: "Start here", level: 1 }),
       ).toBeVisible()
       await expect(full.getByText("Custom outline action")).toBeVisible()
+      await expect(full.getByRole("link", { name: "Primary guide" })).toBeVisible()
+      await expect(full.getByRole("navigation", { name: "On this page" })).toBeVisible()
       await expect(full.getByRole("progressbar", { name: "Reading progress" })).toBeVisible()
       const panel = page.locator("[data-docs-experience=panel]")
       const inline = page.locator("[data-docs-experience=inline]")
@@ -202,6 +213,11 @@ for (const framework of ["solid", "react"] as const) {
       await expect(
         panel.locator("[data-partial-header]").getByRole("heading", { name: "Another topic" }),
       ).toBeVisible()
+      await expect(panel.getByRole("navigation", { name: "On this page" })).toHaveCount(0)
+      await expect(panel.getByRole("link", { name: "Related starter" })).toBeVisible()
+      await expect(panel.getByRole("link", { name: "Primary guide" })).toHaveCount(0)
+      await expect(panel.getByText("Custom outline action")).toBeVisible()
+      await expect(panel.getByRole("heading", { name: "Instructions" })).toBeVisible()
       await expect(inline.getByRole("heading", { name: "Start here" })).toBeVisible()
       await expect(page).toHaveURL(origin + "/")
       await panel.getByRole("button", { name: "Previous" }).click()

@@ -1,4 +1,4 @@
-import { analyzeProjectSemantics } from "./project-analysis.js"
+import { analyzeProjectSemantics, prepareProjectAnalysis } from "./project-analysis.js"
 import { randomUUID } from "node:crypto"
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
@@ -25,7 +25,7 @@ import {
   populateAccessPresentation,
   publicPublicationAccess,
 } from "./access-publication.js"
-import { capture, loadProject, project, type Snapshot } from "./project.js"
+import { capture, type Snapshot } from "./project.js"
 
 export type ProjectSymbolKind =
   ProjectResourceOrigin["kind"] | "document" | "section" | "entity" | "dimension"
@@ -281,8 +281,8 @@ function schemaType(value: unknown, depth = 0): string {
 /** Emit standalone development-time declarations from the same access-filtered compilation as Site. */
 export async function generateProjectDeclarations(root: string): Promise<string> {
   const snapshot = await capture(root)
-  const definition = await loadProject(root, snapshot)
-  const documents = await project(snapshot, definition).compile({ checkLinks: false })
+  const { definition, model } = await prepareProjectAnalysis(root, snapshot)
+  const documents = await model.compile({ checkLinks: false })
   return projectDeclarations({ snapshot, definition, documents })
 }
 

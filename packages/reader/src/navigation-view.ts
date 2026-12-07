@@ -141,3 +141,18 @@ export function navigationPresentation(
     ...breadcrumbs.map((placement) => placement.presentation),
   ) as NavigationPresentation
 }
+
+/** Resolve page-local presentation over the canonical navigation placement's defaults. */
+export function resolveDocumentPresentation(
+  document: { key: string; presentation?: NavigationPresentation },
+  navigation: { views?: Readonly<Record<string, PublishedNavigation>> },
+) {
+  const group = navigationPresentation(navigation.views, document.key)
+  return {
+    group,
+    theme: group.theme,
+    toc: document.presentation?.toc ?? group.toc ?? true,
+    outlineActions: document.presentation?.outlineActions ?? group.outlineActions ?? true,
+    sidebar: document.presentation?.sidebar ?? group.sidebar ?? "sidebar",
+  }
+}

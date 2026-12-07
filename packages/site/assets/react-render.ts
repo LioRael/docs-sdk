@@ -1,4 +1,3 @@
-import { navigationPresentation } from "@docs-sdk-dev/web/navigation"
 import { createElement as element, Fragment, type ReactElement } from "react"
 import { renderToStaticMarkup, renderToString } from "react-dom/server"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
@@ -14,7 +13,11 @@ import { SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { EditionNavigation } from "@docs-sdk-dev/react/navigation"
 import { composeThemes, uiSdkTheme } from "@docs-sdk-dev/react/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
-import { hasChangingShellSlots, isStaticRegion } from "@docs-sdk-dev/web/theme"
+import {
+  hasChangingShellSlots,
+  isStaticRegion,
+  resolveDocumentPresentation,
+} from "@docs-sdk-dev/web/theme"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -28,7 +31,7 @@ import {
   pageContextAttributes,
   resolvePageState,
 } from "./render-page-state.ts"
-import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "./scoped-themes.ts"
+import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "@docs-sdk-dev/web/theme"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 
 export const nativeThemeTokens = base.tokens
@@ -75,8 +78,8 @@ function renderPage(
     applicable,
     markdownHref,
   } = resolvePageState(input, documents, site, snapshot)
-  const group = navigationPresentation(navigation.views, canonicalDocument.key)
-  const scoped = themeFor(canonicalDocument, group.theme)
+  const presentation = resolveDocumentPresentation(document, navigation)
+  const scoped = themeFor(canonicalDocument, presentation.theme)
   const theme = scoped?.theme ?? baseTheme
   const scopeStyle = scopedTokenStyles(scoped, assets.themeConfig)
   const { auth } = site

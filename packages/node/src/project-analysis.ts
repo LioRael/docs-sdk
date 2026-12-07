@@ -1,4 +1,10 @@
-import { buildSemanticIndex, type DerivationOptions, type Document } from "@docs-sdk-dev/core"
+import { loadProject, project, type SourceHostOptions } from "./project.js"
+import {
+  buildSemanticIndex,
+  type DerivationOptions,
+  type Document,
+  type ProjectionCache,
+} from "@docs-sdk-dev/core"
 import { readDerivationLock } from "./derivation-lock.js"
 import { digest } from "./digest.js"
 import type { ProjectDefinition } from "./load-config.js"
@@ -37,4 +43,49 @@ export function analyzeProjectSemantics(
     relations,
     ...(derivations && { derivations: projectDerivationOptions(snapshot, definition) }),
   })
+}
+
+type PageAssemblyCache = ReturnType<typeof import("./project.js").createPageAssemblyCache>
+type AnalysisOptions = {
+  sourceHost?: SourceHostOptions
+  includeDrafts?: boolean
+  renderPlan?: boolean
+  projections?: ProjectionCache
+  assemblies?: PageAssemblyCache
+  /** A live host can reuse Source results and in-flight generators independently of page assemblies on disk. */
+  sourceAssemblies?: PageAssemblyCache
+}
+
+/** Prepare Sources against one captured inventory. Hosts commit the transaction only after successful delivery. */
+export async function prepareProjectAnalysis(
+  root: string,
+  snapshot: Snapshot,
+  {
+    sourceHost,
+    includeDrafts,
+    renderPlan,
+    projections,
+    assemblies,
+    sourceAssemblies,
+  }: AnalysisOptions = {},
+) {
+  const sources = sourceAssemblies?.sources?.begin()
+  const definition = await loadProject(root, snapshot, undefined, false, {
+    sourceCache: sources,
+    generationExecutor: sourceAssemblies?.generation,
+    ...sourceHost,
+    includeDrafts,
+  })
+  let model: ReturnType<typeof project> | undefined
+  return {
+    snapshot,
+    definition,
+    get model() {
+      return (model ??= project(snapshot, definition, undefined, projections, assemblies, {
+        includeDrafts,
+        renderPlan,
+      }))
+    },
+    commitSources: () => sources?.commit(),
+  }
 }
