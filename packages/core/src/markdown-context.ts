@@ -1,4 +1,10 @@
-import { createDimensionRegistry, matchesCondition, type Context } from "@docs-sdk-dev/reader"
+import {
+  conditionReferences,
+  createDimensionRegistry,
+  matchesCondition,
+  type Condition,
+  type Context,
+} from "@docs-sdk-dev/reader"
 import { maskMdxFrontmatter, parseMdx } from "./markdown-mdx.js"
 import { DocsError } from "./model.js"
 import { markdownParser } from "./markdown-parser.js"
@@ -23,16 +29,21 @@ export function contextualMarkdown(
     current: Context
     variants: { context: Context; requested: Context }[]
   },
+  exampleCondition?: (ref: string) => Condition | undefined,
 ) {
-  const elements = /<(?:ContextContent|When)\b/.test(text)
-  const directives = source.endsWith(".md") && /^:::when\b/m.test(text)
+  const elements =
+    /<(?:ContextContent|When)\b/.test(text) ||
+    (!!exampleCondition && source.endsWith(".mdx") && /<(?:Example|Playground)\b/.test(text))
+  const directives =
+    source.endsWith(".md") &&
+    (/^:::when\b/m.test(text) || (!!exampleCondition && /^:::example\b/m.test(text)))
   if (!/\.mdx?$/.test(source) || (!elements && !directives)) return
   const masked = maskMdxFrontmatter(text, source)
   const axes = new Map(dimensions.map((axis) => [axis.name, axis]))
   const reads = new Set<string>()
   type Range = { from: number; to: number }
   type Branch = Range & { selector: Record<string, string[]>; nested: Group[] }
-  type Group = Range & { cases: Branch[] }
+  type Group = Range & ({ cases: Branch[] } | { when: Condition })
   const groups: Group[] = []
   function invalid(message: string, node: Node): never {
     throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, {
@@ -85,6 +96,16 @@ export function contextualMarkdown(
       to: children.length ? range(children.at(-1)!).to : empty,
     }
   }
+  function whenFor(ref: string, fail: (message: string) => never) {
+    const when = exampleCondition?.(ref)
+    conditionReferences(when, fail, (name, values) => {
+      const axis = axes.get(name)
+      if (!axis || values.some((value) => !axis.values.includes(value)))
+        fail("Example condition needs declared values for " + name + ".")
+      reads.add(name)
+    })
+    return when
+  }
   function visit(node: Node, output: Group[]) {
     if (
       isElement(node) &&
@@ -101,6 +122,17 @@ export function contextualMarkdown(
       if (node.type !== "mdxJsxFlowElement" || node.attributes.length || !node.children.length)
         invalid("ContextContent needs block-level When branches.", node)
       output.push({ ...range(node), cases: node.children.map(branch) })
+    } else if (
+      exampleCondition &&
+      isElement(node) &&
+      (node.name === "Example" || node.name === "Playground")
+    ) {
+      const ref = node.attributes.find(
+        (attr) => attr.type === "mdxJsxAttribute" && attr.name === "ref",
+      )
+      if (ref?.type !== "mdxJsxAttribute" || typeof ref.value !== "string") return
+      const when = whenFor(ref.value, (message) => invalid(message, node))
+      if (when) output.push({ ...range(node), when })
     } else if ("children" in node) {
       for (const child of node.children) visit(child, output)
     }
@@ -115,7 +147,7 @@ export function contextualMarkdown(
       } else if ("children" in node) node.children.forEach(skip)
     }
     tree.children.forEach(skip)
-    type Marker = { start: number; line: number; branch?: Branch }
+    type Marker = { start: number; line: number; branch?: Branch; when?: Condition }
     const stack: Marker[] = []
     let offset = 0
     for (const [index, raw] of masked.split("\n").entries()) {
@@ -126,16 +158,25 @@ export function contextualMarkdown(
       const marker = raw.trimEnd()
       if (marker === ":::") {
         const open = stack.pop()
-        if (!open?.branch) continue
+        if (!open) continue
         const parent = stack.findLast((entry) => entry.branch)?.branch
         const output = parent?.nested ?? groups
-        output.push({
-          from: open.start,
-          to: Math.min(offset, text.length),
-          cases: [{ ...open.branch, to: start }],
-        })
+        if (open.branch)
+          output.push({
+            from: open.start,
+            to: Math.min(offset, text.length),
+            cases: [{ ...open.branch, to: start }],
+          })
+        else if (open.when)
+          output.push({ from: open.start, to: Math.min(offset, text.length), when: open.when })
       } else if (/^:::(?:restricted|scope|example)\b/.test(marker)) {
-        stack.push({ start, line })
+        const ref = /^:::example[ \t]+([^\s]+)$/.exec(marker)?.[1]
+        const when =
+          ref &&
+          whenFor(ref, (message) => {
+            throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, { source, line })
+          })
+        stack.push({ start, line, ...(when && { when }) })
       } else if (/^:::when\b/.test(marker)) {
         const fail = (message: string): never => {
           throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, { source, line })
@@ -198,6 +239,14 @@ export function contextualMarkdown(
     let from = start
     let output = ""
     for (const group of groups) {
+      output += text.slice(from, group.from)
+      from = group.to
+      if ("when" in group) {
+        output += matchesCondition(group.when, effective)
+          ? text.slice(group.from, group.to)
+          : pad(group.from, group.to)
+        continue
+      }
       const matches = group.cases.filter(({ selector }) => matchesCondition(selector, effective))
       const candidates = matches.filter(
         ({ selector }) =>
@@ -219,13 +268,11 @@ export function contextualMarkdown(
           { source },
         )
       const selected = candidates[0]
-      output += text.slice(from, group.from)
       output += selected
         ? pad(group.from, selected.from) +
           select(context, selected.nested, selected.from, selected.to) +
           pad(selected.to, group.to)
         : pad(group.from, group.to)
-      from = group.to
     }
     return output + text.slice(from, end)
   }

@@ -305,7 +305,7 @@
         "variant": "document:framework/components/examples/variant-playground@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "f59a870caceb5a0413ab12c8db2ee7299a30fba59446f736f020eb472bd4bd5d"
+        "revision": "fa18c1c6e01c41a64dfb565beaeb9ef4e10f1b3c80f29490ff76c51f0e580695"
       }
     },
     "document:framework/components/index@locale=zh-CN": {

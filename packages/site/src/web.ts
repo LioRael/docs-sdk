@@ -110,7 +110,8 @@ export const withWeb: WithWeb = async (
     const webSnapshot = protectedInputs
       ? { ...snapshot, files: new Map([...snapshot.files].filter(([path]) => !blocked(path))) }
       : snapshot
-    const { components, examples, exampleSources, examplePreviews } = webModules(documents)
+    const { artifacts, components, examples, exampleSources, examplePreviews } =
+      webModules(documents)
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache =
       vite || process.env.DOCS_SDK_WEB_CACHE === "off"
@@ -125,12 +126,8 @@ export const withWeb: WithWeb = async (
             ),
           }
     const hasFence = (language: string) =>
-      documents.some((doc) =>
-        doc.sections.some((section) =>
-          section.artifacts.some((artifact) =>
-            artifact.html.includes(`<pre><code class="language-${language}">`),
-          ),
-        ),
+      artifacts.some((artifact) =>
+        artifact.html.includes(`<pre><code class="language-${language}">`),
       )
     const projectRoot = await realpath(root)
     const moduleEntries = Object.values(components).flatMap((component) =>
@@ -272,9 +269,6 @@ export const withWeb: WithWeb = async (
         const input = webSnapshot.files.get(file)
         return !input || !hasPassiveThemeSlots(file, input.text)
       })
-    const artifacts = documents.flatMap(({ sections }) =>
-      sections.flatMap(({ artifacts }) => artifacts),
-    )
     const hasExamples = artifacts.some(
       ({ example, embeddedExamples }) => example || embeddedExamples?.length,
     )

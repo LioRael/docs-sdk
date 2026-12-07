@@ -26,12 +26,34 @@ test(
     await file(
       "docs.config.ts",
       `
+    import { defineExample } from "@docs-sdk-dev/core"
+    const fieldExample = defineExample({
+      id: "field-calibration", source: "field-example.tsx",
+      markdown: "Example calibration is active.",
+      when: ["all", { framework: ["react", "next"] }, ["not", { database: "sqlite" }]],
+    })
     export default {
+      examples: [fieldExample],
+      pages: [{ scope: "guide", id: "example-parts", title: "Example parts", file: "docs.config.ts",
+        parts: [{ markdown: "Portable authoring parts." }, fieldExample]
+      }],
       dimensions: {
         framework: {kind: "preference", values: ["solid", "react", "next"], default: "solid"}
       }
     }
   `,
+    )
+    await file(
+      "field-example.tsx",
+      "export default () => <span>Example calibration is active.</span>",
+    )
+    await file(
+      "content/pages/guide/example-markdown.md",
+      "# Conditional Markdown example\n\n:::example field-calibration\n:::\n",
+    )
+    await file(
+      "content/pages/guide/example-mdx.mdx",
+      '# Conditional MDX example\n\n<Example ref="field-calibration" />\n',
     )
     await file(
       "node_modules/community-data/package.json",
@@ -294,6 +316,18 @@ fielddiagnosticstoken station acoustics
     assert.ok(!hiddenSearch.some((hit) => hit.route.includes("/diagnostics/")))
     const shownSearch = await docs.withContext(context).search("fielddiagnosticstoken")
     assert.ok(shownSearch.some((hit) => hit.route.includes("/diagnostics/")))
+
+    for (const page of ["example-markdown", "example-mdx", "example-parts"]) {
+      const defaultExample = await docs.read("guide/" + page)
+      assert.equal(defaultExample.status, "exact")
+      assert.doesNotMatch(defaultExample.value.markdown, /Example calibration is active/)
+      const activeExample = await docs.withContext(context).read("guide/" + page)
+      assert.equal(activeExample.status, "exact")
+      assert.match(activeExample.value.markdown, /Example calibration is active/)
+      const inactiveExample = await docs.withContext({ framework: "next" }).read("guide/" + page)
+      assert.equal(inactiveExample.status, "exact")
+      assert.doesNotMatch(inactiveExample.value.markdown, /Example calibration is active/)
+    }
 
     const native = { scope: "guide", id: "native" }
     assert.equal(docs.reader.context(native, { requested: context }).status, "unavailable")

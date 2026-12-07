@@ -1061,6 +1061,23 @@ export function createCompiler(
     },
   ): Promise<Artifact[]> {
     const source = "file" in content ? content.file : (content.source ?? assembly.source)
+    const example =
+      "exampleRef" in content && content.exampleRef
+        ? resolveExampleAsset(registeredAssets, content.exampleRef, { source })?.example
+        : "example" in content
+          ? content.example
+          : undefined
+    if (example?.when) {
+      const local = Object.fromEntries(
+        Object.entries(content.contextScope?.values ?? {}).filter(
+          ([key]) => !settings?.contextScope?.locked?.includes(key),
+        ),
+      )
+      if (
+        !matchesCondition(example.when, { ...context, ...settings?.contextScope?.values, ...local })
+      )
+        return []
+    }
     const rules = declaration(content.access, source)
     const file = "file" in content ? (captured ?? (await read(source))) : undefined
     const input = text ?? file?.text ?? ("markdown" in content ? content.markdown : undefined)

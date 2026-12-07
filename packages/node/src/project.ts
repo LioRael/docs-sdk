@@ -1,3 +1,4 @@
+import { resolveExampleAsset } from "@docs-sdk-dev/core/internal/reading"
 import { scopedValues } from "./scoped-values.js"
 import { documentViewPages, orderDocumentViews } from "./document-views.js"
 import { planPublicationAccess, publicPublicationAccess } from "./access-publication.js"
@@ -101,6 +102,7 @@ import { validateNativePresentation } from "./source-views.js"
 import { packageIncludes } from "./package-includes.js"
 import {
   conditionReferences,
+  type Condition,
   createSemanticReader,
   documentKey,
   resolveContext,
@@ -891,6 +893,8 @@ export function project(
     discoverConfig(snapshot.files).entry,
     definition.examples,
   )
+  const examples = components.get("Example")?.exampleAssets
+  const conditionalExamples = examples && [...examples.values()].some(({ example }) => example.when)
   const componentsRevision = components.size ? collectionHost.get(definition)?.revision : ""
   const hostRoot = collectionHost.get(definition)?.root
   const packages =
@@ -1824,6 +1828,33 @@ export function project(
             },
             (name) => conditionKeys.add(name),
           )
+      const conditionalParts =
+        page.parts?.flatMap((part) => {
+          const asset =
+            "exampleRef" in part && part.exampleRef
+              ? resolveExampleAsset(examples, part.exampleRef, { source: page.file })?.example
+              : "example" in part
+                ? part.example
+                : undefined
+          return asset?.when ? [asset.when] : []
+        }) ?? []
+      for (const when of conditionalParts)
+        conditionReferences(
+          when,
+          (message) => {
+            throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, { source: page.file })
+          },
+          (name, values) => {
+            const axis = axes.find((axis) => axis.name === name)
+            if (!axis || values.some((value) => !axis.values.includes(value)))
+              throw new DocsError(
+                "DOCS_CONTEXT_CONTENT_INVALID",
+                "Example condition needs declared values for " + name + ".",
+                { source: page.file },
+              )
+            conditionKeys.add(name)
+          },
+        )
       const selected = new Set(
         axes
           .filter(({ name, kind }) => keys.has(name) && kind === "preference")
@@ -1840,6 +1871,10 @@ export function project(
               scoped &&
                 ((keys, fixed) =>
                   scoped!.projections(page, new Set([...keys, ...selected]), fixed)),
+              conditionalExamples
+                ? (ref): Condition | undefined =>
+                    resolveExampleAsset(examples, ref, { source: page.file })?.example.when
+                : undefined,
             )
           : undefined
       const dataContexts =

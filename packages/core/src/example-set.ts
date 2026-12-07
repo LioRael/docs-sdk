@@ -7,7 +7,7 @@ import {
 } from "./source-reference.js"
 
 type RuntimeDefaults = Pick<ExampleVariantDefinition, "execution" | "files" | "setup" | "preload">
-type Member = Pick<ExampleGroupDefinition, "markdown" | "projection"> & {
+type Member = Pick<ExampleGroupDefinition, "markdown" | "projection" | "when"> & {
   export: string
   configure?(variant: {
     framework: string
@@ -66,6 +66,7 @@ export function defineExampleSet(options: {
       id: (options.prefix ?? "") + id,
       markdown: member.markdown,
       projection: member.projection,
+      when: member.when,
       variants,
     })
   })

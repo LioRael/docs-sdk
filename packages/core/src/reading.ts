@@ -8,3 +8,5 @@ export {
   type EditionText,
 } from "./edition-model.js"
 export { documentMarkdown, sectionMarkdown } from "./markdown-projection.js"
+
+export { resolveExampleAsset } from "./example-convention.js"

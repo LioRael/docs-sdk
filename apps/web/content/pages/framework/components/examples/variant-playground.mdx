@@ -48,6 +48,8 @@ export const linkExample = defineExample({
 
 Place the example with `<Example ref="link-preview" />`. The Code Block and Tabs pages contain live variants bound to the site's framework choice.
 
+Set `when` on `defineExample` to limit the entire example to reading conditions, such as `{ framework: ["react", "next"] }`. Combine conditions with `all`, `any`, and `not`. The rule applies to both the preview and portable content. Each variant still matches its own edition selector.
+
 ## Anatomy
 
 `VariantPlayground` is React's ready-made component. Its entries carry `id`, `context`, `controls`, `load`, and optional `preload` and resource hints. In Solid Site, a grouped registered `defineExample` renders the matching variant through the existing host.

@@ -14,22 +14,22 @@ export type WebComponentModules = Readonly<
 >
 
 export function webModules(documents: readonly Document[]) {
-  const examples = documents.flatMap((document) =>
-    document.sections.flatMap((section) =>
-      section.artifacts.flatMap((artifact) => [
-        ...(artifact.example ? [artifact.example] : []),
-        ...(artifact.embeddedExamples ?? []),
-      ]),
-    ),
+  const projections = documents.flatMap((document) => [
+    document,
+    ...(document.contextVariants?.map((variant) => variant.document) ?? []),
+  ])
+  const artifacts = projections.flatMap(({ sections }) =>
+    sections.flatMap((section) => section.artifacts),
   )
+  const examples = artifacts.flatMap((artifact) => [
+    ...(artifact.example ? [artifact.example] : []),
+    ...(artifact.embeddedExamples ?? []),
+  ])
   const variants = examples.flatMap((asset): readonly ExampleModule[] => asset.variants ?? [asset])
   const components: Record<string, WebComponentModules[string]> = Object.create(null)
-  for (const document of documents)
-    for (const section of document.sections)
-      for (const artifact of section.artifacts)
-        for (const { name, module, packageModule, export: symbol, framework } of artifact.islands ??
-          [])
-          components[name] = { module, packageModule, export: symbol, framework }
+  for (const artifact of artifacts)
+    for (const { name, module, packageModule, export: symbol, framework } of artifact.islands ?? [])
+      components[name] = { module, packageModule, export: symbol, framework }
   for (const asset of variants)
     if (asset.framework)
       components[exampleModuleKey(asset)] = {
@@ -38,6 +38,7 @@ export function webModules(documents: readonly Document[]) {
         framework: asset.framework,
       }
   return {
+    artifacts,
     components,
     examplePreviews: Object.fromEntries(
       variants.flatMap((asset) =>
@@ -61,7 +62,7 @@ export function webModules(documents: readonly Document[]) {
           : (asset.files ?? []),
     ),
     nativeViews: [
-      ...new Set(documents.flatMap(({ nativeView }) => (nativeView ? [nativeView.module] : []))),
+      ...new Set(projections.flatMap(({ nativeView }) => (nativeView ? [nativeView.module] : []))),
     ].sort(),
   }
 }

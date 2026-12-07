@@ -128,6 +128,7 @@ export interface ContentScope {
   locked?: readonly string[]
 }
 export interface ExampleAsset extends ExampleModule {
+  when?: import("@docs-sdk-dev/reader").Condition
   offset?: number
   groupFallbackHtml?: string
   contextScope?: ContentScope
