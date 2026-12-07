@@ -440,7 +440,7 @@
         "variant": "document:framework/custom-layout@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "6ad0edd317fadaa12857ffc92ff896daf4df117d6f23974c9d38febf83f62077"
+        "revision": "b32307f4b7e31078b84f2c4dbf3d0b1704b2990eed41cbeef302e531f16cab17"
       }
     },
     "document:framework/extensions@locale=zh-CN": {
@@ -857,7 +857,7 @@
         "variant": "document:site/appearance@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "0916f8e7537eca3c09f824f9c441f2d07cc039d44556f08965c7e97672ef4580"
+        "revision": "e340e56cee4e00a045e81a10d1fc732d262b2058a1e485096c06ce62332bff78"
       }
     },
     "document:site/authoring@locale=zh-CN": {
@@ -865,7 +865,7 @@
         "variant": "document:site/authoring@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "2ae5435d8f370ba21aa224cab2ac32663ba1659a3a8c1911b1466c221f1938e0"
+        "revision": "9323929ebafcec692161678fadc5eb9580758e6204f13bb64ec1580779cb6b7b"
       }
     },
     "document:site/composition@locale=zh-CN": {
