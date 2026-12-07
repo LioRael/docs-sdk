@@ -91,7 +91,7 @@ The Site puts active edition, preference and language controls in `navigation.fi
 
 In the default Site theme, use `navigation.drawer` for links and controls inside the mobile navigation menu. For example, `"navigation.drawer": ({ dimensionControls }) => dimensionControls?.("drawer", "framework")` adds the framework control there. A copy in another region uses the same reading selection.
 
-Framework hosts can apply these same slot semantics when they assemble their own regions. Import `DocsRegion` from the selected framework’s theme entry and pass the slot component as `override`, along with the current region props and fallback children.
+Framework hosts can apply the same theme rules when they assemble their own regions. Import `DocsRegion` from the framework’s theme entry. Pass the composed `theme`, current region props, and fallback children. Use `select={{ name: "Sidebar" }}` for a region or `select={{ slot: "navigation.before" }}` for a slot. For a standalone override component, pass it as `override`.
 
 `DocsPage`, `DocsPanel`, `DocsEmbed` and `DocsDialog` apply a theme's `renderers` and the document's `rendererProfile` to published HTML. Pass `theme` directly to `Document.Content` when assembling a custom surface and set `format="auto"` to read its compiled output. Use `renderDefault()` inside a wrapper to keep the original element and its anchor. Use `renderIslandFallback()` to customize an island's static preview and keep its client mount and authored children. Older publications without render plans still display their published HTML.
 

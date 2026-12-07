@@ -90,7 +90,7 @@ Site 把当前可用的版本、偏好和语言控件放在 `navigation.filters`
 
 默认 Site 主题用 `navigation.drawer` 在移动端导航菜单中放置链接和控件。例如，`"navigation.drawer": ({ dimensionControls }) => dimensionControls?.("drawer", "framework")` 会在菜单中加入框架控件。它与其他区域中的同名控件共享阅读选择。
 
-如果 Framework 宿主自行装配区域，可从对应框架的 theme 入口导入 `DocsRegion`。将插槽组件作为 `override` 传入，同时传入当前区域的属性和默认子内容，即可沿用同样的插槽规则。
+Framework 宿主自行装配区域时，可以沿用相同的主题规则。从对应框架的 theme 入口导入 `DocsRegion`，传入合成后的 `theme`、当前区域的属性和默认子内容。用 `select={{ name: "Sidebar" }}` 选择区域，或用 `select={{ slot: "navigation.before" }}` 选择插槽。也可以用 `override` 传入独立的覆盖组件。
 
 `DocsPage`、`DocsPanel`、`DocsEmbed` 和 `DocsDialog` 会按文档的 `rendererProfile` 将主题的 `renderers` 应用到已发布的 HTML。自行组装阅读界面时，可以直接向 `Document.Content` 传入 `theme`，并设置 `format="auto"` 读取编译结果。用 `renderDefault()` 包裹原元素可保留它的锚点。用 `renderIslandFallback()` 自定义交互示例的静态预览时，会保留客户端挂载点和原始子内容。缺少渲染计划的旧版发布物仍会显示已发布的 HTML。
 
