@@ -93,7 +93,7 @@ export function createWebPublicationCache(): WebPublicationCache {
           root: projectRoot,
           cache: openCompilationStores(projectRoot).then((stores) => ({
             projections: stores.projections?.cache ?? createProjectionCache(),
-            assemblies: createPageAssemblyCache(),
+            assemblies: createPageAssemblyCache({ persisted: stores.assemblies?.cache }),
             entities: createSemanticIndexBuilder(stores.entities?.cache),
             manifest: createManifestBuilder(),
             search: createSearchRecordBuilder(stores.search?.cache).records,
@@ -160,7 +160,9 @@ async function compilePublication(
     definition,
     undefined,
     cache?.projections ?? stores?.projections?.cache,
-    cache?.assemblies,
+    cache?.assemblies ??
+      (stores?.assemblies &&
+        createPageAssemblyCache({ persisted: stores.assemblies.cache, cacheSources: false })),
     { renderPlan: true },
   ).compile()
   const annotated = annotateCode ? annotateDocuments(compiled, annotateCode) : compiled

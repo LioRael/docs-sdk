@@ -6,9 +6,33 @@ import {
   type GenerationExecutor,
 } from "@docs-sdk-dev/core"
 import { createSourceCache } from "./source-cache.js"
+import { deserialize, serialize } from "node:v8"
+
+interface AssemblyStore {
+  get(key: string): string | undefined
+  set(key: string, value: string): unknown
+}
+
+function readAssembly(store: AssemblyStore | undefined, key: string): Document | undefined {
+  const bytes = store?.get(key)
+  if (bytes === undefined) return
+  try {
+    const document = deserialize(Buffer.from(bytes, "base64")) as Partial<Document> | null
+    if (document && typeof document.route === "string" && Array.isArray(document.sections))
+      return document as Document
+  } catch {
+    // An unreadable optimization falls back to the compiler.
+  }
+}
 
 /** One previous generation of standalone pages. Each compile still checks global routes and links. */
-export function createPageAssemblyCache({ cacheSources = true } = {}) {
+export function createPageAssemblyCache({
+  cacheSources = true,
+  persisted,
+}: {
+  cacheSources?: boolean
+  persisted?: AssemblyStore
+} = {}) {
   type Page = Parameters<ReturnType<typeof createCompiler>["page"]>[0]
   let previous = new Map<string, Document>()
   const collections = new Map<
@@ -20,6 +44,7 @@ export function createPageAssemblyCache({ cacheSources = true } = {}) {
   let reused = 0,
     compiled = 0
   return {
+    persistent: persisted !== undefined,
     stats: () => ({ reused, compiled }),
     sources: cacheSources ? createSourceCache() : undefined,
     generation: createGenerationExecutor() as GenerationExecutor,
@@ -63,13 +88,15 @@ export function createPageAssemblyCache({ cacheSources = true } = {}) {
       pages: readonly Page[],
       compile: (page: Page) => Promise<Document>,
       key: (page: Page, index: number) => string | undefined,
+      persist = false,
     ) {
       const next = new Map<string, Document>()
       const documents = await Promise.all(
         pages.map(async (page, index) => {
           const identity = key(page, index)
           if (identity === undefined) return compile(page)
-          const cached = previous.get(identity)
+          const cached =
+            previous.get(identity) ?? (persist ? readAssembly(persisted, identity) : undefined)
           if (cached) {
             reused++
             next.set(identity, cached)
@@ -78,6 +105,13 @@ export function createPageAssemblyCache({ cacheSources = true } = {}) {
           const document = await compile(page)
           compiled++
           next.set(identity, cloneCompiledDocument(document))
+          if (persist && persisted && !document.access?.length && !document.accessOrigins?.length) {
+            try {
+              persisted.set(identity, serialize(document).toString("base64"))
+            } catch {
+              // Keep the current build independent of the cache codec.
+            }
+          }
           return document
         }),
       )

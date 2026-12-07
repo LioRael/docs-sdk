@@ -271,22 +271,25 @@ test("Site development shares compatible projections and indexes with native hos
   const target = resolve(pages, "settings.md")
   await writeFile(target, "# Settings\n\n## Options\n\nOriginal settings.\n")
 
-  const execute = (source: string, enabled = true) =>
+  const execute = (source: string, enabled = true, assemblies = false) =>
     run(process.execPath, ["--input-type=module", "--eval", source, root], {
       env: {
         ...process.env,
         DOCS_SDK_PROJECTION_CACHE: enabled ? "on" : "off",
         DOCS_SDK_INDEX_CACHE: enabled ? "on" : "off",
+        DOCS_SDK_ASSEMBLY_CACHE: assemblies ? "on" : "off",
       },
     })
-  await execute(`import { compileWebPublication } from "./packages/node/dist/web-publication.js"
-    await compileWebPublication(process.argv[1])`)
-  const buildDev = async (enabled = true) => {
+  const native = `import { compileWebPublication } from "./packages/node/dist/web-publication.js"
+    console.log(JSON.stringify(await compileWebPublication(process.argv[1])))`
+  await execute(native)
+  const buildDev = async (enabled = true, assemblies = false) => {
     const { stdout } = await execute(
       `import { createDevBuilder } from "./packages/site/dist/dev-builder.js"
       const result = await createDevBuilder(process.argv[1])()
       console.log(JSON.stringify(result.event))`,
       enabled,
+      assemblies,
     )
     const event = JSON.parse(stdout) as DevBuildReply["event"]
     assert.ok(event.type === "built", stdout)
@@ -316,6 +319,26 @@ test("Site development shares compatible projections and indexes with native hos
   const cached = await readFile(inventory)
   assert.deepEqual((await buildDev(false)).projections, { reused: 0, compiled: 2 })
   assert.deepEqual(await readFile(inventory), cached)
+
+  const nativeCold = await execute(native, false, true)
+  const assemblyFile = resolve(root, ".docs-sdk/cache/page-assemblies/v1.json")
+  await utimes(assemblyFile, old, old)
+  const loaded = await buildDev(false, true)
+  assert.deepEqual(loaded.pages, { reused: 2, compiled: 0 })
+  assert.deepEqual(loaded.projections, { reused: 0, compiled: 0 })
+  assert.equal((await stat(assemblyFile)).mtimeMs, +old)
+  assert.deepEqual(await readFile(inventory), cached)
+
+  await appendFile(target, "\nA new revision.\n")
+  assert.deepEqual((await buildDev(false, true)).pages, { reused: 1, compiled: 1 })
+  await utimes(assemblyFile, old, old)
+  const fromSite = await execute(native, false, true)
+  assert.notEqual(fromSite.stdout, nativeCold.stdout)
+  assert.equal(fromSite.stdout, (await execute(native, false)).stdout)
+  assert.equal((await stat(assemblyFile)).mtimeMs, +old)
+
+  await rm(resolve(root, "site/theme.tsx"))
+  assert.deepEqual((await buildDev(false, true)).pages, { reused: 0, compiled: 2 })
 })
 
 test("persistent projections survive relocation and invalidate when compiler bytes change", async (t) => {

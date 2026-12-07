@@ -13,7 +13,7 @@ import {
   project,
   type Snapshot,
   type SourceHostOptions,
-  type createPageAssemblyCache,
+  createPageAssemblyCache,
 } from "./project.js"
 import { openCompilationStores } from "./projection-cache.js"
 import { publicationOptions, publish, type OutputBuilders } from "./web.js"
@@ -78,6 +78,8 @@ export async function buildSnapshot(
   const cachesOpened = startBuildPhase(phasesMs, "openCaches")
   const stores = await openCompilationStores(stateRoot, {
     projections: !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on",
+    assemblies:
+      !assemblies && !sourceHost.sourceAccess && process.env.DOCS_SDK_ASSEMBLY_CACHE === "on",
     entities: !builders.entities && process.env.DOCS_SDK_INDEX_CACHE !== "off",
     search: indexes && !builders.search,
     shards: indexes && !builders.semantic,
@@ -95,6 +97,10 @@ export async function buildSnapshot(
       : builders.semantic,
   }
   const entityStats = outputBuilders.entities?.stats()
+  const pageAssemblies =
+    assemblies ??
+    (stores.assemblies &&
+      createPageAssemblyCache({ persisted: stores.assemblies.cache, cacheSources: false }))
   const sourceCache = assemblies?.sources?.begin()
   const projectLoaded = startBuildPhase(phasesMs, "loadProject")
   const definition = await loadProject(root, snapshot, undefined, false, {
@@ -104,7 +110,7 @@ export async function buildSnapshot(
   })
   projectLoaded?.()
   const compile = () =>
-    project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
+    project(snapshot, definition, undefined, projections ?? disk?.cache, pageAssemblies).compile()
   const deliver = (
     documents: Awaited<ReturnType<typeof compile>>,
     observeDocuments?: (previous: PublicationRecord, current: PublicationRecord) => Promise<void>,

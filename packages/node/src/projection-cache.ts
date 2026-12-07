@@ -224,26 +224,30 @@ export async function openCompilationStores(
   root: string,
   {
     projections = process.env.DOCS_SDK_PROJECTION_CACHE === "on",
+    assemblies = process.env.DOCS_SDK_ASSEMBLY_CACHE === "on",
     entities = process.env.DOCS_SDK_INDEX_CACHE === "on",
     search = process.env.DOCS_SDK_INDEX_CACHE === "on",
     shards = false,
   } = {},
 ) {
   const isText = (value: unknown): value is string => typeof value === "string"
-  const [projectionStore, entityStore, searchStore, shardStore] = await Promise.all([
+  const [projectionStore, assemblyStore, entityStore, searchStore, shardStore] = await Promise.all([
     projections ? openProjectionCache(root) : undefined,
+    assemblies ? openBuildCache(root, "page-assemblies", isText) : undefined,
     entities ? openBuildCache(root, "semantic-entities", isText) : undefined,
     search ? openBuildCache(root, "search-text", isText) : undefined,
     shards ? openBuildCache(root, "semantic-shards", isText) : undefined,
   ])
   return {
     projections: projectionStore,
+    assemblies: assemblyStore,
     entities: entityStore,
     search: searchStore,
     shards: shardStore,
     async save() {
       await Promise.all([
         projectionStore?.save(),
+        assemblyStore?.save(),
         entityStore?.save(),
         searchStore?.save(),
         shardStore?.save(),

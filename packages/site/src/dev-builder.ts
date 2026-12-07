@@ -35,6 +35,7 @@ async function openDevCaches(root: string) {
   const disk = stores.projections
   return {
     projections: disk ? { ...disk.cache, stats: () => disk.stats } : createProjectionCache(),
+    assemblies: createPageAssemblyCache({ persisted: stores.assemblies?.cache }),
     builders: {
       entities: createSemanticIndexBuilder(stores.entities?.cache),
       manifest: createManifestBuilder(),
@@ -46,17 +47,16 @@ async function openDevCaches(root: string) {
 }
 
 export function createDevBuilder(root: string) {
-  const assemblies = createPageAssemblyCache()
   let caches: ReturnType<typeof openDevCaches> | undefined
   return async function build(): Promise<DevBuildReply> {
-    const sourceStats = assemblies.sources!.stats()
-    const previousPages = assemblies.stats()
-    const previousCollections = assemblies.collectionStats()
     try {
-      const [{ projections, builders, save }, snapshot] = await Promise.all([
+      const [{ projections, assemblies, builders, save }, snapshot] = await Promise.all([
         (caches ??= openDevCaches(root)),
         capture(root),
       ])
+      const sourceStats = assemblies.sources!.stats()
+      const previousPages = assemblies.stats()
+      const previousCollections = assemblies.collectionStats()
       const { hits, misses } = projections.stats()
       const ogCache: DevOgCache["documents"] = Object.create(null)
       const result = await buildProjectSnapshot(root, snapshot, {

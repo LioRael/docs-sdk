@@ -61,10 +61,10 @@ test("includes and template pages preserve reuse of unrelated page assemblies", 
     JSON.stringify({ kind: "template", template: "topic", title: "Topic", data: {} }),
   )
   const cache = createPageAssemblyCache()
-  async function compare() {
+  async function compare(assemblies = cache) {
     const snapshot = await capture(root)
     const definition = await loadProject(root, snapshot)
-    const warm = await project(snapshot, definition, undefined, undefined, cache).compile()
+    const warm = await project(snapshot, definition, undefined, undefined, assemblies).compile()
     assert.deepEqual(warm, await project(snapshot, definition).compile())
     return warm
   }
@@ -84,6 +84,16 @@ test("includes and template pages preserve reuse of unrelated page assemblies", 
   const afterInclude = await compare()
   assert.match(bodyAt(afterInclude, "/guide/include/"), /Edited target body/)
   assert.deepEqual(cache.stats(), { reused: 3, compiled: 3 })
+
+  const persisted = new Map<string, string>()
+  await compare(createPageAssemblyCache({ persisted }))
+  const restarted = createPageAssemblyCache({ persisted })
+  await compare(restarted)
+  assert.deepEqual(restarted.stats(), { reused: 4, compiled: 0 })
+  await writeFile(target, "# Target\n\nEdited after restarting.")
+  const updated = createPageAssemblyCache({ persisted })
+  assert.match(bodyAt(await compare(updated), "/guide/include/"), /Edited after restarting/)
+  assert.deepEqual(updated.stats(), { reused: 1, compiled: 3 })
 })
 
 test("editing a component projection invalidates MDX while preserving plain Markdown assemblies", async (t) => {
@@ -125,7 +135,8 @@ test("page assembly reuse revalidates access policies when their names change", 
   await mkdir(pages, { recursive: true })
   await writeFile(join(pages, "member.md"), "---\nsectionAccess:\n  body: member\n---\n# Guide")
   const snapshot = await capture(root)
-  const cache = createPageAssemblyCache()
+  const persisted = new Map<string, string>()
+  const cache = createPageAssemblyCache({ persisted })
   const definition = (name: string) => ({
     collections: () => ({}),
     access: defineAccess({ context: () => undefined, policies: { [name]: () => true } }),
@@ -135,6 +146,7 @@ test("page assembly reuse revalidates access policies when their names change", 
   await compile("member")
   await compile("member")
   assert.deepEqual(cache.stats(), { reused: 1, compiled: 1 })
+  assert.equal(persisted.size, 0)
   await assert.rejects(compile("reader"), {
     code: "DOCS_ACCESS_INVALID",
     message: /Unknown access policy "member"/,
