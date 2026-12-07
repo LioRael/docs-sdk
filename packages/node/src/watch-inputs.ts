@@ -9,6 +9,7 @@ export function watchInputs(
   onChange: () => void,
 ) {
   const watchers = new Map<string, { watcher: FSWatcher; stat: BigIntStats }>()
+  let observedDirectories = new Map<string, BigIntStats>()
   let timer: NodeJS.Timeout | undefined
   let structuralChange = false
   let closed = false
@@ -37,14 +38,22 @@ export function watchInputs(
     )
   }
 
+  function notifyReplacement() {
+    clearTimeout(timer)
+    structuralChange = false
+    onChange()
+  }
+
   function refresh() {
     if (closed) return
     const seen = new Set<string>()
+    const observed = new Map<string, BigIntStats>()
     function visit(directory: string) {
       const path = resolve(root, directory)
       try {
         const stat = directoryStat(directory)
         if (!stat?.isDirectory()) return
+        if (windows) observed.set(directory, stat)
         const previous = watchers.get(directory)
         if (!previous || !sameDirectory(previous.stat, stat)) {
           const recursive = windows && directory === ""
@@ -81,6 +90,7 @@ export function watchInputs(
       }
     }
     visit("")
+    observedDirectories = observed
     for (const [directory, { watcher }] of watchers)
       if (!seen.has(directory)) {
         watcher.close()
@@ -91,14 +101,14 @@ export function watchInputs(
   // ReadDirectoryChangesW can leave a live handle on a directory moved away from its watched path.
   const reconcile = windows
     ? setInterval(() => {
-        for (const [directory, previous] of watchers) {
+        for (const [directory, previous] of observedDirectories) {
           try {
             const current = directoryStat(directory)
-            if (current?.isDirectory() && sameDirectory(previous.stat, current)) continue
+            if (current?.isDirectory() && sameDirectory(previous, current)) continue
           } catch {
             // Let refresh report the filesystem error through the normal build path.
           }
-          schedule(true)
+          notifyReplacement()
           break
         }
       }, 250).unref()
