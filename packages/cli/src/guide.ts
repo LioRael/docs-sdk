@@ -38,7 +38,7 @@ function reference(operation: Operation) {
 
 /**
  * The agent guide for this installed version, generated from the operation registry so it cannot describe tools
- * that do not exist. `packages/cli/llms.txt` is a copy that a test keeps identical.
+ * that do not exist.
  */
 export function agentGuide(advanced = false) {
   const guide = shortAgentGuide()

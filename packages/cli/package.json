@@ -19,7 +19,6 @@
     "dist/*.js",
     "dist/*.js.map",
     "dist/*.d.ts",
-    "llms.txt",
     "lenso"
   ],
   "bin": {

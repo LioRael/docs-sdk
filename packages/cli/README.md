@@ -12,7 +12,7 @@
 
 Use `npm exec -- docs` to run the installed command. Every command accepts `--root <directory>`. Use native file tools for ordinary Markdown edits.
 
-`docs mcp` serves Context and Check over stdio. Check evaluates trusted local project configuration. Use `--no-project-code` for published reads. `docs guide` prints the short guide supplied in `llms.txt`.
+`docs mcp` serves Context and Check over stdio. Check evaluates trusted local project configuration. Use `--no-project-code` for published reads. `docs guide` prints the short guide for the installed version.
 
 For transactional editing, publication history, pinned reads and other advanced operations, use `docs guide --advanced` or inspect schemas with `docs operations`. The advanced MCP profile requires `docs mcp --advanced`. Writes also require `--allow read,write`. Requests to state-changing operations are recorded in `.docs-sdk/audit.jsonl`. The Node API accepts the same operation contracts through `execute(root, request, allow)`.
 
