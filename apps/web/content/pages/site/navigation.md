@@ -24,6 +24,21 @@ Nested folders create nested navigation groups. A page's title can change indepe
 
 Add `navigation.ts` or `navigation.json` beside the pages that should share a sidebar. A nested directory can provide its own file. A page can use a different sidebar from a matching companion such as `backup.navigation.ts`. An explicit `presentation.sidebar` in page or folder metadata takes precedence. Set it to `false` to hide the sidebar.
 
+A folder's `pages` can mix filenames and navigation nodes. Use the same `nav` builders as `navigation.ts`, or write the same JSON nodes in `_meta.json`. A page companion can still select its own sidebar. A build reports a conflict if the same directory declares both metadata navigation nodes and a separate navigation file.
+
+```ts title="content/handbook/_meta.ts"
+import { defineMeta, nav } from "@docs-sdk-dev/site/config"
+
+export default defineMeta({
+  pages: [
+    "index",
+    nav.group("Operations", [nav.document("handbook/backup")]),
+    nav.separator("More topics"),
+    nav.auto(),
+  ],
+})
+```
+
 A JSON navigation file accepts the same tree as `defineNavigation`. For example, save this as `content/handbook/navigation.json` to list the handbook pages in a single group while omitting the internal directory.
 
 ```json

@@ -23,6 +23,21 @@ export default defineMeta({
 
 在需要共用侧栏的页面旁添加 `navigation.ts` 或 `navigation.json`。子目录可以有自己的文件。单页可以通过 `backup.navigation.ts` 这类同名配套文件使用不同的侧栏。页面或目录元数据里的 `presentation.sidebar` 优先，设为 `false` 会隐藏侧栏。
 
+目录元数据的 `pages` 可以混用文件名和导航节点。使用与 `navigation.ts` 相同的 `nav` 构建器，或在 `_meta.json` 中写入相同的 JSON 节点。页面配套导航文件仍可指定自己的侧栏。若同一目录同时使用元数据导航节点和独立导航文件，构建会报告来源冲突。
+
+```ts title="content/handbook/_meta.ts"
+import { defineMeta, nav } from "@docs-sdk-dev/site/config"
+
+export default defineMeta({
+  pages: [
+    "index",
+    nav.group("Operations", [nav.document("handbook/backup")]),
+    nav.separator("More topics"),
+    nav.auto(),
+  ],
+})
+```
+
 JSON 导航文件接受与 `defineNavigation` 相同的树结构。例如，将下列内容保存为 `content/handbook/navigation.json`，即可把手册页面放进同一组，并省略内部资料目录。
 
 ```json
