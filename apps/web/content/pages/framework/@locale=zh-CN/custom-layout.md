@@ -100,4 +100,6 @@ Site 把当前可用的版本、偏好和语言控件放在 `navigation.filters`
 
 ## 页面操作
 
+用 `article.actions` 插槽把操作放在标题下方。页面即使通过 `presentation: { toc: false }` 隐藏页内目录，正文里的操作仍然可用。
+
 从 `@docs-sdk-dev/solid/page-actions` 或 `@docs-sdk-dev/react/page-actions` 导入 `PageActions`，即可将操作放进自定义的导航、正文或页脚区域。传入所在区域的 `document`、`locale`、`labels`、`visibility` 和 `options`。Solid 与 React 都支持 `markdown` 和 `edit` 回调，以及 `markdown`、`edit` 和 `back-to-top` 操作。

@@ -327,6 +327,8 @@ for (const renderer of ["solid", "react"] as const) {
         "secondary.theme.tsx": 'export default { tokens: { colors: { accent: "#765432" } } }',
         "automatic.md":
           "# Automatic filters\n\n## One\n\nFirst option.\n\n## Two\n\nSecond option.",
+        "automatic.theme.tsx":
+          'export default { slots: { "article.actions": () => <a href="#two">Jump to the second option</a> } }',
         "full.md": "---\nlayout: full\n---\n\n# Full-width filters",
         "disabled.md": "# Filters disabled",
         "disabled.theme.tsx": 'export default { slots: { "navigation.filters": null } }',
@@ -378,6 +380,10 @@ for (const renderer of ["solid", "react"] as const) {
       await page.goto(new URL("/manual/reading/automatic/", host.url).href)
       await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#123456")
       await expect(page.locator("[data-docs-toc]")).toHaveCount(0)
+      const articleAction = page
+        .getByRole("main")
+        .getByRole("link", { name: "Jump to the second option" })
+      await expect(articleAction).toHaveAttribute("href", "#two")
       await expect(page.getByRole("combobox", { name: "Runtime" })).toHaveCount(1)
       await page.setViewportSize({ width: 390, height: 780 })
       await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()

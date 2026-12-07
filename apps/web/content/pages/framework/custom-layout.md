@@ -101,4 +101,6 @@ Set `defaults: { theme: "product" }` in `_meta.json` or `_meta.ts`, or set `them
 
 ## Page actions
 
+Use the `article.actions` slot to put actions below the title independently of the outline. For example, a page can set `presentation: { toc: false }` and keep the actions in the article.
+
 Import `PageActions` from `@docs-sdk-dev/solid/page-actions` or `@docs-sdk-dev/react/page-actions` to place the actions inside a custom navigation, article or footer region. Pass the region's `document`, `locale`, `labels` and `visibility`, along with an `options` object. Both Frameworks accept `markdown` and `edit` callbacks and the `markdown`, `edit` and `back-to-top` targets.

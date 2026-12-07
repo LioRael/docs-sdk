@@ -17,6 +17,7 @@ export type ThemeSlot =
   | "navigation.before"
   | "navigation.after"
   | "article.before"
+  | "article.actions"
   | "article.after"
   | "outline.before"
   | "outline.after"

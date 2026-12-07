@@ -178,6 +178,7 @@ function ExperienceLayout({
       null,
       namedSlot("article.before"),
       articleHeader(),
+      namedSlot("article.actions"),
       editions(),
       props.reading?.preferences && createElement(Reading.Preference, props.reading.preferences),
       (props.reading?.progress ?? !model.local) &&

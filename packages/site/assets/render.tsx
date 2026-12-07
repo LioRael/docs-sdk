@@ -1212,6 +1212,7 @@ function defaultHtmlPage(
     <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
       <Slot name="article.before" />
       {(!native || native.view.bodyOnly) && articleHeader()}
+      <Slot name="article.actions" />
       {content()}
       {pagination()}
       <Slot name="article.after" />

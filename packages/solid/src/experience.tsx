@@ -229,6 +229,7 @@ function ExperienceLayout(
   const article = () => [
     <Region slot="article.before" />,
     articleHeader(),
+    <Region slot="article.actions" />,
     editions(),
     reading(),
     content(),

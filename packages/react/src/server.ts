@@ -383,7 +383,7 @@ function documentShell({
                   null,
                   namedSlot("article.before"),
                   (!native || document.nativeView?.bodyOnly) && articleHeader(),
-
+                  namedSlot("article.actions"),
                   content(),
                   pagination(),
                   namedSlot("article.after"),
