@@ -128,6 +128,7 @@ export interface ContentScope {
   locked?: readonly string[]
 }
 export interface ExampleAsset extends ExampleModule {
+  when?: import("@docs-sdk-dev/reader").Condition
   offset?: number
   groupFallbackHtml?: string
   contextScope?: ContentScope
@@ -202,6 +203,7 @@ export interface Template<Data> {
     id: string
     title?: string | ((input: { data: Data; source: string }) => string)
     required?: boolean
+    when?: import("@docs-sdk-dev/reader").Condition
     access?: AccessRule
     inheritedAccess?: AccessRules
     /** `source` is where the entry was declared, for provenance of text that comes from entry data. */
@@ -225,6 +227,7 @@ export interface Template<Data> {
 interface EntryMetadata {
   draft?: boolean
   availability?: Record<string, string>
+  when?: import("@docs-sdk-dev/reader").Condition
   access?: AccessRule
   editionAccess?: AccessRule
   inheritedAccess?: AccessRules
@@ -350,6 +353,7 @@ export interface Document {
   contextDefaults?: Record<string, string>
   contextVariants?: { context: Record<string, string>; document: Document }[]
   availability?: Record<string, string>
+  when?: import("@docs-sdk-dev/reader").Condition
   /** Authored folder when it differs from the document's semantic scope. Used during navigation compilation. */
   navigationDirectory?: string
   outlineView?: import("@docs-sdk-dev/reader").OutlineView | null
@@ -363,6 +367,9 @@ export interface Document {
   nativeView?: NativePageView
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   placementRoute?: string
+  /** Stable values of the authored dynamic path, independent of URL aliases. */
+  routeParameters?: Readonly<Record<string, string>>
+  legacyIndex?: true
   identity: Identity & { dimensions: Record<string, string> }
   key: string
   route: string
@@ -388,6 +395,8 @@ export interface Document {
   origin?: import("@docs-sdk-dev/reader").Manifest["documents"][number]["origin"]
   mode: "template" | "replacement" | "markdown"
   binding?: string
+  /** The Source record selected for this authored projection. */
+  sourceBinding?: { source: string; record: string }
   template?: { id: string; revision: string }
   customOrder?: boolean
   sections: Section[]

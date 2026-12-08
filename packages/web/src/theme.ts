@@ -1,3 +1,4 @@
+export { resolveDocumentPresentation } from "@docs-sdk-dev/reader"
 import type { Labels } from "./labels-runtime.js"
 import type { Document } from "@docs-sdk-dev/core"
 import type { PageModel, RuntimeVisibility } from "./runtime.js"
@@ -17,6 +18,7 @@ export type ThemeSlot =
   | "navigation.before"
   | "navigation.after"
   | "article.before"
+  | "article.actions"
   | "article.after"
   | "outline.before"
   | "outline.after"
@@ -47,6 +49,24 @@ export interface ThemeRegionProps<Node> {
   children: Node
 }
 
+type ThemeRegionSelection = { name: RegionName } | { slot: ThemeSlot }
+
+export type DocsRegionProps<Node> = ThemeRegionProps<Node> &
+  (
+    | { override?: ((props: ThemeRegionProps<Node>) => Node) | null; theme?: never; select?: never }
+    | { theme?: NativeDocsTheme<Node>; select: ThemeRegionSelection; override?: never }
+  )
+
+/** Resolve a named region or slot before handing its props to the renderer. */
+export function resolveThemeRegion<Node>({
+  select,
+  theme,
+  override,
+}: Pick<DocsRegionProps<Node>, "select" | "theme" | "override">) {
+  if (!select) return override
+  return "name" in select ? theme?.[select.name] : theme?.slots?.[select.slot]
+}
+
 export type DocsRegions<Node> = Record<
   | "header"
   | "navigation"
@@ -59,6 +79,14 @@ export type DocsRegions<Node> = Record<
   | "pagination",
   () => Node
 >
+
+export type DocsArticleProps<Node> = Omit<ThemeRegionProps<Node>, "children"> & {
+  theme?: NativeDocsTheme<Node>
+  regions: Pick<DocsRegions<Node>, "content"> &
+    Partial<Pick<DocsRegions<Node>, "articleHeader" | "pagination">> & {
+      reading?: () => Node
+    }
+}
 
 export const docsPageRegions = {
   before: ["header", "search"],
@@ -125,6 +153,8 @@ export type NativeDocsTheme<Node> = Partial<
     Layout?(props: DocsLayoutProps<Node>): Node
     FullLayout?(props: DocsLayoutProps<Node>): Node
     EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
+    /** Render a named icon from the current navigation placement. */
+    NavigationIcon?: ((props: { name: string }) => Node) | null
     /** Rendered after each example whose verification a verifier recorded. The default theme shows nothing. */
     ExampleStatus?(props: ExampleStatusProps): Node
     /** Annotates code blocks at build time, such as with types from Twoslash. The default theme annotates nothing. */
@@ -159,6 +189,30 @@ export function resolveDocsLayout<Node>(
     (full ? theme?.FullLayout : theme?.Layout) ||
     undefined
   )
+}
+
+const defaultLayoutKey = Symbol.for("docs-sdk.default-layout")
+
+/** Frameworks brand their stock layouts so inheritance preserves the host's default regions. */
+export function defaultDocsLayout<Component extends (...args: never[]) => unknown>(
+  layout: Component,
+): Component {
+  return Object.assign(staticRegion(layout), { [defaultLayoutKey]: true })
+}
+
+export function isDefaultDocsLayout(layout: unknown): boolean {
+  return (
+    typeof layout === "function" &&
+    (layout as { [defaultLayoutKey]?: boolean })[defaultLayoutKey] === true
+  )
+}
+
+export function resolveCustomDocsLayout<Node>(
+  theme: NativeDocsTheme<Node> | undefined,
+  full = false,
+) {
+  const layout = resolveDocsLayout(theme, "page", full)
+  return isDefaultDocsLayout(layout) ? undefined : layout
 }
 
 type TokenLayer = Record<string, Record<string, string | { light?: string; dark?: string }>>
@@ -241,6 +295,16 @@ export function hasChangingShellSlots<Node>(slots: NativeDocsTheme<Node>["slots"
   )
 }
 
+/** Whether the Framework theme can keep its shell while the host replaces the page regions. */
+export function themeSupportsSoftNavigation<Node>(theme: NativeDocsTheme<Node>) {
+  return (
+    !hasChangingShellSlots(theme.slots) &&
+    [theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].every(
+      (region) => !region || isStaticRegion(region),
+    )
+  )
+}
+
 /**
  * Compose theme plugins in order. Renderers merge, and when two plugins wrap the same region, the later one wraps the
  * earlier one's output, so a banner and an Ask AI button can both extend the header. Plugins that replace a region
@@ -291,3 +355,10 @@ export function composeThemes<Node>(
 ): NativeDocsTheme<Node> {
   return composeThemeLayers((component, props) => component(props), themes)
 }
+
+export {
+  createScopedThemes,
+  scopedStylesheets,
+  scopedThemeCompanion,
+  scopedTokenStyles,
+} from "./scoped-themes.js"

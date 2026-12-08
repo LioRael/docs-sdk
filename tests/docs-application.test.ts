@@ -92,6 +92,69 @@ test("page descriptors serialize without body reads and section prefetch is loca
   assert.throws(() => runtime.resolvePage(request), { name: "AbortError" })
 })
 
+test("named outline policies render the same selected reading projection without reopening the document", async () => {
+  const document = entry("notes")
+  const alternate = {
+    ...document,
+    markdown: "notes/detailed.md",
+    sections: [
+      {
+        ...document.sections[0]!,
+        headings: [{ id: "advanced-setup", text: "Advanced setup", depth: 2 }],
+      },
+    ],
+  }
+  const reader = publication("r1", [
+    {
+      ...document,
+      contextDefaults: { detail: "brief" },
+      contextVariants: [
+        {
+          context: { detail: "advanced" },
+          markdown: alternate.markdown,
+          sections: alternate.sections,
+        },
+      ],
+    },
+  ])
+  reader.manifest.dimensionDeclarations = [
+    {
+      owner: { kind: "project" },
+      source: "docs.config.ts",
+      definitions: {
+        detail: { kind: "preference", default: "brief", values: ["brief", "advanced"] },
+      },
+    },
+  ]
+  reader.manifest.outlineViews = { headings: { include: ["heading"] } }
+  const runtime = createDocsRuntime({ reader })
+  runtime.reader.projection = () => {
+    throw new Error("Do not resolve the selected projection again.")
+  }
+  const resolved = runtime.resolvePage({
+    identity: document.identity,
+    context: { detail: "advanced" },
+  })
+  assert.equal(resolved.status, "exact")
+  if (resolved.status !== "exact") return
+  assert.equal(resolved.document.markdown, alternate.markdown)
+  runtime.reader.outline = () => {
+    throw new Error("Do not resolve the reading again.")
+  }
+  assert.deepEqual(
+    resolved.selectOutline("headings").map(({ anchor }) => anchor),
+    ["advanced-setup"],
+  )
+  assert.deepEqual(resolved.selectOutline("missing"), [])
+  const read = runtime.reader.read
+  runtime.reader.read = (input) => {
+    assert.equal(input, resolved.document)
+    return read(resolved.document)
+  }
+  assert.equal((await resolved.read())?.markdown, alternate.markdown)
+  assert.equal(await read({ ...resolved.document, markdown: "uncaptured.md" }), null)
+})
+
 test("an aborted reader does not interrupt a shared prefetch and rejected artifacts retry", async () => {
   let retry = 0
   const pending = deferred<string>()

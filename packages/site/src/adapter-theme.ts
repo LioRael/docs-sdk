@@ -26,30 +26,39 @@ export async function themeStyles(
         ? readAsset("fumadocs.css")
         : ""
   const fumadocs = theme.skin === "fumadocs"
-  const [components, sharedControls, documentComponents, presetStyles, upstream, license] =
-    await Promise.all([
-      // Site loads this stylesheet with the request widget; direct host imports retain it.
-      readShared("site.css").then((bytes) =>
-        bytes.toString("utf8").replace('@import "./api-request.css";', ""),
-      ),
-      readShared("ui-sdk-layout.css").then((bytes) =>
-        bytes.toString("utf8").replace('@import "./ui-sdk-document-components.css";', ""),
-      ),
-      theme.skin === "default"
-        ? readShared("internal/ui-sdk-document-components.css").then((bytes) =>
-            bytes.toString("utf8"),
-          )
-        : undefined,
-      presetStylesheet,
-      fumadocs
-        ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")])
-        : [],
-      fumadocs
-        ? Promise.all([readAsset("fumadocs/LENSO-LICENSE"), readAsset("fumadocs/LICENSE")]).then(
-            (files) => files.join("\n"),
-          )
-        : "",
-    ])
+  const [
+    components,
+    sharedControls,
+    documentComponents,
+    presetStyles,
+    upstream,
+    license,
+    codeLines,
+  ] = await Promise.all([
+    // Site loads this stylesheet with the request widget; direct host imports retain it.
+    readShared("site.css").then((bytes) =>
+      bytes
+        .toString("utf8")
+        .replace('@import "./api-request.css";', "")
+        .replace('@import "./code-lines.css";', ""),
+    ),
+    readShared("ui-sdk-layout.css").then((bytes) =>
+      bytes.toString("utf8").replace('@import "./ui-sdk-document-components.css";', ""),
+    ),
+    theme.skin === "default"
+      ? readShared("internal/ui-sdk-document-components.css").then((bytes) =>
+          bytes.toString("utf8"),
+        )
+      : undefined,
+    presetStylesheet,
+    fumadocs ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")]) : [],
+    fumadocs
+      ? Promise.all([readAsset("fumadocs/LENSO-LICENSE"), readAsset("fumadocs/LICENSE")]).then(
+          (files) => files.join("\n"),
+        )
+      : "",
+    readShared("internal/code-lines.css").then((bytes) => forWholeDocument(bytes.toString("utf8"))),
+  ])
   const fontFiles = ["Geist", "Geist-Latin", "Geist-Mono", "Geist-Mono-Latin"]
   const fonts =
     theme.skin === "default"
@@ -109,5 +118,9 @@ ${responsive}
 }
 `
   }
-  return { base: styles(), documentComponents: documentComponents && styles(documentComponents) }
+  return {
+    base: styles(),
+    documentComponents: documentComponents && styles(documentComponents),
+    codeLines: "@layer docs.components { " + codeLines + " }",
+  }
 }

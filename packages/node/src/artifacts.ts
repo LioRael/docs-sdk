@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { createReadStream } from "node:fs"
 import { lstat, open, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
+import { digest as sha256 } from "./digest.js"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import { type Manifest } from "@docs-sdk-dev/reader"
 import {
@@ -12,7 +13,7 @@ import {
 } from "@docs-sdk-dev/reader"
 
 export const inventoryPath = "artifacts.json"
-const sha256 = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
+export { digest } from "./digest.js"
 const invalid = (message: string, source = inventoryPath) =>
   new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
 

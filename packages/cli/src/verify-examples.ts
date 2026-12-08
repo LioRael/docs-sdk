@@ -3,17 +3,20 @@ import { readlink } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, DocsError, type ExampleAsset, type ExampleModule } from "@docs-sdk-dev/core"
 import { createDocumentationEvents } from "@docs-sdk-dev/core/events"
-import { planPublicationAccess } from "@docs-sdk-dev/node/internal/publication"
 import { resolveContext } from "@docs-sdk-dev/reader"
 import {
   capture,
   digest,
-  loadProject,
-  project,
+  prepareProjectAnalysis,
   snapshotSourceMap,
 } from "@docs-sdk-dev/node/internal/project"
-import { publicationRecord, verifyLocalPublication } from "@docs-sdk-dev/node/internal/publication"
+import {
+  planProjectPublication,
+  publicationRecord,
+  verifyLocalPublication,
+} from "@docs-sdk-dev/node/internal/publication"
 import { verifyExample } from "./verify-example.js"
+import { workflowArgs } from "./commands.js"
 
 const validator = {
   id: "docs-sdk/verify-examples",
@@ -41,25 +44,29 @@ async function currentPublication(root: string, snapshot: string) {
 
 /** Project configuration and all example tooling are invoked only after explicit CLI consent. */
 export async function verifyExamples(root: string, args: string[], signal?: AbortSignal) {
-  if (!args.includes("--allow-execute"))
-    throw new DocsError(
-      "DOCS_EXAMPLE_PERMISSION",
-      "Verifying trusted project examples requires --allow-execute.",
-    )
-  const flags = [...args]
-  flags.splice(flags.indexOf("--allow-execute"), 1)
-  if (
-    flags.length &&
-    (flags.length !== 2 || flags[0] !== "--example" || !flags[1] || flags[1].startsWith("--"))
+  const { positional, input } = workflowArgs(
+    args,
+    { example: "example" },
+    {
+      "allow-execute": "allowExecute",
+    },
   )
+  if (positional.length)
     throw new DocsError(
       "DOCS_OPERATION_INPUT",
       "Expected docs verify-examples [--example <id>] --allow-execute.",
     )
+  if (!input.allowExecute)
+    throw new DocsError(
+      "DOCS_EXAMPLE_PERMISSION",
+      "Verifying trusted project examples requires --allow-execute.",
+    )
   signal?.throwIfAborted()
-  const id = flags[1]
+  const id = typeof input.example === "string" ? input.example : undefined
   const snapshot = await capture(root)
-  const definition = await loadProject(root, snapshot, undefined, false, { signal })
+  const { definition, model } = await prepareProjectAnalysis(root, snapshot, {
+    sourceHost: { signal },
+  })
   const candidates = new Map<string, { module: ExampleModule; route?: string }>()
   function register(asset: ExampleAsset, route?: string) {
     if (id && asset.id !== id) return
@@ -93,7 +100,7 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
     }
   }
   for (const asset of definition.examples ?? []) register(asset.example)
-  const documents = await project(snapshot, definition).compile()
+  const documents = await model.compile()
   for (const doc of documents)
     for (const section of doc.sections)
       for (const artifact of section.artifacts) {
@@ -113,7 +120,7 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
   )
   // An access-dependent verification can exercise multiple editions. Emit only for a public build.
   const events =
-    subscriptions?.length && !planPublicationAccess(definition, documents, snapshot)
+    subscriptions?.length && !planProjectPublication(snapshot, documents, definition).access
       ? createDocumentationEvents("build")
       : undefined
   for (const handlers of subscriptions ?? []) events?.use(handlers)

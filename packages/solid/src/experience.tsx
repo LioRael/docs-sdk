@@ -1,7 +1,8 @@
-import { createMemo, createSignal, For, Show, untrack } from "solid-js"
+import { createComponent, createMemo, createSignal, For, Show, untrack } from "solid-js"
 import { clientOnly, dynamic, type JSX } from "@solidjs/web"
 import type { Context, Identity } from "@docs-sdk-dev/core"
 import { editionParts } from "@docs-sdk-dev/core"
+import { doc } from "@docs-sdk-dev/reader"
 import { Button } from "@ui-sdk/solid/button"
 import {
   createDocumentInstance,
@@ -12,6 +13,8 @@ import {
   publicationRoute,
   type DocumentSurface,
 } from "@docs-sdk-dev/web/document"
+import { createDocumentDimensionControls } from "@docs-sdk-dev/web/dimension"
+import { documentSidebar } from "@docs-sdk-dev/web/navigation"
 import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
 import type { BrowserPersistenceOptions } from "@docs-sdk-dev/web/persistence"
 import type { DocumentState } from "@docs-sdk-dev/web/runtime"
@@ -21,13 +24,19 @@ import {
   type DocumentContentProps,
 } from "@docs-sdk-dev/solid/document"
 import {
+  DocsArticle,
   DocsLayout,
+  DocsRegion,
   uiSdkTheme,
   composeThemes,
   type SolidDocsTheme,
-  type ThemeRegionProps,
 } from "./theme.js"
-import { resolveDocsLayout, type RegionName, type ThemeSlot } from "@docs-sdk-dev/web/theme"
+import {
+  resolveDocsLayout,
+  resolveDocumentPresentation,
+  type RegionName,
+  type ThemeSlot,
+} from "@docs-sdk-dev/web/theme"
 import { NavigationTree, createNavigationBehavior } from "./navigation.js"
 import { DimensionSwitcher } from "./context.js"
 import type { SurfaceDialogProps } from "./experience-dialog.js"
@@ -38,6 +47,8 @@ export interface DocsExperienceProps {
   identity: Identity | string
   context?: Context
   fallbackContext?: Context
+  /** Host-enforced values stay visible but cannot be changed from this surface. */
+  lockedContext?: Context
   section?: string
   anchorPrefix?: string
   siteTitle?: string
@@ -68,48 +79,69 @@ function ExperienceLayout(
   props: DocsExperienceProps & {
     surface: DocumentSurface
     navigate(route: string): boolean
+    selectReading(id: string, value: string): void
   },
 ) {
   const runtime = useDocsRuntime()
   const current = useCurrentDocument()
   const model = () => documentSurface(props.surface)
   const labels = createMemo(() => labelsFor(current().locale))
+  const presentation = createMemo(() =>
+    resolveDocumentPresentation(current().document, current().navigation),
+  )
   const view = createMemo(() => {
-    const { document } = current()
-    const value = runtime().reader.navigation(document.identity)?.view
+    const { document, navigation } = current()
+    const value = documentSidebar(navigation, presentation().sidebar)
     return value && createNavigationBehavior(value, document.key)
   })
   const siteTitle = () => props.siteTitle ?? labels().documentationNavigation
+  const readingControls = createMemo(() =>
+    createDocumentDimensionControls(
+      runtime().reader,
+      current(),
+      editionTextFor(labels()),
+      props.selectReading,
+    ),
+  )
+  const dimensionControls = (placement: string, name?: string) =>
+    readingControls()(placement, name).map((control) => {
+      if (control.kind === "preference")
+        return control.available ? <Reading.Preference {...control} /> : null
+      return renderEditions(
+        editionParts(
+          {
+            dimensions: [control.switcher],
+            editions: [],
+          },
+          editionTextFor(labels()),
+        ),
+      )
+    })
   const theme = createMemo(() => {
     if (model().local) return props.theme
     return props.theme ? composeThemes(uiSdkTheme, props.theme) : uiSdkTheme
   })
-  const hasLayout = () => !!resolveDocsLayout(theme(), model().layout)
-  const passthrough = (props: ThemeRegionProps) => <>{props.children}</>
-  const empty = () => null
+  const full = () => !model().local && current().document.presentation?.layout === "full"
+  const hasLayout = () => !!resolveDocsLayout(theme(), model().layout, full())
   const Region = (
     props: ({ name: RegionName; slot?: never } | { slot: ThemeSlot; name?: never }) & {
       children?: JSX.Element
     },
-  ) => {
-    const Component = dynamic(() => {
-      const active = theme()
-      const region = props.slot === undefined ? active?.[props.name] : active?.slots?.[props.slot]
-      return region === null ? empty : (region ?? passthrough)
-    })
-    return (
-      <Component
-        document={current().document}
-        visibility={current().access}
-        navigation={current().navigation}
-        locale={current().locale}
-        labels={labels()}
-        siteTitle={siteTitle()}
-      >
-        {props.children}
-      </Component>
-    )
-  }
+  ) => (
+    <DocsRegion
+      theme={theme()}
+      select={props.slot === undefined ? { name: props.name } : { slot: props.slot }}
+      document={current().document}
+      visibility={current().access}
+      navigation={current().navigation}
+      locale={current().locale}
+      labels={labels()}
+      siteTitle={siteTitle()}
+      dimensionControls={dimensionControls}
+    >
+      {props.children}
+    </DocsRegion>
+  )
   const articleHeader = () => (
     <Region name="ArticleHeader">
       <Document.Title level={model().local ? 2 : 1} />
@@ -121,6 +153,7 @@ function ExperienceLayout(
     <div data-docs-reading-content="">
       <Document.Content
         render={props.content?.render}
+        theme={props.content?.theme ?? theme()}
         registry={props.content?.registry}
         persistence={props.content?.persistence ?? props.persistence}
         urlSync={props.content?.urlSync ?? props.urlSync ?? !model().local}
@@ -142,10 +175,14 @@ function ExperienceLayout(
     <Show when={props.outline ?? model().outline}>
       <Region name="Outline">
         <Region slot="outline.before" />
-        <Document.Outline label={labels().onThisPage} />
-        <Region name="OutlineActions">
-          <Region slot="outline.actions" />
-        </Region>
+        <Show when={presentation().toc}>
+          <Document.Outline label={labels().onThisPage} />
+        </Show>
+        <Show when={presentation().outlineActions}>
+          <Region name="OutlineActions">
+            <Region slot="outline.actions" />
+          </Region>
+        </Show>
         <Region slot="outline.after" />
       </Region>
     </Show>
@@ -164,24 +201,27 @@ function ExperienceLayout(
       editionTextFor(labels()),
     )
   }
+  const renderEditions = (value: ReturnType<typeof editionParts>) => (
+    <For each={value.dimensions}>
+      {(dimension) => (
+        <nav {...dimension.attrs}>
+          {dimension.label}
+          <ul>
+            {dimension.choices.map((part) => (
+              <li>
+                <DimensionSwitcher.Option part={part} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </For>
+  )
   const editions = () => (
     <Show
       when={(props.navigation ?? model().navigation) && current().navigation.switchers.length > 0}
     >
-      <For each={parts().dimensions}>
-        {(dimension) => (
-          <nav {...dimension.attrs}>
-            {dimension.label}
-            <ul>
-              {dimension.choices.map((part) => (
-                <li>
-                  <DimensionSwitcher.Option part={part} />
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-      </For>
+      {renderEditions(parts())}
     </Show>
   )
   const search = () => (
@@ -207,12 +247,20 @@ function ExperienceLayout(
       />
     </Show>
   )
+  const navigationIcon = (name: string) => {
+    const Icon = theme()?.NavigationIcon
+    return Icon ? createComponent(Icon, { name }) : null
+  }
   const navigation = () => (
     <Show when={(props.navigation ?? model().navigation) && view()}>
       <Region name="Sidebar">
         <Region slot="navigation.before" />
+        <Region slot="navigation.filters" />
         <nav aria-label={labels().documentationNavigation}>
-          <NavigationTree state={view()!} />
+          <NavigationTree
+            state={view()!}
+            icon={theme()?.NavigationIcon ? navigationIcon : undefined}
+          />
         </nav>
         <Region slot="navigation.after" />
       </Region>
@@ -224,16 +272,29 @@ function ExperienceLayout(
       <Reading.Progress label={labels().readingProgress} />
     ),
   ]
-  const header = () => <Region name="Header" />
+  const header = () => (
+    <Region name="Header">
+      <Region slot="header.start" />
+      <Region slot="brand.before" />
+      <Region slot="brand.after" />
+      <Region slot="header.end" />
+    </Region>
+  )
+  const pagination = () => <Region name="Pagination" />
   const footer = () => <Region name="Footer" />
-  const article = () => [
-    <Region slot="article.before" />,
-    articleHeader(),
-    editions(),
-    reading(),
-    content(),
-    <Region slot="article.after" />,
-  ]
+  const article = () => (
+    <DocsArticle
+      theme={theme()}
+      document={current().document}
+      visibility={current().access}
+      navigation={current().navigation}
+      locale={current().locale}
+      labels={labels()}
+      siteTitle={siteTitle()}
+      dimensionControls={dimensionControls}
+      regions={{ articleHeader, reading: () => [editions(), reading()], content, pagination }}
+    />
+  )
   const fallback = () => [header(), navigation(), article(), search(), outline(), footer()]
 
   return (
@@ -241,12 +302,24 @@ function ExperienceLayout(
       <DocsLayout
         theme={theme()}
         surface={model().layout}
+        full={full()}
         document={current().document}
         navigation={current().navigation}
         locale={current().locale}
         labels={labels()}
         siteTitle={siteTitle()}
-        regions={{ header, article, articleHeader, content, search, outline, navigation, footer }}
+        dimensionControls={dimensionControls}
+        regions={{
+          header,
+          article,
+          articleHeader,
+          content,
+          search,
+          outline,
+          navigation,
+          footer,
+          pagination,
+        }}
       />
     </Show>
   )
@@ -277,13 +350,23 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
         : undefined,
     })
   }
-  const page = createMemo(() =>
-    runtime().resolvePage({
-      identity: current().identity,
-      context: props.context,
+  function selectReading(id: string, value: string) {
+    instance().selectReading(id, value)
+    update((value) => value + 1)
+  }
+  const page = createMemo(() => {
+    const location = current().identity
+    const identity = typeof location === "string" ? doc(location) : location
+    return runtime().resolvePage({
+      identity,
+      context: {
+        ...props.context,
+        ...instance().reading(() => runtime().reader.context(identity).definitions),
+      },
+      locked: props.lockedContext,
       fallback: props.fallbackContext,
-    }),
-  )
+    })
+  })
   const exact = () => {
     const result = page()
     return result.status === "exact" || result.status === "fallback" ? result : undefined
@@ -328,7 +411,7 @@ function Experience(props: DocsExperienceProps & { surface: DocumentSurface }) {
           anchorPrefix={props.anchorPrefix}
           onAnchor={(anchor) => props.onAnchor?.(anchor)}
         >
-          <ExperienceLayout {...props} navigate={navigate} />
+          <ExperienceLayout {...props} navigate={navigate} selectReading={selectReading} />
         </Document.Root>
       </Root>
     </Show>

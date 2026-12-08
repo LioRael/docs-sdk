@@ -164,6 +164,19 @@ test("builds a package export and lazy client from the consumer, and detects edi
   const composed = await build()
   assert.match(composed.html, /alternate export/)
   assert.match(composed.html, /Local article/)
+  assert.equal((await build()).webCache, "hit")
+  await writeFile(
+    join(pkg, "local-next.tsx"),
+    "export default {Footer: () => <footer>next export under local theme</footer>}",
+  )
+  await writeFile(
+    join(pkg, "package.json"),
+    JSON.stringify({ ...manifest, exports: { ...manifest.exports, ".": "./local-next.tsx" } }),
+  )
+  const next = await build()
+  assert.equal(next.webCache, "miss")
+  assert.match(next.html, /next export under local theme/)
+  assert.match(next.html, /Local article/)
 })
 
 test("workspace theme capture excludes its own immutable Docs Site publications and retains distribution files", async (t) => {
@@ -186,4 +199,27 @@ test("workspace theme capture excludes its own immutable Docs Site publications 
   await symlink(workspace, join(root, "node_modules", name), "dir")
   const captured = await captureThemePackage(root, name)
   assert.deepEqual([...captured!.files.keys()], ["dist/theme.js", "package.json"])
+})
+
+test("a scoped theme reports ambiguous physical owners and unreferenced companions", async (t) => {
+  const root = await mkdtemp(resolve(".docs-sdk/scoped-owner-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const guide = join(root, "content/pages/guide")
+  await mkdir(guide, { recursive: true })
+  await writeFile(join(guide, "start.md"), "# First")
+  const module = 'export default { slots: { "article.after": () => "Themed" } }'
+  await writeFile(join(guide, "unused.theme.tsx"), module)
+  await assert.rejects(buildSite(root), {
+    code: "DOCS_SITE_INVALID",
+    message: /no matching document file or named reference/,
+    location: { source: "content/pages/guide/unused.theme.tsx", field: "theme" },
+  })
+  await rm(join(guide, "unused.theme.tsx"))
+  await writeFile(join(guide, "start.mdx"), "---\nid: second\nslug: second\n---\n# Second")
+  await writeFile(join(guide, "start.theme.tsx"), module)
+  await assert.rejects(buildSite(root), {
+    code: "DOCS_SITE_INVALID",
+    message: /start\.md, content\/pages\/guide\/start\.mdx/,
+    location: { source: "content/pages/guide/start.theme.tsx", field: "theme" },
+  })
 })

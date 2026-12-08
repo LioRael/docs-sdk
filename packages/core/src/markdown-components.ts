@@ -1,3 +1,4 @@
+import { codeLineMeta, validCodeLineAttribute } from "./code-lines.js"
 import type { JsonValue } from "./content-schema.js"
 import { type Node, type Block, type PropBindings } from "./markdown-renderer.js"
 import { codeTitle } from "./markdown-parser.js"
@@ -24,7 +25,7 @@ export type Jsx = {
   bindings?: PropBindings
   type: string
   name?: string | null
-  attributes?: { type: string; name?: string; value?: unknown }[]
+  attributes?: { type: string; name?: string; value?: unknown; position?: Node["position"] }[]
   children?: Jsx[]
   position?: Node["position"]
   lang?: string | null
@@ -550,6 +551,23 @@ export function tabPanels(node: Jsx) {
     return panels
 }
 
+export function codeSourceAttributes(node: Jsx) {
+  if (node.type !== "mdxJsxFlowElement" || node.name !== "CodeBlock") return
+  const props = attributes(node)
+  if (!props?.src || node.children?.length || Object.keys(props).length !== node.attributes?.length)
+    return
+  if (
+    Object.entries(props).some(
+      ([key, value]) =>
+        !["src", "region", "language"].includes(key) && !validCodeLineAttribute(key, value),
+    )
+  )
+    return
+  if (props.language !== undefined && !/^[a-zA-Z0-9_+#.-]+$/.test(props.language)) return
+  if (props.region !== undefined && !/^[a-zA-Z0-9_.-]+$/.test(props.region)) return
+  return props
+}
+
 /** The MDX and fenced spellings feed the same code, diagram and equation renderers. */
 export function literalCode(node: Jsx): Extract<Node, { type: "code" }> | undefined {
   if (
@@ -561,8 +579,10 @@ export function literalCode(node: Jsx): Extract<Node, { type: "code" }> | undefi
   if (
     !props ||
     Object.keys(props).length !== node.attributes?.length ||
-    Object.keys(props).some(
-      (key) => key !== "code" && !(key === "language" && node.name === "CodeBlock"),
+    Object.entries(props).some(
+      ([key, value]) =>
+        key !== "code" &&
+        !(node.name === "CodeBlock" && (key === "language" || validCodeLineAttribute(key, value))),
     )
   )
     return
@@ -583,7 +603,9 @@ export function literalCode(node: Jsx): Extract<Node, { type: "code" }> | undefi
       ? (props.language ?? (child?.type === "code" ? child.lang : undefined))
       : node.name!.toLowerCase()
   if (lang && !/^[a-zA-Z0-9_+#.-]+$/.test(lang)) return
-  return { type: "code", value: code, lang, ...(child?.type === "code" && { meta: child.meta }) }
+  const controls = node.name === "CodeBlock" ? codeLineMeta(props) : ""
+  const meta = [child?.type === "code" && child.meta, controls].filter(Boolean).join(" ")
+  return { type: "code", value: code, lang, ...(meta && { meta }) }
 }
 
 /** Every code panel has an authored display name. Keep arbitrary MDX out of this literal projection. */

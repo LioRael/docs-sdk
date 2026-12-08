@@ -10,4 +10,6 @@ Use a default React component in a native `.tsx` page. Export `body` to publish 
 
 ## Customize the document UI
 
+Edit `site/theme.mjs` to set tokens, named regions or content renderers. The App Router layout uses its tokens for the initial HTML, and the server document uses the same theme to render its regions. For example, set `tokens: { colors: { accent: "#7366d9" } }` in `defineTheme` to change the accent throughout the layout.
+
 Keep `DocsPage` for the default shell. For a custom server layout, import `Document` from `@docs-sdk-dev/react/document` and pass the compiled document to its parts. Import interactive controls from their domain entries, such as `@docs-sdk-dev/react/search` and `@docs-sdk-dev/react/content/client`.

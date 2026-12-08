@@ -4,6 +4,7 @@ import test from "node:test"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { sourceReview } from "@docs-sdk-dev/node/internal/authoring"
 import { applyBlock, previewBlock } from "../packages/cli/src/block-edit.ts"
 
 test("native help block review preserves other bytes and rejects stale or unreviewed writes", async (t) => {
@@ -193,6 +194,7 @@ test("a native v2 upgrade crosses CLI review and MCP apply while preserving the 
     candidateVersion: 2,
     sourceRevision: digest(original),
     candidateRevision: digest(candidate),
+    review: sourceReview(file, original, candidate).review,
     blocks: 2,
   }
   assert.deepEqual(preview(false), expected)
@@ -235,6 +237,7 @@ test("a native v2 upgrade crosses CLI review and MCP apply while preserving the 
     ...expected,
     sourceVersion: 2,
     sourceRevision: expected.candidateRevision,
+    review: sourceReview(file, candidate, candidate).review,
   })
 })
 

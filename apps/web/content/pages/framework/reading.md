@@ -112,6 +112,8 @@ The default portable Content renders escaped text and uses publication offsets t
 
 `Reading.Progress` measures the nearest document article and its scroll pane. Pass a numerical `value` for a controlled progress indicator or `null` for indeterminate progress. `Reading.Mode` uses the `mode` preference, and `Reading.Preference` accepts another preference name. A host supplies the values, current choice, allowed actions and persistence through `createReadingPreferences`.
 
+Solid and React `DocsPage`, `DocsEmbed`, `DocsPanel`, and `DocsDialog` give their theme the current document's reading controls. Call `dimensionControls("article.actions", "density")` in a layout or slot. Controls follow the reading conditions and omit choices that are outside the document's scope. Pass `lockedContext` to lock a value. Each document instance keeps its own selections.
+
 <ContextContent>
 <When framework="solid">
 

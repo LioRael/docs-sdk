@@ -1,3 +1,4 @@
+import { conventionExampleFile } from "./example-convention.js"
 import { defineSource } from "./source.js"
 import type { SourceContext, SourceInstance } from "./source.js"
 import { DocsError, type ExampleVerification } from "./model.js"
@@ -92,9 +93,10 @@ export const discover = {
     return ({ files }) =>
       files.flatMap((module) => {
         const location = path(module)
-        if (!location || !isConventionExample(location)) return []
-        const [, name, variant] = exampleFile.exec(location)!
-        const { directories, context } = dimensionDirectories(name!.split("/"), (message) =>
+        const match = location && conventionExampleFile(location)
+        if (!match) return []
+        const { stem, framework: variant } = match
+        const { directories, context } = dimensionDirectories(stem.split("/"), (message) =>
           invalid(message, module),
         )
         if (Object.hasOwn(context, "framework"))
@@ -103,7 +105,7 @@ export const discover = {
           {
             id: directories.join("/"),
             module,
-            when: { ...context, framework: variant! },
+            when: { ...context, framework: variant },
             framework: variant === "next" ? "react" : (variant as Framework),
           },
         ]
@@ -138,11 +140,8 @@ export const discover = {
   },
 }
 const frameworks = ["solid", "react", "vue", "svelte"] as const
-const exampleFile = /^(.*)\.(solid|react|vue|svelte|next)\.(?:jsx?|tsx?|vue|svelte)$/
-const visible = (file: string) => file.split("/").every((part) => !/^[._]/.test(part))
-
 export function isConventionExample(file: string) {
-  return visible(file) && exampleFile.test(file)
+  return conventionExampleFile(file) !== undefined
 }
 
 const convention = discover.convention()

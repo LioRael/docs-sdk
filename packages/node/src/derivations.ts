@@ -1,24 +1,15 @@
+import { analyzeProjectSemantics, prepareProjectAnalysis } from "./project-analysis.js"
 import { resolve } from "node:path"
 import {
-  buildSemanticIndex,
   canonicalJson,
   DocsError,
   filterDerivations,
   type DerivationFilter,
-  type DerivationOptions,
   type SemanticDiagnostic,
   type DerivationRow,
 } from "@docs-sdk-dev/core"
 import { derivationLockFile, formatDerivationLock, readDerivationLock } from "./derivation-lock.js"
-import {
-  capture,
-  captureExpected,
-  digest,
-  loadProject,
-  project,
-  projectPath,
-  type Snapshot,
-} from "./project.js"
+import { capture, captureExpected, digest, projectPath, type Snapshot } from "./project.js"
 import { createSource, replaceSource, withSourceLock } from "./source-write.js"
 
 export type DerivationSelection = Omit<DerivationFilter, "status">
@@ -29,28 +20,12 @@ export interface DerivationReportOptions extends DerivationFilter {
   requireCurrent?: boolean
 }
 
-export function projectDerivationOptions(
-  snapshot?: Snapshot,
-  definition?: Pick<DerivationOptions, "dimensions" | "dimensionDeclarations" | "editions">,
-): Omit<DerivationOptions, "filter"> {
-  return {
-    dimensions: definition?.dimensions,
-    dimensionDeclarations: definition?.dimensionDeclarations,
-    editions: definition?.editions,
-    acknowledgements: snapshot && readDerivationLock(snapshot).acknowledgements,
-  }
-}
-
 async function inspect(root: string, expectedSnapshot?: string) {
   const snapshot = await captureExpected(root, expectedSnapshot)
-  const definition = await loadProject(root, snapshot)
-  const documents = await project(snapshot, definition).compile()
-  const { index, diagnostics, derivations } = buildSemanticIndex(documents, {
-    digest,
-    registry: definition.registry,
-    entities: definition.entities,
-    relations: definition.relations,
-    derivations: projectDerivationOptions(snapshot, definition),
+  const { definition, model } = await prepareProjectAnalysis(root, snapshot)
+  const documents = await model.compile()
+  const { index, diagnostics, derivations } = analyzeProjectSemantics(documents, definition, {
+    snapshot,
   })
   const unique = new Map<string, SemanticDiagnostic>()
   for (const diagnostic of [...diagnostics, ...(derivations?.diagnostics ?? [])])

@@ -11,7 +11,13 @@ import {
   projectPath,
   snapshotFiles,
 } from "@docs-sdk-dev/node/internal/project"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import {
+  checkSourceReview,
+  commitReviewedSource,
+  sourceReview,
+  withSourceLock,
+  type SourceReviewExpectation,
+} from "@docs-sdk-dev/node/internal/authoring"
 
 type MdxPreview = { file: string; expectedRevision?: string; edit?: MdxAttributeEdit }
 
@@ -24,7 +30,12 @@ async function mdxSource(root: string, file: string) {
     throw new DocsError("DOCS_SOURCE_MISSING", "Expected a captured MDX page.", { source: file })
   if (digest(source.text) !== source.revision)
     throw new DocsError("DOCS_EDIT_INVALID", "Source content must be UTF-8.", { source: file })
-  return { ...source, local: page.path.slice(pagesDirectory.length + 1), flat: page.flat }
+  return {
+    ...source,
+    snapshot: snapshot.revision,
+    local: page.path.slice(pagesDirectory.length + 1),
+    flat: page.flat,
+  }
 }
 
 export async function inspectMdx(
@@ -75,14 +86,16 @@ async function review(input: MdxPreview, source: Awaited<ReturnType<typeof mdxSo
     throw new DocsError("DOCS_EDIT_INVALID", "The candidate must round-trip through UTF-8.", {
       source: input.file,
     })
-  const revision = digest(candidate)
+  const receipt = sourceReview(input.file, source.text, candidate, source.snapshot)
   const page = readPage(source.local, candidate, input.file, undefined, source.flat)
-  const document = await createCompiler(async () => ({ text: candidate, revision })).page(page)
+  const document = await createCompiler(async () => ({
+    text: candidate,
+    revision: receipt.candidateRevision,
+  })).page(page)
   const body = document.sections[0]!.artifacts[0]!
   return {
-    file: input.file,
-    revision: source.revision,
-    candidateRevision: revision,
+    ...receipt,
+    revision: receipt.sourceRevision,
     ownership: source.git ? "upstream" : "local",
     elements: editableMdxElements(candidate, options),
     ...(input.edit && { candidate }),
@@ -100,8 +113,7 @@ export function applyMdx(
     file: string
     edit: MdxAttributeEdit
     expectedRevision: string
-    candidateRevision: string
-  },
+  } & SourceReviewExpectation,
 ) {
   return withSourceLock(root, async () => {
     const source = await mdxSource(root, input.file)
@@ -109,22 +121,30 @@ export function applyMdx(
       throw new DocsError("DOCS_EDIT_INVALID", "Expected a locally owned MDX page.", {
         source: input.file,
       })
-    const path = await projectPath(root, input.file, ".mdx")
+    await projectPath(root, input.file, ".mdx")
     const alreadyCurrent = source.revision === input.candidateRevision
     if (alreadyCurrent && source.revision !== input.expectedRevision)
       return { status: "already_current", sourceApplied: false }
     const candidate = await review(input, source)
-    if (
-      candidate.candidateRevision !== input.candidateRevision ||
-      candidate.candidate === undefined
-    )
+    if (candidate.candidate === undefined)
       throw new DocsError(
         "DOCS_WRITE_CONFLICT",
         "The candidate MDX differs from the reviewed revision.",
-        { source: input.file },
+        {
+          source: input.file,
+        },
       )
+    checkSourceReview(candidate, input, {
+      conflict: "The candidate MDX differs from the reviewed revision.",
+    })
     if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
-    await replaceSource(path, input.file, source.revision, candidate.candidate)
+    await commitReviewedSource(
+      root,
+      input.file,
+      source.revision,
+      candidate.candidate,
+      source.snapshot,
+    )
     return { status: "applied", sourceApplied: true }
   })
 }

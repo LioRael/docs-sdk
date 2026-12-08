@@ -25,7 +25,13 @@ const blockSelector = {
   dependentRequired: { blockIndex: ["expectedSourceRevision"] },
 }
 
-const reviewedSource = { file: text, snapshot: text, sourceRevision: text, candidateRevision: text }
+const reviewedSource = {
+  file: text,
+  snapshot: text,
+  sourceRevision: text,
+  candidateRevision: text,
+  review: sha256,
+}
 
 const mdxElements: JsonSchema = {
   type: "array",
@@ -221,6 +227,7 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         replacement: text,
         expectedSnapshot: text,
         candidateRevision: text,
+        review: sha256,
       },
     },
     output: sourceWriteResult,
@@ -291,6 +298,7 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         candidateVersion: { enum: [2] },
         sourceRevision: sha256,
         candidateRevision: sha256,
+        review: sha256,
         blocks: offset,
         candidate: text,
       },
@@ -378,6 +386,7 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         markdown: { type: "string" },
         expectedSnapshot: text,
         candidateRevision: text,
+        review: sha256,
       },
     },
     output: sourceWriteResult,
@@ -430,6 +439,7 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         pages: { type: "array", items: text },
         expectedSnapshot: text,
         candidateRevision: text,
+        review: sha256,
       },
     },
     output: sourceWriteResult,
@@ -494,11 +504,19 @@ export const sourceEditingOperations: readonly HostOperation[] = [
     },
     output: {
       type: "object",
-      required: ["file", "revision", "candidateRevision", "ownership", "elements", "preview"],
+      required: [
+        "file",
+        "revision",
+        "sourceRevision",
+        "snapshot",
+        "candidateRevision",
+        "ownership",
+        "elements",
+        "preview",
+      ],
       properties: {
-        file: text,
+        ...reviewedSource,
         revision: text,
-        candidateRevision: text,
         ownership: { enum: ["local", "upstream"] },
         candidate: { type: "string" },
         elements: mdxElements,
@@ -537,6 +555,8 @@ export const sourceEditingOperations: readonly HostOperation[] = [
         edit: mdxAttributeEdit,
         expectedRevision: sha256,
         candidateRevision: sha256,
+        expectedSnapshot: sha256,
+        review: sha256,
       },
     },
     output: sourceWriteResult,

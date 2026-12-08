@@ -59,11 +59,13 @@ export function mountDimensions(signal: AbortSignal) {
         const choices = context.choices(name)
         host.hidden = choices.length === 0
         root.render(
-          createElement(DimensionSelect, {
-            label,
-            choices,
-            select: (value) => context.choose(name, value),
-          }),
+          choices.length
+            ? createElement(DimensionSelect, {
+                label,
+                choices,
+                select: (value) => context.choose(name, value),
+              })
+            : null,
         )
       }
       update()

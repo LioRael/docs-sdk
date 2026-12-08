@@ -322,7 +322,7 @@ export async function openDocumentModule(
       const result = pinned.reader.resolveEdition({ ...target, dimensions })
       if (result.status !== "exact") return result
       const request =
-        result.value.contextVariants || result.value.availability
+        result.value.contextVariants || result.value.availability || result.value.when
           ? (result.resolution?.effective ?? dimensions)
           : undefined
       const value = await pinned.reader.read(

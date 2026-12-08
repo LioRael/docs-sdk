@@ -1,4 +1,3 @@
-import { navigationPresentation } from "@docs-sdk-dev/web/navigation"
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
@@ -23,6 +22,7 @@ import {
 import {
   docsChrome,
   resolveDocsLayout,
+  resolveDocumentPresentation,
   isStaticRegion,
   type RegionName,
   type ThemeSlot,
@@ -40,10 +40,18 @@ import {
   AdjacentPages,
   EditionNavigation,
   NavigationTree,
+  navigationIcon,
   TableOfContents,
   type DocsLink,
 } from "./navigation.js"
-import { themeRenderers, uiSdkTheme, type DocsLayoutProps, type ReactDocsTheme } from "./theme.js"
+import {
+  DocsArticle,
+  DocsRegion,
+  themeRenderers,
+  uiSdkTheme,
+  type DocsLayoutProps,
+  type ReactDocsTheme,
+} from "./theme.js"
 import { ContextSurface, type ContextSurfaceProps } from "./context.js"
 import { ProtectedPage } from "./protected-page.js"
 import { IslandResourceHints, eagerResourcePreviews } from "./island-resources.js"
@@ -111,6 +119,8 @@ interface PageOptions {
   siteTitle?: string
   link?: DocsLink
   search?: ReactNode
+  /** Allow a Site layout to request search while keeping its header fallback. */
+  searchInLayout?: boolean
   headerActions?: ReactNode
   outlineActions?: ReactNode
   islands?: ReactNode
@@ -130,6 +140,7 @@ function documentShell({
   siteTitle,
   link,
   search,
+  searchInLayout,
   headerActions,
   outlineActions,
   islands,
@@ -145,9 +156,11 @@ function documentShell({
   const { document, navigation } = page
   const { native } = page
   const nativeLayout = (native && document.nativeView?.layout) ?? document.presentation?.layout
-  const group = navigationPresentation(navigation.views, document.key)
-  const toc = document.presentation?.toc ?? group.toc ?? true
-  const showOutlineActions = document.presentation?.outlineActions ?? group.outlineActions ?? true
+  const {
+    toc,
+    outlineActions: showOutlineActions,
+    sidebar: sidebarSetting,
+  } = resolveDocumentPresentation(document, navigation)
   const outline = !toc || (native && !document.nativeView?.semantic) ? [] : page.outline
   const rendererProfile = profile ?? documentRendererProfile(document)
   const windowSize =
@@ -155,6 +168,12 @@ function documentShell({
   const locale = page.locale ?? document.identity.dimensions.locale ?? "en"
   const base = page.basePath ?? page.resourceBase
   const Layout = pageLayout(page, theme, surface)
+  const headerSearch =
+    searchInLayout && search
+      ? createElement("div", { "data-docs-header-search-fallback": "" }, search)
+      : search
+  const layoutSearch = () =>
+    search && createElement("div", { "data-docs-layout-search": "" }, search)
   const view = navigation.views?.products
   const products =
     surface === "page" && view && isStaticRegion(Layout)
@@ -198,15 +217,21 @@ function documentShell({
               key: section.id,
               href: section.route,
               "aria-current": section.id === products.section?.id ? "page" : undefined,
-              children: section.title,
+              children: createElement(
+                Fragment,
+                null,
+                navigationIcon(section.icon, icon),
+                section.title,
+              ),
             }),
           ),
         )
       : null
-  const sidebarSetting = document.presentation?.sidebar ?? group.sidebar
   const sidebar =
     sidebarSetting === false ? undefined : navigation.views?.[sidebarSetting ?? "sidebar"]
   const header = navigation.views?.header
+  const Icon = theme.NavigationIcon
+  const icon = Icon ? (name: string) => createElement(Icon, { name }) : undefined
   const region = { document, navigation, locale, labels, siteTitle, dimensionControls }
   const primaryNavigation = () => {
     if (products) return productSections(false)
@@ -217,6 +242,7 @@ function documentShell({
         label: labels.primaryNavigation,
         link: Link,
         windowSize,
+        icon,
       })
     if (navigation.sections.length === 0) return null
     const sections =
@@ -241,16 +267,10 @@ function documentShell({
       }),
     )
   }
-  const renderRegion = (Region: ReactDocsTheme[RegionName], children: ReactNode) => {
-    return Region === null
-      ? null
-      : Region
-        ? createElement(Region, { ...region, children })
-        : children
-  }
-  const slot = (name: RegionName, children?: ReactNode) => renderRegion(theme[name], children)
-  const namedSlot = (name: ThemeSlot, children?: ReactNode) =>
-    renderRegion(theme.slots?.[name], children)
+  const slot = (name: RegionName, children?: ReactNode) =>
+    DocsRegion({ ...region, theme, select: { name }, children })
+  const namedSlot = (slot: ThemeSlot, children?: ReactNode) =>
+    DocsRegion({ ...region, theme, select: { slot }, children })
   const semantic = () =>
     createElement(Document.Content, {
       document,
@@ -353,19 +373,19 @@ function documentShell({
                           : createElement(Link, { ...docsChrome.brand, children: siteTitle }),
                         namedSlot("brand.after"),
                         primaryNavigation(),
-                        (search || headerActions || theme.slots?.["header.end"]) &&
+                        (headerSearch || headerActions || theme.slots?.["header.end"]) &&
                           createElement(
                             "div",
                             docsChrome.headerActions,
                             namedSlot(
                               "header.end",
-                              createElement(Fragment, null, search, headerActions),
+                              createElement(Fragment, null, headerSearch, headerActions),
                             ),
                           ),
                         access && createElement(DocsAccess, { ...access, labels, theme }),
                       ),
                     ),
-            search: surface === "embedded" ? () => search : empty,
+            search: surface === "embedded" ? () => search : searchInLayout ? layoutSearch : empty,
             footer: () => slot("Footer", footer),
             pagination,
             content,
@@ -381,12 +401,16 @@ function documentShell({
                 createElement(
                   Document.Root,
                   null,
-                  namedSlot("article.before"),
-                  (!native || document.nativeView?.bodyOnly) && articleHeader(),
-
-                  content(),
-                  pagination(),
-                  namedSlot("article.after"),
+                  createElement(DocsArticle, {
+                    ...region,
+                    theme,
+                    regions: {
+                      articleHeader:
+                        !native || document.nativeView?.bodyOnly ? articleHeader : undefined,
+                      content,
+                      pagination,
+                    },
+                  }),
                 ),
               ),
             navigation: () =>
@@ -424,19 +448,21 @@ function documentShell({
                         ? {
                             state: products.state,
                             grouped: true,
-                            mobileIntro: createElement(
-                              Fragment,
-                              null,
-                              productMenu(true),
-                              productSections(true),
-                            ),
                           }
                         : sidebar
                           ? { view: sidebar, documentKey: document.key }
                           : { sections: navigation.sections }),
                       link: Link,
                       windowSize,
+                      icon,
                       mobile: surface === "page",
+                      mobileIntro: createElement(
+                        Fragment,
+                        null,
+                        productMenu(true),
+                        namedSlot("navigation.drawer"),
+                        productSections(true),
+                      ),
                     }),
                   namedSlot("navigation.after"),
                 ),

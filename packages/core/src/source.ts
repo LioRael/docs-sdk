@@ -105,6 +105,11 @@ type SourceResult<Data> = Omit<SourceOutput<Data>, "records"> & {
   records?: SourceOutput<Data>["records"]
 }
 
+type SourceRecordSchema<Data> = StandardSchemaV1<unknown, Data> &
+  Partial<
+    Pick<import("./schema.js").PortableSchema<unknown, Data>, "jsonSchema" | "outputJsonSchema">
+  >
+
 interface SourceOptions {
   readonly sourceId?: string
   readonly inputs?: readonly (string | import("./source-reference.js").FileSource)[]
@@ -119,6 +124,7 @@ interface SourceOptions {
 /** A configured producer. Hosts provide the capture and authority at execution. */
 export interface SourceInstance<Data> extends SourceOptions {
   readonly kind: "docs-source"
+  readonly recordSchema?: SourceRecordSchema<Data>
   load(context: SourceContext): Promise<SourceOutput<Data>>
 }
 
@@ -190,21 +196,21 @@ type LoadedRecord<Data> = Omit<Extract<Entry<Data>, { data: Data }>, "title"> & 
 type LoadedResult<Data> = Omit<SourceOutput<Data>, "records"> & {
   records?: readonly LoadedRecord<Data>[]
 }
-type Loader<Options, Data> = {
+type Loader<Options, Data, RecordInput = Data> = {
   id?: string
   acceptsSelection?: boolean
   cache?: SourceCachePolicy
   options: StandardSchemaV1<any, Options>
-  record?: StandardSchemaV1<any, Data>
+  record?: SourceRecordSchema<Data>
   discover?: never
   extract?: never
   load(
     options: Options,
     context: SourceAdapterContext,
-  ): LoadedResult<Data> | Promise<LoadedResult<Data>>
+  ): LoadedResult<RecordInput> | Promise<LoadedResult<RecordInput>>
 }
-type ConfiguredDiscovery<Item extends Seed, Options, Data> = Omit<
-  Loader<Options, Data>,
+type ConfiguredDiscovery<Item extends Seed, Options, Data, RecordInput = Data> = Omit<
+  Loader<Options, Data, RecordInput>,
   "load" | "discover" | "extract"
 > & {
   load?: never
@@ -212,7 +218,7 @@ type ConfiguredDiscovery<Item extends Seed, Options, Data> = Omit<
     options: Options,
     context: SourceAdapterContext,
   ): readonly Item[] | Promise<readonly Item[]>
-  extract(seed: Item, context: SourceAdapterContext): Data | Promise<Data>
+  extract(seed: Item, context: SourceAdapterContext): RecordInput | Promise<RecordInput>
 }
 async function sourceValue<T>(
   schema: StandardSchemaV1<any, T>,
@@ -242,28 +248,45 @@ type DirectSource<Data> = SourceOptions & {
 }
 
 /** Define one configured loader or configure an adapter with validated options. */
+export function defineSource<Input, Item extends Seed, Options, Data, RecordInput = Data>(
+  adapter: ConfiguredDiscovery<Item, Options, Data, NoInfer<RecordInput>> & {
+    options: StandardSchemaV1<Input, Options>
+    record: StandardSchemaV1<RecordInput, Data>
+  },
+): (options: Input) => SourceInstance<Data>
+export function defineSource<Input, Options, Data, RecordInput = Data>(
+  adapter: Loader<Options, Data, NoInfer<RecordInput>> & {
+    options: StandardSchemaV1<Input, Options>
+    record: StandardSchemaV1<RecordInput, Data>
+  },
+): (options: Input) => SourceInstance<Data>
 export function defineSource<Input, Item extends Seed, Options, Data>(
-  adapter: ConfiguredDiscovery<Item, Options, Data> & { options: StandardSchemaV1<Input, Options> },
+  adapter: ConfiguredDiscovery<Item, Options, Data> & {
+    options: StandardSchemaV1<Input, Options>
+  },
 ): (options: Input) => SourceInstance<Data>
 export function defineSource<Input, Options, Data>(
-  adapter: Loader<Options, Data> & { options: StandardSchemaV1<Input, Options> },
+  adapter: Loader<Options, Data> & {
+    options: StandardSchemaV1<Input, Options>
+  },
 ): (options: Input) => SourceInstance<Data>
 export function defineSource<Item extends Seed, Data>(
   adapter: Discovery<Item, Data>,
 ): SourceInstance<Data>
 export function defineSource<Data>(adapter: DirectSource<Data>): SourceInstance<Data>
-export function defineSource<Item extends Seed, Options, Data>(
+export function defineSource<Item extends Seed, Options, Data, RecordInput>(
   adapter:
     | DirectSource<Data>
     | Discovery<Item, Data>
-    | Loader<Options, Data>
-    | ConfiguredDiscovery<Item, Options, Data>,
+    | Loader<Options, Data, Data | RecordInput>
+    | ConfiguredDiscovery<Item, Options, Data, Data | RecordInput>,
 ): SourceInstance<Data> | ((options: any) => SourceInstance<Data>) {
   if (adapter.options)
     return (options: unknown) => ({
       kind: "docs-source",
       sourceId: adapter.id,
       acceptsSelection: adapter.acceptsSelection,
+      ...(adapter.record && { recordSchema: adapter.record }),
       ...(adapter.cache && { cache: { ...adapter.cache, options } }),
       async load(host: SourceContext) {
         const context = adapterContext(host)
@@ -287,7 +310,7 @@ export function defineSource<Item extends Seed, Options, Data>(
               title: record.title ?? record.id,
               data: adapter.record
                 ? await sourceValue(adapter.record, record.data, record.source ?? source, record.id)
-                : record.data,
+                : (record.data as Data),
             })),
           ),
         }

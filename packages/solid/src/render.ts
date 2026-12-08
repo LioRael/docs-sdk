@@ -1,9 +1,13 @@
+import { createComponent, type Component } from "solid-js"
+import { createPlaygroundStore } from "@docs-sdk-dev/web/playground"
+import type { ContextController } from "@docs-sdk-dev/core/context"
 import { renderIslandPreview, type IslandPreview } from "@docs-sdk-dev/web/island-preview"
 import { referenceFragment } from "@docs-sdk-dev/web/renderers"
 import { renderToString, ssr, type JSX } from "@solidjs/web"
-import type { Artifact, RenderSegment } from "@docs-sdk-dev/core"
+import type { Artifact, ExampleModule, RenderSegment } from "@docs-sdk-dev/core"
 import { rendererFor, type ContentRenderContext, type ContentRenderers } from "./renderers.js"
 
+export { ExamplePreviewFrame } from "./example-preview-frame.js"
 export { DocumentSectionFrame } from "./document-section.js"
 
 const raw = (html: string) => ssr(html) as unknown as JSX.Element
@@ -126,4 +130,44 @@ export function renderArtifact(
     },
     { noScripts: true },
   )
+}
+
+/** Render a static example from a host-provided module registry. */
+export function renderExamplePreview(
+  example: ExampleModule,
+  modules: Readonly<Record<string, Readonly<Record<string, unknown>>>>,
+  options: {
+    context?: ContextController
+    renderReact?(component: unknown, props: Record<string, unknown>): string
+  } = {},
+) {
+  if (example.resource || example.serverPreview === false) return
+  if (example.framework && example.framework !== "react") return
+  const file = example.controls?.source ?? example.source
+  const symbol = example.controls?.export ?? example.export ?? "default"
+  const module = Object.hasOwn(modules, file) ? modules[file] : undefined
+  const component = module && Object.hasOwn(module, symbol) ? module[symbol] : undefined
+  if (typeof component !== "function") return
+
+  const values = createPlaygroundStore(() => example.controls).serverSnapshot()
+  const props = { ...example.controls?.fixed, ...values }
+  const preview = renderIslandPreview({
+    adapter: example.id,
+    revision: "1",
+    render: () =>
+      example.framework === "react"
+        ? options.renderReact?.(component, {
+            ...JSON.parse(JSON.stringify(props)),
+            docsContext: options.context,
+          })
+        : renderToString(
+            () =>
+              createComponent(component as Component<Record<string, unknown>>, {
+                ...props,
+                docsContext: options.context,
+              }),
+            { noScripts: true },
+          ),
+  })
+  return preview && "html" in preview ? preview.html : undefined
 }

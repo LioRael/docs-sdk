@@ -1,10 +1,12 @@
-import { lstat, mkdir, readFile, realpath } from "node:fs/promises"
+import { lstat, readFile, realpath } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { canonicalJson, DocsError, type PackageSource } from "@docs-sdk-dev/core"
+import { record } from "@docs-sdk-dev/reader/content-schema"
 import { openRegistry } from "./registry-catalog.js"
 import { dataTemplate } from "./data-template.js"
 import { digest } from "./digest.js"
-import { createSource, replaceSource, withSourceLock } from "./source-write.js"
+import { withSourceLock } from "./source-write.js"
+import { writeRefactor } from "./refactor-write.js"
 
 type CatalogEntry = { package?: string; registry?: string; name: string; mode: "copy" | "package" }
 export type RegistryInput = CatalogEntry | { source: PackageSource; mode: CatalogEntry["mode"] }
@@ -135,28 +137,31 @@ async function candidate(root: string, request: RegistryInput) {
     if (error.code !== "ENOENT") throw error
     return undefined
   })
-  let previous
+  let previous: { registry: Record<string, unknown>; definition: unknown } | undefined
   if (before !== undefined) {
+    let data: unknown
     try {
-      previous = JSON.parse(before)
+      data = JSON.parse(before)
     } catch {
       throw conflict(file)
     }
+    if (!record(data) || !record(data.registry)) throw conflict(file)
+    const { registry, definition: installed } = data
     if (
-      previous?.registry?.package !== pin.package ||
-      previous.registry.name !== pin.name ||
-      previous.registry.registry !== pin.registry ||
-      previous.definition === undefined ||
-      digest(canonicalJson(previous.definition)) !== previous.registry.revision
+      registry.package !== pin.package ||
+      registry.name !== pin.name ||
+      registry.registry !== pin.registry ||
+      installed === undefined ||
+      digest(canonicalJson(installed)) !== registry.revision
     )
       throw conflict(file)
+    previous = { registry, definition: installed }
   }
   const after = JSON.stringify({ registry: pin, definition }, null, 2) + "\n"
   const review = digest(canonicalJson([file, before ?? null, after]))
   return {
     before,
     after,
-    path,
     report: {
       file,
       review,
@@ -180,10 +185,10 @@ export function applyRegistry(root: string, input: RegistryInput & { review: str
 export function applyRegistryCandidate<R extends { file: string; review: string; status: string }>(
   root: string,
   review: string,
-  candidate: () => Promise<{ before?: string; after: string; path: string; report: R }>,
+  candidate: () => Promise<{ before?: string; after: string; report: R }>,
 ) {
   return withSourceLock(root, async () => {
-    const { before, after, path, report } = await candidate()
+    const { before, after, report } = await candidate()
     if (report.status === "current") return report
     if (review !== report.review)
       throw new DocsError(
@@ -191,11 +196,17 @@ export function applyRegistryCandidate<R extends { file: string; review: string;
         "Registry preview changed. Review the current candidate.",
         { source: report.file },
       )
-    if (before !== undefined) await replaceSource(path, report.file, digest(before), after)
-    else {
-      await mkdir(dirname(path), { recursive: true })
-      await createSource(path, after)
-    }
+    await writeRefactor(
+      root,
+      {
+        review,
+        snapshot: before === undefined ? digest("") : digest(before),
+        operation: "registry.install",
+        files: [{ file: report.file, before: before ?? null, after }],
+      },
+      false,
+      { scope: "registry", resumePending: true },
+    )
     return report
   })
 }

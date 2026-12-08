@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "index",
+    {
+      "kind": "group",
+      "label": "Workshop procedures",
+      "children": [
+        {
+          "kind": "document",
+          "ref": { "scope": "guide/reference-inputs/receiver-workshop", "id": "bench" }
+        }
+      ]
+    }
+  ]
+}

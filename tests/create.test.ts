@@ -58,6 +58,6 @@ test("an initialized Git directory is preserved byte for byte", async () => {
     assert.deepEqual(await readFile(userFile), binary)
     assert.equal(await readlink(join(root, "existing-link")), "existing.bin")
   } finally {
-    await rm(root, { recursive: true, force: true })
+    await rm(root, { recursive: true, force: true, maxRetries: 3 })
   }
 })

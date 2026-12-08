@@ -14,7 +14,13 @@ import {
   type PositionalContentJsonEdit,
 } from "@docs-sdk-dev/core/content-json"
 import { capture, digest, projectPath, snapshotFiles } from "@docs-sdk-dev/node/internal/project"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
+import {
+  checkSourceReview,
+  commitReviewedSource,
+  sourceReview,
+  withSourceLock,
+  type SourceReviewExpectation,
+} from "@docs-sdk-dev/node/internal/authoring"
 
 export type BlockEdit = { file: string } & (
   | (ContentJsonEdit & { expectedSourceRevision?: string })
@@ -204,16 +210,13 @@ async function review(root: string, request: BlockEdit, retryRevision?: string) 
     })
   const { before, candidate } = reviewSource(source.text, request, page)
   const report = {
-    file,
     ...("blockIndex" in request
       ? { blockIndex: request.blockIndex }
       : { blockId: request.blockId }),
     ...(request.path && { path: request.path }),
     before,
     replacement,
-    snapshot: snapshot.revision,
-    sourceRevision: source.revision,
-    candidateRevision: digest(candidate),
+    ...sourceReview(file, source.text, candidate, snapshot.revision),
   }
   return { path, report, candidate }
 }
@@ -224,25 +227,23 @@ export async function previewBlock(root: string, request: BlockEdit) {
 
 export function applyBlock(
   root: string,
-  request: BlockEdit & { expectedSnapshot: string; candidateRevision: string },
+  request: BlockEdit & SourceReviewExpectation & { expectedSnapshot: string },
 ) {
   return withSourceLock(root, async () => {
-    const { path, report, candidate } = await review(root, request, request.candidateRevision)
-    if (report.candidateRevision !== request.candidateRevision)
-      throw new DocsError(
-        "DOCS_WRITE_CONFLICT",
+    const { report, candidate } = await review(root, request, request.candidateRevision)
+    const status = checkSourceReview(report, request, {
+      conflict:
         "The resulting file differs from the reviewed candidate. Inspect the current block and review a new preview before applying.",
-        { source: request.file },
-      )
-    if (report.sourceRevision === report.candidateRevision)
-      return { status: "already_current", sourceApplied: false }
-    if (report.snapshot !== request.expectedSnapshot)
-      throw new DocsError(
-        "DOCS_PLAN_STALE",
-        "Project inputs changed after block review. Review a new preview before applying.",
-        { source: request.file },
-      )
-    await replaceSource(path, request.file, report.sourceRevision, candidate)
+      stale: "Project inputs changed after block review. Review a new preview before applying.",
+    })
+    if (status === "already_current") return { status, sourceApplied: false }
+    await commitReviewedSource(
+      root,
+      request.file,
+      report.sourceRevision,
+      candidate,
+      report.snapshot,
+    )
     return { status: "applied", sourceApplied: true }
   })
 }
@@ -259,25 +260,22 @@ export function replaceContentJson(
 ) {
   return withSourceLock(root, async () => {
     const { file, candidate, expectedSourceRevision, candidateRevision } = request
-    const { path, source } = await localSource(root, file, ".json")
-    if (
-      digest(candidate) !== candidateRevision ||
-      Buffer.from(candidate).toString("utf8") !== candidate
-    )
-      throw new DocsError(
-        "DOCS_WRITE_CONFLICT",
-        "The candidate must match the reviewed UTF-8 bytes.",
-        { source: file },
-      )
+    const { source } = await localSource(root, file, ".json")
+    if (Buffer.from(candidate).toString("utf8") !== candidate)
+      throw new DocsError("DOCS_WRITE_CONFLICT", "The candidate must contain valid UTF-8.", {
+        source: file,
+      })
+    const status = checkSourceReview(sourceReview(file, source.text, candidate), {
+      candidateRevision,
+    })
     parseContentJson(source.text, file)
     parseContentJson(candidate, file)
-    if (source.revision === candidateRevision)
-      return { status: "already_current", sourceApplied: false }
+    if (status === "already_current") return { status, sourceApplied: false }
     if (source.revision !== expectedSourceRevision)
       throw new DocsError("DOCS_WRITE_CONFLICT", "The native document changed after review.", {
         source: file,
       })
-    await replaceSource(path, file, source.revision, candidate)
+    await commitReviewedSource(root, file, source.revision, candidate)
     return { status: "applied", sourceApplied: true }
   })
 }
@@ -290,11 +288,9 @@ export async function previewContentUpgrade(
   const { source } = await localSource(root, file, ".json")
   const candidate = upgradeContentJsonDocument(source.text, file)
   return {
-    file,
+    ...sourceReview(file, source.text, candidate.source),
     sourceVersion: candidate.source === source.text ? 2 : 1,
     candidateVersion: candidate.sourceVersion,
-    sourceRevision: source.revision,
-    candidateRevision: digest(candidate.source),
     blocks: candidate.content.blocks.length,
     ...(includeCandidate && { candidate: candidate.source }),
   }
@@ -306,21 +302,21 @@ export function applyContentUpgrade(
 ) {
   return withSourceLock(root, async () => {
     const { file, expectedSourceRevision, candidateRevision } = request
-    const { path, source } = await localSource(root, file, ".json")
+    const { source } = await localSource(root, file, ".json")
     if (source.revision !== expectedSourceRevision && source.revision !== candidateRevision)
       throw new DocsError("DOCS_PLAN_STALE", "The native document changed after review.", {
         source: file,
       })
     const candidate = upgradeContentJsonDocument(source.text, file).source
-    if (digest(candidate) !== candidateRevision)
-      throw new DocsError(
-        "DOCS_WRITE_CONFLICT",
-        "The native upgrade differs from the reviewed candidate.",
-        { source: file },
-      )
-    if (source.revision === candidateRevision)
-      return { status: "already_current", sourceApplied: false }
-    await replaceSource(path, file, source.revision, candidate)
+    const status = checkSourceReview(
+      sourceReview(file, source.text, candidate),
+      { candidateRevision },
+      {
+        conflict: "The native upgrade differs from the reviewed candidate.",
+      },
+    )
+    if (status === "already_current") return { status, sourceApplied: false }
+    await commitReviewedSource(root, file, source.revision, candidate)
     return { status: "applied", sourceApplied: true }
   })
 }

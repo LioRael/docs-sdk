@@ -1,6 +1,5 @@
 import type { HostOperation } from "./operations-contracts.js"
 import {
-  createResourceRuntime,
   type DerivationPlan,
   type MaterializedResource,
   type ResourcePublisher,
@@ -17,12 +16,7 @@ import {
   type ReadSource,
 } from "@docs-sdk-dev/core"
 import { createSemanticLoader } from "@docs-sdk-dev/reader"
-import {
-  captureExpected,
-  digest,
-  loadProject,
-  withProjectCode,
-} from "@docs-sdk-dev/node/internal/project"
+import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 
 import { text, sha256, none, context } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
@@ -72,10 +66,29 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
       kind: text,
       source: text,
       defaults: workflowItems,
+      sourceBinding: workflowOutput(["source", "record", "declaration"], {
+        source: text,
+        record: text,
+        declaration: text,
+      }),
+      context: workflowOutput(
+        ["dimensions", "defaults", "requested", "effective", "applicable", "reasons"],
+        {
+          dimensions: { type: "object" },
+          defaults: { type: "array", items: text },
+          locked: { type: "array", items: text },
+          requested: { type: "object" },
+          effective: { type: "object" },
+          applicable: { type: "boolean" },
+          reasons: workflowItems,
+        },
+      ),
+      anchor: workflowOutput(["id", "exists"], { id: text, exists: { type: "boolean" } }),
       documentValues: workflowOutput(["reads"], {
         props: { type: "object" },
         state: { type: "array", items: text },
         derivedState: { type: "array", items: text },
+        named: workflowItems,
         reads: { type: "array", items: text },
       }),
     }),
@@ -166,7 +179,10 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
       ) {
         const { previewRefactor, applyRefactor } = await import("./refactor.js")
         if (apply) return applyRefactor(root, { ...input, review: input.review! })
-        if (input.expectedSnapshot) await captureExpected(root, input.expectedSnapshot)
+        if (input.expectedSnapshot) {
+          const { captureExpected } = await import("@docs-sdk-dev/node/internal/project")
+          await captureExpected(root, input.expectedSnapshot)
+        }
         const preview = await previewRefactor(root, input)
         if (input.expectedSnapshot && input.expectedSnapshot !== preview.snapshot)
           throw new DocsError("DOCS_PLAN_STALE", "The project changed during refactor preview.")
@@ -193,6 +209,7 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
       defineOperation({
         ...contract,
         id: "content.new." + action,
+        idempotent: true,
         summary: apply
           ? "Create the reviewed document on the captured source revision."
           : "Preview the file, identity and route of a new authored document.",
@@ -205,14 +222,41 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
           },
           apply ? ["path", "review"] : ["path"],
         ),
-        output: workflowOutput(["status", "snapshot", "file", "source", "route", "review"], {
-          status: { enum: ["preview", "applied"] },
-          snapshot: sha256,
-          file: text,
-          source: text,
-          route: text,
-          review: sha256,
-        }),
+        output: {
+          ...workflowOutput(
+            [
+              "status",
+              "snapshot",
+              "file",
+              "source",
+              "review",
+              ...(apply ? ["sourceApplied"] : ["route"]),
+            ],
+            {
+              status: { enum: apply ? ["applied", "already_current"] : ["preview"] },
+              snapshot: sha256,
+              file: text,
+              source: text,
+              route: text,
+              review: sha256,
+              sourceRevision: { type: "null" },
+              candidateRevision: sha256,
+              sourceApplied: { type: "boolean" },
+            },
+          ),
+          ...(apply && {
+            oneOf: [
+              {
+                properties: { status: { enum: ["applied"] }, sourceApplied: { enum: [true] } },
+                required: ["route"],
+              },
+              {
+                properties: { status: { enum: ["already_current"] } },
+                required: ["sourceApplied"],
+              },
+            ],
+          }),
+        },
         async run(input: import("./workflow.js").NewDocument, { root }: Host) {
           const { newDocument } = await import("./workflow.js")
           return newDocument(root, input)
@@ -221,6 +265,7 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
       defineOperation({
         ...contract,
         id: "content.fix." + action,
+        idempotent: true,
         summary: apply
           ? "Apply exact reviewed link repairs to one authored file."
           : "Preview safe link repairs and report outstanding diagnostics.",
@@ -229,8 +274,9 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
           apply ? ["review"] : [],
         ),
         output: apply
-          ? workflowOutput(["status", "snapshot", "file", "edits"], {
-              status: workflowState,
+          ? workflowOutput(["status", "sourceApplied", "snapshot", "file", "edits"], {
+              status: { enum: ["applied", "already_current"] },
+              sourceApplied: { type: "boolean" },
               snapshot: sha256,
               file: text,
               edits: workflowItems,
@@ -343,6 +389,9 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
         host: Host,
       ) {
         const { root } = host
+        const { captureExpected, loadProject, withProjectCode } =
+          await import("@docs-sdk-dev/node/internal/project")
+        const { createResourceRuntime } = await import("@docs-sdk-dev/core/resources")
         const snapshot = await captureExpected(root, input.expectedSnapshot)
         const definition = await loadProject(root, snapshot, undefined, false, {
           declarationsOnly: true,

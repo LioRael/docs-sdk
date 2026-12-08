@@ -57,3 +57,13 @@ A component example opens in Preview. The Code view shows one source file at a t
 For an article component with a browser view, register it with `defineComponent` and supply its Markdown projection. Put the browser entry behind an [island](/framework/rendering/#mount-a-small-island). Prefer a native renderer when an application already owns the UI and needs to compose its own [content primitives](/framework/content-primitives/).
 
 Check the projected article after adding a component. Example code should remain readable in Markdown and a transcript should be reachable without playing media. The [projection guide](/sdk/content-model/#project-and-review-losses) explains how targets report loss.
+
+## Show source and emphasize code lines
+
+Use `src` to show code from a captured file next to the document or in one of its subdirectories. Add `region` to select the lines between named `#region` and `#endregion` comments. The same snippet appears in HTML and Markdown, and the publication records its source file and lines.
+
+```mdx
+<CodeBlock src="./_snippets/client.ts" region="connect" />
+```
+
+Add `highlight="2,4-6"` to emphasize lines, `focus="4-6"` to dim the rest, and `added="5"` or `removed="6"` to mark changes. Set `lineNumbers="true"` or `lineNumbers="false"` for the block. Line numbers start at the first line shown, including when a region is selected.

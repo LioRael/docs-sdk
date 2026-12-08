@@ -39,6 +39,19 @@ export default defineConfig({
 
 仅需切换同一页面中的安装命令或代码示例时，使用[阅读偏好](/zh-CN/framework/rendering/)。需要独立的说明、路由或审核流程时，再发布完整的文档版本。
 
+## 按阅读条件筛选文档 [#limit-a-document-to-reading-conditions]
+
+在 frontmatter 中用 `when` 为一篇文档指定适用的阅读选项。下面的文档适用于 React 和 Next 读者。
+
+```yaml
+when:
+  framework: [react, next]
+```
+
+目录的 `_meta.json` 可以用 `defaults.when` 设置共同条件。子目录、页面和生成记录可继续添加条件，发布器会要求继承的条件全部成立。`[any, …]` 表示任选其一，`[all, …]` 要求全部成立，`[not, …]` 对单个条件取反。匹配值 `null` 表示该阅读选项在当前上下文中缺席。
+
+页面保留稳定的标识和 URL。遇到不适用的直链时，请求时宿主会报告文档不可用，Reader、导航和检索会应用当前阅读条件。需要限制访问时，请使用[访问规则](/site/access/)。
+
 ## 选择其他来源 [#select-a-different-source]
 
 页面依赖另一篇指南时，引用其文档标识。来源在一个或多个维度上不同时，可以加上对应的上下文。

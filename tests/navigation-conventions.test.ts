@@ -8,7 +8,7 @@ import {
   nav,
   type NavigationDefinition,
 } from "@docs-sdk-dev/core"
-import { documentKey } from "@docs-sdk-dev/reader"
+import { createReader, documentKey } from "@docs-sdk-dev/reader"
 import { compileWebPublication } from "@docs-sdk-dev/node/internal/web-build"
 import { capture, loadProject } from "../packages/node/src/project.ts"
 import { diagnose } from "../packages/cli/src/diagnostics.ts"
@@ -50,6 +50,81 @@ test("a project can add a discovered navigation view without adding config", asy
   assert.deepEqual(after.manifest.documents, before.manifest.documents)
   assert.equal(after.manifest.navigationViews?.[0]?.name, "sidebar")
   assert.equal(after.manifest.navigationViews?.[0]?.nodes[0]?.children?.[0]?.route, "/guide/start/")
+})
+
+test("directory and document navigation files select the same public sidebar across the publication and Reader", async (t) => {
+  const { root, put } = await fixture()
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await Promise.all([
+    put("content/pages/guide/index.md", "# Guide"),
+    put("content/pages/guide/learn/start.md", "# Start"),
+    put(
+      "content/pages/guide/learn/disabled.md",
+      "---\npresentation: {sidebar: false}\n---\n# Disabled",
+    ),
+    put("content/pages/other/index.md", "# Other"),
+    put(
+      "content/pages/guide/navigation.json",
+      JSON.stringify([
+        {
+          kind: "directory",
+          path: "guide",
+          title: "Local guide",
+          index: "guide/index",
+          icon: "book",
+          defaultOpen: true,
+          children: [{ kind: "separator", label: "In this guide" }, { kind: "auto" }],
+          flatten: true,
+          exclude: ["learn/disabled"],
+        },
+      ]),
+    ),
+    put(
+      "content/pages/guide/index.navigation.ts",
+      `
+      import { defineNavigation, nav } from "@docs-sdk-dev/core"
+      export default defineNavigation([nav.link("Page menu", "https://example.com/")])
+    `,
+    ),
+    put(
+      "content/pages/guide/learn/navigation.ts",
+      `
+      import { defineNavigation, nav } from "@docs-sdk-dev/core"
+      export default defineNavigation([nav.document("guide/learn/start", {title: "Learn menu"})])
+    `,
+    ),
+  ])
+  const { manifest } = await compileWebPublication(root)
+  const reader = createReader(manifest, async () => "")
+  const page = (scope: string, id: string) =>
+    manifest.documents.find(
+      (document) => document.identity.scope === scope && document.identity.id === id,
+    )!
+  assert.equal(
+    reader.navigation(page("guide", "index").identity)?.view.nodes[0]?.title,
+    "Page menu",
+  )
+  assert.equal(
+    reader.navigation(page("guide/learn", "start").identity)?.view.nodes[0]?.title,
+    "Learn menu",
+  )
+  const directory = reader.navigation(page("guide", "index").identity, "guide/navigation")?.view
+    .nodes[0]
+  assert.equal(directory?.title, "Local guide")
+  assert.equal(directory?.icon, "book")
+  assert.equal(directory?.defaultOpen, true)
+  assert.deepEqual(
+    directory?.children?.map(({ title, route }) => [title, route]),
+    [
+      ["Guide", page("guide", "index").route],
+      ["In this guide", undefined],
+      ["Start", "/guide/learn/start/"],
+    ],
+  )
+  assert.equal(reader.navigation(page("guide/learn", "disabled").identity), undefined)
+  assert.ok(reader.navigation(page("other", "index").identity))
+  await put("content/pages/guide/navigation.ts", "export default []")
+  await assert.rejects(compileWebPublication(root), /Duplicate navigation view guide\/navigation/)
 })
 
 test("discovered navigation composes physical folders, generated pages, variants and metadata order", async (t) => {
@@ -311,4 +386,90 @@ test("directory definitions report repeated automatic segments and cyclic compos
       ),
     /one automatic segment/,
   )
+})
+
+test("folder metadata uses the same navigation builders and serialized nodes as named sidebars", async (t) => {
+  const { root, put } = await fixture()
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await Promise.all([
+    put("content/pages/guide/index.md", "# Guide"),
+    put("content/pages/guide/start.md", "# Start"),
+    put("content/pages/guide/later.md", "# Later"),
+    put("content/pages/guide/draft.md", "---\ndraft: true\n---\n# Draft"),
+    put("content/pages/guide/learn/lesson.md", "# Lesson"),
+    put("content/pages/reference/index.md", "# Reference"),
+    put(
+      "content/pages/drafts/_meta.json",
+      JSON.stringify({ pages: [nav.separator("Draft pages")] }),
+    ),
+    put("content/pages/drafts/index.md", "---\ndraft: true\n---\n# Drafts"),
+    put(
+      "content/pages/guide/_meta.ts",
+      `
+      import { defineMeta, nav } from "@docs-sdk-dev/core"
+      export default defineMeta({
+        title: "Handbook",
+        pages: [
+          "index", "draft",
+          nav.group("First steps", [nav.document("guide/start"), nav.document("reference/index")]),
+          nav.separator("Further reading"),
+          nav.auto(),
+        ],
+      })
+      `,
+    ),
+    put(
+      "content/pages/guide/learn/_meta.json",
+      JSON.stringify({ pages: [nav.link("Teaching resources", "https://example.com/"), "..."] }),
+    ),
+    put(
+      "content/pages/guide/later.navigation.ts",
+      'import { nav } from "@docs-sdk-dev/core"; export default [nav.document("guide/later", {title: "Later companion"})]',
+    ),
+  ])
+
+  const { manifest } = await compileWebPublication(root)
+  const reader = createReader(manifest, async () => "")
+  const identity = (route: string) =>
+    manifest.documents.find((document) => document.route === route)!.identity
+  const tree = reader.navigation(identity("/guide/"))?.view.nodes[0]
+  assert.equal(tree?.title, "Handbook")
+  assert.deepEqual(
+    tree?.children?.map(({ title }) => title),
+    ["Guide", "First steps", "Further reading", "Later", "Learn"],
+  )
+  assert.deepEqual(
+    tree?.children?.[1]?.children?.map(({ route }) => route),
+    ["/guide/start/", "/reference/"],
+  )
+  assert.equal(
+    reader.navigation(identity("/guide/later/"))?.view.nodes[0]?.title,
+    "Later companion",
+  )
+  assert.equal(
+    reader.navigation(identity("/guide/learn/lesson/"))?.view.nodes[0]?.children?.[0]?.title,
+    "Teaching resources",
+  )
+  assert.ok(reader.navigation(identity("/reference/")))
+  assert.ok(!manifest.navigationViews?.some(({ name }) => name === "drafts/navigation"))
+
+  await put("content/pages/guide/navigation.json", "[]")
+  await assert.rejects(compileWebPublication(root), {
+    code: "DOCS_RESOURCE_CONFLICT",
+    message: /Duplicate navigation view guide\/navigation/,
+  })
+})
+
+test("JSON folder navigation recognizes escaped property names", async (t) => {
+  const { root, put } = await fixture()
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await put("content/pages/guide/start.md", "# Start")
+  await put(
+    "content/pages/guide/_meta.json",
+    String.raw`{"pages":[{"ki\u006ed":"link","label":"More","href":"https://example.com/"}]}`,
+  )
+  const { manifest } = await compileWebPublication(root)
+  const page = manifest.documents.find(({ route }) => route === "/guide/start/")!
+  const reader = createReader(manifest, async () => "")
+  assert.equal(reader.navigation(page.identity)?.view.nodes[0]?.children?.[0]?.title, "More")
 })

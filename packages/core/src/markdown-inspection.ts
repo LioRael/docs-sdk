@@ -2,6 +2,7 @@ import { type ComponentRegistry } from "./components.js"
 import {
   type Jsx,
   bindingAttributes,
+  codeSourceAttributes,
   conditionTest,
   supported,
   literalCode,
@@ -67,6 +68,7 @@ export function inspectMdx(
           (node.name === "When" && conditionTest(node) !== undefined) ||
           supported(node) ||
           !!literalCode(node) ||
+          !!codeSourceAttributes(node) ||
           !!codeGroup(node) ||
           !!packageInstall(node) ||
           !!tabPanels(node) ||
@@ -146,6 +148,47 @@ export function inspectMdx(
   }
   for (const node of parseMdx(text).children) visit(node)
   return constructs
+}
+
+/** Locate literal file references that can be rewritten without changing surrounding MDX. */
+export function markdownFileReferences(text: string, lineOffset = 0) {
+  const references: {
+    path: string
+    start: number
+    end: number
+    quote: string
+    line?: number
+  }[] = []
+  function visit(node: Jsx) {
+    const props = codeSourceAttributes(node) ?? (node.name === "Include" && bindingAttributes(node))
+    if (props) {
+      const key = props.src ? "src" : "ref"
+      const path = props[key]
+      const attr = node.attributes?.find((item) => item.name === key)
+      const start = attr?.position?.start.offset
+      const end = attr?.position?.end.offset
+      if (
+        path &&
+        (node.name !== "Include" || /^\.\.?\//.test(path)) &&
+        start !== undefined &&
+        end !== undefined
+      ) {
+        const opening = /^\w+\s*=\s*(["'])/.exec(text.slice(start, end))
+        if (opening && text[end - 1] === opening[1]) {
+          references.push({
+            path,
+            start: start + opening[0].length,
+            end: end - 1,
+            quote: opening[1]!,
+            line: attr?.position && attr.position.start.line + lineOffset,
+          })
+        }
+      }
+    }
+    for (const child of node.children ?? []) visit(child)
+  }
+  for (const node of parseMdx(text).children) visit(node)
+  return references
 }
 
 export interface MdxConstruct {

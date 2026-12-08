@@ -1,3 +1,4 @@
+import { analyzeProjectSemantics } from "@docs-sdk-dev/node/internal/project"
 import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
 import { captureThemePackage, themePackagePrefix } from "@docs-sdk-dev/node/internal/registry"
 import { readFile, realpath } from "node:fs/promises"
@@ -6,7 +7,6 @@ import {
   analyzeDerivations,
   compileNavigationViews,
   canonicalJson,
-  buildSemanticIndex,
   encodeSemanticShards,
   DocsError,
   removedRoutes,
@@ -34,21 +34,22 @@ import { documentOrderDiffers } from "@docs-sdk-dev/node/internal/publication"
 import {
   captureExpected,
   digest,
-  loadProject,
+  prepareProjectAnalysis,
+  type ProjectDefinition,
   pageTitles,
   presentationRevision,
-  project,
   projectRedirects,
   toolchainState,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
 import { webEnvironmentInput } from "@docs-sdk-dev/node/internal/project-inputs"
 import { chunkOffset } from "./read-chunk.js"
+import type { ImpactSection } from "./operations-schemas.js"
 import { siteBasePath, siteRoot } from "./web.js"
 
 type CompiledProject = {
   snapshot: Snapshot
-  definition: Awaited<ReturnType<typeof loadProject>>
+  definition: ProjectDefinition
   documents: readonly Document[]
   index: SemanticIndex
   contracts?: ReturnType<typeof checkContracts> | null
@@ -315,7 +316,7 @@ export async function impact(
   })
   if (options.mode === "files") return files()
   let after
-  let currentDerivations: ReturnType<typeof buildSemanticIndex>["derivations"]
+  let currentDerivations: ReturnType<typeof analyzeProjectSemantics>["derivations"]
   let currentPresentation: string
   let navigationOrderChanged: boolean
   let contractsChanged: boolean
@@ -326,7 +327,8 @@ export async function impact(
   let changedReceipts: string[]
   let removed: string[]
   try {
-    const definition = compiled?.definition ?? (await loadProject(root, current))
+    const analysis = compiled ?? (await prepareProjectAnalysis(root, current))
+    const { definition } = analysis
     const assets = (
       sources: readonly { assets?: readonly { path: string; revision?: string }[] }[],
     ) =>
@@ -349,7 +351,7 @@ export async function impact(
     sourceAssetLinksUnchecked =
       !sources.sourceAssets && sourceAssetChanges.some((change) => change.change !== "added")
     changedReceipts = changedKeys(receipts(beforeSources), receipts(afterSources))
-    const documents = compiled?.documents ?? (await project(current, definition).compile())
+    const documents = "documents" in analysis ? analysis.documents : await analysis.model.compile()
     navigationOrderChanged = documentOrderDiffers(manifest.documents, documents)
     const changedPublicFiles = new Set(
       publicChanges.filter((change) => change.change !== "removed").map((change) => change.path),
@@ -373,12 +375,8 @@ export async function impact(
     ]
     if (compiled) after = compiled.index
     else {
-      const { index, diagnostics, derivations } = buildSemanticIndex(documents, {
-        digest,
-        registry: definition.registry,
-        relations: definition.relations,
-        entities: definition.entities,
-        derivations: projectDerivationOptions(current, definition),
+      const { index, diagnostics, derivations } = analyzeProjectSemantics(documents, definition, {
+        snapshot: current,
       })
       if (diagnostics.length)
         throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, {
@@ -570,21 +568,7 @@ export async function impact(
 }
 
 type Report = Awaited<ReturnType<typeof impact>>
-export const impactSections = [
-  "changes",
-  "documents",
-  "entities",
-  "relations",
-  "evidence",
-  "dependants",
-  "externalReferences",
-  "assetDependants",
-  "sourceAssets",
-  "sourceReceipts",
-  "removedRoutes",
-  "unchecked",
-] as const
-export type ImpactSection = (typeof impactSections)[number]
+export { impactSections, type ImpactSection } from "./operations-schemas.js"
 
 /** Read a bounded part of the current impact report. Both source and findings must agree on continuation. */
 export async function impactPage(

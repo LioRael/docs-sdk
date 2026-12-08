@@ -1,6 +1,8 @@
 import {
   conditionReferences,
+  documentApplies,
   matchesCondition,
+  ownContextValue,
   remainingCondition,
   type Condition,
 } from "./condition.js"
@@ -43,6 +45,7 @@ export interface RegisteredDimension extends Dimension {
 }
 interface Edition {
   availability?: Context
+  when?: Condition
   identity: Identity & { dimensions: Context }
   route: string
 }
@@ -359,7 +362,7 @@ function memoizeAxisResolution(
     const inputs = [
       desired,
       saved,
-      ...dependencies.map(({ name }) => (Object.hasOwn(context, name) ? context[name] : undefined)),
+      ...dependencies.map(({ name }) => ownContextValue(context, name)),
     ]
     const cached = evaluations.get(axis)
     if (cached && inputs.every((value, index) => value === cached.inputs[index]))
@@ -427,18 +430,13 @@ function dimensionView<D extends Edition>(
       sequences.set(definitions, sequence)
     }
     const effective: Record<string, string> = {}
-    const available: Record<string, readonly string[]> = {}
-    Object.setPrototypeOf(available, null)
+    const available = Object.create(null) as Record<string, readonly string[]>
     const reasons: DimensionReason[] = []
     for (const axis of sequence) {
       const { name } = axis
       if (omitted?.has(name)) continue
-      const desired = Object.hasOwn(fixed, name)
-        ? fixed[name]
-        : Object.hasOwn(requested, name)
-          ? requested[name]
-          : undefined
-      const saved = Object.hasOwn(persisted, name) ? persisted[name] : undefined
+      const desired = Object.hasOwn(fixed, name) ? fixed[name] : ownContextValue(requested, name)
+      const saved = ownContextValue(persisted, name)
       const result = evaluate(axis, effective, desired, saved)
       if (!result) continue
       available[name] = result.choices
@@ -497,9 +495,9 @@ export function createDimensionRegistry<D extends Edition>(
   const registry = buildDimensionRegistry(documents, declarations, policy, defineDimensions)
   validateDimensionOwnership(registry)
   for (const page of documents) {
-    if (!page.availability) continue
+    if (!page.availability && !page.when) continue
     const definitions = registry.definitions(page.identity)
-    for (const [name, value] of Object.entries(page.availability)) {
+    for (const [name, value] of Object.entries(page.availability ?? {})) {
       const axis = definitions.find((axis) => axis.name === name)
       if (axis?.kind !== "preference" || !axis.values.includes(value))
         throw new DocsError(
@@ -508,6 +506,17 @@ export function createDimensionRegistry<D extends Edition>(
           { source: page.route, field: "availability." + name },
         )
     }
+    const fail = (message: string): never => {
+      throw new DocsError("DOCS_PAGE_AVAILABILITY_INVALID", message, {
+        source: "file" in page && typeof page.file === "string" ? page.file : page.route,
+        field: "when",
+      })
+    }
+    conditionReferences(page.when, fail, (name, values) => {
+      const axis = definitions.find((axis) => axis.name === name)
+      if (!axis || values.some((value) => !axis.values.includes(value)))
+        fail("Unknown Dimension or value in document condition: " + name + ".")
+    })
   }
   function projections(identity: Identity, keys: ReadonlySet<string>, fixed: Context, limit = 64) {
     const closure = new Set<RegisteredDimension>()
@@ -623,7 +632,7 @@ export interface DimensionInspection<D extends Edition> {
   definitions: readonly RegisteredDimension[]
   active: readonly RegisteredDimension[]
   available: Readonly<Record<string, readonly string[]>>
-  availability: { route: string; dimensions: Context; requires?: Context }[]
+  availability: { route: string; dimensions: Context; requires?: Context; when?: Condition }[]
   document?: D
   reasons: DimensionReason[]
   candidates?: readonly Context[]
@@ -699,6 +708,7 @@ function buildDimensionInspector<D extends Edition, R extends ReturnType<typeof 
         route: page.route,
         dimensions: page.identity.dimensions,
         ...(page.availability && { requires: page.availability }),
+        ...(page.when && { when: page.when }),
       })),
       reasons,
     }
@@ -788,7 +798,7 @@ function buildDimensionInspector<D extends Edition, R extends ReturnType<typeof 
             reason: "explicit-edition",
           })
       }
-      return matchesCondition(selected.availability, effective)
+      return documentApplies(selected, effective)
         ? assigned(selected, "exact")
         : unavailable([selected])
     }
@@ -803,11 +813,10 @@ function buildDimensionInspector<D extends Edition, R extends ReturnType<typeof 
       return { ...base, status: "unavailable" }
     const eligible = pages.filter((page) => {
       const placementContext = placement(page)
-      if (!placementContext && !conditional) return matchesCondition(page.availability, effective)
+      if (!placementContext && !conditional) return documentApplies(page, effective)
       const candidate = evaluate(page).effective
       return (
-        matchesCondition(page.identity.dimensions, candidate) &&
-        matchesCondition(page.availability, candidate)
+        matchesCondition(page.identity.dimensions, candidate) && documentApplies(page, candidate)
       )
     })
     const strict = resolveDocumentContext(eligible, effective)
@@ -843,7 +852,7 @@ function buildDimensionInspector<D extends Edition, R extends ReturnType<typeof 
       const candidate = evaluate(page).effective
       if (
         Object.entries(page.identity.dimensions).some(([key, value]) => candidate[key] !== value) ||
-        !matchesCondition(page.availability, candidate) ||
+        !documentApplies(page, candidate) ||
         contextRestrictions(rules, candidate).length > 0
       )
         continue

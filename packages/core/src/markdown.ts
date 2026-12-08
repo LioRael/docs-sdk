@@ -26,7 +26,7 @@ import { planWebContent } from "./render-plan.js"
 import { nodeRange } from "./markdown-block-edits.js"
 import { type MdxSourceOptions } from "./markdown-mdx.js"
 import type { LiteralBlock, AnnotationProjection, BlockOrigin } from "./content.js"
-export { inspectMdx, type MdxConstruct } from "./markdown-inspection.js"
+export { inspectMdx, markdownFileReferences, type MdxConstruct } from "./markdown-inspection.js"
 export { type MdxSourceOptions } from "./markdown-mdx.js"
 export { type MarkdownInline } from "./markdown-content.js"
 

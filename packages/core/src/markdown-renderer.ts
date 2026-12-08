@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm"
 import { unified } from "unified"
 import remarkRehype, { defaultHandlers } from "remark-rehype"
 import { codeTitle } from "./markdown-parser.js"
+import { codeLinePresentation } from "./code-lines.js"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
 import type { ProjectedOutline, OutlineContribution } from "@docs-sdk-dev/reader"
@@ -256,7 +257,7 @@ export const html = unified()
           ? { type: "element", tagName: "p", properties: {}, children: [lineBreak] }
           : lineBreak
       },
-      code(state, node) {
+      code(state, node: Extract<Node, { type: "code" }>) {
         const block = defaultHandlers.code(state, node)
         // A theme's code annotator, such as Twoslash, reads this flag at render time; the HTML stays plain code.
         if (/(?:^|\s)twoslash(?:\s|$)/.test(node.meta ?? "")) block.properties.dataDocsTwoslash = ""
@@ -278,11 +279,40 @@ export const html = unified()
             }
           : block
         const code = block.children[0]
-        if (code?.type === "element" && typeof code.properties.dataDocsOutlineIndex === "number") {
-          Object.assign(root.properties, {
-            dataDocsOutlineIndex: code.properties.dataDocsOutlineIndex,
-          })
-          delete code.properties.dataDocsOutlineIndex
+        if (code?.type === "element") {
+          if (typeof code.properties.dataDocsOutlineIndex === "number") {
+            Object.assign(root.properties, {
+              dataDocsOutlineIndex: code.properties.dataDocsOutlineIndex,
+            })
+            delete code.properties.dataDocsOutlineIndex
+          }
+          if (node.meta && !Object.hasOwn(block.properties, "dataDocsTwoslash")) {
+            const lines = node.value.split("\n")
+            const presentation = codeLinePresentation(node.meta, lines.length)
+            if (presentation) {
+              block.properties.dataDocsDecoratedCode = ""
+              if (presentation.hasFocus) block.properties.dataDocsCodeFocus = ""
+              code.children = lines.flatMap((value, index): typeof code.children => [
+                ...(presentation.numbered
+                  ? [
+                      {
+                        type: "element" as const,
+                        tagName: "span",
+                        properties: { ariaHidden: "true", dataDocsLine: index + 1 },
+                        children: [],
+                      },
+                    ]
+                  : []),
+                {
+                  type: "element",
+                  tagName: "span",
+                  properties: { dataDocsCodeLine: presentation.lines[index]!.join(" ") },
+                  children: [{ type: "text", value }],
+                },
+                { type: "text", value: "\n" },
+              ])
+            }
+          }
         }
         return root
       },
@@ -318,7 +348,12 @@ export const html = unified()
         "dataDocsCallout",
       ],
       ol: [...(defaultSchema.attributes?.ol ?? []), "dataDocsSteps"],
-      pre: [...(defaultSchema.attributes?.pre ?? []), "dataDocsTwoslash"],
+      pre: [
+        ...(defaultSchema.attributes?.pre ?? []),
+        "dataDocsTwoslash",
+        "dataDocsDecoratedCode",
+        "dataDocsCodeFocus",
+      ],
       div: [
         ...(defaultSchema.attributes?.div ?? []),
         ["dataDocsAccordions", "single", "multiple"],
@@ -355,6 +390,9 @@ export const html = unified()
       span: [
         ...(defaultSchema.attributes?.span ?? []),
         "dataDocsExampleFallback",
+        "dataDocsCodeLine",
+        "dataDocsLine",
+        "ariaHidden",
         "dataDocsComponent",
         "dataDocsType",
         "dataDocsProps",

@@ -1,10 +1,10 @@
-import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
+import { sourceReview } from "@docs-sdk-dev/node/internal/authoring"
+import { analyzeProjectSemantics } from "@docs-sdk-dev/node/internal/project"
 import { realpath } from "node:fs/promises"
 import { isAbsolute, posix, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   documentationDiagnostics,
-  buildSemanticIndex,
   createProjectionCache,
   duplicateAnchors,
   inspectMdx,
@@ -27,8 +27,7 @@ import { createSemanticReader, semanticOutline } from "@docs-sdk-dev/reader"
 import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/project"
 import {
   capture,
-  digest,
-  loadProject,
+  prepareProjectAnalysis,
   project,
   projectAuthoringPaths,
   snapshotFiles,
@@ -259,14 +258,16 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     let snapshot: Snapshot | undefined
     try {
       snapshot = await capture(root)
-      const definition = await loadProject(root, snapshot)
+      const analysis = await prepareProjectAnalysis(root, snapshot, { projections })
+      const { definition } = analysis
       paths = projectAuthoringPaths(definition.pageDiscovery)
       // A page that cannot be read is left out, so the rest of the site still gives routes, anchors and links.
       let files = snapshot
       let model: Model
       for (;;) {
         try {
-          model = project(files, definition, undefined, projections)
+          model =
+            files === snapshot ? analysis.model : project(files, definition, undefined, projections)
           break
         } catch (error) {
           const source = isDocsError(error) ? error.location.source : undefined
@@ -305,11 +306,8 @@ export async function createLanguageService(options: LanguageServiceOptions) {
   function semanticIndex(current: Base) {
     if (current.index !== undefined) return current.index ?? undefined
     try {
-      current.index = buildSemanticIndex(current.documents, {
-        digest,
-        registry: current.definition?.registry,
-        entities: current.definition?.entities,
-        relations: current.definition?.relations,
+      current.index = analyzeProjectSemantics(current.documents, current.definition ?? {}, {
+        derivations: false,
       }).index
     } catch {
       current.index = null
@@ -510,12 +508,8 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     const definition = project.definition!
     const result: Diagnostic[] = []
     try {
-      const { index, diagnostics, derivations } = buildSemanticIndex(site, {
-        digest,
-        registry: definition.registry,
-        entities: definition.entities,
-        derivations: projectDerivationOptions(project.snapshot, definition),
-        relations: definition.relations,
+      const { index, diagnostics, derivations } = analyzeProjectSemantics(site, definition, {
+        snapshot: project.snapshot,
       })
       const only = new Set(
         index.entities.flatMap((entity) =>
@@ -1045,6 +1039,57 @@ export async function createLanguageService(options: LanguageServiceOptions) {
       }
     }
 
+    const namedValueReference =
+      /(?:\{\{\s*|\bref\(\s*["']|<Value\s+ref=["'])([a-zA-Z_][\w-]*(?:#[a-zA-Z_\w.-]*)?)?$/.exec(
+        prefix,
+      )
+    if (namedValueReference && project.model) {
+      const query = namedValueReference[1] ?? ""
+      const { named, namedOrigins } = project.model.namedValues(open.file)
+      const [key, field] = query.split("#", 2)
+      const typeOf = (value: unknown) =>
+        value === null ? "null" : Array.isArray(value) ? "array" : typeof value
+      let choices: { id: string; value: unknown; owner: string }[] = Object.entries(named).map(
+        ([id, value]) => ({ id, value, owner: id }),
+      )
+      let partial = query
+      if (key && field !== undefined) {
+        const parts = field.split(".")
+        partial = parts.pop() ?? ""
+        let parent: unknown = Object.hasOwn(named, key) ? named[key] : undefined
+        for (const part of parts)
+          parent = record(parent) && Object.hasOwn(parent, part) ? parent[part] : undefined
+        choices = record(parent)
+          ? Object.entries(parent)
+              .filter(([id]) => /^[a-zA-Z_][\w-]*$/.test(id))
+              .map(([id, value]) => ({ id, value, owner: key }))
+          : []
+      }
+      const start = position.character - partial.length
+      const rest = lines.lineText(position.line).slice(position.character)
+      const end = position.character + (/^[\w-]*/.exec(rest)?.[0].length ?? 0)
+      return {
+        isIncomplete: false,
+        items: choices
+          .filter(({ id }) => id.startsWith(partial))
+          .map(({ id, value, owner }) => ({
+            label: id,
+            kind: 10,
+            detail: "Value · " + typeOf(value),
+            ...(Object.hasOwn(namedOrigins, owner) && {
+              documentation: "Source: " + namedOrigins[owner]!.source,
+            }),
+            textEdit: {
+              range: {
+                start: { line: position.line, character: start },
+                end: { line: position.line, character: end },
+              },
+              newText: id,
+            },
+          })),
+      }
+    }
+
     // Entity IDs in the frontmatter's references.
     const fence = frontmatterEnd(lines)
     if (position.line > 0 && position.line < fence) {
@@ -1445,9 +1490,60 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     if (!open?.file || !isPage(open.file)) return []
     const base = await current()
     if (documents.get(uri) !== open) return []
-    const lines = lineIndex(open.text)
+    const { file, text, version } = open
+    const lines = lineIndex(text)
+    const named = base.model?.namedValues(file).named
     return params.context.diagnostics.flatMap((diagnostic) => {
-      if (diagnostic.source !== "docs-sdk" || diagnostic.code !== "DOCS_LINK_BROKEN") return []
+      if (diagnostic.source !== "docs-sdk") return []
+      function fix(title: string, range: Range, newText: string): CodeAction[] {
+        const start = lines.offset(range.start)
+        const end = lines.offset(range.end)
+        const candidate = text.slice(0, start) + newText + text.slice(end)
+        const review = sourceReview(file, text, candidate, base.snapshot?.revision)
+        return [
+          {
+            title,
+            kind: "quickfix",
+            isPreferred: true,
+            diagnostics: [diagnostic],
+            data: review,
+            edit: {
+              documentChanges: [
+                {
+                  textDocument: { uri, version },
+                  edits: [{ range, newText }],
+                },
+              ],
+            },
+          },
+        ]
+      }
+      if (diagnostic.code === "DOCS_VALUE_MISSING" && named) {
+        if (typeof diagnostic.message !== "string") return []
+        const key = /^Unknown scoped value ([A-Za-z_][\w-]*)\.$/.exec(diagnostic.message)?.[1]
+        if (!key || Object.hasOwn(named, key)) return []
+        const folded = key.toLowerCase()
+        const replacements = Object.keys(named).filter((name) => name.toLowerCase() === folded)
+        if (replacements.length !== 1) return []
+        const newText = replacements[0]!
+        if (named[newText] !== null && typeof named[newText] === "object") return []
+        const line = diagnostic.range.start.line
+        const matches = [
+          ...lines.lineText(line).matchAll(/\{\{(\s*)([A-Za-z_][\w-]*)\s*\}\}/g),
+        ].filter((match) => match[2] === key)
+        if (matches.length !== 1) return []
+        const match = matches[0]!
+        const character = match.index + 2 + match[1]!.length
+        return fix(
+          "Use " + newText,
+          {
+            start: { line, character },
+            end: { line, character: character + key.length },
+          },
+          newText,
+        )
+      }
+      if (diagnostic.code !== "DOCS_LINK_BROKEN") return []
       const link = linkAt(open, lines.offset(diagnostic.range.start))
       if (!link?.range || link.range.end !== lines.offset(diagnostic.range.end) || link.media)
         return []
@@ -1460,22 +1556,7 @@ export async function createLanguageService(options: LanguageServiceOptions) {
       if (matches.length !== 1) return []
       const anchor = matches[0]!
       const newText = link.url.slice(0, link.url.indexOf("#") + 1) + encodeURIComponent(anchor)
-      return [
-        {
-          title: "Use #" + anchor,
-          kind: "quickfix",
-          isPreferred: true,
-          diagnostics: [diagnostic],
-          edit: {
-            documentChanges: [
-              {
-                textDocument: { uri, version: open.version },
-                edits: [{ range: lines.range(link.range.start, link.range.end), newText }],
-              },
-            ],
-          },
-        },
-      ]
+      return fix("Use #" + anchor, lines.range(link.range.start, link.range.end), newText)
     })
   }
 

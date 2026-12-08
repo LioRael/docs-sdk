@@ -1,4 +1,4 @@
-import { pageReference } from "@docs-sdk-dev/reader"
+import { all, conditionReferences, pageReference, type Condition } from "@docs-sdk-dev/reader"
 import {
   defineDimensions,
   validateOutlineSetting,
@@ -8,6 +8,7 @@ import {
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
 import { DocsError, type ContentScope, type Document } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
+import type { NavigationDefinition } from "./navigation-builder.js"
 import type { PageReference } from "./pages.js"
 
 export interface AutomaticPages {
@@ -23,6 +24,7 @@ export interface PagePresentation {
 
 export interface FolderDefaults {
   template?: string | null
+  when?: Condition
   outline?: OutlineSetting
   dimensions?: Readonly<Record<string, string | null>> | null
   dimensionDefinitions?: DimensionDefinitions | null
@@ -46,7 +48,7 @@ export type RouteParameterDeclaration =
 
 export interface FolderMetadata {
   title?: LocalizedText
-  pages?: readonly (string | AutomaticPages)[]
+  pages?: readonly (string | AutomaticPages | NavigationDefinition)[]
   defaults?: FolderDefaults
   params?: Readonly<Record<string, RouteParameterDeclaration>>
   routeTuples?: { source: string }
@@ -67,6 +69,7 @@ export interface ResolvedFolderDefaults {
 
 const fields = new Set<ScopedDefaultField>([
   "template",
+  "when",
   "outline",
   "dimensions",
   "dimensionDefinitions",
@@ -112,6 +115,14 @@ export function validateFolderDefaults(value: unknown, source: string): FolderDe
     if (!fields.has(field as ScopedDefaultField)) invalid(source, field, "Unknown folder default.")
     if (field === "access") {
       accessRules(setting, source)
+      continue
+    }
+    if (field === "when") {
+      conditionReferences(
+        setting as Condition | undefined,
+        (message) => invalid(source, field, message),
+        () => {},
+      )
       continue
     }
     if (setting === null || setting === undefined) continue
@@ -183,6 +194,13 @@ export function resolveFolderDefaults(
       if (setting === undefined) continue
       let action: ScopedDefaultOrigin["action"] = setting === null ? "clear" : "set"
       switch (field) {
+        case "when":
+          if (defaults.when !== undefined) {
+            values.when =
+              values.when === undefined ? defaults.when : all(values.when, defaults.when)
+            action = "require"
+          }
+          break
         case "access":
           access.push(...accessRules(setting, source))
           action = "require"
@@ -242,6 +260,7 @@ export function resolveFolderDefaults(
 /** Apply directory metadata to a producer record entering the same document compiler as file-authored pages. */
 export function applyFolderDefaults<
   T extends {
+    when?: Condition
     inheritedAccess?: AccessRules
     contextScope?: ContentScope
     dimensions?: Record<string, string>
@@ -285,6 +304,9 @@ export function applyFolderDefaults<
     })
   return {
     ...record,
+    ...(values.when !== undefined && {
+      when: record.when === undefined ? values.when : all(values.when, record.when),
+    }),
     ...(record.outline === undefined &&
       values.outline !== undefined && { outline: values.outline }),
     ...(Object.keys(meta).length && { meta }),

@@ -1,12 +1,7 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
-import {
-  confirmDerivations,
-  planDerivationConfirmation,
-  reportDerivations,
-} from "@docs-sdk-dev/node"
-import { derivationsPage } from "./derivations.js"
-import { migrateDerivations } from "./derivation-migration.js"
+import type { planDerivationConfirmation, reportDerivations } from "@docs-sdk-dev/node"
+import type { derivationsPage } from "./derivations.js"
 
 import { snapshotPinInput, text, context, sha256, offset } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
@@ -128,8 +123,8 @@ export const derivationsOperations: readonly HostOperation[] = [
     idempotent: true,
     input: derivationInput,
     output: derivationOutput,
-    run: (input: Parameters<typeof reportDerivations>[1], { root }: Host) =>
-      reportDerivations(root, input),
+    run: async (input: Parameters<typeof reportDerivations>[1], { root }: Host) =>
+      (await import("@docs-sdk-dev/node")).reportDerivations(root, input),
   }),
   defineOperation({
     id: "docs.derivations.page",
@@ -165,8 +160,8 @@ export const derivationsOperations: readonly HostOperation[] = [
         nextCursor: text,
       },
     },
-    run: (input: Parameters<typeof derivationsPage>[1], { root }: Host) =>
-      derivationsPage(root, input),
+    run: async (input: Parameters<typeof derivationsPage>[1], { root }: Host) =>
+      (await import("./derivations.js")).derivationsPage(root, input),
   }),
   defineOperation({
     id: "docs.derivations.plan",
@@ -193,8 +188,8 @@ export const derivationsOperations: readonly HostOperation[] = [
       required: ["snapshotRevision", "rows"],
       properties: { snapshotRevision: sha256, rows: derivationRows, review: text },
     },
-    run: (input: Parameters<typeof planDerivationConfirmation>[1], { root }: Host) =>
-      planDerivationConfirmation(root, input),
+    run: async (input: Parameters<typeof planDerivationConfirmation>[1], { root }: Host) =>
+      (await import("@docs-sdk-dev/node")).planDerivationConfirmation(root, input),
   }),
   defineOperation({
     id: "docs.derivations.migrate",
@@ -226,8 +221,8 @@ export const derivationsOperations: readonly HostOperation[] = [
         },
       },
     },
-    run: ({ publication }: { publication: string }, { root }: Host) =>
-      migrateDerivations(root, publication),
+    run: async ({ publication }: { publication: string }, { root }: Host) =>
+      (await import("./derivation-migration.js")).migrateDerivations(root, publication),
   }),
   defineOperation({
     id: "docs.derivations.confirm",
@@ -254,6 +249,7 @@ export const derivationsOperations: readonly HostOperation[] = [
         file: text,
       },
     },
-    run: ({ review }: { review: string }, { root }: Host) => confirmDerivations(root, review),
+    run: async ({ review }: { review: string }, { root }: Host) =>
+      (await import("@docs-sdk-dev/node")).confirmDerivations(root, review),
   }),
 ]

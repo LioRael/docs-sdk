@@ -12,9 +12,10 @@ import {
 import { renderIslandPreview } from "@docs-sdk-dev/web/island-preview"
 import { checkRenderedContent } from "@docs-sdk-dev/web/content-anchors"
 import { createContextBridge, type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
-import { renderArtifact } from "@docs-sdk-dev/solid/render"
+import { ExamplePreviewFrame, renderArtifact } from "@docs-sdk-dev/solid/render"
 import { renderToString } from "@solidjs/web"
-import theme from "virtual:docs-theme"
+import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
+import baseTheme from "virtual:docs-theme"
 import renderMath from "virtual:docs-math"
 import { defaultExamplePreview } from "./example-preview.tsx"
 import { ExampleResetIcon } from "./example-reset-icon.tsx"
@@ -32,6 +33,7 @@ export function createArtifactRenderer({
   labels,
   lang,
   profile,
+  theme,
   renderers,
   useBuiltInStyles,
   fumadocs,
@@ -45,12 +47,15 @@ export function createArtifactRenderer({
   labels: ReturnType<typeof resolvePageState>["labels"]
   lang: string
   profile?: string
+  theme: SolidDocsTheme
   renderers: Parameters<typeof renderArtifact>[2]
   useBuiltInStyles: boolean
   fumadocs: boolean
   uiSdk: boolean
 }) {
   const islandPreviews = assets.script && !site.auth?.dynamic ? theme.islandPreviews : undefined
+  const exampleStatus = theme.ExampleStatus
+  const usesPublishedAnnotations = theme.annotateCode === baseTheme.annotateCode
   const stableExampleFrames = !!assets.script && useBuiltInStyles
   const exampleStyles = new Set<string>()
   function selectExample(
@@ -112,34 +117,15 @@ export function createArtifactRenderer({
       : resources?.examples[file]
     for (const asset of resource?.files ?? [])
       if (asset.kind === "style") exampleStyles.add("/" + asset.href)
-    const controls = !!example.controls?.props.length
     return (
-      <div data-docs-example-prerender="" inert aria-hidden="true">
-        {(hasCode || controls) && (
-          <div class="playground-toolbar">
-            {hasCode && (
-              <div class="playground-views">
-                <span class="docs-frame-tab" data-selected="">
-                  {labels.examplePreview}
-                </span>
-                <span class="docs-frame-tab">{labels.exampleCode}</span>
-              </div>
-            )}
-            {controls && (
-              <div class="playground-editor-actions">
-                <span class="playground-tool">{labels.props}</span>
-                {example.controls?.trace && (
-                  <span class="playground-tool">{labels.exampleTrace}</span>
-                )}
-                <span class="playground-tool">
-                  <ExampleResetIcon />
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-        <div class="example-body" innerHTML={html}></div>
-      </div>
+      <ExamplePreviewFrame
+        html={html}
+        labels={labels}
+        code={hasCode}
+        controls={!!example.controls?.props.length}
+        trace={!!example.controls?.trace}
+        resetIcon={<ExampleResetIcon />}
+      />
     )
   }
   function renderEmbeddedExamplePreview(attributes: Record<string, string>) {
@@ -207,7 +193,8 @@ export function createArtifactRenderer({
     if (body !== artifact.html) checkRenderedContent(artifact, body)
     const html = highlightHtml(body, renderMath, assets.theme?.code, uiSdk, {
       annotator: assets.compileCode === false ? undefined : theme.annotateCode,
-      annotations: body === artifact.html ? artifact.codeAnnotations : undefined,
+      annotations:
+        usesPublishedAnnotations && body === artifact.html ? artifact.codeAnnotations : undefined,
       blocks: assets.codeBlocks?.get(body),
       source: artifact.provenance[0]?.source,
     }).replace(
@@ -215,13 +202,12 @@ export function createArtifactRenderer({
       (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`,
     )
     const statuses = new Map(
-      theme.ExampleStatus
+      exampleStatus
         ? (artifact.embeddedExamples ?? []).flatMap((example) => {
             const verifications = site.exampleVerifications?.[example.id]
             if (!verifications) return []
             const markup = renderToString(
-              () =>
-                theme.ExampleStatus!({ example: example.id, verifications, locale: lang, labels }),
+              () => exampleStatus({ example: example.id, verifications, locale: lang, labels }),
               { noScripts: true },
             )
             return markup ? [[example.id, markup] as const] : []

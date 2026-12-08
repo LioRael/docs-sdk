@@ -859,40 +859,16 @@ export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenc
       )
     } else {
       await writeFile(
-        join(project, "theme.mjs"),
+        join(project, "site/theme.mjs"),
         `
         import { createElement } from "react"
         import { defineTheme, uiSdkTheme } from "@docs-sdk-dev/react/theme"
-        export const theme = defineTheme({
+        export default defineTheme({
           extends: uiSdkTheme,
           tokens: { colors: { accent: "#527" } },
           renderers: { "component:field/note": props => createElement("aside", { "data-packed-theme": "field" }, props.renderDefault()) },
         })
       `,
-      )
-      const pageFile = join(project, framework === "react" ? "page.mjs" : "lib/docs-page.js")
-      const pageSource = await readFile(pageFile, "utf8")
-      const themed =
-        framework === "react"
-          ? pageSource.replace(/(createElement\(PreparedDocsPage, \{\s*page,)/, "$1 theme,")
-          : pageSource.replace("page={page}", "page={page} theme={theme}")
-      assert.notEqual(
-        themed,
-        pageSource,
-        "The fixture installs its renderer on the starter's document component.",
-      )
-      const themeImport = framework === "react" ? "./theme.mjs" : "../theme.mjs"
-      await writeFile(pageFile, `import { theme } from "${themeImport}"\n` + themed)
-      const htmlFile = join(project, framework === "react" ? "server.mjs" : "app/layout.js")
-      await writeFile(
-        htmlFile,
-        'import { theme } from "' +
-          (framework === "react" ? "." : "..") +
-          '/theme.mjs"\n' +
-          (await readFile(htmlFile, "utf8")).replace(
-            "themeTokenStyles(resolveTheme())",
-            "themeTokenStyles(resolveTheme({}, theme.tokens))",
-          ),
       )
     }
     await writeFile(
@@ -1204,6 +1180,7 @@ The second panel remains addressable.
       assert.match(html, /href="#verification"/)
       assert.match(html, /This text is rendered by the packed third-party extension/)
       assert.match(html, /data-packed-theme="field"/)
+      if (framework !== "solid") assert.match(html, /--docs-color-accent:\s*#527\b/)
       assert.ok(
         html.includes(
           `href="${framework === "solid" ? "" : mounted}/resource-assets/framework-parity/report.txt"`,
@@ -1403,8 +1380,19 @@ The second panel remains addressable.
         })
         assert.equal(markdown.status, 200)
         assert.equal(markdown.headers.get("content-type"), "text/markdown; charset=utf-8")
-        assert.equal(markdown.headers.get("vary"), "Accept")
+        assert.equal(markdown.headers.get("vary"), "Accept, Cookie")
+        assert.equal(markdown.headers.get("cache-control"), "private, no-store")
         assert.match(await markdown.text(), /^# /m)
+        const personalMarkdown = await fetch(origin + mounted + "/guide/capability/", {
+          headers: { accept: "text/markdown", cookie: preferenceCookie() },
+        })
+        assert.equal(personalMarkdown.status, 200)
+        assert.equal(personalMarkdown.headers.get("vary"), "Accept, Cookie")
+        assert.equal(personalMarkdown.headers.get("cache-control"), "private, no-store")
+        assert.match(await personalMarkdown.text(), /^# /m)
+        const publicReport = await fetch(assetUrl, { headers: { cookie: preferenceCookie() } })
+        assert.equal(publicReport.headers.get("cache-control"), report.headers.get("cache-control"))
+        assert.equal(publicReport.headers.get("vary"), report.headers.get("vary"))
         const markup = await (await fetch(origin + mounted + "/guide/capability/")).text()
         assert.match(markup, /"values":\{[^}]*"readingDensity":"full"/)
         verifyDocument(markup)

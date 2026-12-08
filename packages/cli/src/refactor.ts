@@ -1,3 +1,4 @@
+import { editableMdxElements, markdownValueSpans } from "@docs-sdk-dev/core/edit"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { posix, resolve } from "node:path"
 import {
@@ -9,6 +10,7 @@ import {
   variantId,
   isSourceAssetPath,
   markdownLinks,
+  markdownFileReferences,
   pageBodyOffset,
   type Document,
 } from "@docs-sdk-dev/core"
@@ -18,13 +20,15 @@ import {
   capture,
   captureExpected,
   digest,
-  loadProject,
+  editSnapshotInputs,
   materializeSnapshot,
-  project,
+  prepareProjectAnalysis,
+  type project,
   projectRouteStyle,
-  replaceSnapshotInput,
+  sectionCompanion,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
+import { compileProjectNavigation } from "@docs-sdk-dev/node/internal/publication"
 import { publicationOptions, validateSemantics } from "@docs-sdk-dev/node/internal/site-build"
 import {
   moduleImportEdits,
@@ -256,6 +260,19 @@ function rewriteLinks(
   findings: RefactorFinding[],
 ) {
   const oldPaths = new Map([...routes].map(([old, next]) => [routeKey(old), next]))
+  function rebaseFile(file: string, asset: string) {
+    const owner = editor.moves.get(file) ?? file
+    const target = editor.moves.get(asset) ?? asset
+    if (posix.dirname(owner) === posix.dirname(file) && target === asset) return
+    const relative = posix.relative(posix.dirname(owner), target)
+    return relative.startsWith("../") ? relative : "./" + relative
+  }
+  function rebaseExample(file: string, ref: string) {
+    const prefix = /^(?:\.\/|(?:\.\.\/)+)/.exec(ref)?.[0]
+    if (!prefix || !isSourceAssetPath(ref.slice(prefix.length))) return
+    const stem = posix.normalize(posix.join(posix.dirname(file), ref))
+    if (isSourceAssetPath(stem)) return rebaseFile(file, stem)
+  }
   function nextPath(file: string, url: string) {
     if (!url || external.test(url) || url.startsWith("#") || url.startsWith("?")) return
     const path = url.split(/[?#]/, 1)[0]!
@@ -267,9 +284,11 @@ function rewriteLinks(
         return
       }
     }
+    const moved = editor.moves.get(file)
+    const asset = !path.startsWith("/") && model.authoredAssetSource(route)
+    if (asset) return rebaseFile(file, asset)?.split("/").map(encodeURIComponent).join("/")
     const destination =
-      oldPaths.get(routeKey(route)) ??
-      (!path.startsWith("/") && editor.moves.has(file) ? route : undefined)
+      oldPaths.get(routeKey(route)) ?? (!path.startsWith("/") && moved ? route : undefined)
     if (destination !== path) return destination
   }
   function report(file: string, readOnly: boolean, line?: number) {
@@ -305,19 +324,78 @@ function rewriteLinks(
     }
     let offset: number
     let links: ReturnType<typeof markdownLinks>
+    let resources: ReturnType<typeof markdownFileReferences> = []
     try {
       offset = pageBodyOffset(source.text, file)
-      links = markdownLinks(source.text.slice(offset), {
-        mdx: file.endsWith(".mdx"),
-        sourceRanges: true,
-        lineOffset: source.text.slice(0, offset).split("\n").length - 1,
-      })
+      const body = source.text.slice(offset)
+      const mdx = file.endsWith(".mdx")
+      const lineOffset = source.text.slice(0, offset).split("\n").length - 1
+      links = markdownLinks(body, { mdx, sourceRanges: true, lineOffset })
+      if (mdx && /<(?:CodeBlock|Include)[\s>]/.test(body))
+        resources = markdownFileReferences(body, lineOffset)
     } catch {
       report(file, false)
       continue
     }
+    if (editable && editor.moves.has(file)) {
+      const body = source.text.slice(offset)
+      if (file.endsWith(".mdx") && /<Example[\s>]/.test(body)) {
+        for (const element of editableMdxElements(body, { allowCustomElements: true })) {
+          if (element.component !== "Example") continue
+          const ref = element.attributes.find(({ name }) => name === "ref")
+          const relative = ref && rebaseExample(file, ref.value)
+          if (ref && relative && relative !== ref.value) {
+            editor.execute(
+              file,
+              {
+                start: offset + ref.start,
+                end: offset + ref.end,
+                text:
+                  'ref="' +
+                  relative
+                    .replaceAll("&", "&amp;")
+                    .replaceAll("<", "&lt;")
+                    .replaceAll('"', "&quot;") +
+                  '"',
+              },
+              true,
+            )
+          }
+        }
+      } else if (file.endsWith(".md") && body.includes(":::example")) {
+        for (const { start, end } of markdownValueSpans(body, { file })) {
+          const directive = /^(:::example[ \t]+)([^\s]+)[ \t]*\r?\n:::[ \t]*$/.exec(
+            body.slice(start, end),
+          )
+          const relative = directive && rebaseExample(file, directive[2]!)
+          if (relative && directive) {
+            const from = offset + start + directive[1]!.length
+            editor.execute(
+              file,
+              { start: from, end: from + directive[2]!.length, text: relative },
+              true,
+            )
+          }
+        }
+      }
+    }
+    for (const { path, start, end, quote, line } of resources) {
+      const asset = posix.normalize(posix.join(posix.dirname(file), path))
+      if (posix.isAbsolute(path) || !isSourceAssetPath(asset) || !snapshot.files.has(asset))
+        continue
+      const rebased = rebaseFile(file, asset)
+      if (!rebased || rebased === path) continue
+      if (!editable) {
+        report(file, true, line)
+        continue
+      }
+      const text = rebased
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(quote, quote === '"' ? "&quot;" : "&#39;")
+      editor.execute(file, { start: offset + start, end: offset + end, text }, true)
+    }
     for (const link of links) {
-      if (link.image || link.media) continue
       const destination = nextPath(file, link.url)
       if (!destination) continue
       if (!editable || !link.pathRange) {
@@ -399,25 +477,23 @@ async function proveCandidate(root: string, snapshot: Snapshot, files: readonly 
   await mkdir(path, { recursive: true })
   const stage = await mkdtemp(resolve(path, "refactor-"))
   try {
-    let candidate: Snapshot = { ...snapshot, files: new Map(snapshot.files) }
-    for (const change of files)
-      if (change.after === null) candidate.files.delete(change.file)
-      else
-        candidate = replaceSnapshotInput(
-          candidate,
-          change.file,
-          change.encoding ? Buffer.from(change.after, change.encoding) : change.after,
-        )
+    const candidate = editSnapshotInputs(
+      snapshot,
+      files.map(({ file, after, encoding }) => [
+        file,
+        after !== null && encoding ? Buffer.from(after, encoding) : after,
+      ]),
+    )
     await materializeSnapshot(stage, candidate, root)
-    const definition = await loadProject(root, candidate, undefined, false, {
+    const { definition, model } = await prepareProjectAnalysis(root, candidate, {
       moduleDirectory: stage,
     })
-    const model = project(candidate, definition)
     const documents = await model.compile({ checkLinks: false })
     const { index } = validateSemantics(documents, {
       ...publicationOptions(definition),
       snapshot: candidate,
     })
+    compileProjectNavigation(definition, documents, index, candidate)
     return {
       documents,
       index,
@@ -433,8 +509,8 @@ const resourceConstructors: Record<string, readonly string[]> = {
   template: ["defineTemplate"],
   connection: ["defineConnection"],
   source: ["defineSource"],
-  collection: ["defineCollection", "defineExtractedCollection"],
-  view: ["defineView"],
+  collection: ["defineCollection", "defineExtractedCollection", "defineDocumentCollection"],
+  view: ["defineView", "defineSourceView", "defineDocumentView"],
   component: ["defineComponent"],
   context: ["defineContextKey", "defineDerivedContext"],
   extension: ["defineExtension"],
@@ -451,7 +527,7 @@ const dimensionOwners = [
 
 function renameDefinitions(
   snapshot: Snapshot,
-  definition: Awaited<ReturnType<typeof loadProject>>,
+  definition: Awaited<ReturnType<typeof prepareProjectAnalysis>>["definition"],
   model: Model,
   editor: Editor,
   input: RefactorInput,
@@ -598,7 +674,7 @@ function renameDefinitions(
   }
   if (owner && !declarationEdits) {
     const convention = projectResourceFile(owner)
-    if (convention?.kind === kind && convention.id === name) {
+    if (convention?.kind === kind && convention.id === name && !("directory" in convention)) {
       const suffix = owner.slice(owner.lastIndexOf("." + kind + "."))
       const prefix = owner.slice(0, -suffix.length - name.length)
       editor.move(owner, prefix + to + suffix)
@@ -618,7 +694,7 @@ function documentMatches(document: Document, from: string) {
 }
 
 const documentCompanion =
-  /^\.(?:meta\.(?:ts|json)|metadata\.(?:ts|data\.json)|theme\.(?:(?:solid|react)\.)?tsx|render\.tsx|template\.(?:ts|json)|value\.(?:ts|json)|navigation\.(?:ts|json)|og\.(?:png|jpe?g|webp|avif|svg))$/
+  /^\.(?:meta\.(?:ts|json)|metadata\.(?:ts|data\.json)|theme\.(?:(?:solid|react)\.)?tsx|render\.tsx|source\.(?:ts|mts|js|mjs)|template\.(?:ts|json)|value\.(?:ts|json)|navigation\.(?:ts|json)|og\.(?:png|jpe?g|webp|avif|svg))$/
 
 function moveCompanions(
   snapshot: Snapshot,
@@ -630,7 +706,10 @@ function moveCompanions(
   const before = file.replace(sourceExtension, "")
   const after = destination.replace(sourceExtension, "")
   const companions = [...snapshot.files].filter(
-    ([path]) => path.startsWith(before) && documentCompanion.test(path.slice(before.length)),
+    ([path]) =>
+      path.startsWith(before) &&
+      (documentCompanion.test(path.slice(before.length)) ||
+        sectionCompanion(path)?.owner === before),
   )
   if (
     companions.length &&
@@ -649,7 +728,7 @@ function planDocument(
   editor: Editor,
   documents: readonly Document[],
   model: Model,
-  definition: Awaited<ReturnType<typeof loadProject>>,
+  definition: Awaited<ReturnType<typeof prepareProjectAnalysis>>["definition"],
   input: RefactorInput,
   findings: RefactorFinding[],
 ) {
@@ -727,8 +806,7 @@ export async function previewRefactor(root: string, input: RefactorInput) {
   if (input.redirect && input.kind !== "document" && input.kind !== "dimension")
     invalid("Redirects apply only to document routes.")
   const snapshot = await capture(root)
-  const definition = await loadProject(root, snapshot)
-  const model = project(snapshot, definition)
+  const { definition, model } = await prepareProjectAnalysis(root, snapshot)
   const documents = await model.compile({ checkLinks: false })
   const editor = planEditor(snapshot)
   const findings: RefactorFinding[] = []
@@ -914,6 +992,8 @@ export async function applyRefactor(
   return withSourceLock(root, async () => {
     const previous = await readRefactorJournal(root, review)
     if (previous) {
+      if (previous.operation !== undefined && previous.operation !== "refactor.apply")
+        throw new DocsError("DOCS_WRITE_CONFLICT", "Review belongs to another source operation.")
       if (review !== refactorReview(previous.snapshot, request, previous.files))
         throw new DocsError(
           "DOCS_PLAN_STALE",
@@ -925,10 +1005,37 @@ export async function applyRefactor(
           review,
           files: previous.files.map(({ file }) => file),
         }
+      if (previous.state === "pending") {
+        const current = await capture(root)
+        const original = editSnapshotInputs(
+          current,
+          previous.files.map(({ file, before, encoding }) => [
+            file,
+            before !== null && encoding ? Buffer.from(before, encoding) : before,
+          ]),
+        )
+        if (
+          original.revision !== previous.snapshot ||
+          (expectedSnapshot !== undefined && expectedSnapshot !== previous.snapshot)
+        )
+          throw new DocsError(
+            "DOCS_PLAN_STALE",
+            "Project inputs outside the reviewed edit changed.",
+          )
+        const alreadyApplied = await allBytesMatch(root, previous.files, "after")
+        await writeRefactor(root, { ...previous, operation: "refactor.apply" }, false, {
+          resumePending: true,
+        })
+        return {
+          status: alreadyApplied ? ("already_current" as const) : ("applied" as const),
+          review,
+          files: previous.files.map(({ file }) => file),
+        }
+      }
       if (previous.state !== "reverted")
         throw new DocsError(
           "DOCS_WRITE_CONFLICT",
-          "The previous refactor changed or needs recovery. Preview the current project.",
+          "The previous refactor's target bytes changed. Preview the current project.",
         )
     }
     await captureExpected(root, expectedSnapshot)
@@ -945,7 +1052,12 @@ export async function applyRefactor(
         "Resolve the newly broken reference before applying this refactor.",
         { source: broken.source, line: broken.line },
       )
-    await writeRefactor(root, { snapshot: candidate.snapshot, review, files: candidate.files })
+    await writeRefactor(root, {
+      snapshot: candidate.snapshot,
+      review,
+      operation: "refactor.apply",
+      files: candidate.files,
+    })
     return { status: "applied" as const, review, files: candidate.files.map(({ file }) => file) }
   })
 }
@@ -969,7 +1081,7 @@ async function allBytesMatch(
 export async function revertRefactor(root: string, review: string) {
   return withSourceLock(root, async () => {
     const previous = await readRefactorJournal(root, review)
-    if (!previous)
+    if (!previous || (previous.operation !== undefined && previous.operation !== "refactor.apply"))
       throw new DocsError("DOCS_WRITE_CONFLICT", "No journal matches this refactor review.")
     if (previous.state === "reverted" && (await allBytesMatch(root, previous.files, "before")))
       return { status: "already_current" as const, review }

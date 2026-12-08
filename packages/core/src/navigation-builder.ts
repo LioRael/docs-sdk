@@ -1,5 +1,7 @@
 import {
   createDirectoryNavigation,
+  trimNavigationSeparators,
+  all,
   conditionReferences,
   matchesCondition,
   type Condition,
@@ -22,28 +24,41 @@ import type { Document } from "./model.js"
 import { localizedText, type LocalizedText } from "./navigation.js"
 
 type Reference = ReturnType<typeof doc>
-type NodeOptions = { id?: string; title?: LocalizedText; context?: Context; when?: Condition }
+type NodeOptions = {
+  id?: string
+  title?: LocalizedText
+  context?: Context
+  when?: Condition
+  /** Name passed to the host's navigation icon renderer. */
+  icon?: string
+}
 type GroupOptions = NodeOptions & {
   role?: string
   description?: LocalizedText
   presentation?: NavigationPresentation
+  defaultOpen?: boolean
+  collapsible?: boolean
 }
 type DirectoryOptions = GroupOptions & {
+  /** Place a folder landing page ahead of its other children. */
+  index?: string | Reference
+  /** Place automatic descendant pages directly inside this directory placement. */
+  flatten?: boolean
+  /** Omit automatic page IDs or subdirectories, relative to the selected directory. */
+  exclude?: readonly string[]
   children?: readonly (NavigationDefinition | AutomaticPages)[]
 }
 export type NavigationDefinition = NodeOptions &
   (
-    | {
+    | (GroupOptions & {
         kind: "group"
         label: LocalizedText
-        role?: string
-        description?: LocalizedText
-        presentation?: NavigationPresentation
         children: readonly NavigationDefinition[]
-      }
+      })
     | (DirectoryOptions & { kind: "directory"; path: string })
     | { kind: "document"; ref: Reference }
     | { kind: "link"; href: string; label: LocalizedText }
+    | { kind: "separator"; label?: LocalizedText }
     | { kind: "collection"; collection: string }
     | {
         kind: "query"
@@ -85,7 +100,25 @@ export type NavigationTransform = (
   context: { readonly view: string; readonly dimensions: Readonly<Context> },
 ) => readonly NavigationDefinition[]
 type NavigationHook = { id: string; navigation?: { transform?: NavigationTransform } }
-const placementKinds = new Set(["document", "link", "group", "directory", "query", "collection"])
+const placementKinds = new Set([
+  "document",
+  "link",
+  "group",
+  "directory",
+  "query",
+  "collection",
+  "separator",
+])
+
+export function isNavigationDefinition(value: unknown): value is NavigationDefinition {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    "kind" in value &&
+    typeof value.kind === "string" &&
+    placementKinds.has(value.kind)
+  )
+}
 
 export const nav = {
   auto(options: Pick<AutomaticPages, "sort"> = {}): AutomaticPages {
@@ -100,6 +133,9 @@ export const nav = {
   },
   directory(path: string, options: DirectoryOptions = {}): NavigationDefinition {
     return { ...options, kind: "directory", path }
+  },
+  separator(label?: LocalizedText, options: NodeOptions = {}): NavigationDefinition {
+    return { ...options, kind: "separator", label }
   },
   document(ref: string | Reference, options: NodeOptions = {}): NavigationDefinition {
     return { ...options, kind: "document", ref: typeof ref === "string" ? doc(ref) : ref }
@@ -226,19 +262,30 @@ export function compileNavigationViews(
         return (directoryIndex = { sections, rank })
       }
       type RankedNode = { node: NavigationDefinition; rank: number; path: string; title: string }
-      function automaticChildren(path: string, auto: AutomaticPages, claimed: ReadonlySet<string>) {
+      function automaticChildren(
+        directory: DirectoryOptions & { path: string },
+        auto: AutomaticPages,
+        claimed: ReadonlySet<string>,
+      ) {
+        const { path, flatten, exclude } = directory
         const { sections, rank } = directoryNodes()
+        const relative = (item: string) => (path === "." ? item : item.slice(path.length + 1))
+        const excluded = (item: string) => exclude?.includes(relative(item)) ?? false
         function children(folder: NavigationNode): RankedNode[] {
           return [
             ...folder.items.flatMap((item) => {
               const page = byRoute.get(item.route)!
-              if (claimed.has(page.key)) return []
               const { scope, id } = page.identity
+              const path = [folder.scope, id].filter(Boolean).join("/")
+              if (claimed.has(page.key) || excluded(path)) return []
               return [
                 {
-                  node: nav.document(scope + "/" + id),
+                  node: nav.document(
+                    scope + "/" + id,
+                    flatten ? { id: relative(path) } : undefined,
+                  ),
                   rank: rank.get(page.key)!,
-                  path: id,
+                  path: flatten ? relative(path) : id,
                   title: page.title,
                 },
               ]
@@ -247,8 +294,9 @@ export function compileNavigationViews(
           ].sort((a, b) => a.rank - b.rank)
         }
         function subdirectory(folder: NavigationNode): RankedNode[] {
+          if (excluded(folder.scope)) return []
           const items = children(folder)
-          if (!items.length) return []
+          if (flatten || !items.length) return items
           const id = folder.scope.split("/").at(-1)!
           return [
             {
@@ -282,12 +330,18 @@ export function compileNavigationViews(
       }
       function place(node: NavigationDefinition, parent: string): NavigationPlacement[] {
         const output = placeDefinition(node, parent)
-        return node.when === undefined
+        return node.when === undefined && node.icon === undefined
           ? output
-          : output.map((item) => ({ ...item, when: node.when }))
+          : output.map((item) => ({
+              ...item,
+              ...(node.when !== undefined && {
+                when: item.when ? all(item.when, node.when) : node.when,
+              }),
+              ...(node.icon !== undefined && { icon: node.icon }),
+            }))
       }
       function placeDefinition(node: NavigationDefinition, parent: string): NavigationPlacement[] {
-        if (!node || !placementKinds.has(node.kind)) return fail("Unknown navigation node.")
+        if (!isNavigationDefinition(node)) return fail("Unknown navigation node.")
         if ("access" in node && node.access !== undefined)
           throw new DocsError(
             "DOCS_ACCESS_UNSUPPORTED",
@@ -296,20 +350,55 @@ export function compileNavigationViews(
           )
         if (!matchesCondition(node.context, context)) return []
         conditionReferences(node.when, fail, () => {})
+        if (
+          node.icon !== undefined &&
+          (typeof node.icon !== "string" || !/^[a-zA-Z0-9][\w.-]*$/.test(node.icon))
+        )
+          return fail("Expected a named navigation icon.")
+        if (node.kind === "group" || node.kind === "directory") {
+          if (node.role === "separator") return fail("Use a separator node for separators.")
+          if (
+            (node.defaultOpen !== undefined && typeof node.defaultOpen !== "boolean") ||
+            (node.collapsible !== undefined && typeof node.collapsible !== "boolean")
+          )
+            return fail("Expected boolean navigation folder disclosure settings.")
+        }
         if (node.kind === "group" && !Array.isArray(node.children))
           return fail("Expected an array of navigation group children.")
         if (node.kind === "directory") {
           if (typeof node.path !== "string") return fail("Expected a navigation directory path.")
           if (node.children !== undefined && !Array.isArray(node.children))
             return fail("Expected an array of navigation directory children.")
+          if (node.flatten !== undefined && typeof node.flatten !== "boolean")
+            return fail("Expected a boolean navigation directory flatten setting.")
+          if (
+            node.exclude !== undefined &&
+            (!Array.isArray(node.exclude) ||
+              node.exclude.some(
+                (path) =>
+                  typeof path !== "string" ||
+                  !/^[^/]+(?:\/[^/]+)*$/.test(path) ||
+                  path.split("/").some((part) => part === "." || part === ".."),
+              ))
+          )
+            return fail(
+              "Expected a list of relative navigation page IDs or subdirectories to exclude.",
+            )
         }
+        if (
+          node.kind === "document" &&
+          (!node.ref || typeof node.ref.scope !== "string" || typeof node.ref.id !== "string")
+        )
+          return fail("Expected a document reference with scope and id.")
+        if (node.kind === "link" && typeof node.href !== "string")
+          return fail("Expected a navigation link URL.")
         const ref = node.kind === "document" ? node.ref.scope + "/" + node.ref.id : undefined
         const key =
           node.id ??
-          (node.kind === "group"
+          (node.kind === "group" || node.kind === "separator"
             ? typeof node.label === "string"
               ? node.label
-              : Object.values(node.label)[0]
+              : Object.values(node.label ?? {})[0]
             : node.kind === "directory"
               ? node.path.split("/").at(-1)
               : node.kind === "document"
@@ -325,6 +414,10 @@ export function compileNavigationViews(
         if (placements.has(id))
           return fail("Duplicate navigation placement " + id + ". Set a distinct id.")
         placements.add(id)
+        if (node.kind === "separator")
+          return [
+            { id, kind: "separator", title: node.label === undefined ? "" : title(node.label) },
+          ]
         if (node.kind === "group" || node.kind === "directory") {
           active.add(node)
           let children: NavigationPlacement[]
@@ -335,6 +428,16 @@ export function compileNavigationViews(
           } else {
             if (!hasDirectory(node.path)) return fail("Unknown navigation directory: " + node.path)
             const entries = node.children ?? [nav.auto()]
+            if (
+              node.index !== undefined &&
+              typeof node.index !== "string" &&
+              (!node.index ||
+                typeof node.index.scope !== "string" ||
+                typeof node.index.id !== "string")
+            )
+              return fail("Expected a document reference for the folder index.")
+            const index =
+              node.index === undefined ? [] : place(nav.document(node.index, { id: "index" }), id)
             if (entries.filter((entry) => entry?.kind === "auto").length > 1)
               return fail("A navigation directory accepts one automatic segment: " + node.path)
             const segments = entries.map((entry) =>
@@ -349,19 +452,22 @@ export function compileNavigationViews(
                 if (child.children) claim(child.children)
               }
             }
+            claim(index)
             for (const segment of segments) if (segment.kind === "explicit") claim(segment.nodes)
-            children = segments.flatMap((segment) =>
-              segment.kind === "explicit"
-                ? segment.nodes
-                : automaticChildren(node.path, segment, claimed).flatMap((child) =>
-                    place(child, id),
-                  ),
-            )
+            children = [
+              ...index,
+              ...segments.flatMap((segment) =>
+                segment.kind === "explicit"
+                  ? segment.nodes
+                  : automaticChildren(node, segment, claimed).flatMap((child) => place(child, id)),
+              ),
+            ]
             label =
               (titles && Object.hasOwn(titles, node.path) && titles[node.path]) ||
               (node.path === "." ? "Pages" : scopeLabel(node.path))
           }
           active.delete(node)
+          children = trimNavigationSeparators(children)
           if (node.kind === "directory" && !children.length) return []
           const presentation = node.presentation
           if (
@@ -392,6 +498,8 @@ export function compileNavigationViews(
               kind: node.role ?? "group",
               ...(node.description !== undefined && { description: title(node.description) }),
               ...(presentation && { presentation }),
+              ...(node.defaultOpen !== undefined && { defaultOpen: node.defaultOpen }),
+              ...(node.collapsible !== undefined && { collapsible: node.collapsible }),
               children,
             },
           ]
@@ -412,6 +520,7 @@ export function compileNavigationViews(
                 kind: "document",
                 document: page.key,
                 ...(page.availability && { availability: page.availability }),
+                ...(page.when && { when: page.when }),
                 route: node.href,
               },
             ]
@@ -431,6 +540,7 @@ export function compileNavigationViews(
             kind: target ? "section" : "document",
             document: page.key,
             ...(page.availability && { availability: page.availability }),
+            ...(page.when && { when: page.when }),
             title: node.title ? title(node.title) : (target && target.title) || page.title,
             route: page.route + (target ? "#" + target.id : ""),
           }
@@ -516,7 +626,7 @@ export function compileNavigationViews(
           if (!Array.isArray(tree)) throw Error("Expected an array of navigation nodes.")
           // Validate each stage before exposing it to another extension. Query reads are recomputed for the final tree.
           tree.forEach((entry) => {
-            if (!entry || !placementKinds.has(entry.kind)) throw Error("Unknown navigation node.")
+            if (!isNavigationDefinition(entry)) throw Error("Unknown navigation node.")
             place(entry, encodeURIComponent(name))
           })
           placements.clear()
@@ -532,7 +642,9 @@ export function compileNavigationViews(
           )
         }
       }
-      const nodes = tree.flatMap((entry) => place(entry, encodeURIComponent(name)))
+      const nodes = trimNavigationSeparators(
+        tree.flatMap((entry) => place(entry, encodeURIComponent(name))),
+      )
       if (!documents.length) continue
       views.push({
         name,

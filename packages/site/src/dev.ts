@@ -558,6 +558,7 @@ export async function serveDev(
         base,
         url.searchParams.get("route") ?? "/",
         ogCache?.revision === basename(base) ? ogCache.documents : undefined,
+        await loadPublishedReading(base),
       )
       response.writeHead(page ? 200 : 404, {
         "content-type": "text/html; charset=utf-8",
@@ -616,9 +617,12 @@ export async function serveDev(
     },
     async close() {
       stopWatching()
+      const stopped = new Promise<void>((done) => server.close(() => done()))
       for (const response of clients) response.end()
+      clients.clear()
+      server.closeAllConnections()
       await proxy?.server.close()
-      await new Promise<void>((done) => server.close(() => done()))
+      await stopped
       await running
       await worker?.close()
     },

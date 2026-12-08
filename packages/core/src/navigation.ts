@@ -1,4 +1,5 @@
 import {
+  automaticSidebar,
   semanticOutline,
   outlineViews,
   selectNavigationView,
@@ -10,6 +11,7 @@ import {
 } from "@docs-sdk-dev/reader"
 import { createLocaleResolver, localeGroupKey } from "./locale-editions.js"
 import type { EditionPolicy } from "./editions.js"
+export { isSourceAssetPath } from "./source-path.js"
 import { createEditions, type EditionSwitcher } from "./edition-model.js"
 import {
   createDirectoryNavigation,
@@ -37,6 +39,8 @@ export interface EditionLink {
 }
 
 export interface Navigation {
+  /** The directory sidebar selected in the same reading context as the page. */
+  automaticSidebar?: PublishedNavigation
   /** Exact published views available to theme regions and embedded layouts in this edition. */
   views?: Record<string, PublishedNavigation>
   groups: NavigationGroup[]
@@ -100,6 +104,7 @@ export function createNavigation(
   })
   const names = [...new Set(options.views?.map((view) => view.name))]
   const directory = createDirectoryNavigation(documents)
+  const byRoute = new Map(documents.map((document) => [document.route, document]))
   const conditionalEditions = documents.filter(({ identity }) =>
     editionModel.runtime.registry
       .definitions(identity)
@@ -124,8 +129,16 @@ export function createNavigation(
         : directory
       const { variants: _variants, ...navigation } = visible.for(current, options.labels, context)
       const editionState = editionModel.state(current, context)
+      let sidebar: PublishedNavigation | undefined
       return {
         ...navigation,
+        get automaticSidebar() {
+          return (sidebar ??= automaticSidebar(
+            navigation.sections,
+            current.identity.dimensions,
+            byRoute,
+          ))
+        },
         ...(options.views && {
           views: Object.fromEntries(
             names.flatMap((name) => {

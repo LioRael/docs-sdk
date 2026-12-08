@@ -77,7 +77,12 @@ export function highlightHtml(
     source?: string
   },
 ) {
-  if (!html.includes("<pre><code") && !html.includes("<pre data-docs-twoslash")) return html
+  if (
+    !html.includes("<pre><code") &&
+    !html.includes("<pre data-docs-twoslash") &&
+    !html.includes("data-docs-decorated-code")
+  )
+    return html
   let offset = 0
   const output: string[] = []
   for (const block of annotate?.blocks ?? scanProjection(html)) {
@@ -90,7 +95,22 @@ export function highlightHtml(
   output.push(html.slice(offset))
   return output.join("")
 
-  function render({ code, language, twoslash, start }: ProjectedCodeBlock) {
+  function render({ code, language, twoslash, start, end, lines }: ProjectedCodeBlock) {
+    if (lines) {
+      const tokens = language && tokenize(code, language, options)
+      if (!tokens) return
+      const result: string[] = []
+      let cursor = start
+      for (const [index, line] of lines.entries()) {
+        result.push(
+          html.slice(cursor, line.start),
+          tokens[index]!.map((piece) => pieceHtml(piece)).join(""),
+        )
+        cursor = line.end
+      }
+      result.push(html.slice(cursor, end))
+      return result.join("").replace("<pre", "<pre data-highlighted")
+    }
     if (!language && !options.lineNumbers) return undefined
     const annotations =
       twoslash && language && annotate

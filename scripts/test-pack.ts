@@ -120,9 +120,8 @@ try {
       }
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
-        assert.ok(paths.includes("llms.txt"), "Ship the command guide")
         assert.ok(
-          paths.every((path) => !/^(docs|skills)\//.test(path)),
+          paths.every((path) => path !== "llms.txt" && !/^(docs|skills)\//.test(path)),
           "Install product Skills separately and use the official Site for CLI documentation",
         )
       }
@@ -1031,7 +1030,6 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }),
   )
   assert.match(guide.markdown, /Serve the generated static files/)
-  const shipped = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/llms.txt"), "utf8")
   const migrationDir = join(checkout, "skills/docs-site/references")
   const migrationWorkflow = await readFile(join(migrationDir, "migrate.md"), "utf8")
   assert.ok(migrationWorkflow.includes("--preview > migration-plan.json"))
@@ -1081,12 +1079,9 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
       )
     }
   }
-  assert.equal(
-    run(join(headless, "node_modules/.bin/docs"), ["guide"], headless),
-    shipped,
-    "docs guide prints the shipped llms.txt",
-  )
-  assert.match(shipped, /docs context/)
+  const commandGuide = run(join(headless, "node_modules/.bin/docs"), ["guide"], headless)
+  assert.match(commandGuide, /^# Docs SDK agent guide \(@docs-sdk-dev\/cli /)
+  assert.match(commandGuide, /docs context/)
   // Without the Web adapter, building says what to install instead of failing on a missing module.
   await mkdir(join(headless, "content"), { recursive: true })
   await writeFile(

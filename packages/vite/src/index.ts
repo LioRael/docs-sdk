@@ -25,7 +25,7 @@ import type { HotUpdateOptions, Plugin, ResolvedConfig, ViteDevServer } from "vi
 export interface DocsPluginOptions {
   /** Documentation project path relative to the Vite root, or an absolute path. */
   root?: string
-  /** Generate authoring types under the project's .docs-sdk directory when enabled. */
+  /** Set false to skip writing .docs-sdk/project.d.ts. Explicit true also retains vite-project.d.ts. */
   typegen?: boolean
   /** Public mount path when the host uses a different Vite base for internal builds. */
   base?: string
@@ -118,7 +118,7 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
           if (!file.startsWith("protected-assets/") && !inputs.privateAssets?.includes(path))
             emitted.set(file, bytes)
         }
-        if (options.typegen) declarations = projectDeclarations(inputs)
+        if (options.typegen !== false) declarations = projectDeclarations(inputs, "..")
       },
       options.privateOutput,
     )
@@ -166,7 +166,12 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
         )
     }
     if (declarations !== undefined)
-      await writeProjectDeclarations(resolve(root, ".docs-sdk/vite-project.d.ts"), declarations)
+      await Promise.all([
+        writeProjectDeclarations(resolve(root, ".docs-sdk/project.d.ts"), declarations),
+        ...(options.typegen === true
+          ? [writeProjectDeclarations(resolve(root, ".docs-sdk/vite-project.d.ts"), declarations)]
+          : []),
+      ])
     return {
       publication,
       modules: moduleRegistry(root, publication.documents),

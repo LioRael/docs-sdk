@@ -182,3 +182,19 @@ export const diffRows = {
     properties: { source: text, target: externalReference, change: { enum: ["added", "removed"] } },
   },
 } satisfies Record<PublicationDiffSection, JsonSchema>
+
+export const impactSections = [
+  "changes",
+  "documents",
+  "entities",
+  "relations",
+  "evidence",
+  "dependants",
+  "externalReferences",
+  "assetDependants",
+  "sourceAssets",
+  "sourceReceipts",
+  "removedRoutes",
+  "unchecked",
+] as const
+export type ImpactSection = (typeof impactSections)[number]

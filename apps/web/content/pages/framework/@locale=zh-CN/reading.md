@@ -111,6 +111,8 @@ export function DocumentOutline({
 
 `Reading.Progress` 测量最近的文档正文及其滚动面板。传入数值 `value` 可受控显示进度，传入 `null` 则显示不确定进度。`Reading.Mode` 使用 `mode` 阅读偏好，`Reading.Preference` 可接受另一项偏好的名称。宿主通过 `createReadingPreferences` 提供选项、当前值、允许的操作以及持久化方式。
 
+Solid 和 React 的 `DocsPage`、`DocsEmbed`、`DocsPanel` 与 `DocsDialog` 会把当前文档的阅读控件传给主题。可在布局或插槽中调用 `dimensionControls("article.actions", "density")`。控件随阅读条件显示，未在当前范围声明的选项会省略。宿主可通过 `lockedContext` 锁定值。各文档实例的选择互相独立。
+
 <ContextContent>
 <When framework="solid">
 

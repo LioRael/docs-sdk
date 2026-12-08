@@ -14,7 +14,11 @@ type PublishedIsland = NonNullable<
   Document["sections"][number]["artifacts"][number]["islands"]
 >[number]
 
-function collectPackageIslands(documents: readonly Document[]) {
+function collectPackageIslands(publicDocuments: readonly Document[]) {
+  const documents = publicDocuments.flatMap((document) => [
+    document,
+    ...(document.contextVariants?.map((variant) => variant.document) ?? []),
+  ])
   const islands = new Map<string, PublishedIsland>()
   for (const document of documents)
     for (const section of document.sections)

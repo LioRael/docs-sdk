@@ -2,12 +2,40 @@
  * Page actions: copy the page's published Markdown, or open it in an AI assistant. Framework-free, so the Site and
  * every native host offer the same actions with their own markup.
  */
-export type PageActionTarget = "copy" | "chatgpt" | "claude"
+export type PageActionTarget = "copy" | "chatgpt" | "claude" | "markdown" | "edit" | "back-to-top"
 export const pageActionTargets: readonly PageActionTarget[] = ["copy", "chatgpt", "claude"]
 
 export type PageAction =
   | { id: "copy"; kind: "copy"; markdown: string }
-  | { id: "chatgpt" | "claude"; kind: "link"; href: string }
+  | { id: Exclude<PageActionTarget, "copy">; kind: "link"; href: string }
+
+export const pageActionLabels = {
+  chatgpt: "openInChatGpt",
+  claude: "openInClaude",
+  markdown: "openAsMarkdown",
+  edit: "editPage",
+  "back-to-top": "backToTop",
+} as const satisfies Readonly<Record<Extract<PageAction, { kind: "link" }>["id"], string>>
+
+export interface PageActionsOptions {
+  /** Absolute Site URL for assistant links. */
+  url?: string
+  /** Where the host serves Markdown for the supplied route. */
+  markdown?: (route: string) => string | undefined
+  /** Where this document can be edited. */
+  edit?: (route: string) => string | undefined
+  /** The actions to offer, in order. Defaults to copy, chatgpt and claude. */
+  targets?: readonly PageActionTarget[]
+  /** Use the article header or the outline style for the actions. */
+  placement?: "article-header" | "outline"
+  /** The text an assistant link starts the conversation with, given the Markdown URL. */
+  prompt?: (url: string) => string
+  /** Replacements for the action names, by locale or language, such as `{ fr: { copyPage: "Copier" } }`. */
+  labels?: Record<
+    string,
+    Partial<Record<"copyPage" | (typeof pageActionLabels)[keyof typeof pageActionLabels], string>>
+  >
+}
 
 const assistants = {
   chatgpt: (prompt: string) => `https://chatgpt.com/?hints=search&q=${encodeURIComponent(prompt)}`,
@@ -24,14 +52,19 @@ export function pageActions(input: {
   /** The same Markdown as an absolute URL. */
   absoluteMarkdown?: string
   targets?: readonly PageActionTarget[]
+  edit?: string
   /** The question the assistant starts with, given the Markdown URL. */
   prompt?: (url: string) => string
 }): PageAction[] {
-  if (!input.markdown) return []
   const prompt = input.prompt ?? ((url) => `Read ${url} so I can ask questions about it.`)
   return (input.targets ?? pageActionTargets).flatMap((target): PageAction[] => {
-    if (target === "copy") return [{ id: "copy", kind: "copy", markdown: input.markdown! }]
-    return input.absoluteMarkdown
+    if (target === "copy")
+      return input.markdown ? [{ id: target, kind: "copy", markdown: input.markdown }] : []
+    if (target === "back-to-top") return [{ id: target, kind: "link", href: "#" }]
+    if (target === "markdown")
+      return input.markdown ? [{ id: target, kind: "link", href: input.markdown }] : []
+    if (target === "edit") return input.edit ? [{ id: target, kind: "link", href: input.edit }] : []
+    return input.markdown && input.absoluteMarkdown
       ? [{ id: target, kind: "link", href: assistants[target](prompt(input.absoluteMarkdown)) }]
       : []
   })

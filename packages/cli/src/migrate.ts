@@ -1188,10 +1188,15 @@ async function prepareMigration(
     // Keep authored YAML, including lists, quoted values, aliases and multiline descriptions.
     const head = lines.slice(0, page.bodyLine - 1)
     const header = parsePageFrontmatter(head, page.file)
-    const outputHeader =
+    let outputHeader =
       typeof header.values.title === "string" && header.values.title.trim()
         ? head.join("\n")
         : header.withTitle(page.title)
+    if (page.id === "index")
+      outputHeader = outputHeader.replace(
+        /^---\r?\n/,
+        (opening) => opening + `route: /${page.scope}/index/` + opening.slice(3),
+      )
     outputs.set(
       local(page),
       outputHeader +

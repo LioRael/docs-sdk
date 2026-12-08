@@ -1,0 +1,14 @@
+:where([data-docs-theme-scope], html[data-docs-preset]) {
+  [data-docs-code-line~="highlight"] {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  [data-docs-code-line~="added"] {
+    background: color-mix(in srgb, #238636 16%, transparent);
+  }
+  [data-docs-code-line~="removed"] {
+    background: color-mix(in srgb, #d03337 16%, transparent);
+  }
+  [data-docs-code-focus] [data-docs-code-line]:not([data-docs-code-line~="focus"]) {
+    opacity: 0.55;
+  }
+}

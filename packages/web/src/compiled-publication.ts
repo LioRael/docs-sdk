@@ -1,5 +1,6 @@
 import { createThemeLabelReader, type ThemeLabelOverrides } from "./theme-labels.js"
-import { documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
+import { documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core/internal/reading"
+import type { Document } from "@docs-sdk-dev/core"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import { createSearch, type SearchIndex } from "@docs-sdk-dev/reader/search"
 import {

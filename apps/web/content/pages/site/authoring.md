@@ -7,6 +7,8 @@ description: "Publish Markdown, MDX, JSON and TypeScript pages, or use Solid, Re
 
 Put a file in your documentation content folder. For example, `content/guide/recovery.md` becomes `/guide/recovery/`. Run `docs dev` to preview a Docs Site.
 
+Use `index.md` or `index.mdx` for the directory landing page. In both `content/guide/` and `content/pages/guide/`, it publishes at `/guide/` with the document ID `guide/index`. Existing URLs such as `/guide/index/` redirect to the landing page when the URL is available. Set `route: /guide/index/` to keep that URL as the canonical route. A file named `page.md` is published at `/guide/page/` like any other named page.
+
 | Format      | Use it for                                                                |
 | ----------- | ------------------------------------------------------------------------- |
 | `.md`       | Prose, code samples, links and images                                     |
@@ -89,6 +91,8 @@ export default inlineSource(({ routeParameters }) => {
 
 When a Source already lists complete combinations, add `"routeTuples": { "source": "./source.ts" }` to the leaf folder’s `_meta.json`. Each record supplies all the path parameters in `data.params` as stable strings or objects with `key` and `slug`. The same combinations apply to the pages under that folder. Use either tuples or separate declarations for a parameter.
 
+Run `docs typegen --project > docs.generated.d.ts` and use type-only imports to check document links, anchors, dynamic route parameters, scoped Values, and template and Source data. Component props, templates, and Sources use an explicit portable JSON Schema or a compatible Standard JSON Schema converter. The generated types distinguish authored component props and template inputs from validated template data and Source records. A configured Source can validate and transform the raw records returned by its loader. Convention-discovered TypeScript resources can also keep the types from a runtime validator or a typed Source. Use `DocumentValues<"/guide/install/">` and `DocumentTemplate<"/guide/install/">` for the effective Values and template on that route. Use `DocumentSourceBinding` and `DocumentSourceData` with a bound route to get the selected Source and record or its data type. Document links check anchors against their own route and edition. Use `RouteParameters<"/catalog/ui/v1/">` for that route's exact parameter types. If `ui` is the URL alias for the stable key `kit`, the parameter type remains `kit`.
+
 To use a route parameter as an edition, specify the declared dimension in that parameter's configuration. For example, `"release": { "dimension": "version", "values": ["v1", "v2"] }` uses the parameter in the URL and the `version` dimension in the document identity. Ordinary parameters continue to distinguish separate documents.
 
 Put `index.md` inside the folder for its landing page, or add a named page such as `installation.md`. An empty Source result publishes no pages for that binding. In Markdown, `{{resource.route#params.product}}` reads the current stable product key. Relative links between pages in the same binding resolve to their generated URLs. The physical source file and nearby Values, templates and metadata still control authoring.
@@ -97,9 +101,11 @@ Set `draft: true` on a document to keep it in local development until it is read
 
 For TypeScript code in the same project, import `DocumentId`, `DocumentRoute` and `DocumentScope` from `.docs-sdk/project.d.ts`. Site regenerates these declarations after a successful build. `DocumentRoute<"guide/start">` includes the published paths of that document's editions. Run `docs explain /guide/start/` to inspect the route and its source binding.
 
+To diagnose a heading link, run `docs explain "/guide/start/#installation" --format json`. The `anchor` result checks the compiled heading, section or explicit anchor in the selected reading context. You can pass a mounted path or an absolute URL on the configured Site origin, including its `ctx.*` or `pm` query parameters.
+
 ## Write prose
 
-Keep a preview beside its guide by placing `counter.solid.tsx` and `counter.react.tsx` in `content/pages/guide/`. Reference both implementations from MDX with `<Example ref="guide/counter" />`. Use the same stem to share one ID across frameworks. The preview files have their own source paths and generate no pages.
+Put `counter.solid.tsx` beside a page and give it a default component export. Use `<Example ref="./counter" />` in MDX or a `:::example ./counter` block closed by `:::` in Markdown. The reference resolves from the file that contains it. The example file creates no page route. The same stem can have React, Vue or Svelte implementations. Declare a `framework` preference in `_meta.json` or your project config to set the initial implementation and let readers switch between available variants.
 
 For a callout, start a blockquote with `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]` on its own line. Put an ordered list after `> [!STEPS]`, or fenced code blocks with distinct titles or languages after `> [!CODEGROUP]`. Leave a quoted blank line before the list or code blocks. These render like the corresponding MDX components.
 
@@ -107,6 +113,8 @@ For a callout, start a blockquote with `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`
 # Restore a backup
 
 Download the archive for the release you want to restore.
+
+For a page that uses a template, name a nearby file with the document's stem and the section ID. For example, `recovery.setup.section.mdx` replaces the `setup` section of `recovery.md`. The companion is part of the document and uses its own path to resolve links and assets. An explicit `replace` or `omit` in the document's section configuration takes precedence. To add a section the template does not declare, give it a `position` beside an existing section.
 
 ## Check the archive
 
@@ -116,6 +124,10 @@ Compare its SHA-256 digest with the checksum in the release notes.
 The second heading links to `/guide/recovery/#check-the-archive`. Add a `description` in frontmatter to supply a search summary. Use a supported MDX block when readers need a callout or a set of steps. Keep shared assets in `public/` and link to them with site-root paths such as `/images/restore.png`.
 
 Custom frontmatter such as `author` or `difficulty` is available to templates and structured queries. Select fields with `showMetadata` when readers should see them. Use [content derivation](/site/editions/) for documents that follow another source, and [metadata](/site/metadata/) for presentation and custom fields.
+
+## Keep images and downloads beside a document
+
+Link to captured images and downloads with paths relative to the document that contains the link. For example, `![Receiver diagram](./images/receiver.svg)` and `[Checklist](./receiver.txt)` publish those files and record where they came from. A reviewed `docs move` updates the relative links when the document moves to another directory. Put independent site-wide files in `public/` when they need a stable URL.
 
 ## Build a semantic page in TypeScript
 

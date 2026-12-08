@@ -1,4 +1,4 @@
-import { factContext } from "./document-reader.js"
+import { factContext, selectDocumentFact } from "./document-reader.js"
 import { createDocumentSelector } from "./document-selection.js"
 import { contextualSearch } from "./context-search.js"
 import { openPinnedReader, type PublicationHost } from "./document-reader.js"
@@ -79,12 +79,7 @@ export async function openDocs({
       if (result.status === "unsupported-context")
         return { status: "unavailable" as const, available: result.available }
       if (result.status === "not-found") return { status: "missing" as const }
-      const value = await pinned.reader.read(
-        result.value.identity,
-        section,
-        undefined,
-        result.effective,
-      )
+      const value = await pinned.reader.read(result.value, section)
       if (!value) return { status: "missing" as const }
       return {
         status: result.status,
@@ -128,7 +123,10 @@ export async function openDocs({
       options.signal?.throwIfAborted()
       const requested = { ...context, ...options.context }
       const retrieval = await searchEngine()
-      if (!pinned.manifest.dimensionDeclarations?.length)
+      if (
+        !pinned.manifest.dimensionDeclarations?.length &&
+        !pinned.manifest.documents.some(({ when }) => when)
+      )
         return retrieval.query(query, { ...options, context: requested })
       const edition = contextualSearch(pinned.manifest, pinned.reader, requested).options
       return retrieval.query(query, {
@@ -150,9 +148,10 @@ export async function openDocs({
       reader: pinned.reader,
       async resolve(id: string, dimensions: Context = {}) {
         const loader = await semantic()
-        return loader
-          ? loader.resolve(id, factContext(pinned.reader, id, { ...context, ...dimensions }))
-          : { status: "not-found" as const }
+        if (!loader) return { status: "not-found" as const }
+        const requested = { ...context, ...dimensions }
+        const result = await loader.resolve(id, factContext(pinned.reader, id, requested))
+        return selectDocumentFact(pinned.reader, result, requested)
       },
       /** Resolve only the members declared by a published facts collection, in its recorded order. */
       async collection<Value>(

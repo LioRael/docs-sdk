@@ -55,13 +55,13 @@ async function destination(root: string, file: string) {
       source: file,
     })
   const before = stat ? await readFile(path, "utf8") : undefined
-  return { before, path, importDirectory: importDirectory ?? base }
+  return { before, importDirectory: importDirectory ?? base }
 }
 
 async function sourceCandidate(root: string, input: SourceResource) {
   const { pkg, item, body } = await readResource(root, input)
   const file = item.target
-  const { before, path } = await destination(root, file)
+  const { before } = await destination(root, file)
   const pin = {
     package: pkg.name,
     ...(input.registry && { registry: input.registry }),
@@ -105,7 +105,6 @@ async function sourceCandidate(root: string, input: SourceResource) {
   return {
     before,
     after,
-    path,
     report: {
       file,
       review,
@@ -248,7 +247,7 @@ async function packageCandidate(root: string, input: SourceResource) {
   const binding = await packageBinding(root, input)
   const { pin, reviewedSource } = binding
   const file = pin.module ? pin.target : packageBindingPath(pin.package, pin.name)
-  const { before, path } = await destination(root, file)
+  const { before } = await destination(root, file)
   const after = bindingText(binding)
   let previous
   if (before !== undefined) {
@@ -272,7 +271,6 @@ async function packageCandidate(root: string, input: SourceResource) {
   return {
     before,
     after,
-    path,
     report: {
       file,
       review,

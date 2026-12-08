@@ -8,7 +8,7 @@ import {
   type OperationEffect,
   type OperationRequest,
 } from "@docs-sdk-dev/core"
-import { capture, digest, loadProject } from "@docs-sdk-dev/node/internal/project"
+import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 
 import { authoringWorkflowsOperations } from "./operations-authoring-workflows.js"
 import { registryOperations } from "./operations-registry.js"
@@ -69,8 +69,9 @@ export async function projectOperations(
       "DOCS_PROJECT_CODE_DENIED",
       "Discovering extension operations requires project code.",
     )
-  const project = await loadProject(root, await capture(root))
-  const extra: readonly HostOperation[] = project.registry?.operations ?? []
+  const { capture, prepareProjectAnalysis } = await import("@docs-sdk-dev/node/internal/project")
+  const { definition } = await prepareProjectAnalysis(root, await capture(root))
+  const extra: readonly HostOperation[] = definition.registry?.operations ?? []
   const ids = new Set(operations.map((item) => item.id))
   for (const item of extra) {
     if (

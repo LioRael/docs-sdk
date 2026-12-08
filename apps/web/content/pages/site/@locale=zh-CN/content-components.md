@@ -56,3 +56,13 @@ Button、Select、Tabs、Accordion、Menu 和 Tooltip 等通用控件由 UI SDK 
 如果文章组件需要浏览器视图，用 `defineComponent` 注册它，并提供 Markdown 投影。把浏览器入口放入[岛组件](/zh-CN/framework/rendering/#mount-a-small-island)。如果应用已经负责界面并需要组合自己的[内容原语](/zh-CN/framework/content-primitives/)，可以使用原生渲染器。
 
 添加组件后检查文章的投影。代码示例在 Markdown 中应保持可读，读者无需播放媒体也能打开文字稿。有关各输出目标如何报告内容损失，见[投影指南](/zh-CN/sdk/content-model/#project-and-review-losses)。
+
+## 引用源码与标记代码行
+
+用 `src` 显示与文档同目录或位于其子目录中的已捕获代码。添加 `region` 可以选取具名 `#region` 和 `#endregion` 注释之间的行。HTML 与 Markdown 会展示同一段代码，发布物会记录文件及行号。
+
+```mdx
+<CodeBlock src="./_snippets/client.ts" region="connect" />
+```
+
+用 `highlight="2,4-6"` 强调指定行，用 `focus="4-6"` 淡化其余行。用 `added="5"` 或 `removed="6"` 标记变更，并用 `lineNumbers="true"` 或 `lineNumbers="false"` 控制整段的行号。选用代码区域时，行号仍从展示的第一行开始。

@@ -1,4 +1,5 @@
-import { resolve } from "node:path"
+import { prepareProjectAnalysis } from "./project-analysis.js"
+import { relative, resolve, sep } from "node:path"
 import {
   createDocumentationEvents,
   createSemanticIndexBuilder,
@@ -10,8 +11,6 @@ import {
 } from "@docs-sdk-dev/core"
 import {
   digest,
-  loadProject,
-  project,
   type Snapshot,
   type SourceHostOptions,
   createPageAssemblyCache,
@@ -22,25 +21,8 @@ import type { WithWeb } from "./web-adapter.js"
 import type { OgCacheObservation } from "./metadata-publication.js"
 import type { PublicationRecord } from "./publications.js"
 
-export const buildPhases = [
-  "capture",
-  "openCaches",
-  "loadProject",
-  "compile",
-  "publish",
-  "commitCaches",
-] as const
-
-type BuildPhase = (typeof buildPhases)[number]
-export type BuildPhaseProfile = Partial<Record<BuildPhase, number>>
-
-export function startBuildPhase(profile: BuildPhaseProfile | undefined, phase: BuildPhase) {
-  if (!profile) return
-  const started = performance.now()
-  return () => {
-    profile[phase] = Math.round((performance.now() - started) * 100) / 100
-  }
-}
+import { startBuildPhase, type BuildPhaseProfile } from "./build-phases.js"
+export { buildPhases, startBuildPhase, type BuildPhaseProfile } from "./build-phases.js"
 
 export interface BuildOptions {
   phasesMs?: BuildPhaseProfile
@@ -104,19 +86,17 @@ export async function buildSnapshot(
     assemblies ??
     (stores.assemblies &&
       createPageAssemblyCache({ persisted: stores.assemblies.cache, cacheSources: false }))
-  const sourceCache = assemblies?.sources?.begin()
   const projectLoaded = startBuildPhase(phasesMs, "loadProject")
-  const definition = await loadProject(root, snapshot, undefined, false, {
-    sourceCache,
-    generationExecutor: assemblies?.generation,
-    ...sourceHost,
+  const analysis = await prepareProjectAnalysis(root, snapshot, {
+    sourceHost,
     includeDrafts,
+    projections: projections ?? disk?.cache,
+    assemblies: pageAssemblies,
+    sourceAssemblies: assemblies,
   })
+  const { definition } = analysis
   projectLoaded?.()
-  const compile = () =>
-    project(snapshot, definition, undefined, projections ?? disk?.cache, pageAssemblies, {
-      includeDrafts,
-    }).compile()
+  const { compile } = analysis
   const deliver = (
     documents: Awaited<ReturnType<typeof compile>>,
     observeDocuments?: (previous: PublicationRecord, current: PublicationRecord) => Promise<void>,
@@ -134,7 +114,7 @@ export async function buildSnapshot(
     )
   const finish = async () => {
     await stores.save()
-    await sourceCache?.commit()
+    await analysis.commitSources()
   }
   const subscriptions = definition.registry?.ordered.filter((extension) => extension.events)
   const lifecycle =
@@ -190,7 +170,10 @@ export async function buildSnapshot(
         finish(),
         writeProjectDeclarations(
           resolve(stateRoot, ".docs-sdk/project.d.ts"),
-          projectDeclarations({ snapshot, definition, documents }),
+          projectDeclarations(
+            { snapshot, definition, documents },
+            relative(resolve(stateRoot, ".docs-sdk"), root).split(sep).join("/"),
+          ),
         ),
       ])
       committed?.()

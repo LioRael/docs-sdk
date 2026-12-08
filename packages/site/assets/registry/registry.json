@@ -1,0 +1,51 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "@docs-sdk-dev/site",
+  "homepage": "https://docs-sdk.dev",
+  "items": [
+    {
+      "name": "theme",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "theme.tsx",
+          "type": "registry:file",
+          "target": "site/theme.tsx"
+        }
+      ]
+    },
+    {
+      "name": "layout",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "layout.tsx",
+          "type": "registry:file",
+          "target": "site/layout.tsx"
+        }
+      ]
+    },
+    {
+      "name": "site",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "site.ts",
+          "type": "registry:file",
+          "target": "site/render-page.ts"
+        }
+      ]
+    },
+    {
+      "name": "component",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "component.tsx",
+          "type": "registry:file",
+          "target": "site/renderers.tsx"
+        }
+      ]
+    }
+  ]
+}

@@ -50,7 +50,7 @@ import { docsPlugin } from "@docs-sdk-dev/vite"
 import { defineConfig } from "vite"
 
 export default defineConfig({
-  plugins: [solid(), docsPlugin({ root: "./docs", typegen: true })],
+  plugins: [solid(), docsPlugin({ root: "./docs" })],
 })
 ```
 
@@ -66,7 +66,7 @@ import { defineConfig } from "vite"
 export default defineConfig({
   plugins: [
     // Keep the existing React plugin and any other plugins.
-    docsPlugin({ root: "./docs", typegen: true }),
+    docsPlugin({ root: "./docs" }),
   ],
 })
 ```
@@ -93,6 +93,6 @@ Include a type reference in the application's existing Vite declarations file.
 | `virtual:docs/publication` | A compiled public Web publication, including documents, search, context and semantic data. |
 | `virtual:docs/modules`     | Lazy component islands, examples, example sources and native view loaders.                 |
 
-Use the manifest for an index or link list. Load the publication when the application needs complete document content. Pass its data to the Framework's compiled publication helper. Add the islands registry to the rendered document surface when the host supports interactive components. Each island's framework must already be installed and compiled by the host. Generate the project IDs and authoring declarations under `docs/.docs-sdk/vite-project.d.ts` with `typegen: true`.
+Use the manifest for an index or link list. Load the publication when the application needs complete document content. Pass its data to the Framework's compiled publication helper. Add the islands registry to the rendered document surface when the host supports interactive components. Each island's framework must already be installed and compiled by the host. After a successful Vite build or development refresh, import project IDs and authoring types from `docs/.docs-sdk/project.d.ts`. Set `typegen: false` to skip writing the file.
 
 A browser publication requires public content. For documents governed by request-time access policies, prepare a private publication with a server host such as Next or a request-authorized Site. Applications that already receive a compiled publication can use the Reader or Framework directly, including in applications with no Vite build.

@@ -1,3 +1,5 @@
+import { previewWorkbench } from "../packages/node/src/workbench.ts"
+import { digest } from "@docs-sdk-dev/node/internal/project"
 import { defineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -25,6 +27,35 @@ async function fixture(t: { after(cleanup: () => Promise<void>): void }) {
   }
 }
 
+test("Workbench captures candidate bytes for Sources that depend on edited content", async (t) => {
+  const { root, put } = await fixture(t)
+  const file = "content/pages/guide/start.md"
+  const before = "# Start\n\nOriginal instructions."
+  await put(file, before)
+  await put("content/pages/guide/summary.md", "# Summary")
+  await put(
+    "content/pages/guide/summary.source.ts",
+    `
+    import { inlineSource } from "@docs-sdk-dev/core/sources"
+    export default inlineSource(async ({ read }) => {
+      const { text } = await read("${file}")
+      const markdown = text.includes("Revised instructions") ? "Revised summary" : "Original summary"
+      return [{ id: "summary", title: "Summary", replace: { markdown } }]
+    })
+  `,
+  )
+  const format = await previewWorkbench(root, {
+    file,
+    expected: digest(before),
+    candidate: "# Start\n\nRevised instructions.",
+  })
+  assert.match(
+    format.pages.find(({ route }) => route === "/guide/summary/")?.markdown ?? "",
+    /Revised summary/,
+  )
+  assert.equal(await readFile(join(root, file), "utf8"), before)
+})
+
 test("new previews flat content and applies only a current, permitted review", async (t) => {
   const { root, put } = await fixture(t)
   await put("content/guide/index.md", "# Guide\n")
@@ -46,6 +77,20 @@ test("new previews flat content and applies only a current, permitted review", a
   })
   const second = await newDocument(root, { path: "guide/install" })
   await newDocument(root, { path: "guide/install", review: second.review })
+  const createdReceipt = await readFile(
+    join(root, ".docs-sdk/refactors", second.review + ".json"),
+    "utf8",
+  )
+  assert.match(createdReceipt, /"state":"applied"/)
+  assert.equal(await readFile(join(root, first.file), "utf8"), "# Install\n")
+  await put("content/guide/index.md", "# Another change\n")
+  const replay = await execute(
+    root,
+    { operation: "content.new.apply", input: { path: "guide/install", review: second.review } },
+    ["write"],
+  )
+  assert.equal(replay.status, "ok")
+  assert.equal(Reflect.get(replay.result as object, "status"), "already_current")
   assert.equal(await readFile(join(root, first.file), "utf8"), "# Install\n")
   const json = await newDocument(root, { path: "guide/json", format: "json" })
   assert.equal(json.file, "content/guide/json.doc.json")
@@ -68,7 +113,7 @@ test("explain uses effective navigation and the public access view", async (t) =
     "content/guide/_meta.json",
     '{"defaults":{"navigation":{"hidden":true},"layout":"full"}}',
   )
-  await put("content/guide/visible.md", "# Discoverable by route")
+  await put("content/guide/visible.md", "# Discoverable by route\n\n## Recovery")
   await put("content/private/_meta.json", '{"defaults":{"access":"member"}}')
   await put("content/private/record.md", "# Confidential runbook")
   await put("content/guide/registered.md", "A programmatically registered document.\n")
@@ -94,9 +139,57 @@ test("explain uses effective navigation and the public access view", async (t) =
       ({ field, source }) => field === "navigation" && source === "content/guide/_meta.json",
     ),
   )
-  const denied = await explainProject(root, { target: "/private/record/" })
+  const anchored = await explainProject(root, {
+    target: "/guide/visible?ctx.mode=brief#%72ecovery",
+  })
+  assert.ok("anchor" in anchored)
+  assert.deepEqual(anchored.anchor, { id: "recovery", exists: true })
+  const broken = await explainProject(root, { target: "/guide/visible/#missing" })
+  assert.ok("anchor" in broken)
+  assert.deepEqual(broken.anchor, { id: "missing", exists: false })
+  const denied = await explainProject(root, { target: "/private/record/#record" })
   assert.equal(denied.status, "not-found")
   assert.doesNotMatch(JSON.stringify(denied), /Confidential|content\/private/)
+})
+
+test("explain evaluates a deployed URL with the same reading projection as the page", async (t) => {
+  const { root, put } = await fixture(t)
+  await put(
+    "docs.config.ts",
+    `export default {
+      site: { url: "https://docs.example/manual/" },
+      dimensions: { detail: { values: ["brief", "deep"], default: "brief", kind: "preference" } }
+    }`,
+  )
+  await put(
+    "content/guide/setup.mdx",
+    `# Set up
+
+<When detail="deep">
+
+## Diagnostics
+
+Read the power meter.
+
+</When>
+`,
+  )
+  const setup = "https://docs.example/manual/guide/setup/"
+  const brief = await explainProject(root, { target: setup + "#diagnostics" })
+  assert.ok("anchor" in brief && "context" in brief)
+  assert.deepEqual(brief.anchor, { id: "diagnostics", exists: false })
+  assert.deepEqual(brief.context?.effective, { detail: "brief" })
+  const deep = await explainProject(root, { target: setup + "?ctx.detail=deep#diagnostics" })
+  assert.ok("anchor" in deep && "context" in deep)
+  assert.deepEqual(deep.anchor, { id: "diagnostics", exists: true })
+  assert.deepEqual(deep.context?.requested, { detail: "deep" })
+  assert.deepEqual(deep.context?.effective, { detail: "deep" })
+  const response = await execute(
+    root,
+    { operation: "docs.explain", input: { target: setup + "?ctx.detail=deep#diagnostics" } },
+    ["read"],
+  )
+  assert.equal(response.status, "ok", JSON.stringify(response))
 })
 
 test("explain distinguishes explicit activation and inherited extension dependencies", async (t) => {
@@ -144,6 +237,17 @@ test("fix changes the parsed link destination and leaves prose and code intact",
   ])
   const applied = await fixProject(root, { review: repairs![0]!.review })
   assert.equal(applied.status, "applied")
+  const fixedReceipt = await readFile(
+    join(root, ".docs-sdk/refactors", repairs![0]!.review + ".json"),
+    "utf8",
+  )
+  assert.match(fixedReceipt, /"state":"applied"/)
+  await put(
+    "docs.config.ts",
+    'throw new Error("Do not reload project code for a completed receipt")',
+  )
+  const replay = await fixProject(root, { review: repairs![0]!.review })
+  assert.equal(replay.status, "already_current")
   assert.equal(
     await readFile(join(root, "content/index.md"), "utf8"),
     source

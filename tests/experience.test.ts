@@ -1095,6 +1095,7 @@ test("installed registry templates preview, pin, upgrade and protect editable co
   })
   const copy = { ...input, mode: "copy" as const }
   const upgrade = await previewRegistry(root, copy)
+  assert.ok(upgrade.previous)
   assert.equal(upgrade.previous.version, "1.0.0")
   await applyRegistry(root, { ...copy, review: upgrade.review })
   assert.equal((await applyRegistry(root, { ...copy, review: upgrade.review })).status, "current")

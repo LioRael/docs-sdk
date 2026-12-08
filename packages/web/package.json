@@ -197,6 +197,7 @@
       "default": "./dist/search-behavior.js"
     },
     "./site.css": "./styles/site.css",
+    "./internal/code-lines.css": "./styles/code-lines.css",
     "./internal/api-request.css": "./styles/api-request.css",
     "./api-request.css": "./styles/api-request.css",
     "./internal/ui-sdk-document-components.css": "./styles/ui-sdk-document-components.css",

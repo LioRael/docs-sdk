@@ -57,12 +57,13 @@ import {
   partitionRendererStylesheet,
 } from "./style-graph.js"
 import { themeStyles } from "./adapter-theme.js"
+import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { createRequire } from "node:module"
 import { staticChunkClosure } from "./chunk-closure.js"
 import type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/web/islands"
 import { annotateDocuments } from "@docs-sdk-dev/node/internal/site-build"
 import { prepareSiteSsrBundle, type SiteSsrInput, prepareSiteSsr } from "./server-renderer.js"
-import { searchFiles } from "./adapter-search.js"
+import { searchFiles, searchWriterRevision } from "./adapter-search.js"
 export { searchFiles, type SiteSearchRecord, type SearchFilterOptions } from "./adapter-search.js"
 
 export { openSiteSsr, type SiteSsrInput } from "./server-renderer.js"
@@ -102,7 +103,10 @@ export async function buildSiteAssets(
     themeConfig?: ThemeConfig
     local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }
     components?: WebComponentModules
-    [clientFeaturesOption]?: readonly ClientFeature[]
+    [clientFeaturesOption]?: {
+      required: readonly ClientFeature[]
+      withTheme?: readonly ClientFeature[]
+    }
     nativePages?: readonly NativeModule[]
     persistenceModules?: readonly string[]
     themePlugins?: readonly ThemePluginEntry[]
@@ -118,6 +122,7 @@ export async function buildSiteAssets(
 ) {
   const server = join(stage, "server")
   const output = join(stage, "public")
+  const rendererModule = pathToFileURL(join(server, "render.mjs")).href
   const framework = options.renderer ?? "solid"
   const react = framework === "react"
   const renderer = fileURLToPath(
@@ -397,6 +402,11 @@ export async function buildSiteAssets(
         },
       },
     })
+    const features = options[clientFeaturesOption]
+    const theme = features?.withTheme
+      ? ((await import(rendererModule)) as { nativeThemeMarkup?: boolean })
+      : undefined
+    const clientFeatures = theme?.nativeThemeMarkup ? features?.withTheme : features?.required
     const frameworks = await Promise.all(compilers.map((compiler) => compiler.load()))
     await buildPhase("client", {
       base: "./",
@@ -408,7 +418,7 @@ export async function buildSiteAssets(
         ...frameworks,
         solid?.(solidOptions),
         examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
-        clientFeaturesPlugin(options[clientFeaturesOption]),
+        clientFeaturesPlugin(clientFeatures),
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
         themePlugin(
@@ -510,6 +520,9 @@ export async function buildSiteAssets(
         await cp(server, join(temporary, "server"), { recursive: true })
         await cp(output, join(temporary, "public"), { recursive: true })
         if (
+          options.theme ||
+          options.scopedThemes?.length ||
+          options.themePlugins?.length ||
           options.themePackage ||
           options.themeClientPackage ||
           options.persistenceModules?.length
@@ -541,7 +554,7 @@ export async function buildSiteAssets(
     htmlPage: Render
     nativeThemeTokens?: ThemeTokens
     nativeThemeAnnotator?: import("@docs-sdk-dev/core").CodeAnnotator
-  } = await import(pathToFileURL(join(server, "render.mjs")).href)
+  } = await import(rendererModule)
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find((chunk) => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Site client entry in the Vite manifest.")
@@ -560,8 +573,11 @@ export async function buildSiteAssets(
     styles.add(href)
     if (feature) featureStyles[href] = feature
   }
-  if (design.cssMode === "replace" && css === undefined)
-    throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
+  if (design.cssMode !== "extend" && css === undefined)
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      `site.theme.cssMode ${design.cssMode} requires site/style.css.`,
+    )
   if (design.cssMode === "extend") {
     const theme = await themeStyles(design, output, digest)
     await stylesheet(
@@ -570,7 +586,10 @@ export async function buildSiteAssets(
     )
     if (theme.documentComponents)
       await stylesheet(compileGeneratedStyle(theme.documentComponents), "document-components")
+    await stylesheet(compileGeneratedStyle(theme.codeLines), "code-lines")
   }
+  if (design.cssMode === "replace-skin")
+    await stylesheet(compileGeneratedStyle(themeTokenStyles(design)))
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset, skin, cssMode } = design
   const theme: SiteRenderTheme = {
@@ -673,7 +692,7 @@ export async function buildSiteAssets(
       return files?.length ? [[key, files.map((file) => "/" + file)]] : []
     }),
   )
-  if (css !== undefined && design.cssMode === "extend") await stylesheet(css)
+  if (css !== undefined && design.cssMode !== "replace") await stylesheet(css)
   const built = new Set(
     Object.entries(manifest)
       .filter(([, chunk]) => chunk.isDynamicEntry)
@@ -705,6 +724,7 @@ export async function buildSiteAssets(
           .sort()
           .map(async (file) => [file, digest(await readFile(join(server, file)))]),
       ),
+      searchWriterRevision,
       clientEntry.file,
       assetDigests,
       [...styles],

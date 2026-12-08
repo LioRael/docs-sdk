@@ -13,14 +13,17 @@ export function planPageResources(
   },
 ) {
   const features = new Set<SiteStyleFeature>()
+  const availableFeatures = Object.values(assets.featureStyles ?? {})
+  const customFeatures = availableFeatures.filter((feature) => feature !== "code-lines")
   let diagram = false
   if (options.native || options.customRenderers)
-    for (const feature of Object.values(assets.featureStyles ?? {})) features.add(feature)
-  if (Object.keys(assets.featureStyles ?? {}).length || assets.diagramScript)
+    for (const feature of customFeatures) features.add(feature)
+  if (availableFeatures.length || assets.diagramScript)
     for (const { artifacts } of document.sections) {
       for (const artifact of artifacts) {
         if (artifact.islands?.length || artifact.example || artifact.embeddedExamples?.length)
-          for (const feature of Object.values(assets.featureStyles ?? {})) features.add(feature)
+          for (const feature of customFeatures) features.add(feature)
+        if (artifact.html.includes("data-docs-decorated-code")) features.add("code-lines")
         if (
           artifact.codeAnnotations ||
           (assets.compileCode !== false && artifact.html.includes("<pre data-docs-twoslash"))

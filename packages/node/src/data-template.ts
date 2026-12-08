@@ -29,6 +29,7 @@ const format: JsonSchema = {
           field: name,
           markdown: { type: "string" },
           access: {},
+          when: {},
         },
       },
     },
@@ -41,6 +42,7 @@ type Section = {
   field?: string
   markdown?: string
   access?: AccessRule
+  when?: import("@docs-sdk-dev/reader").Condition
 }
 type Data = Record<string, string>
 
@@ -65,16 +67,19 @@ export function dataTemplate(bytes: string, source: string): Template<Data> {
     properties: Object.fromEntries(
       fields.map((section) => [section.field!, { type: "string" as const }]),
     ),
-    required: fields.filter((section) => section.required).map((section) => section.field!),
+    required: fields
+      .filter((section) => section.required && section.when === undefined)
+      .map((section) => section.field!),
   }
   return defineTemplate<Data>({
     id: value.id,
     source,
     schema: fromJsonSchema<Data>(jsonSchema),
-    sections: sections.map(({ id, title, required, markdown, field, access }) => ({
+    sections: sections.map(({ id, title, required, markdown, field, access, when }) => ({
       id,
       title,
       required,
+      ...(when !== undefined && { when }),
       ...(access !== undefined && { access: accessRules(access, source)[0] }),
       build({ data, source: entry }) {
         if (field === undefined) return { markdown: markdown!, source }

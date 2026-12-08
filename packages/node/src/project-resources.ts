@@ -37,7 +37,7 @@ export async function loadProjectResources(
     contexts: [] as Located<PublishedContext>[],
     outlines: [] as Located<OutlineDefinition>[],
     extensions: [] as Located<Extension>[],
-    navigation: [] as Located<readonly NavigationDefinition[]>[],
+    navigation: [] as (Located<readonly NavigationDefinition[]> & { directory: boolean })[],
     metadata: [] as (Located<MetadataDefinition> & { directory: boolean })[],
     ogRenderers: [] as Located<OgRendererDefinition>[],
     ogTemplates: [] as Located<OgTemplateDefinition>[],
@@ -123,7 +123,7 @@ export async function loadProjectResources(
       }
       case "navigation":
         if (!Array.isArray(value)) throw invalid("a navigation tree from defineNavigation()")
-        resources.navigation.push({ value, file, id })
+        resources.navigation.push({ value, file, id, directory: "directory" in descriptor })
         break
       case "component":
         if (!object || typeof object.name !== "string")

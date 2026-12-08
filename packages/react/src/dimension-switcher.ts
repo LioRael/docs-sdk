@@ -1,4 +1,5 @@
 import { createElement } from "react"
+import type { DimensionPreferenceProps } from "@docs-sdk-dev/web/dimension"
 import type { EditionPart } from "@docs-sdk-dev/core"
 import type { DocsLink } from "./navigation.js"
 
@@ -17,7 +18,23 @@ function DimensionOption({ part, link: Link }: { part: EditionPart; link?: DocsL
   return createElement("span", rest, part.text)
 }
 
+function Preference({ name, label, choices, valueLabel, available }: DimensionPreferenceProps) {
+  if (available === undefined && !choices.length) return null
+  const value = choices.find(({ current }) => current)?.value
+  return createElement(
+    "nav",
+    {
+      "aria-label": label,
+      hidden: available === false || undefined,
+      "data-docs-react-dimension": name,
+      "data-slot": "edition-dimension",
+    },
+    createElement("span", null, value && (valueLabel?.(value) ?? value)),
+  )
+}
+
 export const DimensionSwitcher = {
+  Preference,
   Root: "nav",
   Options: "ul",
   Trigger: "summary",

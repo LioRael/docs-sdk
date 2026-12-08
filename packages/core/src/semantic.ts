@@ -247,6 +247,7 @@ function collectInputs(
           template: document.template?.id,
           ...(document.origin && { origin: document.origin }),
           ...(document.availability && { availability: document.availability }),
+          ...(document.when && { when: document.when }),
           ...(document.description ? { description: document.description } : {}),
           authored: authoredRevision,
           contentRevision: contentRevision(document, contentFields),

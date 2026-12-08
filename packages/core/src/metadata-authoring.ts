@@ -10,6 +10,7 @@ export const pageFields = [
   "state",
   "derivedState",
   "availability",
+  "when",
   "title",
   "description",
   "draft",

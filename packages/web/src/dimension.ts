@@ -5,10 +5,12 @@ import {
   englishEditionText,
   type EditionSwitcher,
   type EditionText,
-} from "@docs-sdk-dev/core"
+} from "@docs-sdk-dev/core/internal/reading"
 import { documentKey, type Manifest, type RegisteredDimension } from "@docs-sdk-dev/reader"
 import type { ContextController } from "@docs-sdk-dev/core/context"
-import type { Identity } from "@docs-sdk-dev/core"
+import type { createReader, Identity } from "@docs-sdk-dev/reader"
+import { createReadingPreferences } from "./reading.js"
+import type { ResolvedDocument } from "./runtime.js"
 
 type DimensionPage = Manifest["documents"][number]
 
@@ -175,4 +177,143 @@ export function navigateToEdition(
 ) {
   const route = dimension.choices.find((choice) => choice.value === value)?.route
   if (route) navigate(route)
+}
+
+/** The host supplies the resolved axes and edition switchers from its current reading. */
+export function dimensionControlNames(
+  placement: string,
+  name: string | undefined,
+  definitions: readonly Pick<RegisteredDimension, "name">[],
+  editions: readonly Pick<EditionSwitcher, "dimension">[],
+) {
+  if (name) return [name]
+  if (placement !== "navigation.filters") return []
+  return [
+    ...new Set([
+      ...definitions.map((axis) => axis.name),
+      ...editions.map((axis) => axis.dimension),
+    ]),
+  ]
+}
+
+export interface DimensionPreferenceProps {
+  name: string
+  label: string
+  placement: string
+  available?: boolean
+  choices: readonly { value: string; current?: boolean; available?: boolean }[]
+  valueLabel?(value: string): string
+}
+
+export type ReadingDimensionControl =
+  | { kind: "preference"; props: DimensionPreferenceProps; key: string }
+  | { kind: "edition"; switcher: EditionSwitcher; name: string }
+
+/** Build controls from the axes and switchers already selected for this reading. */
+export function createReadingDimensionControls({
+  definitions,
+  available,
+  editions,
+  text,
+  choices,
+}: {
+  definitions: readonly RegisteredDimension[]
+  available: Readonly<Record<string, readonly string[]>>
+  editions: readonly EditionSwitcher[]
+  text: EditionText
+  choices(name: string): DimensionPreferenceProps["choices"]
+}) {
+  const definitionsByName = new Map(definitions.map((axis) => [axis.name, axis]))
+  const editionsByName = new Map(editions.map((axis) => [axis.dimension, axis]))
+  const preferenceChoices = new Map<string, DimensionPreferenceProps["choices"]>()
+  return (placement: string, name?: string): ReadingDimensionControl[] =>
+    dimensionControlNames(placement, name, definitions, editions).flatMap<ReadingDimensionControl>(
+      (name) => {
+        const axis = definitionsByName.get(name)
+        if (axis?.kind === "preference") {
+          let options = preferenceChoices.get(name)
+          if (!options) {
+            options = choices(name)
+            preferenceChoices.set(name, options)
+          }
+          return [
+            {
+              kind: "preference",
+              key: axis.id,
+              props: {
+                name,
+                label: axis.label ?? text.dimension(name),
+                placement,
+                choices: options,
+                available: !!available[name]?.length,
+                valueLabel: (value: string) => axis.presentation?.valueLabels?.[value] ?? value,
+              },
+            },
+          ]
+        }
+        const switcher = editionsByName.get(name)
+        return switcher ? [{ kind: "edition", switcher, name }] : []
+      },
+    )
+}
+
+/** Prepare named controls for an independent document surface using its pinned reading and local setters. */
+export function createDocumentDimensionControls(
+  reader: Pick<ReturnType<typeof createReader>, "context">,
+  page: Pick<ResolvedDocument, "document" | "reading" | "navigation">,
+  text: EditionText,
+  select: (id: string, value: string) => void,
+) {
+  const identity = page.document.identity
+  const { locked, persisted, requested } = page.reading
+  const request = {
+    edition: identity.dimensions,
+    locked,
+    persisted,
+    requested: { ...requested, ...page.reading.fallback },
+  }
+  const state = reader.context(identity, request)
+  const axes = new Map(state.definitions.map((axis) => [axis.name, axis]))
+  const controls = createReadingDimensionControls({
+    ...state,
+    editions: page.navigation.switchers,
+    text,
+    choices(name) {
+      return (state.available[name] ?? []).map((value) => {
+        const next = reader.context(identity, {
+          ...request,
+          requested: { ...request.requested, [name]: value },
+        })
+        return {
+          value,
+          current: state.effective[name] === value,
+          available:
+            !Object.hasOwn(locked ?? {}, name) && next.effective[name] === value && !!next.document,
+        }
+      })
+    },
+  })
+  return (placement: string, name?: string) =>
+    controls(placement, name).map((control) => {
+      if (control.kind === "edition") return control
+      const { name, label, valueLabel, choices, available } = control.props
+      const axis = axes.get(name)!
+      const behavior = createReadingPreferences(
+        { [name]: { values: choices.map(({ value }) => value) } },
+        {
+          read: () => state.effective,
+          change: (_name, value) => select(axis.id, value),
+          allowed: (_name, value) =>
+            choices.some((choice) => choice.value === value && choice.available),
+        },
+      )
+      return {
+        kind: "preference" as const,
+        name,
+        label,
+        ...(valueLabel && { optionLabel: valueLabel }),
+        available,
+        behavior,
+      }
+    })
 }

@@ -1,4 +1,5 @@
 @import "./api-request.css";
+@import "./code-lines.css";
 
 :where([data-docs-theme-scope], html[data-docs-preset]) {
   color-scheme: light dark;
@@ -322,6 +323,20 @@
   padding: 0;
 }
 
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is([data-docs-nav-separator], [data-docs-nav-fixed-label]) {
+  display: block;
+  padding: 0.2rem 0;
+  font-size: var(--docs-typography-small-size);
+  color: var(--muted);
+}
+
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-docs-nav-fixed-label]
+  + [data-docs-navigation-list] {
+  margin-left: 0.75rem;
+}
+
 /* Nested scopes are folders: a summary line, then their pages and folders indented beneath. */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .nav-folder {
@@ -403,7 +418,8 @@
   font-size: var(--docs-typography-small-size);
 }
 
-:where([data-docs-theme-scope], html[data-docs-preset]) [data-slot="edition-dimension"] {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-slot="edition-dimension"]:where(:not([hidden])) {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;

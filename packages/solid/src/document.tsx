@@ -31,6 +31,9 @@ import {
   type OutlineLayout,
   sourceLabel,
 } from "@docs-sdk-dev/web/document"
+import { labelsFor } from "@docs-sdk-dev/web/labels"
+import type { ThemeContent } from "@docs-sdk-dev/web/renderers"
+import { surfaceMarkup } from "./surface-markup.js"
 import type { ResolvedDocument } from "@docs-sdk-dev/web/runtime"
 import { createBrowserContextBridge, readingContextSurface } from "@docs-sdk-dev/web/context-bridge"
 import {
@@ -48,7 +51,9 @@ type SelectedDocument = ResolvedDocument & { status: "exact" | "fallback" }
 const Current = createContext<Accessor<SelectedDocument>>()
 export type DocumentRootProps = Parameters<typeof Root>[0]
 
-const AnchorPrefix = createContext<Accessor<string | undefined>>(() => undefined)
+const Frame = createContext<Accessor<{ prefix?: string; surface: "page" | "embedded" }>>(() => ({
+  surface: "embedded",
+}))
 
 export function useCurrentDocument() {
   return useContext(Current)
@@ -118,9 +123,10 @@ function ResolvedDocumentRoot(props: DocumentFrameProps & { state: SelectedDocum
   const selected = createMemo(() => props.state)
   const surface = () => documentSurface(props.surface)
   const prefix = () => props.anchorPrefix ?? (surface().local ? "docs-" + id : undefined)
+  const frame = createMemo(() => ({ prefix: prefix(), surface: surface().layout }))
   return (
     <Current value={selected}>
-      <AnchorPrefix value={prefix}>
+      <Frame value={frame}>
         <article
           data-docs-page=""
           data-docs-theme-scope=""
@@ -140,7 +146,7 @@ function ResolvedDocumentRoot(props: DocumentFrameProps & { state: SelectedDocum
             scrollRoot={props.scrollRoot}
           />
         </article>
-      </AnchorPrefix>
+      </Frame>
     </Current>
   )
 }
@@ -168,10 +174,12 @@ function CompiledBody(props: {
     { kind: "compiled" }
   >["sections"]
   registry?: SurfaceIslandRegistry
+  theme?: ThemeContent<JSX.Element>
   page: SelectedDocument
   persistence?: BrowserPersistenceOptions
   urlSync?: boolean
 }) {
+  const frame = useContext(Frame)
   const [element, setElement] = createSignal<HTMLElement>()
   createEffect(
     () =>
@@ -179,11 +187,12 @@ function CompiledBody(props: {
         element(),
         props.registry,
         props.sections,
+        props.theme,
         props.page,
         props.persistence,
         props.urlSync,
       ] as const,
-    ([root, registry, , page, persistenceOptions, urlSync]) => {
+    ([root, registry, , , page, persistenceOptions, urlSync]) => {
       if (!root?.querySelector("[data-docs-island], [data-docs-scope]")) return
       const lifetime = new AbortController()
       void import("./islands.js")
@@ -239,13 +248,24 @@ function CompiledBody(props: {
         get each() {
           return props.sections
         },
-        children: ({ id, section, title, html }) =>
+        children: ({ id, section, title, html, render }) =>
           DocumentSectionFrame({
             id,
             title,
             contextSection: section,
             get children() {
-              return dynamic(() => "div" as const)({ innerHTML: html })
+              const theme = props.theme
+              const { locale } = props.page
+              const rendered =
+                theme &&
+                render?.(theme, surfaceMarkup, {
+                  locale,
+                  surface: frame().surface,
+                  labels: labelsFor(locale),
+                })
+              return dynamic(() => "div" as const)(
+                rendered ? { children: rendered.body } : { innerHTML: html },
+              )
             },
           }),
       })
@@ -260,6 +280,7 @@ function Content(
     section?: string
     format?: "auto" | "markdown"
     registry?: SurfaceIslandRegistry
+    theme?: ThemeContent<JSX.Element>
     persistence?: BrowserPersistenceOptions
     urlSync?: boolean
     loading?: JSX.Element
@@ -269,7 +290,8 @@ function Content(
   } = {},
 ) {
   const state = useCurrentDocument()
-  const prefix = useContext(AnchorPrefix)
+  const frame = useContext(Frame)
+  const prefix = () => frame().prefix
   const [attempt, setAttempt] = createSignal(0)
   const retry = () => setAttempt((value) => value + 1)
   const read = createMemo(() => {
@@ -281,6 +303,7 @@ function Content(
       section: props.section,
       prefix: prefix(),
       format: props.render ? "markdown" : props.format,
+      renderPlan: !!(props.theme?.renderers || props.theme?.profiles),
       signal: lifetime.signal,
     }).then(
       (result) => ({ document: document.document, result }),
@@ -307,6 +330,9 @@ function Content(
           },
           get registry() {
             return props.registry
+          },
+          get theme() {
+            return props.theme
           },
           get persistence() {
             return props.persistence
@@ -341,7 +367,8 @@ function Content(
 }
 function DocumentSection(props: { id: string; children?(section: Section): JSX.Element }) {
   const state = useCurrentDocument()
-  const prefix = useContext(AnchorPrefix)
+  const frame = useContext(Frame)
+  const prefix = () => frame().prefix
   const section = () => documentSection(state().document, props.id)
   return Show({
     get when() {
@@ -461,7 +488,8 @@ function EditLink(props: {
 
 function DocumentOutline(props: { view?: OutlineProjection | string; label?: string } = {}) {
   const state = useCurrentDocument()
-  const prefix = useContext(AnchorPrefix)
+  const frame = useContext(Frame)
+  const prefix = () => frame().prefix
   const entries = createMemo(() => state().selectOutline(props.view))
   function list(nodes: () => OutlineLayout[]): JSX.Element {
     return Outline.List({

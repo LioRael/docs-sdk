@@ -71,6 +71,35 @@ export default defineTemplate<{ changes: string }>({
 
 用 `content.tabs({ bind: key, items })` 将面板绑定到可选值有限的字符串上下文键。该键必须已注册，并授予 Tabs 读写权限。面板回调可以用 `context.get(otherKey)` 读取其他获授权的键。键名简写和显式的 `value.bind(value.context(key))` 都使用相同的绑定与权限检查。
 
+通过模板 section 的 `when` 字段，按阅读偏好或文档版本显示该章节。如果项目声明了包含 `react` 和 `next` 的 `framework` Dimension，可以使用以下模板：
+
+```ts
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+
+export default defineTemplate({
+  sections: {
+    overview: "Follow the installation steps for your host.",
+    server: {
+      title: "Server integration",
+      when: { framework: ["react", "next"] },
+      content: "Use the server entry point in your host application.",
+    },
+  },
+})
+```
+
+直接选择模板的页面和 Collection 生成的页面都会按相同条件显示章节。匹配的读者能在目录和 Markdown 中读到该章节。JSON 模板也接受相同条件。用 `["all", ...]`、`["any", ...]` 或 `["not", condition]` 组合条件，用 `null` 匹配维度缺席的情况。需要授权的内容使用[访问规则](/site/access/)。
+
+在普通 Markdown 页面中，可以用顶层指令表达同样的条件。
+
+```md
+:::when{framework="react next"}
+
+Use the server entry point in your host application.
+
+:::
+```
+
 ## 就近维护版本数据
 
 将 `release.data.json` 放在 `release.template.ts` 旁。在 `@locale=fr/release.data.json` 中只写实际变化的字段。路径中的每一项是一个对象键。可以显式替换整个数组或对象。模板 schema 会校验解析后的数据和页面显式提供的顶层字段。

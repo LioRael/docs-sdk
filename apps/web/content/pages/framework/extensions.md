@@ -21,15 +21,17 @@ The filename suffix identifies a resource anywhere under `content/`. This also w
 
 ## Review and activate a Registry extension
 
-Use the Registry when an installed package publishes a ready-to-use extension. List the entries and preview the extension's module, version, and source. Apply the returned review hash to write its activation file.
+Install the extension with your package manager and import its public entry in a local activation file.
 
 ```sh
-docs registry list --package @acme/docs-support
-docs registry preview support --package @acme/docs-support
-docs registry apply support --package @acme/docs-support --review <sha256>
+npm install @acme/docs-support
 ```
 
-List, preview, and apply only read or write resource files. The extension runs during the next build, using the same discovery path as a handwritten activation. After upgrading the npm dependency, review and apply its new pin before building. Delete the generated `.extension.ts` file to disable it. For a checked-out registry, `--registry vendor/registry.json --mode copy` installs the reviewed local source. Give that source an `.extension.ts` target for automatic discovery.
+Save this activation as `content/extensions/support.extension.ts`.
+
+Use `export { default } from "@acme/docs-support/support"` as its contents.
+
+The next build discovers the extension. The package-manager lockfile pins the installed version. For an existing Registry pin, preview its migration with `docs registry migrate <file>` and apply with `--apply <review>`. Delete the activation file to disable the extension.
 
 ## Copy editable Registry items
 
@@ -41,7 +43,7 @@ docs add getting-started --registry registry.json
 docs add getting-started --registry registry.json --apply <review>
 ```
 
-A published HTTPS catalog ending in `/registry.json` can use the same commands. Publish each named item as a sibling JSON file containing its text files. The review includes the catalog and every dependency retrieved from it.
+A published HTTPS catalog ending in `/registry.json` can use the same commands. Publish each named item as a sibling JSON file containing its text files. Use a plain item name for a dependency in that catalog or an absolute HTTPS item URL on the same origin. The review pins the exact catalog and dependency bytes.
 
 The preview shows the target bytes and reports which files already exist. Apply checks the same catalog, source files and targets. Install executable extension dependencies through the package manager and import their public entry from your Docs project.
 
@@ -81,23 +83,7 @@ export default defineExtension({
 
 Publish the SDK peer range in `package.json`. Give configurable instances stable names with `instance` and scope the IDs of their contributions to avoid collisions. Reference a specific instance as `acme/support#helpdesk` in `requires` or `optionalRequires`. Include an explicitly composed descriptor in `extends` when the extension itself supplies the dependency. Build errors identify an activation file for duplicate identities, missing dependencies, cycles, and incompatible versions.
 
-To make a ready-to-use descriptor available through the Registry, publish an entry that default-exports the descriptor. Declare the public module and its file in your package manifest.
-
-```json
-{
-  "exports": { "./support": "./dist/support.js" },
-  "docsSdkRegistry": {
-    "support": {
-      "kind": "extension",
-      "module": "@acme/docs-support/support",
-      "source": "dist/support.js",
-      "target": "content/extensions/support.extension.ts"
-    }
-  }
-}
-```
-
-The public module must resolve to the declared source file. For a factory that requires consumer options, document the handwritten activation instead, or publish a separate default descriptor for common settings.
+Expose the descriptor through your package's `exports` so consumers can import it in an activation file. For a factory that requires consumer options, document the factory call or export a separate descriptor with common defaults. To distribute editable files from the same package, use `docsSdkRegistryFile` in its manifest to point to a packaged shadcn Registry JSON file.
 
 When a build reports a version mismatch, open the activation file named in the diagnostic. Check the required range against the enabled version. Enable or install a compatible package version, or update the range after testing the newer contribution. A failed build leaves the last successful publication available.
 
@@ -184,3 +170,7 @@ Include the Skill file in the npm tarball. Set the descriptor version to the pac
 ## Compose a source and its output
 
 The pinned Notion preset puts provider configuration and publication in one extension file. Run `docs add notion` to preview its source, then apply the review and set the snapshot path. Source, Collection and Template declarations can be extracted when multiple consumers need to reuse them. For a custom producer that needs a credential, pass `env("HANDBOOK_TOKEN")` from `@docs-sdk-dev/core/authoring` and dereference it with `context.readSecret` in the source adapter. Node resolves the selected name at extraction time. The SDK disables persistent caching for that extraction and rejects returned records containing the selected credential. The package producer runs as trusted build code. Use the regular Access rules and Context Grants for the data the source delivers.
+
+## Migrate an old Registry pin
+
+Run `docs registry migrate content/extensions/notes.extension.ts` to review the current file and its replacement. Run the same command with `--apply <review>` to apply the reviewed bytes in place. Copied source files and copied JSON templates keep their paths and content. An installed extension becomes an ordinary re-export of its public module. Migration verifies the installed package against the old pin before removing it. After migration, your package manager and lockfile control dependency updates. A package-backed template becomes editable local data after its version and definition are verified. A standalone pin file under `content/.docs-sdk-registry/` is removed after verification. Keep the package and any existing imports in your project.

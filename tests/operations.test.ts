@@ -218,6 +218,7 @@ test("the host registry is a complete, discoverable contract", () => {
       "content.scaffold.apply",
       "registry.source.apply",
       "registry.apply",
+      "registry.migrate.apply",
       "template.registry.apply",
       "sources.sync",
       "sources.restore",

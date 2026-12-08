@@ -8,7 +8,7 @@ import {
   type JsonSchema,
   type RelationType,
 } from "@docs-sdk-dev/core"
-import { digest } from "@docs-sdk-dev/node/internal/project"
+import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 
 import {
   text,

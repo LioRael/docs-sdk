@@ -2,6 +2,9 @@ import { packageInstallCommands } from "./package-install.js"
 import type { ExampleSetup } from "./model.js"
 import {
   DocsError,
+  conditionReferences,
+  canonicalJson,
+  type Condition,
   contextKey,
   resolveContext,
   isPublicationPath,
@@ -231,6 +234,7 @@ export interface ExampleDefinition extends ExampleFallbackDefinition {
   setup?: Omit<ExampleSetup, "installCommands">
   controls?: ExampleControls
   context?: Record<string, string>
+  when?: Condition
 }
 export type DefinedExample = Fragment &
   ExampleFallback & {
@@ -239,7 +243,7 @@ export type DefinedExample = Fragment &
   }
 export interface ExampleVariantDefinition extends Omit<
   ExampleDefinition,
-  "id" | "context" | "markdown"
+  "id" | "context" | "markdown" | "when"
 > {
   when: Record<string, string>
   markdown?: string
@@ -248,6 +252,7 @@ export interface ExampleGroupDefinition extends ExampleFallbackDefinition {
   preload?: IslandPreload
   id: string
   verify?: ExampleVerification
+  when?: Condition
   variants: readonly ExampleVariantDefinition[]
 }
 export function defineExample(
@@ -255,7 +260,14 @@ export function defineExample(
 ): DefinedExample {
   if (!definition.id?.trim())
     throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected an example identity.")
-  const { id, preload } = definition
+  const { id, preload, when } = definition
+  conditionReferences(
+    when,
+    (message) => {
+      throw new DocsError("DOCS_EXAMPLE_INVALID", message, { source: id, field: "when" })
+    },
+    () => {},
+  )
   if (preload !== undefined && !islandPreloadPolicies.includes(preload))
     throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected a supported island preload policy.", {
       source: id,
@@ -263,7 +275,7 @@ export function defineExample(
     })
   if ("variants" in definition) {
     const fallback = resolveFallback(definition, { id, context: {}, props: {} })
-    const variants = definition.variants.map((variant) => {
+    const variants = definition.variants.map(({ when: context, ...variant }) => {
       const inherited =
         variant.markdown === undefined && variant.projection === undefined
           ? { markdown: definition.markdown, projection: definition.projection }
@@ -273,10 +285,10 @@ export function defineExample(
         ...inherited,
         preload: variant.preload ?? preload,
         id,
-        context: variant.when,
+        context,
       })
     })
-    return groupExamples(id, fallback, variants, definition.verify)
+    return groupExamples(id, fallback, variants, definition.verify, when)
   }
   const { context } = definition
   const fallback = resolveFallback(definition, {
@@ -371,6 +383,7 @@ export function defineExample(
       export: module.export,
       ...(files?.length && { files: [...new Set(files)] }),
       ...(context && { context }),
+      ...(when && { when }),
       ...(controls && { controls }),
     },
   }
@@ -381,6 +394,7 @@ export function groupExamples(
   fallback: string | ExampleFallback,
   assets: readonly DefinedExample[],
   verify?: ExampleVerification,
+  condition?: Condition,
 ): DefinedExample {
   const group =
     typeof fallback === "string"
@@ -393,6 +407,18 @@ export function groupExamples(
     throw new DocsError(
       "DOCS_EXAMPLE_INVALID",
       "Expected a named example with variants and a portable fallback.",
+    )
+  const when = condition ?? assets[0]?.example.when
+  if (
+    condition === undefined &&
+    assets.some(
+      ({ example }) => canonicalJson(example.when ?? null) !== canonicalJson(when ?? null),
+    )
+  )
+    throw new DocsError(
+      "DOCS_EXAMPLE_AMBIGUOUS",
+      "Conflicting reading conditions for " + id + ".",
+      { source: id, field: "when" },
     )
   const defaults = verification(verify, id)
   const variants = assets
@@ -425,7 +451,13 @@ export function groupExamples(
   }
   return {
     ...group,
-    example: { id, source: variants[0]!.source, variants, ...(defaults && { verify: defaults }) },
+    example: {
+      id,
+      source: variants[0]!.source,
+      variants,
+      ...(when && { when }),
+      ...(defaults && { verify: defaults }),
+    },
   }
 }
 

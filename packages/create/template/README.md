@@ -27,7 +27,7 @@ export default defineConfig({
 })
 ```
 
-For preset selection and typed Solid slots, read the [configuration reference](https://docs-sdk.dev/reference/configuration/).
+To change the layout or add a named region, create `site/theme.tsx` and export `defineTheme` from `@docs-sdk-dev/solid/theme`. A project created with `--renderer react` uses `@docs-sdk-dev/react/theme` in the same file. See the [layout guide](https://docs-sdk.dev/framework/custom-layout/) for the slot and layout APIs.
 
 ## Enable an extension
 

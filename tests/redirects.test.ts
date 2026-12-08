@@ -13,6 +13,7 @@ import {
   type Document,
 } from "@docs-sdk-dev/core"
 import { type Manifest } from "@docs-sdk-dev/reader"
+import { projectRedirects } from "@docs-sdk-dev/node/internal/project"
 import { compileMarkdown, headingSlug } from "../packages/core/src/markdown.ts"
 
 const routes = ["/guide/getting-started/", "/components/disclosure/"]
@@ -57,6 +58,38 @@ test("a redirect may not hide a page, repeat, escape the site or point at a miss
   fails([{ from: "/old", to: "/guide/missing/" }], /does not publish/)
   fails([{ from: "/old", to: "https://" }], /not a valid URL/)
   fails([{ from: "/old" }], /needs a target/)
+})
+
+test("directory indexes retain edited links and old edition aliases", () => {
+  const documents: Document[] = [
+    {
+      identity: { scope: "guide", id: "home", dimensions: { locale: "en" } },
+      route: "/guide/",
+      placementRoute: "/guide/",
+      legacyIndex: true,
+      key: "guide/home",
+      title: "Guide",
+      provenance: [],
+      sections: [],
+      mode: "markdown",
+      omitted: [],
+    },
+  ]
+  const aliases = projectRedirects(
+    documents,
+    [
+      { from: "/guide", to: "/guide/home/" },
+      { from: "/start", to: "/en/guide/home/?tab=install#step" },
+    ],
+    { locales: ["en"], defaultLocale: "en" },
+    ["locale"],
+    { editions: "values", omitDefaults: true },
+  )
+  const targets = new Map(aliases.map(({ from, to }) => [from, to]))
+  assert.equal(targets.get("/guide/home/"), "/guide/")
+  assert.equal(targets.get("/en/guide/home/"), "/guide/")
+  assert.equal(targets.get("/start/"), "/guide/?tab=install#step")
+  assert.equal(targets.has("/guide/"), false)
 })
 
 test("the redirect page refreshes, links and is not indexed; its target is escaped", () => {

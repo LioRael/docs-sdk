@@ -1,4 +1,4 @@
-import { parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
+import { parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 
 export const escapeAttribute = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")
@@ -109,4 +109,28 @@ export function nativeHeadAdditions(html: string) {
     )
   })
   return serialize(fragment)
+}
+
+/** Keep the header search for layouts that did not render the dedicated search region. */
+export function reconcileLayoutSearch(html: string) {
+  if (!html.includes('data-docs-layout-search=""')) return html
+  const fallback: { startOffset: number; endOffset: number }[] = []
+  let placed = false
+  function visit(parent: DefaultTreeAdapterTypes.ParentNode) {
+    for (const node of parent.childNodes) {
+      if (!("tagName" in node)) continue
+      if (node.attrs.some(({ name }) => name === "data-docs-layout-search")) placed = true
+      if (
+        node.sourceCodeLocation &&
+        node.attrs.some(({ name }) => name === "data-docs-header-search-fallback")
+      )
+        fallback.push(node.sourceCodeLocation)
+      visit(node)
+    }
+  }
+  visit(parse(html, { sourceCodeLocationInfo: true }))
+  if (!placed) return html
+  for (const { startOffset, endOffset } of fallback.toReversed())
+    html = html.slice(0, startOffset) + html.slice(endOffset)
+  return html
 }

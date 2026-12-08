@@ -1,9 +1,11 @@
+export { analyzeProjectSemantics, prepareProjectAnalysis } from "./project-analysis.js"
 export { discoverConfig, type DiscoveredEntry, type ProjectDefinition } from "./load-config.js"
 export {
   capture,
   captureExpected,
   createPageAssemblyCache,
   digest,
+  editSnapshotInputs,
   loadProject,
   materializeSnapshot,
   navigationFiles,
@@ -33,4 +35,4 @@ export {
 } from "./project-symbols.js"
 export { projectAuthoringPaths } from "./project-discovery.js"
 
-export { scopedThemeFile } from "./project-discovery.js"
+export { scopedThemeFile, sectionCompanion } from "./project-discovery.js"

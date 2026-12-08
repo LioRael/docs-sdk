@@ -1,6 +1,7 @@
+import type { NavigableDocument, NavigationNode } from "./directory-navigation.js"
 import { DocsError } from "./model.js"
-import { matchesCondition, type Condition } from "./condition.js"
-import type { Context } from "./semantic.js"
+import { documentApplies, type Condition } from "./condition.js"
+import { contextKey, type Context } from "./semantic.js"
 
 export interface NavigationPresentation {
   theme?: string | null
@@ -15,6 +16,9 @@ export interface NavigationPlacement {
   title: string
   kind: string
   description?: string
+  icon?: string
+  defaultOpen?: boolean
+  collapsible?: boolean
   route?: string
   document?: string
   availability?: Context
@@ -34,13 +38,39 @@ export function selectNavigationView(
   name: string,
   context: Context,
 ) {
-  const size = Object.keys(context).length
-  return views.find(
-    (view) =>
-      view.name === name &&
-      Object.keys(view.context).length === size &&
-      matchesCondition(view.context, context),
-  )
+  const key = contextKey(context)
+  return views.find((view) => view.name === name && contextKey(view.context) === key)
+}
+
+/** Convert an already selected directory into the same placement model as an authored sidebar. */
+export function automaticSidebar(
+  sections: readonly NavigationNode[],
+  context: Context,
+  byRoute: ReadonlyMap<string, Pick<NavigableDocument, "key" | "availability" | "when">>,
+): PublishedNavigation {
+  function group(node: NavigationNode): NavigationPlacement {
+    return {
+      id: "scope:" + node.scope,
+      kind: "group",
+      title: node.label,
+      children: [
+        ...node.items.map(({ entity, route, title }) => {
+          const target = byRoute.get(route)
+          return {
+            id: entity,
+            kind: "document",
+            title,
+            route,
+            document: target?.key,
+            ...(target?.availability && { availability: target.availability }),
+            ...(target?.when && { when: target.when }),
+          }
+        }),
+        ...node.children.map(group),
+      ],
+    }
+  }
+  return { name: "sidebar", context, nodes: sections.map(group), reads: [] }
 }
 
 /** Prune inapplicable destinations and groups that lose all their children. */
@@ -53,28 +83,38 @@ export function filterNavigationView(
     const visible: NavigationPlacement[] = []
     let changed = false
     for (const node of nodes) {
-      if (
-        !matchesCondition(node.availability, context) ||
-        !matchesCondition(node.when, context) ||
-        (include !== undefined && !include(node))
-      ) {
+      if (!documentApplies(node, context) || (include !== undefined && !include(node))) {
         changed = true
         continue
       }
       const children = node.children && filter(node.children)
-      if (node.children?.length && !children?.length) {
-        changed = true
-        continue
-      }
       if (children !== node.children) {
         changed = true
-        visible.push({ ...node, children })
+        if (children?.length) visible.push({ ...node, children })
       } else visible.push(node)
     }
-    return changed ? visible : nodes
+    const pruned = trimNavigationSeparators(visible)
+    return changed || pruned !== visible ? pruned : nodes
   }
   const nodes = filter(view.nodes)
   return nodes === view.nodes ? view : { ...view, nodes }
+}
+
+/** Drop separators without visible destinations around them. */
+export function trimNavigationSeparators(nodes: NavigationPlacement[]): NavigationPlacement[] {
+  if (!nodes.some((node) => node.kind === "separator")) return nodes
+  const visible: NavigationPlacement[] = []
+  let separator: NavigationPlacement | undefined
+  for (const node of nodes) {
+    if (node.kind === "separator") {
+      separator = node
+    } else {
+      if (separator && (separator.title || visible.length)) visible.push(separator)
+      separator = undefined
+      visible.push(node)
+    }
+  }
+  return visible.length === nodes.length ? nodes : visible
 }
 
 /** The first placement of a document is its default. A host retaining a placement may select its other path. */
@@ -119,4 +159,19 @@ export function navigationPresentation(
     {},
     ...breadcrumbs.map((placement) => placement.presentation),
   ) as NavigationPresentation
+}
+
+/** Resolve page-local presentation over the canonical navigation placement's defaults. */
+export function resolveDocumentPresentation(
+  document: { key: string; presentation?: NavigationPresentation },
+  navigation: { views?: Readonly<Record<string, PublishedNavigation>> },
+) {
+  const group = navigationPresentation(navigation.views, document.key)
+  return {
+    group,
+    theme: group.theme,
+    toc: document.presentation?.toc ?? group.toc ?? true,
+    outlineActions: document.presentation?.outlineActions ?? group.outlineActions ?? true,
+    sidebar: document.presentation?.sidebar ?? group.sidebar ?? "sidebar",
+  }
 }

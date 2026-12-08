@@ -66,9 +66,10 @@ export default {
   )
   await put("site/labels/fr.json", JSON.stringify({ exampleVerified: "Contrôles confirmés" }))
 
+  const themePath = "content/pages/guide/_theme.tsx"
   const theme = (show?: string) =>
     put(
-      "site/theme.tsx",
+      themePath,
       `import { defineTheme } from "@docs-sdk-dev/solid/theme"
 import { verifiedExamplesTheme } from "@docs-sdk-dev/solid/verified-examples"
 export default defineTheme({ extends: verifiedExamplesTheme(${show ?? ""}) })`,
@@ -192,7 +193,7 @@ export default defineTheme({ extends: verifiedExamplesTheme(${show ?? ""}) })`,
   await report(["react"])
   assert.match(await page(), /<span class="docs-example-badge">Not verified<\/span>/)
 
-  await rm(join(root, "site/theme.tsx"))
+  await rm(join(root, themePath))
   assert.doesNotMatch(await page(), /docs-example-status/, "the default theme shows no badge")
 })
 

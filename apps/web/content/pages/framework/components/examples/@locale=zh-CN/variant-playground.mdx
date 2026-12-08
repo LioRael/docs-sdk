@@ -47,6 +47,8 @@ export const linkExample = defineExample({
 
 用 `<Example ref="link-preview" />` 放置示例。Code Block 和 Tabs 页面包含与本站框架偏好绑定的实时变体。
 
+要让整组示例只在特定阅读条件下出现，可在 `defineExample` 的顶层设置 `when`，例如 `{ framework: ["react", "next"] }`。可使用 `all`、`any` 与 `not` 组合条件。该条件同时约束预览和可移植正文。组内各变体照常按自己的版本选择值匹配。
+
 ## 部件结构 [#anatomy]
 
 `VariantPlayground` 是 React 的现成组件。条目包含 `id`、`context`、`controls`、`load`，以及可选的 `preload` 和资源提示。在 Solid Site 中，分组注册的 `defineExample` 通过现有宿主渲染匹配的变体。

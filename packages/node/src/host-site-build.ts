@@ -47,3 +47,4 @@ export {
   scaffoldWorkbenchSource,
   workbenchSource,
 } from "./workbench.js"
+export { hasPassiveThemeSlots } from "./theme-markup-analysis.js"

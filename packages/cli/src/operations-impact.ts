@@ -1,7 +1,7 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
-import { check, checkPage } from "./check.js"
-import { impact, impactPage, impactSections, type ImpactSection } from "./impact.js"
+import type { check, checkPage } from "./check.js"
+import type { impact, impactPage } from "./impact.js"
 
 import {
   sha256,
@@ -13,6 +13,8 @@ import {
   changeKind,
   diffRows,
   entityChange,
+  impactSections,
+  type ImpactSection,
 } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
 
@@ -304,7 +306,8 @@ export const impactOperations: readonly HostOperation[] = [
         },
       },
     },
-    run: (input: NonNullable<Parameters<typeof impact>[1]>, { root }: Host) => impact(root, input),
+    run: async (input: NonNullable<Parameters<typeof impact>[1]>, { root }: Host) =>
+      (await import("./impact.js")).impact(root, input),
   }),
   defineOperation({
     id: "docs.impact.page",
@@ -357,7 +360,8 @@ export const impactOperations: readonly HostOperation[] = [
         properties: { section: { enum: [section] }, items: { type: "array", items } },
       })),
     },
-    run: (input: Parameters<typeof impactPage>[1], { root }: Host) => impactPage(root, input),
+    run: async (input: Parameters<typeof impactPage>[1], { root }: Host) =>
+      (await import("./impact.js")).impactPage(root, input),
   }),
   defineOperation({
     id: "contracts.check",
@@ -371,7 +375,8 @@ export const impactOperations: readonly HostOperation[] = [
     idempotent: true,
     input: contractCheckInput,
     output: contractCheckOutput,
-    run: (input: NonNullable<Parameters<typeof check>[1]>, { root }: Host) => check(root, input),
+    run: async (input: NonNullable<Parameters<typeof check>[1]>, { root }: Host) =>
+      (await import("./check.js")).check(root, input),
   }),
   defineOperation({
     id: "contracts.check.page",
@@ -407,6 +412,7 @@ export const impactOperations: readonly HostOperation[] = [
         nextCursor: text,
       },
     },
-    run: (input: Parameters<typeof checkPage>[1], { root }: Host) => checkPage(root, input),
+    run: async (input: Parameters<typeof checkPage>[1], { root }: Host) =>
+      (await import("./check.js")).checkPage(root, input),
   }),
 ]

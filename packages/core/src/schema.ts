@@ -1,10 +1,33 @@
 import { canonicalJson } from "./semantic.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
+import { isJsonValue } from "@docs-sdk-dev/reader/content-schema"
 
 export interface PortableSchema<Input, Output = Input> extends StandardSchemaV1<Input, Output> {
   readonly jsonSchema: JsonSchema
   readonly outputJsonSchema?: JsonSchema
 }
+/** Read an explicit wire contract or ask a Standard JSON Schema validator to project it. */
+export function projectJsonSchema(
+  schema:
+    | (StandardSchemaV1 & { readonly jsonSchema?: unknown; readonly outputJsonSchema?: unknown })
+    | undefined,
+  direction: "input" | "output",
+): unknown {
+  const explicit = direction === "input" ? schema?.jsonSchema : schema?.outputJsonSchema
+  if (explicit !== undefined) return explicit
+  const conversion = schema?.["~standard"]?.jsonSchema
+  if (conversion) {
+    try {
+      const result = conversion[direction]({ target: "draft-2020-12" })
+      if (result && !Array.isArray(result) && typeof result === "object" && isJsonValue(result))
+        return result
+    } catch {
+      // A validator can support native inputs or transforms that have no portable representation.
+    }
+  }
+  if (direction === "output" && !conversion) return schema?.jsonSchema
+}
+
 type AnySchema = PortableSchema<any, any>
 export type SchemaInput<S extends AnySchema> = NonNullable<S["~standard"]["types"]>["input"]
 export type SchemaOutput<S extends AnySchema> = NonNullable<S["~standard"]["types"]>["output"]

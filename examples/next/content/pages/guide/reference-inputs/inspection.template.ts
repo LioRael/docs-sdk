@@ -8,5 +8,10 @@ export default defineTemplate<{ location: string; interval: number }>({
       content: ({ data }) =>
         `The ${data.location} station verifies the anemometer every ${data.interval} days.`,
     },
+    calibration: {
+      title: "Anemometer calibration",
+      when: { inspectionDetail: "calibration" },
+      content: "Record the anemometer serial number before calibrating.",
+    },
   },
 })

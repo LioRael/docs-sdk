@@ -1,7 +1,12 @@
+import {
+  planProjectPublication,
+  preparePublicPublicationView,
+  siteBasePath,
+} from "./publication-plan.js"
 import { isAgentApiPath } from "./agent-delivery.js"
 import { prepareAgentPublication } from "./agent-publication.js"
 import { digestCanonicalArray } from "./digest.js"
-import { projectDerivationOptions } from "./derivations.js"
+import { analyzeProjectSemantics } from "./project-analysis.js"
 import { createDimensionInspector, localeDimension } from "@docs-sdk-dev/reader"
 import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
 import { prepareMetadata, type MetadataPublication } from "./metadata-publication.js"
@@ -73,12 +78,11 @@ import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
 import {
   planPublicationAccess,
-  populateAccessPresentation,
   publicationAssetBytes,
-  publicPublicationAccess,
   type PublicationAccessPlan,
   type PublicationAccessView,
 } from "./access-publication.js"
+import { projectNavigationViews } from "./access-publication.js"
 import type { ProjectDefinition } from "./load-config.js"
 import { validatePublishedDimensionValues } from "./dimension-values.js"
 import {
@@ -148,8 +152,7 @@ export function siteRoot(url: string) {
   return base.href.replace(/\/$/, "")
 }
 
-export const siteBasePath = (root?: string) =>
-  root ? new URL(root).pathname.replace(/\/$/, "") : ""
+export { siteBasePath } from "./publication-plan.js"
 
 /**
  * Absolute page URLs for search engines, with `hreflang` alternates between the locale editions of a page.
@@ -470,7 +473,10 @@ function siteNavigation(site?: { navigation?: unknown }) {
   const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
   if (navigation === undefined) return {}
   const keys = navigation && typeof navigation === "object" ? Object.keys(navigation) : null
-  if (!keys || keys.some((key) => !["sidebar", "titles", "views", "viewSources"].includes(key)))
+  if (
+    !keys ||
+    keys.some((key) => !["sidebar", "titles", "views", "viewSources", "folderViews"].includes(key))
+  )
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation" })
   return navigation
 }
@@ -546,10 +552,10 @@ export function siteSettings(
       field: "site.agent",
     })
   const theme = resolveTheme(site?.theme)
-  if (theme.cssMode === "replace" && hasStylesheet === false)
+  if (theme.cssMode !== "extend" && hasStylesheet === false)
     throw new DocsError(
       "DOCS_SITE_INVALID",
-      "site.theme.cssMode replace requires site/style.css.",
+      `site.theme.cssMode ${theme.cssMode} requires site/style.css.`,
       { field: "site.theme.cssMode" },
     )
   if (
@@ -590,47 +596,15 @@ export function siteSettings(
 
 export function validateSemantics(
   documents: readonly Document[],
-  {
-    entities,
-    relations,
-    contracts,
-    contractRules,
-    registry,
-    snapshot,
-    dimensions,
-    dimensionDeclarations,
-    editions,
-    accessDelivery,
-  }: Pick<
-    OutputOptions,
-    | "registry"
-    | "entities"
-    | "relations"
-    | "contracts"
-    | "contractRules"
-    | "snapshot"
-    | "dimensions"
-    | "dimensionDeclarations"
-    | "editions"
-    | "accessDelivery"
-  >,
+  options: Parameters<typeof analyzeProjectSemantics>[1] &
+    Pick<OutputOptions, "contracts" | "contractRules" | "snapshot" | "accessDelivery">,
   build = buildSemanticIndex,
 ) {
-  const { index, diagnostics, derivations } = build(documents, {
-    digest,
-    entities,
-    relations,
-    registry,
-    // The complete project was already validated. A delivery subset must not reconstruct denied dependencies.
-    ...(accessDelivery
-      ? {}
-      : {
-          derivations: projectDerivationOptions(snapshot, {
-            dimensions,
-            dimensionDeclarations,
-            editions,
-          }),
-        }),
+  const { index, diagnostics, derivations } = analyzeProjectSemantics(documents, options, {
+    snapshot: options.snapshot,
+    // A restricted delivery cannot reconstruct denied dependencies.
+    derivations: !options.accessDelivery,
+    build,
   })
   if (diagnostics.length) {
     const [first] = diagnostics
@@ -640,8 +614,8 @@ export function validateSemantics(
     })
   }
   const report = checkContracts(index, createSemanticReader(index), {
-    config: contracts,
-    additionalContracts: contractRules,
+    config: options.contracts,
+    additionalContracts: options.contractRules,
     derivations: derivations?.rows,
   })
   const failed = report.findings.find(
@@ -705,11 +679,11 @@ export async function writeOutputs(
     editions,
     accessDelivery,
   }),
+  selected = publicationTargets(publication),
 ) {
   if (ssr) documents = web?.prepareCode?.(documents) ?? documents
   const publicFiles = assetFiles(snapshot, sourceAssets)
   const policy = editionPolicy(editions)
-  const selected = publicationTargets(publication)
   const assets = web
     ? await readdir(join(output, "assets"), { recursive: true, withFileTypes: true })
     : []
@@ -775,13 +749,14 @@ export async function writeOutputs(
       ? { ...folderTitles, ...settings.titles }
       : undefined
   if (titles) manifest.navigationTitles = titles
+  const navigationDefinitions = projectNavigationViews(site?.navigation, documents)
   if (accessDelivery) manifest.navigationViews = accessDelivery.view.navigationViews
   else if (
-    site?.navigation?.views ||
+    navigationDefinitions ||
     registry?.ordered.some((extension) => extension.navigation?.transform)
   )
     manifest.navigationViews = compileNavigationViews(
-      site?.navigation?.views,
+      navigationDefinitions,
       documents,
       semantics.index,
       registry?.ordered,
@@ -822,11 +797,24 @@ export async function writeOutputs(
   const visibilityGroups = (document: Document) =>
     products.get(document.key) ?? [document.identity.scope.split("/")[0]!]
   const visibilityAxes = new Map<string, Set<string>>()
+  const documentAxes = new Map<Document, ReadonlySet<string>>()
   for (const document of documents) {
-    if (!document.availability) continue
+    if (!document.availability && !document.when) continue
+    const keys = new Set(Object.keys(document.availability ?? {}))
+    conditionReferences(
+      document.when,
+      (message) => {
+        throw new DocsError("DOCS_PAGE_AVAILABILITY_INVALID", message, {
+          source: document.provenance[0]?.source ?? document.route,
+          field: "when",
+        })
+      },
+      (name) => keys.add(name),
+    )
+    documentAxes.set(document, keys)
     for (const group of visibilityGroups(document)) {
       const axes = visibilityAxes.get(group) ?? new Set<string>()
-      for (const key of Object.keys(document.availability)) axes.add(key)
+      for (const key of keys) axes.add(key)
       visibilityAxes.set(group, axes)
     }
   }
@@ -855,7 +843,7 @@ export async function writeOutputs(
       const keys = new Set([
         ...Object.keys(document.contextDefaults ?? {}),
         ...(document.contextVariants ?? []).flatMap(({ context }) => Object.keys(context)),
-        ...Object.keys(document.availability ?? {}),
+        ...(documentAxes.get(document) ?? []),
         ...(navigationAxes.get(canonicalJson(document.identity.dimensions)) ?? []),
         ...[...visibilityGroups(document)].flatMap((group) => [
           ...(visibilityAxes.get(group) ?? []),
@@ -1127,10 +1115,11 @@ export async function writeOutputs(
             ),
           }),
           documents: manifest.documents.map(
-            ({ identity, route, availability, contextDefaults, contextVariants }) => ({
+            ({ identity, route, availability, when, contextDefaults, contextVariants }) => ({
               identity,
               route,
               ...(availability && { availability }),
+              ...(when && { when }),
               ...(contextDefaults && { contextDefaults }),
               ...(contextVariants && {
                 contextVariants: contextVariants.map(({ context }) => ({ context })),
@@ -1142,7 +1131,7 @@ export async function writeOutputs(
     let home: string | undefined
     const hasHome = documents.some((document) => document.route === "/")
     const fullText: Parameters<typeof llmsFullText>[0][number][] = []
-    const defaultContext = documents.some((document) => document.availability)
+    const defaultContext = documents.some((document) => document.availability || document.when)
       ? createDimensionInspector(manifest)
       : undefined
     const defaultDocuments: typeof manifest.documents = []
@@ -1194,7 +1183,7 @@ export async function writeOutputs(
       }
       const pageMarkdown = markdown(documentMarkdown(document))
       if (
-        !document.availability ||
+        (!document.availability && !document.when) ||
         defaultContext?.inspect(document.identity, { edition: document.identity.dimensions })
           .document
       ) {
@@ -1452,14 +1441,18 @@ export async function withDelivery(
   run: (output: string, web?: WebBuild) => Promise<void>,
   stateRoot = root,
   withWeb?: WithWeb,
+  prepared?: ReturnType<typeof planProjectPublication>,
 ) {
-  if (
-    !options.accessDelivery &&
-    options.projectDefinition &&
-    planPublicationAccess(options.projectDefinition, documents, snapshot)
-  )
-    throw staticAccessError()
-  if (publicationTargets(options.publication).targets.has("web")) {
+  const plan =
+    prepared ??
+    planProjectPublication(
+      snapshot,
+      documents,
+      options.accessDelivery ? undefined : options.projectDefinition,
+      options.publication,
+    )
+  if (!options.accessDelivery && plan.access) throw staticAccessError()
+  if (plan.targets.targets.has("web")) {
     if (!withWeb)
       throw new DocsError(
         "DOCS_WEB_ADAPTER_MISSING",
@@ -1623,12 +1616,14 @@ export async function preparePublication(
   documents: Document[],
   options: Omit<OutputOptions, "snapshot">,
   builders: OutputBuilders = {},
+  prepared?: ReturnType<typeof planProjectPublication>,
 ) {
   const { accessDelivery, projectDefinition } = options
   if (
     !accessDelivery &&
-    projectDefinition &&
-    planPublicationAccess(projectDefinition, documents, snapshot)
+    (prepared
+      ? prepared.access
+      : projectDefinition && planPublicationAccess(projectDefinition, documents, snapshot))
   )
     throw staticAccessError()
   if (accessDelivery && (!options.ssr || !web?.accessBundleRevision)) throw staticAccessError()
@@ -1749,6 +1744,7 @@ export async function preparePublication(
     { ...options, snapshot: publicSnapshot, metadata: metadata || undefined },
     builders,
     semantics,
+    prepared?.targets,
   )
   if (accessDelivery)
     await storeSiteAccess(output, revision, snapshot, accessDelivery, web?.prepareCode)
@@ -1795,9 +1791,9 @@ export async function publish(
   accessSsr = false,
   observeDocuments?: (previous: PublicationRecord, current: PublicationRecord) => Promise<void>,
 ) {
-  const targets = publicationTargets(options.publication)
   const definition = options.projectDefinition
-  const plan = definition && planPublicationAccess(definition, documents, snapshot)
+  const delivery = planProjectPublication(snapshot, documents, definition, options.publication)
+  const { targets, access: plan } = delivery
   if (accessSsr) options = { ...options, dev: true, ...(plan && { ssr: true }) }
   if (options.ssr && !targets.targets.has("web"))
     throw new DocsError(
@@ -1817,7 +1813,7 @@ export async function publish(
       { ...options, snapshot },
       builders.entities?.build,
     )
-    populateAccessPresentation(plan, definition, documents, index, snapshot)
+    const view = preparePublicPublicationView(plan, definition, documents, index, snapshot)
     const files = [
       ...(assetFiles(snapshot, definition.sourceAssets) ?? []),
       ...plan.privateAssets
@@ -1835,7 +1831,6 @@ export async function publish(
         "The /api/docs path is reserved by the access-aware Site.",
       )
     const auth = siteAuth(definition.site, documents, definition.redirects ?? [], files)
-    const view = publicPublicationAccess(plan, documents)
     const accessDelivery = { plan, view, definition, documents, auth, files }
     const publicAssets = new Map(
       [...(definition.sourceAssets ?? [])].filter(([path]) => view.allowsAsset("/" + path)),
@@ -1917,7 +1912,15 @@ export async function publish(
       webCacheReason = web?.cacheReason
       devProxy = web?.devProxy
       compiledExamples = web?.compiledExamples ?? 0
-      const sealed = await preparePublication(output, web, snapshot, documents, options, builders)
+      const sealed = await preparePublication(
+        output,
+        web,
+        snapshot,
+        documents,
+        options,
+        builders,
+        delivery,
+      )
       revision = sealed.inventory.buildRevision
       inventoryRevision = sealed.revision
       const server = options.ssr ? await sealArtifacts(serverStage(output), revision) : undefined
@@ -1969,6 +1972,7 @@ export async function publish(
     },
     stateRoot,
     withWeb,
+    delivery,
   )
   if (
     previousPublication &&

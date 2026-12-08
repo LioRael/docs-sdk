@@ -72,6 +72,35 @@ Use `template: release` and `data: { changes: "Added a search filter." }` in pag
 
 Use `content.tabs({ bind: key, items })` to bind panels to a finite string context key. The key must be registered with a Tabs read and write grant. Panel callbacks can read other granted keys through `context.get(otherKey)`. Both the key shorthand and an explicit `value.bind(value.context(key))` use the same binding and permission checks.
 
+Set `when` on a template section to show it for particular reading preferences or editions. If the project declares a `framework` Dimension with `react` and `next`, use the following template:
+
+```ts
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+
+export default defineTemplate({
+  sections: {
+    overview: "Follow the installation steps for your host.",
+    server: {
+      title: "Server integration",
+      when: { framework: ["react", "next"] },
+      content: "Use the server entry point in your host application.",
+    },
+  },
+})
+```
+
+The section appears in the outline and Markdown for matching readers, whether a page selects the template directly or a Collection generates it. JSON templates accept the same condition. Use `["all", ...]`, `["any", ...]` or `["not", condition]` to combine rules. A match against `null` checks that the Dimension is absent. Use [access rules](/site/access/) for material that requires authorization.
+
+In a plain Markdown page, put the same selection in a top-level directive.
+
+```md
+:::when{framework="react next"}
+
+Use the server entry point in your host application.
+
+:::
+```
+
 ## Keep edition text next to its definition
 
 Place `release.data.json` alongside `release.template.ts`. In `@locale=fr/release.data.json`, write the fields that change. Each path is an array of object keys. A replacement may be a whole array or object. A template schema validates the resolved data together with any top-level fields supplied by the page.

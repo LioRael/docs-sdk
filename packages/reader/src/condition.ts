@@ -31,6 +31,16 @@ function isConditionExpression(rule: Condition): rule is Exclude<Condition, Cond
   return Array.isArray(rule)
 }
 
+export function ownContextValue(context: Context, name: string) {
+  return Object.hasOwn(context, name) ? context[name] : undefined
+}
+
+function matchesValue(expected: MatchValue | undefined, value: string | undefined) {
+  if (expected === null) return value === undefined
+  if (typeof expected === "string") return expected === value
+  return value !== undefined && expected?.includes(value) === true
+}
+
 export function matchesCondition(rule: Condition | undefined, context: Context): boolean {
   if (rule === undefined) return true
   if (isConditionExpression(rule)) {
@@ -44,12 +54,17 @@ export function matchesCondition(rule: Condition | undefined, context: Context):
         return !matchesCondition(rule[1], context)
     }
   }
-  return Object.entries(rule).every(([name, expected]) => {
-    const value = Object.hasOwn(context, name) ? context[name] : undefined
-    if (expected === null) return value === undefined
-    if (typeof expected === "string") return expected === value
-    return value !== undefined && expected?.includes(value) === true
-  })
+  return Object.entries(rule).every(([name, expected]) =>
+    matchesValue(expected, ownContextValue(context, name)),
+  )
+}
+
+/** A published document can carry a legacy exact match and an authored condition. */
+export function documentApplies(
+  page: { availability?: Context; when?: Condition },
+  context: Context,
+): boolean {
+  return matchesCondition(page.availability, context) && matchesCondition(page.when, context)
 }
 
 /** Reduce a condition against a settled prefix of the Dimension graph. */
@@ -77,7 +92,7 @@ export function remainingCondition(
   const remaining: [string, MatchValue | undefined][] = []
   for (const [name, expected] of Object.entries(rule)) {
     if (!settled.has(name)) remaining.push([name, expected])
-    else if (!matchesCondition({ [name]: expected }, context)) return false
+    else if (!matchesValue(expected, ownContextValue(context, name))) return false
   }
   return remaining.length ? Object.fromEntries(remaining) : true
 }
@@ -127,15 +142,15 @@ export function selectContextProjection<T extends { context: Context }>(
   context: Context,
   baseline?: Context,
 ): T | undefined {
-  const keys = new Set([
-    ...Object.keys(baseline ?? {}),
-    ...candidates.flatMap((candidate) => Object.keys(candidate.context)),
-  ])
+  const keys = [
+    ...new Set([
+      ...Object.keys(baseline ?? {}),
+      ...candidates.flatMap((candidate) => Object.keys(candidate.context)),
+    ]),
+  ]
   return candidates.find((candidate) =>
-    [...keys].every(
-      (name) =>
-        (Object.hasOwn(candidate.context, name) ? candidate.context[name] : undefined) ===
-        (Object.hasOwn(context, name) ? context[name] : undefined),
+    keys.every(
+      (name) => ownContextValue(candidate.context, name) === ownContextValue(context, name),
     ),
   )
 }

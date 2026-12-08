@@ -1,5 +1,6 @@
+import { scopedThemeCompanion } from "@docs-sdk-dev/web/theme"
 import { editSource } from "@docs-sdk-dev/core"
-import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, type NavigationDefinition } from "@docs-sdk-dev/core"
 import {
   ignoredInput,
   inputConfig,
@@ -9,6 +10,7 @@ import {
   digest,
   materializeSnapshot,
   scopedThemeFile,
+  snapshotFiles,
   toolchainState,
 } from "@docs-sdk-dev/node/internal/project"
 import {
@@ -16,9 +18,9 @@ import {
   themePackageName,
   themePackagePrefix,
 } from "@docs-sdk-dev/node/internal/registry"
-import type { WithWeb } from "@docs-sdk-dev/node/internal/site-build"
+import { hasPassiveThemeSlots, type WithWeb } from "@docs-sdk-dev/node/internal/site-build"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
-import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { staticNativeHeadings } from "@docs-sdk-dev/web/content-anchors"
 import { clientFeaturesOption, type ClientFeature } from "./adapter-virtual-modules.js"
 import { buildSiteAssets } from "./adapter.js"
@@ -108,7 +110,8 @@ export const withWeb: WithWeb = async (
     const webSnapshot = protectedInputs
       ? { ...snapshot, files: new Map([...snapshot.files].filter(([path]) => !blocked(path))) }
       : snapshot
-    const { components, examples, exampleSources, examplePreviews } = webModules(documents)
+    const { artifacts, components, examples, exampleSources, examplePreviews } =
+      webModules(documents)
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache =
       vite || process.env.DOCS_SDK_WEB_CACHE === "off"
@@ -123,12 +126,8 @@ export const withWeb: WithWeb = async (
             ),
           }
     const hasFence = (language: string) =>
-      documents.some((doc) =>
-        doc.sections.some((section) =>
-          section.artifacts.some((artifact) =>
-            artifact.html.includes(`<pre><code class="language-${language}">`),
-          ),
-        ),
+      artifacts.some((artifact) =>
+        artifact.html.includes(`<pre><code class="language-${language}">`),
       )
     const projectRoot = await realpath(root)
     const moduleEntries = Object.values(components).flatMap((component) =>
@@ -190,73 +189,139 @@ export const withWeb: WithWeb = async (
         continue
       if (theme.framework || !scopedThemes.has(theme.key)) scopedThemes.set(theme.key, file)
     }
-    const customMarkup =
+    if (scopedThemes.size) {
+      const owners = new Map<string, Set<string>>()
+      const declarations = new Set<string>()
+      function named(selection: unknown) {
+        if (typeof selection === "string") declarations.add(selection)
+      }
+      function navigationTheme(node: NavigationDefinition) {
+        if (node.kind !== "group" && node.kind !== "directory") return
+        named(node.presentation?.theme)
+        for (const child of node.children ?? []) if (child.kind !== "auto") navigationTheme(child)
+      }
+      for (const view of Object.values(site?.navigation?.views ?? {}))
+        if (!("records" in view)) view.forEach(navigationTheme)
+      for (const document of documents) named(document.meta?.theme)
+      for (const page of snapshotFiles(snapshot)) {
+        const file = page.source ?? page.path
+        if (!snapshot.files.has(file) || snapshot.files.get(file)?.git) continue
+        const key = scopedThemeCompanion(file)
+        const paths = owners.get(key) ?? new Set<string>()
+        paths.add(file)
+        owners.set(key, paths)
+      }
+      for (const document of documents) {
+        const source = editSource(document)
+        if (!source) continue
+        const key = scopedThemeCompanion(source)
+        const paths = owners.get(key) ?? new Set<string>()
+        paths.add(source)
+        owners.set(key, paths)
+      }
+      for (const [key, file] of scopedThemes) {
+        if (!key.endsWith(".theme")) continue
+        const choices = owners.get(key)
+        if (choices && choices.size > 1)
+          throw new DocsError(
+            "DOCS_SITE_INVALID",
+            "Several document files share this theme stem: " +
+              [...choices].sort().join(", ") +
+              ". Give the documents distinct stems.",
+            { source: file, field: "theme" },
+          )
+        // Access-filtered builds cannot diagnose unused named themes from a public projection.
+        // An imported theme can also be a private module of another project theme.
+        const name = posix.basename(key, ".theme")
+        if (
+          !choices &&
+          !declarations.has(name) &&
+          !access &&
+          file.startsWith("content/pages/") &&
+          ![...webSnapshot.files].some(
+            ([other, input]) =>
+              other !== file &&
+              /\.[cm]?[jt]sx?$/.test(other) &&
+              (input.text.includes("/" + posix.basename(key)) ||
+                input.text.includes("./" + posix.basename(key))),
+          )
+        )
+          throw new DocsError(
+            "DOCS_SITE_INVALID",
+            "This theme has no matching document file or named reference.",
+            { source: file, field: "theme" },
+          )
+      }
+    }
+    const customMarkup = Boolean(
       vite ||
-      theme?.module ||
       theme?.clientModule ||
       themeLayers?.length ||
-      scopedThemes.size ||
       nativePages.size ||
-      [
-        "site/theme.tsx",
-        "site/renderers.tsx",
-        "site/layout.tsx",
-        "site/render-page.ts",
-        "site/theme-client.ts",
-      ].some((file) => snapshot.files.has(file))
-    const features = new Set<ClientFeature>()
-    const artifacts = documents.flatMap(({ sections }) =>
-      sections.flatMap(({ artifacts }) => artifacts),
+      ["site/renderers.tsx", "site/layout.tsx", "site/render-page.ts", "site/theme-client.ts"].some(
+        (file) => snapshot.files.has(file),
+      ),
     )
+    const themeModules = [...(localTheme ? [localTheme] : []), ...scopedThemes.values()]
+    const themeMarkup =
+      !!theme?.module ||
+      themeModules.some((file) => {
+        const input = webSnapshot.files.get(file)
+        return !input || !hasPassiveThemeSlots(file, input.text)
+      })
     const hasExamples = artifacts.some(
       ({ example, embeddedExamples }) => example || embeddedExamples?.length,
     )
     const hasIslands = Object.keys(components).length > 0
-    if (hasExamples || customMarkup) features.add("examples")
-    if (hasIslands || customMarkup) features.add("islands")
-    if (hasIslands || hasExamples || customMarkup) {
-      features.add("islandPlan")
-      features.add("islandPreloader")
-      features.add("navigationPrefetch")
-    }
-    if (hasFence("mermaid")) features.add("diagrams")
     const dimensions =
       !dimensionInputs ||
       dimensionInputs.dimensionDeclarations?.length ||
       dimensionInputs.dimensions ||
       dimensionInputs.editions ||
       documents.some(({ dimensionDeclarations }) => dimensionDeclarations?.length)
-    if (dimensions || customMarkup || access) {
-      features.add("dimensions")
-      features.add("dimensionControls")
-      features.add("persistence")
-    }
-    if (dimensions || site?.context || customMarkup || access) features.add("contextBridge")
-    if (theme?.skin === "fumadocs" || customMarkup) features.add("fumadocsToc")
-    const markers = {
-      accordions: "data-docs-accordions",
-      tabs: /data-docs-(?:tabs|bound-case)/,
-      externalPage: 'data-docs-widget="external-page"',
-      apiRequest: 'data-docs-widget="api-request"',
-      imageZoom: "data-docs-image-zoom",
-      twoslash: "data-docs-twoslash",
-      askAi: "data-docs-ask-ai",
-      banner: "data-docs-banner-dismiss",
-      pageCopy: "data-docs-copy-page",
-      codeCopy: "<pre",
-    } as const
-    for (const [key, marker] of Object.entries(markers))
-      if (
-        customMarkup ||
-        hasIslands ||
-        hasExamples ||
-        artifacts.some(
-          ({ html, codeAnnotations }) =>
-            (key === "twoslash" && codeAnnotations) ||
-            (typeof marker === "string" ? html.includes(marker) : marker.test(html)),
+    function clientFeatures(customMarkup: boolean) {
+      const features = new Set<ClientFeature>()
+      if (hasExamples || customMarkup) features.add("examples")
+      if (hasIslands || customMarkup) features.add("islands")
+      if (hasIslands || hasExamples || customMarkup) {
+        features.add("islandPlan")
+        features.add("islandPreloader")
+        features.add("navigationPrefetch")
+      }
+      if (hasFence("mermaid")) features.add("diagrams")
+      if (dimensions || access) {
+        features.add("dimensions")
+        features.add("dimensionControls")
+        features.add("persistence")
+      }
+      if (dimensions || site?.context || access) features.add("contextBridge")
+      if (theme?.skin === "fumadocs" || customMarkup) features.add("fumadocsToc")
+      const markers = {
+        accordions: "data-docs-accordions",
+        tabs: /data-docs-(?:tabs|bound-case)/,
+        externalPage: 'data-docs-widget="external-page"',
+        apiRequest: 'data-docs-widget="api-request"',
+        imageZoom: "data-docs-image-zoom",
+        twoslash: "data-docs-twoslash",
+        askAi: "data-docs-ask-ai",
+        banner: "data-docs-banner-dismiss",
+        pageCopy: "data-docs-copy-page",
+        codeCopy: "<pre",
+      } as const
+      for (const [key, marker] of Object.entries(markers))
+        if (
+          customMarkup ||
+          hasIslands ||
+          hasExamples ||
+          artifacts.some(
+            ({ html, codeAnnotations }) =>
+              (key === "twoslash" && codeAnnotations) ||
+              (typeof marker === "string" ? html.includes(marker) : marker.test(html)),
+          )
         )
-      )
-        features.add(key as keyof typeof markers)
+          features.add(key as keyof typeof markers)
+      return [...features].sort()
+    }
     const web = await buildSiteAssets(
       root,
       stage,
@@ -283,7 +348,10 @@ export const withWeb: WithWeb = async (
         themePlugins: themeLayers,
         scopedThemes: [...scopedThemes].sort(([a], [b]) => a.localeCompare(b)),
         components,
-        [clientFeaturesOption]: [...features].sort(),
+        [clientFeaturesOption]: {
+          required: clientFeatures(customMarkup),
+          ...(themeMarkup && !customMarkup && { withTheme: clientFeatures(true) }),
+        },
         persistenceModules,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),
         exampleSources,

@@ -1,7 +1,14 @@
-import { DocsError, editSource, isSourceAssetPath, type Document } from "@docs-sdk-dev/core"
+import type { Document } from "@docs-sdk-dev/core"
+import { editSource, isSourceAssetPath } from "@docs-sdk-dev/core/internal/navigation"
+import { DocsError } from "@docs-sdk-dev/reader"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
-import { type NativeDocsTheme } from "@docs-sdk-dev/web/theme"
+import { type NativeDocsTheme } from "./theme.js"
+
+/** Match a companion to the physical document stem, including compound page extensions. */
+export function scopedThemeCompanion(source: string) {
+  return source.replace(/\.(?:(?:doc|page|view)\.)?(?:mdx?|json|tsx?)$/, "") + ".theme"
+}
 
 export function createScopedThemes<Node>(
   base: NativeDocsTheme<Node>,
@@ -19,7 +26,8 @@ export function createScopedThemes<Node>(
       entry ??
       ["content/pages", document.identity.scope, document.identity.id].filter(Boolean).join("/")
     ).split("/")
-    const stem = parts.pop()!.replace(/\.(?:(?:doc|page|view)\.)?(?:mdx?|json|tsx?)$/, "")
+    const companion = scopedThemeCompanion(parts.join("/"))
+    parts.pop()
     const paths: string[] = []
     const add = (path: string) => {
       if (Object.hasOwn(layers, path) && !paths.includes(path)) paths.push(path)
@@ -33,6 +41,7 @@ export function createScopedThemes<Node>(
     const themeOrigin = document.defaultOrigins?.findLast(({ field }) => field === "theme")
     const origin = themeOrigin?.source
     const explicit = origin ? !/(?:^|\/)_?meta\.(?:ts|json)$/.test(origin) : named !== undefined
+    const clearsTheme = named === null || themeOrigin?.action === "clear"
     function addNamed(name: string, owner: readonly string[], declaredAt?: string) {
       const candidates = Array.from(
         { length: owner.length },
@@ -52,11 +61,9 @@ export function createScopedThemes<Node>(
       if (owner !== parts) folders(owner)
       if (groupTheme !== null) addNamed(named, owner, origin)
     }
-    if (typeof groupTheme === "string" && !(explicit && themeOrigin?.action === "clear"))
-      addNamed(groupTheme, parts)
+    if (typeof groupTheme === "string" && !(explicit && clearsTheme)) addNamed(groupTheme, parts)
     if (explicit && typeof named === "string") addNamed(named, parts, origin)
-    const path = parts.join("/") + "/" + stem + ".theme"
-    if (!explicit && themeOrigin?.action !== "clear") add(path)
+    if (!explicit && !clearsTheme) add(companion)
     if (!paths.length) return
     const key = paths.join("\n")
     let scoped = cache.get(key)
@@ -111,6 +118,6 @@ export function scopedTokenStyles<Node>(
   scoped: ReturnType<ReturnType<typeof createScopedThemes<Node>>>,
   config?: ThemeConfig,
 ) {
-  if (!scoped?.tokens) return
+  if (!scoped?.tokens || config?.cssMode === "replace") return
   return themeTokenStyles(resolveTheme(config, scoped.theme.tokens))
 }

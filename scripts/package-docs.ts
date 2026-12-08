@@ -2,7 +2,8 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join, posix, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { documentMarkdown, type Document } from "@docs-sdk-dev/core"
-import { capture, loadProject, project } from "../packages/node/src/project.ts"
+import { capture } from "../packages/node/src/project.ts"
+import { prepareProjectAnalysis } from "../packages/node/src/project-analysis.ts"
 
 const packageGuidesByRole = {
   core: [
@@ -50,8 +51,8 @@ function installedMarkdown(
 export async function packagedManuals(root: string) {
   const web = resolve(root, "apps/web")
   const snapshot = await capture(web)
-  const definition = await loadProject(web, snapshot)
-  const documents = await project(snapshot, definition).compile()
+  const { model } = await prepareProjectAnalysis(web, snapshot)
+  const documents = await model.compile()
   const paths = new Map(documents.map((doc) => [doc.route, doc.route.slice(1, -1) + ".md"]))
   const manuals = new Map<string, Map<string, string>>()
   for (const [owner, guides] of Object.entries(packageGuidesByRole)) {

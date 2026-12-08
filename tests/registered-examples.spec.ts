@@ -385,3 +385,60 @@ test("one registered example selects its native module and matching source acros
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("a registered example can activate only in a matching reading projection", async ({
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/conditional-example-preview-"))
+  let server: Awaited<ReturnType<typeof serveDev>> | undefined
+  try {
+    await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      `
+      import { defineExample } from "@docs-sdk-dev/core"
+      export default {
+        dimensions: {
+          mode: { kind: "preference", values: ["desk", "field"], default: "desk" },
+          detail: { kind: "preference", values: ["brief", "complete"], default: "brief" },
+        },
+        examples: [defineExample({
+          id: "counter", source: "counter.tsx", markdown: "Portable field counter",
+          when: ["all", { mode: "field" }, ["not", { detail: "brief" }]],
+        })],
+      }
+    `,
+    )
+    await writeFile(
+      resolve(root, "counter.tsx"),
+      `
+      import { createSignal } from "solid-js"
+      export default function Counter() {
+        const [count, setCount] = createSignal(0)
+        return <button onClick={() => setCount(count() + 1)}>Reading counter {count()}</button>
+      }
+    `,
+    )
+    await writeFile(
+      resolve(root, "content/pages/guide/field.mdx"),
+      '# Field procedure\n\n<Example ref="counter" />\n',
+    )
+    server = await serveDev(root, { port: 0, log() {} })
+    const route = new URL("guide/field/", server.url)
+    await page.goto(route.href)
+    await expect(page.getByRole("heading", { name: "Field procedure" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /Reading counter/ })).toHaveCount(0)
+    await expect(page.getByText("Portable field counter")).toHaveCount(0)
+    route.searchParams.set("ctx.mode", "field")
+    route.searchParams.set("ctx.detail", "complete")
+    await page.goto(route.href)
+    const counter = page.getByRole("button", { name: "Reading counter 0" })
+    await expect(counter).toBeVisible()
+    await counter.click()
+    await expect(page.getByRole("button", { name: "Reading counter 1" })).toBeVisible()
+  } finally {
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

@@ -67,7 +67,9 @@ test("Node exposes only named workspace host capabilities", async () => {
       .filter((key) => key.startsWith("./internal/"))
       .sort(),
     [
+      "artifacts",
       "authoring",
+      "build-phases",
       "deployment",
       "mcp",
       "project",
@@ -235,6 +237,8 @@ test("source and emitted imports respect framework and host boundaries", async (
             ),
             source + " imports " + specifier,
           )
+          if (name === "web" && stage === "dist" && source.endsWith(".js"))
+            assert.notEqual(specifier, sdk + "core", source + " uses the authoring compiler entry")
           if (name === "reader" && !/^node\.(?:d\.)?[jt]s$/.test(source.split("/").at(-1)!))
             assert.ok(specifier.startsWith("."), source + " imports " + specifier)
         }

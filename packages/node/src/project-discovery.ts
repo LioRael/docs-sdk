@@ -4,7 +4,7 @@ import type { PageDiscoveryInput, Provenance, AuthoredPageData } from "@docs-sdk
 import { type ProjectDefinition } from "./load-config.js"
 import { filePattern, projectResourceFile } from "@docs-sdk-dev/core/resources"
 import { posix, resolve } from "node:path"
-import { DocsError, discoverPages } from "@docs-sdk-dev/core"
+import { DocsError, discoverPages, isNavigationDefinition } from "@docs-sdk-dev/core"
 import { isConventionExample } from "@docs-sdk-dev/core/sources"
 import {
   expandRouteParameters,
@@ -50,6 +50,12 @@ export function scopedThemeFile(file: string) {
   const match = /^((?:[^/]+\/)+(?:_theme|[^/]+\.theme))(?:\.(solid|react))?\.tsx$/.exec(file)
   if (match) return { key: match[1]!, framework: match[2] }
 }
+/** A section companion shares an authored document's stem and names one template section. */
+export function sectionCompanion(file: string) {
+  const match = /^(.+)\.([a-zA-Z0-9_-]+)\.section\.mdx?$/.exec(file)
+  return match && { owner: match[1]!, section: match[2]! }
+}
+
 function bodyRendererFile(source: string) {
   return source.replace(/(?:\.doc\.json|\.mdx?|\.json)$/, ".render.tsx")
 }
@@ -93,6 +99,7 @@ function createPageDiscovery(
     if (
       projectResourceFile(source) ||
       scopedThemeFile(source) ||
+      sectionCompanion(source) ||
       source === "content/documentation.module.ts" ||
       (mode === "example"
         ? !isConventionExample(original)
@@ -326,6 +333,63 @@ export function discoveredProjectPages(
     { generated: true },
   )
 }
+export function registerFolderNavigation(snapshot: Snapshot, definition: ProjectDefinition) {
+  const mayContainNavigation = ({ path, text }: { path: string; text: string }) => {
+    if (!/(?:^|\/)_?meta\.json$/.test(path)) return false
+    try {
+      const data: unknown = JSON.parse(text)
+      return record(data) && Array.isArray(data.pages) && data.pages.some(isNavigationDefinition)
+    } catch {
+      return false
+    }
+  }
+  if (
+    !discoveryState(snapshot).inputs.some(mayContainNavigation) &&
+    !(
+      isPlainDirectory(definition) &&
+      [...snapshot.files].some(
+        ([path, file]) =>
+          /(?:^|\/)_?meta\.ts$/.test(path) || mayContainNavigation({ path, text: file.text }),
+      )
+    )
+  )
+    return
+  const { folderNavigation } = discoveredProjectPages(
+    snapshot,
+    undefined,
+    isPlainDirectory(definition),
+    definition.pageDiscovery,
+    {
+      explicitFiles: new Set(
+        [...(definition.pages ?? []), ...(definition.federation?.pages ?? [])].map(
+          ({ file }) => file,
+        ),
+      ),
+    },
+  )
+  if (!folderNavigation.length) return
+  const navigation = definition.site?.navigation
+  const viewSources = { ...navigation?.viewSources }
+  for (const { id, source } of folderNavigation) {
+    if (Object.hasOwn(navigation?.views ?? {}, id))
+      throw new DocsError("DOCS_RESOURCE_CONFLICT", "Duplicate navigation view " + id, { source })
+    viewSources[id] = source
+  }
+  definition.site = {
+    ...definition.site,
+    navigation: { ...navigation, viewSources, folderViews: folderNavigation },
+  }
+  const resourceOrigins = definition.resourceOrigins
+  definition.resourceOrigins = () => [
+    ...(resourceOrigins?.() ?? []),
+    ...folderNavigation.map(({ id, source }) => ({
+      kind: "navigation" as const,
+      id,
+      file: source,
+    })),
+  ]
+}
+
 /** Folder titles from `_meta.json` files, by scope. */
 export function pageTitles(snapshot: Snapshot) {
   const state = discoveryState(snapshot)

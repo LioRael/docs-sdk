@@ -44,6 +44,24 @@ test("a file is a page: its folder is the scope, its name the ID, its first head
   )
 })
 
+test("directory index placement preserves semantic IDs and explicit placement", () => {
+  const source = "guide/@locale=fr/index.md"
+  const fallback = readPage(source, "---\nid: welcome\n---\n# Welcome\n", source)
+  const flat = readPage(source, "---\nid: welcome\n---\n# Welcome\n", source, undefined, true)
+  assert.deepEqual(
+    [fallback.id, fallback.placementRoute, fallback.legacyIndex],
+    ["welcome", "/guide/", true],
+  )
+  assert.deepEqual(
+    [flat.id, flat.placementRoute, flat.legacyIndex],
+    ["welcome", "/guide/", undefined],
+  )
+  const explicit = readPage(source, "---\nroute: /welcome/\n---\n# Welcome\n", source)
+  assert.equal(explicit.placementRoute, "/welcome/")
+  assert.equal(explicit.legacyIndex, undefined)
+  assert.equal(readPage("guide/page.md", "# Named page\n", source).placementRoute, undefined)
+})
+
 test("@name=value folders give a page an edition; the other folders are its scope", () => {
   const french = readPage(
     "cli/@version=v2/@locale=fr/install.md",

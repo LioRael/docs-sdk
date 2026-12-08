@@ -9,6 +9,7 @@ import {
   expectReferenceFieldResponse,
   expectReferenceResponse,
   expectReferenceRoutes,
+  expectReferenceTemplateCondition,
   expectReferenceSearch,
   expectReferenceTabs,
   fieldQuery,
@@ -60,6 +61,7 @@ for (const framework of ["solid", "react"] as const) {
           ).toBeVisible()
           await expect(page.getByRole("link", { name: "GitHub", exact: true })).toHaveCount(0)
           await expectReferenceRoutes(page, new URL(host.url).origin)
+          await expectReferenceTemplateCondition(page, new URL(host.url).origin)
           await expectReferenceResponse(
             await request.get(url(referenceRoute), {
               headers: { accept: "text/markdown" },
@@ -280,7 +282,7 @@ for (const renderer of ["solid", "react"] as const) {
   test(`${renderer} scoped layouts can place conditional reading controls under a mount path`, async ({
     page,
   }) => {
-    test.setTimeout(60_000)
+    test.setTimeout(180_000)
     await mkdir(".docs-sdk", { recursive: true })
     const root = await mkdtemp(resolve(".docs-sdk/site-reading-"))
     let host: Awaited<ReturnType<typeof serveSite>> | undefined
@@ -294,39 +296,63 @@ for (const renderer of ["solid", "react"] as const) {
           site: {
             renderer: "${renderer}", url: "https://example.test/manual/",
             navigation: { views: { sidebar: [
-              nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/full")], { presentation: { theme: "primary", toc: false } }),
+              nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic", { icon: "compass" }), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
               nav.group("Secondary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/disabled")], { presentation: { theme: "secondary" } }),
             ] } },
           },
           dimensions: {
             runtime: { kind: "preference", label: "Runtime", values: ["node", "browser"], default: "node" },
             detail: { kind: "preference", label: "Detail", values: ["brief", { id: "deep", when: { runtime: "browser" } }], default: "brief" },
+            display: { kind: "preference", label: "Display", values: ["plain", "annotated"], default: "plain", when: { runtime: "browser" } },
           },
         }
       `,
       )
       await writeFile(
         join(root, "content/pages/reading/guide.md"),
-        "# Mounted guide\n\n## Options\n\nPick a runtime.",
+        "---\npresentation: { outlineActions: false }\n---\n\n# Mounted guide\n\n## Options\n\nPick a runtime.",
       )
       await writeFile(
         join(root, "content/pages/reading/guide.theme.tsx"),
         `
+        ${renderer === "solid" ? 'import { staticRegion } from "@docs-sdk-dev/solid/theme"' : ""}
+        const Layout = ({ regions, dimensionControls }) => <div>
+          {regions.header()}
+          <div data-site-layout-search>{regions.search()}</div>
+          <aside aria-label="Custom reading options">
+            {dimensionControls("tools", "runtime")}
+            {dimensionControls("tools", "detail")}
+            {dimensionControls("tools", "display")}
+          </aside>
+          {regions.article()}
+          {regions.outline()}
+          <div data-reading-footer>{dimensionControls("footer", "runtime")}</div>
+        </div>
         export default {
-          Layout: ({ regions, dimensionControls }) => <div>
-            {regions.header()}
-            <aside aria-label="Custom reading options">{dimensionControls("tools", "runtime")}{dimensionControls("tools", "detail")}</aside>
-            {regions.article()}
-          </div>,
+          Layout: ${renderer === "solid" ? "staticRegion(Layout)" : "Layout"},
+          slots: { "outline.actions": () => <a href="#options">Outline action disabled by the page</a> },
         }
       `,
       )
       for (const [file, text] of Object.entries({
-        "primary.theme.tsx": 'export default { tokens: { colors: { accent: "#123456" } } }',
+        "primary.theme.tsx": `export default {
+          tokens: { colors: { accent: "#123456" } },
+          NavigationIcon: ({ name }) => name === "compass" ? <span data-reading-icon={name}>◆</span> : null,
+        }`,
         "secondary.theme.tsx": 'export default { tokens: { colors: { accent: "#765432" } } }',
         "automatic.md":
           "# Automatic filters\n\n## One\n\nFirst option.\n\n## Two\n\nSecond option.",
+        "automatic.theme.tsx": `export default { slots: {
+          "article.actions": () => <a href="#two">Jump to the second option</a>,
+          "navigation.drawer": () => <a href="#one">Jump to the first option</a>,
+        } }`,
         "full.md": "---\nlayout: full\n---\n\n# Full-width filters",
+        "cleared.md": "---\ntheme: null\n---\n\n# Cleared theme",
+        "named.md": "---\ntheme: secondary\n---\n\n# Selected theme",
+        "cleared.theme.tsx":
+          'export default { slots: { "article.after": () => "Discarded companion theme" } }',
+        "named.theme.tsx":
+          'export default { slots: { "article.after": () => "Discarded companion theme" } }',
         "disabled.md": "# Filters disabled",
         "disabled.theme.tsx": 'export default { slots: { "navigation.filters": null } }',
       }))
@@ -335,28 +361,132 @@ for (const renderer of ["solid", "react"] as const) {
       host = await serveSite(root, { port: 0, host: "127.0.0.1" })
       await page.goto(new URL("/manual/reading/guide/", host.url).href)
       await expect(page.getByRole("heading", { name: "Mounted guide" })).toBeVisible()
+      await expect(
+        page.getByRole("link", { name: "Outline action disabled by the page" }),
+      ).toHaveCount(0)
+      await expect(
+        page
+          .locator("[data-site-layout-search]")
+          .getByRole("button", { name: /^Search( the docs)?$/ }),
+      ).toBeVisible()
+      await expect(page.getByRole("button", { name: /^Search( the docs)?$/ })).toHaveCount(1)
       const tools = page.getByRole("complementary", { name: "Custom reading options" })
-      await tools.getByRole("combobox", { name: "Runtime" }).click()
+      const firstRuntime = tools.getByRole("combobox", { name: "Runtime" })
+      const secondRuntime = page
+        .locator("[data-reading-footer]")
+        .getByRole("combobox", { name: "Runtime" })
+      await expect(firstRuntime).toContainText("node")
+      const display = tools.getByRole("combobox", { name: "Display" })
+      const displayControl = tools.locator('[role="combobox"][aria-label="Display"]')
+      await expect(displayControl).toHaveCount(0)
+      await firstRuntime.press("Enter")
+      await expect(page.getByRole("listbox")).toBeVisible()
+      const firstPopup = await firstRuntime.getAttribute("aria-controls")
+      await page.keyboard.press("Escape")
+      await expect(firstRuntime).toBeFocused()
+      await secondRuntime.press("Enter")
+      await expect(page.getByRole("listbox")).toBeVisible()
+      const secondPopup = await secondRuntime.getAttribute("aria-controls")
+      expect(firstPopup).toBeTruthy()
+      expect(secondPopup).toBeTruthy()
+      expect(secondPopup).not.toBe(firstPopup)
+      await page.keyboard.press("Escape")
+      await expect(secondRuntime).toBeFocused()
+      await firstRuntime.click()
       await page.getByRole("option", { name: "browser" }).click()
       await expect(page).toHaveURL(/[?&]ctx.runtime=browser/)
+      await expect(firstRuntime).toContainText("browser")
+      await expect(secondRuntime).toContainText("browser")
       await tools.getByRole("combobox", { name: "Detail" }).click()
       await page.getByRole("option", { name: "deep" }).click()
       await expect(page).toHaveURL(/[?&]ctx.detail=deep/)
+      await display.click()
+      await page.getByRole("option", { name: "annotated" }).click()
+      await expect(page).toHaveURL(/[?&]ctx.display=annotated/)
       await page.reload()
+      await expect(display).toContainText("annotated")
       await expect(tools.getByRole("combobox", { name: "Detail" })).toContainText("deep")
+      await page.setViewportSize({ width: 390, height: 780 })
+      await secondRuntime.click()
+      await page.getByRole("option", { name: "node" }).click()
+      await expect(secondRuntime).toBeFocused()
+      await expect(firstRuntime).toContainText("node")
+      await expect(displayControl).toHaveCount(0)
+      const detail = tools.getByRole("combobox", { name: "Detail" })
+      await expect(detail).toContainText("brief")
+      await detail.click()
+      await expect(page.getByRole("option", { name: "deep" })).toHaveCount(0)
+      await page.keyboard.press("Escape")
+      await page.setViewportSize({ width: 1280, height: 720 })
       await page.goto(new URL("/manual/reading/automatic/", host.url).href)
       await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#123456")
+      const icon = page
+        .locator(".nav-desktop")
+        .getByRole("link", { name: "Automatic filters" })
+        .locator('[data-docs-navigation-icon][aria-hidden="true"] [data-reading-icon="compass"]')
+      await expect(icon).toBeVisible()
       await expect(page.locator("[data-docs-toc]")).toHaveCount(0)
+      const articleAction = page
+        .getByRole("main")
+        .getByRole("link", { name: "Jump to the second option" })
+      await expect(articleAction).toHaveAttribute("href", "#two")
+      const drawer = page.locator(".nav-mobile")
+      const drawerAction = drawer.getByRole("link", { name: "Jump to the first option" })
+      await expect(drawerAction).toBeHidden()
       await expect(page.getByRole("combobox", { name: "Runtime" })).toHaveCount(1)
       await page.setViewportSize({ width: 390, height: 780 })
+      const trigger = drawer.locator(':scope > summary, [data-slot="collapsible-trigger"]').first()
+      await trigger.click()
+      await expect(drawerAction).toBeVisible()
+      await expect(drawer.locator('[data-reading-icon="compass"]')).toBeVisible()
+      await trigger.click()
       await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()
       await page.getByRole("combobox", { name: "Runtime" }).click()
       await expect(page.getByRole("option", { name: "browser" })).toBeVisible()
       await page.goto(new URL("/manual/reading/full/", host.url).href)
+      await expect(page.locator("[data-docs-layout]")).toHaveAttribute("data-layout", "full")
       await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()
+      await page.goto(new URL("/manual/reading/cleared/", host.url).href)
+      await expect(page.getByRole("heading", { name: "Cleared theme" })).toBeVisible()
+      await expect(page.getByText("Discarded companion theme")).toHaveCount(0)
+      expect(
+        await page
+          .locator("html")
+          .evaluate((element) =>
+            getComputedStyle(element).getPropertyValue("--docs-color-accent").trim(),
+          ),
+      ).not.toBe("#123456")
+      await page.goto(new URL("/manual/reading/named/", host.url).href)
+      await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#765432")
+      await expect(page.getByText("Discarded companion theme")).toHaveCount(0)
       await page.goto(new URL("/manual/reading/disabled/", host.url).href)
       await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#765432")
       await expect(page.getByRole("combobox", { name: "Runtime" })).toHaveCount(0)
+
+      await host.close()
+      host = undefined
+      await mkdir(join(root, "site"), { recursive: true })
+      await writeFile(
+        join(root, "site/style.css"),
+        "main { color: var(--docs-color-accent, navy) }",
+      )
+      const config = join(root, "docs.config.ts")
+      const source = await readFile(config, "utf8")
+      for (const cssMode of ["replace-skin", "replace"]) {
+        await writeFile(
+          config,
+          source.replace("site: {", `site: { theme: { cssMode: "${cssMode}" },`),
+        )
+        await buildSite(root, { ssr: true })
+        host = await serveSite(root, { port: 0, host: "127.0.0.1" })
+        await page.goto(new URL("/manual/reading/named/", host.url).href)
+        await expect(page.getByRole("main")).toHaveCSS(
+          "color",
+          cssMode === "replace-skin" ? "rgb(118, 84, 50)" : "rgb(0, 0, 128)",
+        )
+        await host.close()
+        host = undefined
+      }
     } finally {
       await host?.close()
       await rm(root, { recursive: true, force: true })

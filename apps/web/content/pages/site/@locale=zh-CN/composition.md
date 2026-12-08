@@ -22,6 +22,12 @@ description: "复用文档结构、展示筛选后的集合，并为正文保留
 
 在目录元数据中使用文档 ID 安排生成页面的位置。如果同一页面属于多个栏目，为原来的文档标识添加第二个导航位置即可。两个入口都应指向同一路由。
 
+使用模板的页面可从同目录的 Source 读取数据。以 `guide/install.md` 为例，`guide/install.source.ts` 优先于最近目录中的 `source.ts`。同名 Source 先匹配页面 ID，再尝试绑定唯一符合上下文的记录。目录 Source 按页面 ID 匹配记录。
+
+可以设置 `sourceBinding: { source: "guide/install", record: "server" }` 显式选择 Source 和记录，或设置 `sourceBinding: null` 关闭自动绑定。显式提供的模板数据可以覆盖记录中的字段。渲染后的页面保留 Source 的来源与访问要求。
+
+只写了标题的页面也可以直接用同一个 Source 提供正文。让记录返回 `replace: { markdown: "按步骤安装。" }` 或其他可移植的 Content。手写正文优先，显式选择记录时可由记录取代正文。页面保留原有标题、ID 和路由。
+
 ## 核对集合中的改动
 
 编辑前，对生成的路由运行 `docs explain`，检查它给出的资源，再用 `docs impact` 对比内容和链接。如果某个覆盖项修改了模板章节，分别检查使用覆盖项的页面和继承默认值的页面。对照核验生成的 Markdown 和浏览器中的文章。

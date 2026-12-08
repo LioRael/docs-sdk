@@ -1,3 +1,4 @@
+import { resolveExampleAsset } from "./example-convention.js"
 import { initialDocumentState } from "./context.js"
 import type { DocumentStateDerivations } from "./content-schema.js"
 import {
@@ -10,7 +11,10 @@ import { projectCallbackContent } from "./bound-tabs.js"
 import { dimensionContext, documentDimensions, scopedContext } from "./dimension-context.js"
 import {
   canonicalJson,
+  conditionReferences,
+  type Condition,
   createDimensionRegistry,
+  matchesCondition,
   type RegisteredDimension,
 } from "@docs-sdk-dev/reader"
 import { projectExample, type DefinedExample } from "./source-reference.js"
@@ -34,7 +38,7 @@ import {
   type LiteralBlock,
 } from "./content-schema.js"
 import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/composition"
-import type { ComponentRegistry } from "./components.js"
+import { type ComponentRegistry } from "./components.js"
 import {
   bindingMarkup,
   compileMarkdown,
@@ -108,6 +112,7 @@ export interface PageInput {
   state?: Arguments
   derivedState?: DocumentStateDerivations
   availability?: Record<string, string>
+  when?: Condition
   access?: AccessRule
   editionAccess?: AccessRule
   inheritedAccess?: AccessRules
@@ -135,6 +140,7 @@ export interface PageInput {
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   slug?: string
   placementRoute?: string
+  legacyIndex?: true
   routeParameters?: Readonly<Record<string, string>>
   routeDimensions?: Readonly<Record<string, string>>
   meta?: Record<string, unknown>
@@ -279,6 +285,23 @@ function hasTemplateIdentity<Data>(template: TemplateDefinition<Data>): template
 }
 
 /** Declare sections by name, with static content, a callback, or the full section contract. */
+export function defineTemplate<
+  Schema extends StandardSchemaV1,
+  Data = NonNullable<Schema["~standard"]["types"]>["output"],
+>(
+  declaration: TemplateDeclaration<Data> & {
+    schema: Schema & StandardSchemaV1<unknown, Data>
+    id: string
+    source: TemplateSource
+    extends?: Template<Data>
+  },
+): Template<Data> & { schema: Schema }
+export function defineTemplate<
+  Schema extends StandardSchemaV1,
+  Data = NonNullable<Schema["~standard"]["types"]>["output"],
+>(
+  declaration: TemplateDeclaration<Data> & { schema: Schema & StandardSchemaV1<unknown, Data> },
+): TemplateDefinition<Data> & { schema: Schema }
 export function defineTemplate<Data>(
   declaration: TemplateDeclaration<Data> & {
     id: string
@@ -780,7 +803,9 @@ export function createCompiler(
     resolveFact?: ResolveMdxFact
     resolveDocumentInclude?: ResolveDocumentInclude
     resolvePackageInclude?: ResolvePackageInclude
+    resolveCode?: import("./markdown-includes.js").ResolveCodeSource
     dimensionDefinitions?: (identity: Identity) => readonly RegisteredDimension[]
+    dimensionProjections?: ReturnType<typeof createDimensionRegistry>["projections"]
     contextBridge?: import("./context.js").PublishedContext
     sectionGeneration?: {
       executor: GenerationExecutor
@@ -811,6 +836,7 @@ export function createCompiler(
   const entryDefaults = options.entryDefaults
   const validateEntryMetadata = options.validateEntryMetadata
   const configuredDimensions = options.dimensionDefinitions
+  const conditionProjections = options.dimensionProjections
   function validateAccess(rules: AccessRules, source: string) {
     if (rules.length) options.validateAccess?.(rules, source)
   }
@@ -1032,9 +1058,28 @@ export function createCompiler(
       scopedComponents?: readonly string[]
       contextScope?: ContentScope
       documentValues?: DocumentValues
+      onExampleCondition?: (when: Condition, source: string) => void
     },
   ): Promise<Artifact[]> {
     const source = "file" in content ? content.file : (content.source ?? assembly.source)
+    const example =
+      "exampleRef" in content && content.exampleRef
+        ? resolveExampleAsset(registeredAssets, content.exampleRef, { source })?.example
+        : "example" in content
+          ? content.example
+          : undefined
+    if (example?.when) {
+      settings?.onExampleCondition?.(example.when, source)
+      const local = Object.fromEntries(
+        Object.entries(content.contextScope?.values ?? {}).filter(
+          ([key]) => !settings?.contextScope?.locked?.includes(key),
+        ),
+      )
+      if (
+        !matchesCondition(example.when, { ...context, ...settings?.contextScope?.values, ...local })
+      )
+        return []
+    }
     const rules = declaration(content.access, source)
     const file = "file" in content ? (captured ?? (await read(source))) : undefined
     const input = text ?? file?.text ?? ("markdown" in content ? content.markdown : undefined)
@@ -1189,11 +1234,18 @@ export function createCompiler(
         )
     }
     if ("exampleRef" in content && content.exampleRef) {
-      const asset = localComponents?.get("Example")?.exampleAssets?.get(content.exampleRef)
+      const location = { source: content.source ?? assembly.source }
+      const asset = resolveExampleAsset(
+        localComponents?.get("Example")?.exampleAssets,
+        content.exampleRef,
+        location,
+      )
       if (!asset)
-        throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + content.exampleRef, {
-          source: assembly.source,
-        })
+        throw new DocsError(
+          "DOCS_EXAMPLE_INVALID",
+          "Unknown example: " + content.exampleRef,
+          location,
+        )
       content = placement
         ? selectExample(
             { ...asset, example: { ...asset.example, contextScope: placement } },
@@ -1306,7 +1358,7 @@ export function createCompiler(
     const includes =
       binding !== undefined ||
       (source.endsWith(".mdx") &&
-        /<(?:Include|When|Value|Reference|APIReference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(
+        /<(?:Include|When|Value|Reference|APIReference)\b|<CodeBlock\s[^>]*\bsrc\s*=|=\{\s*ref\(|\bbind:[\w-]+=/.test(
           loaded.text,
         ))
     const included =
@@ -1346,6 +1398,8 @@ export function createCompiler(
             bridge && new Set(bridge.keys.map(({ id }) => id)),
             dataKeys,
             settings?.documentValues?.derivedState,
+            undefined,
+            options.resolveCode,
           )
         : undefined
     // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.
@@ -1492,6 +1546,7 @@ export function createCompiler(
       showMetadata?: readonly string[]
       slug?: string
       placementRoute?: string
+      legacyIndex?: true
       routeDimensions?: Readonly<Record<string, string>>
       access?: AccessRule
       editionAccess?: AccessRule
@@ -1511,6 +1566,8 @@ export function createCompiler(
       derivedFrom?: Document["derivedFrom"]
       provenance?: readonly Provenance[]
       availability?: Context
+      routeParameters?: Document["routeParameters"]
+      when?: Condition
     },
     fallback: string,
   ) {
@@ -1571,6 +1628,7 @@ export function createCompiler(
       ...(entry.inheritedAccess?.length && { access: entry.inheritedAccess }),
       ...(entry.defaultOrigins?.length && { defaultOrigins: entry.defaultOrigins }),
       ...(contextScope && { contextScope }),
+      ...(entry.when !== undefined && { when: entry.when }),
       ...(entry.availability !== undefined && {
         availability: availabilityRequirements(entry.availability, source),
       }),
@@ -1580,6 +1638,8 @@ export function createCompiler(
       ...(showMetadata?.length && { showMetadata }),
       ...(entry.references?.length ? { references: entry.references } : {}),
       ...(entry.placementRoute && { placementRoute: entry.placementRoute }),
+      ...(entry.routeParameters && { routeParameters: entry.routeParameters }),
+      ...(entry.legacyIndex && { legacyIndex: entry.legacyIndex }),
       ...(declarations.length && { dimensionDeclarations: declarations }),
       title: entry.title,
       ...(entry.description ? { description: entry.description.trim() } : {}),
@@ -1837,6 +1897,8 @@ export function createCompiler(
       options: {
         config?: unknown
         definitionRevision: string
+        conditionContext?: Context
+        onExampleCondition?: (when: Condition, source: string) => void
         authoredSections?: { source: string; sections?: TemplateConfig["sections"] }
       },
     ): Promise<Document[]> {
@@ -1899,269 +1961,353 @@ export function createCompiler(
         entries.map(async (entry, index) => {
           const source = entry.source ?? collection.source ?? template.source
           const base = bases[index]!
-          const { context, bridge } = projection(
+          const dimensions =
+            configuredDimensions?.(base.identity) ?? localDimensions?.definitions(base.identity)
+          const { context: defaults, bridge } = projection(
             base.identity,
-            localDimensions?.definitions(base.identity),
+            dimensions,
             base.contextScope,
             source,
           )
-          const accessOrigins: AccessOrigin[] = [...(base.accessOrigins ?? [])]
-          if (collectionAccess.length)
-            accessOrigins.push({
-              resource: { kind: "collection", id: collection.id, scope: collection.scope },
-              rules: collectionAccess,
+          const axes = new Map(dimensions?.map((axis) => [axis.name, axis]))
+          const keys = new Set<string>()
+          function declareCondition(
+            when: Condition | undefined,
+            owner: { source: string; section?: string },
+            label: "Section" | "Example",
+          ) {
+            const invalidCondition = (message: string): never => {
+              throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, {
+                ...owner,
+                document: base.key,
+              })
+            }
+            conditionReferences(when, invalidCondition, (name, values) => {
+              const axis = axes.get(name)
+              if (!axis || values.some((value) => !axis.values.includes(value)))
+                invalidCondition(label + " condition needs declared values for " + name + ".")
+              keys.add(name)
             })
-          const common = {
-            ...base,
-            ...(accessOrigins.length && { accessOrigins }),
-            binding: collection.id,
-            template: { id: template.id, revision: options.definitionRevision },
-            provenance: [
-              ...base.provenance,
-              ...(template.ancestors?.map((parent) => ({
-                source: parent.source,
-                revision: parent.revision,
-                layer: "template" as const,
-              })) ?? []),
-              {
-                source: template.source,
-                revision: options.definitionRevision,
-                layer: "template" as const,
-              },
-              ...(collection.templateConfig
-                ? [{ source: configSource, layer: "collection" as const }]
-                : []),
-            ],
           }
-          if (entry.replace !== undefined) {
-            if (entry.sections !== undefined || entry.order !== undefined)
-              invalid("Whole-page replacement cannot specify sections or order.", source)
-            const body = await fragments(
-              entry.replace,
-              { source, layer: "entry", position: "body" },
-              "body",
-              1,
-              undefined,
-              undefined,
-              context,
-              bridge,
-              undefined,
-              {
-                ...entry,
-                documentValues: isComputeArguments(entry.data) ? { data: entry.data } : undefined,
-              },
+          function observeExample(when: Condition, source: string) {
+            declareCondition(when, { source }, "Example")
+            options.onExampleCondition?.(when, source)
+          }
+          for (const section of template.sections)
+            declareCondition(
+              section.when,
+              { source: template.source, section: section.id },
+              "Section",
             )
-            const declared = sectionAccess(entry.sectionAccess, ["body"], source).get("body") ?? []
-            validateAccess(declared, source)
-            const inherited = [...sectionDefaults.values()].flat()
-            const access = [...inherited, ...declared]
+
+          const projectConditions =
+            options.conditionContext === undefined
+              ? (conditionProjections ?? localDimensions?.projections)
+              : undefined
+          const fixed = { ...base.contextScope?.values, ...base.identity.dimensions }
+          const assembled = new Map<string, Promise<Document>>()
+          function build(selection?: Context) {
+            const context = { ...defaults }
+            if (selection) {
+              for (const name of keys) delete context[name]
+              Object.assign(context, selection)
+            }
+            const key = canonicalJson(context)
+            let document = assembled.get(key)
+            if (!document) {
+              document = assemble(context)
+              assembled.set(key, document)
+            }
+            return document
+          }
+          for (;;) {
+            const keyCount = keys.size
+            const projected = keys.size && projectConditions?.(base.identity, keys, fixed)
+            const initial = await build(
+              options.conditionContext ?? (projected || undefined)?.current,
+            )
+            if (projectConditions && keys.size !== keyCount) continue
+            if (projected && projected.variants.length) {
+              const variants = await Promise.all(
+                projected.variants.map(async ({ context }) => ({
+                  context,
+                  document: await build(context),
+                })),
+              )
+              if (keys.size !== keyCount) continue
+              const contextual = {
+                ...initial,
+                contextDefaults: projected.current,
+                contextVariants: variants,
+              }
+              return contextual
+            }
+            return initial
+          }
+
+          async function assemble(context: Context): Promise<Document> {
+            const accessOrigins: AccessOrigin[] = [...(base.accessOrigins ?? [])]
+            if (collectionAccess.length)
+              accessOrigins.push({
+                resource: { kind: "collection", id: collection.id, scope: collection.scope },
+                rules: collectionAccess,
+              })
+            const common = {
+              ...base,
+              ...(accessOrigins.length && { accessOrigins }),
+              binding: collection.id,
+              template: { id: template.id, revision: options.definitionRevision },
+              provenance: [
+                ...base.provenance,
+                ...(template.ancestors?.map((parent) => ({
+                  source: parent.source,
+                  revision: parent.revision,
+                  layer: "template" as const,
+                })) ?? []),
+                {
+                  source: template.source,
+                  revision: options.definitionRevision,
+                  layer: "template" as const,
+                },
+                ...(collection.templateConfig
+                  ? [{ source: configSource, layer: "collection" as const }]
+                  : []),
+              ],
+            }
+            if (entry.replace !== undefined) {
+              if (entry.sections !== undefined || entry.order !== undefined)
+                invalid("Whole-page replacement cannot specify sections or order.", source)
+              const body = await fragments(
+                entry.replace,
+                { source, layer: "entry", position: "body" },
+                "body",
+                1,
+                undefined,
+                undefined,
+                context,
+                bridge,
+                undefined,
+                {
+                  ...entry,
+                  onExampleCondition: observeExample,
+                  documentValues: isComputeArguments(entry.data) ? { data: entry.data } : undefined,
+                },
+              )
+              const declared =
+                sectionAccess(entry.sectionAccess, ["body"], source).get("body") ?? []
+              validateAccess(declared, source)
+              const inherited = [...sectionDefaults.values()].flat()
+              const access = [...inherited, ...declared]
+              return {
+                ...common,
+                mode: "replacement" as const,
+                sections: [{ id: "body", artifacts: body, ...(access.length && { access }) }],
+                omitted: [],
+              }
+            }
+            const entityType = contract?.entityType
+            if (
+              entityType !== undefined &&
+              !entry.entities?.some((entity) => entity.type === entityType)
+            ) {
+              throw new DocsError(
+                "DOCS_TEMPLATE_INVALID_CONFIG",
+                `Template ${template.id} requires an entity of type ${entityType}.`,
+                { source, field: "entities", document: base.key },
+              )
+            }
+            let data = entry.data
+            if (template.schema) {
+              const result = await template.schema["~standard"].validate(data)
+              if (result.issues) {
+                const issue = result.issues[0]
+                const path =
+                  issue?.path?.map((segment) =>
+                    String(typeof segment === "object" ? segment.key : segment),
+                  ) ?? []
+                invalid(
+                  issue?.message ?? "Invalid template data.",
+                  source,
+                  ["data", ...path].join("."),
+                )
+              }
+              data = result.value
+            }
+            const own = validateConfig(
+              inheritedIds,
+              { order: entry.order, sections: entry.sections },
+              source,
+            )
+            const order = insertSections(
+              own.order === undefined ? sharedOrder : resolveOrder(inheritedIds, own.order, source),
+              own,
+            )
+            const entrySections = sectionAccess(entry.sectionAccess, order, source)
+            for (const rules of entrySections.values()) validateAccess(rules, source)
+            const omitted: Document["omitted"] = []
+            const sections: Document["sections"] = []
+            for (const id of order) {
+              const definition = definitions.get(id)
+              if (!matchesCondition(definition?.when, context)) continue
+              const shared =
+                config.sections && Object.hasOwn(config.sections, id)
+                  ? config.sections[id]
+                  : undefined
+              const local =
+                own.sections && Object.hasOwn(own.sections, id) ? own.sections[id] : undefined
+              const access = [
+                ...(sectionDefaults.get(id) ?? []),
+                ...(entrySections.get(id) ?? []),
+                ...declaration(local?.access, options.authoredSections?.source ?? source),
+              ]
+              function select<Key extends keyof SectionOverride>(key: Key) {
+                if (local?.[key] !== undefined)
+                  return {
+                    value: local[key],
+                    source:
+                      options.authoredSections?.sections?.[id]?.[key] !== undefined
+                        ? options.authoredSections.source
+                        : source,
+                    layer: "entry" as const,
+                  }
+                if (shared?.[key] !== undefined)
+                  return { value: shared[key], source: configSource, layer: "collection" as const }
+                return { value: undefined, source: template.source, layer: "template" as const }
+              }
+              const omit = select("omit")
+              const title =
+                select("title").value ??
+                (typeof definition?.title === "function"
+                  ? definition.title({ data, source })
+                  : definition?.title)
+              let generation: import("./generation.js").GenerationPlan | undefined
+              const artifacts: Document["sections"][number]["artifacts"] = []
+              if (!omit.value) {
+                const before = select("before")
+                const replace = select("replace")
+                const after = select("after")
+                const defaultBody = replace.value == null
+                const sectionInput = { data, source, context, meta: base.meta }
+                let body: Contents | null
+                if (!defaultBody) body = replace.value === false ? null : replace.value!
+                else {
+                  const result = (await definition?.build(sectionInput)) ?? null
+                  if (isPreparedSection(result)) {
+                    generation = {
+                      ...result.plan,
+                      generator: template.id + "/" + id,
+                      inputs: [
+                        ...result.plan.inputs,
+                        ...(options.definitionRevision
+                          ? [{ source: template.source, revision: options.definitionRevision }]
+                          : []),
+                      ],
+                    }
+                    try {
+                      const executor = sectionGeneration?.executor ?? createGenerationExecutor()
+                      body = await executor.run(
+                        "content",
+                        {
+                          ...generation,
+                          revision: {
+                            ...generation.revision,
+                            configuration: canonicalJson([
+                              generation.revision.configuration,
+                              sectionGeneration?.revision,
+                              template.source,
+                              collection.id,
+                            ]),
+                          },
+                          target: { context, inputs: generation.target },
+                        },
+                        sectionGeneration?.authority,
+                        result.generate,
+                        read.signal,
+                      )
+                    } catch (error) {
+                      throw new DocsError(
+                        "DOCS_TEMPLATE_GENERATION",
+                        error instanceof Error ? error.message : String(error),
+                        { source: template.source, document: base.key, section: id },
+                      )
+                    }
+                  } else body = result
+                }
+                for (const [contents, origin, position] of [
+                  [before.value, before, "before"],
+                  [
+                    body,
+                    defaultBody ? { source: template.source, layer: "template" as const } : replace,
+                    "body",
+                  ],
+                  [after.value, after, "after"],
+                ] as const) {
+                  for (const item of array(contents)) {
+                    const results = await fragments(
+                      item,
+                      { source: origin.source, layer: origin.layer, position },
+                      id,
+                      title ? 2 : 1,
+                      undefined,
+                      id + "--" + artifacts.length,
+                      context,
+                      bridge,
+                      undefined,
+                      {
+                        ...entry,
+                        onExampleCondition: observeExample,
+                        documentValues: isComputeArguments(entry.data)
+                          ? { data: entry.data }
+                          : undefined,
+                      },
+                    )
+                    for (const result of results) {
+                      const loss = result.losses?.find(
+                        (loss) =>
+                          loss.severity === "warning" &&
+                          contract?.requiredProjections?.includes(loss.target),
+                      )
+                      if (loss)
+                        throw new DocsError(
+                          "DOCS_PROJECTION_MISSING",
+                          `Template ${template.id} requires the ${loss.target} projection. ${loss.message}`,
+                          { source: loss.source, line: loss.line, section: id, document: base.key },
+                        )
+                      if (result.markdown) artifacts.push(result)
+                      else if (result.example)
+                        throw new DocsError(
+                          "DOCS_PROJECTION_MISSING",
+                          "Example has no text projection.",
+                          { source, section: id },
+                        )
+                    }
+                  }
+                }
+              }
+              if (!artifacts.length && definition?.required)
+                throw new DocsError(
+                  "DOCS_REQUIRED_SECTION_EMPTY",
+                  `Required section ${id} must have content.`,
+                  { source: omit.value ? omit.source : source, section: id, document: base.key },
+                )
+              if (artifacts.length)
+                sections.push({
+                  id,
+                  title,
+                  artifacts,
+                  ...(access.length && { access }),
+                  ...(generation && { generation }),
+                })
+              if (omit.value)
+                omitted.push({ id, provenance: [{ source: omit.source, layer: omit.layer }] })
+            }
             return {
               ...common,
-              mode: "replacement" as const,
-              sections: [{ id: "body", artifacts: body, ...(access.length && { access }) }],
-              omitted: [],
+              mode: "template" as const,
+              customOrder: own.order !== undefined,
+              sections,
+              omitted,
             }
-          }
-          const entityType = contract?.entityType
-          if (
-            entityType !== undefined &&
-            !entry.entities?.some((entity) => entity.type === entityType)
-          ) {
-            throw new DocsError(
-              "DOCS_TEMPLATE_INVALID_CONFIG",
-              `Template ${template.id} requires an entity of type ${entityType}.`,
-              { source, field: "entities", document: base.key },
-            )
-          }
-          let data = entry.data
-          if (template.schema) {
-            const result = await template.schema["~standard"].validate(data)
-            if (result.issues) {
-              const issue = result.issues[0]
-              const path =
-                issue?.path?.map((segment) =>
-                  String(typeof segment === "object" ? segment.key : segment),
-                ) ?? []
-              invalid(
-                issue?.message ?? "Invalid template data.",
-                source,
-                ["data", ...path].join("."),
-              )
-            }
-            data = result.value
-          }
-          const own = validateConfig(
-            inheritedIds,
-            { order: entry.order, sections: entry.sections },
-            source,
-          )
-          const order = insertSections(
-            own.order === undefined ? sharedOrder : resolveOrder(inheritedIds, own.order, source),
-            own,
-          )
-          const entrySections = sectionAccess(entry.sectionAccess, order, source)
-          for (const rules of entrySections.values()) validateAccess(rules, source)
-          const omitted: Document["omitted"] = []
-          const sections: Document["sections"] = []
-          for (const id of order) {
-            const definition = definitions.get(id)
-            const shared =
-              config.sections && Object.hasOwn(config.sections, id)
-                ? config.sections[id]
-                : undefined
-            const local =
-              own.sections && Object.hasOwn(own.sections, id) ? own.sections[id] : undefined
-            const access = [
-              ...(sectionDefaults.get(id) ?? []),
-              ...(entrySections.get(id) ?? []),
-              ...declaration(local?.access, options.authoredSections?.source ?? source),
-            ]
-            function select<Key extends keyof SectionOverride>(key: Key) {
-              if (local?.[key] !== undefined)
-                return {
-                  value: local[key],
-                  source:
-                    options.authoredSections?.sections?.[id]?.[key] !== undefined
-                      ? options.authoredSections.source
-                      : source,
-                  layer: "entry" as const,
-                }
-              if (shared?.[key] !== undefined)
-                return { value: shared[key], source: configSource, layer: "collection" as const }
-              return { value: undefined, source: template.source, layer: "template" as const }
-            }
-            const omit = select("omit")
-            const title =
-              select("title").value ??
-              (typeof definition?.title === "function"
-                ? definition.title({ data, source })
-                : definition?.title)
-            let generation: import("./generation.js").GenerationPlan | undefined
-            const artifacts: Document["sections"][number]["artifacts"] = []
-            if (!omit.value) {
-              const before = select("before")
-              const replace = select("replace")
-              const after = select("after")
-              const defaultBody = replace.value == null
-              const sectionInput = { data, source, context, meta: base.meta }
-              let body: Contents | null
-              if (!defaultBody) body = replace.value === false ? null : replace.value!
-              else {
-                const result = (await definition?.build(sectionInput)) ?? null
-                if (isPreparedSection(result)) {
-                  generation = {
-                    ...result.plan,
-                    generator: template.id + "/" + id,
-                    inputs: [
-                      ...result.plan.inputs,
-                      ...(options.definitionRevision
-                        ? [{ source: template.source, revision: options.definitionRevision }]
-                        : []),
-                    ],
-                  }
-                  try {
-                    const executor = sectionGeneration?.executor ?? createGenerationExecutor()
-                    body = await executor.run(
-                      "content",
-                      {
-                        ...generation,
-                        revision: {
-                          ...generation.revision,
-                          configuration: canonicalJson([
-                            generation.revision.configuration,
-                            sectionGeneration?.revision,
-                            template.source,
-                            collection.id,
-                          ]),
-                        },
-                        target: { context, inputs: generation.target },
-                      },
-                      sectionGeneration?.authority,
-                      result.generate,
-                      read.signal,
-                    )
-                  } catch (error) {
-                    throw new DocsError(
-                      "DOCS_TEMPLATE_GENERATION",
-                      error instanceof Error ? error.message : String(error),
-                      { source: template.source, document: base.key, section: id },
-                    )
-                  }
-                } else body = result
-              }
-              for (const [contents, origin, position] of [
-                [before.value, before, "before"],
-                [
-                  body,
-                  defaultBody ? { source: template.source, layer: "template" as const } : replace,
-                  "body",
-                ],
-                [after.value, after, "after"],
-              ] as const) {
-                for (const item of array(contents)) {
-                  const results = await fragments(
-                    item,
-                    { source: origin.source, layer: origin.layer, position },
-                    id,
-                    title ? 2 : 1,
-                    undefined,
-                    id + "--" + artifacts.length,
-                    context,
-                    bridge,
-                    undefined,
-                    {
-                      ...entry,
-                      documentValues: isComputeArguments(entry.data)
-                        ? { data: entry.data }
-                        : undefined,
-                    },
-                  )
-                  for (const result of results) {
-                    const loss = result.losses?.find(
-                      (loss) =>
-                        loss.severity === "warning" &&
-                        contract?.requiredProjections?.includes(loss.target),
-                    )
-                    if (loss)
-                      throw new DocsError(
-                        "DOCS_PROJECTION_MISSING",
-                        `Template ${template.id} requires the ${loss.target} projection. ${loss.message}`,
-                        { source: loss.source, line: loss.line, section: id, document: base.key },
-                      )
-                    if (result.markdown) artifacts.push(result)
-                    else if (result.example)
-                      throw new DocsError(
-                        "DOCS_PROJECTION_MISSING",
-                        "Example has no text projection.",
-                        { source, section: id },
-                      )
-                  }
-                }
-              }
-            }
-            if (!artifacts.length && definition?.required)
-              throw new DocsError(
-                "DOCS_REQUIRED_SECTION_EMPTY",
-                `Required section ${id} must have content.`,
-                { source: omit.value ? omit.source : source, section: id, document: base.key },
-              )
-            if (artifacts.length)
-              sections.push({
-                id,
-                title,
-                artifacts,
-                ...(access.length && { access }),
-                ...(generation && { generation }),
-              })
-            if (omit.value)
-              omitted.push({ id, provenance: [{ source: omit.source, layer: omit.layer }] })
-          }
-          return {
-            ...common,
-            mode: "template" as const,
-            customOrder: own.order !== undefined,
-            sections,
-            omitted,
           }
         }),
       )

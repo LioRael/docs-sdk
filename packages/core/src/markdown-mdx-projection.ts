@@ -1,3 +1,4 @@
+import { resolveExampleAsset } from "./example-convention.js"
 import {
   type Node,
   type ComponentNode,
@@ -103,7 +104,7 @@ function projectComponent(
         "Use a standalone Example reference with no children.",
         location,
       )
-    let asset = definition.exampleAssets.get(String(props.ref))
+    let asset = resolveExampleAsset(definition.exampleAssets, String(props.ref), location)
     if (!asset)
       throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + props.ref, location)
     if (props.context !== undefined || props.locked !== undefined)

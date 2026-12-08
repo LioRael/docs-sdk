@@ -50,7 +50,7 @@ import { docsPlugin } from "@docs-sdk-dev/vite"
 import { defineConfig } from "vite"
 
 export default defineConfig({
-  plugins: [solid(), docsPlugin({ root: "./docs", typegen: true })],
+  plugins: [solid(), docsPlugin({ root: "./docs" })],
 })
 ```
 
@@ -66,7 +66,7 @@ import { defineConfig } from "vite"
 export default defineConfig({
   plugins: [
     // 保留现有的 React 插件和其他插件。
-    docsPlugin({ root: "./docs", typegen: true }),
+    docsPlugin({ root: "./docs" }),
   ],
 })
 ```
@@ -93,6 +93,6 @@ App Router 管理 Next.js 构建。按[宿主接入](/zh-CN/framework/hosts/)的
 | `virtual:docs/publication` | 编译后的公开 Web 发布物，包含文档、搜索、上下文和语义数据。 |
 | `virtual:docs/modules`     | 按需加载的组件岛、示例、示例源码和原生 View。               |
 
-文档目录或链接列表可以只使用清单。需要完整正文时，再加载发布物并交给 Framework 的编译发布物入口。宿主支持交互组件时，可以把组件岛注册表接入渲染后的文档实例。对应框架由宿主安装和编译。设置 `typegen: true` 会在 `docs/.docs-sdk/vite-project.d.ts` 生成项目 ID 和编写声明。
+文档目录或链接列表可以只使用清单。需要完整正文时，再加载发布物并交给 Framework 的编译发布物入口。宿主支持交互组件时，可以把组件岛注册表接入渲染后的文档实例。对应框架由宿主安装和编译。Vite 构建或开发刷新成功后，可以从 `docs/.docs-sdk/project.d.ts` 导入项目 ID 和编写类型。设为 `typegen: false` 可跳过写入。
 
 面向浏览器的发布物使用公开内容。受请求级策略控制的文档需要由 Next 或启用请求级授权的 Site 等服务端宿主准备私有发布物。已拥有编译发布物的应用可以直接使用 Reader 或 Framework，也可以采用其他构建工具。

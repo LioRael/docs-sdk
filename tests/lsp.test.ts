@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
+import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -96,6 +97,14 @@ test(
       resolve(root, "content/pages/guide/other.md"),
       "---\ndescription: Where the other things live.\n---\n\n# Other\n\nIntro.\n\n## Setup steps\n\nInstall it.\n",
     )
+    await writeFile(
+      resolve(root, "content/pages/guide/value.json"),
+      JSON.stringify({ channel: { stable: "current" }, helpLabel: "Help" }),
+    )
+    await writeFile(
+      resolve(root, "content/pages/guide/start.value.json"),
+      JSON.stringify({ channel: { stable: "solid", preview: "next" } }),
+    )
     const lsp = client(root)
     t.after(() => {
       if (lsp.child.exitCode === null) lsp.child.kill()
@@ -131,6 +140,7 @@ test(
       "Each click counts.",
       "</Counter>",
       "",
+      "Read {{channel#stable}} and {{helpLabel}}.",
     ]
     const text = lines.join("\n")
     lsp.notify("textDocument/didOpen", {
@@ -159,11 +169,29 @@ test(
       context: { diagnostics: broken, only: ["quickfix"] },
     })) as CodeAction[]
     assert.equal(actions.length, 1)
+    assert.match(String(Reflect.get(actions[0]!.data as object, "review")), /^[a-f0-9]{64}$/)
     const edit = actions[0]!.edit?.documentChanges?.[0] as TextDocumentEdit
     assert.deepEqual(edit.textDocument, { uri, version: 1 })
     const firstEdit = edit.edits[0]
     assert.ok(firstEdit && "newText" in firstEdit)
     assert.equal(firstEdit.newText, "/guide/other/#setup-steps")
+    const receipt = actions[0]!.data as {
+      file: string
+      snapshot: string
+      sourceRevision: string
+      candidateRevision: string
+    }
+    const candidate = [...lines]
+    const { start: editStart, end: editEnd } = firstEdit.range
+    candidate[editStart.line] =
+      lines[editStart.line]!.slice(0, editStart.character) +
+      firstEdit.newText +
+      lines[editEnd.line]!.slice(editEnd.character)
+    const sha256 = (bytes: string) => createHash("sha256").update(bytes).digest("hex")
+    assert.equal(receipt.file, "content/pages/guide/start.mdx")
+    assert.match(receipt.snapshot, /^[a-f0-9]{64}$/)
+    assert.equal(receipt.sourceRevision, sha256(text))
+    assert.equal(receipt.candidateRevision, sha256(candidate.join("\n")))
     const relative = at(first, "DOCS_REFERENCE_UNKNOWN")
     assert.equal(relative.length, 1)
     assert.equal(
@@ -211,13 +239,20 @@ test(
       contentChanges: [{ text }],
     })
     await lsp.diagnostics(uri, 5)
-    const complete = async (line: number, character: number) =>
-      (
-        await lsp.request("textDocument/completion", {
-          textDocument: { uri },
-          position: { line, character },
-        })
-      ).items as any[]
+    const complete = async (line: number, character: number) => {
+      const result = (await lsp.request("textDocument/completion", {
+        textDocument: { uri },
+        position: { line, character },
+      })) as {
+        items: {
+          label: string
+          detail?: string
+          documentation?: string
+          textEdit: { range: EditorDiagnostic["range"] }
+        }[]
+      }
+      return result.items
+    }
     const routes = await complete(6, lines[6]!.indexOf("/guide/missing/") + 1)
     const other = routes.find((item) => item.label === "/guide/other/")
     assert.equal(other?.detail, "Other")
@@ -236,6 +271,18 @@ test(
     assert.deepEqual(props, ["start"], "a prop already given is not offered again")
     const entities = (await complete(2, 4)).map((item) => item.label)
     assert.ok(entities.includes("document:guide/other"), entities.slice(0, 5).join())
+
+    const named = await complete(14, lines[14]!.indexOf("channel") + 3)
+    assert.ok(
+      named.some(
+        (item) =>
+          item.label === "channel" &&
+          item.documentation === "Source: content/pages/guide/start.value.json",
+      ),
+    )
+    const selection = await complete(14, lines[14]!.indexOf("stable"))
+    assert.deepEqual(selection.map(({ label }) => label).sort(), ["preview", "stable"])
+    assert.equal(selection[0]?.textEdit.range.end.character, lines[14]!.indexOf("stable") + 6)
 
     const hover = async (line: number, character: number) =>
       (
@@ -312,6 +359,30 @@ test(
     )
     assert.equal(misplacedLink?.range.start.line, 2)
     assert.equal(misplacedLink?.range.start.character, start)
+    const typoValue = "Read {{ helpLABEL }}."
+    lsp.notify("textDocument/didChange", {
+      textDocument: { uri, version: 10 },
+      contentChanges: [{ text: "# Start\n\n" + typoValue }],
+    })
+    const valueDiagnostics = at(await lsp.diagnostics(uri, 10), "DOCS_VALUE_MISSING")
+    assert.equal(valueDiagnostics.length, 1)
+    const valueFixes = (await lsp.request("textDocument/codeAction", {
+      textDocument: { uri },
+      range: valueDiagnostics[0]!.range,
+      context: { diagnostics: valueDiagnostics, only: ["quickfix"] },
+    })) as CodeAction[]
+    assert.equal(valueFixes.length, 1)
+    const valueEdit = valueFixes[0]!.edit?.documentChanges?.[0] as TextDocumentEdit
+    assert.deepEqual(valueEdit.textDocument, { uri, version: 10 })
+    assert.deepEqual(valueEdit.edits, [
+      {
+        range: {
+          start: { line: 2, character: typoValue.indexOf("helpLABEL") },
+          end: { line: 2, character: typoValue.indexOf("helpLABEL") + "helpLABEL".length },
+        },
+        newText: "helpLabel",
+      },
+    ])
     assert.equal(await lsp.request("shutdown"), null)
     const exited = new Promise<number | null>((done) => lsp.child.once("exit", done))
     lsp.notify("exit")

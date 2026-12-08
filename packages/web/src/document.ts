@@ -165,10 +165,23 @@ export type DocumentLocation = { identity: Identity | string; anchor?: string }
 
 export function createDocumentInstance(initial: DocumentLocation) {
   const history = [initial]
+  const preferences = new Map<string, string>()
   let position = 0
   return {
     current: () => history[position]!,
     canBack: () => position > 0,
+    reading(axes: () => readonly import("@docs-sdk-dev/reader").RegisteredDimension[]) {
+      if (!preferences.size) return {}
+      return Object.fromEntries(
+        axes().flatMap(({ name, id }) => {
+          const value = preferences.get(id)
+          return value === undefined ? [] : [[name, value]]
+        }),
+      )
+    },
+    selectReading(id: string, value: string) {
+      preferences.set(id, value)
+    },
     back() {
       if (position > 0) position--
       return history[position]!
@@ -200,17 +213,21 @@ export function documentLocationKey(identity: Identity | string) {
   return typeof identity === "string" ? identity : documentKey(identity)
 }
 
+export type { SurfaceMarkup } from "./surface-content.js"
+
 export async function readDocumentBody(
   page: import("./runtime.js").ResolvedDocument,
   {
     section,
     prefix,
     format,
+    renderPlan,
     signal,
   }: {
     section?: string
     prefix?: string
     format?: "auto" | "markdown"
+    renderPlan?: boolean
     signal?: AbortSignal
   },
 ) {
@@ -220,7 +237,7 @@ export async function readDocumentBody(
       signal?.throwIfAborted()
       const { surfaceContent } = await import("./surface-content.js")
       signal?.throwIfAborted()
-      const sections = surfaceContent(document, section, prefix)
+      const sections = surfaceContent(document, section, prefix, renderPlan === true)
       return sections.length ? { kind: "compiled" as const, sections } : undefined
     }
   }

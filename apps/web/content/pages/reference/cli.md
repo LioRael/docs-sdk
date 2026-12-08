@@ -29,6 +29,8 @@ Use `docs guide` for the concise agent workflow and `docs guide --advanced` for 
 
 `docs mcp` exposes the default tools over stdio. The advanced catalog requires `--advanced`; write operations also require explicit write permission. Keep clients on the default read-only workflow unless the task calls for source changes.
 
+When applying a local Block, Fragment, Navigation or MDX preview through an operation, pass its `review` and `candidateRevision`, and pass its `snapshot` as `expectedSnapshot`. For MDX, also pass the inspected `revision` as `expectedRevision`. If the source already contains the reviewed bytes, applying again returns `already_current`.
+
 ### Configure a stdio MCP client
 
 Set the client command to the **absolute path** of the installed executable. For clients using an `mcpServers` configuration, a local manual can be registered as follows. Replace both paths with the actual installation and project directories.

@@ -27,6 +27,7 @@ test("review and apply nested navigation without project code, preserving titles
     ...request,
     candidateRevision: preview.candidateRevision,
     expectedSnapshot: preview.snapshot,
+    review: preview.review,
   }
   assert.equal(
     (await execute(root, { operation: "navigation.apply", input: reviewed }, ["read"], false))
@@ -36,7 +37,11 @@ test("review and apply nested navigation without project code, preserving titles
   await writeFile(join(dir, "b.md"), "# Changed")
   await assert.rejects(applyNavigation(root, reviewed), { code: "DOCS_PLAN_STALE" })
   const fresh = await previewNavigation(root, request)
-  const next = { ...reviewed, expectedSnapshot: fresh.snapshot }
+  const next = { ...reviewed, expectedSnapshot: fresh.snapshot, review: fresh.review }
+  await assert.rejects(applyNavigation(root, { ...next, review: preview.review }), {
+    code: "DOCS_WRITE_CONFLICT",
+  })
+  assert.equal(await readFile(join(root, file), "utf8"), original)
   assert.equal(
     (await execute(root, { operation: "navigation.apply", input: next }, ["write"], false)).status,
     "ok",

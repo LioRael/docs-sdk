@@ -20,15 +20,17 @@ export default sdkReference({ modules: ["@docs-sdk-dev/core/authoring"] })
 
 ## 复核并启用注册表扩展 [#review-and-activate-a-registry-extension]
 
-已安装的软件包发布了可直接启用的扩展时，可使用注册表。列出条目，预览扩展所用的模块、版本及来源，再应用返回的复核哈希，以写入扩展的启用文件。
+通过包管理器安装扩展，并从本地启用文件导入扩展的公开入口。
 
 ```sh
-docs registry list --package @acme/docs-support
-docs registry preview support --package @acme/docs-support
-docs registry apply support --package @acme/docs-support --review <sha256>
+npm install @acme/docs-support
 ```
 
-列出、预览和应用只读写资源文件。扩展在下一次构建中运行，走的是和手写启用文件相同的发现流程。升级 npm 依赖后，应在构建前复核并应用新版本的固定记录。删除生成的 `.extension.ts` 文件可停用扩展。使用已检出的注册表时，`--registry vendor/registry.json --mode copy` 安装已复核的本地源文件。目标使用 `.extension.ts` 后缀即可自动发现。
+在项目中保存启用文件 `content/extensions/support.extension.ts`。
+
+在文件中写入 `export { default } from "@acme/docs-support/support"`。
+
+下次构建会发现该扩展。npm 版本由包管理器锁文件固定。已有注册表固定记录可以用 `docs registry migrate <file>` 预览迁移，再用 `--apply <review>` 应用。删除启用文件即可停用。
 
 ## 复制可编辑的注册表条目 [#copy-editable-registry-items]
 
@@ -40,7 +42,7 @@ docs add getting-started --registry registry.json
 docs add getting-started --registry registry.json --apply <review>
 ```
 
-同一组命令也接受以 `/registry.json` 结尾的 HTTPS 清单地址。将每个条目发布为同目录下的独立 JSON 文件，并在其中包含要复制的文本内容。复核记录包含清单和读取到的每个依赖条目。
+同一组命令也接受以 `/registry.json` 结尾的 HTTPS 清单地址。将每个条目发布为同目录下的独立 JSON 文件，并在其中包含要复制的文本内容。清单内的依赖可直接写条目名，也可以用同源的 HTTPS 绝对地址引用其他目录下的条目。复核记录会锁定清单及每个依赖条目的原始内容。
 
 预览显示目标文件内容及现有文件。应用时会重新核对清单、源文件和目标文件。可执行扩展的依赖通过包管理器安装，再从 Docs 项目导入公开入口。
 
@@ -80,23 +82,7 @@ export default defineExtension({
 
 在 `package.json` 声明 SDK peer 版本范围。用 `instance` 为可配置实例指定稳定名称，并限定其贡献 ID 的作用域以避免冲突。在 `requires` 或 `optionalRequires` 中，可以用 `acme/support#helpdesk` 引用具体实例。扩展本身提供依赖时，将显式组合的描述符纳入 `extends`。如果有重复标识、缺失依赖、循环或不兼容版本，构建诊断会指出启用文件。
 
-要通过注册表提供可直接用的描述符，请发布一个默认导出描述符的入口，并在包清单中声明公开模块及其文件。
-
-```json
-{
-  "exports": { "./support": "./dist/support.js" },
-  "docsSdkRegistry": {
-    "support": {
-      "kind": "extension",
-      "module": "@acme/docs-support/support",
-      "source": "dist/support.js",
-      "target": "content/extensions/support.extension.ts"
-    }
-  }
-}
-```
-
-公开模块必须解析到声明的源文件。工厂若需要由使用方配置参数，请记录手写启用方法，或为通用配置单独发布默认描述符。
+在包的 `exports` 中公开描述符模块，使用方即可在启用文件中导入。需要使用方选项的工厂应说明如何调用，或额外提供带常用默认值的描述符。分发可编辑文本时，可在包清单中用 `docsSdkRegistryFile` 指向包内的 shadcn Registry JSON。
 
 构建报告版本不匹配时，打开诊断中指明的启用文件，核对版本要求和已启用的版本。启用或安装兼容的软件包版本，或在验证较新的贡献后调整版本范围。构建失败时，仍能使用上次成功的发布物。
 
@@ -183,3 +169,7 @@ export default defineExtension({
 ## 组合来源及其发布输出 [#compose-a-source-and-its-output]
 
 固定版本的 Notion 预设会把提供方配置和发布规则放在同一个扩展文件。用 `docs add notion` 预览来源，再应用复核并配置快照路径。多个使用方需要复用时，可以拆出 Source、Collection 和 Template 声明。自定义生产端需要凭据时，从 `@docs-sdk-dev/core/authoring` 传入 `env("HANDBOOK_TOKEN")`，再在来源适配器中通过 `context.readSecret` 取值。Node 会在提取时解析指定的名称。SDK 会禁用该次提取的持久缓存，并拒绝含有该凭据的记录。包的生产端作为受信任的构建代码运行。来源交付的数据仍应使用常规访问规则和上下文授权。
+
+## 迁移旧 Registry 固定记录
+
+运行 `docs registry migrate content/extensions/notes.extension.ts` 查看当前文件及候选内容。确认后，在同一命令中加上 `--apply <review>` 原地应用。复制的源文件和 JSON 模板保留路径及内容。已安装扩展改为普通的公开模块再导出。迁移先按旧记录核验已安装包，再移除该记录。迁移后由包管理器和锁文件控制依赖更新。核验包版本和模板定义后，由包加载的模板会转成可编辑的本地数据。核验通过后，`content/.docs-sdk-registry/` 下的独立固定记录文件会被移除。请保留项目中的包和已有 import。

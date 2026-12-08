@@ -45,11 +45,25 @@ export function createNavigationBehavior(
     }
     return nodes.every((node) => reachable!.has(node.id))
   }
+  const isOpen = (node: NavigationPlacement) =>
+    node.collapsible === false || node.defaultOpen === true || active.has(node.id)
   return {
     ...path,
     canWindow,
+    isOpen,
     nodes: view.nodes,
-    expanded: path.breadcrumbs.filter((node) => node.children).map((node) => node.id),
+    get expanded() {
+      const expanded: string[] = []
+      function collectExpanded(nodes: readonly NavigationPlacement[]) {
+        for (const node of nodes) {
+          if (!node.children) continue
+          if (isOpen(node)) expanded.push(node.id)
+          collectExpanded(node.children)
+        }
+      }
+      collectExpanded(view.nodes)
+      return expanded
+    },
     isActive: (node: NavigationPlacement) => active.has(node.id),
   }
 }
@@ -79,6 +93,18 @@ export function namedNavigationView(navigation: Pick<Navigation, "views">, name:
   if (navigation.views && Object.hasOwn(navigation.views, name)) return navigation.views[name]
 }
 
+/** Select a named sidebar or the directory view already prepared for this reading. */
+export function documentSidebar(
+  navigation: Pick<Navigation, "views" | "automaticSidebar">,
+  sidebar: string | false,
+) {
+  if (sidebar === false) return
+  return (
+    namedNavigationView(navigation, sidebar) ??
+    (sidebar === "sidebar" ? navigation.automaticSidebar : undefined)
+  )
+}
+
 export function createNavigationTreeModel(input: NavigationTreeInput) {
   const state = resolveNavigationState(input)
   const routes = new Map<string, string>()
@@ -88,11 +114,11 @@ export function createNavigationTreeModel(input: NavigationTreeInput) {
       value: node.id,
       label: node.title,
       href: node.route,
-      children: node.children?.map(item),
+      children: node.children?.filter((child) => child.kind !== "separator").map(item),
     }
   }
   return {
-    items: state?.nodes.map(item) ?? [],
+    items: state?.nodes.filter((node) => node.kind !== "separator").map(item) ?? [],
     current: state?.current?.id,
     expanded: state?.expanded ?? [],
     route: (placement: string) => routes.get(placement),

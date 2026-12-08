@@ -1,8 +1,10 @@
+import { sourceReviewId } from "./source-review.js"
 import { lstat, mkdir, readFile, realpath, unlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { canonicalJson, DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import { createSource, replaceSource } from "./source-write.js"
 import { digest } from "./digest.js"
+import { captureExpected } from "./project-snapshot.js"
 
 export interface RefactorFile {
   file: string
@@ -18,7 +20,7 @@ const missing = (error: NodeJS.ErrnoException) => {
   return undefined
 }
 
-type WriteScope = "refactor" | "registry"
+type WriteScope = "refactor" | "registry" | "authoring"
 
 /** Validate ancestors separately so a missing destination can never be created through a symlink. */
 async function pathIn(
@@ -31,8 +33,10 @@ async function pathIn(
     !isSourceAssetPath(file) ||
     file.split("/").some((part) => excluded.has(part)) ||
     (scope === "registry"
-      ? !/^(?:content|site|skills)\//.test(file)
-      : !/^(?:content\/|docs\.config\.)/.test(file) && !/\.[cm]?[jt]sx?$/.test(file))
+      ? !/^(?:content|site|skills|examples)\//.test(file)
+      : scope === "refactor" &&
+        !/^(?:content\/|docs\.config\.)/.test(file) &&
+        !/\.[cm]?[jt]sx?$/.test(file))
   )
     throw new DocsError("DOCS_WRITE_CONFLICT", "Expected an owned project source.", {
       source: file,
@@ -91,11 +95,23 @@ async function write(
     )
 }
 
+type ReplayedSourceOperation = "content.new.apply" | "content.fix.apply"
+const journalOperations = [
+  "content.new.apply",
+  "content.fix.apply",
+  "source.edit",
+  "refactor.apply",
+  "registry.install",
+  "registry.migrate",
+] as const
+type ReviewedOperation = (typeof journalOperations)[number]
+
 export interface RefactorJournal {
   state: "pending" | "applied" | "reverted"
   review: string
   snapshot: string
   files: readonly RefactorFile[]
+  operation?: ReviewedOperation
 }
 
 export async function readRefactorJournal(
@@ -116,6 +132,8 @@ export async function readRefactorJournal(
     decoded.review !== review ||
     !("snapshot" in decoded) ||
     typeof decoded.snapshot !== "string" ||
+    ("operation" in decoded &&
+      !journalOperations.some((operation) => operation === decoded.operation)) ||
     !("files" in decoded) ||
     !Array.isArray(decoded.files) ||
     decoded.files.some(
@@ -154,14 +172,16 @@ export async function writeRefactor(
   const log = join(directory, journal.review + ".json")
   await mkdir(directory, { recursive: true })
   const previous = await readFile(log, "utf8").catch(missing)
+  let recovering = revert
   if (previous && !revert) {
     const saved = await readRefactorJournal(root, journal.review)
-    const canResume =
+    recovering =
       resumePending &&
       saved?.state === "pending" &&
       saved.snapshot === journal.snapshot &&
+      (saved.operation === undefined || saved.operation === journal.operation) &&
       canonicalJson(saved.files) === canonicalJson(journal.files)
-    if (saved?.state !== "reverted" && !canResume)
+    if (saved?.state !== "reverted" && !recovering)
       throw new DocsError(
         "DOCS_WRITE_CONFLICT",
         "Inspect or revert the previous attempt before retrying.",
@@ -177,7 +197,7 @@ export async function writeRefactor(
     : [...journal.files].sort((a, b) => Number(a.after === null) - Number(b.after === null))
   for (const edit of edits) {
     const current = await currentRefactorBytes(root, edit.file, scope, edit.encoding)
-    if (current !== edit.before && (!revert || current !== edit.after))
+    if (current !== edit.before && (!recovering || current !== edit.after))
       throw new DocsError("DOCS_WRITE_CONFLICT", "Source bytes changed since review.", {
         source: edit.file,
       })
@@ -195,9 +215,9 @@ export async function writeRefactor(
   try {
     for (const edit of edits) {
       if (edit.before === edit.after) continue
-      // Recovery can resume a reversion after a process interruption.
+      // The journal may already have committed this file before an interruption.
       if (
-        revert &&
+        recovering &&
         (await currentRefactorBytes(root, edit.file, scope, edit.encoding)) === edit.after
       )
         continue
@@ -230,5 +250,66 @@ export async function writeRefactor(
       )
     }
     throw error
+  }
+}
+
+/** Record the exact file transition after the caller validates its review under the source lock. */
+export async function commitReviewedSource(
+  root: string,
+  file: string,
+  beforeRevision: string | null,
+  candidate: string,
+  expectedSnapshot?: string,
+  operation: ReplayedSourceOperation | "source.edit" = "source.edit",
+) {
+  if (expectedSnapshot !== undefined) await captureExpected(root, expectedSnapshot)
+  const snapshot = expectedSnapshot ?? beforeRevision ?? digest("")
+  const before = await currentRefactorBytes(root, file, "authoring", "base64")
+  const currentRevision = before === null ? null : digest(Buffer.from(before, "base64"))
+  if (currentRevision !== beforeRevision)
+    throw new DocsError("DOCS_WRITE_CONFLICT", "Target changed immediately before write.", {
+      source: file,
+    })
+  const after = Buffer.from(candidate).toString("base64")
+  const review = sourceReviewId(file, beforeRevision, digest(candidate), snapshot)
+  await writeRefactor(
+    root,
+    { review, snapshot, files: [{ file, before, after, encoding: "base64" }], operation },
+    false,
+    { scope: "authoring", resumePending: true },
+  )
+}
+
+/** Recover a completed single-file write by its original review without reopening project code. */
+export async function readAppliedSourceReview(
+  root: string,
+  review: string,
+  operation: ReplayedSourceOperation,
+) {
+  const journal = await readRefactorJournal(root, review)
+  if (
+    !journal ||
+    journal.state === "reverted" ||
+    journal.operation !== operation ||
+    journal.files.length !== 1
+  )
+    return
+  const { file, before, after, encoding } = journal.files[0]!
+  if (!file.startsWith("content/") || after === null) return
+  const candidate = Buffer.from(after, encoding)
+  const sourceRevision = before === null ? null : digest(Buffer.from(before, encoding))
+  const candidateRevision = digest(candidate)
+  if (
+    sourceReviewId(file, sourceRevision, candidateRevision, journal.snapshot) !== review ||
+    (await currentRefactorBytes(root, file, "authoring", encoding)) !== after
+  )
+    return
+  return {
+    file,
+    source: candidate.toString("utf8"),
+    review,
+    snapshot: journal.snapshot,
+    sourceRevision,
+    candidateRevision,
   }
 }

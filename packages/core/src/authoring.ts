@@ -1,6 +1,8 @@
 export { defineExampleSet } from "./example-set.js"
 export {
   defineConnection,
+  defineDocumentCollection,
+  defineDocumentView,
   query,
   type DocumentCollection,
   type DocumentQuery,
@@ -31,9 +33,11 @@ export {
   reference,
   type DocumentExport,
 } from "@docs-sdk-dev/reader"
+export { defineSourceView } from "@docs-sdk-dev/reader/collection"
 import { defineView as defineReaderView } from "@docs-sdk-dev/reader/collection"
 import type { DocumentViewDefinition } from "./project-resources.js"
 
+/** @deprecated Use defineSourceView for Source records or defineDocumentView for published documents. */
 export const defineView = defineReaderView as typeof defineReaderView & {
   (definition: DocumentViewDefinition): DocumentViewDefinition
 }
@@ -85,6 +89,8 @@ export function files(pattern: string, options?: { exclude?: readonly string[] }
               id,
               title,
               description,
+              when: page.when,
+              availability: page.availability,
               dimensions,
               dimensionDefinitions,
               slug,

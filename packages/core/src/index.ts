@@ -89,6 +89,7 @@ export {
   markdownAsMdx,
   materializeFumadocsConditions,
   inspectMdx,
+  markdownFileReferences,
   markdownDependencies,
   contextualMarkdown,
   markdownLinks,

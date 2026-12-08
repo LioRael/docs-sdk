@@ -1,22 +1,9 @@
 import type { HostOperation } from "./operations-contracts.js"
-import {
-  applySourceResource,
-  previewSourceResource,
-  type SourceResource,
-} from "@docs-sdk-dev/node/internal/registry"
-import {
-  applyScaffold,
-  previewScaffold,
-  type ScaffoldInput,
-} from "@docs-sdk-dev/node/internal/registry"
-import { listCatalog, type RegistryLocation } from "@docs-sdk-dev/node/internal/registry"
-import { installRegistryItem, type RegistryInstall } from "./registry-install.js"
-import {
-  listRegistry,
-  previewRegistry,
-  applyRegistry,
-  type RegistryInput,
-} from "@docs-sdk-dev/node/internal/registry"
+import { type SourceResource } from "@docs-sdk-dev/node/internal/registry"
+import { type ScaffoldInput } from "@docs-sdk-dev/node/internal/registry"
+import { type RegistryLocation } from "@docs-sdk-dev/node/internal/registry"
+import { type RegistryInstall } from "./registry-install.js"
+import { type RegistryInput } from "@docs-sdk-dev/node/internal/registry"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
 
 import { sha256, text, documentIdentity, paths } from "./operations-schemas.js"
@@ -127,7 +114,8 @@ export const registryOperations: readonly HostOperation[] = [
     idempotent: true,
     input: scaffoldInput,
     output: scaffoldOutput,
-    run: (input: ScaffoldInput, { root }: Host) => previewScaffold(root, input),
+    run: async (input: ScaffoldInput, { root }: Host) =>
+      (await import("@docs-sdk-dev/node/internal/registry")).previewScaffold(root, input),
   }),
   defineOperation({
     id: "content.scaffold.apply",
@@ -144,7 +132,8 @@ export const registryOperations: readonly HostOperation[] = [
       properties: { ...scaffoldInput.properties, review: sha256 },
     },
     output: scaffoldOutput,
-    run: (input: ScaffoldInput & { review: string }, { root }: Host) => applyScaffold(root, input),
+    run: async (input: ScaffoldInput & { review: string }, { root }: Host) =>
+      (await import("@docs-sdk-dev/node/internal/registry")).applyScaffold(root, input),
   }),
   ...(["preview", "apply"] as const).map((action) =>
     defineOperation({
@@ -182,10 +171,13 @@ export const registryOperations: readonly HostOperation[] = [
           review: sha256,
         },
       },
-      run: async (input: SourceResource & { review: string }, { root }: Host) =>
-        action === "preview"
+      async run(input: SourceResource & { review: string }, { root }: Host) {
+        const { previewSourceResource, applySourceResource } =
+          await import("@docs-sdk-dev/node/internal/registry")
+        return action === "preview"
           ? previewSourceResource(root, input)
-          : applySourceResource(root, input),
+          : applySourceResource(root, input)
+      },
     }),
   ),
   defineOperation({
@@ -209,7 +201,8 @@ export const registryOperations: readonly HostOperation[] = [
       required: ["package", "version", "entries"],
       properties: { package: text, version: text, entries: { type: "array" } },
     },
-    run: (input: RegistryLocation, { root }: Host) => listCatalog(root, input),
+    run: async (input: RegistryLocation, { root }: Host) =>
+      (await import("@docs-sdk-dev/node/internal/registry")).listCatalog(root, input),
   }),
   ...(["preview", "apply"] as const).map((action) =>
     defineOperation({
@@ -242,8 +235,46 @@ export const registryOperations: readonly HostOperation[] = [
         required: ["file", "review", "pin", "status"],
         properties: { file: text, review: sha256, pin: { type: "object" }, status: text },
       },
-      run: (input: RegistryInstall & { review?: string }, { root }: Host) =>
-        installRegistryItem(root, input, input.review),
+      run: async (input: RegistryInstall & { review?: string }, { root }: Host) =>
+        (await import("./registry-install.js")).installRegistryItem(root, input, input.review),
+    }),
+  ),
+  ...(["preview", "apply"] as const).map((action) =>
+    defineOperation({
+      id: "registry.migrate." + action,
+      version: 1,
+      projectCode: "none",
+      reads: ["sources"],
+      effect: action === "preview" ? "read" : "write",
+      changes: action === "preview" ? [] : ["sources", "host-state"],
+      idempotent: true,
+      summary:
+        action === "preview"
+          ? "Review the removal of a legacy Registry pin."
+          : "Migrate the reviewed Registry pin without changing the resource path.",
+      input: {
+        type: "object",
+        additionalProperties: false,
+        required: ["file", ...(action === "apply" ? ["review"] : [])],
+        properties: { file: text, ...(action === "apply" && { review: sha256 }) },
+      },
+      output: {
+        type: "object",
+        required: ["file", "before", "after", "review", "status"],
+        properties: {
+          file: text,
+          before: { type: "string" },
+          after: { type: ["string", "null"] },
+          review: sha256,
+          status: { enum: ["preview", "applied", "already-current"] },
+        },
+      },
+      run: async (input: { file: string; review?: string }, { root }: Host) =>
+        (await import("@docs-sdk-dev/node/internal/registry")).migrateRegistryPin(
+          root,
+          input.file,
+          input.review,
+        ),
     }),
   ),
   defineOperation({
@@ -266,7 +297,8 @@ export const registryOperations: readonly HostOperation[] = [
       required: ["package", "version", "templates"],
       properties: { package: text, version: text, templates: { type: "array", items: text } },
     },
-    run: (input: { package: string }, { root }: Host) => listRegistry(root, input.package),
+    run: async (input: { package: string }, { root }: Host) =>
+      (await import("@docs-sdk-dev/node/internal/registry")).listRegistry(root, input.package),
   }),
   defineOperation({
     id: "template.registry.preview",
@@ -280,7 +312,8 @@ export const registryOperations: readonly HostOperation[] = [
     idempotent: true,
     input: registryInput(),
     output: registryOutput,
-    run: (input: RegistryInput, { root }: Host) => previewRegistry(root, input),
+    run: async (input: RegistryInput, { root }: Host) =>
+      (await import("@docs-sdk-dev/node/internal/registry")).previewRegistry(root, input),
   }),
   defineOperation({
     id: "template.registry.apply",
@@ -293,6 +326,7 @@ export const registryOperations: readonly HostOperation[] = [
     idempotent: true,
     input: registryInput(true),
     output: registryOutput,
-    run: (input: RegistryInput & { review: string }, { root }: Host) => applyRegistry(root, input),
+    run: async (input: RegistryInput & { review: string }, { root }: Host) =>
+      (await import("@docs-sdk-dev/node/internal/registry")).applyRegistry(root, input),
   }),
 ]

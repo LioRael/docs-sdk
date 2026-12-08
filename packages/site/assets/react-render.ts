@@ -1,5 +1,6 @@
-import { navigationPresentation } from "@docs-sdk-dev/web/navigation"
-import { createElement as element, Fragment, type ReactElement } from "react"
+import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
+import { DimensionSwitcher } from "@docs-sdk-dev/react/dimension-picker"
+import { createElement as element, Fragment } from "react"
 import { renderToStaticMarkup, renderToString } from "react-dom/server"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { contextDimensionBindings } from "@docs-sdk-dev/web/context-bridge"
@@ -12,9 +13,9 @@ import {
 } from "@docs-sdk-dev/react/server"
 import { SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { EditionNavigation } from "@docs-sdk-dev/react/navigation"
-import { composeThemes, uiSdkTheme } from "@docs-sdk-dev/react/theme"
+import { composeThemes } from "@docs-sdk-dev/react/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
-import { hasChangingShellSlots, isStaticRegion } from "@docs-sdk-dev/web/theme"
+import { themeSupportsSoftNavigation, resolveDocumentPresentation } from "@docs-sdk-dev/web/theme"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -28,9 +29,19 @@ import {
   pageContextAttributes,
   resolvePageState,
 } from "./render-page-state.ts"
-import { createScopedThemes, scopedStylesheets, scopedTokenStyles } from "./scoped-themes.ts"
+import {
+  createScopedThemes,
+  resolveCustomDocsLayout,
+  scopedStylesheets,
+  scopedTokenStyles,
+} from "@docs-sdk-dev/web/theme"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 
+import { reconcileLayoutSearch } from "./render-html.ts"
+import { themeChangesMarkup } from "./theme-markup.ts"
+
+export const nativeThemeMarkup =
+  themeChangesMarkup(base) || Object.values(scopedThemes).some(themeChangesMarkup)
 export const nativeThemeTokens = base.tokens
 export const nativeThemeAnnotator = base.annotateCode
 const baseTheme = localLayout ? { ...base, Layout: localLayout } : base
@@ -73,9 +84,10 @@ function renderPage(
     reading,
     localeKey,
     applicable,
+    markdownHref,
   } = resolvePageState(input, documents, site, snapshot)
-  const group = navigationPresentation(navigation.views, canonicalDocument.key)
-  const scoped = themeFor(canonicalDocument, group.theme)
+  const presentation = resolveDocumentPresentation(document, navigation)
+  const scoped = themeFor(canonicalDocument, presentation.theme)
   const theme = scoped?.theme ?? baseTheme
   const scopeStyle = scopedTokenStyles(scoped, assets.themeConfig)
   const { auth } = site
@@ -110,11 +122,10 @@ function renderPage(
     )
   const resources = planPageResources(document, assets, {
     native: view,
-    customRenderers: theme !== uiSdkTheme && Object.keys(theme).length > 0,
+    customRenderers: themeChangesMarkup(theme),
     restricted: !!auth?.dynamic,
     inlineExamples: false,
   })
-  const markdownHref = auth?.dynamic ? undefined : "/content" + document.route + "index.md"
   const region = pageContextAttributes(document, site, contextPage, markdownHref, snapshot)
   const bindings =
     site.context && contextDimensionBindings(site.context, dimensionState.definitions)
@@ -122,62 +133,30 @@ function renderPage(
     dimensionState.definitions.some((axis) => axis.id === id && axis.url !== false) ? [key] : [],
   )
   const editionLabels = editionTextFor(labels)
-  const dimensionControls = (placement: string, name?: string) => {
-    if (!name && placement !== "navigation.filters") return null
-    const names = name
-      ? [name]
-      : [
-          ...new Set([
-            ...dimensionState.definitions.map((axis) => axis.name),
-            ...(navigation.switchers ?? []).map((dimension) => dimension.dimension),
-          ]),
-        ]
-    return names.flatMap<ReactElement>((key) => {
-      const axis = dimensionState.definitions.find((axis) => axis.name === key)
-      if (!axis || axis.kind === "edition") {
-        const switcher = navigation.switchers?.find(({ dimension }) => dimension === key)
-        return switcher
-          ? [
-              element(EditionNavigation, {
-                key,
-                editions: [],
-                switchers: [switcher],
-                text: editionLabels,
-              }),
-            ]
-          : []
-      }
-      const label = axis.label ?? editionLabels.dimension(axis.name)
-      const choices = editionModel.runtime.choices(document.identity, axis.name, dimensionRequest)
-      if (!choices.length) return []
-      return [
-        element(
-          "nav",
-          {
-            key: axis.id,
-            "aria-label": label,
-            "data-docs-react-dimension": axis.name,
-            "data-slot": "edition-dimension",
-          },
-          element(
-            "span",
-            null,
-            axis.presentation?.valueLabels?.[reading[axis.name]!] ?? reading[axis.name],
-          ),
-        ),
-      ]
-    })
-  }
+  const readingControls = createReadingDimensionControls({
+    ...dimensionState,
+    editions: navigation.switchers ?? [],
+    text: editionLabels,
+    choices: (name) => editionModel.runtime.choices(document.identity, name, dimensionRequest),
+  })
+  const dimensionControls = (placement: string, name?: string) =>
+    readingControls(placement, name).map((control) =>
+      control.kind === "preference"
+        ? element(DimensionSwitcher.Preference, { key: control.key, ...control.props })
+        : element(EditionNavigation, {
+            key: control.name,
+            editions: [],
+            switchers: [control.switcher],
+            text: editionLabels,
+          }),
+    )
   const softNavigation =
     applicable &&
     !auth?.dynamic &&
     !view &&
-    !theme.Layout &&
-    !theme.FullLayout &&
-    !hasChangingShellSlots(theme.slots) &&
-    ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(
-      (region) => region && !isStaticRegion(region),
-    )
+    !resolveCustomDocsLayout(theme) &&
+    !resolveCustomDocsLayout(theme, true) &&
+    themeSupportsSoftNavigation(theme)
   const index = site.search?.[lang] ?? site.search?.all ?? Object.values(site.search ?? {})[0]
   const search = auth?.dynamic
     ? element("a", { href: "/api/docs/search-page" }, labels.search)
@@ -291,6 +270,7 @@ function renderPage(
             rel: "alternate",
             type: "text/markdown",
             href: markdownHref,
+            title: labels.pageAsMarkdown,
           }),
         resources.nativeScript &&
           element("link", {
@@ -325,6 +305,13 @@ function renderPage(
               siteTitle: site.title,
               access: auth,
               search,
+              searchInLayout: !!(
+                (native && view?.layout === "custom") ||
+                resolveCustomDocsLayout(
+                  theme,
+                  (view?.layout ?? document.presentation?.layout) === "full",
+                )
+              ),
               headerActions: repositoryLink,
               outlineActions:
                 edit && element("a", { className: "edit", href: edit }, labels.editPage),
@@ -353,7 +340,9 @@ function renderPage(
       ),
     ),
   )
-  const html = "<!doctype html>\n" + markup.replace("</head>", metadataHtml(metadata) + "</head>")
+  const html =
+    "<!doctype html>\n" +
+    reconcileLayoutSearch(markup).replace("</head>", metadataHtml(metadata) + "</head>")
   if (native) checkRenderedDocumentAnchors(html)
   return html
 }

@@ -110,7 +110,26 @@ state: { upstream: 30 }
 
 <RadiusKnob bind:value="state.upstream" />
 
+<Tabs>
+<Tab title="Radius">
+
+<Callout>
+<Steps>
+<Step>
+
 <Include package="component-notes" export="control" key="one" with={{ label: "First instance" }} />
+
+</Step>
+</Steps>
+</Callout>
+
+</Tab>
+<Tab title="Notes">
+
+The radius control is in the first tab.
+
+</Tab>
+</Tabs>
 
 <Include package="component-notes" export="wrapper" key="two" with={{ label: "Second instance", upstream: ref("state.upstream") }} />
 `,
@@ -124,7 +143,12 @@ state: { upstream: 30 }
     expect(html?.match(/Live radius: 5\./g)?.length).toBeGreaterThanOrEqual(2)
     const first = page.locator('[data-docs-instance="one"]')
     const second = page.locator('[data-docs-instance="two--control"]')
-    await expect(first.getByRole("heading", { name: "First instance" })).toBeVisible()
+    await expect(
+      page
+        .getByRole("tabpanel", { name: "Radius" })
+        .getByRole("note")
+        .getByRole("heading", { name: "First instance" }),
+    ).toBeVisible()
     await expect(second.getByRole("heading", { name: "Second instance" })).toBeVisible()
     await first.getByRole("button", { name: "Increase radius" }).click()
     await expect(first.getByText("Live radius: 6.")).toBeVisible()

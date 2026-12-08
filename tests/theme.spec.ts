@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
 import { createServer } from "vite"
@@ -193,19 +193,34 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     await english("Light").click()
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(252, 252, 252)")
 
-    const next = server.next()
     const file = resolve(root, "docs.config.ts")
-    await writeFile(
-      file,
-      (await readFile(file, "utf8")).replace(
-        'appearance: "dark"',
-        'cssMode: "replace", appearance: "dark"',
-      ),
-    )
-    const rebuilt = await next
-    expect(rebuilt).toMatchObject({ type: "built" })
-    const replaced = links(await (await fetch(url)).text())
-    expect(replaced).toEqual([links(html)[2], links(html)[1]])
+    const config = await readFile(file, "utf8")
+    const pendingConfig = resolve(root, ".docs-sdk/theme-test-config.ts")
+    for (const cssMode of ["replace-skin", "replace"]) {
+      const next = server.next()
+      await writeFile(
+        pendingConfig,
+        config.replace('appearance: "dark"', `cssMode: "${cssMode}", appearance: "dark"`),
+      )
+      await rename(pendingConfig, file)
+      const rebuild = await next
+      expect(rebuild, rebuild.type === "failed" ? rebuild.message : undefined).toMatchObject({
+        type: "built",
+      })
+      const styles = links(await (await fetch(url)).text())
+      const replacement = await staticContext.newPage()
+      await replacement.goto(url)
+      await expect(replacement.locator(".layout")).toHaveCSS("display", "block")
+      await expect(replacement.locator("html")).toHaveCSS("--docs-color-accent", "#426090")
+      if (cssMode === "replace-skin") {
+        expect(styles).toHaveLength(3)
+        await expect(replacement.locator("html")).toHaveCSS("--docs-layout-content-width", "700px")
+      } else {
+        expect(styles).toEqual([links(html)[2], links(html)[1]])
+        await expect(replacement.locator("html")).toHaveCSS("--docs-layout-content-width", "")
+      }
+      await replacement.close()
+    }
   } finally {
     // Close live-reload connections before waiting for the dev server to drain.
     await Promise.all([context.close(), staticContext.close()])
@@ -740,11 +755,16 @@ test("a Site layout places the page regions independently and keeps a single wor
     await expect(page.locator("main")).toBeFocused()
 
     const next = dev.next()
+    const pendingTheme = resolve(root, ".docs-sdk/theme-test.tsx")
     await writeFile(
-      resolve(root, "site/theme.tsx"),
+      pendingTheme,
       "export default { EmbeddedLayout: () => <aside>Embedded only</aside> }",
     )
-    expect((await next).type).toBe("built")
+    await rename(pendingTheme, resolve(root, "site/theme.tsx"))
+    const rebuild = await next
+    expect(rebuild, rebuild.type === "failed" ? rebuild.message : undefined).toMatchObject({
+      type: "built",
+    })
     await expect(page.locator("html")).toHaveAttribute("data-docs-soft-navigation", "")
     await expect(page.getByRole("banner").getByRole("button", { name: /^Search/ })).toBeVisible()
     await expect(page.getByText("Embedded only")).toHaveCount(0)

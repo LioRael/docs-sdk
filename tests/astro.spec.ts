@@ -10,6 +10,7 @@ import {
   expectReferenceFieldResponse,
   expectReferenceResponse,
   expectReferenceRoutes,
+  expectReferenceTemplateCondition,
   expectReferenceSearch,
   expectReferenceTabs,
   fieldQuery,
@@ -53,7 +54,7 @@ for (const [mode, restricted] of [
         filter: (path) => !generated.has(basename(path)),
       })
       await copyReferencePublication(join(root, "docs"), {
-        publicWorkflow: !restricted,
+        publicWorkflow: true,
         privateAccess: restricted,
       })
       const env: NodeJS.ProcessEnv = {
@@ -134,6 +135,7 @@ for (const [mode, restricted] of [
         await expectReferenceResponse(await request.get(base + "/markdown/guide/reference.txt"))
         await expectReferenceAgent(await request.get(base + "/agent/guide/reference.json"))
         if (mode !== "static") {
+          await expectReferenceTemplateCondition(page, base)
           const fieldMarkdown =
             base + "/markdown/guide/reference-inputs/regions/europe/field-check.txt"
           await expectConditionalDocument(
@@ -146,10 +148,9 @@ for (const [mode, restricted] of [
           expect(await fieldHtml.text()).toContain(
             "Record the serial number before adjusting the sensor.",
           )
-          if (!restricted)
-            await expectReferenceFieldResponse(
-              await request.get(base + "/markdown/guide/workflow.txt" + fieldQuery),
-            )
+          await expectReferenceFieldResponse(
+            await request.get(base + "/markdown/guide/workflow.txt" + fieldQuery),
+          )
           expectReferenceSearch(
             await (await request.get(base + "/search.json?q=anemometer")).json(),
           )
@@ -219,12 +220,16 @@ for (const [mode, restricted] of [
           }
         }
         if (mode === "dev") {
+          const declarations = () => readFile(join(root, "docs/.docs-sdk/project.d.ts"), "utf8")
+          expect(await declarations()).toContain('"/guide/install/"')
+          if (restricted) expect(await declarations()).not.toContain(privateReferenceRoute)
           const file = join(root, "docs/content/pages/guide/install.md")
           const before = await readFile(file, "utf8")
           expect(before).toContain("Choose the output directory")
           await writeFile(
             file,
-            before.replace("Choose the output directory", "Confirm the survey directory"),
+            before.replace("Choose the output directory", "Confirm the survey directory") +
+              "\n## Survey verification anchor\n",
           )
           await expect
             .poll(
@@ -235,6 +240,7 @@ for (const [mode, restricted] of [
               { timeout: 60_000 },
             )
             .toBe(true)
+          await expect.poll(declarations).toContain('"survey-verification-anchor"')
         }
       } catch (error) {
         await test.info().attach("Astro server log", { body: logs, contentType: "text/plain" })

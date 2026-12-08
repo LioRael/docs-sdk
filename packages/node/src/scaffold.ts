@@ -1,5 +1,3 @@
-import { lstat, mkdir, realpath } from "node:fs/promises"
-import { dirname, join } from "node:path"
 import {
   canonicalJson,
   DocsError,
@@ -9,15 +7,9 @@ import {
   type Identity,
 } from "@docs-sdk-dev/core"
 import { documentKey } from "@docs-sdk-dev/reader"
-import {
-  capture,
-  captureExpected,
-  digest,
-  loadProject,
-  pagesDirectory,
-  project,
-} from "./project.js"
-import { createSource, withSourceLock } from "./source-write.js"
+import { capture, digest, loadProject, pagesDirectory, project } from "./project.js"
+import { commitReviewedSource } from "./refactor-write.js"
+import { withSourceLock } from "./source-write.js"
 
 export type ScaffoldInput = { identity: Identity; format: "markdown" | "mdx" | "json" | "overlay" }
 
@@ -166,21 +158,7 @@ export async function writeScaffoldSource(
   root: string,
   { file, source, snapshot }: { file: string; source: string; snapshot: string },
 ) {
-  const directory = await realpath(root)
-  let parent = directory
-  for (const part of dirname(file).split("/")) {
-    if (!part || part === "." || part === "..")
-      throw new DocsError("DOCS_WRITE_CONFLICT", "Invalid destination.", { source: file })
-    parent = join(parent, part)
-    const info = await lstat(parent).catch((error) => {
-      if (error.code !== "ENOENT") throw error
-    })
-    if (info && !info.isDirectory())
-      throw new DocsError("DOCS_WRITE_CONFLICT", "Expected a project directory.", {
-        source: file,
-      })
-  }
-  await captureExpected(root, snapshot)
-  await mkdir(parent, { recursive: true })
-  await createSource(join(directory, file), source)
+  if (!file.includes("/"))
+    throw new DocsError("DOCS_WRITE_CONFLICT", "Invalid destination.", { source: file })
+  await commitReviewedSource(root, file, null, source, snapshot)
 }

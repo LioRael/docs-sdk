@@ -6,6 +6,8 @@ description: "编写并发布 Markdown、MDX、JSON 和 TypeScript 页面，或�
 
 在文档内容目录中添加文件。例如，`content/guide/recovery.md` 会发布到 `/guide/recovery/`。运行 `docs dev` 预览 Docs Site。
 
+使用 `index.md` 或 `index.mdx` 作为目录首页。在 `content/guide/` 和 `content/pages/guide/` 中，它都发布到 `/guide/`，文档 ID 保持为 `guide/index`。当 `/guide/index/` 等旧 URL 未被占用时，它们会重定向到目录首页。设置 `route: /guide/index/` 可保留这个 URL 为规范路由。`page.md` 与其他具名页面一样，发布到 `/guide/page/`。
+
 | 格式        | 用途                                           |
 | ----------- | ---------------------------------------------- |
 | `.md`       | 正文、代码示例、链接和图片                     |
@@ -90,15 +92,19 @@ export default inlineSource(({ routeParameters }) => {
 
 如果 Source 已经返回完整的组合，在叶目录的 `_meta.json` 中声明 `"routeTuples": { "source": "./source.ts" }`。每条记录的 `data.params` 必须为各路径参数提供稳定字符串，或包含 `key` 和 `slug` 的对象。叶目录下的文档共用这份组合，同一参数只能由一种方式枚举。
 
+运行 `docs typegen --project > docs.generated.d.ts`，通过仅类型导入检查文档链接、锚点、动态路由参数、作用域 Value、模板和 Source 数据。组件属性、模板和 Source 可使用显式提供的可移植 JSON Schema，也可使用兼容的 Standard JSON Schema 转换器。生成的类型区分作者填入的组件属性和模板输入，以及校验后的模板数据和 Source 记录。配置型 Source 可以校验并转换加载器返回的原始记录。按约定发现的 TypeScript 资源也可以沿用运行时校验器或 Source 的类型。使用 `DocumentValues<"/guide/install/">` 和 `DocumentTemplate<"/guide/install/">` 获取该路由生效的 Value 与模板。向 `DocumentSourceBinding` 和 `DocumentSourceData` 传入绑定了 Source 的路由，可获取所选 Source 和记录或它的数据类型。文档链接的锚点按具体路由和语言版本检查。 使用 `RouteParameters<"/catalog/ui/v1/">` 获取该路由的精确参数。若 `ui` 是 `kit` 的 URL 别名，返回类型中的参数仍为 `kit`。
+
 要用路径参数表示文档版本，可在参数配置中指定已声明的维度，例如 `"release": { "dimension": "version", "values": ["v1", "v2"] }`。路径使用参数值，文档身份中的版本使用 `version` 维度。普通参数仍区分不同文档。
 
 在文档上设置 `draft: true`，可以在正式发布前保留本地开发预览。Markdown 和 MDX 写在 frontmatter，JSON 使用文档字段，TypeScript 页面使用 `meta` 导出。生成记录也可设置同一字段。公开构建会排除草稿及其记录所属的资源，公开文档不能嵌入草稿。
 
 同一项目的 TypeScript 代码可以从 `.docs-sdk/project.d.ts` 导入 `DocumentId`、`DocumentRoute` 和 `DocumentScope`。Site 会在成功构建后重新生成声明。`DocumentRoute<"guide/start">` 包含该文档各个已发布版本的路径。运行 `docs explain /guide/start/` 可以查看路由及其来源绑定。
 
+要诊断标题链接，运行 `docs explain "/guide/start/#installation" --format json`。`anchor` 会检查当前阅读上下文编译出的标题、章节或显式锚点。可以传入带路径前缀的路由，也可以传入与配置站点同源的完整 URL，包括其中的 `ctx.*` 或 `pm` 查询参数。
+
 ## 编写正文
 
-可将 `counter.solid.tsx` 与 `counter.react.tsx` 放在 `content/pages/guide/` 中，让预览与指南放在一起。在 MDX 中用 `<Example ref="guide/counter" />` 引用两个实现。两种框架共用同一个文件名前缀和示例 ID，预览文件有各自的源码路径，构建时不会生成页面。
+将 `counter.solid.tsx` 放在页面旁，并默认导出组件。MDX 中使用 `<Example ref="./counter" />`。Markdown 中使用 `:::example ./counter` 开始区块，另起一行用 `:::` 结束。引用以所在文件为基准解析。示例文件不会生成页面路由。同一文件名前缀也可以提供 React、Vue 或 Svelte 实现。在 `_meta.json` 或项目配置中声明 `framework` 阅读偏好，设置默认实现并让读者在可用的实现间切换。
 
 在引用块的第一行单独写 `> [!NOTE]`、`> [!TIP]`、`> [!IMPORTANT]`、`> [!WARNING]` 或 `> [!CAUTION]`，即可添加提示。在 `> [!STEPS]` 后写有序列表，在 `> [!CODEGROUP]` 后写标题或语言各不相同的围栏代码块。标记与列表或代码块之间留一个带 `>` 的空行。它们与对应的 MDX 组件采用同样的渲染方式。
 
@@ -106,6 +112,8 @@ export default inlineSource(({ routeParameters }) => {
 # Restore a backup
 
 Download the archive for the release you want to restore.
+
+使用模板的页面可在同目录按文档名和章节 ID 添加配套文件。例如，`recovery.setup.section.mdx` 替换 `recovery.md` 的 `setup` 章节。配套内容属于该文档，链接和资源以配套文件所在位置为准。文档在章节配置中显式设置的 `replace` 或 `omit` 优先。新增模板未声明的章节时，用 `position` 指定它与现有章节的相对位置。
 
 ## Check the archive
 
@@ -115,6 +123,10 @@ Compare its SHA-256 digest with the checksum in the release notes.
 第二个标题对应 `/guide/recovery/#check-the-archive`。在 frontmatter 中设置 `description`，为搜索提供摘要。需要醒目提示或分步说明时，可以使用[受支持的 MDX 组件](/zh-CN/site/content-components/)。把共享资源放在 `public/` 下，并通过以站点根目录为基准的路径引用，例如 `/images/restore.png`。
 
 自定义 frontmatter，例如 `author` 或 `difficulty`，可供模板与结构化查询使用。需要让读者看到某个字段时，用 `showMetadata` 显式选择。需要追踪其他来源时，查看[内容派生](/zh-CN/site/editions/)。展示元数据和自定义字段的区别见[元数据](/zh-CN/site/metadata/)。
+
+## 将图片和下载文件放在文档旁 [#keep-images-and-downloads-beside-a-document]
+
+用相对于链接所在文档的路径引用已捕获的图片和下载文件。例如，`![接收器示意图](./images/receiver.svg)` 和 `[检查清单](./receiver.txt)` 会发布对应文件，并记录它们的来源。用 `docs move` 审阅并移动文档到其他目录时，相对链接会随之更新。需要固定 URL 的全站文件可以放在 `public/`。
 
 ## 用 TypeScript 构建语义页面
 

@@ -57,6 +57,22 @@ async function resolveRegistry(root: string, input: RegistryLocation) {
   )
 }
 
+/** Locate an installed universal catalog without loading its package or the shadcn runtime. */
+export async function installedUniversalCatalog(root: string, packageName: string) {
+  const installed = await resolveRegistry(root, { package: packageName })
+  const path: unknown = installed?.manifest.docsSdkRegistryFile
+  if (path === undefined) return
+  if (!installed || !localPath(path) || !path.endsWith(".json"))
+    throw new DocsError(
+      "DOCS_REGISTRY_RESOURCE",
+      "Expected a package-relative Registry JSON file.",
+      {
+        source: packageName,
+      },
+    )
+  return { directory: installed.directory, path }
+}
+
 export async function openRegistry(root: string, input: RegistryLocation) {
   const result = await resolveRegistry(root, input)
   const source = input.package ?? input.registry!
@@ -66,17 +82,26 @@ export async function openRegistry(root: string, input: RegistryLocation) {
 }
 
 export async function listCatalog(root: string, input: RegistryLocation) {
-  if (input.registry) {
-    const { openUniversalRegistry } = await import("./universal-registry.js")
-    const universal = await openUniversalRegistry(root, input.registry)
-    if (universal)
-      return {
-        package: universal.registry.name,
-        version: universal.revision,
-        entries: universal.registry.items
-          .map(({ name, type }) => ({ name, kind: type }))
-          .sort((a, b) => a.name.localeCompare(b.name)),
-      }
+  const universal =
+    input.registry || (input.package && (await installedUniversalCatalog(root, input.package)))
+      ? await (await import("./universal-registry.js")).openUniversalRegistry(root, input)
+      : undefined
+  if (universal) {
+    const legacy = input.package && (await openRegistry(root, input))
+    const entries = new Map<string, { name: string; kind: string; module?: string }>()
+    if (legacy)
+      for (const [name, item] of legacy.entries)
+        entries.set(name, {
+          name,
+          kind: item.kind,
+          ...("module" in item && item.module && { module: item.module }),
+        })
+    for (const { name, type } of universal.registry.items) entries.set(name, { name, kind: type })
+    return {
+      package: universal.registry.name,
+      version: legacy ? legacy.version : universal.revision,
+      entries: [...entries.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    }
   }
   const catalog = await openRegistry(root, input)
   return {

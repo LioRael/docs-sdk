@@ -16,6 +16,7 @@ import {
   documentEntityId,
   openPinnedReader,
   sharedPageContext,
+  selectContextProjection,
   sectionEntityId,
   variantId,
 } from "@docs-sdk-dev/reader"
@@ -36,7 +37,7 @@ const list = (rows: string[], empty: string) =>
 
 async function inspectResources(
   directory: string,
-  route: string,
+  file: string,
   base: string,
   artifact: (path: string) => { bytes: number },
 ) {
@@ -49,7 +50,7 @@ async function inspectResources(
       // External and dev-only resources need not be in the verified publication.
     }
   }
-  const text = await readFile(join(directory, route.slice(1), "index.html"), "utf8").catch(
+  const text = await readFile(join(directory, file), "utf8").catch(
     (error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return ""
       throw error
@@ -239,6 +240,7 @@ export async function inspectPage(
   directory: string,
   route: string,
   ogCache?: Readonly<Record<string, OgCacheObservation>>,
+  selectHtml?: (route: string, params: URLSearchParams) => string | undefined,
 ) {
   const record = await publicationRecord(root, basename(directory))
   if (!record) return
@@ -251,20 +253,29 @@ export async function inspectPage(
   const current = new URL(route, "http://localhost")
   const resolved = published.reader.route(current.pathname)
   if (resolved.status !== "document" || !manifest.semantic) return
-  const doc = resolved.document
-  const entity = documentEntityId(doc.identity)
-  const edition = doc.identity.dimensions ?? {}
+  const { identity, route: documentRoute } = resolved.document
+  const entity = documentEntityId(identity)
+  const edition = identity.dimensions
   const requested = sharedPageContext(
     {},
     current.searchParams.get("pm"),
     current.searchParams,
     projectReadingChoices(manifest.dimensionDeclarations),
   )
-  const inspection = published.reader.context(doc.identity, { requested, edition })
-  const context = { ...requested, ...inspection.resolved }
+  const inspection = published.reader.context(identity, { requested, edition })
+  const doc = published.reader.projection(identity, requested)
+  if (!doc) return
+  const context = { ...requested, ...inspection.effective }
+  const baseline = resolved.document.contextDefaults
+  const selected = selectContextProjection(
+    resolved.document.contextVariants ?? [],
+    context,
+    baseline,
+  )
+  const documentContext = { ...edition, ...(selected?.context ?? baseline) }
   const reader = createSemanticLoader(manifest.semantic, published.readText, { digest })
   const ids = [entity, ...doc.sections.map((section) => sectionEntityId(doc.identity, section.id))]
-  const variants = new Set(ids.map((id) => variantId(id, edition)))
+  const variants = new Set(ids.map((id) => variantId(id, documentContext)))
   const provenance = [...doc.provenance, ...doc.sections.flatMap((section) => section.provenance)]
   const references = (await Promise.all(ids.map((id) => reader.relations(id, { context }))))
     .flat()
@@ -364,7 +375,7 @@ export async function inspectPage(
     }))
   const resources = await inspectResources(
     directory,
-    doc.route,
+    selectHtml?.(documentRoute, current.searchParams) ?? documentRoute.slice(1) + "index.html",
     manifest.basePath ?? "",
     published.artifact,
   )
@@ -372,7 +383,7 @@ export async function inspectPage(
 <title>Inspect · ${escape(doc.title)}</title><style>
 :root{color-scheme:light dark;font:1rem/1.55 system-ui}body{max-width:55rem;margin:auto;padding:2rem 1rem 4rem}h1{line-height:1.15}h2{margin-top:2rem;font-size:1.2rem}code,li{overflow-wrap:anywhere}li{margin:.35rem 0}small{display:block}figure{margin:0;max-width:37rem}figure img{display:block;width:100%;height:auto}figcaption{font-weight:650;margin-block:.5rem}pre{overflow:auto}a{color:LinkText}
 </style></head><body><main><a href="${escape((manifest.basePath ?? "") + doc.route + current.search)}">Return to document</a>
-<h1>${escape(doc.title)}</h1><code>${escape(variantId(entity, edition))}</code><small>Publication ${record.inventoryRevision}</small>
+<h1>${escape(doc.title)}</h1><code>${escape(variantId(entity, documentContext))}</code><small>Publication ${record.inventoryRevision}</small>
 ${
   doc.origin
     ? "<h2>Authoring source</h2>" +
@@ -424,11 +435,11 @@ ${list(publicationMetadata.diagnostics?.map(({ code, message }) => code + " · "
 }
 <h2>Source locations</h2>${list([...new Set(provenance.map((p) => p.source + (p.range ? ":" + p.range.start + "–" + p.range.end : "") + (p.evidence ? " · " + p.evidence : "")))].sort(), "No source recorded.")}
 <h2>Dependencies</h2>${list(
-    references.map((e) => e.source + " → " + e.type + " → " + e.target),
+    [...new Set(references.map((e) => e.source + " → " + e.type + " → " + e.target))],
     "No outgoing references recorded.",
   )}
 <h2>Used by</h2>${list(
-    consumers.map((e) => e.source + " → " + e.type + " → " + e.target),
+    [...new Set(consumers.map((e) => e.source + " → " + e.type + " → " + e.target))],
     "No external uses in this publication.",
   )}
 ${resources}

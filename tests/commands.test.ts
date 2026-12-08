@@ -1,9 +1,11 @@
+import { starterArgs } from "create-docs-sdk"
 import { readCollection } from "./fixtures/read-collection.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile, readdir } from "node:fs/promises"
 import { createCompiler, documentMarkdown } from "@docs-sdk-dev/core"
 import { commands, operations, parseCommand, utilityCommands } from "@docs-sdk-dev/cli"
+import { decodeTypegen } from "../packages/cli/src/commands.ts"
 import { cliCommands, cliReference } from "../apps/playground/content/cli-reference.ts"
 
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
@@ -30,6 +32,8 @@ const samples: Record<string, string[]> = {
   "registry.list": ["list", "--package", "example"],
   "registry.preview": ["preview", "theme", "--registry", "registry.json"],
   "registry.apply": ["apply", "theme", "--registry", "registry.json", "--review", "a".repeat(64)],
+  "registry.migrate.preview": ["migrate", "content/guide.md"],
+  "registry.migrate.apply": ["migrate", "content/guide.md", "--apply", review],
   "docs.audit": ["--site"],
   "resources.coverage": ["coverage", "{}"],
   "resources.plan": ["plan", "{}"],
@@ -153,6 +157,25 @@ test("workflow options reject duplicates and missing values before executing the
   assert.throws(() => parseCommand("new", ["guide/start", "--title", "--kind", "mdx"]))
   assert.throws(() => parseCommand("fix", ["--apply", "first", "--apply", "second"]))
   assert.throws(() => parseCommand("registry", ["list", "--package", "brand", "extra"]))
+  assert.throws(() => parseCommand("verify", ["--against", "first", "--against=second"]))
+  assert.throws(() => parseCommand("search", ["router", "--limit"]))
+  assert.throws(() => parseCommand("trace", ["document:guide/start", "--unknown"]))
+  assert.throws(() => parseCommand("diff", ["dist/previous", "unexpected"]))
+  assert.deepEqual(parseCommand("prepare-web", ["--private-output=private/site"]), {
+    operation: "docs.prepare-web",
+    input: { privateOutput: "private/site" },
+  })
+  assert.deepEqual(parseCommand("search", ["--limit=4", "router", '{"locale":"en"}']), {
+    operation: "docs.search",
+    input: { query: "router", context: { locale: "en" }, limit: 4 },
+  })
+  assert.deepEqual(
+    parseCommand("derivations", ["--document=guide/intro", "--document", "guide/use"]),
+    {
+      operation: "docs.derivations",
+      input: { document: ["guide/intro", "guide/use"] },
+    },
+  )
   assert.deepEqual(parseCommand("eval", ["test-cases.json", "--fix", "--threshold", "0.8"]), {
     operation: "docs.eval",
     input: { dataset: "test-cases.json", suggestions: true, threshold: 0.8 },
@@ -316,4 +339,36 @@ test("aliases accept inline option values and keep strict duplicate checks", () 
   })
   assert.throws(() => parseCommand("derivations", ["--require-current", "--require-current"]))
   assert.throws(() => parseCommand("add", ["template", "starter", "--apply=A", "--apply=B"]))
+})
+
+test("starter and migration options honor the literal argument separator", () => {
+  assert.deepEqual(starterArgs(["--framework=react", "--", "--workspace"]), {
+    target: "--workspace",
+    framework: "react",
+  })
+  assert.throws(() => starterArgs(["--renderer=react", "--renderer", "solid"]), /Unexpected option/)
+  assert.deepEqual(parseCommand("migrate", ["vitepress", "--", "--write"]), {
+    operation: "docs.migrate",
+    input: { from: "vitepress", source: "--write" },
+  })
+  assert.deepEqual(parseCommand("migrate", ["vitepress", "--write=destination"]), {
+    operation: "docs.migrate.apply",
+    input: { from: "vitepress", target: "destination" },
+  })
+})
+
+test("type generation dispatch and the command decoder agree on literal arguments", () => {
+  assert.deepEqual(decodeTypegen(["--", "--project"]), {
+    project: false,
+    directory: "--project",
+    pin: undefined,
+  })
+  assert.deepEqual(decodeTypegen(["--project", "--no-project-code"]), { project: true })
+  assert.deepEqual(parseCommand("typegen", ["--project"]), {
+    operation: "docs.project-types",
+  })
+  assert.throws(() => decodeTypegen(["--project", "--pin", review]))
+  assert.throws(() => decodeTypegen(["--project", "--project"]))
+  assert.throws(() => parseCommand("sync", ["--unexpected"]))
+  assert.throws(() => parseCommand("audit", ["--site", "--site"]))
 })

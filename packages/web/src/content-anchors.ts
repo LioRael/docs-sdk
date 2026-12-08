@@ -1,5 +1,6 @@
 import { parseFragment, type DefaultTreeAdapterTypes as HTML } from "parse5"
-import { DocsError, type Artifact } from "@docs-sdk-dev/core"
+import { DocsError } from "@docs-sdk-dev/reader"
+import type { Artifact } from "@docs-sdk-dev/core"
 import {
   anchorContractAttribute,
   artifactAnchors,

@@ -3,7 +3,7 @@ import { once } from "node:events"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { searchFields } from "@docs-sdk-dev/web/search-contract"
-import { buildStaticIndex } from "@zbsearch/static"
+import { buildStaticIndex, createStaticSearchClient, type CompactNode } from "@zbsearch/static"
 import { search } from "../packages/site/assets/search-index.ts"
 
 test("site search backfills filtered locale results and keeps each index separate", async (t) => {
@@ -115,4 +115,51 @@ test("site search narrows results by section and tags read from the index manife
     "filters the index does not offer do not apply",
   )
   assert.deepEqual(await searchFilters(`${base}/plain/`), { sections: [], tags: [] })
+})
+
+test("a compact Site dictionary keeps prefix and exact results after ordering its edges", async () => {
+  const { searchFiles } = await import("@docs-sdk-dev/site/adapter")
+  const records = ["zoom setup", "pin selection", "pin storage", "private settings"].map(
+    (title, index) => ({
+      section: "section:guide/" + index + "#body",
+      document: "document:guide/" + index,
+      route: "/guide/" + index + "/#body",
+      title,
+      context: {},
+      sources: [],
+      snippet: "",
+      text: title,
+    }),
+  )
+  const packed = await searchFiles(records)
+  const { files: original } = await buildStaticIndex({
+    schema: Object.fromEntries(searchFields.map((field) => [field, "string" as const])),
+    records: records.map(({ title, text, route, document, context, snippet }) => ({
+      title,
+      text,
+      route,
+      document,
+      context,
+      snippet,
+      subheadingText: "",
+    })),
+  })
+  const dictionary = JSON.parse(new TextDecoder().decode(packed.get("dictionary.json"))) as {
+    props: Record<string, CompactNode>
+  }
+  assert.deepEqual(
+    dictionary.props.title![2].map(([label]) => label),
+    ["p", "s", "zoom"],
+  )
+  const clients = [original, packed].map((files) =>
+    createStaticSearchClient({ fetchBytes: async (path) => files.get(path)! }),
+  )
+  for (const query of [
+    { term: "pi" },
+    { term: "pin", exact: true },
+    { term: "prvate", tolerance: 1 },
+  ]) {
+    const [before, after] = await Promise.all(clients.map((client) => client.search(query)))
+    assert.deepEqual(after?.hits, before?.hits)
+  }
 })

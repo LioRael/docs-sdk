@@ -26,10 +26,14 @@ import {
   publishDimensions,
 } from "@docs-sdk-dev/node/internal/publication"
 import { validateSemantics } from "./web.js"
-import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
+import {
+  captureExpected,
+  digest,
+  prepareProjectAnalysis,
+} from "@docs-sdk-dev/node/internal/project"
 import {
   compileProjectNavigation,
-  planPublicationAccess,
+  planProjectPublication,
   publicPublicationAccess,
 } from "@docs-sdk-dev/node/internal/publication"
 import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-serving"
@@ -57,12 +61,9 @@ export async function publishDocumentation(options: {
     throw new Error("Place releases in dist/, .docs-sdk/, or outside the source project.")
   const snapshot = await captureExpected(root, options.expectedSnapshot)
   const { name, version } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
-  const projectDefinition = await loadProject(
-    root,
-    snapshot,
-    undefined,
-    options.exports === undefined,
-  )
+  const { definition: projectDefinition, model } = await prepareProjectAnalysis(root, snapshot, {
+    includeModule: options.exports === undefined,
+  })
   const declaration = options.exports === undefined ? projectDefinition.module : options
   const module = decodeDocumentModule({
     schemaVersion: 1,
@@ -71,7 +72,6 @@ export async function publishDocumentation(options: {
     exports: declaration?.exports,
     imports: options.imports ?? declaration?.imports,
   })
-  const model = project(snapshot, projectDefinition)
   let compiled = await model.compile()
   const inputs = options.facts?.length
     ? { ...projectDefinition, entities: [...(projectDefinition.entities ?? []), ...options.facts] }
@@ -80,7 +80,7 @@ export async function publishDocumentation(options: {
   const navigation =
     projectDefinition.derivedDimensionSources &&
     compileProjectNavigation(projectDefinition, compiled, index, snapshot)
-  const access = planPublicationAccess(inputs, compiled, snapshot)
+  const { access } = planProjectPublication(snapshot, compiled, inputs)
   if (access) {
     const view = publicPublicationAccess(access, compiled)
     const visible = createWebPublicationView(view, snapshot.revision).semantic

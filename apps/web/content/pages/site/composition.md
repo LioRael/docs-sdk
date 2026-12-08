@@ -37,6 +37,12 @@ Follow [Generate reference documentation](/framework/generation/#give-repeated-p
 
 Place a generated page by its document ID in folder metadata. If the same page belongs in more than one section, add a second placement for the original identity. Have both entries point to the same route.
 
+A page with a template can read its data from a colocated Source. For `guide/install.md`, `guide/install.source.ts` takes precedence over the nearest directory `source.ts`. A companion first matches a record with the page ID, then accepts a single compatible record. A directory Source binds a page by matching its ID.
+
+Set `sourceBinding: { source: "guide/install", record: "server" }` to select a named Source and record explicitly. Set `sourceBinding: null` to turn off automatic binding. Explicit template data can override fields from the record. The rendered page retains Source provenance and access requirements.
+
+A title-only page can get its body from the same Source without a template. Return a record with `replace: { markdown: "Follow the setup steps." }` or another portable Content value. Authored prose takes precedence unless you select a record explicitly. The page keeps its own title, identity and route.
+
 ## Review changes across a collection
 
 Run `docs explain` on a generated route before editing. Inspect its identified resource, then compare the content and links with `docs impact`. If an override changes a template section, check a page with the override and one that inherits the default. Check the generated Markdown alongside the browser article.

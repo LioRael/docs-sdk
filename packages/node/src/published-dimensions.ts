@@ -25,7 +25,9 @@ export function publishDimensions(
   if (
     !declarations.length &&
     !manifest.dimensionPolicy &&
-    !manifest.documents.some(({ identity }) => Object.keys(identity.dimensions).length)
+    !manifest.documents.some(
+      ({ identity, when }) => when || Object.keys(identity.dimensions).length,
+    )
   )
     return
   const ordered = new Map(declarations.map((item) => [canonicalJson(item), item]))
@@ -42,7 +44,9 @@ export function publishDimensions(
 
 /** Each navigation-derived dimension uses the document's first published placement. */
 export function publishDimensionPlacements(
-  manifest: Manifest,
+  manifest: Pick<Manifest, "navigationViews" | "dimensionPlacements"> & {
+    documents: readonly Pick<Manifest["documents"][number], "key" | "route">[]
+  },
   sources: ProjectDefinition["derivedDimensionSources"],
   views = manifest.navigationViews,
 ) {

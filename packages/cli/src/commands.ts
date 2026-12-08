@@ -1,4 +1,4 @@
-import { parseArgs } from "node:util"
+import { parseArgs, type ParseArgsConfig } from "node:util"
 import type { OperationRequest } from "@docs-sdk-dev/core"
 
 /**
@@ -74,7 +74,8 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     }
   }),
   bind("typegen", "--project", "docs.project-types", (args) => {
-    if (args.length !== 1 || args[0] !== "--project") throw new Error("Expected typegen --project.")
+    const { positional, input } = workflowArgs(args, {}, { project: "project" })
+    if (positional.length || input.project !== true) throw new Error("Expected typegen --project.")
     return {}
   }),
   {
@@ -161,10 +162,23 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
       "apply <name> (--package <name>|--registry <file>) [--mode copy|package] --review <sha256>",
     operation: "registry.apply",
   },
+  {
+    name: "registry",
+    arguments: "migrate <file>",
+    operation: "registry.migrate.preview",
+  },
+  {
+    name: "registry",
+    arguments: "migrate <file> --apply <review>",
+    operation: "registry.migrate.apply",
+  },
   bind("templates", "[package]", "template.registry.list", (args) => {
-    if (args.length > 1) throw new Error("Expected templates [package].")
+    const {
+      positional: [name, ...rest],
+    } = workflowArgs(args, {})
+    if (rest.length) throw new Error("Expected templates [package].")
     return {
-      input: { package: args[0] ?? "@docs-sdk-dev/core" },
+      input: { package: name ?? "@docs-sdk-dev/core" },
     }
   }),
   {
@@ -210,22 +224,12 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     "[--expected-snapshot <sha256>] [--private-output <path>]",
     "docs.prepare-web",
     (args) => {
-      const input: { expectedSnapshot?: string; privateOutput?: string } = {}
-      const fields = {
-        "--expected-snapshot": "expectedSnapshot",
-        "--private-output": "privateOutput",
-      } as const
-      for (let i = 0; i < args.length; i += 2) {
-        const flag = args[i]!
-        const field = Object.hasOwn(fields, flag) && fields[flag as keyof typeof fields]
-        const value = args[i + 1]
-        if (!field || !value || value.startsWith("--") || input[field] !== undefined)
-          throw new Error(
-            "Expected docs prepare-web [--expected-snapshot <sha256>] [--private-output <path>].",
-          )
-        input[field] = value
-      }
-      return { ...(args.length && { input }) }
+      const { positional, input } = workflowArgs(args, {
+        "expected-snapshot": "expectedSnapshot",
+        "private-output": "privateOutput",
+      })
+      if (positional.length) throw new Error("Unexpected prepare-web argument.")
+      return { ...(Object.keys(input).length && { input }) }
     },
   ),
   bind(
@@ -233,37 +237,40 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]",
     "docs.diff",
     (args) => {
-      const baseline = args.indexOf("--baseline-pin"),
-        current = args.indexOf("--current-pin")
-      return {
-        input: {
-          against: args[0] ?? "",
-          ...(baseline >= 0 && { baselinePin: args[baseline + 1] ?? "" }),
-          ...(current >= 0 && { currentPin: args[current + 1] ?? "" }),
-        },
-      }
+      const {
+        positional: [against, ...rest],
+        input,
+      } = workflowArgs(args, {
+        "baseline-pin": "baselinePin",
+        "current-pin": "currentPin",
+      })
+      if (!against || rest.length) throw new Error("Expected one baseline directory.")
+      return { input: { against, ...input } }
     },
   ),
   jsonCommand("diff-page", "docs.diff.page"),
   bind("history", "[<request-json>]", "docs.history", (args) => {
-    return {
-      ...(args[0] && !args[0].startsWith("--") && { input: json(args[0], {}) }),
-    }
+    const {
+      positional: [request, ...rest],
+    } = workflowArgs(args, {})
+    if (rest.length) throw new Error("Expected one history request as JSON.")
+    return { ...(request && { input: json(request, {}) }) }
   }),
   bind("rollback", "<revision> <expected-current>", "docs.rollback", (args) => {
-    return {
-      input: { revision: args[0] ?? "", expectedCurrent: args[1] ?? "" },
-    }
+    const {
+      positional: [revision, expectedCurrent, ...rest],
+    } = workflowArgs(args, {})
+    if (!revision || !expectedCurrent || rest.length)
+      throw new Error("Expected the revision and current revision.")
+    return { input: { revision, expectedCurrent } }
   }),
   bind("verify", "[--revision <sha256>] [--against <dist-dir>]", "docs.verify", (args) => {
-    const revision = args.indexOf("--revision"),
-      against = args.indexOf("--against")
-    return {
-      input: {
-        ...(revision < 0 ? {} : { expectedRevision: args[revision + 1] ?? "" }),
-        ...(against < 0 ? {} : { against: args[against + 1] ?? "" }),
-      },
-    }
+    const { positional, input } = workflowArgs(args, {
+      revision: "expectedRevision",
+      against: "against",
+    })
+    if (positional.length) throw new Error("Unexpected verify argument.")
+    return { input }
   }),
   {
     name: "diagnostics",
@@ -285,14 +292,15 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
   jsonCommand("mdx-apply", "content.mdx.apply"),
   jsonCommand("mdx-inspect", "content.mdx.inspect"),
   bind("mdx", "<file> [<edit-json> <expected-revision>]", "content.mdx.preview", (args) => {
+    const {
+      positional: [file, edit, expectedRevision, ...rest],
+    } = workflowArgs(args, {}, { "no-project-code": "noProjectCode" })
+    if (!file || rest.length || (edit && !expectedRevision))
+      throw new Error("Expected a file and an optional edit with its revision.")
     return {
       input: {
-        file: args[0] ?? "",
-        ...(args[1] &&
-          !args[1].startsWith("--") && {
-            edit: json(args[1], null),
-            expectedRevision: args[2] ?? "",
-          }),
+        file,
+        ...(edit && { edit: json(edit, null), expectedRevision }),
       },
     }
   }),
@@ -316,7 +324,11 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     operation: "template.preview",
   },
   bind("apply", "<planId>", "template.apply", (args) => {
-    return { input: { planId: args[0] ?? "" } }
+    const {
+      positional: [planId, ...rest],
+    } = workflowArgs(args, {})
+    if (!planId || rest.length) throw new Error("Expected one template plan ID.")
+    return { input: { planId } }
   }),
   bind("read", "<identity-json> [section] [heading] [--context <json>]", "docs.read", (args) => {
     const {
@@ -335,29 +347,48 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     }
   }),
   bind("projection-catalog", "<inventory-sha256>", "docs.projection.catalog", (args) => {
-    return {
-      input: { expectedInventoryRevision: args[0] ?? "" },
-    }
+    const {
+      positional: [expectedInventoryRevision, ...rest],
+    } = workflowArgs(args, {})
+    if (!expectedInventoryRevision || rest.length)
+      throw new Error("Expected one inventory revision.")
+    return { input: { expectedInventoryRevision } }
   }),
   jsonCommand("projections", "docs.projections"),
   jsonCommand("read-chunk", "docs.read.chunk"),
   bind("entities", "[options-json]", "semantic.entities", (args) => {
-    return { input: json(args[0], {}) }
+    const {
+      positional: [options, ...rest],
+    } = workflowArgs(args, {})
+    if (rest.length) throw new Error("Expected one entity query as JSON.")
+    return { input: json(options, {}) }
   }),
   bind("entity", "<id> [context-json] [--no-relations]", "semantic.entity", (args) => {
+    const {
+      positional: [id, context, ...rest],
+      input,
+    } = workflowArgs(
+      args,
+      {},
+      {
+        "no-relations": "omitRelations",
+      },
+    )
+    if (!id || rest.length) throw new Error("Expected an entity ID and optional Context JSON.")
     return {
       input: {
-        id: args[0] ?? "",
-        context: json(
-          args.slice(1).find((arg) => arg !== "--no-relations"),
-          {},
-        ),
-        ...(args.includes("--no-relations", 1) && { includeRelations: false }),
+        id,
+        context: json(context, {}),
+        ...(input.omitRelations && { includeRelations: false }),
       },
     }
   }),
   bind("relations", "<id> [options-json]", "semantic.relations", (args) => {
-    const options = json(args[1], {})
+    const {
+      positional: [id, request, ...rest],
+    } = workflowArgs(args, {})
+    if (!id || rest.length) throw new Error("Expected an entity ID and optional relation options.")
+    const options = json(request, {})
     if (
       !options ||
       typeof options !== "object" ||
@@ -367,20 +398,24 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
       throw new Error(
         "Expected a relation options object. Pass the entity ID as the first argument.",
       )
-    return { input: { ...options, id: args[0] ?? "" } }
+    return { input: { ...options, id } }
   }),
   bind(
     "trace",
     "<id> [context-json] [--max-steps <count>] [--include-editions]",
     "semantic.trace",
     (args) => {
-      const flag = args.indexOf("--max-steps")
+      const {
+        positional: [id, context, ...rest],
+        input,
+      } = workflowArgs(args, { "max-steps": "maxSteps" }, { "include-editions": "includeEditions" })
+      if (!id || rest.length) throw new Error("Expected an entity ID and optional Context JSON.")
       return {
         input: {
-          id: args[0] ?? "",
-          context: json(args[1]?.startsWith("--") ? undefined : args[1], {}),
-          ...(args.includes("--include-editions") && { includeEditions: true }),
-          ...(flag >= 0 && { maxSteps: Number(args[flag + 1]) }),
+          id,
+          context: json(context, {}),
+          ...(input.includeEditions && { includeEditions: true }),
+          ...(input.maxSteps && { maxSteps: Number(input.maxSteps) }),
         },
       }
     },
@@ -396,14 +431,21 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     "<query> [context-json] [--limit <count>] [--cursor <cursor>]",
     "docs.search",
     (args) => {
-      const limit = args.indexOf("--limit", 1),
-        cursor = args.indexOf("--cursor", 1)
+      const {
+        positional: [query, context, ...rest],
+        input,
+      } = workflowArgs(args, {
+        limit: "limit",
+        cursor: "cursor",
+      })
+      if (!query || rest.length)
+        throw new Error("Expected a search query and optional Context JSON.")
       return {
         input: {
-          query: args[0] ?? "",
-          ...(args[1] && !args[1].startsWith("--") && { context: json(args[1], {}) }),
-          ...(limit >= 0 && { limit: Number(args[limit + 1]) }),
-          ...(cursor >= 0 && { cursor: args[cursor + 1] ?? "" }),
+          query,
+          ...(context && { context: json(context, {}) }),
+          ...(input.limit && { limit: Number(input.limit) }),
+          ...(input.cursor && { cursor: input.cursor }),
         },
       }
     },
@@ -662,31 +704,142 @@ export const help = [
 ].join("\n")
 
 const json = (value: string | undefined, fallback: unknown) =>
-  value === undefined ? fallback : JSON.parse(value)
+  value === undefined ? fallback : (JSON.parse(value) as unknown)
+
+function optionSpec(
+  options: Readonly<Record<string, string>>,
+  switches: Readonly<Record<string, string>>,
+) {
+  return Object.fromEntries<NonNullable<ParseArgsConfig["options"]>[string]>([
+    ...Object.keys(options).map((name) => [name, { type: "string" }] as const),
+    ...Object.keys(switches).map(
+      (name) => [name, { type: "boolean", ...(name === "help" && { short: "h" }) }] as const,
+    ),
+  ])
+}
 
 export function workflowArgs(
   args: readonly string[],
   options: Readonly<Record<string, string>>,
   switches: Readonly<Record<string, string>> = {},
+  repeatable: readonly string[] = [],
 ) {
   const { positionals: positional, tokens } = parseArgs({
     args,
-    options: Object.fromEntries([
-      ...Object.keys(options).map((name) => [name, { type: "string" as const }]),
-      ...Object.keys(switches).map((name) => [name, { type: "boolean" as const }]),
-    ]),
+    options: optionSpec(options, switches),
     allowPositionals: true,
     tokens: true,
   })
   const input: Record<string, string | boolean> = {}
+  const repeated: Record<string, string[]> = {}
   for (const token of tokens) {
     if (token.kind !== "option") continue
     const field = options[token.name] ?? switches[token.name]!
-    if (Object.hasOwn(input, field)) throw new Error("Unexpected option " + token.rawName + ".")
     if (token.value === "") throw new Error(token.rawName + " requires a value.")
+    if (token.value !== undefined && repeatable.includes(field)) {
+      ;(repeated[field] ??= []).push(token.value)
+      continue
+    }
+    if (Object.hasOwn(input, field)) throw new Error("Unexpected option " + token.rawName + ".")
     input[field] = token.value ?? true
   }
-  return { positional, input }
+  return { positional, input, repeated }
+}
+
+/** Extract declared options without consuming another command's options or literal arguments after --. */
+function extractOptions(
+  args: readonly string[],
+  options: Readonly<Record<string, string>>,
+  switches: Readonly<Record<string, string>>,
+) {
+  const { tokens } = parseArgs({
+    args,
+    options: optionSpec(options, switches),
+    strict: false,
+    allowPositionals: true,
+    tokens: true,
+  })
+  const take = new Set<number>()
+  for (const token of tokens) {
+    if (token.kind !== "option") continue
+    if (Object.hasOwn(options, token.name)) {
+      if (!token.value || (!token.inlineValue && token.value.startsWith("-")))
+        throw new Error("Expected a value for " + token.rawName + ".")
+      if (!token.inlineValue) take.add(token.index + 1)
+    } else if (!Object.hasOwn(switches, token.name)) continue
+    take.add(token.index)
+  }
+  return {
+    args: args.filter((_, index) => !take.has(index)),
+    input: workflowArgs(
+      args.filter((_, index) => take.has(index)),
+      options,
+      switches,
+    ).input,
+  }
+}
+
+export function decodeInvocation(args: readonly string[], terminal: boolean) {
+  const {
+    args: [command, ...rest],
+    input,
+  } = extractOptions(args, { root: "root", format: "format" }, { json: "json", help: "help" })
+  const explicit = input.format ?? (input.json ? "json" : undefined)
+  if (input.json && input.format !== undefined)
+    throw new Error("Use one output option, --json or --format.")
+  if (
+    explicit !== undefined &&
+    explicit !== "json" &&
+    explicit !== "text" &&
+    !(explicit === "markdown" && (command === "review" || command === "impact"))
+  )
+    throw new Error("Unexpected output format " + explicit + ".")
+  return {
+    command,
+    args: rest,
+    root: typeof input.root === "string" ? input.root : undefined,
+    help: input.help === true,
+    explicit,
+    format:
+      explicit === "text" || (explicit === undefined && terminal)
+        ? ("text" as const)
+        : ("json" as const),
+  }
+}
+
+export function decodeOperationSwitches(command: string | undefined, args: readonly string[]) {
+  const { input, args: remaining } = extractOptions(
+    args,
+    {},
+    {
+      "no-project-code": "noProjectCode",
+      ...(command === "context" && { "gap-report": "gapReport" }),
+    },
+  )
+  return {
+    args: remaining,
+    allowProjectCode: input.noProjectCode !== true,
+    gapReport: input.gapReport === true,
+  }
+}
+
+/** Decide whether typegen reads an installed publication using the same option syntax as project type generation. */
+export function decodeTypegen(args: readonly string[]) {
+  const {
+    positional: [directory, ...rest],
+    input,
+  } = workflowArgs(args, { pin: "pin" }, { project: "project", "no-project-code": "noProjectCode" })
+  if (input.project === true) {
+    if (directory || input.pin !== undefined) throw new Error("Expected docs typegen --project.")
+    return { project: true as const }
+  }
+  if (rest.length || input.noProjectCode || (input.pin !== undefined && !directory))
+    throw new Error("Expected docs typegen [publication-dir [--pin <inventory-sha256>]].")
+  return {
+    project: false as const,
+    directory,
+    pin: typeof input.pin === "string" ? input.pin : undefined,
+  }
 }
 
 /** The operation request a command spells, or null when the command does not name an operation. */
@@ -704,12 +857,12 @@ export function parseCommand(
     return binding.decode(args)
   }
   switch (name) {
-    case "audit":
-      if (args.length > 1 || (args.length && args[0] !== "--site"))
-        throw new Error("Expected audit [--site].")
-      return { operation: "docs.audit", input: args.length ? { site: true } : {} }
+    case "audit": {
+      const { positional, input } = workflowArgs(args, {}, { site: "site" })
+      if (positional.length) throw new Error("Expected audit [--site].")
+      return { operation: "docs.audit", input }
+    }
     case "sync":
-      if (args.length !== 1) throw new Error("Expected docs sync <registered-source>.")
       return parseCommand("sources", ["sync", ...args])
     case "upgrade":
       if (args[0] === "source" || args[0] === "template") return parseCommand("add", args)
@@ -718,8 +871,22 @@ export function parseCommand(
       throw new Error("Expected upgrade source, template, extension or content.")
     case "registry": {
       const [action, ...rest] = args
+      if (action === "migrate") {
+        const {
+          positional: [file, ...extra],
+          input: { review },
+        } = workflowArgs(rest, {
+          apply: "review",
+        })
+        if (!file || extra.length)
+          throw new Error("Expected registry migrate <file> [--apply <review>].")
+        return {
+          operation: review ? "registry.migrate.apply" : "registry.migrate.preview",
+          input: { file, ...(review && { review }) },
+        }
+      }
       if (!action || !["list", "preview", "apply"].includes(action))
-        throw new Error("Expected registry list, preview or apply.")
+        throw new Error("Expected registry list, preview, apply or migrate.")
       const name = action === "list" ? undefined : rest.shift()
       if (action !== "list" && (!name || name.startsWith("--")))
         throw new Error("Expected a registry resource name.")
@@ -800,8 +967,10 @@ export function parseCommand(
       }
     }
     case "sources": {
-      const [action, source, ...rest] = args
-      if (action === "inspect" && args.length === 1)
+      const {
+        positional: [action, source, ...rest],
+      } = workflowArgs(args, {})
+      if (action === "inspect" && source === undefined)
         return { operation: "sources.inspect", input: {} }
       if (
         (action !== "sync" && action !== "restore") ||
@@ -963,61 +1132,87 @@ export function parseCommand(
       return { operation: "contracts.check", input }
     }
     case "context": {
-      if (args[0] === "--document") {
-        if (args.length < 2 || args.length > 3)
-          throw new Error("Expected a document identity and optional requested context as JSON.")
-        return {
-          operation: "docs.context",
-          input: { document: json(args[1], null), ...(args[2] && { context: json(args[2], {}) }) },
-        }
-      }
-      if (args[0] === "--validate" || args[0] === "--available-values") {
-        if (args.length !== 2) throw new Error("Expected one context request as JSON.")
-        return { operation: "docs.context." + args[0].slice(2), input: json(args[1], null) }
-      }
-      if (args[0] === "--batch") {
-        if (args.length !== 2) throw new Error("Expected a batch JSON object.")
-        return { operation: "docs.context", input: { batch: json(args[1], null) } }
-      }
       if (args[0] === "--changed") return parseCommand("check", args)
-      if (!args[0]?.startsWith("--")) {
-        if (args.length === 3 && args[1] === "--page")
-          return { operation: "docs.context", input: { query: args[0], page: args[2] } }
-        if (args.length > 2 || args[1]?.startsWith("--"))
-          throw new Error("Expected a query and optional context JSON.")
-        return {
-          operation: "docs.context",
-          input: { query: args[0] ?? "", ...(args[1] && { context: json(args[1], {}) }) },
-        }
-      }
       const { input, positional } = workflowArgs(args, {
+        document: "document",
+        page: "page",
+        validate: "validate",
+        "available-values": "availableValues",
+        batch: "batch",
         package: "package",
         export: "export",
         from: "from",
         context: "context",
       })
-      if (
-        positional.length ||
-        typeof input.package !== "string" ||
-        typeof input.export !== "string"
-      )
-        throw new Error("Expected --package <name> and --export <name>.")
+      const mode = [
+        ["document", "docs.context"],
+        ["page", "docs.context"],
+        ["validate", "docs.context.validate"],
+        ["availableValues", "docs.context.available-values"],
+        ["batch", "docs.context"],
+        ["package", "docs.context"],
+      ].filter(([name]) => Object.hasOwn(input, name!))
+      if (mode.length > 1) throw new Error("Choose one Docs Context input mode.")
+      const [name, operation] = mode[0] ?? []
+      if (name === "package") {
+        const { package: pkg, export: member, from, context } = input
+        if (positional.length || typeof pkg !== "string" || typeof member !== "string")
+          throw new Error("Expected --package <name> and --export <name>.")
+        return {
+          operation: "docs.context",
+          input: {
+            package: pkg,
+            export: member,
+            ...(from !== undefined && { from }),
+            ...(typeof context === "string" && { context: json(context, {}) }),
+          },
+        }
+      }
+      if (Object.keys(input).length !== mode.length)
+        throw new Error("Unexpected option for this Docs Context input mode.")
+      if (name === "document") {
+        if (positional.length > 1)
+          throw new Error("Expected a document identity and optional requested context as JSON.")
+        return {
+          operation: "docs.context",
+          input: {
+            document: json(String(input.document), null),
+            ...(positional[0] && { context: json(positional[0], {}) }),
+          },
+        }
+      }
+      if (name === "page") {
+        if (positional.length !== 1) throw new Error("Expected a query with --page <path>.")
+        return { operation: "docs.context", input: { query: positional[0], page: input.page } }
+      }
+      if (name) {
+        if (positional.length) throw new Error("Expected one context request as JSON.")
+        const request = json(String(input[name]), null)
+        return { operation: operation!, input: name === "batch" ? { batch: request } : request }
+      }
+      if (positional.length > 2) throw new Error("Expected a query and optional context JSON.")
       return {
         operation: "docs.context",
         input: {
-          ...input,
-          ...(typeof input.context === "string" && { context: json(input.context, {}) }),
+          query: positional[0] ?? "",
+          ...(positional[1] && { context: json(positional[1], {}) }),
         },
       }
     }
     case "migrate": {
-      const write = args.indexOf("--write")
-      const hasTarget = write >= 0 && !!args[write + 1] && !args[write + 1]!.startsWith("-")
-      const normalized = hasTarget
-        ? args.map((argument, index) => (index === write ? "--write-target" : argument))
-        : args
-      if (args.includes("--write-target"))
+      const endOfOptions = args.indexOf("--")
+      const options = endOfOptions < 0 ? args : args.slice(0, endOfOptions)
+      if (options.some((arg) => arg === "--write-target" || arg.startsWith("--write-target=")))
         throw new Error("Set the migration target with --write <directory>.")
+      const normalized = args.map((arg, index) => {
+        if (index >= options.length) return arg
+        if (arg.startsWith("--write=")) return "--write-target=" + arg.slice("--write=".length)
+        return arg === "--write" &&
+          index + 1 < options.length &&
+          !options[index + 1]!.startsWith("-")
+          ? "--write-target"
+          : arg
+      })
       const {
         positional: [from, source, ...rest],
         input,
@@ -1101,42 +1296,33 @@ export function parseCommand(
         return { operation: "docs.derivations.migrate", input: { publication: args[1] } }
       }
       const plan = args[0] === "plan"
-      const flags: Record<string, string> = {
-        "--document": "document",
-        "--scope": "scope",
-        "--dimension": "dimension",
-        "--context": "context",
-        "--source": "source",
-        "--expected-snapshot": "expectedSnapshot",
-        ...(plan ? { "--source-review": "sourceReview" } : { "--status": "status" }),
+      const {
+        positional,
+        input: { context, ...input },
+        repeated: { document },
+      } = workflowArgs(
+        plan ? args.slice(1) : args,
+        {
+          document: "document",
+          scope: "scope",
+          dimension: "dimension",
+          context: "context",
+          source: "source",
+          "expected-snapshot": "expectedSnapshot",
+          ...(plan ? { "source-review": "sourceReview" } : { status: "status" }),
+        },
+        plan ? {} : { "require-current": "requireCurrent" },
+        ["document"],
+      )
+      if (positional.length) throw new Error("Unexpected derivations argument.")
+      return {
+        operation: plan ? "docs.derivations.plan" : "docs.derivations",
+        input: {
+          ...input,
+          ...(typeof context === "string" && { context: json(context, {}) }),
+          ...(document && { document: document.length === 1 ? document[0] : document }),
+        },
       }
-      const input: Record<string, unknown> = {}
-      for (let index = plan ? 1 : 0; index < args.length; index++) {
-        const flag = args[index]!
-        if (!plan && flag === "--require-current") {
-          if (input.requireCurrent) throw new Error("Unexpected option --require-current.")
-          input.requireCurrent = true
-          continue
-        }
-        const key = flags[flag]
-        const value = args[++index]
-        if (
-          !Object.hasOwn(flags, flag) ||
-          !key ||
-          !value ||
-          value.startsWith("--") ||
-          (key !== "document" && Object.hasOwn(input, key))
-        )
-          throw new Error(`Invalid derivation argument ${flag}.`)
-        const previous = input[key]
-        input[key] =
-          key === "context"
-            ? json(value, {})
-            : key === "document" && previous !== undefined
-              ? [previous].flat().concat(value)
-              : value
-      }
-      return { operation: plan ? "docs.derivations.plan" : "docs.derivations", input }
     }
     default:
       return null

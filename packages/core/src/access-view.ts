@@ -3,6 +3,7 @@ import {
   any,
   not,
   dimensionValueIds,
+  trimNavigationSeparators,
   type Condition,
   type ConditionMatch,
 } from "@docs-sdk-dev/reader"
@@ -148,9 +149,41 @@ function walkDenied(nodes: Record<string, Node>, initial: Iterable<string>) {
   return denied
 }
 
+/** Keep primary document indices stable in sealed publications. Each reading projection gets its own gates. */
+function accessProjections(documents: readonly Document[]) {
+  const copies = [...documents]
+  const variantPositions = new Map<number, { context: Context; position: number }[]>()
+  const primary = new Map<number, number>()
+  const choices = new Map<number, Context>()
+  for (const [position, document] of documents.entries()) {
+    if (!document.contextVariants?.length) continue
+    choices.set(position, { ...document.contextDefaults })
+    variantPositions.set(
+      position,
+      document.contextVariants.map(({ context, document: variant }) => {
+        const index = copies.length
+        copies.push(variant)
+        primary.set(index, position)
+        choices.set(index, context)
+        return { context, position: index }
+      }),
+    )
+  }
+  const owner = (index: number) => primary.get(index) ?? index
+  const contextFor = (index: number) =>
+    choices.has(index)
+      ? {
+          ...copies[index]!.identity.dimensions,
+          ...copies[index]!.availability,
+          ...choices.get(index),
+        }
+      : copies[index]!.identity.dimensions
+  return { copies, variantPositions, owner, contextFor, choices }
+}
+
 /** Prepare the dependency boundary of an existing compiled publication. The plan belongs in trusted server storage. */
 export function planAccessView(
-  documents: readonly Document[],
+  primaryDocuments: readonly Document[],
   options: PlanOptions,
 ): AccessViewPlan | undefined {
   const {
@@ -182,7 +215,7 @@ export function planAccessView(
     ![...assets.values()].some((rules) => rules.length) &&
     !entities.some((entity) => entity.access?.length) &&
     !privateFacts.some((entity) => entity.access?.length) &&
-    !documents.some(
+    !primaryDocuments.some(
       (document) =>
         restricted(document) ||
         document.contextVariants?.some((variant) => restricted(variant.document)),
@@ -190,13 +223,13 @@ export function planAccessView(
   )
     return
 
-  const contextual = documents.find((document) => document.contextVariants?.length)
-  if (contextual)
-    throw new DocsError(
-      "DOCS_CONTEXT_CONTENT_INVALID",
-      "ContextContent requires a public publication.",
-      { source: contextual.provenance[0]?.source ?? contextual.route },
-    )
+  const {
+    copies: documents,
+    variantPositions,
+    owner,
+    contextFor,
+    choices,
+  } = accessProjections(primaryDocuments)
 
   const nodes: Record<string, Node> = Object.create(null)
   function node(id: string, gates: Gate[], needs: string[] = [], source?: string) {
@@ -216,7 +249,13 @@ export function planAccessView(
   node(publication, gate({ kind: "publication" }, publicationRules), [site], "publication.access")
 
   const named = new Map<string, Anchor[]>()
-  const paths = new Map<string, Anchor>()
+  const paths = new Map<string, Map<number, Anchor>>()
+  const pageNodes = new Map<number, Anchor>()
+  function placePath(path: string, position: number, anchor: Anchor) {
+    const projections = paths.get(path) ?? new Map()
+    projections.set(position, anchor)
+    paths.set(path, projections)
+  }
   function name(id: string, anchor: Anchor) {
     const matches = named.get(id) ?? []
     matches.push(anchor)
@@ -248,7 +287,7 @@ export function planAccessView(
   }
 
   const documentRules = new Map<string, Gate[]>()
-  for (const document of documents) {
+  for (const document of primaryDocuments) {
     const inherited =
       document.accessOrigins?.filter((item) => item.resource.kind === "document") ?? []
     if (!inherited.length) continue
@@ -258,41 +297,69 @@ export function planAccessView(
   documents.forEach((document, index) => {
     const { identity, route } = document
     const id = docNode(index)
+    const primary = owner(index)
+    const context = contextFor(index)
+    const selection = choices.has(index) ? context : undefined
     const documentName = documentEntityId(identity)
     const documentGate = [
       ...(documentRules.get(documentName) ?? []),
       ...(document.accessOrigins?.filter((item) => item.resource.kind !== "document") ?? []),
-      ...gate({ kind: "edition", identity, route }, document.access),
+      ...gate(
+        { kind: "edition", identity, route, ...(selection && { context: selection }) },
+        document.access,
+      ),
     ]
-    node(id, documentGate, [publication], document.provenance[0]?.source)
-    const anchor: Anchor = { node: id, context: identity.dimensions, children: [] }
-    paths.set(route, anchor)
+    node(
+      id,
+      documentGate,
+      [primary === index ? publication : docNode(primary)],
+      document.provenance[0]?.source,
+    )
+    const anchor: Anchor = { node: id, context, children: [] }
+    pageNodes.set(index, anchor)
+    if (primary === index) placePath(route, index, anchor)
     name(documentName, anchor)
     if (documentGate.length || siteRules.length || publicationRules.length) {
       // Shared template definitions can contain deliberately public sections. Entry provenance identifies this edition.
       for (const item of document.provenance.filter(
         (item) => !item.layer || item.layer === "entry",
       ))
-        own(item.source, { document: index, node: id, privateSource: true })
+        own(item.source, { document: primary, node: id, privateSource: true })
     }
     document.sections.forEach((section, position) => {
       const sectionId = sectionNode(index, position)
       node(
         sectionId,
-        gate({ kind: "section", identity, route, section: section.id }, section.access),
+        gate(
+          {
+            kind: "section",
+            identity,
+            route,
+            section: section.id,
+            ...(selection && { context: selection }),
+          },
+          section.access,
+        ),
         [id],
         document.provenance[0]?.source,
       )
-      const sectionAnchor: Anchor = { node: sectionId, context: identity.dimensions, children: [] }
+      const sectionAnchor: Anchor = { node: sectionId, context, children: [] }
       anchor.children.push(sectionId)
-      paths.set(route + "#" + section.id, sectionAnchor)
+      placePath(route + "#" + section.id, index, sectionAnchor)
       name(sectionEntityId(identity, section.id), sectionAnchor)
       section.artifacts.forEach((artifact, block) => {
         const blockId = blockNode(index, position, block)
         node(
           blockId,
           gate(
-            { kind: "block", identity, route, section: section.id, block: artifact.blockId },
+            {
+              kind: "block",
+              identity,
+              route,
+              section: section.id,
+              block: artifact.blockId,
+              ...(selection && { context: selection }),
+            },
             artifact.access,
           ),
           [sectionId],
@@ -304,24 +371,31 @@ export function planAccessView(
           ...(artifact.anchors ?? []),
           ...(artifact.headings?.map((item) => item.id) ?? []),
         ])
-          paths.set(route + "#" + key, {
-            node: blockId,
-            context: identity.dimensions,
-            children: [],
-          })
+          placePath(route + "#" + key, index, { node: blockId, context, children: [] })
         if (section.access?.length || artifact.access?.length) {
           for (const [i, item] of artifact.provenance.entries())
-            own(item.source, { document: index, node: blockId, privateSource: i === 0 })
+            own(item.source, { document: primary, node: blockId, privateSource: i === 0 })
         }
       })
     })
-    for (const entity of document.entities ?? []) {
+    for (const entity of primary === index ? (document.entities ?? []) : []) {
       const key = fact(entity, index)
       // A native fragment fact contains the original tree, including blocks suppressed from the rendered document.
       if (entity.id === "fragment:" + identity.scope + "/" + identity.id)
         depend(key, anchor.children)
     }
   })
+  for (const { document: index, entity, node: id } of facts) {
+    if (index === undefined) continue
+    const identity = primaryDocuments[index]!.identity
+    if (entity.id !== "fragment:" + identity.scope + "/" + identity.id) continue
+    depend(
+      id,
+      (variantPositions.get(index) ?? []).flatMap(
+        ({ position }) => pageNodes.get(position)!.children,
+      ),
+    )
+  }
   for (const entity of entities) fact(entity)
   const exportedVariants = new Set(
     facts.map(({ entity }) => canonicalJson([entity.id, entity.context ?? {}])),
@@ -350,38 +424,46 @@ export function planAccessView(
 
   const aliases = new Map(redirects.map((value) => [value.from, value]))
   const siteUrl = (options.url && URL.parse(options.url)) || undefined
-  function target(href: string, route = "/"): string | undefined {
+  function pathTargets(path: string, context?: Context) {
+    const found = [...(paths.get(path)?.values() ?? [])]
+    const exact =
+      context && found.filter((anchor) => contextKey(anchor.context) === contextKey(context))
+    return (exact?.length ? exact : found).map(({ node }) => node)
+  }
+  function targets(href: string, route = "/", context?: Context): string[] {
     const url = localUrl(href, route, siteUrl)
-    if (!url) return
+    if (!url) return []
     const file = assetNodes[url.path]
-    if (file) return file
+    if (file) return [file]
     const page = normalRoute(
       url.path
         .replace(/^\/content(\/.*\/index\.md)$/, "$1")
         .replace(/\/(?:index\.html|index\.md)$/, "/"),
     )
     const sectionMarkdown = /^\/content(.*\/)sections\/(.+)\.md$/.exec(url.path)
-    if (sectionMarkdown) return paths.get(sectionMarkdown[1] + "#" + sectionMarkdown[2])?.node
+    if (sectionMarkdown) return pathTargets(sectionMarkdown[1] + "#" + sectionMarkdown[2], context)
     if (url.hash) {
-      const anchor = paths.get(page + "#" + url.hash)
-      if (anchor) return anchor.node
+      const anchors = pathTargets(page + "#" + url.hash, context)
+      if (anchors.length) return anchors
     }
-    return aliases.has(page) ? "alias:" + page : paths.get(page)?.node
+    return aliases.has(page) ? ["alias:" + page] : pathTargets(page)
   }
   const plannedRedirects = redirects.map((value) => {
     const id = "alias:" + value.from
-    const dependency = target(value.to)
-    node(id, [], [publication, ...(dependency ? [dependency] : [])])
+    node(id, [], [publication, ...targets(value.to)])
     return { value, node: id }
   })
   const actions: AccessViewPlan["actions"] = Object.create(null)
-  for (const document of documents)
+  for (const [index, document] of documents.entries())
     if (Array.isArray(document.presentation?.actions)) {
-      actions[document.key] = document.presentation.actions.map((action) =>
-        action && typeof action.href === "string"
-          ? (target(action.href, document.route) ?? null)
-          : null,
-      )
+      actions[docNode(index)] = document.presentation.actions.map((action, position) => {
+        if (!action || typeof action.href !== "string") return null
+        const needs = targets(action.href, document.route, contextFor(index))
+        if (!needs.length) return null
+        const id = docNode(index) + ":action:" + position
+        node(id, [], needs)
+        return id
+      })
     }
 
   function sources(id: string, list: Iterable<string>, document?: number) {
@@ -423,7 +505,7 @@ export function planAccessView(
     sources(
       node,
       entity.provenance.map((item) => item.source),
-      document,
+      document === undefined ? undefined : owner(document),
     )
     derived(
       node,
@@ -457,13 +539,17 @@ export function planAccessView(
   }
   documents.forEach((document, i) =>
     document.sections.forEach((section, j) => {
-      sources(sectionNode(i, j), section.generation?.inputs.map((input) => input.source) ?? [], i)
+      sources(
+        sectionNode(i, j),
+        section.generation?.inputs.map((input) => input.source) ?? [],
+        owner(i),
+      )
       section.artifacts.forEach((artifact, k) => {
         const block = blockNode(i, j, k)
         sources(
           block,
           artifact.provenance.map((item) => item.source),
-          i,
+          owner(i),
         )
         derived(block, artifact.derivedFrom ?? [], artifact.dependencyContexts)
         for (const example of [artifact.example, ...(artifact.embeddedExamples ?? [])]) {
@@ -479,10 +565,10 @@ export function planAccessView(
           for (const base of i === 0 && link.image && !link.url.startsWith("/")
             ? [document.route, "/"]
             : [document.route]) {
-            const dependency = target(link.url, base)
-            if (!dependency) continue
-            if (dependency.startsWith("asset:")) useAsset(block, dependency)
-            else depend(block, [dependency])
+            for (const dependency of targets(link.url, base, contextFor(i))) {
+              if (dependency.startsWith("asset:")) useAsset(block, dependency)
+              else depend(block, [dependency])
+            }
           }
         }
       })
@@ -504,7 +590,7 @@ export function planAccessView(
       node(id, [], [publication])
     }
     // A native module can render its original authored data. All owners of a shared module must be visible.
-    const page = paths.get(document.route)!
+    const page = pageNodes.get(index)!
     depend(id, [page.node, ...page.children, ...(ownedFacts.get(index) ?? [])])
     const inputs = new Set([
       module,
@@ -574,14 +660,18 @@ export function planAccessView(
   const metadataOnly = (path: string) => options.metadataOnlyAssets?.has(path)
   const privateAssets = deniedAssets.filter((path) => !metadataOnly(path))
   const privateMetadataAssets = deniedAssets.filter(metadataOnly)
-  const dynamicRoutes = documents.flatMap((document) => {
-    const page = paths.get(document.route)!
-    const module = document.nativeView?.module
-    return (module && privateSources.has(module)) ||
-      [page.node, ...page.children].some((key) => denied.has(key))
-      ? [document.route]
-      : []
-  })
+  const dynamicRoutes = [
+    ...new Set(
+      documents.flatMap((document, index) => {
+        const page = pageNodes.get(index)!
+        const module = document.nativeView?.module
+        return (module && privateSources.has(module)) ||
+          [page.node, ...page.children].some((key) => denied.has(key))
+          ? [document.route]
+          : []
+      }),
+    ),
+  ]
   return {
     nodes,
     privateSources: [...privateSources].sort(),
@@ -601,11 +691,12 @@ export function planAccessView(
 
 function allowedView(
   plan: AccessViewPlan,
-  documents: readonly Document[],
+  primaryDocuments: readonly Document[],
   denied: ReadonlySet<string>,
   publicOnly: boolean,
   account?: AccessAccount,
 ): AccessView {
+  const { copies: documents, variantPositions, contextFor } = accessProjections(primaryDocuments)
   const protectedModules = new Set(plan.protectedNativeModules)
   const availableFacts = plan.facts.filter((item) => !denied.has(item.node))
   const factsByDocument = new Map<number, EntityInput[]>()
@@ -619,13 +710,13 @@ function allowedView(
   for (const { entity } of availableFacts) register(entity.id, entity.context ?? {})
   documents.forEach((document, i) => {
     if (denied.has(docNode(i))) return
-    register(documentEntityId(document.identity), document.identity.dimensions)
+    register(documentEntityId(document.identity), contextFor(i))
     document.sections.forEach((section, j) => {
       if (
         !denied.has(sectionNode(i, j)) &&
         section.artifacts.some((_, k) => !denied.has(blockNode(i, j, k)))
       )
-        register(sectionEntityId(document.identity, section.id), document.identity.dimensions)
+        register(sectionEntityId(document.identity, section.id), contextFor(i))
     })
   })
   const letsRead = (id: string, context: Context = {}, exact?: Context) =>
@@ -670,11 +761,13 @@ function allowedView(
     return !gatedReferences.has(reference) || letsRead(reference, context)
   }
 
-  const selected = documents.flatMap((document, i): Document[] => {
-    if (denied.has(docNode(i))) return []
+  const projections = new Map<number, Document>()
+  for (const [i, document] of documents.entries()) {
+    if (denied.has(docNode(i))) continue
     const {
       access: _access,
       accessOrigins: _origins,
+      contextVariants: _variants,
       sections,
       entities: _entities,
       dimensionDeclarations: _axes,
@@ -695,7 +788,7 @@ function allowedView(
           {
             ...content,
             ...(derivedFrom && {
-              derivedFrom: derivedFrom.filter((id) => letsRead(id, document.identity.dimensions)),
+              derivedFrom: derivedFrom.filter((id) => letsRead(id, contextFor(i))),
             }),
           },
         ]
@@ -718,12 +811,11 @@ function allowedView(
           artifact.outline = artifact.outline.map(({ parent, reference, ...entry }) => ({
             ...entry,
             ...(parent && visibleAnchors.has(parent) && { parent }),
-            ...(reference &&
-              visibleReference(reference, document.identity.dimensions) && { reference }),
+            ...(reference && visibleReference(reference, contextFor(i)) && { reference }),
           }))
         }
     }
-    const actions = plan.actions?.[document.key]
+    const actions = plan.actions?.[docNode(i)] ?? plan.actions?.[document.key]
     const visiblePresentation =
       actions && presentation?.actions
         ? {
@@ -737,21 +829,26 @@ function allowedView(
       nativeView &&
       !denied.has(nativeNode(nativeView.module)) &&
       !(publicOnly && protectedModules.has(nativeView.module))
-    return [
-      {
-        ...data,
-        ...(nativeAllowed && { nativeView }),
-        ...(visiblePresentation && { presentation: visiblePresentation }),
-        sections: parts,
-        omitted: [],
-        ...(factsByDocument.has(i) && { entities: factsByDocument.get(i)! }),
-        ...(references && {
-          references: references.filter((reference) =>
-            letsRead(reference.object, document.identity.dimensions),
-          ),
-        }),
-      },
-    ]
+    projections.set(i, {
+      ...data,
+      ...(nativeAllowed && { nativeView }),
+      ...(visiblePresentation && { presentation: visiblePresentation }),
+      sections: parts,
+      omitted: [],
+      ...(factsByDocument.has(i) && { entities: factsByDocument.get(i)! }),
+      ...(references && {
+        references: references.filter((reference) => letsRead(reference.object, contextFor(i))),
+      }),
+    })
+  }
+  const selected = primaryDocuments.flatMap((_, index) => {
+    const document = projections.get(index)
+    if (!document) return []
+    const contextVariants = variantPositions.get(index)?.flatMap(({ context, position }) => {
+      const variant = projections.get(position)
+      return variant ? [{ context, document: variant }] : []
+    })
+    return contextVariants?.length ? [{ ...document, contextVariants }] : [document]
   })
   const visibleScopes = new Set(
     selected.flatMap(({ identity }) =>
@@ -771,16 +868,18 @@ function allowedView(
     [...visible].flatMap(([id, contexts]) => contexts.map((context) => variantId(id, context))),
   )
   function placements(nodes: readonly NavigationPlacement[]): NavigationPlacement[] {
-    return nodes.flatMap((node) => {
-      if (node.document) {
-        const document = visibleDocuments.get(node.document)
-        const hash = node.route?.split("#")[1]
-        if (!document || (hash && !pageAnchors(document).includes(hash))) return []
-      }
-      if (!node.children) return [node]
-      const children = placements(node.children)
-      return children.length ? [{ ...node, children }] : []
-    })
+    return trimNavigationSeparators(
+      nodes.flatMap((node) => {
+        if (node.document) {
+          const document = visibleDocuments.get(node.document)
+          const hash = node.route?.split("#")[1]
+          if (!document || (hash && !pageAnchors(document).includes(hash))) return []
+        }
+        if (!node.children) return [node]
+        const children = placements(node.children)
+        return children.length ? [{ ...node, children }] : []
+      }),
+    )
   }
   const navigationViews = plan.navigationViews
     ?.filter((view) => visibleContexts.has(contextKey(view.context)))

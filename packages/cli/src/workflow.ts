@@ -1,6 +1,6 @@
 import {
-  buildSemanticIndex,
   canonicalJson,
+  createEditions,
   createNavigation,
   documentEntityId,
   editionRoute,
@@ -12,47 +12,45 @@ import {
   scopeBreadcrumbs,
 } from "@docs-sdk-dev/core"
 import { documentPropsJsonSchema, isDocumentProps } from "@docs-sdk-dev/reader/content-schema"
-import { localizedTitles, localeDimension } from "@docs-sdk-dev/reader"
 import {
+  localizedTitles,
+  localeDimension,
+  selectContextProjection,
+  sharedPageContext,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
+import {
+  analyzeProjectSemantics,
   captureExpected,
+  type Snapshot,
   digest,
   loadProject,
   pagesDirectory,
+  prepareProjectAnalysis,
   pageTitles,
-  project,
+  replaceSnapshotInput,
   projectPath,
   projectRedirects,
   projectRouteStyle,
 } from "@docs-sdk-dev/node/internal/project"
 import {
   compileProjectNavigation,
-  planPublicationAccess,
-  populateAccessPresentation,
-  publicPublicationAccess,
+  planProjectPublication,
+  preparePublicPublicationView,
+  publishDimensionPlacements,
+  siteBasePath,
 } from "@docs-sdk-dev/node/internal/publication"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
-import { diagnose } from "./diagnostics.js"
-import { writeScaffoldSource } from "@docs-sdk-dev/node/internal/registry"
-import { navigationPath, navigationPresentation } from "@docs-sdk-dev/reader"
+import { navigationPath, resolveDocumentPresentation } from "@docs-sdk-dev/reader"
 import { discoverConfig } from "@docs-sdk-dev/node/internal/project"
 import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
 import { projectSymbols } from "@docs-sdk-dev/node/internal/project"
 
-export async function inspectProject(root: string, expectedSnapshot?: string) {
-  const snapshot = await captureExpected(root, expectedSnapshot)
-  const definition = await loadProject(root, snapshot)
-  const model = project(snapshot, definition)
+async function inspectProject(root: string, snapshot: Snapshot) {
+  const { definition, model } = await prepareProjectAnalysis(root, snapshot)
   const compiled = await model.compile({ checkLinks: false })
-  const options = {
-    digest,
-    registry: definition.registry,
-    entities: definition.entities,
-    relations: definition.relations,
-  }
-  const { index } = buildSemanticIndex(compiled, options)
-  const plan = planPublicationAccess(definition, compiled, snapshot)
-  if (plan) populateAccessPresentation(plan, definition, compiled, index, snapshot)
-  const view = plan && publicPublicationAccess(plan, compiled)
+  const { index } = analyzeProjectSemantics(compiled, definition, { derivations: false })
+  const { access: plan } = planProjectPublication(snapshot, compiled, definition)
+  const view = plan && preparePublicPublicationView(plan, definition, compiled, index, snapshot)
   const documents = view ? view.documents : compiled
   const declarations = view ? view.dimensionDeclarations : definition.dimensionDeclarations
   const titles = view
@@ -81,11 +79,11 @@ export async function inspectProject(root: string, expectedSnapshot?: string) {
     views,
     redirects,
     index: view
-      ? buildSemanticIndex(documents, {
-          ...options,
-          entities: view.entities,
-          relations: view.relations,
-        }).index
+      ? analyzeProjectSemantics(
+          documents,
+          { registry: definition.registry, entities: view.entities, relations: view.relations },
+          { derivations: false },
+        ).index
       : index,
     restricted: !!view,
     accessView: view,
@@ -129,10 +127,25 @@ export async function explainProject(
       },
     }
   }
-  const state = await inspectProject(root, snapshot.revision)
+  const state = await inspectProject(root, snapshot)
   const publicSource = (source: string | undefined): source is string =>
     source !== undefined && isSourceAssetPath(source) && !state.privateSources.has(source)
-  const route = target.startsWith("/") && !target.endsWith("/") ? target + "/" : target
+  const siteUrl = state.definition.site?.url
+  const local = target.startsWith("/") && !target.startsWith("//")
+  const absolute =
+    siteUrl && /^https?:\/\//.test(target) && URL.canParse(target) ? new URL(target) : undefined
+  const address = local
+    ? new URL(target, "https://docs.invalid")
+    : absolute && absolute.origin === new URL(siteUrl!).origin
+      ? absolute
+      : undefined
+  const prefix = siteBasePath(siteUrl)
+  const pathname = address?.pathname ?? target
+  const path =
+    address && prefix && (pathname === prefix || pathname.startsWith(prefix + "/"))
+      ? pathname.slice(prefix.length) || "/"
+      : pathname
+  const route = address && !path.endsWith("/") ? path + "/" : path
   const redirect = state.redirects.find((item) => item.from === route)
   const lookup = redirect?.to ?? route
   const exact = state.documents.filter((page) =>
@@ -201,19 +214,48 @@ export async function explainProject(
       snapshot: snapshot.revision,
       candidates: candidates.map(({ key, route }) => ({ key, route })),
     }
-  const page = candidates[0]!
+  const canonical = candidates[0]!
+  const requested = address
+    ? sharedPageContext({}, address.searchParams.get("pm"), address.searchParams)
+    : {}
+  const placements: Pick<Manifest, "dimensionPlacements" | "navigationViews"> & {
+    documents: typeof state.documents
+  } = { documents: state.documents, navigationViews: state.views }
+  publishDimensionPlacements(placements, state.definition.derivedDimensionSources)
+  const editionOptions = {
+    declarations: [
+      ...(state.declarations ?? []),
+      ...state.documents.flatMap(({ dimensionDeclarations }) => dimensionDeclarations ?? []),
+    ],
+    editions: state.editions,
+    dimensions: state.definition.dimensions,
+    dimensionPlacements: placements.dimensionPlacements,
+  }
+  const reading = createEditions(state.documents, editionOptions).runtime.inspect(
+    canonical.identity,
+    {
+      requested,
+      edition: canonical.identity.dimensions,
+    },
+  )
+  const page =
+    (canonical.contextVariants &&
+      selectContextProjection(
+        canonical.contextVariants,
+        reading.effective,
+        canonical.contextDefaults,
+      )?.document) ??
+    canonical
   const navigation = createNavigation(state.documents, {
+    ...editionOptions,
     views: state.views,
     labels: localizedTitles(
       state.titles,
       page.identity.dimensions[localeDimension(state.editions)],
       state.editions?.defaultLocale,
     ),
-    declarations: state.declarations,
-    editions: state.editions,
-    dimensions: state.definition.dimensions,
-  }).for(page)
-  const groupPresentation = navigationPresentation(navigation.views, page.key)
+  }).for(page, reading.effective)
+  const { group, theme, ...presentation } = resolveDocumentPresentation(page, navigation)
   const directoryItem = navigation.groups.flatMap(({ items }) => items).find((item) => item.current)
   const defaults = (page.defaultOrigins ?? []).filter(({ source }) => publicSource(source))
   const entity = documentEntityId(page.identity)
@@ -233,7 +275,8 @@ export async function explainProject(
         input.routeDimensions,
       ) === page.route,
   )
-  const declaration = source && state.model.pages.find((input) => input.file === source)
+  const declaration =
+    binding ?? (source && state.model.pages.find((input) => input.file === source))
   const props = declaration ? (declaration.props ?? declaration.content?.parameters) : undefined
   const reads = [
     ...new Set(
@@ -244,6 +287,13 @@ export async function explainProject(
       ),
     ),
   ]
+  const values = source && state.model.namedValues(source)
+  const named = values
+    ? Object.keys(values.named).flatMap((name) => {
+        const origin = values.namedOrigins[name]
+        return !origin ? [{ name }] : publicSource(origin.source) ? [{ name, ...origin }] : []
+      })
+    : []
   const templateSource = page.template && state.definition.templates?.get(page.template.id)?.source
   const layout = page.nativeView?.layout ?? page.presentation?.layout
   const projectSource = discoverConfig(snapshot.files).entry
@@ -254,6 +304,15 @@ export async function explainProject(
     state.definition
       .resourceOrigins?.()
       .find(({ kind, id, file }) => kind === "outline" && id === outlineName && publicSource(file))
+  const sourceBinding = page.sourceBinding
+  const sourceResource =
+    sourceBinding &&
+    state.definition
+      .resourceOrigins?.()
+      .find(
+        ({ kind, id, file, restricted }) =>
+          kind === "source" && id === sourceBinding.source && !restricted && publicSource(file),
+      )
   return {
     status: "exact",
     kind: "document",
@@ -262,6 +321,18 @@ export async function explainProject(
     route: page.route,
     identity: page.identity,
     ...(redirect && { redirect }),
+    ...(address?.hash && {
+      anchor: (() => {
+        const fragment = address.hash.slice(1)
+        let id = fragment
+        try {
+          id = decodeURIComponent(fragment)
+        } catch {
+          // Keep malformed fragment bytes so callers can identify the broken URL.
+        }
+        return { id, exists: !!reading.document && pageAnchors(page).includes(id) }
+      })(),
+    }),
     source,
     origin: page.origin?.kind ?? "authored",
     discovery:
@@ -279,6 +350,9 @@ export async function explainProject(
       source: publicSource(templateSource) ? templateSource : undefined,
     },
     binding: page.binding,
+    ...(sourceResource && {
+      sourceBinding: { ...sourceBinding!, declaration: sourceResource.file },
+    }),
     ...(binding?.routeParameters && {
       routeParameters: binding.routeParameters,
       routeDimensions: binding.routeDimensions,
@@ -310,7 +384,8 @@ export async function explainProject(
     },
     ...((props ||
       (declaration && (declaration.state || declaration.derivedState)) ||
-      reads.length) && {
+      reads.length ||
+      named.length) && {
       documentValues: {
         props: isDocumentProps(props) ? documentPropsJsonSchema(props) : undefined,
         state: declaration && declaration.state ? Object.keys(declaration.state) : undefined,
@@ -319,28 +394,28 @@ export async function explainProject(
             ? Object.keys(declaration.derivedState)
             : undefined,
         reads,
+        ...(named.length && { named }),
       },
     }),
     context: {
       dimensions: page.identity.dimensions,
       defaults: Object.keys(page.contextScope?.values ?? {}),
-      locked: page.contextScope?.locked,
+      ...(page.contextScope?.locked && { locked: page.contextScope.locked }),
+      requested,
+      effective: reading.effective,
+      applicable: !!reading.document,
+      reasons: reading.reasons,
     },
     dependencies: state.index.relations
       .filter(({ source, target }) => source === entity || target === entity)
       .map(({ source, target, type }) => ({ source, target, type })),
     theme: state.definition.site?.theme ? "project" : "default",
     presentation: {
-      navigationGroup: groupPresentation,
+      navigationGroup: group,
       document: page.presentation,
-      resolved: {
-        sidebar: page.presentation?.sidebar ?? groupPresentation.sidebar ?? "sidebar",
-        toc: page.presentation?.toc ?? groupPresentation.toc ?? true,
-        outlineActions:
-          page.presentation?.outlineActions ?? groupPresentation.outlineActions ?? true,
-      },
+      resolved: presentation,
       theme: {
-        navigationGroup: groupPresentation.theme,
+        navigationGroup: theme,
         document: page.meta?.theme,
         origin: defaults.findLast(({ field }) => field === "theme"),
       },
@@ -396,14 +471,36 @@ export interface NewDocument {
   review?: string
 }
 
+function newDocumentExtension(format: NewDocument["format"] = "markdown") {
+  return format === "json" ? ".doc.json" : format === "mdx" ? ".mdx" : ".md"
+}
+
+function newDocumentSource(input: NewDocument, file: string) {
+  const { path, format } = input
+  const title =
+    input.title ??
+    path
+      .split("/")
+      .at(-1)!
+      .split(/[-.]/)
+      .map((word) => word[0]!.toUpperCase() + word.slice(1))
+      .join(" ")
+  if (!title.trim() || /[\r\n<>]/.test(title))
+    throw new DocsError("DOCS_NEW_TITLE", "Provide a single line of heading text.", {
+      source: file,
+    })
+  return format === "json"
+    ? JSON.stringify({ kind: "document", schemaVersion: 2, title, blocks: [] }, null, 2) + "\n"
+    : "# " + title + "\n"
+}
+
 async function prepareNew(root: string, input: NewDocument) {
-  const { path, format = "markdown" } = input
+  const { path, format } = input
   if (!validAddress.test(path))
     throw new DocsError("DOCS_NEW_PATH", "Use a content-relative name such as guide/install.")
   const snapshot = await captureExpected(root)
-  const definition = await loadProject(root, snapshot)
-  const extension = format === "json" ? ".doc.json" : format === "mdx" ? ".mdx" : ".md"
-  const model = project(snapshot, definition)
+  const { model } = await prepareProjectAnalysis(root, snapshot)
+  const extension = newDocumentExtension(format)
   const authored = model.pages.map(({ file }) => file)
   const legacy = authored.filter((file) => file.startsWith(pagesDirectory + "/"))
   const flat = authored.filter(
@@ -420,24 +517,9 @@ async function prepareNew(root: string, input: NewDocument) {
   const file = directory + "/" + path + extension
   if (snapshot.files.has(file))
     throw new DocsError("DOCS_WRITE_CONFLICT", "A source already exists here.", { source: file })
-  const title =
-    input.title ??
-    path
-      .split("/")
-      .at(-1)!
-      .split(/[-.]/)
-      .map((word) => word[0]!.toUpperCase() + word.slice(1))
-      .join(" ")
-  if (!title.trim() || /[\r\n<>]/.test(title))
-    throw new DocsError("DOCS_NEW_TITLE", "Provide a single line of heading text.", {
-      source: file,
-    })
-  const source =
-    format === "json"
-      ? JSON.stringify({ kind: "document", schemaVersion: 2, title, blocks: [] }, null, 2) + "\n"
-      : "# " + title + "\n"
-  const files = new Map(snapshot.files).set(file, { text: source, revision: digest(source) })
-  const candidate = await project({ ...snapshot, files }, definition).compile()
+  const source = newDocumentSource(input, file)
+  const updated = await prepareProjectAnalysis(root, replaceSnapshotInput(snapshot, file, source))
+  const candidate = await updated.model.compile()
   const page = candidate.find(
     (entry) =>
       entry.origin?.authored === file || entry.provenance.some((item) => item.source === file),
@@ -446,28 +528,47 @@ async function prepareNew(root: string, input: NewDocument) {
     throw new DocsError("DOCS_NEW_PATH", "This destination is excluded from document discovery.", {
       source: file,
     })
+  const { sourceReview } = await import("@docs-sdk-dev/node/internal/authoring")
   return {
     status: "preview",
-    file,
+    ...sourceReview(file, null, source, snapshot.revision),
+    snapshot: snapshot.revision,
     source,
     route: page.route,
     identity: page.identity,
-    snapshot: snapshot.revision,
-    review: digest(canonicalJson([snapshot.revision, file, source, page.route])),
   }
 }
 
-export function newDocument(root: string, input: NewDocument) {
+export async function newDocument(root: string, input: NewDocument) {
   if (!input.review) return prepareNew(root, input)
+  const { commitReviewedSource, readAppliedSourceReview, withSourceLock } =
+    await import("@docs-sdk-dev/node/internal/authoring")
   return withSourceLock(root, async () => {
+    const review = input.review!
+    const replay = await readAppliedSourceReview(root, review, "content.new.apply")
+    const suffix = input.path + newDocumentExtension(input.format)
+    if (
+      replay?.sourceRevision === null &&
+      (replay.file === "content/" + suffix || replay.file === pagesDirectory + "/" + suffix) &&
+      replay.source === newDocumentSource(input, replay.file)
+    )
+      return { ...replay, status: "already_current", sourceApplied: false }
     const plan = await prepareNew(root, input)
-    if (plan.review !== input.review)
+    const legacy = digest(canonicalJson([plan.snapshot, plan.file, plan.source, plan.route]))
+    if (plan.review !== input.review && legacy !== input.review)
       throw new DocsError(
         "DOCS_PLAN_STALE",
         "Review the current project before creating the document.",
       )
-    await writeScaffoldSource(root, plan)
-    return { ...plan, status: "applied" }
+    await commitReviewedSource(
+      root,
+      plan.file,
+      null,
+      plan.source,
+      plan.snapshot,
+      "content.new.apply",
+    )
+    return { ...plan, status: "applied", sourceApplied: true }
   })
 }
 
@@ -477,7 +578,7 @@ export interface FixInput {
 }
 
 async function prepareFix(root: string, input: FixInput) {
-  const state = await inspectProject(root)
+  const state = await inspectProject(root, await captureExpected(root))
   const routes = new Map(state.documents.map((page) => [page.route, page]))
   const redirects = new Map(
     state.redirects.filter(({ to }) => routes.has(to)).map(({ from, to }) => [from, to]),
@@ -490,6 +591,7 @@ async function prepareFix(root: string, input: FixInput) {
       return file && authored.has(file) ? [file] : []
     }),
   )
+  const { sourceReview } = await import("@docs-sdk-dev/node/internal/authoring")
   const repairs = []
   for (const file of [...local].sort()) {
     if (
@@ -540,10 +642,7 @@ async function prepareFix(root: string, input: FixInput) {
     for (const edit of [...edits].sort((a, b) => b.start - a.start))
       after = after.slice(0, edit.start) + edit.replacement + after.slice(edit.end)
     repairs.push({
-      file,
-      snapshot: state.snapshot.revision,
-      sourceRevision: entry.revision,
-      review: digest(canonicalJson([state.snapshot.revision, file, entry.revision, after])),
+      ...sourceReview(file, entry.text, after, state.snapshot.revision),
       after,
       edits: edits.map(({ from, to, line }) => ({ from, to, line })),
     })
@@ -553,6 +652,7 @@ async function prepareFix(root: string, input: FixInput) {
 
 export async function fixProject(root: string, input: FixInput) {
   if (!input.review) {
+    const { diagnose } = await import("./diagnostics.js")
     const diagnostics = await diagnose(root)
     try {
       const { snapshot, repairs } = await prepareFix(root, input)
@@ -574,18 +674,42 @@ export async function fixProject(root: string, input: FixInput) {
       }
     }
   }
+  const { commitReviewedSource, readAppliedSourceReview, withSourceLock } =
+    await import("@docs-sdk-dev/node/internal/authoring")
   return withSourceLock(root, async () => {
+    const replay = await readAppliedSourceReview(root, input.review!, "content.fix.apply")
+    if (replay && (!input.file || input.file === replay.file))
+      return {
+        status: "already_current",
+        sourceApplied: false,
+        snapshot: replay.snapshot,
+        file: replay.file,
+        edits: [],
+      }
     const { snapshot, repairs } = await prepareFix(root, input)
-    const selected = repairs.find((repair) => repair.review === input.review)
+    const selected = repairs.find(
+      (repair) =>
+        repair.review === input.review ||
+        digest(canonicalJson([snapshot, repair.file, repair.sourceRevision, repair.after])) ===
+          input.review,
+    )
     if (!selected)
       throw new DocsError("DOCS_PLAN_STALE", "Preview the current fixes before applying.")
-    const path = await projectPath(
+    await projectPath(root, selected.file, selected.file.endsWith(".mdx") ? ".mdx" : ".md")
+    await commitReviewedSource(
       root,
       selected.file,
-      selected.file.endsWith(".mdx") ? ".mdx" : ".md",
+      selected.sourceRevision,
+      selected.after,
+      snapshot,
+      "content.fix.apply",
     )
-    await captureExpected(root, snapshot)
-    await replaceSource(path, selected.file, selected.sourceRevision, selected.after)
-    return { status: "applied", snapshot, file: selected.file, edits: selected.edits }
+    return {
+      status: "applied",
+      sourceApplied: true,
+      snapshot,
+      file: selected.file,
+      edits: selected.edits,
+    }
   })
 }

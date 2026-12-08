@@ -154,6 +154,7 @@ function assembleManifest(
         identity: document.identity,
         route: document.route,
         ...(document.availability && { availability: document.availability }),
+        ...(document.when && { when: document.when }),
         title: document.title,
         ...(document.outlineView !== undefined && { outlineView: document.outlineView }),
         ...(document.navigationHidden && { navigationHidden: true }),

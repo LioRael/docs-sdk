@@ -1,6 +1,9 @@
 import {
   expectReferenceAgent,
+  expectReferenceDirectory,
+  benchIdentity,
   copyReferencePublication,
+  expectConditionalDocumentContent,
   copyReferenceAccess,
   privateReferenceText,
   expectReferenceFieldProjection,
@@ -13,6 +16,8 @@ import {
   nativeReferenceRoute,
   referenceIdentity,
   referenceRoute,
+  workshopIdentity,
+  workshopRoute,
 } from "./fixtures/reference-publication.js"
 import { expect, test } from "@playwright/test"
 import { createServer } from "vite"
@@ -111,6 +116,11 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
         },
         sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
       })
+      const navigation = publication.reader.navigation({ ...workshopIdentity, dimensions: {} })
+      const procedures = navigation?.view.nodes[0]?.children?.find(
+        ({ title }) => title === "Workshop procedures",
+      )
+      expect(procedures?.children?.[0]?.route).toBe(workshopRoute + "bench/")
       const runtime = createDocsRuntime({ reader: publication })
       try {
         const reference = runtime.resolvePage({ identity: referenceIdentity, match: "exact" })
@@ -133,12 +143,28 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
         expect(selected.status).toBe("exact")
         if (selected.status !== "exact") throw new Error("Missing field projection")
         expectReferenceFieldProjection((await selected.read())!.markdown)
+        const alpine = runtime.resolvePage({
+          identity: "guide/reference-inputs/regions/europe/alpine",
+          context: fieldContext,
+          match: "exact",
+        })
+        expect(alpine.status).toBe("exact")
+        if (alpine.status !== "exact") throw new Error("Missing Alpine calibration projection")
+        expect((await alpine.read())?.markdown).toContain("Anemometer calibration")
         expect(
           runtime.resolvePage({
             identity: "guide/reference-inputs/regions/europe/field-check",
             match: "exact",
           }).status,
         ).toBe("unsupported-context")
+        const check = runtime.resolvePage({
+          identity: "guide/reference-inputs/regions/europe/field-check",
+          context: fieldContext,
+          match: "exact",
+        })
+        expect(check.status).toBe("exact")
+        if (check.status !== "exact") throw new Error("Missing field inspection projection")
+        expectConditionalDocumentContent((await check.read())!.markdown)
         expectReferenceSearch(await runtime.search("anemometer", { limit: 20 }))
       } finally {
         runtime.dispose()
@@ -159,12 +185,15 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       createPrivateHelpHandler({
         identity(pathname) {
           if (pathname === referenceRoute) return referenceIdentity
+          if (pathname === workshopRoute) return workshopIdentity
+          if (pathname === workshopRoute + "bench/") return benchIdentity
           const release = toolReleases.find(({ route }) => route === pathname)
           if (release) return release.identity
           const id = /^\/workspace\/help\/([a-z]+)$/.exec(pathname)?.[1]
           return id ? { scope: "help", id } : undefined
         },
         href(route) {
+          if (route.startsWith(workshopRoute)) return route
           const id = /^\/help\/([a-z]+)\//.exec(route)?.[1]
           return id ? "/workspace/help/" + id : undefined
         },
@@ -221,7 +250,8 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       }),
     )
     await page.setExtraHTTPHeaders({ Authorization: "Bearer north" })
-    await expectReferencePublication(page, host + referenceRoute)
+    await expectReferencePublication(page, host + referenceRoute, { portableMarkdown: true })
+    await expectReferenceDirectory(page, host, { portableMarkdown: true })
     await expectToolReleases(page, host)
     await page.goto(path)
     await expect(page.getByRole("heading", { name: "Dispatch help" })).toBeVisible()

@@ -1,9 +1,15 @@
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import test from "node:test"
 import { documentMarkdown } from "@docs-sdk-dev/core"
-import { capture, loadProject, project } from "@docs-sdk-dev/node/internal/project"
+import {
+  capture,
+  projectDeclarations,
+  loadProject,
+  project,
+} from "@docs-sdk-dev/node/internal/project"
 
 test("dynamic directories publish only valid parent bindings and retain identity when a slug changes", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
@@ -157,7 +163,8 @@ test("an explicit route edition controls URL placement while preserving one docu
     "# Setup\n\nEdition {{resource.route#params.release}}.",
   )
   const snapshot = await capture(root)
-  const docs = await project(snapshot, await loadProject(root, snapshot)).compile()
+  const definition = await loadProject(root, snapshot)
+  const docs = await project(snapshot, definition).compile()
   assert.deepEqual(docs.map(({ route }) => route).sort(), [
     "/reference/current/",
     "/reference/current/setup/",
@@ -172,4 +179,35 @@ test("an explicit route edition controls URL placement while preserving one docu
     documentMarkdown(docs.find(({ route }) => route === "/reference/current/")!),
     /\/reference\/current\/setup\//,
   )
+  await writeFile(
+    join(root, "project.d.ts"),
+    projectDeclarations({ snapshot, definition, documents: docs }),
+  )
+  await writeFile(
+    join(root, "check.ts"),
+    `
+    import type { DocumentRouteParams, RouteParameters } from "./project"
+    const exact: RouteParameters<"/reference/current/setup/"> = { release: "v2" }
+    const old: RouteParameters<"/reference/v1/setup/"> = { release: "v1" }
+    const generic: DocumentRouteParams<"reference/setup"> = old
+    // @ts-expect-error The path uses an alias, the stable parameter is v2.
+    const wrongAlias: RouteParameters<"/reference/current/setup/"> = { release: "current" }
+    // @ts-expect-error The current route cannot take the old edition.
+    const wrongEdition: RouteParameters<"/reference/current/setup/"> = old
+    // @ts-expect-error The previous path is represented by its own published route.
+    type InvalidRoute = RouteParameters<"/reference/v2/setup/">
+  `,
+  )
+  const result = spawnSync(
+    process.execPath,
+    [
+      resolve("node_modules/typescript-native/bin/tsc"),
+      "--ignoreConfig",
+      "--strict",
+      "--noEmit",
+      join(root, "check.ts"),
+    ],
+    { cwd: root, encoding: "utf8" },
+  )
+  assert.equal(result.status, 0, result.stdout + result.stderr)
 })

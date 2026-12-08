@@ -4,6 +4,7 @@ import { siteSettings } from "../packages/cli/src/web.ts"
 import { defineConfig, defineTokens } from "@docs-sdk-dev/site/config"
 import { defineTheme, defineRenderers, defineThemeProfile } from "@docs-sdk-dev/solid/theme"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
+import { hasPassiveThemeSlots } from "@docs-sdk-dev/node/internal/site-build"
 
 test("theme resolution is isolated, serializable and inherits individual appearance values", () => {
   const preset = defineTokens({
@@ -103,10 +104,14 @@ test("invalid themes identify the configuration field, including unused registra
 })
 
 test("validating replacement mode requires a captured stylesheet", () => {
-  assert.throws(() => siteSettings({ theme: { cssMode: "replace" } }, [], false), {
-    code: "DOCS_SITE_INVALID",
-    message: /site.theme.cssMode replace requires site\/style.css/,
-  })
+  for (const cssMode of ["replace", "replace-skin"] as const) {
+    assert.throws(() => siteSettings({ theme: { cssMode } }, [], false), {
+      code: "DOCS_SITE_INVALID",
+      message: `site.theme.cssMode ${cssMode} requires site/style.css.`,
+    })
+    assert.doesNotThrow(() => siteSettings({ theme: { cssMode } }, [], true))
+    assert.equal(resolveTheme({ cssMode }).cssMode, cssMode)
+  }
 })
 
 test("Solid theme composition preserves layouts and renderer profiles", () => {
@@ -121,4 +126,45 @@ test("Solid theme composition preserves layouts and renderer profiles", () => {
   assert.equal(theme.Layout, base.Layout)
   assert.equal(theme.renderers?.heading, null)
   assert.equal(theme.profiles?.print?.renderers.link, null)
+})
+
+test("literal theme slots do not suppress enhancement for authored controls or delegated markup", () => {
+  const theme = (markup: string, parameters = "") => `
+    import { defineTheme as theme, staticRegion as slot } from "@docs-sdk-dev/solid/theme"
+    export default theme({
+      tokens: { colors: { accent: "#753" } },
+      slots: { "brand.after": slot((${parameters}) => ${markup}) },
+    })
+  `
+  assert.equal(
+    hasPassiveThemeSlots("site/theme.tsx", theme('<a href="/reference/">Notes</a>')),
+    true,
+  )
+  assert.equal(
+    hasPassiveThemeSlots(
+      "site/theme.tsx",
+      theme("<span>{content}<small>Notes</small></span>", "{ children: content }"),
+    ),
+    true,
+  )
+  assert.equal(
+    hasPassiveThemeSlots("site/theme.tsx", theme("<span>{title}</span>", "{ title }")),
+    false,
+  )
+  assert.equal(
+    hasPassiveThemeSlots("site/theme.tsx", theme('<span data-docs-image-zoom="">Image</span>')),
+    false,
+  )
+  assert.equal(
+    hasPassiveThemeSlots("site/theme.tsx", theme("<span>{dynamicContent()}</span>")),
+    false,
+  )
+  assert.equal(hasPassiveThemeSlots("site/theme.tsx", theme("<Action />")), false)
+  assert.equal(
+    hasPassiveThemeSlots(
+      "site/theme.tsx",
+      theme('<a href="/reference/">Notes</a>').replace("@docs-sdk-dev/solid/theme", "./theme.ts"),
+    ),
+    false,
+  )
 })

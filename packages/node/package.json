@@ -61,6 +61,10 @@
       "types": "./dist/host-project-inputs.d.ts",
       "default": "./dist/host-project-inputs.js"
     },
+    "./internal/artifacts": {
+      "types": "./dist/artifacts.d.ts",
+      "default": "./dist/artifacts.js"
+    },
     "./internal/authoring": {
       "types": "./dist/host-authoring.d.ts",
       "default": "./dist/host-authoring.js"
@@ -68,6 +72,10 @@
     "./internal/registry": {
       "types": "./dist/host-registry.d.ts",
       "default": "./dist/host-registry.js"
+    },
+    "./internal/build-phases": {
+      "types": "./dist/build-phases.d.ts",
+      "default": "./dist/build-phases.js"
     },
     "./internal/site-build": {
       "types": "./dist/host-site-build.d.ts",

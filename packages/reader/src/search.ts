@@ -1,4 +1,5 @@
 import { acceptsSearchEntry, searchEntryResult } from "./search-view.js"
+import type { Condition } from "./condition.js"
 import type { Context } from "./semantic.js"
 
 /** One section edition in the search index. Terms are weighted counts; headings and titles count more than body text. */
@@ -13,6 +14,7 @@ export interface SearchEntry {
   context: Context
   /** Preference constraints for this projected result, independent of the document edition. */
   projection?: Context
+  when?: Condition
   /** Sources of the section's content, for citation checks. */
   sources: string[]
   /** Limited observations from published static Web markup. */

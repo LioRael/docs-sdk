@@ -1,3 +1,4 @@
+import { installedUniversalCatalog, type RegistryLocation } from "./registry-catalog.js"
 import { lstat, readFile, realpath } from "node:fs/promises"
 import type { RegistryItem } from "@shadcn/registry/schema"
 import { dirname, resolve, sep } from "node:path"
@@ -95,32 +96,49 @@ async function openPublishedRegistry(root: string, filename: string) {
   }
 }
 
-export async function openUniversalRegistry(root: string, filename: string | undefined) {
-  if (!filename) return
-  if (/^https?:\/\//i.test(filename)) return openPublishedRegistry(root, filename)
-  if (!filename.endsWith(".json") || !isSourceAssetPath(filename)) return
+export async function openUniversalRegistry(root: string, input: RegistryLocation) {
+  const { registry, package: packageName } = input
+  if (registry !== undefined && packageName !== undefined)
+    throw invalid(registry, "Select either a Registry URL or an installed package.")
+  if (registry && /^https?:\/\//i.test(registry)) return openPublishedRegistry(root, registry)
+  const installed = packageName && (await installedUniversalCatalog(root, packageName))
+  const filename = installed ? installed.path : registry
+  if (!filename || !filename.endsWith(".json") || !isSourceAssetPath(filename)) return
   const directory = await realpath(root)
-  const path = await realpath(resolve(directory, filename))
-  if (!path.startsWith(directory + sep))
-    throw invalid(filename, "Registry manifest escapes the project.")
+  const catalogRoot = installed ? await realpath(installed.directory) : directory
+  const path = await realpath(resolve(catalogRoot, filename))
+  if (!path.startsWith(catalogRoot + sep))
+    throw invalid(filename, "Registry manifest escapes its owner.")
   const text = await readFile(path, "utf8")
   const declaration: unknown = JSON.parse(text)
-  if (!record(declaration) || declaration.$schema !== schema) return
+  if (!record(declaration) || declaration.$schema !== schema) {
+    if (!installed) return
+    throw invalid(packageName!, "Expected a shadcn Registry catalog.")
+  }
   if (declaration.include !== undefined)
     throw invalid(filename, "Use one local Registry file with explicit items.")
   const { loadRegistry } = await import("@shadcn/registry")
-  const registry = await loadRegistry({ cwd: directory, registryFile: path })
-  validateRegistryNames(registry.items, filename)
-  return { registry, directory, path, revision: digest(text), filename }
+  const catalog = await loadRegistry({ cwd: dirname(path), registryFile: path })
+  validateRegistryNames(catalog.items, filename)
+  return {
+    registry: catalog,
+    directory,
+    path,
+    revision: digest(text),
+    filename: packageName ? packageName + "/" + filename : filename,
+    ...(installed && { packageCatalog: true }),
+  }
 }
 
 export async function installUniversalItem(
   root: string,
-  input: { registry?: string; name: string; mode?: "copy" | "package" },
+  input: RegistryLocation & { name: string; mode?: "copy" | "package" },
   review?: string,
 ) {
-  const opened = await openUniversalRegistry(root, input.registry)
+  const opened = await openUniversalRegistry(root, input)
   if (!opened) return
+  if ("packageCatalog" in opened && !opened.registry.items.some(({ name }) => name === input.name))
+    return
   const { directory, filename, registry, revision } = opened
   const path = "path" in opened ? opened.path : undefined
   const origin = "origin" in opened ? opened.origin : undefined
@@ -136,27 +154,36 @@ export async function installUniversalItem(
   const visiting = new Set<string>()
   const visited = new Set<string>()
   const registryDirectory = path && dirname(path)
-  async function collect(name: string) {
-    if (visited.has(name)) return
-    const declaration = entries.get(name)
-    if (!declaration || visiting.has(name) || visiting.size >= 32 || visited.size >= 512)
-      throw invalid(
-        filename,
-        "Missing, cyclic, or excessive Registry dependencies at " + name + ".",
-      )
-    let item: RegistryItem = declaration
-    if (origin) {
-      const remote = await remoteJson(new URL(name + ".json", origin))
+  async function collect(name: string, address?: URL) {
+    const catalogAddress = origin && new URL(name + ".json", origin)
+    const url = address ?? catalogAddress
+    const key = address && address.href !== catalogAddress?.href ? address.href : name
+    if (visited.has(key)) return
+    const declaration = key === name ? entries.get(name) : undefined
+    if (
+      (key === name && !declaration) ||
+      visiting.has(key) ||
+      visiting.size >= 32 ||
+      visited.size + visiting.size >= 512
+    )
+      throw invalid(filename, "Missing, cyclic, or excessive Registry dependencies at " + key + ".")
+    let item: RegistryItem
+    if (url) {
+      const remote = await remoteJson(url)
       const { registryItemSchema } = await import("@shadcn/registry/schema")
       const parsed = registryItemSchema.safeParse(remote.value)
-      if (!parsed.success || parsed.data.name !== name || parsed.data.type !== declaration.type)
+      if (
+        !parsed.success ||
+        parsed.data.name !== name ||
+        (declaration && parsed.data.type !== declaration.type)
+      )
         throw invalid(
-          filename,
-          "The published item does not match its catalog entry: " + name + ".",
+          url.href,
+          "The published item does not match its address or catalog entry: " + name + ".",
         )
       item = parsed.data
-      remoteItems.set(name, remote.revision)
-    }
+      remoteItems.set(key, remote.revision)
+    } else item = declaration!
     if (
       (item.type !== "registry:item" && item.type !== "registry:file") ||
       item.dependencies?.length ||
@@ -171,8 +198,31 @@ export async function installUniversalItem(
         filename,
         "The item must declare copy-only universal files. Install software dependencies in the project separately.",
       )
-    visiting.add(name)
-    for (const dependency of item.registryDependencies ?? []) await collect(dependency)
+    visiting.add(key)
+    for (const dependency of item.registryDependencies ?? []) {
+      if (itemName.test(dependency)) {
+        await collect(dependency)
+        continue
+      }
+      const address = URL.parse(dependency)
+      const name = address?.pathname
+        .split("/")
+        .at(-1)
+        ?.match(/^([a-z0-9][a-z0-9-]*)\.json$/)?.[1]
+      if (
+        !origin ||
+        !address ||
+        address.protocol !== "https:" ||
+        address.origin !== origin.origin ||
+        address.username ||
+        address.password ||
+        address.search ||
+        address.hash ||
+        !name
+      )
+        throw invalid(filename, "Expected a Registry item name or a same-origin HTTPS item URL.")
+      await collect(name, address)
+    }
     const expected = new Map<string, string>()
     for (const file of item.files ?? []) {
       if (
@@ -230,8 +280,8 @@ export async function installUniversalItem(
         )
       contents.set(target, content)
     }
-    visiting.delete(name)
-    visited.add(name)
+    visiting.delete(key)
+    visited.add(key)
   }
   await collect(input.name)
   if (!contents.size) throw invalid(filename, "This Registry item supplies no files.")
@@ -280,35 +330,34 @@ export async function installUniversalItem(
         throw invalid(filename, "A registry source changed before apply.")
     const files = await edits()
     const previous = await readRefactorJournal(directory, review)
+    let reviewed = files
+    const current = files.every(({ before, after }) => before === after)
     if (
       previous &&
-      previous.state !== "reverted" &&
-      files.every(({ before, after }) => before === after)
+      previous.snapshot === materialRevision &&
+      (previous.operation === undefined || previous.operation === "registry.install") &&
+      (previous.state === "pending" || (previous.state === "applied" && current))
     ) {
       const journal = new Map(previous.files.map((entry) => [entry.file, entry]))
-      const reviewed = files.map((entry) => {
+      reviewed = files.map((entry) => {
         const prior = journal.get(entry.file)
         return prior ? { ...entry, before: prior.before } : entry
       })
-      if (hash(reviewed) === review) return { file, review, pin, status: "already-current" }
     }
-    if (hash(files) !== review)
+    if (hash(reviewed) !== review)
       throw invalid(filename, "Registry or target files changed. Review the current candidate.")
-    if (files.every(({ before, after }) => before === after))
-      return { file, review, pin, status: "already-current" }
-    await writeRefactor(
-      directory,
-      {
-        review,
-        snapshot: materialRevision,
-        files: files.filter(({ before, after }) => before !== after),
-      },
-      false,
-      {
-        scope: "registry",
-        resumePending: true,
-      },
-    )
-    return { file, review, pin, status: "applied" }
+    if (!current || previous?.state === "pending")
+      await writeRefactor(
+        directory,
+        {
+          review,
+          snapshot: materialRevision,
+          operation: "registry.install",
+          files: reviewed.filter(({ before, after }) => before !== after),
+        },
+        false,
+        { scope: "registry", resumePending: true },
+      )
+    return { file, review, pin, status: current ? "already-current" : "applied" }
   })
 }

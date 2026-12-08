@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { access, readdir, readFile } from "node:fs/promises"
+import { readdir, readFile } from "node:fs/promises"
 import { posix } from "node:path"
 import { commands, utilityCommands } from "@docs-sdk-dev/cli"
 import { packagedManuals } from "../scripts/package-docs.ts"
@@ -72,5 +72,4 @@ test("the Git-installed Skills have reachable references and use supported CLI c
     follow("SKILL.md")
     assert.deepEqual([...followed].sort(), all.sort())
   }
-  await access("packages/cli/llms.txt")
 })

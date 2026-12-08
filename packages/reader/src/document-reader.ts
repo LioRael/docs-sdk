@@ -1,4 +1,4 @@
-import { selectContextProjection } from "./condition.js"
+import { documentApplies, selectContextProjection, type Condition } from "./condition.js"
 import { localeDimension } from "./dimensions.js"
 import {
   DocsError,
@@ -9,22 +9,26 @@ import {
 } from "./model.js"
 import type { JsonValue } from "./content-schema.js"
 import type { PublicationProjectionCatalog } from "./projection-catalog.js"
-import { decodeArtifactInventory } from "./artifacts.js"
+import { artifactIntegrity, decodeArtifactInventory, decodePublicationText } from "./artifacts.js"
 import type { SourceRole, SourceReceipt } from "./publication.js"
-import { type Context, type Resolution, type SemanticPointer } from "./semantic.js"
+import {
+  type Context,
+  type EntityVariant,
+  type Resolution,
+  type SemanticPointer,
+} from "./semantic.js"
 
-import { localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
+import { localizedTitles, type LocalizedText } from "./directory-navigation.js"
 import { indexDirectory, selectDirectory } from "./directory-sections.js"
 import {
+  automaticSidebar,
   navigationPath,
   selectNavigationView,
   filterNavigationView,
   type PublishedNavigation,
-  type NavigationPlacement,
 } from "./navigation-view.js"
 import {
-  publishedOutline,
-  outlineViews,
+  selectPublishedOutline,
   type OutlineContribution,
   type OutlineProjection,
   type OutlineView,
@@ -194,6 +198,7 @@ export interface Manifest {
     route: string
     title: string
     availability?: Context
+    when?: Condition
     navigationHidden?: boolean
     outlineView?: OutlineView | null
     description?: string
@@ -286,18 +291,47 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
 }
 
 /** Use the applicable Dimension Context for a semantic entity request. */
+function factDocument(id: string): Identity | undefined {
+  const subject = /^(?:document|section):([^#@]+)/.exec(id)?.[1]
+  if (!subject) return
+  const boundary = subject.lastIndexOf("/")
+  return { scope: subject.slice(0, Math.max(0, boundary)), id: subject.slice(boundary + 1) }
+}
+
+export function selectDocumentFact<Value extends Pick<EntityVariant, "variantId" | "context">>(
+  reader: Pick<ReturnType<typeof buildReader>, "context" | "lookup">,
+  result: Resolution<Value>,
+  requested: Context,
+): Resolution<Value> {
+  if (result.status !== "exact") return result
+  const identity = factDocument(result.value.variantId)
+  if (!identity) return result
+  const selection = { ...requested, ...result.value.context }
+  const axes = reader.context(identity, { requested: selection }).definitions
+  const dimensions = Object.fromEntries(
+    axes.flatMap(({ name, kind }) =>
+      kind === "edition" && Object.hasOwn(result.value.context, name)
+        ? [[name, result.value.context[name]!]]
+        : [],
+    ),
+  )
+  const page = reader.lookup({ ...identity, dimensions })
+  if (
+    !page?.when ||
+    reader.context(identity, { requested: selection, edition: dimensions }).document
+  )
+    return result
+  return { status: "unsupported-context", available: [dimensions] }
+}
+
 export function factContext(
   reader: Pick<ReturnType<typeof createReader>, "context">,
   id: string,
   requested: Context = {},
 ): Context {
   if (id.includes("@")) return requested
-  const subject = /^(?:document|section):([^#]+)/.exec(id)?.[1] ?? ""
-  const boundary = subject.lastIndexOf("/")
-  const identity = {
-    scope: subject.slice(0, Math.max(0, boundary)),
-    id: subject.slice(boundary + 1),
-  }
+  const identity = factDocument(id)
+  if (!identity) return requested
   const { definitions, effective } = reader.context(identity, { requested })
   if (!definitions.some((axis) => axis.when || axis.defaults || axis.valueConditions))
     return requested
@@ -319,7 +353,7 @@ function buildReader(
     ReturnType<typeof inspectPinnedDimensions<Manifest["documents"][number]>> | undefined
   const runtime = () => (dimensions ??= inspectDimensions(manifest))
   let directory: ReturnType<typeof indexDirectory<Manifest["documents"][number]>> | undefined
-  function automaticView(page: Manifest["documents"][number]): PublishedNavigation {
+  function automaticView(page: Manifest["documents"][number], reading: Context) {
     directory ??= indexDirectory(manifest.documents)
     const context = page.identity.dimensions
     const labels = localizedTitles(
@@ -327,37 +361,35 @@ function buildReader(
       context[localeKey],
       manifest.dimensionPolicy?.defaultLocale,
     )
-    function group(node: NavigationNode): NavigationPlacement {
-      return {
-        id: "scope:" + node.scope,
-        title: node.label,
-        kind: "group",
-        children: [
-          ...node.items.map(({ entity, route, title }) => {
-            const { key, availability } = routes.get(route)!
-            return {
-              id: entity,
-              title,
-              route,
-              kind: "document",
-              document: key,
-              ...(availability && { availability }),
-            }
-          }),
-          ...node.children.map(group),
-        ],
-      }
-    }
-    return {
-      name: "sidebar",
-      context,
-      nodes: selectDirectory(directory, page, labels).sections.map(group),
-      reads: [],
-    }
+    const sections = selectDirectory(
+      directory,
+      page,
+      labels,
+      undefined,
+      (target) => documentApplies(target, reading) && runtime().includesEdition(target, reading),
+    ).sections
+    return automaticSidebar(sections, context, routes)
+  }
+
+  type Page = Manifest["documents"][number]
+  const selections = new WeakMap<Page, Page>()
+  function project(document: Manifest["documents"][number], effective: Context) {
+    if (documents.get(document.key) !== document) return null
+    const alternate =
+      document.contextVariants &&
+      selectContextProjection(document.contextVariants, effective, document.contextDefaults)
+    if (!alternate) return document
+    const selected = { ...document, ...alternate }
+    selections.set(selected, { ...selected })
+    return selected
   }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   function projection(identity: Identity, requested?: Context) {
-    if (requested === undefined) return lookup(identity)
+    if (requested === undefined) {
+      const exact = lookup(identity)
+      if (!exact?.when) return exact
+      requested = {}
+    }
     const { document, effective, reasons } = runtime().inspect(identity, {
       requested,
       edition: identity.dimensions,
@@ -373,17 +405,10 @@ function buildReader(
       )
     )
       return null
-    const alternate = selectContextProjection(
-      document.contextVariants ?? [],
-      effective,
-      document.contextDefaults,
-    )
-    if (alternate) return { ...document, ...alternate }
-    return document
+    return project(document, effective)
   }
   const resolveCompatible = (identity: Identity) =>
     resolveDocumentContext(runtime().registry.editions(identity), identity.dimensions ?? {})
-  type Page = Manifest["documents"][number]
   type Explanation = Pick<
     DimensionInspection<Page>,
     "status" | "requested" | "effective" | "resolved" | "reasons"
@@ -414,6 +439,67 @@ function buildReader(
         }
       : { status: "not-found" }
   }
+  /** Read an issued projection without reselecting its edition or context. */
+  function read(
+    page: Page,
+    sectionId?: string,
+    headingId?: string,
+  ): Promise<PublishedMarkdownRead | null>
+  function read(
+    identity: Identity,
+    sectionId?: string,
+    headingId?: string,
+    requested?: Context,
+  ): Promise<PublishedMarkdownRead | null>
+  async function read(
+    input: Identity | Page,
+    sectionId?: string,
+    headingId?: string,
+    requested?: Context,
+  ): Promise<PublishedMarkdownRead | null> {
+    const document =
+      "key" in input
+        ? (selections.get(input) ?? (documents.get(input.key) === input ? input : null))
+        : projection(input, requested)
+    const target =
+      sectionId === undefined
+        ? document
+        : document?.sections.find((section) => section.id === sectionId)
+    if (!target) return null
+    if (headingId === undefined || ("id" in target && headingId === target.id))
+      return { ...target, markdown: await readText(target.markdown) }
+    if (!("id" in target)) return null
+    const semantic = target.outline?.find((item) => item.position && item.anchor === headingId)
+    const semanticRange = semantic && target.outlineRanges?.[semantic.anchor]
+    const index = target.headings?.findIndex((heading) => heading.id === headingId) ?? -1
+    if (index === -1 && !semanticRange) return null
+    const heading =
+      index === -1
+        ? { id: semantic!.anchor, text: semantic!.text!, depth: semantic!.position!.level }
+        : target.headings![index]!
+    const chunk = target.headingFiles?.[index]
+    if (chunk) return { ...target, heading, markdown: await readText(chunk) }
+    if (!semanticRange && !target.headingRanges)
+      throw new DocsError(
+        "DOCS_HEADING_INDEX_MISSING",
+        "Rebuild the publication to index headings.",
+        { source: target.markdown },
+      )
+    const markdown = await readText(target.markdown)
+    const range = semanticRange ?? target.headingRanges?.[index]
+    if (
+      !range ||
+      !Number.isSafeInteger(range[0]) ||
+      !Number.isSafeInteger(range[1]) ||
+      range[0] < 0 ||
+      range[0] >= range[1] ||
+      range[1] > markdown.length
+    )
+      return null
+    const text = markdown.slice(range[0], range[1]).trim() + "\n"
+    return { ...target, heading, markdown: text }
+  }
+
   return {
     lookup,
     /** Select a portable projection for an explicit reading Context, or open an exact edition. */
@@ -424,42 +510,34 @@ function buildReader(
     context(identity: Identity, request: DimensionRequest = {}) {
       return runtime().inspect(identity, request)
     },
-    navigation(identity: Identity, view = "sidebar", placement?: string, requested?: Context) {
+    navigation(identity: Identity, view?: string, placement?: string, requested?: Context) {
       const page = lookup(identity)
       if (!page) return null
-      const model =
-        selectNavigationView(manifest.navigationViews ?? [], view, page.identity.dimensions) ??
-        (view === "sidebar" ? automaticView(page) : undefined)
-      if (!model) return
-      const selected = filterNavigationView(
-        model,
-        runtime().inspect(identity, { edition: page.identity.dimensions, requested }).effective,
-        (node) => {
-          const target = node.route && routes.get(node.route.split("#")[0]!)
-          return !target || runtime().includesEdition(target, requested ?? page.identity.dimensions)
-        },
+      const name = view ?? page.presentation?.sidebar ?? "sidebar"
+      if (name === false) return
+      const reading = runtime().inspect(identity, {
+        edition: page.identity.dimensions,
+        requested,
+      }).effective
+      const model = selectNavigationView(
+        manifest.navigationViews ?? [],
+        name,
+        page.identity.dimensions,
       )
-      return { view: selected, ...navigationPath(selected, page.key, placement) }
+      const selected = model
+        ? filterNavigationView(model, reading, (node) => {
+            const target = node.route && routes.get(node.route.split("#")[0]!)
+            return !target || runtime().includesEdition(target, reading)
+          })
+        : name === "sidebar"
+          ? automaticView(page, reading)
+          : undefined
+      return selected && { view: selected, ...navigationPath(selected, page.key, placement) }
     },
     outline(identity: Identity, view?: OutlineProjection | string, requested?: Context) {
       const page = projection(identity, requested)
       if (!page) return null
-      const policies = manifest.outlineViews
-      if (typeof view === "string") {
-        const named =
-          view === "compact" || view === "full"
-            ? outlineViews[view]
-            : policies && Object.hasOwn(policies, view)
-              ? policies[view]
-              : undefined
-        return named ? publishedOutline(page, named) : null
-      }
-      return publishedOutline(
-        page,
-        view ??
-          (page.outlineView === undefined ? manifest.outlineView : page.outlineView) ??
-          undefined,
-      )
+      return selectPublishedOutline(page, manifest, view)
     },
     /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
     route(pathname: string) {
@@ -481,51 +559,8 @@ function buildReader(
      * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
      * semantic anchor reads its projected block.
      */
-    async read(
-      identity: Identity,
-      sectionId?: string,
-      headingId?: string,
-      requested?: Context,
-    ): Promise<PublishedMarkdownRead | null> {
-      const document = projection(identity, requested)
-      const target =
-        sectionId === undefined
-          ? document
-          : document?.sections.find((section) => section.id === sectionId)
-      if (!target) return null
-      if (headingId === undefined || ("id" in target && headingId === target.id))
-        return { ...target, markdown: await readText(target.markdown) }
-      if (!("id" in target)) return null
-      const semantic = target.outline?.find((item) => item.position && item.anchor === headingId)
-      const semanticRange = semantic && target.outlineRanges?.[semantic.anchor]
-      const index = target.headings?.findIndex((heading) => heading.id === headingId) ?? -1
-      if (index === -1 && !semanticRange) return null
-      const heading =
-        index === -1
-          ? { id: semantic!.anchor, text: semantic!.text!, depth: semantic!.position!.level }
-          : target.headings![index]!
-      const chunk = target.headingFiles?.[index]
-      if (chunk) return { ...target, heading, markdown: await readText(chunk) }
-      if (!semanticRange && !target.headingRanges)
-        throw new DocsError(
-          "DOCS_HEADING_INDEX_MISSING",
-          "Rebuild the publication to index headings.",
-          { source: target.markdown },
-        )
-      const markdown = await readText(target.markdown)
-      const range = semanticRange ?? target.headingRanges?.[index]
-      if (
-        !range ||
-        !Number.isSafeInteger(range[0]) ||
-        !Number.isSafeInteger(range[1]) ||
-        range[0] < 0 ||
-        range[0] >= range[1] ||
-        range[1] > markdown.length
-      )
-        return null
-      const text = markdown.slice(range[0], range[1]).trim() + "\n"
-      return { ...target, heading, markdown: text }
-    },
+    project,
+    read,
   }
 }
 
@@ -534,70 +569,55 @@ export interface PublicationHost {
   sha256(bytes: Uint8Array): string | Promise<string>
 }
 async function pinnedArtifacts(inventoryRevision: string, host: PublicationHost) {
-  const invalid = (source: string, message: string) =>
-    new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
   const bytes = await host.readBytes("artifacts.json")
   if ((await host.sha256(bytes)) !== inventoryRevision)
-    throw invalid("artifacts.json", "Inventory revision differs from the expected SHA-256.")
+    throw artifactIntegrity("Inventory revision differs.")
   const inventory = decodeArtifactInventory(bytes)
   function artifact(path: string) {
     if (!Object.hasOwn(inventory.files, path))
-      throw invalid(path, "Artifact is absent from the pinned publication.")
+      throw artifactIntegrity("Artifact missing from inventory.", path)
     return { ...inventory.files[path]! }
   }
   async function readBytes(path: string) {
     const expected = artifact(path)
     const content = await host.readBytes(path)
     if (content.byteLength !== expected.bytes || (await host.sha256(content)) !== expected.sha256)
-      throw invalid(path, "Artifact bytes differ from the pinned publication.")
+      throw artifactIntegrity("Artifact size or checksum mismatch.", path)
     return content
   }
-  return {
-    files: inventory.files,
-    inventoryBytes: bytes,
-    buildRevision: inventory.buildRevision,
-    readBytes,
-    artifact,
-  }
+  return { inventory, bytes, readBytes, artifact }
 }
 
 /** Yield the manifest, the remaining verified files, then the exact inventory bytes as a receipt for the complete copy. */
 export async function* readPublicationArtifacts(inventoryRevision: string, host: PublicationHost) {
   const artifacts = await pinnedArtifacts(inventoryRevision, host)
   const manifest = await artifacts.readBytes("manifest.json")
-  pinnedManifest(manifest, artifacts.buildRevision)
+  pinnedManifest(manifest, artifacts.inventory.buildRevision)
   yield { path: "manifest.json", bytes: manifest }
-  for (const path of Object.keys(artifacts.files)) {
+  for (const path of Object.keys(artifacts.inventory.files)) {
     if (path !== "manifest.json") yield { path, bytes: await artifacts.readBytes(path) }
   }
-  yield { path: "artifacts.json", bytes: artifacts.inventoryBytes }
+  yield { path: "artifacts.json", bytes: artifacts.bytes }
 }
 
-const decodeText = (bytes: Uint8Array) => new TextDecoder("utf-8", { fatal: true }).decode(bytes)
-
 function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
-  const manifest = JSON.parse(decodeText(bytes))
+  const manifest = JSON.parse(decodePublicationText(bytes))
   if (manifest?.buildRevision !== buildRevision)
-    throw new DocsError(
-      "DOCS_ARTIFACT_INTEGRITY",
-      "Manifest and inventory name different builds.",
-      { source: "manifest.json" },
-    )
+    throw artifactIntegrity("Manifest build revision mismatch.", "manifest.json")
   return manifest
 }
 
 /** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
 export async function openPinnedReader(inventoryRevision: string, host: PublicationHost) {
-  const { readBytes, buildRevision, artifact, files } = await pinnedArtifacts(
-    inventoryRevision,
-    host,
-  )
+  const { readBytes, artifact, inventory } = await pinnedArtifacts(inventoryRevision, host)
+  const { buildRevision, files } = inventory
+  const hasFile = (path: string) => Object.hasOwn(files, path)
   const pendingText = new Map<string, Promise<string>>()
   function readText(path: string) {
     const pending = pendingText.get(path)
     if (pending) return pending
     const read = readBytes(path)
-      .then(decodeText)
+      .then(decodePublicationText)
       .finally(() => pendingText.delete(path))
     pendingText.set(path, read)
     return read
@@ -606,14 +626,12 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
   const catalog: PublicationProjectionCatalog | undefined = manifest.projections
   if (catalog) {
     const invalid = () =>
-      new DocsError(
-        "DOCS_ARTIFACT_INTEGRITY",
-        "Projection catalog refers to unavailable capabilities or files.",
-        { source: "manifest.json" },
-      )
-    if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.targets)) throw invalid()
+      artifactIntegrity("Invalid publication projection catalog.", "manifest.json")
+    const { schemaVersion, targets: entries, deliveries = [] } = catalog
+    if (schemaVersion !== 1 || !Array.isArray(entries) || !Array.isArray(deliveries))
+      throw invalid()
     const targets = new Set<string>()
-    for (const entry of catalog.targets) {
+    for (const entry of entries) {
       if (
         !entry ||
         typeof entry.target !== "string" ||
@@ -622,13 +640,16 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
       )
         throw invalid()
       targets.add(entry.target)
-      for (const field of entry.requiredManifestFields)
-        if (typeof field !== "string" || !Object.hasOwn(manifest, field)) throw invalid()
+      if (
+        entry.requiredManifestFields.some(
+          (field: unknown) => typeof field !== "string" || !Object.hasOwn(manifest, field),
+        )
+      )
+        throw invalid()
     }
-    if (targets.has("search") && (!manifest.search || !Object.hasOwn(files, manifest.search.path)))
+    if (targets.has("search") && (!manifest.search || !hasFile(manifest.search.path)))
       throw invalid()
-    if (catalog.deliveries !== undefined && !Array.isArray(catalog.deliveries)) throw invalid()
-    for (const delivery of catalog.deliveries ?? []) {
+    for (const delivery of deliveries as NonNullable<PublicationProjectionCatalog["deliveries"]>) {
       if (
         !delivery ||
         typeof delivery.id !== "string" ||
@@ -640,11 +661,12 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
         if (
           typeof path !== "string" ||
           !path.startsWith("delivery/" + delivery.id + "/") ||
-          !Object.hasOwn(files, path)
+          !hasFile(path)
         )
           throw invalid()
-      if (delivery.requires !== undefined && !Array.isArray(delivery.requires)) throw invalid()
-      for (const target of delivery.requires ?? []) if (!targets.has(target)) throw invalid()
+      const { requires = [] } = delivery
+      if (!Array.isArray(requires)) throw invalid()
+      for (const target of requires) if (!targets.has(target)) throw invalid()
     }
   }
   const reader = buildReader(manifest, readText, inspectPinnedDimensions)
@@ -674,15 +696,20 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
         },
         { target: "markdown", path: document.markdown },
       ]
-      const targets = candidates
-        .filter((item) => Object.hasOwn(files, item.path))
-        .map((item) => ({
-          ...item,
-          ...artifact(item.path),
-          losses: (document.losses ?? [])
-            .filter((loss) => loss.target === item.target)
-            .map((loss) => ({ ...loss })),
-        }))
+      const targets = candidates.flatMap((item) =>
+        hasFile(item.path)
+          ? [
+              {
+                ...item,
+                ...artifact(item.path),
+                losses:
+                  document.losses
+                    ?.filter((loss) => loss.target === item.target)
+                    .map((loss) => ({ ...loss })) ?? [],
+              },
+            ]
+          : [],
+      )
       return {
         identity: document.identity,
         buildRevision,

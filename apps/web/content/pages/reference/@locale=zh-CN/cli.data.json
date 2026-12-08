@@ -386,6 +386,16 @@
       "value": "列出已安装包或已检出注册表的模板、来源资源及扩展模块。"
     },
     {
+      "path": ["summaries", "registry.migrate.apply"],
+      "from": "Migrate the reviewed Registry pin without changing the resource path.",
+      "value": "迁移已复核的 Registry 固定记录，保留资源路径。"
+    },
+    {
+      "path": ["summaries", "registry.migrate.preview"],
+      "from": "Review the removal of a legacy Registry pin.",
+      "value": "复核如何移除旧 Registry 固定记录。"
+    },
+    {
       "path": ["summaries", "registry.preview"],
       "from": "Review a registry item before installation.",
       "value": "安装前复核注册表条目。"

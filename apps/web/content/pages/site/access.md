@@ -88,6 +88,8 @@ Paid members can read these instructions.
 :::
 ```
 
+A block can also sit inside a `When` branch in MDX. For example, a field-inspection branch can contain a `:::restricted{access="member"}` block for calibration. The selected branch and session determine what readers see in the page, outline, Markdown and Agent output. A policy for a conditional section or block can read the resolved selection from `resource.context`. Keep checking the host session for permission.
+
 Structured JSON and TypeScript content can place `access` on a top-level block. Access to a protected transclusion requires access to the referenced content, including protected blocks it copies. A projection that contains a link or embeds a restricted dependency can be withheld as a unit. Keep an independently accessible introduction in its own block or section.
 
 Keep protected local files under `protected-assets/` and register their deployed root-relative URLs in `assetAccess`. A linked asset can also inherit restrictions from its reader. Project `public/` follows the host’s own deployment rules. Next.js serves that directory directly, so the Docs SDK Web builder refuses restricted files there.
