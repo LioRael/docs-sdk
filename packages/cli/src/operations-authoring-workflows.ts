@@ -66,6 +66,23 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
       kind: text,
       source: text,
       defaults: workflowItems,
+      sourceBinding: workflowOutput(["source", "record", "declaration"], {
+        source: text,
+        record: text,
+        declaration: text,
+      }),
+      context: workflowOutput(
+        ["dimensions", "defaults", "requested", "effective", "applicable", "reasons"],
+        {
+          dimensions: { type: "object" },
+          defaults: { type: "array", items: text },
+          locked: { type: "array", items: text },
+          requested: { type: "object" },
+          effective: { type: "object" },
+          applicable: { type: "boolean" },
+          reasons: workflowItems,
+        },
+      ),
       anchor: workflowOutput(["id", "exists"], { id: text, exists: { type: "boolean" } }),
       documentValues: workflowOutput(["reads"], {
         props: { type: "object" },

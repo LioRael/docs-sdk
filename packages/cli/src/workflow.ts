@@ -1,5 +1,6 @@
 import {
   canonicalJson,
+  createEditions,
   createNavigation,
   documentEntityId,
   editionRoute,
@@ -11,7 +12,13 @@ import {
   scopeBreadcrumbs,
 } from "@docs-sdk-dev/core"
 import { documentPropsJsonSchema, isDocumentProps } from "@docs-sdk-dev/reader/content-schema"
-import { localizedTitles, localeDimension } from "@docs-sdk-dev/reader"
+import {
+  localizedTitles,
+  localeDimension,
+  selectContextProjection,
+  sharedPageContext,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import {
   analyzeProjectSemantics,
   captureExpected,
@@ -30,6 +37,8 @@ import {
   compileProjectNavigation,
   planProjectPublication,
   preparePublicPublicationView,
+  publishDimensionPlacements,
+  siteBasePath,
 } from "@docs-sdk-dev/node/internal/publication"
 import { navigationPath, resolveDocumentPresentation } from "@docs-sdk-dev/reader"
 import { discoverConfig } from "@docs-sdk-dev/node/internal/project"
@@ -121,11 +130,21 @@ export async function explainProject(
   const state = await inspectProject(root, snapshot)
   const publicSource = (source: string | undefined): source is string =>
     source !== undefined && isSourceAssetPath(source) && !state.privateSources.has(source)
-  const address =
-    target.startsWith("/") && !target.startsWith("//")
-      ? new URL("https://docs.invalid" + target)
+  const siteUrl = state.definition.site?.url
+  const local = target.startsWith("/") && !target.startsWith("//")
+  const absolute =
+    siteUrl && /^https?:\/\//.test(target) && URL.canParse(target) ? new URL(target) : undefined
+  const address = local
+    ? new URL(target, "https://docs.invalid")
+    : absolute && absolute.origin === new URL(siteUrl!).origin
+      ? absolute
       : undefined
-  const path = address?.pathname ?? target
+  const prefix = siteBasePath(siteUrl)
+  const pathname = address?.pathname ?? target
+  const path =
+    address && prefix && (pathname === prefix || pathname.startsWith(prefix + "/"))
+      ? pathname.slice(prefix.length) || "/"
+      : pathname
   const route = address && !path.endsWith("/") ? path + "/" : path
   const redirect = state.redirects.find((item) => item.from === route)
   const lookup = redirect?.to ?? route
@@ -195,18 +214,47 @@ export async function explainProject(
       snapshot: snapshot.revision,
       candidates: candidates.map(({ key, route }) => ({ key, route })),
     }
-  const page = candidates[0]!
+  const canonical = candidates[0]!
+  const requested = address
+    ? sharedPageContext({}, address.searchParams.get("pm"), address.searchParams)
+    : {}
+  const placements: Pick<Manifest, "dimensionPlacements" | "navigationViews"> & {
+    documents: typeof state.documents
+  } = { documents: state.documents, navigationViews: state.views }
+  publishDimensionPlacements(placements, state.definition.derivedDimensionSources)
+  const editionOptions = {
+    declarations: [
+      ...(state.declarations ?? []),
+      ...state.documents.flatMap(({ dimensionDeclarations }) => dimensionDeclarations ?? []),
+    ],
+    editions: state.editions,
+    dimensions: state.definition.dimensions,
+    dimensionPlacements: placements.dimensionPlacements,
+  }
+  const reading = createEditions(state.documents, editionOptions).runtime.inspect(
+    canonical.identity,
+    {
+      requested,
+      edition: canonical.identity.dimensions,
+    },
+  )
+  const page =
+    (canonical.contextVariants &&
+      selectContextProjection(
+        canonical.contextVariants,
+        reading.effective,
+        canonical.contextDefaults,
+      )?.document) ??
+    canonical
   const navigation = createNavigation(state.documents, {
+    ...editionOptions,
     views: state.views,
     labels: localizedTitles(
       state.titles,
       page.identity.dimensions[localeDimension(state.editions)],
       state.editions?.defaultLocale,
     ),
-    declarations: state.declarations,
-    editions: state.editions,
-    dimensions: state.definition.dimensions,
-  }).for(page)
+  }).for(page, reading.effective)
   const { group, theme, ...presentation } = resolveDocumentPresentation(page, navigation)
   const directoryItem = navigation.groups.flatMap(({ items }) => items).find((item) => item.current)
   const defaults = (page.defaultOrigins ?? []).filter(({ source }) => publicSource(source))
@@ -256,6 +304,15 @@ export async function explainProject(
     state.definition
       .resourceOrigins?.()
       .find(({ kind, id, file }) => kind === "outline" && id === outlineName && publicSource(file))
+  const sourceBinding = page.sourceBinding
+  const sourceResource =
+    sourceBinding &&
+    state.definition
+      .resourceOrigins?.()
+      .find(
+        ({ kind, id, file, restricted }) =>
+          kind === "source" && id === sourceBinding.source && !restricted && publicSource(file),
+      )
   return {
     status: "exact",
     kind: "document",
@@ -273,7 +330,7 @@ export async function explainProject(
         } catch {
           // Keep malformed fragment bytes so callers can identify the broken URL.
         }
-        return { id, exists: pageAnchors(page).includes(id) }
+        return { id, exists: !!reading.document && pageAnchors(page).includes(id) }
       })(),
     }),
     source,
@@ -293,6 +350,9 @@ export async function explainProject(
       source: publicSource(templateSource) ? templateSource : undefined,
     },
     binding: page.binding,
+    ...(sourceResource && {
+      sourceBinding: { ...sourceBinding!, declaration: sourceResource.file },
+    }),
     ...(binding?.routeParameters && {
       routeParameters: binding.routeParameters,
       routeDimensions: binding.routeDimensions,
@@ -341,6 +401,10 @@ export async function explainProject(
       dimensions: page.identity.dimensions,
       defaults: Object.keys(page.contextScope?.values ?? {}),
       locked: page.contextScope?.locked,
+      requested,
+      effective: reading.effective,
+      applicable: !!reading.document,
+      reasons: reading.reasons,
     },
     dependencies: state.index.relations
       .filter(({ source, target }) => source === entity || target === entity)

@@ -558,6 +558,7 @@ export async function serveDev(
         base,
         url.searchParams.get("route") ?? "/",
         ogCache?.revision === basename(base) ? ogCache.documents : undefined,
+        await loadPublishedReading(base),
       )
       response.writeHead(page ? 200 : 404, {
         "content-type": "text/html; charset=utf-8",

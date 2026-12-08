@@ -8,6 +8,9 @@ import type { ProjectDefinition } from "./load-config.js"
 import type { Snapshot } from "./project-snapshot.js"
 import { publicationTargets } from "./publication-targets.js"
 
+export const siteBasePath = (root?: string) =>
+  root ? new URL(root).pathname.replace(/\/$/, "") : ""
+
 /** Make the delivery decisions once from the complete project before any visibility filtering. */
 export function planProjectPublication(
   snapshot: Snapshot,

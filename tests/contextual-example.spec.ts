@@ -19,6 +19,7 @@ test("a shared reading context selects runnable examples and follows navigation 
       "# Start\n\n[Show previews](/guide/play/)\n",
     )
     await writeFile(resolve(root, "content/install.mdx"), '<PackageInstall packages="relay" />')
+    await writeFile(resolve(root, "content/diagnostics.md"), "Check the service health report.")
     await writeFile(
       resolve(root, "docs.config.ts"),
       `import { inlineSource } from "@docs-sdk-dev/core/sources";
@@ -28,12 +29,20 @@ import { defineTemplate } from "@docs-sdk-dev/core/authoring"
       const variants = [["legacy", "v1"], ["current", "v2"]]
       const template = defineTemplate({ id: "previews", source: "docs.config.ts", sections: [
         { id: "install", title: "Install", build: () => ({ file: "content/install.mdx" }) },
+        { id: "diagnostics", title: "Diagnostics", when: { detail: "deep" },
+          build: () => ({ file: "content/diagnostics.md" }) },
         { id: "demo", title: "Demo", build: () => variants.map(([name, version]) => ({
           markdown: "Using the " + name + " API.", derivedFrom: ["example:" + name],
           example: { id: name, source: "site/" + name + ".tsx", context: { version, product: "cloud", ...(name === "current" ? { packageManager: "npm" } : {}) } }
         })) }
       ] })
       export default { site: { title: "Examples", url: "https://guide.example" },
+        dimensions: {
+          detail: { kind: "preference", values: ["brief", "deep"], default: "brief" },
+          version: { kind: "preference", values: ["v1", "v2"], default: "v2" },
+          product: { kind: "preference", values: ["cloud", "desktop"], default: "cloud" },
+          packageManager: { kind: "preference", values: ["npm", "pnpm", "yarn", "bun"], default: "npm" },
+        },
         relations: [{ source: "document:guide/start", type: "references", target: "document:guide/play",
           provenance: [{ source: "docs.config.ts" }] }],
         entities: variants.map(([name]) => ({ id: "example:" + name, type: "example", data: { name },
@@ -55,7 +64,9 @@ import { defineTemplate } from "@docs-sdk-dev/core/authoring"
       const name = new URL(request.url()).pathname.match(/\/(legacy|current)-[^/]+\.js$/)?.[1]
       if (name) loaded.push(name)
     })
-    await page.goto(new URL("/guide/start/?ctx.version=v1&ctx.product=cloud", server.url).href)
+    await page.goto(
+      new URL("/guide/start/?ctx.version=v1&ctx.product=cloud&ctx.detail=deep", server.url).href,
+    )
     await page.getByRole("link", { name: "Show previews" }).click()
     await expect(page).toHaveTitle("Play · Examples")
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -78,13 +89,20 @@ import { defineTemplate } from "@docs-sdk-dev/core/authoring"
       page.getByText("section:guide/play#demo → derivedFrom → example:legacy", { exact: true }),
     ).toBeVisible()
     await expect(
-      page.getByText(/section:guide\/play#demo · .*no recorded verifier check/),
+      page.getByText(/section:guide\/play#demo@detail=deep · .*no recorded verifier check/),
     ).toBeVisible()
     await expect(
       page.getByRole("heading", { name: "Impact of editing these sources" }).locator("+ ul"),
     ).toContainText("document:guide/play")
     await expect(page.getByText("product = cloud", { exact: true })).toBeVisible()
     await expect(page.getByText("version = v1", { exact: true })).toBeVisible()
+    await expect(page.getByText("detail = deep", { exact: true })).toBeVisible()
+    await expect(page.getByText("content/diagnostics.md", { exact: true })).toBeVisible()
+    const defaultInspection = await page.request.get(
+      new URL("/__docs/inspect?route=/guide/play/", server.url).href,
+    )
+    expect(defaultInspection.status()).toBe(200)
+    expect(await defaultInspection.text()).not.toContain("content/diagnostics.md")
     await expect(page.getByRole("link", { name: "Return to document" })).toHaveAttribute(
       "href",
       /\/guide\/play\/\?.*ctx.version=v1/,
@@ -93,7 +111,7 @@ import { defineTemplate } from "@docs-sdk-dev/core/authoring"
       new URL("/guide/play/?ctx.version=v2&ctx.product=cloud&pm=npm", server.url).href,
     )
     await expect(page.getByText("Running current API")).toBeVisible()
-    expect(loaded).toEqual(["legacy", "current"])
+    await expect.poll(() => loaded).toEqual(["legacy", "current"])
     await page.getByRole("tab", { name: "Bun", exact: true }).click()
     await expect(page.getByText("Running current API")).toHaveCount(0)
     await page.getByRole("tab", { name: "npm", exact: true }).click()
@@ -108,7 +126,7 @@ import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     const facts = createSemanticLoader(manifest.semantic!, (file) =>
       readFile(resolve(output, file), "utf8"),
     )
-    const fact = await facts.resolve("section:guide/play#demo", {})
+    const fact = await facts.resolve("section:guide/play#demo", { detail: "deep" })
     expect(fact.status === "exact" && fact.value.data).toMatchObject({
       examples: [
         { id: "legacy", context: { version: "v1", product: "cloud" } },

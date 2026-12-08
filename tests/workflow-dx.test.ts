@@ -152,6 +152,40 @@ test("explain uses effective navigation and the public access view", async (t) =
   assert.doesNotMatch(JSON.stringify(denied), /Confidential|content\/private/)
 })
 
+test("explain evaluates a deployed URL with the same reading projection as the page", async (t) => {
+  const { root, put } = await fixture(t)
+  await put(
+    "docs.config.ts",
+    `export default {
+      site: { url: "https://docs.example/manual/" },
+      dimensions: { detail: { values: ["brief", "deep"], default: "brief", kind: "preference" } }
+    }`,
+  )
+  await put(
+    "content/guide/setup.mdx",
+    `# Set up
+
+<When detail="deep">
+
+## Diagnostics
+
+Read the power meter.
+
+</When>
+`,
+  )
+  const setup = "https://docs.example/manual/guide/setup/"
+  const brief = await explainProject(root, { target: setup + "#diagnostics" })
+  assert.ok("anchor" in brief && "context" in brief)
+  assert.deepEqual(brief.anchor, { id: "diagnostics", exists: false })
+  assert.deepEqual(brief.context?.effective, { detail: "brief" })
+  const deep = await explainProject(root, { target: setup + "?ctx.detail=deep#diagnostics" })
+  assert.ok("anchor" in deep && "context" in deep)
+  assert.deepEqual(deep.anchor, { id: "diagnostics", exists: true })
+  assert.deepEqual(deep.context?.requested, { detail: "deep" })
+  assert.deepEqual(deep.context?.effective, { detail: "deep" })
+})
+
 test("explain distinguishes explicit activation and inherited extension dependencies", async (t) => {
   const { root, put } = await fixture(t)
   await put(

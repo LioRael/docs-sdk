@@ -1,4 +1,8 @@
-import { planProjectPublication, preparePublicPublicationView } from "./publication-plan.js"
+import {
+  planProjectPublication,
+  preparePublicPublicationView,
+  siteBasePath,
+} from "./publication-plan.js"
 import { isAgentApiPath } from "./agent-delivery.js"
 import { prepareAgentPublication } from "./agent-publication.js"
 import { digestCanonicalArray } from "./digest.js"
@@ -148,8 +152,7 @@ export function siteRoot(url: string) {
   return base.href.replace(/\/$/, "")
 }
 
-export const siteBasePath = (root?: string) =>
-  root ? new URL(root).pathname.replace(/\/$/, "") : ""
+export { siteBasePath } from "./publication-plan.js"
 
 /**
  * Absolute page URLs for search engines, with `hreflang` alternates between the locale editions of a page.

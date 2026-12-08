@@ -44,7 +44,9 @@ export function publishDimensions(
 
 /** Each navigation-derived dimension uses the document's first published placement. */
 export function publishDimensionPlacements(
-  manifest: Manifest,
+  manifest: Pick<Manifest, "navigationViews" | "dimensionPlacements"> & {
+    documents: readonly Pick<Manifest["documents"][number], "key" | "route">[]
+  },
   sources: ProjectDefinition["derivedDimensionSources"],
   views = manifest.navigationViews,
 ) {
