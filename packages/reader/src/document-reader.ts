@@ -571,7 +571,7 @@ export interface PublicationHost {
 async function pinnedArtifacts(inventoryRevision: string, host: PublicationHost) {
   const bytes = await host.readBytes("artifacts.json")
   if ((await host.sha256(bytes)) !== inventoryRevision)
-    throw artifactIntegrity("Inventory SHA-256 mismatch.")
+    throw artifactIntegrity("Inventory revision differs.")
   const inventory = decodeArtifactInventory(bytes)
   function artifact(path: string) {
     if (!Object.hasOwn(inventory.files, path))
