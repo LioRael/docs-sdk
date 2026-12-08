@@ -22,7 +22,7 @@ try {
       staticSlot: `
         import { defineTheme, staticRegion } from "${native}/theme"
         export default defineTheme({
-          slots: { "brand.after": staticRegion(() => <a href="/guide/next/">Release notes</a>) },
+          slots: { "header.end": staticRegion(({ children }) => <span><a href="/guide/next/">Release notes</a>{children}</span>) },
         })
       `,
       interactiveSlot: `
@@ -103,6 +103,7 @@ try {
         if (mode === "staticSlot") {
           assert.deepEqual(scripts, baselineScripts, framework + " passive slots")
           await page.getByRole("link", { name: "Release notes" }).waitFor()
+          await page.getByRole("button", { name: /^Search( the docs)?$/ }).waitFor()
         }
         if (mode === "layout") await page.locator("[data-benchmark-layout]").waitFor()
         if (mode === "interactiveSlot") {

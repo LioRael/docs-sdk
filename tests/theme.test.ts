@@ -129,16 +129,27 @@ test("Solid theme composition preserves layouts and renderer profiles", () => {
 })
 
 test("literal theme slots do not suppress enhancement for authored controls or delegated markup", () => {
-  const theme = (markup: string) => `
+  const theme = (markup: string, parameters = "") => `
     import { defineTheme as theme, staticRegion as slot } from "@docs-sdk-dev/solid/theme"
     export default theme({
       tokens: { colors: { accent: "#753" } },
-      slots: { "brand.after": slot(() => ${markup}) },
+      slots: { "brand.after": slot((${parameters}) => ${markup}) },
     })
   `
   assert.equal(
     hasPassiveThemeSlots("site/theme.tsx", theme('<a href="/reference/">Notes</a>')),
     true,
+  )
+  assert.equal(
+    hasPassiveThemeSlots(
+      "site/theme.tsx",
+      theme("<span>{content}<small>Notes</small></span>", "{ children: content }"),
+    ),
+    true,
+  )
+  assert.equal(
+    hasPassiveThemeSlots("site/theme.tsx", theme("<span>{title}</span>", "{ title }")),
+    false,
   )
   assert.equal(
     hasPassiveThemeSlots("site/theme.tsx", theme('<span data-docs-image-zoom="">Image</span>')),

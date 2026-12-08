@@ -75,13 +75,19 @@ export function hasPassiveThemeSlots(source: string, text: string) {
       })
     )
   }
-  function passiveMarkup(node: Expression | JsxChild): boolean {
-    if (ts.isParenthesizedExpression(node)) return passiveMarkup(node.expression)
+  function passiveMarkup(node: Expression | JsxChild, children?: string): boolean {
+    if (ts.isParenthesizedExpression(node)) return passiveMarkup(node.expression, children)
     if (ts.isJsxSelfClosingElement(node)) return passiveTag(node)
     if (ts.isJsxElement(node))
-      return passiveTag(node.openingElement) && node.children.every(passiveMarkup)
-    if (ts.isJsxFragment(node)) return node.children.every(passiveMarkup)
-    return ts.isJsxText(node) || ts.isStringLiteral(node)
+      return (
+        passiveTag(node.openingElement) &&
+        node.children.every((item) => passiveMarkup(item, children))
+      )
+    if (ts.isJsxFragment(node)) return node.children.every((item) => passiveMarkup(item, children))
+    if (ts.isJsxExpression(node))
+      return !node.dotDotDotToken && (!node.expression || passiveMarkup(node.expression, children))
+    if (ts.isIdentifier(node)) return node.text === children
+    return ts.isJsxText(node) || ts.isStringLiteral(node) || ts.isNumericLiteral(node)
   }
 
   for (const statement of file.statements) {
@@ -132,12 +138,28 @@ export function hasPassiveThemeSlots(source: string, text: string) {
       )
         return false
       const render = component.arguments[0]!
-      return (
-        ts.isArrowFunction(render) &&
-        render.parameters.length === 0 &&
-        !ts.isBlock(render.body) &&
-        passiveMarkup(render.body)
+      if (!ts.isArrowFunction(render) || ts.isBlock(render.body)) return false
+      if (!render.parameters.length) return passiveMarkup(render.body)
+      const [parameter] = render.parameters
+      if (
+        render.parameters.length !== 1 ||
+        !parameter ||
+        parameter.initializer ||
+        parameter.dotDotDotToken ||
+        !ts.isObjectBindingPattern(parameter.name)
       )
+        return false
+      const [binding] = parameter.name.elements
+      if (
+        parameter.name.elements.length !== 1 ||
+        !binding ||
+        !ts.isIdentifier(binding.name) ||
+        name(binding.propertyName ?? binding.name) !== "children" ||
+        binding.initializer ||
+        binding.dotDotDotToken
+      )
+        return false
+      return passiveMarkup(render.body, binding.name.text)
     })
   })
 }
