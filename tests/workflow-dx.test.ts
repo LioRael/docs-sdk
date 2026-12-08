@@ -184,6 +184,12 @@ Read the power meter.
   assert.deepEqual(deep.anchor, { id: "diagnostics", exists: true })
   assert.deepEqual(deep.context?.requested, { detail: "deep" })
   assert.deepEqual(deep.context?.effective, { detail: "deep" })
+  const response = await execute(
+    root,
+    { operation: "docs.explain", input: { target: setup + "?ctx.detail=deep#diagnostics" } },
+    ["read"],
+  )
+  assert.equal(response.status, "ok", JSON.stringify(response))
 })
 
 test("explain distinguishes explicit activation and inherited extension dependencies", async (t) => {

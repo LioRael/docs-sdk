@@ -400,7 +400,7 @@ export async function explainProject(
     context: {
       dimensions: page.identity.dimensions,
       defaults: Object.keys(page.contextScope?.values ?? {}),
-      locked: page.contextScope?.locked,
+      ...(page.contextScope?.locked && { locked: page.contextScope.locked }),
       requested,
       effective: reading.effective,
       applicable: !!reading.document,
