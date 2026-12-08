@@ -100,7 +100,7 @@ export default inlineSource(({ routeParameters }) => {
 
 同一项目的 TypeScript 代码可以从 `.docs-sdk/project.d.ts` 导入 `DocumentId`、`DocumentRoute` 和 `DocumentScope`。Site 会在成功构建后重新生成声明。`DocumentRoute<"guide/start">` 包含该文档各个已发布版本的路径。运行 `docs explain /guide/start/` 可以查看路由及其来源绑定。
 
-排查标题链接时，运行 `docs explain "/guide/start/#installation" --format json`。`anchor` 会指出片段是否匹配公开页面中已编译的标题、章节或显式锚点。
+要诊断标题链接，运行 `docs explain "/guide/start/#installation" --format json`。`anchor` 会检查当前阅读上下文编译出的标题、章节或显式锚点。可以传入带路径前缀的路由，也可以传入与配置站点同源的完整 URL，包括其中的 `ctx.*` 或 `pm` 查询参数。
 
 ## 编写正文
 
