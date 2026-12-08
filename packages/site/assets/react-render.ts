@@ -13,7 +13,7 @@ import {
 } from "@docs-sdk-dev/react/server"
 import { SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { EditionNavigation } from "@docs-sdk-dev/react/navigation"
-import { composeThemes, uiSdkTheme } from "@docs-sdk-dev/react/theme"
+import { composeThemes } from "@docs-sdk-dev/react/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { themeSupportsSoftNavigation, resolveDocumentPresentation } from "@docs-sdk-dev/web/theme"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
@@ -31,7 +31,7 @@ import {
 } from "./render-page-state.ts"
 import {
   createScopedThemes,
-  resolveDocsLayout,
+  resolveCustomDocsLayout,
   scopedStylesheets,
   scopedTokenStyles,
 } from "@docs-sdk-dev/web/theme"
@@ -122,7 +122,7 @@ function renderPage(
     )
   const resources = planPageResources(document, assets, {
     native: view,
-    customRenderers: theme !== uiSdkTheme && Object.keys(theme).length > 0,
+    customRenderers: themeChangesMarkup(theme),
     restricted: !!auth?.dynamic,
     inlineExamples: false,
   })
@@ -154,8 +154,8 @@ function renderPage(
     applicable &&
     !auth?.dynamic &&
     !view &&
-    !theme.Layout &&
-    !theme.FullLayout &&
+    !resolveCustomDocsLayout(theme) &&
+    !resolveCustomDocsLayout(theme, true) &&
     themeSupportsSoftNavigation(theme)
   const index = site.search?.[lang] ?? site.search?.all ?? Object.values(site.search ?? {})[0]
   const search = auth?.dynamic
@@ -307,9 +307,8 @@ function renderPage(
               search,
               searchInLayout: !!(
                 (native && view?.layout === "custom") ||
-                resolveDocsLayout(
+                resolveCustomDocsLayout(
                   theme,
-                  "page",
                   (view?.layout ?? document.presentation?.layout) === "full",
                 )
               ),

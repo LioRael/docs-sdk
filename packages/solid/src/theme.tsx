@@ -14,12 +14,12 @@ import { omit } from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
 import {
   completeDocsRegions,
+  defaultDocsLayout,
   docsChrome,
   docsLayoutMode,
   docsPageRegions,
   resolveDocsLayout,
   resolveThemeRegion,
-  staticRegion,
   type DocsArticleProps as ArticleProps,
   type DocsLayoutProps as LayoutProps,
   type DocsRegionProps as RegionOverrideProps,
@@ -97,8 +97,8 @@ function pageLayout(props: DocsLayoutProps, full = false) {
 }
 
 export const uiSdkTheme = defineTheme({
-  Layout: staticRegion((props: DocsLayoutProps) => pageLayout(props)),
-  FullLayout: staticRegion((props: DocsLayoutProps) => pageLayout(props, true)),
+  Layout: defaultDocsLayout((props: DocsLayoutProps) => pageLayout(props)),
+  FullLayout: defaultDocsLayout((props: DocsLayoutProps) => pageLayout(props, true)),
 })
 
 const articleOnly: Layout = (props) => <>{props.regions.article()}</>

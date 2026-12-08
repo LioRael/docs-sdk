@@ -54,6 +54,7 @@ import { type NavigationItem } from "@docs-sdk-dev/reader"
 import baseTheme, { localLayout, localPage, scopedThemes } from "virtual:docs-theme"
 import {
   createScopedThemes,
+  resolveCustomDocsLayout,
   resolveDocsLayout,
   scopedStylesheets,
   scopedTokenStyles,
@@ -285,7 +286,7 @@ function defaultHtmlPage(
   const native = auth?.dynamic ? undefined : nativePage(document)
   const full = (native?.view.layout ?? document.presentation?.layout) === "full"
   const bare = native?.view.layout === false
-  const themeLayout = resolveDocsLayout(theme, "page", full)
+  const themeLayout = resolveCustomDocsLayout(theme, full)
   const customLayout =
     native?.view.layout === "custom" ? (native.page.Layout ?? themeLayout) : themeLayout
   const home = document.presentation?.layout === "home"

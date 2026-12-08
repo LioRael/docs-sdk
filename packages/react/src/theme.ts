@@ -2,12 +2,12 @@ export { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import {
   completeDocsRegions,
   composeThemeLayers,
+  defaultDocsLayout,
   docsChrome,
   docsLayoutMode,
   docsPageRegions,
   resolveDocsLayout,
   resolveThemeRegion,
-  staticRegion,
   type DocsArticleProps as ArticleProps,
   type DocsLayoutProps as LayoutProps,
   type DocsRegionProps as RegionOverrideProps,
@@ -91,8 +91,8 @@ function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
 }
 
 export const uiSdkTheme = defineTheme({
-  Layout: staticRegion((props: DocsLayoutProps) => pageLayout(props)),
-  FullLayout: staticRegion((props: DocsLayoutProps) => pageLayout(props, true)),
+  Layout: defaultDocsLayout((props: DocsLayoutProps) => pageLayout(props)),
+  FullLayout: defaultDocsLayout((props: DocsLayoutProps) => pageLayout(props, true)),
 })
 
 export function DocsLayout({

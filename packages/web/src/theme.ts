@@ -191,6 +191,30 @@ export function resolveDocsLayout<Node>(
   )
 }
 
+const defaultLayoutKey = Symbol.for("docs-sdk.default-layout")
+
+/** Frameworks brand their stock layouts so inheritance preserves the host's default regions. */
+export function defaultDocsLayout<Component extends (...args: never[]) => unknown>(
+  layout: Component,
+): Component {
+  return Object.assign(staticRegion(layout), { [defaultLayoutKey]: true })
+}
+
+export function isDefaultDocsLayout(layout: unknown): boolean {
+  return (
+    typeof layout === "function" &&
+    (layout as { [defaultLayoutKey]?: boolean })[defaultLayoutKey] === true
+  )
+}
+
+export function resolveCustomDocsLayout<Node>(
+  theme: NativeDocsTheme<Node> | undefined,
+  full = false,
+) {
+  const layout = resolveDocsLayout(theme, "page", full)
+  return isDefaultDocsLayout(layout) ? undefined : layout
+}
+
 type TokenLayer = Record<string, Record<string, string | { light?: string; dark?: string }>>
 function mergeTokens(parent: ThemeTokens | undefined, overrides: ThemeTokens | undefined) {
   const tokens: TokenLayer = {}
