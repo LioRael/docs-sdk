@@ -418,7 +418,8 @@
   font-size: var(--docs-typography-small-size);
 }
 
-:where([data-docs-theme-scope], html[data-docs-preset]) [data-slot="edition-dimension"] {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-slot="edition-dimension"]:where(:not([hidden])) {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
