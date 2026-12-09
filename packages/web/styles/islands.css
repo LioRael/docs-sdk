@@ -3755,7 +3755,16 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         inline-size: 100%;
       }
 
-      > nav[data-docs-nav="primary"] {
+      .search {
+        grid-row: -2 / -1;
+      }
+
+      .ui-quickstart {
+        grid-area: 5 / 1 / 6 / -1;
+        justify-self: start;
+      }
+
+      > [data-docs-nav="primary"] {
         grid-area: 2 / 1 / 3 / -1;
         justify-content: start;
         gap: 4px;
@@ -3812,20 +3821,20 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       --islands-sidebar-header-size: calc(
         118px + var(--islands-sidebar-sections-row, 0px) +
           var(--islands-sidebar-language-row, 0px) + var(--islands-sidebar-preference-row, 0px) +
-          var(--islands-sidebar-quickstart-row, 0px)
+          var(--islands-quickstart-row, 0px)
       );
       --islands-sidebar-header-space: calc(var(--islands-sidebar-header-size) + 10px);
 
-      &:has(> .bar > nav[data-docs-nav="primary"]:not(:empty)) {
+      &:has(> .bar > [data-docs-nav="primary"]:not(:empty)) {
         --islands-sidebar-sections-row: 44px;
       }
 
       &:has(> .bar .ui-quickstart) {
-        --islands-sidebar-quickstart-row: 36px;
+        --islands-quickstart-row: 36px;
 
         @media (width <= 1060px) {
           &:has(> .bar > .docs-product-brand) {
-            --islands-sidebar-quickstart-row: 0px;
+            --islands-quickstart-row: initial;
           }
         }
       }
@@ -3863,16 +3872,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       block-size: var(--islands-sidebar-header-size);
       grid-template-rows:
         48px var(--islands-sidebar-sections-row, 0px) var(--islands-sidebar-language-row, 0px)
-        var(--islands-sidebar-preference-row, 0px) var(--islands-sidebar-quickstart-row, 0px) 32px;
-
-      .search {
-        grid-row: -2 / -1;
-      }
-
-      .ui-quickstart {
-        grid-area: 5 / 1 / 6 / -1;
-        justify-self: start;
-      }
+        var(--islands-sidebar-preference-row, 0px) var(--islands-quickstart-row,) 32px;
 
       .docs-header-preferences {
         align-self: stretch;
@@ -4235,28 +4235,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       .bar {
         block-size: auto;
         grid-template-rows:
-          32px auto var(--islands-sidebar-language-row, 0px) var(
-            --islands-sidebar-preference-row,
-            0px
-          )
-          32px;
+          32px auto var(--islands-sidebar-language-row, 0px)
+          var(--islands-sidebar-preference-row, 0px) var(--islands-quickstart-row,) 32px;
         row-gap: 4px;
-
-        &:has(.ui-quickstart) {
-          grid-template-rows:
-            32px auto var(--islands-sidebar-language-row, 0px)
-            var(--islands-sidebar-preference-row, 0px)
-            var(--islands-sidebar-quickstart-row, 0px) 32px;
-
-          .ui-quickstart {
-            grid-area: 5 / 1 / 6 / -1;
-            justify-self: start;
-          }
-
-          .search {
-            grid-row: -2 / -1;
-          }
-        }
       }
 
       .bar > .docs-product-sections {
