@@ -671,7 +671,7 @@
         "variant": "document:reference/compatibility@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "e43172db6640d5f706aa198f4256871447f869884fb7ecd0e29b8fd5e68131ca"
+        "revision": "61c532dc7454a23f9077b294ce0f1ac6f24e6a6326aa97f924ea226804dbfdee"
       }
     },
     "document:reference/configuration@locale=zh-CN": {

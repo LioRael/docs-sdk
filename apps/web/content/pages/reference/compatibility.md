@@ -37,7 +37,7 @@ Substitute the package you plan to use for Reader in the first command. For a pa
 
 ## Compare the published and source contracts [#release-behavior]
 
-The recorded public npm release of Core, CLI, and Site is 0.3.0. The source packages also declare 0.4.0. Select all runtime packages from one distribution. A version string alone cannot identify the API layout.
+The comparison baseline npm release of Core, CLI, and Site is 0.3.0. The source packages also declare 0.5.0. The source version is not a claim that npm serves the same version. Select all runtime packages from one distribution. A version string alone cannot identify the API layout.
 
 | Task                  | Public npm 0.3.0                                                                                         | Current source distribution                                                                   |
 | --------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
