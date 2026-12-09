@@ -1144,6 +1144,7 @@
   }
 }
 
+/* docs:examples */
 :where([data-docs-theme-scope], html[data-docs-preset])
   [data-docs-example-frame]:has(.example-playground) {
   padding: 0;
@@ -1183,7 +1184,6 @@
   background: var(--docs-code-background, var(--bg));
 }
 
-/* docs:examples */
 /* Frame, tab and code spacing follow UI SDK's documentation examples. */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .playground-toolbar {
