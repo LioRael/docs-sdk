@@ -2844,6 +2844,7 @@
     },
     {
       "path": ["descriptions", "symbol:reference/site-server/openSiteFetchHandler"],
+      "from": "Open a revision-pinned Site handler for hosts that serve Web Requests and Responses.",
       "value": "为使用 Web Request 和 Response 的宿主打开绑定到单一发布修订版的 Site 处理器。"
     },
     {
@@ -19541,6 +19542,444 @@
       ],
       "from": "One entry per context variant the page shows, such as one per framework.",
       "value": "页面显示的每个上下文变体对应一项，例如每个框架一项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-authoring/ExampleDefinition::property:setup"],
+      "from": "Installation shown beside the sources. Omit `packages` to let the producer infer them from the\npackage imports of the example's files.",
+      "value": "显示在源码旁的安装说明。省略 `packages` 时，由生成端根据示例文件的包导入推断。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/ExampleVariantDefinition::property:setup"
+      ],
+      "from": "Installation shown beside the sources. Omit `packages` to let the producer infer them from the\npackage imports of the example's files.",
+      "value": "显示在源码旁的安装说明。省略 `packages` 时，由生成端根据示例文件的包导入推断。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/defineExample::property:().definition.setup"
+      ],
+      "from": "Installation shown beside the sources. Omit `packages` to let the producer infer them from the\npackage imports of the example's files.",
+      "value": "显示在源码旁的安装说明。省略 `packages` 时，由生成端根据示例文件的包导入推断。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/defineExampleSet::property:().options.contexts"
+      ],
+      "from": "Select a module variant using document Context keys independently of its execution framework.",
+      "value": "根据文档的 Context 键选择模块变体，不受模块实际运行框架的限制。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-extensions/SiteThemeLayer::property:clientStyles"
+      ],
+      "from": "The client entry imports its own styles and does not rely on eager Site feature styles.",
+      "value": "客户端入口自行导入样式，不依赖 Site 预先加载的功能样式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-sources/SourceRecord::property:derivationOverlay"
+      ],
+      "from": "A producer's field overlay that records the review of this generated edition.",
+      "value": "由生成端提供的字段覆盖，记录这个生成版本的审阅结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-sources/examples::property:().options.contexts"
+      ],
+      "from": "Select variants on document Context keys independently of their runtime.",
+      "value": "根据文档的 Context 键选择变体，不受变体运行时的限制。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-sources/examples::property:().options.frameworkDefaults"
+      ],
+      "from": "Defaults for the variants of one framework value, including an alias such as next.",
+      "value": "为某个框架值的各个变体设置默认项，也支持 `next` 这样的别名。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/DerivationRow::property:overlay"],
+      "from": "Set when a field overlay, not an acknowledgement, records the review of this edition.",
+      "value": "在这个版本的审阅由字段覆盖记录而非确认记录时设置。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/Document::property:derivationOverlay"],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/Entry::property:derivationOverlay"],
+      "from": "A producer's field overlay that records the review of this generated edition.",
+      "value": "由生成端提供的字段覆盖，记录这个生成版本的审阅结果。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ExampleDefinition::property:setup"],
+      "from": "Installation shown beside the sources. Omit `packages` to let the producer infer them from the\npackage imports of the example's files.",
+      "value": "显示在源码旁的安装说明。省略 `packages` 时，由生成端根据示例文件的包导入推断。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ExampleVariantDefinition::property:setup"],
+      "from": "Installation shown beside the sources. Omit `packages` to let the producer infer them from the\npackage imports of the example's files.",
+      "value": "显示在源码旁的安装说明。省略 `packages` 时，由生成端根据示例文件的包导入推断。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/NavigationDefinition::property:anchor"],
+      "from": "A heading or other anchor on the document, resolved in each edition that publishes it.",
+      "value": "文档中的标题或其他锚点，在发布该锚点的各个版本中分别解析。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/OutlineItem::property:hidden"],
+      "from": "The heading is in a document State branch that starts hidden. Hosts show the entry with its heading.",
+      "value": "标题位于初始隐藏的文档 State 分支中。宿主在显示标题时一并显示对应的目录项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ValueEnvironment::property:computed"],
+      "from": "Trusted computations read through `compute` references.",
+      "value": "通过 `compute` 引用读取的受信任计算。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/cloneCompiledDocument::property:().document.derivationOverlay"
+      ],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/componentProps::property:().definition.framework"
+      ],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "`web` 入口所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（`.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（`.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/defineComponent::property:(1).definition.framework"
+      ],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "`web` 入口所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（`.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（`.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/defineComponent::property:(2).definition.framework"
+      ],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "`web` 入口所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（`.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（`.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/defineExample::property:().definition.setup"],
+      "from": "Installation shown beside the sources. Omit `packages` to let the producer infer them from the\npackage imports of the example's files.",
+      "value": "显示在源码旁的安装说明。省略 `packages` 时，由生成端根据示例文件的包导入推断。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/documentMarkdown::property:().document.derivationOverlay"
+      ],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/documentMarkdownTitle::property:().document.derivationOverlay"
+      ],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/matchesMetadataSelector::property:().document.derivationOverlay"
+      ],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/nav::property:document"],
+      "from": "Place a document by identity. `\"guide/setup#install\"` links to that anchor in the reader's edition.",
+      "value": "按文档标识放置导航项。`\"guide/setup#install\"` 指向读者当前版本中的对应锚点。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/pageAnchors::property:().document.derivationOverlay"
+      ],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/resolveValue::property:().env.computed"],
+      "from": "Trusted computations read through `compute` references.",
+      "value": "通过 `compute` 引用读取的受信任计算。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/metadata/matchesMetadataSelector::property:().document.derivationOverlay"
+      ],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/node-config/ComponentDefinition::property:framework"
+      ],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "`web` 入口所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（`.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（`.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/node-config/defineComponent::property:(1).definition.framework"
+      ],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "`web` 入口所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（`.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（`.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/node-config/defineComponent::property:(2).definition.framework"
+      ],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "`web` 入口所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（`.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（`.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/node-config/nav::property:document"],
+      "from": "Place a document by identity. `\"guide/setup#install\"` links to that anchor in the reader's edition.",
+      "value": "按文档标识放置导航项。`\"guide/setup#install\"` 指向读者当前版本中的对应锚点。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/ReactDocsTheme::property:blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/defineTheme::property:().__0.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/uiSdkTheme::property:blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/ReactDocsTheme::property:blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/defineTheme::property:().__0.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/uiSdkTheme::property:blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-config/ComponentDefinition::property:framework"
+      ],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "`web` 入口所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（`.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（`.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-config/defineComponent::property:(1).definition.framework"
+      ],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "`web` 入口所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（`.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（`.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-config/defineComponent::property:(2).definition.framework"
+      ],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "`web` 入口所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（`.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（`.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site-config/nav::property:document"],
+      "from": "Place a document by identity. `\"guide/setup#install\"` links to that anchor in the reader's edition.",
+      "value": "按文档标识放置导航项。`\"guide/setup#install\"` 指向读者当前版本中的对应锚点。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-theme-plugins/composeSiteTheme::property:().base.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/SolidDocsTheme::property:blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/defineTheme::property:().__0.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/uiSdkTheme::property:blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-twoslash/TwoslashOptions::property:compilerOptions"
+      ],
+      "from": "Compiler options for every block, on top of Twoslash's defaults (strict, ESNext). When the project has\n`@types/node`, blocks also see Node's types. A block can override them with a Twoslash compiler-option comment, such as one that sets `jsx` to `react-jsx`.",
+      "value": "在 Twoslash 默认选项（strict、ESNext）的基础上，为每个代码块设置编译器选项。项目安装 `@types/node` 时，代码块也能使用 Node 的类型。单个代码块可以用 Twoslash 编译器选项注释覆盖这些设置，例如将 `jsx` 设为 `react-jsx`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-twoslash/twoslashTheme::property:().options.compilerOptions"
+      ],
+      "from": "Compiler options for every block, on top of Twoslash's defaults (strict, ESNext). When the project has\n`@types/node`, blocks also see Node's types. A block can override them with a Twoslash compiler-option comment, such as one that sets `jsx` to `react-jsx`.",
+      "value": "在 Twoslash 默认选项（strict、ESNext）的基础上，为每个代码块设置编译器选项。项目安装 `@types/node` 时，代码块也能使用 Node 的类型。单个代码块可以用 Twoslash 编译器选项注释覆盖这些设置，例如将 `jsx` 设为 `react-jsx`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-twoslash/TwoslashOptions::property:compilerOptions"
+      ],
+      "from": "Compiler options for every block, on top of Twoslash's defaults (strict, ESNext). When the project has\n`@types/node`, blocks also see Node's types. A block can override them with a Twoslash compiler-option comment, such as one that sets `jsx` to `react-jsx`.",
+      "value": "在 Twoslash 默认选项（strict、ESNext）的基础上，为每个代码块设置编译器选项。项目安装 `@types/node` 时，代码块也能使用 Node 的类型。单个代码块可以用 Twoslash 编译器选项注释覆盖这些设置，例如将 `jsx` 设为 `react-jsx`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-twoslash/createTwoslashAnnotator::property:().options.compilerOptions"
+      ],
+      "from": "Compiler options for every block, on top of Twoslash's defaults (strict, ESNext). When the project has\n`@types/node`, blocks also see Node's types. A block can override them with a Twoslash compiler-option comment, such as one that sets `jsx` to `react-jsx`.",
+      "value": "在 Twoslash 默认选项（strict、ESNext）的基础上，为每个代码块设置编译器选项。项目安装 `@types/node` 时，代码块也能使用 Node 的类型。单个代码块可以用 Twoslash 编译器选项注释覆盖这些设置，例如将 `jsx` 设为 `react-jsx`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-renderers/nativeViewAnchorContract::property:().document.derivationOverlay"
+      ],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-resource-preview/resourcePreviewCandidates::property:().document.derivationOverlay"
+      ],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/NativeDocsTheme::property:blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/composeNativeTheme::property:().parent.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/composeNativeTheme::property:().overrides.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/createScopedThemes::property:().base.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/createScopedThemes::property:()().document.derivationOverlay"
+      ],
+      "from": "Field-level review record of a generated edition, kept out of presentation.",
+      "value": "生成版本的字段级审阅记录，不参与呈现。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/resolveCustomDocsLayout::property:().theme.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/resolveDocsLayout::property:().theme.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/themeSupportsSoftNavigation::property:().theme.blockPaintUntilDocumentReady"
+      ],
+      "from": "In Site, wait for the document markup before capturing an incoming view transition.",
+      "value": "在 Site 中，等文档标记就绪后再捕获视图过渡的新画面。"
     }
   ]
 }

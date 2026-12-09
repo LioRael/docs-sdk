@@ -74,14 +74,14 @@ import { defineExtension } from "@docs-sdk-dev/core/extensions"
 export default defineExtension({
   id: "acme/support",
   version: "1.0.0",
-  sdk: "^0.5.0",
+  sdk: "^0.6.0",
   navigation: {
     transform: (tree) => [...tree, nav.link("Contact support", "https://support.example.org")],
   },
 })
 ```
 
-`sdk` is checked against the installed `@docs-sdk-dev/core` version with npm semver rules. Before 1.0, a caret range covers one minor line: `^0.5.0` accepts 0.5.x and rejects 0.4.x and 0.6.0. Widen the range only after testing every minor release line you intend to support. Publish the same range as the `@docs-sdk-dev/core` peer dependency in `package.json`. Give configurable instances stable names with `instance` and scope the IDs of their contributions to avoid collisions. Reference a specific instance as `acme/support#helpdesk` in `requires` or `optionalRequires`. Include an explicitly composed descriptor in `extends` when the extension itself supplies the dependency. Build errors identify an activation file for duplicate identities, missing dependencies, cycles, and incompatible versions.
+`sdk` is checked against the installed `@docs-sdk-dev/core` version with npm semver rules. Before 1.0, a caret range covers one minor line: `^0.6.0` accepts 0.6.x and rejects 0.5.x and 0.7.0. Widen the range only after testing every minor release line you intend to support. Publish the same range as the `@docs-sdk-dev/core` peer dependency in `package.json`. Give configurable instances stable names with `instance` and scope the IDs of their contributions to avoid collisions. Reference a specific instance as `acme/support#helpdesk` in `requires` or `optionalRequires`. Include an explicitly composed descriptor in `extends` when the extension itself supplies the dependency. Build errors identify an activation file for duplicate identities, missing dependencies, cycles, and incompatible versions.
 
 Expose the descriptor through your package's `exports` so consumers can import it in an activation file. For a factory that requires consumer options, document the factory call or export a separate descriptor with common defaults. To distribute editable files from the same package, use `docsSdkRegistryFile` in its manifest to point to a packaged shadcn Registry JSON file.
 
@@ -156,7 +156,7 @@ import { defineExtension } from "@docs-sdk-dev/core/extensions"
 export default defineExtension({
   id: "example/handbook",
   version: "1.2.0",
-  sdk: "^0.5.0",
+  sdk: "^0.6.0",
   skill: {
     package: "@example/docs-handbook",
     path: "skills/handbook/SKILL.md",

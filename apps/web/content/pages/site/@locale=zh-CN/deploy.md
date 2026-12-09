@@ -42,7 +42,7 @@ docs deploy cloudflare
 
 Vercel 的 `.vercel/output` 位于返回的 `directory` 下。从该目录运行 `vercel deploy --prebuilt`。Cloudflare 的 `wrangler.jsonc` 与资源目录同级。从该目录运行 `wrangler deploy --name <your-worker>`。上传前，用相同的目标和参数运行 `docs deploy verify`。
 
-加上 `--hybrid` 后，公开页面可在同一 URL 返回 HTML 或 Markdown。适配器默认提供预构建 HTML，并根据请求的偏好读取同一版本的 Markdown。Markdown 响应包含 `Content-Location`，并绕过共享缓存。页面响应按 `Accept` 区分，HTML 保留规范 URL。Vercel 的普通 HTML 请求直接走静态产物。Cloudflare Worker 通过平台的静态资源绑定交付文件。
+加上 `--hybrid` 后，公开页面可在同一 URL 返回 HTML 或 Markdown。适配器默认提供预构建 HTML，并根据请求的偏好读取同一版本的 Markdown。Markdown 响应包含 `Content-Location`，并绕过共享缓存。页面响应按 `Accept` 区分，两个格式都沿用 HTML 页面的规范 URL。Vercel 的普通 HTML 请求直接走静态产物。Cloudflare Worker 通过平台的静态资源绑定交付文件。
 
 ```sh
 docs deploy cloudflare --hybrid

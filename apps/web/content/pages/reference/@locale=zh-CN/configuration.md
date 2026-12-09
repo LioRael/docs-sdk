@@ -27,14 +27,14 @@ export default defineConfig({
 | `site.renderer`        | 选择 Site 渲染框架，支持 `"solid"`（默认）和 `"react"`。                |
 | `site.theme`           | 设置外观、令牌、渲染器或布局。参阅[外观指南](/zh-CN/site/appearance/)。 |
 | `site.navigation`      | 控制侧栏范围、标题和具名导航视图。目录排序在 `_meta.json` 中配置。      |
-| `dimensions`、`scopes` | 全局或在指定作用域内声明文档版本。                                      |
+| `dimensions`、`scopes` | 全局或在指定作用域内声明文档版本及其来源策略。                          |
 | `resourceDiscovery`    | 覆盖查找资源文件的目录和包含、排除规则，模式使用项目相对路径。          |
 | `components`           | 注册提供可移植输出的具名 MDX 组件。                                     |
 | `contracts`            | 设置检查的严重级别及有明确理由的例外。                                  |
 | `redirects`            | 将旧路由映射到当前目标。                                                |
 | `publication`          | 选择交付目标。默认构建完整网站。                                        |
 
-把资源文件放在 `content/` 下。默认发现可识别以 `.ts`、`.mts`、`.js` 和 `.mjs` 结尾的 `.template`、`.source`、`.connection`、`.view`、`.collection`、`.component`、`.context`、`.navigation` 及 `.extension` 文件。可以将这些文件放在页面旁。用 `resourceDiscovery.roots` 选择项目内的其他目录，用 `exclude` 排除匹配的文件。使用 `docs.inputs.json` 的项目需要显式捕获标准输入外的自定义目录。嵌入式宿主也可以直接传资源数组。参阅[项目结构](/zh-CN/get-started/project-structure/)及[启用扩展](/zh-CN/framework/extensions/)。
+把资源文件放在 `content/` 下。默认发现可识别以 `.ts`、`.mts`、`.js` 和 `.mjs` 结尾的 `.template`、`.source`、`.connection`、`.view`、`.collection`、`.component`、`.context`、`.navigation` 及 `.extension` 文件。可以将这些文件放在页面旁。用 `resourceDiscovery.roots` 选择项目内的其他目录，用 `exclude` 排除匹配的文件。使用 `docs.inputs.json` 的项目需要显式捕获标准输入外的所有自定义目录。嵌入式宿主也可以直接传资源数组。参阅[项目结构](/zh-CN/get-started/project-structure/)及[启用扩展](/zh-CN/framework/extensions/)。
 
 从项目根目录运行 `docs validate` 编译配置、检查链接。支持的编辑器可用 `docs lsp` 获取带位置的编写诊断。字段类型及其他选项见生成的 [DocsConfig 声明](/zh-CN/reference/api/site-config/)。
 

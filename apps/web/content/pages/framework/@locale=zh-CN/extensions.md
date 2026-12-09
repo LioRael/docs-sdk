@@ -73,14 +73,14 @@ import { defineExtension } from "@docs-sdk-dev/core/extensions"
 export default defineExtension({
   id: "acme/support",
   version: "1.0.0",
-  sdk: "^0.5.0",
+  sdk: "^0.6.0",
   navigation: {
     transform: (tree) => [...tree, nav.link("Contact support", "https://support.example.org")],
   },
 })
 ```
 
-构建会按 npm semver 规则，用已安装的 `@docs-sdk-dev/core` 版本检查 `sdk`。1.0 之前，脱字符范围只覆盖一个次版本：`^0.5.0` 接受 0.5.x，拒绝 0.4.x 和 0.6.0。验证每个计划支持的次版本后，再放宽范围。在 `package.json` 中把同一范围声明为 `@docs-sdk-dev/core` 的 peer 依赖。用 `instance` 为可配置实例指定稳定名称，并限定其贡献 ID 的作用域以避免冲突。在 `requires` 或 `optionalRequires` 中，可以用 `acme/support#helpdesk` 引用具体实例。扩展本身提供依赖时，将显式组合的描述符纳入 `extends`。如果有重复标识、缺失依赖、循环或不兼容版本，构建诊断会指出启用文件。
+构建会按 npm semver 规则，用已安装的 `@docs-sdk-dev/core` 版本检查 `sdk`。1.0 之前，脱字符范围只覆盖一个次版本：`^0.6.0` 接受 0.6.x，拒绝 0.5.x 和 0.7.0。验证每个计划支持的次版本后，再放宽范围。在 `package.json` 中把同一范围声明为 `@docs-sdk-dev/core` 的 peer 依赖。用 `instance` 为可配置实例指定稳定名称，并限定其贡献 ID 的作用域以避免冲突。在 `requires` 或 `optionalRequires` 中，可以用 `acme/support#helpdesk` 引用具体实例。扩展本身提供依赖时，将显式组合的描述符纳入 `extends`。如果有重复标识、缺失依赖、循环或不兼容版本，构建诊断会指出启用文件。
 
 在包的 `exports` 中公开描述符模块，使用方即可在启用文件中导入。需要使用方选项的工厂应说明如何调用，或额外提供带常用默认值的描述符。分发可编辑文本时，可在包清单中用 `docsSdkRegistryFile` 指向包内的 shadcn Registry JSON。
 
@@ -155,7 +155,7 @@ import { defineExtension } from "@docs-sdk-dev/core/extensions"
 export default defineExtension({
   id: "example/handbook",
   version: "1.2.0",
-  sdk: "^0.5.0",
+  sdk: "^0.6.0",
   skill: {
     package: "@example/docs-handbook",
     path: "skills/handbook/SKILL.md",

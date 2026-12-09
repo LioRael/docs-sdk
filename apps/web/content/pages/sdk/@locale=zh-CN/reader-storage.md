@@ -71,4 +71,4 @@ console.log(await verifyStoreCapabilities(create))
 
 ## 验证存储适配器 [#verify-store-adapter]
 
-为 `verifyStoreCapabilities` 提供一个工厂，每次返回空的可丢弃存储。它检查草稿冲突和历史读取，并在适配器提供相应能力时测试原子批处理和发布行为。验证结束后由测试清理存储。内存适配器适合测试和原型。为持久存储运行相同检查，并在宿主中验证重启恢复。[编辑器示例](https://github.com/LioRael/docs-sdk/tree/main/examples/editor)
+为 `verifyStoreCapabilities` 提供一个工厂，每次返回空的可丢弃存储。它检查草稿冲突和历史读取，并在适配器提供相应能力时测试原子批处理和发布行为。由测试夹具的维护方负责清理存储。内存适配器适合测试和原型。为持久存储运行相同检查，并在宿主中验证重启恢复。[编辑器示例](https://github.com/LioRael/docs-sdk/tree/main/examples/editor)

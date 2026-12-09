@@ -38,9 +38,9 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 ## 对照 npm 发行版和源码契约 [#release-behavior]
 
-当前 Core、CLI 和 Site 的 npm 发行版为 0.5.0。源码包则声明 0.6.0。下表的源码栏仅对照这些用例，不代表所有 API 都相同。请从同一发行物选取全部运行时包，并核对已安装软件包的导出。
+当前 Core、CLI 和 Site 的 npm 发行版为 0.6.0。源码包也声明 0.6.0，但版本号相同并不表示 API 相同：检出的源码可能包含尚未发布的改动。下表只比较列出的用例。请从同一发行物选取全部运行时包，并核对已安装软件包的导出。
 
-| 任务                  | npm 0.3.0                                                  | npm 0.4.0                                           | npm 0.5.0 / 0.6.0 源码对照              |
+| 任务                  | npm 0.3.0                                                  | npm 0.4.0                                           | npm 0.6.0 和源码                        |
 | --------------------- | ---------------------------------------------------------- | --------------------------------------------------- | --------------------------------------- |
 | 编辑 Markdown 草稿    | 使用 `@docs-sdk-dev/core/edit` 和 ContentStore。           | 同一入口支持带检查的编辑和修订冲突处理。            | 与 0.4.0 相同。                         |
 | 读取发布物            | 使用已有的 Reader 入口，例如 `@docs-sdk-dev/core/reader`。 | 使用独立的 `@docs-sdk-dev/reader`。                 | 与 0.4.0 相同。                         |
@@ -52,7 +52,7 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 0.5.0 包含 [Astro 适配器](/zh-CN/framework/hosts/astro/) 和 React Site 渲染器。要试用尚未发布的功能，在同一个源码检出中运行 `bun run release:pack <directory>` 构建 tarball，再从该目录安装项目用到的全部 Docs SDK 包。[待发布的 changeset](https://github.com/LioRael/docs-sdk/tree/main/.changeset)记录了尚未发布的改动。
 
-对照验证在干净项目中安装 0.3.0、0.4.0 和 0.5.0 的 registry tarball，核对 npm 锁文件中的完整性值，并用工作区构建运行相同的用例。用例覆盖保留原始换行的 Markdown 编辑、过期写入、固定的公开版本、配置导出、开发时的 Workbench 路由、`docs start`，以及创建工具是否接受 `--renderer`。结论仅适用于这些用例。
+对照验证在干净项目中安装 0.3.0、0.4.0 和 0.6.0 的 registry tarball，核对 npm 锁文件中的完整性值，并用工作区构建运行相同的用例。用例覆盖保留原始换行的 Markdown 编辑、过期写入、固定的公开版本、配置导出、开发时的 Workbench 路由、`docs start`，以及创建工具是否接受 `--renderer`。结论仅适用于这些用例。
 
 ## Workbench [#workbench]
 
