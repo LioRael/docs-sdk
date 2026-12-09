@@ -1753,6 +1753,7 @@
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
+
 /* docs:end-alternate-skin-tabs */
 
 :where([data-docs-theme-scope], html[data-docs-preset])
