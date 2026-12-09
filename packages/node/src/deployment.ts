@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { gzipSync } from "node:zlib"
 import {
   cp,
   lstat,
@@ -398,11 +399,16 @@ async function prepareVercel(
       const source = join(output, "static", path)
       const destination = join(fn, "public", path)
       await mkdir(dirname(destination), { recursive: true })
-      await cp(source, destination)
+      // The static copy is unchanged. Only the function's rare HTML fallback needs this duplicate.
+      if (path.endsWith(".html"))
+        await writeFile(destination + ".gz", gzipSync(await readFile(source)))
+      else await cp(source, destination)
     }
     await writeFile(
       join(fn, "index.mjs"),
       `import { readFile } from "node:fs/promises"
+import { promisify } from "node:util"
+import { gunzip } from "node:zlib"
 import pages from "./pages.mjs"
 import { deliverPublicPage } from "./markdown-delivery.mjs"
 ${
@@ -412,6 +418,7 @@ import data from "./agent-data.mjs"
 const serveAgent = createAgentDelivery(data)`
     : ""
 }
+const inflate = promisify(gunzip)
 export default async function (incoming, outgoing) {
   try {
     const method = incoming.method ?? "GET"
@@ -421,7 +428,10 @@ export default async function (incoming, outgoing) {
     const request = new Request(url, { method, headers })
     const read = async (path) => {
       try {
-        return new Response(await readFile(new URL("./public" + path, import.meta.url)))
+        const html = path.endsWith(".html")
+        const bytes = await readFile(new URL("./public" + path + (html ? ".gz" : ""), import.meta.url))
+        if (!html) return new Response(bytes)
+        return new Response(method === "HEAD" ? null : await inflate(bytes))
       } catch (error) {
         if (error.code === "ENOENT") return new Response(null, { status: 404 })
         throw error
