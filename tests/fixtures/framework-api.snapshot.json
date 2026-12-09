@@ -115,6 +115,7 @@
   "@docs-sdk-dev/solid/composition": "SHA-256 87c78f49 32ca3c14 b5035935 2e4e4318 abf07b65 8df5ba9a b52d8746 90bfa9f3",
   "@docs-sdk-dev/solid/content": "SHA-256 ec562830 0116622c 933a5606 a58804c5 9cb4ef0e 981199e7 2653fb02 b1997754",
   "@docs-sdk-dev/solid/content/api-request": "SHA-256 1e19e82d f74d4e27 b9312788 1643f190 aceff55f ba914afc 98971b40 e364da37",
+  "@docs-sdk-dev/solid/content/callout": "SHA-256 3d5a923e ca15619d 11651957 93a583cd 9ee56524 6e9fdb20 5cbe3bf4 913cc7af",
   "@docs-sdk-dev/solid/content/choices": "SHA-256 8582cb88 be330257 91a1a325 a822d71f eaf1e6d2 69c3c1fc c2d3df4b d345a679",
   "@docs-sdk-dev/solid/content/code-block": "SHA-256 70a0cd53 f28a3773 0f67c4b7 8894ef5b c8237d41 09b3c7b5 38194463 03f0c128",
   "@docs-sdk-dev/solid/content/copy": "SHA-256 c7e1bb05 32b016e8 d95cd560 9b522d52 f4f15ea0 80b32c96 d68cd275 70be8a69",

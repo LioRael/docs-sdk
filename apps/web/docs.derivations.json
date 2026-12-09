@@ -150,7 +150,7 @@
         "variant": "document:framework/components/content/callout@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "6fcb5cd3e1f99840aada9d02efd2c2f067b7e0790b3efb305c9ad6ee70bdbfb5"
+        "revision": "3205bf19267e2e09389a9e46c2c9762a7efe9ba4f7670a97b865fae21cf483ac"
       }
     },
     "document:framework/components/content/cards@locale=zh-CN": {
