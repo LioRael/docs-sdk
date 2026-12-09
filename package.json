@@ -44,6 +44,7 @@
     "dev:playground": "node scripts/playground-inputs.mjs && bun run docs dev --root apps/playground",
     "test:playground": "node --import tsx scripts/build-playground-fixture.ts",
     "test:framework-pack": "bun run build:packages && node --import tsx scripts/test-framework-pack.ts",
+    "test:one-pack": "bun run build:packages && node --import tsx scripts/test-one-pack.ts",
     "test:site-footprint": "bun run build:packages && node --import tsx scripts/test-site-footprint.ts",
     "test:astro-pack": "bun run build:packages && node --import tsx scripts/test-astro-pack.ts",
     "test:vite-pack": "bun run build:packages && node --import tsx scripts/test-vite-pack.ts"
