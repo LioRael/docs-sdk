@@ -37,7 +37,7 @@ Substitute the package you plan to use for Reader in the first command. For a pa
 
 ## Compare the published and source contracts [#release-behavior]
 
-The current npm release of Core, CLI, and Site is 0.4.0. The source packages also declare 0.4.0. The source tree has changed since that release. Select all runtime packages from one distribution. A version string alone cannot identify the API layout, so check for the capability you need.
+The current npm release of Core, CLI, and Site is 0.4.0. The source packages also declare 0.5.0. The source version is not a claim that npm serves the same version. Select all runtime packages from one distribution. A version string alone cannot identify the API layout, so check for the capability you need.
 
 | Task                        | npm 0.3.0                                                           | npm 0.4.0                                                            | Source after 0.4.0                      |
 | --------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------- |

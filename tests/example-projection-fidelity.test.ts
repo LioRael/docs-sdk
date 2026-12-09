@@ -112,3 +112,49 @@ test("combining registered example groups retains their shared group fallback an
     code: "DOCS_EXAMPLE_AMBIGUOUS",
   })
 })
+
+test("recreated example groups keep shared variants and distinct group fallbacks", async () => {
+  const compiler = createCompiler(async () => ({ text: "", revision: "r" }))
+  const collection = {
+    id: "samples",
+    scope: "guide",
+    from: inlineSource(() => [
+      { id: "first", title: "First", data: { fallback: "First **fallback**." } },
+      { id: "second", title: "Second", data: { fallback: "Second *fallback*." } },
+    ]),
+    template: {
+      id: "sample",
+      source: "templates/example.ts",
+      sections: [
+        {
+          id: "demo",
+          build: ({ data }: { data: { fallback: string } }) =>
+            defineExample({
+              id: "shared",
+              markdown: data.fallback,
+              variants: [
+                {
+                  source: "examples/solid.tsx",
+                  when: { framework: "solid" },
+                  markdown: "The **shared** variant.",
+                },
+              ],
+            }),
+        },
+      ],
+    },
+  }
+  const documents = await compiler.collection(collection, await readCollection(collection), {
+    definitionRevision: "d",
+  })
+  assert.deepEqual(
+    documents.map((document) => {
+      const example = document.sections[0]!.artifacts[0]!.example!
+      return [example.groupFallbackHtml, example.variants![0]!.fallbackHtml]
+    }),
+    [
+      ["<p>First <strong>fallback</strong>.</p>", "<p>The <strong>shared</strong> variant.</p>"],
+      ["<p>Second <em>fallback</em>.</p>", "<p>The <strong>shared</strong> variant.</p>"],
+    ],
+  )
+})

@@ -670,7 +670,7 @@
         "variant": "document:reference/compatibility@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "90a76e38038b156bf69a7fcdd0e0fca8813c6c4b3cafe91b7ce9a04027bec770"
+        "revision": "394d92c06bc37215e0aa5d56913e04ac24bed641db0cb188f257908dd4b521ec"
       }
     },
     "document:reference/configuration@locale=zh-CN": {
