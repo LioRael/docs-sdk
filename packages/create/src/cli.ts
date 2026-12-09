@@ -17,7 +17,7 @@ try {
       "  npm install        (or bun install, pnpm install)",
       framework && framework !== "solid"
         ? "  npm run dev        serves the documentation in the selected host"
-        : "  npx docs dev       serves the site and rebuilds on save",
+        : "  npm run dev        serves the site and rebuilds on save",
       "",
       "Pages are the Markdown files in content/. AGENTS.md tells your agent where the docs are.",
       "",
