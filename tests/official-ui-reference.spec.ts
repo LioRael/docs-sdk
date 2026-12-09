@@ -774,6 +774,28 @@ test("the Code Block copies exact source and preserves collapsed and selected st
   await expect(toggle).toHaveAttribute("aria-expanded", "true")
 })
 
+test("Islands Package Install keeps its rounded surface behind Copy", async ({ context, page }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
+  for (const [width, scheme, manager] of [
+    [1440, "light", "pnpm"],
+    [390, "dark", "Bun"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 850 })
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" })
+    await page.goto(base + "/framework/hosts/")
+    const group = page.locator(".docs-tabs[data-docs-package-install]").first()
+    await expect(group).toHaveCSS("border-radius", "16px")
+    await group.getByRole("tab", { name: manager, exact: true }).click()
+    const active = group.locator('[role="tabpanel"]:not([hidden]):visible')
+    const copyFloat = active.locator(".code-copy-float")
+    await expect(copyFloat).toHaveCSS("background-image", "none")
+    await copyFloat.getByRole("button", { name: "Copy", exact: true }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      manager === "pnpm" ? "pnpm add @docs-sdk-dev/solid\n" : "bun add @docs-sdk-dev/solid\n",
+    )
+  }
+})
+
 test("the installation Copy icon holds its hover pose after feedback clears", async ({
   context,
   page,

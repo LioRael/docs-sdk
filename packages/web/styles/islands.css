@@ -2038,6 +2038,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       margin-inline-end: 38px;
     }
 
+    /* The tab list reserves Copy space; the old code fade would cover the rounded corner. */
+    &[data-docs-package-install] .code-copy-float {
+      background: none;
+    }
+
     [role="tabpanel"] {
       position: static;
       min-block-size: 0;
