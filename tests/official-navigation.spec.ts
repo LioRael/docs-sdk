@@ -1286,6 +1286,70 @@ test("official reading settings change the existing chrome without changing dime
   await expect.poll(async () => (await bar.boundingBox())!.width).toBeCloseTo(railHeader.width)
 })
 
+for (const width of [820, 1440]) {
+  test(`the full-width header separates and fills its controls at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" })
+    await openSite(page, "/framework/agent-quick-start/")
+    const settings = page.getByRole("dialog", { name: "Reading settings" })
+    const launcher = page.getByRole("button", { name: "Appearance", exact: true })
+    const bar = page.locator("header.bar")
+    const language = bar.getByRole("combobox", { name: "Language", exact: true })
+    const framework = bar.getByRole("combobox", { name: "Framework", exact: true })
+    const integration = bar.getByRole("combobox", { name: "Integration", exact: true })
+    const search = bar.locator('.search [data-slot="dialog-trigger"]')
+    await launcher.click()
+    await settings.getByRole("switch", { name: "Page header", exact: true }).click()
+    await page.keyboard.press("Escape")
+    await expect(page.locator("html")).toHaveAttribute("data-docs-header", "top")
+    await framework.click()
+    await page.getByRole("option", { name: "React", exact: true }).click()
+    await expect(integration).toBeVisible()
+
+    const check = async (react: boolean) => {
+      const controls = react ? [language, framework, integration, search] : [language, framework, search]
+      const headerBackground = await bar.evaluate((node) => getComputedStyle(node).backgroundColor)
+      const style = await language.evaluate((node) => {
+        const s = getComputedStyle(node)
+        return { backgroundColor: s.backgroundColor, borderRadius: s.borderRadius, height: s.height }
+      })
+      expect(style.backgroundColor).not.toBe(headerBackground)
+      expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
+      let previousRight = 0
+      for (const control of controls) {
+        await expect(control).toBeInViewport({ ratio: 1 })
+        const bounds = (await control.boundingBox())!
+        expect(bounds.x - previousRight).toBeGreaterThanOrEqual(7)
+        previousRight = bounds.x + bounds.width
+        await expect(control).toHaveCSS("background-color", style.backgroundColor)
+        await expect(control).toHaveCSS("border-radius", style.borderRadius)
+        await expect(control).toHaveCSS("height", style.height)
+      }
+      await search.hover()
+      await expect(search).not.toHaveCSS("background-color", style.backgroundColor)
+      await language.hover()
+      await page.keyboard.press("Tab")
+      await search.focus()
+      await expect(search).toBeFocused()
+      await expect(search).not.toHaveCSS("outline-style", "none")
+      await search.blur()
+      await page.mouse.move(0, 0)
+    }
+
+    await page.mouse.move(0, 0)
+    await check(true)
+    await launcher.click()
+    await settings.getByRole("radio", { name: "Dark", exact: true }).click()
+    await page.keyboard.press("Escape")
+    await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "dark")
+    await framework.click()
+    await page.getByRole("option", { name: "SolidJS", exact: true }).click()
+    await expect(integration).toBeHidden()
+    await page.mouse.move(0, 0)
+    await check(false)
+  })
+}
+
 test("phone reading settings group the drawer selectors without hiding access to the menu", async ({
   page,
 }) => {

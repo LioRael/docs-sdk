@@ -4291,6 +4291,23 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   @media (width > /* islands mobile */ 760px) {
     :scope[data-docs-header="top"] {
       --islands-header-block-size: var(--docs-layout-header-height);
+
+      :is(body, [data-docs-islands-shell]) > .bar {
+        .ui-header-actions,
+        .docs-header-preferences {
+          gap: 8px;
+        }
+
+        .docs-header-dimensions
+          :is(.docs-header-menu-trigger, [data-slot="select-trigger"], .docs-preference-fallback),
+        .search [data-slot="dialog-trigger"] {
+          background: var(--docs-color-surface);
+
+          &:is(:hover, :focus-visible, [aria-expanded="true"], [data-open]) {
+            background: var(--islands-hover);
+          }
+        }
+      }
     }
 
     :scope[data-docs-header="hidden"] :is(body, [data-docs-islands-shell]) > .bar {
