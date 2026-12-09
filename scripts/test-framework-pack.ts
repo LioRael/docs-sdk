@@ -605,7 +605,7 @@ try {
       "react-dom@19.3.1",
       "@types/react@19.3.3",
       "@types/react-dom@19.3.0",
-      ...(framework === "next" ? ["next@16.4.6"] : []),
+      ...(framework === "next" ? ["next@16.5.1"] : []),
     ])
     run(
       process.execPath,

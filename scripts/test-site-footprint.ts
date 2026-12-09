@@ -293,9 +293,9 @@ try {
             : {
                 "@docs-sdk-dev/solid": "file:" + published.get("@docs-sdk-dev/solid"),
                 "@solidjs/vite-plugin": "3.0.1",
-                "@solidjs/web": "2.0.3",
+                "@solidjs/web": "2.0.5",
                 "@ui-sdk/solid": "0.1.0-beta.24",
-                "solid-js": "2.0.3",
+                "solid-js": "2.0.5",
               }),
           ...Object.fromEntries(
             used.flatMap((framework) => Object.entries(dependencies[framework])),

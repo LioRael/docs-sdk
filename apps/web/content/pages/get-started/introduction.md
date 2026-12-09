@@ -5,7 +5,7 @@ description: "Docs SDK is an open-source documentation toolkit for publishing si
 
 # Introduction
 
-Docs SDK is an open-source documentation toolkit. Start with a page in Markdown. Docs SDK gives that page a web address, a Markdown edition and an entry in a manifest. A person can follow its links in the browser. A support tool can read a single section from the same publication.
+Docs SDK is an open-source toolkit for publishing documentation. A Markdown page gets a web address, a Markdown edition, and a manifest entry. Readers can follow its links, and tools can read individual sections from the same publication.
 
 Choose how much of the system to use:
 

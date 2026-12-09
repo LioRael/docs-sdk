@@ -622,7 +622,7 @@
         "variant": "document:get-started/introduction@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "20bd750e6fbf7a4463e41711b463a6c2deb51357f8a8fd53b0f2b477e6d9e775"
+        "revision": "9b93665a58f5a91c8ea428c42a83b83f23045df78963951c0a1e7e11b4dd3588"
       }
     },
     "document:get-started/project-structure@locale=zh-CN": {
