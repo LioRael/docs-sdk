@@ -3887,17 +3887,38 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         --islands-sidebar-language-row: 36px;
       }
 
+      /* Each visible preference adds a 32px selector and a 4px gap. */
+      --islands-sidebar-preference-row: calc(
+        var(--islands-sidebar-preferences, 0) * 36px +
+          min(var(--islands-sidebar-preferences, 0), 1) * 8px
+      );
+
       &:has(> .bar .docs-header-preferences > :not([hidden])) {
-        --islands-sidebar-preference-row: 44px;
+        --islands-sidebar-preferences: 1;
       }
 
       &:has(> .bar .docs-header-preferences > :not([hidden]) ~ :not([hidden])) {
-        --islands-sidebar-preference-row: 80px;
+        --islands-sidebar-preferences: 2;
 
         .docs-header-preferences {
           display: grid;
           gap: 4px;
         }
+      }
+
+      &:has(> .bar .docs-header-preferences > :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) {
+        --islands-sidebar-preferences: 3;
+      }
+
+      &:has(
+        > .bar
+          .docs-header-preferences
+          > :not([hidden])
+          ~ :not([hidden])
+          ~ :not([hidden])
+          ~ :not([hidden])
+      ) {
+        --islands-sidebar-preferences: 4;
       }
     }
 
@@ -3968,6 +3989,21 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       }
       > [data-docs-switcher="integration"] {
         grid-row: 3;
+      }
+
+      /* Other preferences take a row each in reading order. */
+      &:has(
+        > [data-docs-switcher]:not(
+            [data-docs-switcher="framework"],
+            [data-docs-switcher="integration"]
+          )
+      ) {
+        grid-template-rows: none;
+        grid-auto-rows: var(--drawer-preference-size, 36px);
+
+        > :is(.docs-language-picker, [data-docs-switcher]) {
+          grid-row: auto;
+        }
       }
 
       @media (prefers-reduced-motion: no-preference) {
