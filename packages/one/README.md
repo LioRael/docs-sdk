@@ -1,5 +1,7 @@
 # Docs SDK for One
 
+> Experimental. The API and the starter may change in any release.
+
 Read the [installed guides](docs/index.md) for this release. The package declarations give the exact API signatures.
 
 Run `npm create docs-sdk@latest guide -- --framework one` to create a One project. Install the [One CLI](https://onestack.dev) first. One bundles React, so the project installs neither `react` nor `react-dom`.

@@ -15,7 +15,7 @@
     "access": "public"
   },
   "name": "@docs-sdk-dev/one",
-  "description": "One integration for Docs SDK",
+  "description": "Experimental One integration for Docs SDK",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LioRael/docs-sdk.git",

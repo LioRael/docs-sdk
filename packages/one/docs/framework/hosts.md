@@ -6,7 +6,7 @@ For existing Astro projects, see [Astro integration](https://docs-sdk.dev/framew
 
 ## Quick start
 
-The One adapter is available from the source workspace. Install the [One CLI](https://onestack.dev), then pack one Docs SDK checkout and use its starter and tarballs together.
+One support is experimental: its APIs and starter may change in any release, and it is not yet recommended for production sites. The One adapter is available from the source workspace. Install the [One CLI](https://onestack.dev), then pack one Docs SDK checkout and use its starter and tarballs together.
 
 ```sh
 curl -fsSL https://onestack.dev/install.sh | sh
@@ -41,6 +41,7 @@ Run `npm run check` for `docs check` and `one check --target web`, and `npm run 
 * `oneRedirects()` reads the publication when One loads its config. Restart `npm run dev` after changing redirects.
 * The search, Markdown and Agent routes read the publication from the file system at request time. `one serve` on Node and Bun is verified. The `cloudflare` and `vercel` deploy targets are not verified yet.
 * In development, One loads React from the project if one is installed, and its build uses the bundled copy. Keep React out of `package.json`.
+* Each page's loader data carries the whole navigation, and One writes it into the page's HTML. With 1,000 pages that is about 400 KB per page, and request-time rendering slows accordingly. The Solid Site's `sidebar: "window"` setting does not apply to One yet. Prefer the Solid Site for sites with thousands of pages.
 
 Set `DOCS_SDK_PROJECTION_CACHE=on` to persist compatible Markdown projections. Set `DOCS_SDK_INDEX_CACHE=on` to persist semantic entities and search text. Hosts use the project’s `.docs-sdk/cache` directory across builds and development server restarts. Projection reuse depends on the host’s rendering inputs.
 

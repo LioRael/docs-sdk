@@ -6,7 +6,7 @@
 
 ## 快速启动
 
-One 适配器的本页 API 来自源码工作区。先安装 [One CLI](https://onestack.dev)，再用同一个 Docs SDK 源码快照打包并生成项目，然后在独立目录安装这些包。
+One 支持目前处于实验阶段：其 API 和入门项目可能在任何版本中变化，暂不建议用于生产站点。One 适配器的本页 API 来自源码工作区。先安装 [One CLI](https://onestack.dev)，再用同一个 Docs SDK 源码快照打包并生成项目，然后在独立目录安装这些包。
 
 ```sh
 curl -fsSL https://onestack.dev/install.sh | sh
@@ -41,6 +41,7 @@ One 自带 React 和工具链，项目不会安装 `react`、`react-dom`、Vite 
 * `oneRedirects()` 在 One 加载配置时读取发布物。修改重定向后需要重启 `npm run dev`。
 * 搜索、Markdown 和 Agent 路由在请求时从文件系统读取发布物。已验证在 Node 和 Bun 上运行 `one serve`，`cloudflare` 和 `vercel` 部署目标尚未验证。
 * 开发模式下，项目中如果装有 React，One 会加载项目里的那份，而构建使用自带的 React。请勿把 React 写入 `package.json`。
+* 每个页面的 loader 数据都带有完整导航，One 会把它写进页面 HTML。1,000 个页面时每页约 400 KB，请求时渲染也随之变慢。Solid Site 的 `sidebar: "window"` 设置目前对 One 无效。页面数达到数千时，建议使用 Solid Site。
 
 设置 `DOCS_SDK_PROJECTION_CACHE=on` 可以持久化兼容的 Markdown 投影，设置 `DOCS_SDK_INDEX_CACHE=on` 可以持久化语义实体和搜索文本。宿主在构建和开发服务器重启后复用项目 `.docs-sdk/cache` 下的缓存。投影是否可复用取决于宿主的渲染输入。
 
