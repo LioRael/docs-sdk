@@ -11,6 +11,7 @@ export const reservedInputs: ReadonlySet<string> = new Set([
   ".git",
   ".docs-sdk",
   ".next",
+  ".one",
   "dist",
   "node_modules",
   "test-results",

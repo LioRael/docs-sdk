@@ -1,9 +1,9 @@
-import { lstat, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
-import { randomUUID } from "node:crypto"
+import { realpath } from "node:fs/promises"
 import { dirname, relative, resolve, sep } from "node:path"
 import { DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import type { Document } from "@docs-sdk-dev/core"
 import { nextNativeRouteGroup } from "@docs-sdk-dev/node/internal/project-inputs"
+import { writeGeneratedRoutes } from "@docs-sdk-dev/node/internal/web-build"
 import type { WebPublication } from "@docs-sdk-dev/node/publication"
 
 export interface NativeRoutes {
@@ -41,26 +41,6 @@ export async function writeNativeRoutes(
     (!Number.isSafeInteger(options.revalidate) || options.revalidate < 0)
   )
     throw error(options.entry, "Expected a non-negative revalidation interval or false.")
-
-  const prior = new Map<string, string>()
-  async function collect(directory: string) {
-    const state = await lstat(directory).catch((failure: NodeJS.ErrnoException) => {
-      if (failure.code !== "ENOENT") throw failure
-    })
-    if (!state) return
-    if (!state.isDirectory()) throw error(directory, "Expected a generated route directory.")
-    for (const child of await readdir(directory, { withFileTypes: true })) {
-      const path = resolve(directory, child.name)
-      if (child.isDirectory()) await collect(path)
-      else if (child.isFile() && child.name === "page.js") {
-        const code = await readFile(path, "utf8")
-        if (!code.startsWith(signature))
-          throw error(path, "The generated route directory contains an author-owned page.")
-        prior.set(path, code)
-      } else throw error(path, "The generated route directory contains an author-owned entry.")
-    }
-  }
-  await collect(group)
 
   const files = new Map<string, string>()
   function emit(route: string, slug: readonly string[], native?: Document["nativeView"]) {
@@ -112,19 +92,5 @@ export async function writeNativeRoutes(
       publication.documents.find((document) => document.route === requested)?.nativeView,
     )
   }
-  for (const [file, code] of files) {
-    if (prior.get(file) === code) continue
-    await mkdir(dirname(file), { recursive: true })
-    if (!prior.has(file)) await writeFile(file, code, { flag: "wx" })
-    else {
-      const candidate = file + "." + randomUUID()
-      try {
-        await writeFile(candidate, code, { flag: "wx" })
-        await rename(candidate, file)
-      } finally {
-        await rm(candidate, { force: true })
-      }
-    }
-  }
-  for (const file of prior.keys()) if (!files.has(file)) await rm(file)
+  await writeGeneratedRoutes(group, files, { signature, code: "DOCS_NEXT_ROUTE" })
 }

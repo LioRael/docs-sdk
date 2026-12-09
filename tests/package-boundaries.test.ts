@@ -71,6 +71,7 @@ test("Node exposes only named workspace host capabilities", async () => {
       "authoring",
       "build-phases",
       "deployment",
+      "docs-host",
       "mcp",
       "project",
       "project-inputs",

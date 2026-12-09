@@ -93,6 +93,10 @@
       "types": "./dist/host-web-serving.d.ts",
       "default": "./dist/host-web-serving.js"
     },
+    "./internal/docs-host": {
+      "types": "./dist/docs-host.d.ts",
+      "default": "./dist/docs-host.js"
+    },
     "./internal/mcp": {
       "types": "./dist/host-mcp.d.ts",
       "default": "./dist/host-mcp.js"

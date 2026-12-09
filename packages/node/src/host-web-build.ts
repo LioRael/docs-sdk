@@ -13,3 +13,4 @@ export {
   verifyNativeWebInputs,
   writeWebPublication,
 } from "./web-publication.js"
+export { writeGeneratedRoutes } from "./generated-routes.js"

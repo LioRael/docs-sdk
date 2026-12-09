@@ -93,4 +93,8 @@ export async function writePackageIslands(root: string, publicDocuments: readonl
       ].join("\n")
     : "export function PackageIslands() { return null }\n"
   await writeChanged(join(directory, "package-islands.mjs"), source)
+  await writeChanged(
+    join(directory, "package-islands.d.mts"),
+    'export declare function PackageIslands(): import("react").ReactNode\n',
+  )
 }
