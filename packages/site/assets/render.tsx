@@ -1433,7 +1433,6 @@ function defaultHtmlPage(
                   height="16"
                   viewBox="0 0 24 24"
                   fill="none"
-                  style="margin-inline-start:auto"
                   stroke="currentColor"
                   stroke-width="2"
                   aria-hidden="true"

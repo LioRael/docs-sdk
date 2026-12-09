@@ -877,6 +877,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     .islands-compact-outline > nav a {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       text-decoration: none;
     }
 
@@ -3796,7 +3797,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
   @media (width > /* islands mobile */ 760px) {
     :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
-      :is(body, [data-docs-islands-shell]):has(> .bar .docs-header-preferences) {
+      :is(body, [data-docs-islands-shell]):has(
+        > .bar :is(.docs-header-preferences, .docs-product-sections, .docs-language-picker)
+      ) {
       --islands-sidebar-header-size: calc(
         118px + var(--islands-sidebar-sections-row, 0px) +
           var(--islands-sidebar-language-row, 0px) + var(--islands-sidebar-preference-row, 0px)
@@ -3831,7 +3834,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         [data-docs-sections="vertical"]
       )
       :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
-      > .bar:has(.docs-header-preferences) {
+      > .bar:has(.docs-header-preferences, .docs-product-sections, .docs-language-picker) {
       block-size: var(--islands-sidebar-header-size);
       grid-template-rows:
         48px var(--islands-sidebar-sections-row, 0px) var(--islands-sidebar-language-row, 0px)
