@@ -89,13 +89,17 @@ test("the page plan shares one stylesheet when the header and outline both need 
   } as const
   const assets = { featureStyles, styles: Object.keys(featureStyles) }
   const plan = (integratedDimensions: boolean, outlineRange: boolean) =>
-    planPageResources({ sections: [] } as Document, assets, {
-      customRenderers: false,
-      inlineExamples: false,
-      restricted: false,
-      integratedDimensions,
-      outlineRange,
-    }).styles.map(({ href, deferred }) => ({ href, deferred }))
+    planPageResources(
+      { identity: { scope: "fixture", id: "guide", dimensions: {} }, sections: [] },
+      assets,
+      {
+        customRenderers: false,
+        inlineExamples: false,
+        restricted: false,
+        integratedDimensions,
+        outlineRange,
+      },
+    ).styles.map(({ href, deferred }) => ({ href, deferred }))
 
   assert.deepEqual(plan(true, true), [{ href: "/combined.css", deferred: false }])
   assert.deepEqual(plan(true, false), [{ href: "/header.css", deferred: false }])
