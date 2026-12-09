@@ -1171,6 +1171,7 @@
   }
 }
 
+/* docs:examples */
 :where([data-docs-theme-scope], html[data-docs-preset])
   [data-docs-example-frame]:has(.example-playground) {
   padding: 0;
@@ -1210,7 +1211,6 @@
   background: var(--docs-code-background, var(--bg));
 }
 
-/* docs:examples */
 /* Frame, tab and code spacing follow UI SDK's documentation examples. */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .playground-toolbar {
@@ -1706,6 +1706,7 @@
 }
 /* docs:end-article */
 
+/* docs:alternate-skin-tabs */
 :where(
     :where([data-docs-theme-scope], html[data-docs-preset])[data-docs-skin]:not(
         [data-docs-skin="default"]
@@ -1752,6 +1753,7 @@
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
+/* docs:end-alternate-skin-tabs */
 
 :where([data-docs-theme-scope], html[data-docs-preset])
   :is(.nav-mobile, .nav-folder, [data-slot="edition-list"])
