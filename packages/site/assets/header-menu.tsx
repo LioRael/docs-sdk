@@ -70,7 +70,7 @@ export function mountHeaderMenus(signal: AbortSignal) {
           const product = options.find(({ value }) => value === preferred?.product)
           const locale = preferred?.[context.localeKey]
           for (const [brand, initial] of brands) {
-            const href = product && product !== options[0] ? product.href : initial
+            const href = product?.href ?? initial
             brand.setAttribute("href", locale ? context.localize(href, locale) : href)
           }
         }
