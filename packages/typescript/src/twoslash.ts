@@ -24,7 +24,7 @@ export interface TwoslashOptions {
   root?: string
   /**
    * Compiler options for every block, on top of Twoslash's defaults (strict, ESNext). When the project has
-   * `@types/node`, blocks also see Node's types. A block can set its own with comments such as `// @jsx: react-jsx`.
+   * `@types/node`, blocks also see Node's types. A block can override them with a Twoslash compiler-option comment, such as one that sets `jsx` to `react-jsx`.
    */
   compilerOptions?: ts.CompilerOptions
 }

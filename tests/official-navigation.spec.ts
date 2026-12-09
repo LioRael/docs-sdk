@@ -211,7 +211,7 @@ test("a mobile drawer exposes the active product's sections and their groups", a
   const example = page.locator("main [data-docs-example-frame]")
   await example.getByRole("tab", { name: "Code", exact: true }).click()
   await expect(example.getByRole("combobox", { name: "Example source" })).toHaveText(
-    "controls.solid.tsx",
+    "framework-tabs.solid.tsx",
   )
   await menu.click()
   await expect(menu).toHaveAttribute("aria-expanded", "true")

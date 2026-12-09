@@ -5,8 +5,10 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:
 import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import ts from "typescript"
+import { capture, loadProject } from "@docs-sdk-dev/node"
+import type { ExampleVariant } from "@docs-sdk-dev/core"
+import { componentRegistry } from "../packages/core/src/components.js"
 import { generateProjectDeclarations } from "../packages/node/src/project-symbols.js"
-import frameworkExamples from "../apps/web/content/examples/framework-examples.extension.js"
 
 const codeBlock =
   /^```(ts|tsx|typescript|js|javascript|json)((?:[ \t]+(?:react|twoslash|title="[^"\n]+"))*)[ \t]*\n([\s\S]*?)^```$/gm
@@ -40,12 +42,15 @@ async function installThemeRecipe(project: string, pages: string) {
     writeFile(join(packageRoot, "react.mjs"), reactSource(solid)),
     writeFile(join(packageRoot, "react.d.mts"), reactSource(declaration)),
   ])
-  const packs = JSON.parse(
-    execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", project], {
-      cwd: packageRoot,
-      encoding: "utf8",
-    }),
-  ) as { filename: string; name: string }[]
+  // npm 10 reports an array and npm 12 an object keyed by package name.
+  const packs = Object.values<{ filename: string; name: string }>(
+    JSON.parse(
+      execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", project], {
+        cwd: packageRoot,
+        encoding: "utf8",
+      }),
+    ),
+  )
   assert.equal(packs.length, 1)
   const { filename, name } = packs[0]!
   assert.equal(name, "@acme/reading-theme")
@@ -194,8 +199,32 @@ async function extractFrameworkSources(
     string,
     { directory: string; packages: Map<string, string>; entries: Map<string, string> }
   >()
-  for (const { example } of frameworkExamples.examples) {
+  const site = resolve("apps/web")
+  const projectConfig = await loadProject(site, await capture(site))
+  const examples = componentRegistry([], [], undefined, projectConfig.examples).get(
+    "Example",
+  )?.exampleAssets
+  assert.ok(examples)
+  const callout = examples.get("framework-callout")?.example
+  assert.ok(callout?.variants)
+  for (const [host, implementation, packages] of [
+    ["solid", "solid", ["@docs-sdk-dev/solid"]],
+    ["react", "react", ["react", "@docs-sdk-dev/react"]],
+    ["next", "react", ["react", "@docs-sdk-dev/react"]],
+  ] as const) {
+    const variant: ExampleVariant | undefined = callout.variants.find(
+      ({ context }) => (context.integration ?? context.framework) === host,
+    )
+    assert.ok(variant, "missing Callout for " + host)
+    assert.deepEqual(variant.files, [
+      "content/examples/framework-callout." + implementation + ".tsx",
+    ])
+    assert.deepEqual(variant.setup?.packages, packages)
+  }
+  for (const { example } of examples.values()) {
+    if (!example.id.startsWith("framework-")) continue
     for (const variant of example.variants ?? []) {
+      if (variant.resource) continue
       const files = variant.files ?? []
       const detail = `${variant.id} (${variant.context?.framework})`
       assert.ok(files.includes(variant.source), `${detail}: missing entry source`)

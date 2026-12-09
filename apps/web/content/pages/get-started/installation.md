@@ -27,7 +27,7 @@ npm run build
 
 For static hosting, deploy the contents of `dist/site/`. For request-time rendering with the built-in Site server, follow [Deploy a site](/site/deploy/#serve-the-site-at-request-time). The generated project records the compatible package versions and commands in its own `package.json`.
 
-The Site defaults to Solid 2. To create a Site that renders with React, run `npm create docs-sdk@latest handbook -- --renderer react`. In an existing Site, set `site: { renderer: "react" }` in `docs.config.ts` and install `@docs-sdk-dev/react`, `react` and `react-dom`. See [theme customization](/site/appearance/) for project-owned JSX.
+The 0.4.0 starter renders the Site with Solid 2. The source checkout additionally supports `--renderer react` and `site: { renderer: "react" }`. These options are not available in 0.4.0. To try React in a standalone Site before a release includes it, use the [matching source tarballs](/reference/compatibility/#release-behavior). To render documents within an app that owns its routes, use a [Framework host starter](/framework/hosts/) instead.
 
 ## Add docs to an existing repository
 
@@ -41,4 +41,4 @@ Move one real guide into `content/guide/`, preserve its title, then build and op
 npm ls @docs-sdk-dev/site @docs-sdk-dev/cli
 ```
 
-For agent-assisted setup, install the [official Skill for your product](/agent/skills/). Use the installed package manual, README and public declarations for version-specific instructions. The website tracks the source tree. The [compatibility reference](/reference/compatibility/) explains the package boundaries.
+For agent-assisted setup, install the [official Skill for your product](/agent/skills/). Use the installed package manual, README and public declarations for version-specific instructions. This website tracks the source tree, which can be ahead of the npm release. The [compatibility reference](/reference/compatibility/#release-behavior) lists what 0.4.0 includes and what is still unreleased.

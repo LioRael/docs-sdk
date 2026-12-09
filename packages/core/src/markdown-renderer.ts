@@ -203,7 +203,9 @@ const componentHtml = {
               dataDocsExampleName: example.id,
               dataDocsExampleExport: example.export,
               dataDocsExampleServerPreview: example.serverPreview === false ? "off" : undefined,
-              dataDocsExampleSetup: example.setup && JSON.stringify(example.setup),
+              dataDocsExampleSetup: example.setup?.packages.length
+                ? JSON.stringify(example.setup)
+                : undefined,
               dataDocsExampleFiles:
                 !example.variants && example.files && JSON.stringify(example.files),
               dataDocsExampleContext: JSON.stringify(example.projectionContext ?? example.context),
@@ -465,6 +467,7 @@ export function anchorElements(
 ) {
   const anchors: string[] = []
   const headings: { id: string; text: string; depth: number }[] = []
+  const conditionalHeadings: { id: string; text: string; depth: number; index: number }[] = []
   const indexes: number[] = []
   const exampleAnchors: { node: HastNode; id: string }[] = []
   const placements: { element: HastNode; index: number; headingCount: number }[] = []
@@ -525,8 +528,10 @@ export function anchorElements(
       for (let count = 1; headingIds.has(id); count++) id = `${base}-${count}`
       occupied.add(id)
       headingIds.add(id)
-      if (!hidden) {
-        headings.push({ id, text: label, depth: Number(node.tagName!.slice(1)) })
+      const depth = Number(node.tagName!.slice(1))
+      if (hidden) conditionalHeadings.push({ id, text: label, depth, index: headings.length })
+      else {
+        headings.push({ id, text: label, depth })
         indexes.push(index)
       }
       node.properties = {
@@ -578,6 +583,7 @@ export function anchorElements(
   return {
     semanticEntries,
     ...(headings.length ? { headings } : {}),
+    ...(conditionalHeadings.length ? { conditionalHeadings } : {}),
     ...(anchors.length ? { anchors } : {}),
     headingSourceIndexes: indexes,
     ...(needsIndexes && { headingIndexes: { count: emitted.length, indexes: portableIndexes } }),

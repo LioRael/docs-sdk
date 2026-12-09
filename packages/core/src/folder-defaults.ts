@@ -45,6 +45,7 @@ export type RouteParameterDeclaration =
   | readonly RouteParameterChoice[]
   | { source: string; dimension?: string }
   | { values: readonly RouteParameterChoice[]; dimension: string }
+  | { dimension: string }
 
 export interface FolderMetadata {
   title?: LocalizedText

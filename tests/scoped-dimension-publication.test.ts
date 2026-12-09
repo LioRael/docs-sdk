@@ -19,13 +19,13 @@ test("Markdown, source views and generated editions publish their inherited cont
     "docs.config.ts",
     `import { inlineSource } from "@docs-sdk-dev/core/sources";
 
-    import {defineView, files} from "@docs-sdk-dev/core/authoring"
+    import {defineSourceView, files} from "@docs-sdk-dev/core/authoring"
     const options = {kind:"preference", values:["native","custom"], default:"custom"}
     const source = files("source/*.md")
     export default {
       dimensions: {locale:{values:["en","fr"],default:"en"}},
       scopes: {sample:{dimensions:{framework:{kind:"preference",values:["solid","vue"],default:"solid"}}}},
-      views:[defineView({id:"library",from:source,route:"/library/"})],
+      views:[defineSourceView({id:"library",from:source,route:"/library/"})],
       pages:[{id:"notes",scope:"sample",title:"notes",file:"docs.config.ts",dimensionDefinitions:{style:options},parts:[{markdown:"View {{context.style}}"}]}],
       collections:[{id:"generated",scope:"sample",from: inlineSource(() => ["en","fr"].map(locale=>({
         id:"card",title:"Card",dimensions:{locale},...(locale==="en"&&{dimensionDefinitions:{style:options}}),data:{}}))),

@@ -79,9 +79,9 @@ export interface ComponentDefinition<
   /** Download published browser resources ahead of activation. Defaults to auto. */
   preload?: IslandPreload
   /**
-   * The framework `web` is written for: `solid` (the default), `react` (needs react and react-dom installed), `vue` (a
-   * `.vue` module; needs vue and @vitejs/plugin-vue) or `svelte` (a `.svelte` module; needs svelte and
-   * @sveltejs/vite-plugin-svelte).
+   * The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),
+   * `vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`
+   * and `@sveltejs/vite-plugin-svelte`).
    */
   framework?: ComponentFramework
 }

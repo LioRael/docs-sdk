@@ -7,9 +7,19 @@ import { join, resolve } from "node:path"
 import { isDeepStrictEqual, promisify, stripVTControlCharacters } from "node:util"
 import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import type { ExampleVariant } from "../packages/core/src/model.js"
+import { componentRegistry } from "../packages/core/src/components.js"
+import { capture, loadProject } from "@docs-sdk-dev/node"
 import matrix from "./fixtures/official-documentation-capabilities.json" with { type: "json" }
-import frameworkExamples from "../apps/web/content/examples/framework-examples.extension.js"
 
+const site = resolve("apps/web")
+const official = await loadProject(site, await capture(site))
+const examples = componentRegistry([], [], undefined, official.examples).get(
+  "Example",
+)?.exampleAssets
+const frameworkExamples = [...(examples?.values() ?? [])].filter(
+  ({ example }) =>
+    example.id.startsWith("framework-") && !example.variants?.some((variant) => variant.resource),
+)
 const base = "http://localhost"
 const output = process.env.DOCS_OFFICIAL_TEST_OUTPUT ?? "apps/web/dist/site"
 const components = "/framework/components/"
@@ -87,8 +97,8 @@ test("published native examples have a first frame in every official framework p
           const variants = JSON.parse(
             host?.attrs.find(({ name }) => name === "data-docs-example-variants")?.value ?? "[]",
           ) as ExampleVariant[]
-          const published = variants.find(
-            (variant) => variant.context.framework === selected.context?.framework,
+          const published = variants.find((variant) =>
+            isDeepStrictEqual(variant.context, selected.context),
           )
           if (!published || !isDeepStrictEqual(moduleFields(published), moduleFields(selected)))
             missing.push(`${file} ${name}: incorrect published module or source bundle`)
@@ -118,10 +128,7 @@ test("published native examples have a first frame in every official framework p
     }
   }
   expect([...coverage].sort()).toEqual(
-    [
-      ...frameworkExamples.examples.map(({ example }) => example.id),
-      "framework-resource-preview",
-    ].sort(),
+    [...frameworkExamples.map(({ example }) => example.id), "framework-resource-preview"].sort(),
   )
   expect(missing).toEqual([])
   for (const { guide, example } of matrix.uiComponents) {
@@ -250,7 +257,7 @@ for (const width of [390, 1280]) {
       releaseExample()
       await expect(
         frame
-          .locator("[data-docs-example] .framework-demo")
+          .locator("[data-docs-example]")
           .getByRole("list")
           .getByText("Capture", { exact: true }),
       ).toBeVisible()
@@ -432,13 +439,13 @@ test("the official Table opens the preview and offers source without props", asy
   try {
     await frame.getByRole("tab", { name: "源码", exact: true }).click()
     await requested
-    await expect(frame.getByText("table.solid.tsx", { exact: true })).toBeVisible()
+    await expect(frame.getByText("framework-table.solid.tsx", { exact: true })).toBeVisible()
     await expect(pre).toHaveCount(0)
   } finally {
     releaseHighlighter()
   }
   await expect(pre).toHaveAttribute("data-highlighted", "")
-  await expect(pre.locator("code")).toContainText("export function TableExample()")
+  await expect(pre.locator("code")).toContainText("export default function TableExample()")
   await expect(pre.locator("code span[style]").first()).toBeVisible()
   await expect(table).toBeHidden()
   await preview.click()
@@ -645,8 +652,8 @@ test("the official Steps example switches between its live preview and actual so
   await expect(start).toBeHidden()
   const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
   const displayedCode = source.locator("pre[data-docs-example-source] code")
-  const sourceFile = frame.getByRole("combobox", { name: "示例源码" })
-  await expect(sourceFile).toHaveText("steps.solid.tsx")
+  await expect(toolbar.getByText("framework-steps.solid.tsx", { exact: true })).toBeVisible()
+  await expect(toolbar.getByRole("combobox", { name: "示例源码" })).toHaveCount(0)
   await expect(toolbar.getByRole("button", { name: "复制", exact: true })).toHaveCSS(
     "box-shadow",
     "none",
@@ -663,7 +670,7 @@ test("the official Steps example switches between its live preview and actual so
   await page.emulateMedia({ colorScheme: "dark" })
   await expect(token).not.toHaveCSS("color", lightColor)
   const raw = await readFile(
-    "apps/web/content/examples/_components/framework/steps.solid.tsx",
+    "apps/web/content/examples/_playgrounds/framework-steps.solid.tsx",
     "utf8",
   )
   expect(await displayedCode.textContent()).toBe(raw)
@@ -774,7 +781,7 @@ test("React and Next.js previews use the React example with manual keyboard acti
   const exampleModules = new Set<string>()
   page.on("request", (request) => {
     const file = new URL(request.url()).pathname.split("/").at(-1)
-    if (file && /^(?:controls\.(?:solid|react)|_virtual_docs-react-islands)-/.test(file))
+    if (file && /^(?:framework-tabs\.(?:solid|react)|_virtual_docs-react-islands)-/.test(file))
       exampleModules.add(file)
   })
   const route = components + "disclosure/tabs/"
@@ -792,8 +799,8 @@ test("React and Next.js previews use the React example with manual keyboard acti
     await page.getByRole("option", { name: framework, exact: true }).click()
   }
   await expect(reader).toBeVisible()
-  expect([...exampleModules].some((file) => file.startsWith("controls.solid-"))).toBe(true)
-  expect([...exampleModules].some((file) => file.startsWith("controls.react-"))).toBe(false)
+  expect([...exampleModules].some((file) => file.startsWith("framework-tabs.solid-"))).toBe(true)
+  expect([...exampleModules].some((file) => file.startsWith("framework-tabs.react-"))).toBe(false)
   expect([...exampleModules].some((file) => file.startsWith("_virtual_docs-react-islands-"))).toBe(
     false,
   )
@@ -801,7 +808,7 @@ test("React and Next.js previews use the React example with manual keyboard acti
   await select("React")
   await expect(page).toHaveURL(/ctx\.framework=react/)
   await expect(reader).toBeVisible()
-  expect([...exampleModules].some((file) => file.startsWith("controls.react-"))).toBe(true)
+  expect([...exampleModules].some((file) => file.startsWith("framework-tabs.react-"))).toBe(true)
   await expect(reader).toHaveAttribute("aria-selected", "true")
   await reader.focus()
   await reader.press("ArrowRight")
@@ -813,22 +820,20 @@ test("React and Next.js previews use the React example with manual keyboard acti
 
   const frame = page.locator("[data-docs-example-frame]")
   await frame.getByRole("tab", { name: "Code", exact: true }).click()
-  await expect(frame.getByText("controls.react.tsx", { exact: true })).toBeVisible()
+  await expect(frame.getByText("framework-tabs.react.tsx", { exact: true })).toBeVisible()
   const copiedSource = async (file: string) => {
     const panel = frame.getByRole("tabpanel", { name: "Code", exact: true })
     const source = panel.locator("pre[data-docs-example-source] code")
-    const bytes = await readFile("apps/web/content/examples/_components/framework/" + file, "utf8")
+    const bytes = await readFile("apps/web/content/examples/" + file, "utf8")
     await expect(source).toBeVisible()
     expect(await source.textContent()).toBe(bytes)
     await frame.getByRole("button", { name: "Copy", exact: true }).click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(bytes)
   }
-  await copiedSource("controls.react.tsx")
+  await copiedSource("framework-tabs.react.tsx")
   const installation = page.locator("[data-docs-example-installation]")
   await expect(installation.getByRole("heading", { name: "Setup" })).toBeVisible()
-  await expect(
-    installation.getByText(/^bun add react react-dom @docs-sdk-dev\/react/),
-  ).toBeVisible()
+  await expect(installation.getByText(/^bun add react @docs-sdk-dev\/react$/)).toBeVisible()
   await frame.getByRole("tab", { name: "Preview", exact: true }).click()
   await expect(author).toHaveAttribute("aria-selected", "true")
 
@@ -838,11 +843,11 @@ test("React and Next.js previews use the React example with manual keyboard acti
   await author.click()
   await expect(demo.getByText("Selected tab author")).toBeVisible()
   await frame.getByRole("tab", { name: "Code", exact: true }).click()
-  await expect(frame.getByText("controls.react.tsx", { exact: true })).toBeVisible()
+  await expect(frame.getByText("framework-tabs.react.tsx", { exact: true })).toBeVisible()
 
   await select("SolidJS")
-  await expect(frame.getByText("controls.solid.tsx", { exact: true })).toBeVisible()
-  await copiedSource("controls.solid.tsx")
+  await expect(frame.getByText("framework-tabs.solid.tsx", { exact: true })).toBeVisible()
+  await copiedSource("framework-tabs.solid.tsx")
 })
 
 for (const width of [390, 1280]) {
@@ -869,12 +874,12 @@ for (const width of [390, 1280]) {
 
     await code.click()
     await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
-    await expect(frame.getByText("controls.solid.tsx", { exact: true })).toBeVisible()
+    await expect(frame.getByText("framework-tabs.solid.tsx", { exact: true })).toBeVisible()
 
     await select("React")
     await expect(usage).toContainText("@docs-sdk-dev/react/content/client")
     await expect(code).toHaveAttribute("aria-selected", "true")
-    await expect(frame.getByText("controls.react.tsx", { exact: true })).toBeVisible()
+    await expect(frame.getByText("framework-tabs.react.tsx", { exact: true })).toBeVisible()
     await expect(panel.locator("pre[data-docs-example-source]")).toContainText(
       "@docs-sdk-dev/react/content/client",
     )
@@ -882,7 +887,7 @@ for (const width of [390, 1280]) {
     await select("SolidJS")
     await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
     await expect(code).toHaveAttribute("aria-selected", "true")
-    await expect(frame.getByText("controls.solid.tsx", { exact: true })).toBeVisible()
+    await expect(frame.getByText("framework-tabs.solid.tsx", { exact: true })).toBeVisible()
   })
 }
 
@@ -911,9 +916,9 @@ test("Tabs keeps a painted preview during a cold framework switch in both direct
   }
 
   const route = base + components + "disclosure/tabs/"
-  const solidModule = await pause(/\/assets\/controls\.solid-[^/]+\.js$/)
+  const solidModule = await pause(/\/assets\/framework-tabs\.solid-[^/]+\.js$/)
   const reactPage = await pause(/\/__docs-context\/[^/]+\.html$/)
-  const reactModule = await pause(/\/assets\/controls\.react-[^/]+\.js$/)
+  const reactModule = await pause(/\/assets\/framework-tabs\.react-[^/]+\.js$/)
   const solidPage = await pause(/\/disclosure\/tabs\/\?ctx\.framework=solid$/)
   const frame = page.locator("[data-docs-example-frame]")
   const snapshot = frame.locator("[data-docs-example-prerender]")
@@ -1002,7 +1007,7 @@ test("Tabs keeps a painted preview during a cold framework switch in both direct
 })
 
 test("the React preview exposes a retry after its module request fails", async ({ page }) => {
-  const pattern = /\/assets\/controls\.react-[^/]+\.js$/
+  const pattern = /\/assets\/framework-tabs\.react-[^/]+\.js$/
   await page.route(pattern, (route) => route.abort())
   await page.goto(base + components + "disclosure/tabs/?ctx.framework=react")
   const frame = page.locator("[data-docs-example-frame]")
@@ -1538,13 +1543,11 @@ test("every registered native example has a published guide and preview check", 
     ...staticPreviews.keys(),
     ...liveGuideCases.map(({ example }) => example),
   ])
-  expect([...checked].sort()).toEqual(
-    frameworkExamples.examples.map(({ example }) => example.id).sort(),
-  )
+  expect([...checked].sort()).toEqual(frameworkExamples.map(({ example }) => example.id).sort())
 })
 
 const nativeExamples = new Map(
-  frameworkExamples.examples.map(({ example }) => [example.id, example.variants]),
+  frameworkExamples.map(({ example }) => [example.id, example.variants ?? []]),
 )
 
 function moduleFields(variant: ExampleVariant) {
@@ -1554,7 +1557,7 @@ function moduleFields(variant: ExampleVariant) {
 
 function sharesReactModule(example: string) {
   const variants = nativeExamples.get(example)
-  const react = variants?.find(({ context }) => context.framework === "react")
+  const react = variants?.find(({ context }) => context.integration === "react")
   const next = variants?.find(({ context }) => context.integration === "next")
   return react && next && isDeepStrictEqual(moduleFields(react), moduleFields(next))
 }
@@ -1620,7 +1623,7 @@ for (const framework of ["solid", "react", "next"]) {
         JSON.stringify(hostContext(framework)),
       )
       await frame.scrollIntoViewIfNeeded()
-      const demo = mounted.locator(".framework-demo")
+      const demo = mounted
       await expect(demo).toBeVisible()
       await demoChecks[example!]!(demo, frame, page, framework)
       await expect(frame.locator("[data-docs-example-prerender]")).toBeHidden()
@@ -1684,7 +1687,7 @@ test("initial fragment positioning gives way to reading before the document fini
   const delayed = new Promise<void>((resolve) => {
     release = resolve
   })
-  await page.route(/\/assets\/table\.solid-[\w-]+\.js$/, async (route) => {
+  await page.route(/\/assets\/framework-table\.solid-[\w-]+\.js$/, async (route) => {
     await delayed
     await route.fallback()
   })

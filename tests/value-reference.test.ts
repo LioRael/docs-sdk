@@ -4,9 +4,11 @@ import {
   componentRegistry,
   createCompiler,
   buildSemanticIndex,
+  parseValueReference,
   value,
   valueToken,
   resolveValue,
+  type ValueReference,
 } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
 
@@ -85,7 +87,7 @@ test("the same entity-field reference produces escaped Markdown, MDX, JSON and t
     assert.ok(files[0]!.sections[0]!.artifacts[0]!.markdown.includes(token))
   }
 })
-test("providers declare stable references and report nested missing values and cycles at the caller", () => {
+test("computations declare stable references and report nested missing values and cycles at the caller", () => {
   const at = { source: "guide.mdx", line: 4 }
   assert.throws(
     () =>
@@ -100,8 +102,12 @@ test("providers declare stable references and report nested missing values and c
     code: "DOCS_VALUE_MISSING",
     location: at,
   })
+  assert.throws(() => resolveValue(value.compute("absent"), { computed: {} }, at), {
+    code: "DOCS_VALUE_MISSING",
+    location: at,
+  })
 })
-test("one trusted computation resolves legacy providers and parameterized calls with the same dependencies", () => {
+test("one trusted computation resolves selected and parameterized calls with the same dependencies", () => {
   const at = { source: "guide.mdx", line: 4 }
   const environment: import("@docs-sdk-dev/core").ValueEnvironment = {
     data: { version: "2" },
@@ -113,27 +119,28 @@ test("one trusted computation resolves legacy providers and parameterized calls 
             : { name: String(args ?? "v") + read(value.data("version")) },
         provenance: [{ source: "docs.config.ts" }],
       }),
-      cycle: (_, read) => ({ value: read(value.provider("cycle")) }),
+      cycle: (_, read) => ({ value: read(value.compute("cycle")) }),
     },
   }
-  const legacy = resolveValue(value.provider("release", "name"), environment, at)
+  const parsed = parseValueReference("compute.release#name")!
+  assert.deepEqual(parsed, { kind: "compute", key: "release", select: "name" })
+  const token = resolveValue(parsed, environment, at)
   const compute = resolveValue({ ...value.compute("release"), select: "name" }, environment, at)
-  assert.equal(legacy.value, "v2")
-  assert.equal(compute.value, legacy.value)
-  assert.deepEqual(compute.provenance, legacy.provenance)
-  assert.deepEqual(compute.reads?.slice(0, -1), legacy.reads?.slice(0, -1))
+  assert.equal(compute.value, "v2")
+  assert.equal(token.value, compute.value)
+  assert.deepEqual(token.provenance, compute.provenance)
+  assert.deepEqual(token.reads, compute.reads)
   const prefixed = resolveValue(value.compute("release", "edition-"), environment, at)
   assert.deepEqual(prefixed.value, { name: "edition-2" })
-  assert.equal(
-    resolveValue(
-      value.provider("release"),
-      {
-        ...environment,
-        providers: { release: () => ({ value: "existing" }) },
-      },
-      at,
-    ).value,
-    "existing",
+  assert.equal(parseValueReference("provider.release"), undefined)
+  assert.throws(
+    () =>
+      resolveValue(
+        { kind: "provider", key: "release" } as unknown as ValueReference,
+        environment,
+        at,
+      ),
+    { code: "DOCS_VALUE_REFERENCE", location: at },
   )
   assert.throws(() => resolveValue(value.compute("cycle"), environment, at), {
     code: "DOCS_VALUE_CYCLE",

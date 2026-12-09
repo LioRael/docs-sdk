@@ -235,38 +235,9 @@ export function defineSourceView<
   return queryView<SourceData<From>, From, typeof definition>(definition)
 }
 
-/** @deprecated Compose document content in an authored document. */
-export function defineView<
-  const Definition extends {
-    id?: string
-    route?: string
-    from?: never
-    content: readonly unknown[]
-  },
->(definition: Definition): Definition
-export function defineView<Value extends object>(
-  definition: QueryDefinition<Value>,
-): ReturnType<typeof queryView<Value, string, QueryDefinition<Value>>>
-export function defineView<From extends object>(
-  definition: QueryDefinition<SourceData<From>, From>,
-): ReturnType<typeof queryView<SourceData<From>, From, QueryDefinition<SourceData<From>, From>>>
-export function defineView<From extends object>(
-  definition: InferredQueryDefinition<SourceData<From>, From>,
-): ReturnType<
-  typeof queryView<SourceData<From>, From, InferredQueryDefinition<SourceData<From>, From>>
->
-export function defineView(
-  definition: { id?: string; content: readonly unknown[] } | { id?: string; from: unknown },
-): unknown {
-  if ("content" in definition) {
-    if ("from" in definition)
-      throw new DocsError(
-        "DOCS_QUERY_SOURCE",
-        "A view declares either a source query or composed content.",
-      )
-    return definition
-  }
-  return queryView<object, unknown, typeof definition>(definition)
+/** Query records a headless host supplies under a source name, such as published facts read through Reader. */
+export function defineQueryView<Value extends object>(definition: QueryDefinition<Value>) {
+  return queryView<Value, string, typeof definition>(definition)
 }
 
 function queryView<

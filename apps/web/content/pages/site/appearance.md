@@ -17,7 +17,7 @@ export default defineConfig({
 
 Check the resulting links, focus indicators and active controls in both light and dark appearances. Try the mobile menu with the keyboard as well as a pointer.
 
-For a reusable set of tokens, export a preset with `defineTokens`. For structural changes, call `defineTheme` from the host’s Solid or React theme entry. The Site defaults to Solid 2 and can select React with `site.renderer`. A custom theme can supply renderers and replace a layout while retaining the same manifest, navigation data, search and Markdown output. Consult the [configuration declarations](/reference/api/site-config/) for the distinction between a preset and a complete theme.
+For a reusable set of tokens, export a preset with `defineTokens`. For structural changes, call `defineTheme` from the host’s Solid or React theme entry. The Site renders with Solid 2. Selecting React with `site.renderer` is available from source, not npm 0.4.0. A custom theme can supply renderers and replace a layout while retaining the same manifest, navigation data, search and Markdown output. Consult the [configuration declarations](/reference/api/site-config/) for the distinction between a preset and a complete theme.
 
 If an application already owns the shell, use its [native adapter](/framework/hosts/). To offer an appearance control, import `ThemeSwitcher` from `@docs-sdk-dev/solid/appearance` or `@docs-sdk-dev/react/client`. The control follows the operating system until the reader chooses Light or Dark, and shares the Site's saved preference. Render `appearanceScript` from the adapter's `/theme` entry as an inline script in the document head before the stylesheets. It applies a saved choice before the first paint. If the host hydrates the root `html` element with React, set `suppressHydrationWarning` there because the script may update its theme attribute.
 
@@ -63,7 +63,7 @@ See [scoped Site layouts](/framework/custom-layout/#scope-a-site-theme) for fold
 
 ## Enable a Site plugin
 
-This convention is available in the source distribution. Check the [compatibility reference](/reference/compatibility/) for your installed release.
+This convention is available since 0.4.0. Check the [compatibility reference](/reference/compatibility/) for your installed release.
 
 Run `docs add image-zoom` to review the activation file. Apply the returned review with `docs add image-zoom --apply <review>`, then run your usual build. The Site catalog also offers `page-actions`, `twoslash` and `ask-ai`. Review the Ask AI endpoint before enabling that plugin.
 

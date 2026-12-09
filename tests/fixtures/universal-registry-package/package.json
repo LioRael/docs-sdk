@@ -1,0 +1,6 @@
+{
+  "name": "universal-registry-package",
+  "version": "1.0.0",
+  "private": true,
+  "docsSdkRegistryFile": "registry/registry.json"
+}

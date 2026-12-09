@@ -421,7 +421,7 @@ export async function buildSiteAssets(
         ...frameworks,
         solid?.(solidOptions),
         examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
-        clientFeaturesPlugin(clientFeatures),
+        clientFeaturesPlugin(clientFeatures, framework),
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
         themePlugin(

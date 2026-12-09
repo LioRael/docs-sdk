@@ -8,6 +8,7 @@ import {
   type PublishedNavigation,
   type OutlineView,
   type OutlineDocument,
+  type OutlineEntry,
 } from "@docs-sdk-dev/reader"
 import { createLocaleResolver, localeGroupKey } from "./locale-editions.js"
 import type { EditionPolicy } from "./editions.js"
@@ -203,15 +204,74 @@ export interface OutlineItem {
   anchor: string
   text: string
   level: number
+  /** The heading is in a document State branch that starts hidden. Hosts show the entry with its heading. */
+  hidden?: true
 }
-/** Works on compiled documents (headings on artifacts) and manifest entries (headings on sections). */
-export function pageOutline(document: OutlineDocument): OutlineItem[] {
-  const entries = semanticOutline(document, outlineViews.compact)
+type OutlineSection = OutlineDocument["sections"][number]
+type BranchSource = NonNullable<OutlineSection["artifacts"]>[number] & {
+  conditionalHeadings?: readonly { id: string; text: string; depth: number; index: number }[]
+}
+type BranchDocument = Omit<OutlineDocument, "sections"> & {
+  sections: readonly (Omit<OutlineSection, "artifacts"> & { artifacts?: readonly BranchSource[] })[]
+}
+
+/** Place the headings of hidden State branches in document order so every branch shares one outline. */
+function withStateBranches(document: BranchDocument) {
+  const hidden = new Set<string>()
+  const sections = document.sections.map((section) => {
+    if (!section.artifacts?.some((artifact) => artifact.conditionalHeadings?.length)) return section
+    const artifacts = section.artifacts.map(({ conditionalHeadings: branches, ...artifact }) => {
+      if (!branches?.length) return artifact
+      const visible = artifact.headings ?? []
+      const headings: { id: string; text: string; depth: number }[] = []
+      const shifted: number[] = []
+      let next = 0
+      for (let index = 0; index <= visible.length; index++) {
+        while (branches[next]?.index === index) {
+          const { index: _index, ...heading } = branches[next++]!
+          hidden.add(heading.id)
+          headings.push(heading)
+        }
+        shifted.push(headings.length)
+        if (index < visible.length) headings.push(visible[index]!)
+      }
+      return {
+        ...artifact,
+        headings,
+        ...(artifact.outline && {
+          outline: artifact.outline.map((item) =>
+            item.position
+              ? { ...item, position: { ...item.position, index: shifted[item.position.index]! } }
+              : item,
+          ),
+        }),
+      }
+    })
+    return { ...section, artifacts }
+  })
+  return { document: hidden.size ? { ...document, sections } : document, hidden }
+}
+
+/**
+ * Works on compiled documents (headings on artifacts) and manifest entries (headings on sections). The Web outline
+ * includes headings from every document State branch, and entries whose headings start hidden have `hidden: true`.
+ * Pass an outline view to select entries from the full outline instead.
+ */
+export function pageOutline(document: BranchDocument): OutlineItem[]
+export function pageOutline(
+  document: BranchDocument,
+  view?: OutlineView,
+): OutlineItem[] | (OutlineEntry & { hidden?: true })[]
+export function pageOutline(document: BranchDocument, view?: OutlineView) {
+  const { document: branches, hidden } = withStateBranches(document)
+  const mark = <Entry extends { anchor: string }>(entry: Entry): Entry & { hidden?: true } =>
+    hidden.has(entry.anchor) ? { ...entry, hidden: true } : entry
+  if (view) return semanticOutline(branches, view).map(mark)
   const levels = new Map<string, number>()
-  return entries.map(({ anchor, text, parent }) => {
+  return semanticOutline(branches, outlineViews.compact).map(({ anchor, text, parent }) => {
     const level = (parent ? (levels.get(parent) ?? 0) : 0) + 1
     levels.set(anchor, level)
-    return { anchor, text, level }
+    return mark<OutlineItem>({ anchor, text, level })
   })
 }
 
@@ -264,8 +324,9 @@ export function documentParts(
 ) {
   return {
     navigation: navigation.for(document, requested),
-    outline: (document.outlineView === undefined ? view : document.outlineView)
-      ? semanticOutline(document, document.outlineView ?? view)
-      : pageOutline(document),
+    outline: pageOutline(
+      document,
+      (document.outlineView === undefined ? view : document.outlineView) ?? undefined,
+    ),
   }
 }

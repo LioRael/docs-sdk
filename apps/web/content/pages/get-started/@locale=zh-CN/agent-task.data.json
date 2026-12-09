@@ -152,13 +152,13 @@
     },
     {
       "path": ["hosts", "react", "scaffold"],
-      "from": "Follow https://docs-sdk.dev/framework/hosts/ to run the source creator with --framework react and install matching tarballs.",
-      "value": "按 https://docs-sdk.dev/zh-CN/framework/hosts/ 的步骤运行源码中的脚手架并传入 --framework react，再安装同一版本的 tarball。"
+      "from": "Run npm create docs-sdk@latest handbook -- --framework react, then cd handbook and npm install.",
+      "value": "运行 npm create docs-sdk@latest handbook -- --framework react，再运行 cd handbook 和 npm install。"
     },
     {
       "path": ["hosts", "react", "install"],
-      "from": "Use React 19. Check npm view @docs-sdk-dev/react version before installing @docs-sdk-dev/react. If the adapter is unavailable, use the matching tarball workflow in https://docs-sdk.dev/framework/hosts/.",
-      "value": "使用 React 19。运行 npm view @docs-sdk-dev/react version 确认适配器可用。所需版本尚未发布时，按 https://docs-sdk.dev/zh-CN/framework/hosts/ 中的步骤安装同一版本的 tarball。"
+      "from": "Use React 19. The starter pins compatible React and Docs SDK dependencies. For an existing app, follow https://docs-sdk.dev/framework/hosts/.",
+      "value": "使用 React 19。模板已固定彼此兼容的 React 与 Docs SDK 依赖。接入现有应用时，参考 https://docs-sdk.dev/zh-CN/framework/hosts/。"
     },
     {
       "path": ["hosts", "react", "run"],
@@ -177,13 +177,13 @@
     },
     {
       "path": ["hosts", "next", "scaffold"],
-      "from": "Follow https://docs-sdk.dev/framework/hosts/ to run the source creator with --framework next and install matching tarballs.",
-      "value": "按 https://docs-sdk.dev/zh-CN/framework/hosts/ 的步骤运行源码中的脚手架并传入 --framework next，再安装同一版本的 tarball。"
+      "from": "Run npm create docs-sdk@latest handbook -- --framework next, then cd handbook and npm install.",
+      "value": "运行 npm create docs-sdk@latest handbook -- --framework next，再运行 cd handbook 和 npm install。"
     },
     {
       "path": ["hosts", "next", "install"],
-      "from": "Use Next.js 16 and React 19. Check npm view @docs-sdk-dev/next version and npm view @docs-sdk-dev/react version before installing @docs-sdk-dev/next and @docs-sdk-dev/react. Use the matching tarball workflow in https://docs-sdk.dev/framework/hosts/ for unavailable versions.",
-      "value": "使用 Next.js 16 和 React 19。通过 npm view 确认 @docs-sdk-dev/next 和 @docs-sdk-dev/react 都有对应版本。否则按 https://docs-sdk.dev/zh-CN/framework/hosts/ 中的步骤安装匹配的 tarball。"
+      "from": "Use Next.js 16 and React 19. The starter pins compatible Next.js, React and Docs SDK dependencies. For an existing app, follow https://docs-sdk.dev/framework/hosts/.",
+      "value": "使用 Next.js 16 和 React 19。模板已固定彼此兼容的 Next.js、React 与 Docs SDK 依赖。接入现有应用时，参考 https://docs-sdk.dev/zh-CN/framework/hosts/。"
     },
     {
       "path": ["hosts", "next", "run"],

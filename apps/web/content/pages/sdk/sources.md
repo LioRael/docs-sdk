@@ -5,7 +5,7 @@ description: "Connect captured inputs, discover records and publish Source facts
 
 # Connect and discover source records
 
-Start with what the producer needs to read. If a directory already holds finished pages, use file discovery and a Source View. If the input is structured data, use a Source to extract records. A named Source can emit facts, relations, diagnostics and assets directly. Register it in `sources` on the project or Extension. A fact-only Source does not create a document.
+Start with what the producer needs to read. If a directory already holds finished pages, use file discovery and a Source View. If the input is structured data, use a Source to extract records. Besides records, a Source can return facts, relations, diagnostics and assets directly. Register a Source that publishes them in `sources` on the project or Extension. A Source that returns only facts creates no document. Records become pages only through a Collection.
 
 | Responsibility                                             | Resource                                                                              |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -56,7 +56,13 @@ For governed token definitions, use the [token example](https://github.com/LioRa
 
 Use `defineSource({ discover, extract })` when enumeration and extraction are separate. A discover result includes a stable ID and source path. Extract the record through `context.read` so input revisions can be tracked. If the adapter needs reusable validated options, provide their Standard Schema plus either `load(options, context)` or the configured `discover` and `extract` pair. Supply a `record` schema when adapter outputs need validation too.
 
-Share the same Source instance among Collections to reuse extraction. Use `await context.readSource(other)` to consume another configured Source in the same capture. Its dependencies and restrictions accompany the result. Keep byte access in the adapter and avoid credentials in record data, page source or output metadata.
+Share the same Source instance among Collections to reuse extraction. A build loads each instance once per scope, selection and set of route parameters.
+
+Call `await context.readSource(other)` to compose Sources. It returns the complete output of another Source from the same capture: records, facts, relations, assets and diagnostics. The other Source runs with its `sourceId` as its scope, or with the caller's scope when it has no ID. Pass `{ scope }` to choose another. Reading a Source does not publish its output. Register it in `sources` or a Collection when its own facts or pages should appear.
+
+The consuming Source inherits what it read. Its records, facts and assets carry the access rules of the upstream records, facts, assets and protected Collections. Its receipt includes the upstream input reads, and `docs sources inspect` names the upstream Source. A cached consumer runs again when an upstream output changes. It is cached only when each upstream Source is registered once under its `sourceId` and returns portable data. A Source that reaches itself through `readSource` fails with `DOCS_SOURCE_CYCLE`.
+
+Each output must use unique record keys and fact IDs (`DOCS_SOURCE_CONFLICT`) and unique relative asset paths (`DOCS_SOURCE_ASSET`). A diagnostic with `error` severity stops the build at its location. When a Source declares `inputs`, reading any other path fails with `DOCS_SOURCE_INPUT`. Keep byte access in the adapter and avoid credentials in record data, page source or output metadata. A Source that returns a credential it read fails with `DOCS_SOURCE_SECRET`.
 
 An adapter can opt into scalar predicate pushdown with `acceptsSelection: true`. When the host supplies `context.selection`, return the exact predicate as `appliedWhere` after executing it. A receipt records the applied stage. The host keeps complete candidates for views that need edition or access resolution before filtering and paging.
 
@@ -68,7 +74,7 @@ An installed-declaration extractor can opt into the host’s `memoizeDeclaration
 
 ## Publish GraphQL and AsyncAPI references [#schema-sources]
 
-The schema entries below are available in the workspace distribution. Check the package’s installed exports before using them. [Package compatibility](/reference/compatibility/)
+The schema entries below are available since 0.4.0. Check the package’s installed exports before using them. [Package compatibility](/reference/compatibility/)
 
 Use a schema Source when your documentation needs to refer to declared types or event contracts. Put the schema bytes under the project and add the Sources to the `collections` in `docs.config.ts`. Install `@docs-sdk-dev/openapi` and its optional `graphql` peer if using the GraphQL entry.
 

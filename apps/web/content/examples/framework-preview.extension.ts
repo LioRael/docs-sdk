@@ -6,7 +6,7 @@ export default resourcePreview({
     {
       id: "example:framework-resource-preview",
       context: {},
-      source: "content/examples/_components/framework/publication-resource.ts",
+      source: "content/examples/_components/publication-resource.ts",
     },
   ],
   profile: { id: "framework-browser-preview", version: "1" },

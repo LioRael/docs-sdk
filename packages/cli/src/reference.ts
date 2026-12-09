@@ -111,7 +111,10 @@ export function cliReference({
           })
     return translations.some(({ context }) => canonicalJson(context) === canonicalJson(base))
       ? translations
-      : [{ context: base, data: defaults, provenance: undefined }, ...translations]
+      : [
+          { context: base, data: defaults, provenance: undefined, review: undefined },
+          ...translations,
+        ]
   }
   return defineExtension({
     id: "presets/cli-reference/" + scope,
@@ -126,7 +129,7 @@ export function cliReference({
             const editions = await variants(host)
             const escape = (text: string) => text.replaceAll("|", "\\|")
             return {
-              records: editions.map(({ context, data: translation, provenance }) => {
+              records: editions.map(({ context, data: translation, provenance, review }) => {
                 const rows = catalog.map((entry) => {
                   const command = ["docs", entry.name, entry.arguments].filter(Boolean).join(" ")
                   const summary = translation.summaries[entry.operation] ?? entry.summary
@@ -138,6 +141,12 @@ export function cliReference({
                   description: translation.description,
                   dimensions: context,
                   ...(provenance && { provenance }),
+                  ...(review && {
+                    derivationOverlay: {
+                      source: review.source,
+                      pending: review.pending.filter(([field]) => field !== "operations"),
+                    },
+                  }),
                   data: {
                     markdown: [
                       `| ${translation.command} | ${translation.purpose} |`,
@@ -171,7 +180,7 @@ export function cliReference({
                       .map(({ name }) => name),
                   )
                   return {
-                    records: editions.map(({ context, data, provenance }) => {
+                    records: editions.map(({ context, data, provenance, review }) => {
                       const labels = { ...operationText, ...data.operations }
                       const rows = operations.map((operation) => {
                         const name = toolName(operation.id)
@@ -194,6 +203,12 @@ export function cliReference({
                         description: labels.description,
                         dimensions: context,
                         ...(provenance && { provenance }),
+                        ...(review && {
+                          derivationOverlay: {
+                            source: review.source,
+                            pending: review.pending.filter(([field]) => field === "operations"),
+                          },
+                        }),
                         data: {
                           markdown: [
                             labels.usage,

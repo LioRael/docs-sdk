@@ -70,6 +70,8 @@ export default defineNavigation([
 
 A separator adds a label between links without adding a route. For an unlabeled rule, use `nav.separator(undefined, { id: "operations" })`. Set `icon: "book"` on a navigation entry and supply `NavigationIcon({ name })` in your Solid or React theme to render it in the default desktop and mobile navigation. Return `null` for names your theme does not recognize. A custom Framework navigation tree can supply its own `icon` callback.
 
+Add an anchor to a document ID to link to one of its headings, such as `nav.document("handbook/operations/backup#restore")`. Each edition links to the anchor on its own page. Without a `title`, the entry uses that edition's heading text. The build reports an edition that does not have the anchor, so give a translated heading the same ID with `## 恢复 [#restore]`. A URL in `nav.link` stays the same in every edition.
+
 ## Move a published page
 
 Readers may have bookmarked the original path. Add its replacement to the project's configuration and update internal links to the new destination.
