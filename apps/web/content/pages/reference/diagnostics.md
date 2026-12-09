@@ -259,16 +259,19 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 
 ## Web hosts and rendering [#rendering]
 
-| Code                       | Cause and recovery                                                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DOCS_NATIVE_PAGE_CLIENT`  | An interactive native page imports Node-only code or a source outside its client graph. Move the import behind a server boundary or make the view static. |
-| `DOCS_NATIVE_PAGE_INVALID` | The native page is missing a supported project-relative TypeScript module or has invalid config. Check its declared module and owning renderer.           |
-| `DOCS_NATIVE_VIEW_CONTENT` | The native renderer omits or repeats the published semantic body or changes its heading order. Render that body once and preserve its visible anchors.    |
-| `DOCS_NATIVE_VIEW_STALE`   | The rendered source differs from the prepared Web publication. Regenerate the publication from the current native source before rendering.                |
-| `DOCS_NEXT_ROUTE`          | The configured native App Router route cannot be safely generated or mapped. Check the reserved route directory, parameters and owning host module.       |
-| `DOCS_RENDERER_ANCHOR`     | A renderer removed, duplicated or changed a canonical anchor. Render the supplied anchor unchanged or call renderDefault().                               |
-| `DOCS_RENDERER_ISLAND`     | A renderer changed a registered island or its child activation slot. Preserve its ownership boundary through renderDefault().                             |
-| `DOCS_WEB_ADAPTER_MISSING` | The producer needs a compatible Site renderer for Web output. Install the appropriate Site package or select a portable target.                           |
+| Code                       | Cause and recovery                                                                                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCS_NATIVE_PAGE_CLIENT`  | An interactive native page imports Node-only code or a source outside its client graph. Move the import behind a server boundary or make the view static.         |
+| `DOCS_NATIVE_PAGE_INVALID` | The native page is missing a supported project-relative TypeScript module or has invalid config. Check its declared module and owning renderer.                   |
+| `DOCS_NATIVE_VIEW_CONTENT` | The native renderer omits or repeats the published semantic body or changes its heading order. Render that body once and preserve its visible anchors.            |
+| `DOCS_NATIVE_VIEW_STALE`   | The rendered source differs from the prepared Web publication. Regenerate the publication from the current native source before rendering.                        |
+| `DOCS_NEXT_ROUTE`          | The configured native App Router route cannot be safely generated or mapped. Check the reserved route directory, parameters and owning host module.               |
+| `DOCS_ONE_CLI`             | The One CLI is not on PATH. Run the installer from https://onestack.dev/install.sh with your shell, then run the command again.                                   |
+| `DOCS_ONE_REACT`           | React or React DOM is installed from npm in a One project, but One provides React. Remove both from package.json and node_modules and keep peer installation off. |
+| `DOCS_ONE_ROUTE`           | A generated One route cannot be written safely. Check the reserved `routes/(docs-sdk-native)` folder, the route segments and the docs and page modules.           |
+| `DOCS_RENDERER_ANCHOR`     | A renderer removed, duplicated or changed a canonical anchor. Render the supplied anchor unchanged or call renderDefault().                                       |
+| `DOCS_RENDERER_ISLAND`     | A renderer changed a registered island or its child activation slot. Preserve its ownership boundary through renderDefault().                                     |
+| `DOCS_WEB_ADAPTER_MISSING` | The producer needs a compatible Site renderer for Web output. Install the appropriate Site package or select a portable target.                                   |
 
 ## Metadata, site audit and search [#metadata-audit]
 

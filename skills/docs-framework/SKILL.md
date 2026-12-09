@@ -1,6 +1,6 @@
 ---
 name: docs-framework
-description: Render or integrate Docs Framework inside a Solid, React, Next.js or Astro application. Use for native hosts, runtime and providers, document components, custom layouts, navigation, search, themes and browser islands.
+description: Render or integrate Docs Framework inside a Solid, React, Next.js, One or Astro application. Use for native hosts, runtime and providers, document components, custom layouts, navigation, search, themes and browser islands.
 ---
 
 # Build a documentation experience in your app
@@ -9,7 +9,7 @@ Start in the app that owns the route. Read its instructions, lockfile, framework
 
 ## Read first
 
-Resolve the installed `@docs-sdk-dev/solid`, `@docs-sdk-dev/react`, `@docs-sdk-dev/next` or `@docs-sdk-dev/astro` from the app. Open its `docs/index.md` when present and read the relevant guide. Shared application, rendering and runtime guides may be under `@docs-sdk-dev/web/docs/index.md`. For older packages, use their README, export maps and TypeScript declarations. Verify the imports on the installed version before adapting online documentation.
+Resolve the installed `@docs-sdk-dev/solid`, `@docs-sdk-dev/react`, `@docs-sdk-dev/next`, `@docs-sdk-dev/one` or `@docs-sdk-dev/astro` from the app. Open its `docs/index.md` when present and read the relevant guide. Shared application, rendering and runtime guides may be under `@docs-sdk-dev/web/docs/index.md`. For older packages, use their README, export maps and TypeScript declarations. Verify the imports on the installed version before adapting online documentation.
 
 ## Pick your workflow
 
@@ -25,6 +25,6 @@ Use `content/examples/id.solid.tsx` or `id.react.tsx` for a shared example. To k
 
 ## Verify the result
 
-For changes to the default component styles, compare rendered pages with the published UI SDK documentation in light and dark themes. Check the default Site and the official component guides, including active, focused and expanded states. Run the app's type check and production build. Open the real route and read its initial HTML before hydration. Test keyboard focus, accessible names, fragments, narrow layouts and the requested Context or preview. For a Next integration, exercise App Router and client hydration in Next. For a protected route, exercise allowed and denied requests on the actual server and check publication resources and cache headers. Report which app, versions and route you exercised.
+For changes to the default component styles, compare rendered pages with the published UI SDK documentation in light and dark themes. Check the default Site and the official component guides, including active, focused and expanded states. Run the app's type check and production build. Open the real route and read its initial HTML before hydration. Test keyboard focus, accessible names, fragments, narrow layouts and the requested Context or preview. For a Next integration, exercise App Router and client hydration in Next. For a One integration, run `npm run check`, build with `npm run build` and serve with `npm start`, then follow a sidebar link and check that the page does not reload. For a protected route, exercise allowed and denied requests on the actual server and check publication resources and cache headers. Report which app, versions and route you exercised.
 
 When a guide demonstrates running code, use the runnable example as the source of its displayed snippet where the host supports it. Preserve Twoslash caret columns and any specimen whose original source bytes are verified.

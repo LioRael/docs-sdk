@@ -28,6 +28,7 @@ const packageGuidesByRole = {
   solid: ["framework/hosts", "framework/rendering", "framework/vite"],
   react: ["framework/hosts", "framework/rendering"],
   next: ["framework/hosts", "framework/hosts/next-native-preview"],
+  one: ["framework/hosts"],
   astro: ["framework/hosts/astro"],
 } as const
 
@@ -77,7 +78,9 @@ export async function packagedManuals(root: string) {
       const path = paths.get(doc.route)!
       if (!selected.has(path)) continue
       const host =
-        owner === "solid" || owner === "react" || owner === "next" ? hostContexts[owner] : undefined
+        owner === "solid" || owner === "react" || owner === "next" || owner === "one"
+          ? hostContexts[owner]
+          : undefined
       const variant =
         host &&
         doc.contextVariants?.find(({ context }) =>

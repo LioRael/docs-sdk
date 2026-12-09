@@ -57,6 +57,13 @@
       "install": "Use Next.js 16 and React 19. Check npm view @docs-sdk-dev/next version and npm view @docs-sdk-dev/react version before installing @docs-sdk-dev/next and @docs-sdk-dev/react. Use the matching tarball workflow in https://docs-sdk.dev/framework/hosts/ for unavailable versions.",
       "run": "Use createDocs and publicPublication from @docs-sdk-dev/next/server in App Router. Render the published article in a Server Component. Keep event handlers in a Client Component. Follow https://docs-sdk.dev/framework/hosts/.",
       "verify": "Type-check, build and start the production host. Fetch the article and its heading link, and exercise one hydrated control in a browser."
+    },
+    "one": {
+      "title": "Render a real article in a One web app.",
+      "scaffold": "Follow https://docs-sdk.dev/framework/hosts/ to run the source creator with --framework one and install matching tarballs.",
+      "install": "Install the One CLI with curl -fsSL https://onestack.dev/install.sh | sh. One bundles React, so do not add react or react-dom. Check npm view @docs-sdk-dev/one version before installing @docs-sdk-dev/one and @docs-sdk-dev/react. Use the matching tarball workflow in https://docs-sdk.dev/framework/hosts/ for unavailable versions.",
+      "run": "Return docs.loadPage from a One route loader and render it with PreparedDocsPage from @docs-sdk-dev/react/server. Use One Link for document links. Follow https://docs-sdk.dev/framework/hosts/.",
+      "verify": "Run npm run check, npm run build and npm start. Fetch the article and its heading link, follow one sidebar link without a full reload, and exercise one hydrated control in a browser."
     }
   },
   "newProjects": {

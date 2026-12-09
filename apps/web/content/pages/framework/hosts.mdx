@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Use a single collection of documents in Solid, React or Next.js."
+description: "Use a single collection of documents in Solid, React, Next.js or One."
 ---
 
 # Choose a Web host
@@ -94,6 +94,46 @@ The Next starter generates App Router entries for public native pages, so a Clie
 Register resource profiles in `resourceSource({ buildProfiles })`. Use `esbuildBuildProfile()` from `@docs-sdk-dev/next/build-profile` for captured JavaScript, TypeScript and CSS inputs, or supply your own `defineBuildProfile()` adapter. A profile with a portable Markdown fallback can expose a trusted interactive preview through an `Example` reference. The Next starter serves published profile assets and checks prerendered HTML as part of `npm run build`.
 
 </When>
+<When framework="react" integration="one">
+
+The One adapter is available from the source workspace. Install the [One CLI](https://onestack.dev), then pack one Docs SDK checkout and use its starter and tarballs together.
+
+```sh
+curl -fsSL https://onestack.dev/install.sh | sh
+bun install --frozen-lockfile
+bundle=$(mktemp -d)
+bun run release:pack "$bundle"
+node packages/create/dist/cli.js handbook --framework one
+cd handbook
+npm install "$bundle"/create-docs-sdk-*.tgz "$bundle"/docs-sdk-dev-cli-*.tgz \
+  "$bundle"/docs-sdk-dev-core-*.tgz "$bundle"/docs-sdk-dev-reader-*.tgz \
+  "$bundle"/docs-sdk-dev-web-*.tgz "$bundle"/docs-sdk-dev-node-*.tgz \
+  "$bundle"/docs-sdk-dev-react-*.tgz "$bundle"/docs-sdk-dev-one-*.tgz
+npm run check
+npm run build
+npm start
+```
+
+One bundles React and its own toolchain, so the project installs neither `react`, `react-dom`, Vite nor Next.js. The starter's `.npmrc` and `bunfig.toml` keep the package manager from adding React for peer dependencies. If a second React copy is installed, `npm run dev` stops with `DOCS_ONE_REACT` and names the packages to remove.
+
+`npm run build` calls `buildOne` from `@docs-sdk-dev/one/build`. It compiles the publication, generates a route for each public native page under `routes/(docs-sdk-native)`, runs `one build` and checks the heading anchors in the rendered HTML. `npm run dev` calls `devOne`. It rebuilds the publication when a content file changes and starts `one dev`. Route loaders call `watchFile` on the publication, so open pages update in place and keep their client state.
+
+Docs pages render through the same `PreparedDocsPage` as the React host. In a route, return `docs.loadPage(slug)` from the loader and pass `useLoader(loader)` to the starter's `DocsRoute`. `createDocs` in `@docs-sdk-dev/one/server` takes the same publication loaders as the Next adapter and returns serializable page data with its head entries. Document links use One `Link`, so sidebar and adjacent links navigate without a full reload. The catch-all route is `+ssg` and calls `docs.generateStaticParams({ excludeNative: true })`. Rename it to `+ssr` to render each request instead.
+
+Search, Markdown, Agent context, resource assets, `robots.txt` and `sitemap.xml` are One API routes in the starter. `one.config.ts` passes the published redirects to One with `oneRedirects()`. A root `_middleware.ts` returns Markdown to requests that prefer `text/markdown`.
+
+Run `npm run check` for `docs check` and `one check --target web`, and `npm run verify` to audit the production build with `one verify`. One's own documentation is written to `.one/docs/`. Run `one mcp` to serve it to an agent. Docs SDK adds no MCP tools to a One project.
+
+### One limits
+
+- The starter renders documentation on the web only and sets `native: false`. One's iOS and Android targets do not render Docs SDK pages.
+- One runs middleware only on `one serve` and the serverless targets, not during a static render. Markdown negotiation needs a running server. The `/api/markdown/` route works in every mode.
+- `oneRedirects()` reads the publication when One loads its config. Restart `npm run dev` after changing redirects.
+- The search, Markdown and Agent routes read the publication from the file system at request time. `one serve` on Node and Bun is verified. The `cloudflare` and `vercel` deploy targets are not verified yet.
+- In development, One loads React from the project if one is installed, and its build uses the bundled copy. Keep React out of `package.json`.
+
+</When>
+
 </ContextContent>
 
 Set `DOCS_SDK_PROJECTION_CACHE=on` to persist compatible Markdown projections. Set `DOCS_SDK_INDEX_CACHE=on` to persist semantic entities and search text. Hosts use the project’s `.docs-sdk/cache` directory across builds and development server restarts. Projection reuse depends on the host’s rendering inputs.
@@ -186,6 +226,12 @@ docs prepare-web --private-output .docs-sdk/private-publication.json
 Pass the server-only file to `openAccessPublication(file, access)` in `@docs-sdk-dev/next/server`, then pass the resulting loader as `accessPublication` to `createDocs`. The public loader continues to power static parameters and public metadata. Call `docs.forRequest(request)` on a dynamic route before reading protected pages, metadata, search, facts, Markdown, Agent context or assets. The request view exposes its filtered `reader` and, for compiled publications, a `runtime` for Server Components. Use `docs.forPage(url)` to share the request-scoped view between an App Router page and its metadata. Return API responses with the request view’s response helper so both allowed and denied results carry private cache headers. Keep the server file in the deployment’s function trace and outside any public asset path. A static export cannot host the protected routes.
 
 </When>
+<When framework="react" integration="one">
+
+Pass the server-only file to `openAccessPublication(file, access)` in `@docs-sdk-dev/one/server`, then pass the resulting loader as `accessPublication` to `createDocs`. Render protected pages from a `+ssr` route whose loader returns `docs.loadPageForRequest(params.slug, request)`. The page and its head entries come from the request's filtered view, and restricted pages carry `noindex`. Keep the server file outside `public/`. A static build cannot host the protected routes.
+
+</When>
+
 </ContextContent>
 
 <ContextContent>
@@ -221,4 +267,10 @@ For an existing React host, `writePackageIslands()` from `@docs-sdk-dev/node` ge
 In Next.js, `buildPublication()` generates the client registry when it prepares the build.
 
 </When>
+<When framework="react" integration="one">
+
+In One, `buildPublication()` generates the client registry at `.docs-sdk/package-islands.mjs` when it prepares the build.
+
+</When>
+
 </ContextContent>

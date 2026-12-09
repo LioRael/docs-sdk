@@ -5,6 +5,7 @@ Choose the host for routing and rendering. Use the installed host guide or [Choo
 - Solid 2: use the runtime and Solid document parts to compose into the app. Render with the host's Solid server renderer where appropriate.
 - React: use the compiled public or authorized publication for the server shell. Use `DocsPage` from `@docs-sdk-dev/react/server` when the whole shell fits. Use a React provider and client document parts for Reader-bound interactions.
 - Next.js: use the App Router adapter from `@docs-sdk-dev/next/server` for page lookup, static params and metadata. Use a dynamic request path for private docs. Keep authorized runtime and resource reads in that request. Set `private, no-store` where responses depend on a session.
+- One: use `createDocs` from `@docs-sdk-dev/one/server` in a route loader and render its result with `PreparedDocsPage` through One `Link`. One bundles React, so never add `react` or `react-dom` to the app. Build with `buildOne` or `devOne` from `@docs-sdk-dev/one/build`. Docs SDK owns the documents and the publication. One owns routing, bundling and the server, and its `one check`, `one verify` and `one mcp` cover the app. Render private docs from a `+ssr` route with `loadPageForRequest`.
 
 - Astro: add `docsAstro()` from `@docs-sdk-dev/astro` for a public Web publication. Compose Astro routes and layouts with `virtual:docs/publication` and use Astro’s renderer integrations for selective activation. Verify the deployed base, a deep link and a public asset in dev and the chosen production mode.
 

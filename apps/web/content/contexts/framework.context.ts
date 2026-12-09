@@ -14,13 +14,13 @@ export const frameworkDimension = defineDimension({
 })
 export const integrationDimension = defineDimension({
   kind: "preference",
-  values: ["react", "next"],
+  values: ["react", "next", "one"],
   default: "react",
   persistence: "local",
   when: { product: "products/framework", framework: "react" },
   label: "Integration",
   presentation: {
-    valueLabels: { react: "Pure React", next: "Next.js" },
+    valueLabels: { react: "Pure React", next: "Next.js", one: "One" },
   },
 })
 
@@ -28,6 +28,7 @@ export const hostContexts = {
   solid: { framework: "solid" },
   react: { framework: "react", integration: "react" },
   next: { framework: "react", integration: "next" },
+  one: { framework: "react", integration: "one" },
 } as const
 
 export const integration = defineContextKey({

@@ -1,5 +1,5 @@
 ---
-description: "在 Solid、React 或 Next.js 中使用同一份文档发布物。"
+description: "在 Solid、React、Next.js 或 One 中使用同一份文档发布物。"
 ---
 
 # 选择 Web 宿主
@@ -93,6 +93,46 @@ Next 入门项目为公开原生页面生成 App Router 入口，使某个页面
 在 `resourceSource({ buildProfiles })` 中注册资源构建配置。对于捕获的 JavaScript、TypeScript 和 CSS，可以用 `@docs-sdk-dev/next/build-profile` 的 `esbuildBuildProfile()`，也可以通过 `defineBuildProfile()` 自定义适配器。有可移植 Markdown 后备内容的配置可以通过 `Example` 引用提供受信任的交互预览。Next 入门项目提供发布后的资源，并在 `npm run build` 中检查预渲染 HTML。
 
 </When>
+<When framework="react" integration="one">
+
+One 适配器的本页 API 来自源码工作区。先安装 [One CLI](https://onestack.dev)，再用同一个 Docs SDK 源码快照打包并生成项目，然后在独立目录安装这些包。
+
+```sh
+curl -fsSL https://onestack.dev/install.sh | sh
+bun install --frozen-lockfile
+bundle=$(mktemp -d)
+bun run release:pack "$bundle"
+node packages/create/dist/cli.js handbook --framework one
+cd handbook
+npm install "$bundle"/create-docs-sdk-*.tgz "$bundle"/docs-sdk-dev-cli-*.tgz \
+  "$bundle"/docs-sdk-dev-core-*.tgz "$bundle"/docs-sdk-dev-reader-*.tgz \
+  "$bundle"/docs-sdk-dev-web-*.tgz "$bundle"/docs-sdk-dev-node-*.tgz \
+  "$bundle"/docs-sdk-dev-react-*.tgz "$bundle"/docs-sdk-dev-one-*.tgz
+npm run check
+npm run build
+npm start
+```
+
+One 自带 React 和工具链，项目不会安装 `react`、`react-dom`、Vite 或 Next.js。入门项目中的 `.npmrc` 和 `bunfig.toml` 会阻止包管理器为 peer 依赖安装 React。如果项目里出现了第二份 React，`npm run dev` 会以 `DOCS_ONE_REACT` 停止，并列出需要移除的包。
+
+`npm run build` 调用 `@docs-sdk-dev/one/build` 的 `buildOne`：编译发布物，在 `routes/(docs-sdk-native)` 下为每个公开原生页面生成路由，运行 `one build`，再检查渲染后 HTML 中的标题锚点。`npm run dev` 调用 `devOne`：内容文件变化时重新构建发布物，并启动 `one dev`。路由 loader 对发布物调用 `watchFile`，已打开的页面会原地更新并保留客户端状态。
+
+文档页面与 React 宿主使用同一个 `PreparedDocsPage` 渲染。在路由的 loader 中返回 `docs.loadPage(slug)`，再把 `useLoader(loader)` 传给入门项目的 `DocsRoute`。`@docs-sdk-dev/one/server` 的 `createDocs` 接受与 Next 适配器相同的发布物加载器，返回可序列化的页面数据及其 head 条目。文档链接使用 One 的 `Link`，侧边栏和相邻页面链接无需整页刷新即可跳转。兜底路由使用 `+ssg`，并调用 `docs.generateStaticParams({ excludeNative: true })`。改名为 `+ssr` 即可按请求渲染。
+
+入门项目以 One API 路由提供搜索、Markdown、Agent 上下文、资源文件、`robots.txt` 和 `sitemap.xml`。`one.config.ts` 通过 `oneRedirects()` 把已发布的重定向交给 One。根目录的 `_middleware.ts` 会向偏好 `text/markdown` 的请求返回 Markdown。
+
+运行 `npm run check` 执行 `docs check` 和 `one check --target web`，运行 `npm run verify` 用 `one verify` 审查生产构建。One 自己的文档会写入 `.one/docs/`，运行 `one mcp` 即可提供给 Agent。Docs SDK 不会向 One 项目添加 MCP 工具。
+
+### One 的限制 [#one-limits]
+
+- 入门项目只在 Web 上渲染文档，并设置 `native: false`。One 的 iOS 和 Android 目标不渲染 Docs SDK 页面。
+- One 只在 `one serve` 和 serverless 目标上运行 middleware，静态渲染期间不运行。Markdown 内容协商需要运行中的服务器，`/api/markdown/` 路由在任何模式下都可用。
+- `oneRedirects()` 在 One 加载配置时读取发布物。修改重定向后需要重启 `npm run dev`。
+- 搜索、Markdown 和 Agent 路由在请求时从文件系统读取发布物。已验证在 Node 和 Bun 上运行 `one serve`，`cloudflare` 和 `vercel` 部署目标尚未验证。
+- 开发模式下，项目中如果装有 React，One 会加载项目里的那份，而构建使用自带的 React。请勿把 React 写入 `package.json`。
+
+</When>
+
 </ContextContent>
 
 设置 `DOCS_SDK_PROJECTION_CACHE=on` 可以持久化兼容的 Markdown 投影，设置 `DOCS_SDK_INDEX_CACHE=on` 可以持久化语义实体和搜索文本。宿主在构建和开发服务器重启后复用项目 `.docs-sdk/cache` 下的缓存。投影是否可复用取决于宿主的渲染输入。
@@ -187,6 +227,12 @@ docs prepare-web --private-output .docs-sdk/private-publication.json
 把服务端文件交给 `@docs-sdk-dev/next/server` 的 `openAccessPublication(file, access)`，再把加载器作为 `accessPublication` 传入 `createDocs`。公开加载器继续负责静态参数和公开元数据。在动态路由中，先调用 `docs.forRequest(request)`，再读取受保护的页面、元数据、搜索结果、事实、Markdown、Agent 上下文或资源。请求视图公开已过滤的 `reader`，以及用于编译发布物并可供服务端组件使用的 `runtime`。用 `docs.forPage(url)` 在 App Router 页面与其元数据之间共享请求级视图。用请求视图的响应辅助函数返回 API 结果，让允许和拒绝的响应都带上私有缓存头。服务端文件要纳入部署的函数追踪，并且位于公开资源路径之外。受保护的路由需要动态宿主。
 
 </When>
+<When framework="react" integration="one">
+
+将仅限服务端的文件传给 `@docs-sdk-dev/one/server` 的 `openAccessPublication(file, access)`，再把得到的加载器作为 `accessPublication` 传给 `createDocs`。受保护的页面通过 `+ssr` 路由渲染，其 loader 返回 `docs.loadPageForRequest(params.slug, request)`。页面及其 head 条目都来自该请求过滤后的视图，受限页面会带上 `noindex`。服务端文件不要放在 `public/` 下。静态构建无法承载受保护的路由。
+
+</When>
+
 </ContextContent>
 
 <ContextContent>
@@ -222,4 +268,10 @@ docs prepare-web --private-output .docs-sdk/private-publication.json
 Next.js 的 `buildPublication()` 会在准备构建时生成客户端注册表。
 
 </When>
+<When framework="react" integration="one">
+
+在 One 中，`buildPublication()` 准备构建时会在 `.docs-sdk/package-islands.mjs` 生成客户端注册表。
+
+</When>
+
 </ContextContent>

@@ -258,16 +258,19 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 
 ## Web 宿主与渲染 [#rendering]
 
-| 诊断码                     | 原因与修复方式                                                                                       |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `DOCS_NATIVE_PAGE_CLIENT`  | 交互式原生页面导入了仅限 Node 的代码或客户端依赖图外的源文件。将导入移至服务端边界，或改为静态视图。 |
-| `DOCS_NATIVE_PAGE_INVALID` | 原生页面缺少支持的项目相对 TypeScript 模块，或配置无效。检查声明的模块和所属渲染器。                 |
-| `DOCS_NATIVE_VIEW_CONTENT` | 原生渲染器遗漏或重复发布的语义正文，或改变了标题顺序。只渲染一次正文，并保留可见锚点。               |
-| `DOCS_NATIVE_VIEW_STALE`   | 渲染源与已经准备的 Web 发布物不同。使用当前原生源重新生成发布物后再渲染。                            |
-| `DOCS_NEXT_ROUTE`          | 配置的原生 App Router 路由无法安全生成或映射。检查保留路由目录、路由参数和所属宿主模块。             |
-| `DOCS_RENDERER_ANCHOR`     | 渲染器移除、重复或改写了规范锚点。原样渲染提供的锚点，或调用 renderDefault()。                       |
-| `DOCS_RENDERER_ISLAND`     | 渲染器更改了已注册的 island 或其子激活插槽。通过 renderDefault() 保留其所有权边界。                  |
-| `DOCS_WEB_ADAPTER_MISSING` | 生产端需要兼容的 Site 渲染器生成 Web 输出。安装合适的 Site 包，或改用可移植目标。                    |
+| 诊断码                     | 原因与修复方式                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCS_NATIVE_PAGE_CLIENT`  | 交互式原生页面导入了仅限 Node 的代码或客户端依赖图外的源文件。将导入移至服务端边界，或改为静态视图。                                |
+| `DOCS_NATIVE_PAGE_INVALID` | 原生页面缺少支持的项目相对 TypeScript 模块，或配置无效。检查声明的模块和所属渲染器。                                                |
+| `DOCS_NATIVE_VIEW_CONTENT` | 原生渲染器遗漏或重复发布的语义正文，或改变了标题顺序。只渲染一次正文，并保留可见锚点。                                              |
+| `DOCS_NATIVE_VIEW_STALE`   | 渲染源与已经准备的 Web 发布物不同。使用当前原生源重新生成发布物后再渲染。                                                           |
+| `DOCS_NEXT_ROUTE`          | 配置的原生 App Router 路由无法安全生成或映射。检查保留路由目录、路由参数和所属宿主模块。                                            |
+| `DOCS_ONE_CLI`             | PATH 中找不到 One CLI。用 shell 运行 https://onestack.dev/install.sh 安装脚本后，重新运行命令。                                     |
+| `DOCS_ONE_REACT`           | One 项目从 npm 安装了 React 或 React DOM，但 One 自带 React。从 package.json 和 node_modules 中移除二者，并保持关闭 peer 依赖安装。 |
+| `DOCS_ONE_ROUTE`           | 无法安全写入生成的 One 路由。检查保留目录 `routes/(docs-sdk-native)`、路由片段以及 docs 和页面模块。                                |
+| `DOCS_RENDERER_ANCHOR`     | 渲染器移除、重复或改写了规范锚点。原样渲染提供的锚点，或调用 renderDefault()。                                                      |
+| `DOCS_RENDERER_ISLAND`     | 渲染器更改了已注册的 island 或其子激活插槽。通过 renderDefault() 保留其所有权边界。                                                 |
+| `DOCS_WEB_ADAPTER_MISSING` | 生产端需要兼容的 Site 渲染器生成 Web 输出。安装合适的 Site 包，或改用可移植目标。                                                   |
 
 ## 元数据、站点审计与搜索 [#metadata-audit]
 

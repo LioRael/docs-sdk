@@ -46,11 +46,21 @@ const defaults = {
       packages: [...reactPackages, "next"],
     },
   },
+  one: {
+    execution: { framework: "react" },
+    preload: "intent",
+    setup: {
+      environment:
+        "React component in a One web route. One provides react and react-dom, so install only the other packages" +
+        setupNote,
+      packages: reactPackages,
+    },
+  },
 } as const
 
 const shared = {
   prefix: "framework-",
-  frameworkAliases: { next: "react" },
+  frameworkAliases: { next: "react", one: "react" },
   contexts: hostContexts,
   defaults,
   sharedFiles: [styles],
@@ -72,6 +82,13 @@ const publicationDefaults = {
       setup: {
         ...defaults.next.setup,
         packages: [...defaults.next.setup.packages, ...publicationPackages],
+      },
+    },
+    one: {
+      ...defaults.one,
+      setup: {
+        ...defaults.one.setup,
+        packages: [...defaults.one.setup.packages, ...publicationPackages],
       },
     },
   },
@@ -244,6 +261,13 @@ const controlExamples = defineExampleSet({
         packages: [...defaults.next.setup.packages, "@docs-sdk-dev/web"],
       },
     },
+    one: {
+      ...defaults.one,
+      setup: {
+        ...defaults.one.setup,
+        packages: [...defaults.one.setup.packages, "@docs-sdk-dev/web"],
+      },
+    },
   },
   members: Object.fromEntries(
     [...controlMembers, ...controlVariants].map(([id, name, markdown]) => [
@@ -262,6 +286,7 @@ const playgrounds = defineExampleSet({
     solid: { ...defaults.solid, files: [styles] },
     react: { ...publicationDefaults.defaults.react, files: [sharedData, styles] },
     next: { ...publicationDefaults.defaults.next, files: [sharedData, styles] },
+    one: { ...publicationDefaults.defaults.one, files: [sharedData, styles] },
   },
   members: {
     steps: {

@@ -33,7 +33,7 @@ const dataSchema = schema.object({
     "sdk-read": task,
     "sdk-publish": task,
   }),
-  hosts: schema.object({ solid: task, react: task, next: task }),
+  hosts: schema.object({ solid: task, react: task, next: task, one: task }),
   newProjects: productCopy,
   guidance: productCopy,
   manual: productCopy,
@@ -62,7 +62,7 @@ const dataSchema = schema.object({
 })
 type Copy = import("@docs-sdk-dev/core").SchemaOutput<typeof dataSchema>
 type Goal = (typeof goals)[keyof typeof goals][number]
-type Host = (typeof frameworkValues)[number] | "next"
+type Host = (typeof frameworkValues)[number] | "next" | "one"
 
 function interpolate(text: string, fields: Record<string, string>) {
   return text.replace(/\{(skill|guidance)\}/g, (token, name: string) => fields[name] ?? token)
@@ -138,8 +138,11 @@ export default defineTemplate<Copy>({
                 task === "framework" && product === "framework"
                   ? context.get(framework)
                   : framework.default
+              const selected = context.get(integration)
               const host =
-                renderer === "react" && context.get(integration) === "next" ? "next" : renderer
+                renderer === "react" && (selected === "next" || selected === "one")
+                  ? selected
+                  : renderer
               return {
                 value,
                 label: existing ? copy.existingProject : copy.newProject,

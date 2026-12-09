@@ -525,6 +525,11 @@
       "entries": {}
     },
     {
+      "name": "@docs-sdk-dev/one",
+      "version": null,
+      "entries": {}
+    },
+    {
       "name": "@docs-sdk-dev/openapi",
       "version": "0.3.0",
       "entries": {
