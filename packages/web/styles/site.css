@@ -589,21 +589,55 @@
   font-size: var(--docs-typography-code-size);
 }
 
-/* Highlighted code: each token carries its light and dark colors; the color scheme picks one. */
+/* Keep these shared light/dark pairs in sync with the Site highlighter. */
+[data-docs-token="0"] {
+  --docs-token-light: #6f42c1;
+  --docs-token-dark: #b392f0;
+}
+[data-docs-token="1"] {
+  --docs-token-light: #24292e;
+  --docs-token-dark: #e1e4e8;
+}
+[data-docs-token="2"] {
+  --docs-token-light: #032f62;
+  --docs-token-dark: #9ecbff;
+}
+[data-docs-token="3"] {
+  --docs-token-light: #d73a49;
+  --docs-token-dark: #f97583;
+}
+[data-docs-token="4"] {
+  --docs-token-light: #005cc5;
+  --docs-token-dark: #79b8ff;
+}
+[data-docs-token="5"] {
+  --docs-token-light: #22863a;
+  --docs-token-dark: #85e89d;
+}
+[data-docs-token="6"] {
+  --docs-token-light: #616973;
+  --docs-token-dark: #a1aab7;
+}
 
-:where([data-docs-theme-scope], html[data-docs-preset]) pre[data-highlighted] span[style] {
+/* Highlighted code keeps both colors so it can switch schemes without script. */
+
+:where([data-docs-theme-scope], html[data-docs-preset])
+  pre[data-highlighted]
+  span:is([style], [data-docs-token]) {
   color: var(--docs-token-light);
 }
 
 @media (prefers-color-scheme: dark) {
-  :where([data-docs-theme-scope], html[data-docs-preset]) pre[data-highlighted] span[style] {
+  :where([data-docs-theme-scope], html[data-docs-preset])
+    pre[data-highlighted]
+    span:is([style], [data-docs-token]) {
     color: var(--docs-token-dark);
   }
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset])[data-docs-theme]
   pre[data-highlighted]
-  span[style] {
+  span:is([style], [data-docs-token]) {
   color: light-dark(var(--docs-token-light), var(--docs-token-dark));
 }
 

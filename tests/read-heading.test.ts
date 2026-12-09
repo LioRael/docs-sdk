@@ -6,7 +6,7 @@ import {
   documentMarkdown,
   sectionMarkdown,
 } from "@docs-sdk-dev/core"
-import { createReader } from "@docs-sdk-dev/reader"
+import { createReader, openPinnedReader } from "@docs-sdk-dev/reader"
 
 const text = [
   "Intro.",
@@ -275,6 +275,105 @@ test("a small heading on a mounted, large page reads only its inventoried chunk"
   )
   assert.deepEqual(fetched, [target.headingFiles?.[1]])
   assert.ok(artifacts.get(fetched[0]!)!.length < 64)
+})
+
+test("a sealed publication reuses exact heading bytes without widening reads or selectors", async (t) => {
+  const { mkdir, mkdtemp, readFile, rm, writeFile } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const { dirname, join } = await import("node:path")
+  const { digest, sealArtifacts } = await import("../packages/node/src/artifacts.ts")
+  const { publishDimensions } = await import("../packages/node/src/published-dimensions.ts")
+  const { createHeadingMarkdownWriter, writeDocumentMarkdown } =
+    await import("../packages/node/src/section-markdown.ts")
+  const directory = await mkdtemp(join(tmpdir(), "docs-heading-content-"))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const project = (text: string) => text.replaceAll("\n", "\r\n")
+  const documents = await Promise.all(
+    ["first", "second", "different", "conditional"].map(async (id) => {
+      const text =
+        `## ${id}\n\n` +
+        "Intro. ".repeat(5200) +
+        "\n\n## Short\n\n梨🍐\n\n" +
+        (id === "different" ? "A different line." : "Same line.")
+      const compiler = createCompiler(async () => ({ text, revision: id }))
+      const page = await compiler.page({ ...identity, id, title: id, file: `${id}.md` })
+      if (id === "conditional") page.when = { audience: "advanced" }
+      return page
+    }),
+  )
+  const publication = createManifest(documents, "headings", project)
+  publishDimensions(publication, {
+    dimensionDeclarations: [
+      {
+        owner: { kind: "project" },
+        source: "docs.config.ts",
+        definitions: {
+          audience: { kind: "preference", values: ["default", "advanced"], default: "default" },
+        },
+      },
+    ],
+  })
+  const written = new Set<string>()
+  async function write(path: string, text: string) {
+    assert.ok(!written.has(path), `Duplicate write for ${path}`)
+    written.add(path)
+    const target = join(directory, path)
+    await mkdir(dirname(target), { recursive: true })
+    await writeFile(target, text, { flag: "wx" })
+  }
+  const writeHeading = createHeadingMarkdownWriter(write)
+  await Promise.all(
+    documents.map((document, index) =>
+      writeDocumentMarkdown(
+        publication.documents[index]!,
+        document,
+        write,
+        project,
+        undefined,
+        writeHeading,
+      ),
+    ),
+  )
+  const [first, second, different, conditional] = publication.documents
+  const heading = first!.sections[0]!.headingFiles![1]!
+  const otherHeading = different!.sections[0]!.headingFiles![1]!
+  assert.equal(second!.sections[0]!.headingFiles?.[1], heading)
+  assert.equal(conditional!.sections[0]!.headingFiles?.[1], heading)
+  assert.notEqual(otherHeading, heading)
+  assert.equal([...written].filter((path) => path.startsWith("content/heading--/")).length, 2)
+
+  await write("manifest.json", JSON.stringify(publication))
+  const { inventory, revision } = await sealArtifacts(directory, "headings")
+  const expected = Buffer.from("## Short\r\n\r\n梨🍐\r\n\r\nSame line.\n")
+  assert.deepEqual(await readFile(join(directory, heading)), expected)
+  assert.deepEqual(inventory.files[heading], { bytes: expected.length, sha256: digest(expected) })
+  assert.equal(
+    heading,
+    `content/heading--/${Buffer.from(digest(expected), "hex").toString("base64url")}.md`,
+  )
+  const fetched: string[] = []
+  const { reader } = await openPinnedReader(revision, {
+    sha256: digest,
+    readBytes: (path) => {
+      fetched.push(path)
+      return readFile(join(directory, path))
+    },
+  })
+  fetched.length = 0
+  assert.equal(await reader.read(conditional!.identity, "body", "short"), null)
+  assert.equal(await reader.read(first!, "body", "short"), null, "a foreign page handle is invalid")
+  assert.deepEqual(fetched, [])
+  for (const page of [first!, second!])
+    assert.equal((await reader.read(page.identity, "body", "short"))?.markdown, expected.toString())
+  assert.deepEqual(fetched, [heading, heading])
+  assert.equal(
+    (await reader.read(conditional!.identity, "body", "short", { audience: "advanced" }))?.markdown,
+    expected.toString(),
+  )
+  await writeFile(join(directory, heading), expected.toString().replace("Same", "Edit"))
+  await assert.rejects(reader.read(first!.identity, "body", "short"), {
+    code: "DOCS_ARTIFACT_INTEGRITY",
+  })
 })
 
 test("incremental manifest indexes match a clean build across source and deployment-prefix changes", async () => {

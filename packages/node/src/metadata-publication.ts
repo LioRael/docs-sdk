@@ -175,6 +175,15 @@ export async function prepareMetadata({
         !definition?.ogRenderers?.some(({ id }) => id === renderer)
       )
         throw new DocsError("DOCS_OG_RENDERER", "Unknown Open Graph renderer: " + renderer + ".")
+      const mode = image.generated.mode ?? "auto"
+      const runtimeAvailable =
+        runtime && generator === lazy.defaultOgTemplate && renderer === lazy.defaultOgRenderer
+      // Automatic cards with a resolved shared image do not need a renderer on a static host.
+      // Explicit static/dynamic requests retain their existing build fallback.
+      if (mode === "auto" && !runtimeAvailable && page.imageFallback) {
+        onOgCache?.(document.key, "fallback")
+        continue
+      }
       const props = image.generated.props ?? {}
       const assets = lazy.ogAssetPaths(props).map((value) => {
         const path = metadataSourceAsset(value, image.source)
@@ -206,7 +215,7 @@ export async function prepareMetadata({
         },
         assets,
       )
-      const deferred = runtime && image.generated.mode === "dynamic" && entry.supportsRuntime
+      const deferred = runtime && mode !== "static" && entry.supportsRuntime
       if (deferred) {
         dynamic.add(entry.path)
         onOgCache?.(document.key, "deferred")

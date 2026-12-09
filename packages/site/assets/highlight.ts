@@ -11,8 +11,8 @@ import light from "@pierre/highlights/themes/github-light"
 
 /**
  * Syntax highlighting for the site, as Lenso Docs does it: Pierre Highlights tokenizes each labelled code block at
- * build time, and every token carries its light and dark colors as CSS variables, so one HTML page serves both color
- * schemes with no script. Core's HTML, the published Markdown and agent output stay plain; this runs only when the
+ * build time. A token uses either the shared default palette or its own light and dark CSS variables,
+ * so one HTML page serves both color schemes with no script. Core's HTML, the published Markdown and agent output stay plain; this runs only when the
  * site renders a page.
  */
 
@@ -88,19 +88,35 @@ export function tokenize(
   return result
 }
 
-export const pieceHtml = (piece: Piece, text = piece.text) =>
-  piece.light || piece.dark
+// Match the shared token rules in web/styles/site.css. Other palettes and newly encountered
+// color pairs retain their inline values instead of losing a color.
+const sharedPairs = new Map([
+  ["#6f42c1:#b392f0", 0],
+  ["#24292e:#e1e4e8", 1],
+  ["#032f62:#9ecbff", 2],
+  ["#d73a49:#f97583", 3],
+  ["#005cc5:#79b8ff", 4],
+  ["#22863a:#85e89d", 5],
+  ["#616973:#a1aab7", 6],
+])
+
+export function pieceHtml(piece: Piece, text = piece.text, sharedPalette = false) {
+  if (!piece.light && !piece.dark) return encode(text)
+  const key = sharedPalette ? sharedPairs.get(piece.light + ":" + piece.dark) : undefined
+  return key === undefined
     ? `<span style="--docs-token-light:${piece.light ?? "currentColor"};--docs-token-dark:${piece.dark ?? "currentColor"}">${encode(text)}</span>`
-    : encode(text)
+    : `<span data-docs-token="${key}">${encode(text)}</span>`
+}
 
 export function highlight(
   code: string,
   language: string,
   options: CodePresentation,
+  sharedPalette = false,
 ): string | null {
   return (
     tokenize(code, language, options)
-      ?.map((line) => line.map((piece) => pieceHtml(piece)).join(""))
+      ?.map((line) => line.map((piece) => pieceHtml(piece, piece.text, sharedPalette)).join(""))
       .join("\n") ?? null
   )
 }

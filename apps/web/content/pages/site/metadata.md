@@ -73,7 +73,7 @@ export default defineMetadata({
 })
 ```
 
-The built-in template produces a 1200 × 630 PNG from the public document, category, and edition. Keep `content/og.png` as a fallback. Set `openGraph.image: null` to omit the image from a page and its inherited Twitter Card. Supply `twitter.image: null` to disable just the Twitter image.
+The built-in template produces a 1200 × 630 PNG from the public document, category, and edition. For a shared card without per-page generation, keep `content/og.png` and omit `openGraph.image`. Automatic generation defers a built-in card on an SSR host; a static host uses the resolved fallback when available. Use `mode: "static"` to require prebuilt cards. Set `openGraph.image: null` to omit the image from a page and its inherited Twitter Card. Supply `twitter.image: null` to disable just the Twitter image.
 
 For logo, colors, fonts, or explicit rendering behavior, use a generation descriptor.
 
@@ -172,13 +172,13 @@ The [Extensions guide](/framework/extensions/) covers npm activation and the reg
 
 ## Publish and verify
 
-| Host                     | Metadata                                                   | Images                                                               |
-| ------------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| Docs Site SSG            | Initial HTML, sitemap, robots                              | Prebuilt static files suitable for a CDN                             |
-| Docs Site SSR and hybrid | Initial HTML from the same resolution                      | Prebuilt, or on-demand Node for built-in jobs with `mode: "dynamic"` |
-| React SSR starter        | Initial HTML from the shared head renderer                 | Prebuilt or on-demand Node                                           |
-| Next.js Node             | Native metadata, static routes, request rendering, and ISR | Prebuilt or on-demand Node                                           |
-| Edge and static hosting  | Use the prebuilt publication                               | Serve the static images. The native Takumi runtime requires Node.    |
+| Host                     | Metadata                                                   | Images                                                                                           |
+| ------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Docs Site SSG            | Initial HTML, sitemap, robots                              | Prebuilt static files suitable for a CDN                                                         |
+| Docs Site SSR and hybrid | Initial HTML from the same resolution                      | Prebuilt or shared on static hosts; on-demand for built-in `"auto"` and `"dynamic"` jobs on Node |
+| React SSR starter        | Initial HTML from the shared head renderer                 | Prebuilt or on-demand Node                                                                       |
+| Next.js Node             | Native metadata, static routes, request rendering, and ISR | Prebuilt or on-demand Node                                                                       |
+| Edge and static hosting  | Use the prebuilt publication                               | Serve the static images. The native Takumi runtime requires Node.                                |
 
 An on-demand HTML request emits an image URL without waiting for PNG rendering. Rendering happens at that public URL, using the publication allowlist and content-addressed cache. Custom templates and renderers are materialized at publish time. Authenticated material remains outside the public images, sitemap, and alternate-language graph.
 

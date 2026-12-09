@@ -34,6 +34,7 @@ function annotatedHtml(
   language: string,
   options: CodePresentation,
   numbered: boolean,
+  sharedPalette: boolean,
 ) {
   const tokens = tokenize(annotations.code, language, options) ?? undefined
   const gutter = (line: number | "") =>
@@ -45,7 +46,7 @@ function annotatedHtml(
     .map(({ pieces, notes }, index) => {
       let html = gutter(index + 1)
       for (const piece of pieces) {
-        let out = pieceHtml(piece.token, piece.text)
+        let out = pieceHtml(piece.token, piece.text, sharedPalette)
         if (piece.error) out = `<span data-docs-code-error>${out}</span>`
         if (piece.type) {
           let offset = 0
@@ -89,6 +90,7 @@ export function highlightHtml(
     annotations?: Readonly<Record<number, CodeAnnotations>>
     blocks?: readonly ProjectedCodeBlock[]
     source?: string
+    sharedPalette?: boolean
   },
 ) {
   if (
@@ -97,6 +99,7 @@ export function highlightHtml(
     !html.includes("data-docs-decorated-code")
   )
     return html
+  const sharedPalette = annotate?.sharedPalette ?? false
   let offset = 0
   const output: string[] = []
   for (const block of annotate?.blocks ?? scanProjection(html)) {
@@ -118,7 +121,7 @@ export function highlightHtml(
       for (const [index, line] of lines.entries()) {
         result.push(
           html.slice(cursor, line.start),
-          tokens[index]!.map((piece) => pieceHtml(piece)).join(""),
+          tokens[index]!.map((piece) => pieceHtml(piece, piece.text, sharedPalette)).join(""),
         )
         cursor = line.end
       }
@@ -142,7 +145,13 @@ export function highlightHtml(
       const gutter = numbered
         ? ` style="--docs-line-digits:${String(shown.split("\n").length).length}ch"`
         : ""
-      const rendered = annotatedHtml({ ...annotations, code: shown }, language!, options, numbered)
+      const rendered = annotatedHtml(
+        { ...annotations, code: shown },
+        language!,
+        options,
+        numbered,
+        sharedPalette,
+      )
       const colors = rendered.palette ? ` data-docs-type-palette="${rendered.palette}"` : ""
       return `<pre data-highlighted data-docs-twoslash${colors}${gutter}><code class="language-${language}">${rendered.html}${code.endsWith("\n") ? "\n" : ""}</code></pre>`
     }
@@ -152,7 +161,7 @@ export function highlightHtml(
     }
     const trailing = code.endsWith("\n") ? "\n" : ""
     const source = trailing ? code.slice(0, -1) : code
-    const highlighted = language ? highlight(source, language, options) : null
+    const highlighted = language ? highlight(source, language, options, sharedPalette) : null
     const numbered = options.lineNumbers && (!uiSdk || defaultCodeLineNumbers(language, source))
     if (highlighted === null && !numbered) return undefined
     const rendered = highlighted === null ? encode(code) : highlighted + trailing
