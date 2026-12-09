@@ -1484,3 +1484,72 @@ for (const width of [1440, 390]) {
     },
   )
 }
+
+test("section links in the full-width header have a rounded hover and focus surface", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" })
+  await openSite(page, "/get-started/quick-start/")
+  const settings = page.getByRole("dialog", { name: "Reading settings" })
+  await page.getByRole("button", { name: "Appearance", exact: true }).click()
+  await settings.getByRole("switch", { name: "Page header", exact: true }).click()
+  await page.keyboard.press("Escape")
+
+  const section = page.locator("header.bar .docs-product-sections > a:not([aria-current])").first()
+  const rest = await section.evaluate((node) => getComputedStyle(node).backgroundColor)
+  await section.hover()
+  await expect(section).not.toHaveCSS("background-color", rest)
+  const radius = await section.evaluate((node) => getComputedStyle(node).borderTopLeftRadius)
+  expect(Number.parseFloat(radius)).toBeGreaterThan(0)
+  await expect(section).toHaveCSS("border-bottom-right-radius", radius)
+
+  await page.mouse.move(0, 0)
+  await page.keyboard.press("Tab")
+  await section.focus()
+  await expect(section).toBeFocused()
+  await expect(section).not.toHaveCSS("background-color", rest)
+
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await section.hover()
+  const indicator = page.locator("header.bar .docs-product-sections > .islands-hover-indicator")
+  await expect(indicator).toHaveAttribute("data-visible", "")
+  await expect(indicator).toHaveCSS("border-radius", radius)
+})
+
+for (const width of [1440, 390]) {
+  test(`a single visible grouped dimension keeps its surface at ${width}px`, async ({ page }) => {
+    const mobile = width === 390
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
+    await openSite(page, "/get-started/quick-start/")
+    const launcher = page.getByRole("button", { name: "Appearance", exact: true })
+    await launcher.click()
+    await page
+      .getByRole("dialog", { name: "Reading settings" })
+      .getByRole("switch", { name: "Group dimension selectors" })
+      .click()
+    await page.keyboard.press("Escape")
+    if (mobile) await page.getByRole("button", { name: "Menu", exact: true }).click()
+
+    const group = page.locator(mobile ? ".docs-drawer-dimensions" : ".docs-header-dimensions")
+    const language = group.getByRole("combobox", { name: "Language", exact: true })
+    await expect(group.getByRole("combobox")).toHaveCount(1)
+    await expect(language).toBeVisible()
+    await expect(group).toHaveCSS("display", "grid")
+    await expect(group).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await expect(language).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+
+    const shape = (node: Element) => {
+      const css = getComputedStyle(node)
+      return {
+        radius: Number.parseFloat(css.borderTopLeftRadius),
+        padding: Number.parseFloat(css.paddingLeft),
+      }
+    }
+    const [outer, inner] = await Promise.all([group.evaluate(shape), language.evaluate(shape)])
+    expect(outer.padding).toBeGreaterThan(0)
+    expect(inner.radius).toBeGreaterThan(0)
+    expect(inner.radius + outer.padding).toBe(outer.radius)
+  })
+}
