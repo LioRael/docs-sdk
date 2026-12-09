@@ -6,6 +6,7 @@ import { serveSite } from "@docs-sdk-dev/site/server"
 
 test("mixed theme styles keep their order while unused component styles stay off plain routes", async ({
   page,
+  browser,
 }) => {
   test.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
@@ -48,12 +49,28 @@ test("mixed theme styles keep their order while unused component styles stay off
     expect(ordinary).not.toContain('data-docs-page-style="twoslash"')
     expect(ordinary.indexOf('rel="stylesheet"')).toBeLessThan(ordinary.indexOf("<title>"))
     expect(ordinary).toMatch(/<script[^>]*data-docs-client[^>]*fetchpriority="low"/)
-    expect(await html("types")).toContain('data-docs-page-style="twoslash"')
+    const types = await html("types")
+    expect(types).toContain('data-docs-page-style="twoslash"')
+    expect(types).toMatch(/data-docs-token="3">const\s*<\/span>/)
     expect(await html("cards")).toContain('data-docs-page-style="document-components"')
     expect(ordinary).toContain('data-docs-page-style="theme"')
     expect(ordinary).not.toContain('data-docs-page-style="document-components"')
     const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
     try {
+      const staticReading = await browser.newContext({ javaScriptEnabled: false })
+      try {
+        const codePage = await staticReading.newPage()
+        const keyword = codePage
+          .locator("pre [data-docs-token]")
+          .getByText("const", { exact: true })
+        await codePage.emulateMedia({ colorScheme: "light" })
+        await codePage.goto(new URL("/guide/types/", server.url).href)
+        await expect(keyword).toHaveCSS("color", "rgb(215, 58, 73)")
+        await codePage.emulateMedia({ colorScheme: "dark" })
+        await expect(keyword).toHaveCSS("color", "rgb(249, 117, 131)")
+      } finally {
+        await staticReading.close()
+      }
       const requests = new Map<string, number>()
       await page.route("**/*.css", async (route) => {
         const url = route.request().url()
@@ -92,6 +109,9 @@ test("mixed theme styles keep their order while unused component styles stay off
       expect(response.headers()["cache-control"]).toBe("public, max-age=31536000, immutable")
       await expect(page.locator("html")).toHaveAttribute("data-test-annotation-cursor", "help")
       await expect(page.locator("pre [data-docs-type]").first()).toHaveCSS("cursor", "help")
+      await expect(
+        page.locator('pre [data-docs-token="3"]').filter({ hasText: /^const\s*$/ }),
+      ).toBeVisible()
       await expect(page.locator("main")).toHaveCSS("--fixture-cascade", "after")
       expect([...requests.values()]).toEqual(new Array(requests.size).fill(1))
       await page.goBack()

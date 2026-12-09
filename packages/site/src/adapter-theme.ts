@@ -40,12 +40,19 @@ export async function themeStyles(
     codeLines,
   ] = await Promise.all([
     // Site loads this stylesheet with the request widget; direct host imports retain it.
-    readShared("site.css").then((bytes) =>
-      bytes
+    readShared("site.css").then((bytes) => {
+      const source = bytes
         .toString("utf8")
         .replace('@import "./api-request.css";', "")
-        .replace('@import "./code-lines.css";', ""),
-    ),
+        .replace('@import "./code-lines.css";', "")
+      // These fallback tab rules belong to non-default skins, not the default Islands shell.
+      return theme.skin === "default"
+        ? source.replace(
+            /\/\* docs:alternate-skin-tabs \*\/[\s\S]*?\/\* docs:end-alternate-skin-tabs \*\//g,
+            "",
+          )
+        : source
+    }),
     readShared("ui-sdk-layout.css").then((bytes) =>
       bytes.toString("utf8").replace('@import "./ui-sdk-document-components.css";', ""),
     ),

@@ -259,7 +259,7 @@ const generatedShape = shape({
   props: (value) => object(value) && json(value),
   fallback: staticImage,
   failure: member("warn", "error"),
-  mode: member("static", "dynamic"),
+  mode: member("auto", "static", "dynamic"),
 })
 const generatedImage: Check = (value) =>
   object(value) && singleLine(value.generate) && generatedShape(value)
