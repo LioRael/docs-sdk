@@ -738,10 +738,27 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
 
     .layout .nav-mobile .nav-group {
+      --islands-mobile-nav-inset: 9px;
       margin-block-end: 18px;
 
-      & p {
+      > p {
         margin-block-end: 6px;
+
+        &:not(:has(> [data-docs-group-link])) {
+          padding-inline-start: var(--islands-mobile-nav-inset);
+        }
+      }
+
+      a {
+        padding: 6px var(--islands-mobile-nav-inset);
+        font-size: 14px;
+        line-height: 20px;
+        text-decoration: none;
+      }
+
+      .nav-folder > summary,
+      .nav-folder > [data-slot="collapsible"] > [data-slot="collapsible-trigger"] {
+        padding-inline-start: var(--islands-mobile-nav-inset);
       }
     }
 
@@ -2506,13 +2523,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       box-shadow: none;
       font-size: 14px;
       line-height: 20px;
-    }
-
-    & .nav-group a {
-      padding: 6px 9px;
-      font-size: 14px;
-      line-height: 20px;
-      text-decoration: none;
     }
   }
 
