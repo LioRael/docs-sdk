@@ -18,30 +18,31 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     outputs:
-      content-only: ${{ steps.scope.outputs.content-only }}
+      site-only: ${{ steps.scope.outputs.site-only }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
       - id: scope
-        name: Detect official Markdown-only changes
+        name: Detect changes limited to the official Site
         shell: bash
         run: |
           # Compare the PR's tested merge commit to its first parent (the base).
           # Do not restrict this check by workflow paths or GitHub's changed-file limits.
           if ! git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/verify-paths"; then
-            echo "content-only=false" >> "$GITHUB_OUTPUT"
+            echo "site-only=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          content_only=false
+          site_only=false
           while IFS= read -r -d '' path; do
             case "$path" in
-              apps/web/content/*.md) content_only=true ;;
-              *) content_only=false; break ;;
+              */package.json|*/bun.lock|*/bun.lockb|*/package-lock.json|*/pnpm-lock.yaml|*/yarn.lock|*/.[^/]*) site_only=false; break ;;
+              apps/web/content/*|apps/web/public/*|apps/web/site/*|apps/web/docs.config.ts|apps/web/docs.derivations.json) site_only=true ;;
+              *) site_only=false; break ;;
             esac
           done < "$RUNNER_TEMP/verify-paths"
-          echo "content-only=$content_only" >> "$GITHUB_OUTPUT"
+          echo "site-only=$site_only" >> "$GITHUB_OUTPUT"
 
   tests:
     name: Node tests (${{ matrix.shard }})
@@ -58,9 +59,7 @@ jobs:
 
   watch-inputs:
     needs: plan
-    # Markdown changes still build and exercise the actual Site; the OS watcher
-    # matrix only needs to cover changes outside the official Markdown sources.
-    if: ${{ !cancelled() && needs.plan.outputs.content-only != 'true' }}
+    if: ${{ !cancelled() && needs.plan.outputs.site-only != 'true' }}
     name: Project input watcher (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -90,15 +89,13 @@ jobs:
 
   installed-hosts:
     needs: plan
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.plan.outputs.site-only != 'true' }}
     name: Installed hosts (${{ matrix.installer }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # npm still tests every installed host for official Markdown changes.
-        # Run all installers for code, config, unknown scope, main, and manual runs.
-        installer: ${{ fromJSON(needs.plan.outputs.content-only == 'true' && '["npm"]' || '["npm","pnpm","bun"]') }}
+        installer: [npm, pnpm, bun]
     env:
       DOCS_PACK_INSTALLER: ${{ matrix.installer }}
       DOCS_FRAMEWORK_BROWSER: "1"
@@ -120,6 +117,8 @@ jobs:
         run: DOCS_PACK_ARCHIVES="$RUNNER_TEMP/docs-release" node --import tsx scripts/test-astro-pack.ts
 
   site-footprint:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.site-only != 'true' }}
     name: Packed Site startup budgets
     runs-on: ubuntu-latest
     env:
@@ -142,6 +141,10 @@ jobs:
           path: ${{ runner.temp }}/docs-site-footprint.json
 
   publications:
+    needs: plan
+    if: ${{ !cancelled() }}
+    env:
+      SITE_ONLY: ${{ needs.plan.outputs.site-only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -152,9 +155,12 @@ jobs:
           node apps/web/deployment/skills.mjs
           node packages/cli/dist/cli.js build --root apps/web --profile --json > "$RUNNER_TEMP/site-build-profile.json"
           cat "$RUNNER_TEMP/site-build-profile.json"
-      - run: node scripts/playground-inputs.mjs
-      - run: node packages/cli/dist/cli.js build --root apps/playground
-      - run: bun run test:playground
+      - if: env.SITE_ONLY != 'true'
+        run: node scripts/playground-inputs.mjs
+      - if: env.SITE_ONLY != 'true'
+        run: node packages/cli/dist/cli.js build --root apps/playground
+      - if: env.SITE_ONLY != 'true'
+        run: bun run test:playground
       - name: Archive the production static site
         uses: actions/upload-artifact@v4
         with:
@@ -162,14 +168,19 @@ jobs:
           path: apps/web/dist/site/
           include-hidden-files: true
           if-no-files-found: error
-      - name: Pack the packages, Playground publications and retrieval input
+      - name: Pack workspace build inputs for downstream checks
+        shell: bash
         run: |
-          tar --exclude=.tsbuildinfo -czhf "$RUNNER_TEMP/site-dependencies.tar.gz" \
-            packages/*/dist \
-            apps/playground/dist/site \
-            .docs-sdk/playground-tests/dist/site \
-            .docs-sdk/playground-tests/content/evals/retrieval.json
-      - name: Archive the Playground publications and build profile
+          paths=(packages/*/dist)
+          if [[ "$SITE_ONLY" != true ]]; then
+            paths+=(
+              apps/playground/dist/site
+              .docs-sdk/playground-tests/dist/site
+              .docs-sdk/playground-tests/content/evals/retrieval.json
+            )
+          fi
+          tar --exclude=.tsbuildinfo -czhf "$RUNNER_TEMP/site-dependencies.tar.gz" "${paths[@]}"
+      - name: Archive downstream inputs and the Site build profile
         uses: actions/upload-artifact@v4
         with:
           name: docs-sdk-ci-fixtures
@@ -179,13 +190,14 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-  docs:
-    needs: publications
+  docs-source:
+    name: Official docs source
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
-      - uses: ./.github/actions/restore-ci-publications
+      - run: bun run build:packages
+      - run: node apps/web/deployment/skills.mjs
       - run: node packages/cli/dist/cli.js check --root apps/web
       - name: Verify official capability coverage
         run: bun run docs:coverage
@@ -199,16 +211,29 @@ jobs:
           if-no-files-found: ignore
       - name: Check documentation diagnostics
         run: node packages/cli/dist/cli.js diagnostics --root apps/web --json
+  docs:
+    needs: [plan, publications]
+    if: ${{ !cancelled() && needs.publications.result == 'success' }}
+    env:
+      SITE_ONLY: ${{ needs.plan.outputs.site-only }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/restore-ci-publications
       - name: Audit the official site’s metadata, indexing, sitemap, links, and headings
         run: |
           node packages/cli/dist/cli.js audit --site --root apps/web --json > "$RUNNER_TEMP/site-audit.json"
           jq -e '.site.status == "pass" and .site.matchesWorkingSnapshot == true' "$RUNNER_TEMP/site-audit.json"
       - run: node packages/cli/dist/cli.js eval --root apps/web
-      - name: Verify official and Playground resource budgets
+      - name: Verify publication resource budgets
+        shell: bash
         run: |
-          node scripts/check-site-startup.mjs \
-            --playground .docs-sdk/playground-tests/dist/site \
-            --reference tests/fixtures/site-resource-budgets.json > "$RUNNER_TEMP/site-resource-budgets.json"
+          args=(--reference tests/fixtures/site-resource-budgets.json)
+          if [[ "$SITE_ONLY" != true ]]; then
+            args+=(--playground .docs-sdk/playground-tests/dist/site)
+          fi
+          node scripts/check-site-startup.mjs "${args[@]}" > "$RUNNER_TEMP/site-resource-budgets.json"
           cat "$RUNNER_TEMP/site-resource-budgets.json"
       - name: Archive the Site resource budget report
         if: always()
@@ -219,22 +244,35 @@ jobs:
             ${{ runner.temp }}/site-resource-budgets.json
             ${{ runner.temp }}/site-build-profile.json
           if-no-files-found: ignore
-      - run: node packages/cli/dist/cli.js eval --root .docs-sdk/playground-tests
+      - if: env.SITE_ONLY != 'true'
+        run: node packages/cli/dist/cli.js eval --root .docs-sdk/playground-tests
 
   browser:
     name: Chromium (${{ matrix.shard }})
-    needs: publications
+    needs: [plan, publications]
+    if: ${{ !cancelled() && needs.publications.result == 'success' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/4", "2/4", "3/4", "4/4"]
+        shard: ${{ fromJSON(needs.plan.outputs.site-only == 'true' && '["1/2","2/2"]' || '["1/4","2/4","3/4","4/4"]') }}
+    env:
+      SITE_ONLY: ${{ needs.plan.outputs.site-only }}
+      SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/restore-ci-publications
       - run: bunx playwright install --with-deps chromium
-      - run: bunx playwright test --fully-parallel --shard=${{ matrix.shard }} --reporter=dot,github
+      - name: Run affected browser checks
+        shell: bash
+        run: |
+          specs=()
+          # The official-* suite consumes apps/web; other suites test separate fixtures.
+          if [[ "$SITE_ONLY" == true ]]; then
+            specs+=('tests/official-.*\.spec\.ts$')
+          fi
+          bunx playwright test "${specs[@]}" --fully-parallel --shard="$SHARD" --reporter=dot,github
 
   impact:
     if: github.event_name == 'pull_request'
