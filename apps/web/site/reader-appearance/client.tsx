@@ -49,7 +49,11 @@ const copy = {
     title: "Reading settings",
     trigger: "Appearance",
     description: "Preview changes on this device.",
-    theme: "Theme",
+    theme: "Theme preset",
+    scheme: "Color mode",
+    system: "System",
+    light: "Light",
+    dark: "Dark",
     header: "Header",
     footer: "Footer",
     group: "Group dimension selectors",
@@ -64,7 +68,11 @@ const copy = {
     title: "阅读设置",
     trigger: "外观",
     description: "只影响此设备上的阅读外观。",
-    theme: "主题",
+    theme: "主题预设",
+    scheme: "配色",
+    system: "跟随系统",
+    light: "浅色",
+    dark: "深色",
     header: "页眉",
     footer: "页脚",
     group: "维度选择器分组",
@@ -101,28 +109,6 @@ export function mountTheme(document: Document, signal: AbortSignal) {
       document.head.append(tokens)
     }))
   document.body.append(host)
-  const footerSlot = document.querySelector<HTMLElement>(
-    'body > .site-footer [data-docs-appearance-location="footer"]',
-  )
-  const footerHost = document.createElement("div")
-  footerHost.className = "reader-footer-theme"
-  footerHost.hidden = true
-  footerSlot?.prepend(footerHost)
-  let disposeFooter: (() => void) | undefined
-  let footerLoad: Promise<void> | undefined
-  const refreshFooter = (show: boolean) => {
-    footerHost.hidden = !show
-    if (!show || !footerSlot || disposeFooter || footerLoad || signal.aborted) return
-    footerLoad = import("./panel.jsx")
-      .then(({ mountFooterTheme }) => {
-        if (!signal.aborted && !footerHost.hidden)
-          disposeFooter = mountFooterTheme(footerHost, text, settings, update)
-      })
-      .catch((error: unknown) => console.error("Could not load footer appearance.", error))
-      .finally(() => {
-        footerLoad = undefined
-      })
-  }
   const set = (index: number, value: string | null) => {
     const name = attrs[index]!
     if (value === null) root.removeAttribute(name)
@@ -150,9 +136,7 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     set(3, value.group === undefined ? initial[3]! : value.group ? "group" : "separate")
     set(4, value.footer ? "on" : initial[4]!)
     set(5, value.sections ?? initial[5]!)
-    const showFooter = value.footer ?? visibleFooter()
-    root.toggleAttribute("data-docs-reader-footer", showFooter)
-    refreshFooter(showFooter)
+    root.toggleAttribute("data-docs-reader-footer", value.footer ?? visibleFooter())
   }
   const visibleFooter = () => {
     const value = initial[matchMedia("(width <= 760px)").matches ? 2 : 1]
@@ -237,8 +221,6 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     "abort",
     () => {
       dispose?.()
-      disposeFooter?.()
-      footerHost.remove()
       host.remove()
       tokens.remove()
       apply({})

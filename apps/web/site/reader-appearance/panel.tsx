@@ -1,3 +1,4 @@
+import { appearanceValues, createAppearance } from "@docs-sdk-dev/web/appearance"
 import { Button } from "@ui-sdk/solid/button"
 import {
   Popover,
@@ -14,7 +15,7 @@ import {
 } from "@ui-sdk/solid/segmented-control"
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
 import { render } from "@solidjs/web"
-import { Show } from "solid-js"
+import { createSignal } from "solid-js"
 import type { Choices, Labels } from "./client.js"
 
 type Update = (value: Choices, reset?: boolean) => void
@@ -35,23 +36,6 @@ function ThemeChoice(props: { text: Labels; settings: () => Choices; update: Upd
   )
 }
 
-export function mountFooterTheme(
-  host: HTMLElement,
-  text: Labels,
-  settings: () => Choices,
-  update: Update,
-) {
-  return render(
-    () => (
-      <div class="reader-footer-theme-controls">
-        <span>{text.theme}</span>
-        <ThemeChoice text={text} settings={settings} update={update} />
-      </div>
-    ),
-    host,
-  )
-}
-
 export function openReaderPanel(
   host: HTMLElement,
   text: Labels,
@@ -62,7 +46,14 @@ export function openReaderPanel(
   footerVisible = () =>
     settings().footer ?? ["fixed", "scroll"].includes(initial[mobile() ? 2 : 1] ?? ""),
 ) {
-  return render(
+  const root = host.ownerDocument.documentElement
+  const scheme = createAppearance(
+    appearanceValues.find((value) => value === root.dataset.docsAppearanceDefault),
+  )
+  const [schemeValue, setScheme] = createSignal(scheme.get().value)
+  const stopApplying = scheme.applyTo(root)
+  const stopWatching = scheme.subscribe(({ value }) => setScheme(value))
+  const dispose = render(
     () => (
       <Popover defaultOpen>
         <PopoverTrigger class="reader-settings-trigger">
@@ -103,12 +94,25 @@ export function openReaderPanel(
               </svg>
             </PopoverClose>
           </div>
-          <Show when={!footerVisible()}>
-            <div class="reader-settings-row reader-settings-theme">
+          <div class="reader-settings-theme">
+            <div class="reader-settings-row">
+              <span>{text.scheme}</span>
+              <SegmentedControl
+                aria-label={text.scheme}
+                value={schemeValue()}
+                onValueChange={(value) => scheme.select(value)}
+              >
+                <SegmentedControlIndicator />
+                {appearanceValues.map((value) => (
+                  <SegmentedControlItem value={value}>{text[value]}</SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </div>
+            <div class="reader-settings-row">
               <span>{text.theme}</span>
               <ThemeChoice text={text} settings={settings} update={update} />
             </div>
-          </Show>
+          </div>
           <div class="reader-settings-options">
             <label class="reader-settings-row">
               {text.header}
@@ -158,7 +162,13 @@ export function openReaderPanel(
             </label>
           </div>
           <div class="reader-settings-actions">
-            <Button class="reader-settings-reset" onClick={() => update({}, true)}>
+            <Button
+              class="reader-settings-reset"
+              onClick={() => {
+                scheme.set(scheme.defaultValue)
+                update({}, true)
+              }}
+            >
               {text.reset}
             </Button>
           </div>
@@ -167,4 +177,9 @@ export function openReaderPanel(
     ),
     host,
   )
+  return () => {
+    dispose()
+    stopWatching()
+    stopApplying()
+  }
 }
