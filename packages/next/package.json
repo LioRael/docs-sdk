@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.6.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -46,11 +46,11 @@
     "./styles.css": "./styles/site.css"
   },
   "dependencies": {
-    "@docs-sdk-dev/reader": "0.4.0",
-    "@docs-sdk-dev/react": "0.4.0",
-    "@docs-sdk-dev/core": "0.4.0",
-    "@docs-sdk-dev/web": "0.4.0",
-    "@docs-sdk-dev/node": "0.4.0",
+    "@docs-sdk-dev/reader": "0.6.0",
+    "@docs-sdk-dev/react": "0.6.0",
+    "@docs-sdk-dev/core": "0.6.0",
+    "@docs-sdk-dev/web": "0.6.0",
+    "@docs-sdk-dev/node": "0.6.0",
     "server-only": "0.0.1",
     "esbuild": "0.28.2"
   },

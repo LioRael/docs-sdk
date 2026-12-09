@@ -49,6 +49,7 @@ export function OutlineLink({
     "data-docs-outline-anchor"?: string
   } = {
     "data-level": entry.level,
+    hidden: entry.hidden,
     "data-docs-outline-anchor": target && target !== entry.anchor ? entry.anchor : undefined,
     "aria-current": current ? "location" : undefined,
     ...props,

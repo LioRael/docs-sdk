@@ -1,5 +1,23 @@
 # create-docs-sdk
 
+## 0.6.0
+
+### Patch Changes
+
+- 66b0356: Use TypeScript 7.0.2 for type checking in newly created Docs Site and Docs Framework projects. This does not change the SDK packages’ compiler API dependencies.
+
+## 0.5.0
+
+### Patch Changes
+
+- 12c8099: Introduce the official product-docs Skill for building, reviewing and maintaining product manuals. The CLI guide and Site starter point agents to the standalone Skill.
+- Keep existing Git metadata and staged files intact when initializing a project. Keep Solid-only client controls out of React Site bundles so a clean React starter builds without Solid installed.
+- 769aaf6: Add directory and page navigation files, template section companions, captured code regions, and relative media and downloads. Generate project types at the same path across documentation hosts and expose a composable, opt-in Page Actions component for Solid and React.
+
+  Support request-authorized conditional reading projections across HTML, Markdown and Agent outputs. Load code line styling only where it is used.
+
+  Customize the generated React and Next.js hosts from `site/theme.mjs`. Use `docs guide` for the installed CLI's commands and install the official Skills from the repository.
+
 ## 0.4.0
 
 ### Minor Changes

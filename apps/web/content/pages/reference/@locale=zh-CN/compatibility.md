@@ -6,17 +6,17 @@ description: "安装前核对运行时要求、软件包版本和框架边界。
 
 生产端 CLI 和 Site 构建要求 Node.js 22.12 或更新版本。源码仓库用 Bun 进行工作区开发。消费者仍可使用现有包管理器。准确的依赖版本和 peer 版本见已安装的包清单。
 
-| 使用场景        | 运行时边界                                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 静态 Site       | 由 Node 构建后部署到静态托管。默认 Solid 2，可用 `site.renderer` 选择 React。                                      |
-| Site SSR        | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。                               |
-| Solid Framework | 渲染 API 面向 Solid 2。检查所用运行时、渲染器和 UI SDK 软件包的 peer 要求。                                        |
-| React Framework | 用 React 19 渲染页面、嵌入内容和交互组件，可由应用管理路由和布局。                                                 |
-| Next.js         | App Router 通过 React Framework 使用同一发布物，支持静态页面及受保护的请求级渲染。                                 |
-| Astro           | Astro 7 托管静态页面或按请求渲染的页面，支持四个框架的 Islands。详见 [Astro 集成](/zh-CN/framework/hosts/astro/)。 |
-| 自定义宿主      | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。                                        |
-| Node 消费端     | Reader 的 Node 子路径相对于导入模块解析已安装的文档。                                                              |
-| 编译器或提供方  | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。                                     |
+| 使用场景        | 运行时边界                                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 静态 Site       | 由 Node 构建后部署到静态托管。默认使用 Solid 2。从 0.5.0 起可用 `site.renderer` 选择 React。                                                          |
+| Site SSR        | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。                                                                  |
+| Solid Framework | 渲染 API 面向 Solid 2。检查所用运行时、渲染器和 UI SDK 软件包的 peer 要求。                                                                           |
+| React Framework | 用 React 19 渲染页面、嵌入内容和交互组件，可由应用管理路由和布局。                                                                                    |
+| Next.js         | App Router 通过 React Framework 使用同一发布物，支持静态页面及受保护的请求级渲染。                                                                    |
+| Astro           | Astro 7 托管静态页面或按请求渲染的页面，支持四个框架的 Islands。详见 [Astro 集成](/zh-CN/framework/hosts/astro/)。Astro 适配器自 0.5.0 起发布到 npm。 |
+| 自定义宿主      | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。                                                                           |
+| Node 消费端     | Reader 的 Node 子路径相对于导入模块解析已安装的文档。                                                                                                 |
+| 编译器或提供方  | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。                                                                        |
 
 安装对应框架依赖后，Site 可以挂载声明的 Solid、React、Vue 或 Svelte 岛组件。页面的其余区域仍由 Site 渲染。岛组件只为局部代码接入框架，完整宿主适配器还管理更大的渲染边界。
 
@@ -24,7 +24,7 @@ Solid 和 React Framework 都提供 `/experience` 文档界面、`/search-dialog
 
 ## 核对已安装的发行版
 
-本手册介绍 Framework 2.0 的源码发行版。请将[公共模块索引](/zh-CN/reference/api/module-index/)与项目中已安装的声明对照。运行 `docs guide` 查看当前安装版本支持的命令。
+本手册介绍当前的源码发行版。请将[公共模块索引](/zh-CN/reference/api/module-index/)与项目中已安装的声明对照。运行 `docs guide` 查看当前安装版本支持的命令。
 
 源码文档与各 npm 包的发行进度可能不同。安装前按包名确认 Reader 或应用宿主是否已在当前 registry 提供，再核对对应版本的入口。在使用方工作区用随包指南和公开类型声明确认实际 API。
 
@@ -38,26 +38,31 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 ## 对照 npm 发行版和源码契约 [#release-behavior]
 
-已核对的 Core、CLI 和 Site npm 发行版为 0.3.0，源码也声明 0.4.0。请从同一发行物选取全部运行时包。
+当前 Core、CLI 和 Site 的 npm 发行版为 0.6.0。源码包也声明 0.6.0，但版本号相同并不表示 API 相同：检出的源码可能包含尚未发布的改动。下表只比较列出的用例。请从同一发行物选取全部运行时包，并核对已安装软件包的导出。
 
-| 任务               | 公开 npm 0.3.0                                                     | 当前源码发行版                           |
-| ------------------ | ------------------------------------------------------------------ | ---------------------------------------- |
-| 编辑 Markdown 草稿 | 使用 `@docs-sdk-dev/core/edit` 和 ContentStore。                   | 同一入口通过了编辑和写入冲突测试。       |
-| 读取发布物         | 使用已安装的入口，例如 `@docs-sdk-dev/core/reader`，并检查其声明。 | 使用独立的 `@docs-sdk-dev/reader`。      |
-| 检查已写页面       | 使用 `docs check --json`，无效链接返回对应的源码位置。             | 同一命令返回了相同的通过状态与链接诊断。 |
-| 提供构建后的站点   | 托管静态产物。这个 CLI 发行版无 `docs start` 命令。                | 支持静态托管和请求时 Site SSR。          |
+| 任务                  | npm 0.3.0                                                  | npm 0.4.0                                           | npm 0.6.0 和源码                        |
+| --------------------- | ---------------------------------------------------------- | --------------------------------------------------- | --------------------------------------- |
+| 编辑 Markdown 草稿    | 使用 `@docs-sdk-dev/core/edit` 和 ContentStore。           | 同一入口支持带检查的编辑和修订冲突处理。            | 与 0.4.0 相同。                         |
+| 读取发布物            | 使用已有的 Reader 入口，例如 `@docs-sdk-dev/core/reader`。 | 使用独立的 `@docs-sdk-dev/reader`。                 | 与 0.4.0 相同。                         |
+| 检查已写页面          | `docs check --json` 为无效链接报告源码位置。               | 通过状态和无效链接诊断相同。                        | 与 0.4.0 相同。                         |
+| 提供构建后的站点      | 托管静态产物。CLI 没有 `docs start` 命令。                 | 支持静态产物，以及通过 `docs start` 的请求时 SSR。  | 与 0.4.0 相同。                         |
+| 用 Workbench 本地编辑 | 不可用。                                                   | `docs dev --workbench`。                            | 与 0.4.0 相同。                         |
+| 发布 WebMCP 页面      | 不可用。                                                   | `@docs-sdk-dev/node/config` 的 `publish.webMcp()`。 | 与 0.4.0 相同。                         |
+| 用 React 渲染 Site    | 不可用。                                                   | 不可用。创建工具会拒绝 `--renderer`。               | `--renderer react` 和 `site.renderer`。 |
 
-对照验证分别使用干净项目中安装的 npm tarball 与工作区构建，核对安装锁文件中的完整性值。用例覆盖保留原始换行的 Markdown 编辑、过期写入、固定的公开版本、配置导出和 Workbench 路由。
+0.5.0 包含 [Astro 适配器](/zh-CN/framework/hosts/astro/) 和 React Site 渲染器。要试用尚未发布的功能，在同一个源码检出中运行 `bun run release:pack <directory>` 构建 tarball，再从该目录安装项目用到的全部 Docs SDK 包。[待发布的 changeset](https://github.com/LioRael/docs-sdk/tree/main/.changeset)记录了尚未发布的改动。
+
+对照验证在干净项目中安装 0.3.0、0.4.0 和 0.6.0 的 registry tarball，核对 npm 锁文件中的完整性值，并用工作区构建运行相同的用例。用例覆盖保留原始换行的 Markdown 编辑、过期写入、固定的公开版本、配置导出、开发时的 Workbench 路由、`docs start`，以及创建工具是否接受 `--renderer`。结论仅适用于这些用例。
 
 ## Workbench [#workbench]
 
-Workbench 是源码发行版中需要显式启用的本地编辑器。对受信任的项目运行 `docs dev --workbench --port 4173`，打开 `http://localhost:4173/__docs/workbench`。编辑 Markdown、MDX 或受支持的模板文档，查看预览后再保存。应用时会核对源码修订。如果源文件已更新，请查看新内容并重新预览。生成页面可以根据需要通过脚手架预览创建可编辑的文档。
+Workbench 是需要显式启用的本地编辑器，自 0.4.0 起可用。对受信任的项目运行 `docs dev --workbench --port 4173`，打开 `http://localhost:4173/__docs/workbench`。编辑 Markdown、MDX 或受支持的模板文档，查看预览后再保存。应用时会核对源码修订。如果源文件已更新，请查看新内容并重新预览。生成页面可以根据需要通过脚手架预览创建可编辑的文档。
 
-该路由默认关闭，只接受本机连接及同源编辑请求，客户端脚本按需加载。发布后的站点不包含 Workbench。公开 CLI 0.3.0 没有启用该功能的选项。源码的 `@docs-sdk-dev/site/workbench-bundle` 子路径是 Site 内部使用的开发脚本入口。
+该路由默认关闭，只接受本机连接及同源编辑请求，客户端脚本按需加载。发布后的站点不包含 Workbench。CLI 0.3.0 没有启用该功能的选项。`@docs-sdk-dev/site/workbench-bundle` 子路径是 Site 内部使用的开发脚本入口。
 
 ## 浏览器 WebMCP [#webmcp]
 
-源码发行版的 `@docs-sdk-dev/node/config` 提供 `publish.webMcp()`，可启用独立的浏览器工具页面。公开 CLI 0.3.0 的配置入口没有 `publish` 导出。这个发布目标需要 Markdown，普通文档页面不会加载它的脚本。
+`@docs-sdk-dev/node/config` 提供 `publish.webMcp()`，可启用独立的浏览器工具页面，自 0.4.0 起可用。CLI 0.3.0 的配置入口没有 `publish` 导出。这个发布目标需要 Markdown，普通文档页面不会加载它的脚本。
 
 ```ts
 import { defineConfig, definePublication, publish } from "@docs-sdk-dev/node/config"
@@ -71,7 +76,7 @@ export default defineConfig({
 
 ## Node 内部入口 [#internal-node-entrypoints]
 
-源码 Node 包为工作区包提供具名能力入口，例如 `@docs-sdk-dev/node/internal/project`。例如 Site 和 CLI 通过 `internal/project` 共用项目捕获。这些内部入口没有对外兼容承诺。接入宿主请使用公开的 Node 配置、资源或发布物入口，编译用 Core，读取产物用 Reader。已核对的公开 npm 发行物中没有独立 Node 包。
+Node 包为工作区包提供具名能力入口，例如 `@docs-sdk-dev/node/internal/project`。例如 Site 和 CLI 通过 `internal/project` 共用项目捕获。这些内部入口没有对外兼容承诺。接入宿主请使用公开的 Node 配置、资源或发布物入口，编译用 Core，读取产物用 Reader。独立的 Node 包从 0.4.0 起发布到 npm。
 
 ## 样式表与资源 [#stylesheets-and-assets]
 

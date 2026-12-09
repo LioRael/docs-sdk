@@ -4,10 +4,10 @@ Documentation built with [Docs SDK](https://github.com/LioRael/docs-sdk).
 
 ```sh
 npm install
-npx docs dev
+npm run dev
 ```
 
-`npx docs dev` serves the site at http://localhost:4173/ and rebuilds on every save. `npx docs build` writes it to `dist/site`, ready for any static host. To render the same routes on a Node server, run `npm run build:ssr` followed by `npm start`. Set `PORT` to the port supplied by your host.
+`npm run dev` serves the site at http://localhost:4173/ and rebuilds on every save. `npm run build` writes it to `dist/site`, ready for any static host. To render the same routes on a Node server, run `npm run build:ssr` followed by `npm start`. Set `PORT` to the port supplied by your host.
 
 Create or edit pages under `content`. For example, `content/guide/deploy.md` becomes `/guide/deploy/` when you save it.
 

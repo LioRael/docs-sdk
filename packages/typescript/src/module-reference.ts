@@ -253,7 +253,7 @@ export function moduleReference({
     )
   const from = defineSource({
     cache: {
-      version: "4",
+      version: "5",
       inputs: "context",
       options: { declarations, symbolScope, locale, messages, includeMembers },
     },
@@ -332,7 +332,20 @@ export function moduleReference({
         }
         return [
           ...(baseTranslated ? [] : [original]),
-          ...localizations.map(({ context, data: text, provenance }) => {
+          ...localizations.map(({ context, data: text, provenance, review }) => {
+            const descriptionKeys = new Set(
+              facts.flatMap(({ id, data }) => [
+                id,
+                ...(data.members ?? []).map(({ kind, path }) => id + "::" + kind + ":" + path),
+              ]),
+            )
+            // Module titles are package specifiers. Every other text field this page shows needs review.
+            const reads = ([field, key]: readonly string[]) =>
+              field === "descriptions"
+                ? descriptionKeys.has(key!)
+                : field === "memberLabels"
+                  ? facts.some(({ data }) => data.members?.length)
+                  : field !== "titles"
             const descriptions =
               text.descriptions &&
               Object.fromEntries(
@@ -353,6 +366,9 @@ export function moduleReference({
               dimensions: context,
               provenance,
               entities: localizedFacts(facts, descriptions, context, provenance),
+              ...(review && {
+                derivationOverlay: { source: review.source, pending: review.pending.filter(reads) },
+              }),
               title: text.titles?.[specifier] ?? specifier,
               description: text.moduleDescription
                 .replaceAll("{specifier}", specifier)

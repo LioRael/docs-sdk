@@ -1,6 +1,6 @@
 # 将文档发布为依赖
 
-软件包可以随附文档接口。在 `content/documentation.module.ts` 声明具名导出，内部文件即使移动，消费者仍可通过受支持的入口引用它。
+软件包可以随附文档接口，而不必分发整个网站。在 `content/documentation.module.ts` 声明具名导出，内部文件即使移动，消费者仍可通过受支持的入口引用它。
 
 ```ts
 import { defineModule, doc } from "@docs-sdk-dev/core/authoring"

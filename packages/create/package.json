@@ -1,6 +1,6 @@
 {
   "name": "create-docs-sdk",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "description": "Create a Docs SDK documentation site",
   "license": "MIT",
   "type": "module",

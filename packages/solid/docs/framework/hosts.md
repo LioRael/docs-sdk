@@ -19,25 +19,25 @@ For an existing app, install the adapter in the app's workspace.
 
 * **npm**
 
-  ```sh title="npm"
+  ```sh
   npm install @docs-sdk-dev/solid
   ```
 
 * **pnpm**
 
-  ```sh title="pnpm"
+  ```sh
   pnpm add @docs-sdk-dev/solid
   ```
 
 * **Yarn**
 
-  ```sh title="Yarn"
+  ```sh
   yarn add @docs-sdk-dev/solid
   ```
 
 * **Bun**
 
-  ```sh title="Bun"
+  ```sh
   bun add @docs-sdk-dev/solid
   ```
 
@@ -47,7 +47,7 @@ Set `DOCS_SDK_PROJECTION_CACHE=on` to persist compatible Markdown projections. S
 
 Set `DOCS_SDK_ASSEMBLY_CACHE=on` to share compiled pages between compatible Site and native Web builds. Standalone pages follow their inputs and rendering plan. Local declarative Includes and JSON templates follow the complete captured snapshot. Protected projects and executable composition use the host compiler.
 
-Use packages from the same Docs SDK release or source checkout. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
+Use packages from the same Docs SDK release or source checkout. This page follows the source tree, so confirm a host API in the installed package's exports before you use it. [Package compatibility](https://docs-sdk.dev/reference/compatibility/#release-behavior) lists capabilities that are newer than 0.4.0. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
 
 ## Compose a document
 

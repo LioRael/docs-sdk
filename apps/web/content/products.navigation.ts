@@ -213,16 +213,10 @@ export default defineNavigation([
           { en: "Resolve documentation dependencies", "zh-CN": "解析文档依赖" },
           pages("sdk/linker"),
         ),
-        nav.group({ en: "Publish and upgrade", "zh-CN": "发布和升级" }, [
-          nav.link(
-            { en: "Publish an interface", "zh-CN": "发布接口" },
-            "/sdk/linker/#publish-an-interface",
-          ),
-          nav.link(
-            { en: "Compare an upgrade", "zh-CN": "比较升级前后的变化" },
-            "/sdk/linker/#compare-an-upgrade",
-          ),
-        ]),
+        nav.group(
+          { en: "Publish and upgrade", "zh-CN": "发布和升级" },
+          pages("sdk/linker#publish-an-interface", "sdk/linker#compare-an-upgrade"),
+        ),
       ]),
       section("agents", { en: "Agents", "zh-CN": "Agent 指南" }, [
         nav.group(

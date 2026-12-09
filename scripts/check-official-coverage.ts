@@ -844,7 +844,11 @@ const releaseGuides = [
 )
 for (const guide of releaseGuides) documentAt(guide)
 type ReleaseBehavior = {
-  published: { name: string; version: string; integrity: string }[]
+  releases: {
+    version: string
+    role: "historical" | "current"
+    published: { name: string; version: string; integrity: string }[]
+  }[]
   source: { packages: { name: string; version: string }[] }
 }
 
@@ -858,11 +862,21 @@ try {
   releaseBehavior = JSON.parse(stdout) as ReleaseBehavior
   const compatibility = published.get("/reference/compatibility/")
   const compatibilityText = compatibility ? await markdownFor(compatibility) : ""
-  for (const { name, version, integrity } of releaseBehavior.published) {
-    if (registryPackages.get(name)?.version !== version || !integrity.startsWith("sha512-"))
-      faults.push(`Registry behavior evidence does not match the pinned package release: ${name}`)
-    if (!compatibilityText.includes(`npm release of Core, CLI, and Site is ${version}.`))
-      faults.push(`Update the compatibility guide for the npm release of ${name}@${version}.`)
+  for (const { version, role, published: packages } of releaseBehavior.releases) {
+    for (const { name, integrity } of packages) {
+      // The declaration snapshot records the current release. Historical baselines only pin their tarballs.
+      if (
+        (role === "current" && registryPackages.get(name)?.version !== version) ||
+        !integrity.startsWith("sha512-")
+      )
+        faults.push(`Registry behavior evidence does not match the pinned package release: ${name}`)
+    }
+    const statement =
+      role === "current"
+        ? `The current npm release of Core, CLI, and Site is ${version}.`
+        : `| npm ${version}`
+    if (!compatibilityText.includes(statement))
+      faults.push(`Update the compatibility guide for the ${role} npm release ${version}.`)
   }
   for (const { name, version } of releaseBehavior.source.packages) {
     if (!compatibilityText.includes(`The source packages also declare ${version}.`))
@@ -894,6 +908,7 @@ const report = {
   versions: {
     source: Object.fromEntries(sourceVersion),
     registryChecked: registry.checked,
+    registryRelease: registry.release,
     registry: registry.packages,
     behavior: { ...releaseBehavior, guides: releaseGuides },
   },
@@ -956,9 +971,9 @@ const reportMarkdown = [
   "",
   "## Declaration versions",
   "",
-  `Registry snapshot taken ${registry.checked}. Counts include aliases and re-exports at each import path.`,
+  `Registry snapshot of the npm ${registry.release} release taken ${registry.checked}. Counts include aliases and re-exports at each import path.`,
   "",
-  "| Same signature as npm | Changed signature | Source-only export name |",
+  `| Same signature as npm ${registry.release} | Changed since ${registry.release} | Not in npm ${registry.release} |`,
   "| ---: | ---: | ---: |",
   "| " +
     ["released-declaration", "changed-declaration", "source-only-name"]

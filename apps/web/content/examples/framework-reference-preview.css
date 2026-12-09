@@ -1,0 +1,7 @@
+.framework-overlay:not([data-slot="popover-content"]) {
+  border: 1px solid var(--docs-color-border, GrayText);
+  background: var(--docs-color-elevated, Canvas);
+  color: var(--docs-color-text, CanvasText);
+  padding: 1rem;
+  max-width: min(90vw, 24rem);
+}

@@ -60,9 +60,9 @@ export default {
   await put(
     "content/pages/guide/examples/catalog.view.ts",
     `
-import { defineView } from "@docs-sdk-dev/core/authoring"
+import { defineDocumentView } from "@docs-sdk-dev/core/authoring"
 import collection from "./catalog.collection.ts"
-export default defineView({
+export default defineDocumentView({
   id: "catalog",
   route: "/catalog/",
   from: collection,

@@ -7,6 +7,8 @@ import { resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { createReader, type Manifest } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/site/src/build.ts"
+import { capture } from "../packages/node/src/project.ts"
+import { prepareMetadata } from "../packages/node/src/metadata-publication.ts"
 import { defineMetadata, metadataDefinition } from "../packages/core/src/metadata-authoring.js"
 import { serveSite } from "../packages/site/src/site-server.ts"
 
@@ -121,6 +123,31 @@ test("a canonical override cannot point crawlers to an excluded edition", () => 
   assert.equal(result.indexable.length, 1)
 })
 
+test("automatic OG uses the shared image on a static host that has one", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/metadata-shared-test-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"), { recursive: true })
+  await copyFile("apps/web/content/og.png", join(root, "content/og.png"))
+  const page = edition("en", "v2", "Install")
+  page.metadata = { openGraph: { image: { generate: "documentation", mode: "auto" } } }
+  const observed: string[] = []
+  const output = await prepareMetadata({
+    root,
+    documents: [page],
+    snapshot: await capture(root),
+    site: { name: "Manual", root: "https://docs.example" },
+    onOgCache: (_document, observation) => observed.push(observation),
+  })
+  const image = output.pages[page.key]?.metadata.openGraph?.image
+  assert.match(image?.url ?? "", /\/resource-assets\/metadata\/images\/.+\.png$/)
+  assert.equal(output.pages[page.key]?.metadata.twitter?.image?.url, image?.url)
+  assert.equal(output.deferred, undefined)
+  assert.deepEqual(observed, ["fallback"])
+  assert.equal([...output.files.keys()].filter((path) => path.endsWith(".png")).length, 1)
+  assert.ok([...output.files.keys()].every((path) => !path.includes("/og/")))
+})
+
 test("Site publishes crawlable metadata and generates only public lazy OG images", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/metadata-site-test-"))
@@ -140,7 +167,7 @@ export default defineConfig({
     "content/metadata.ts": `import { defineMetadata } from "@docs-sdk-dev/core"
 export default defineMetadata({
   title: { template: "%s · Sample" },
-  openGraph: { image: { generate: "documentation", mode: "dynamic", failure: "error" } }
+  openGraph: { image: { generate: "documentation", failure: "error" } }
 })`,
     "content/pages/guide/intro.md": `---
 author: Public author fixture

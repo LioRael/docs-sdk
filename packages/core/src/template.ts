@@ -883,6 +883,9 @@ export function createCompiler(
   const scopedRegistries = new Map<string, ComponentRegistry>()
   const preparedAssets = new Map<DefinedExample, DefinedExample>()
   const compiledVariants = new WeakSet<NonNullable<DefinedExample["example"]["variants"]>>()
+  // Equivalent fallback sources can be rebuilt as new group objects for different page projections.
+  // Cache the successful HTML only; diagnostics still come from the source being compiled.
+  const exampleFallbacks = new Map<string, string>()
   function selectExample(asset: DefinedExample, effective: Record<string, string>) {
     if (!asset.example.variants) return asset
     if (compiledVariants.has(asset.example.variants)) return projectExample(asset, effective)
@@ -893,9 +896,20 @@ export function createCompiler(
         blocks: readonly LiteralBlock[] | undefined,
         source: string,
       ) {
-        return blocks
-          ? projectContentBlocks(blocks, undefined, source, [], undefined, resolveLink).html
-          : compileMarkdown(markdown, source + ".md").html
+        if (blocks)
+          return projectContentBlocks(blocks, undefined, source, [], undefined, resolveLink).html
+        const key = JSON.stringify([source, markdown])
+        const cached = exampleFallbacks.get(key)
+        if (cached !== undefined) {
+          exampleFallbacks.delete(key)
+          exampleFallbacks.set(key, cached)
+          return cached
+        }
+        const html = compileMarkdown(markdown, source + ".md").html
+        exampleFallbacks.set(key, html)
+        if (exampleFallbacks.size > 512)
+          exampleFallbacks.delete(exampleFallbacks.keys().next().value!)
+        return html
       }
       const variants = asset.example.variants.map((variant) => ({
         ...variant,
@@ -1564,6 +1578,7 @@ export function createCompiler(
       source?: string
       entities?: Document["entities"]
       derivedFrom?: Document["derivedFrom"]
+      derivationOverlay?: Document["derivationOverlay"]
       provenance?: readonly Provenance[]
       availability?: Context
       routeParameters?: Document["routeParameters"]
@@ -1648,6 +1663,7 @@ export function createCompiler(
         metadataSource: source,
       }),
       ...(derivedFrom !== undefined && { derivedFrom }),
+      ...(entry.derivationOverlay && { derivationOverlay: entry.derivationOverlay }),
       provenance: [
         { source, layer: "entry" as const },
         ...(entry.provenance ?? []),

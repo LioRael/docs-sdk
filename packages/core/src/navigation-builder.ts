@@ -56,7 +56,12 @@ export type NavigationDefinition = NodeOptions &
         children: readonly NavigationDefinition[]
       })
     | (DirectoryOptions & { kind: "directory"; path: string })
-    | { kind: "document"; ref: Reference }
+    | {
+        kind: "document"
+        ref: Reference
+        /** A heading or other anchor on the document, resolved in each edition that publishes it. */
+        anchor?: string
+      }
     | { kind: "link"; href: string; label: LocalizedText }
     | { kind: "separator"; label?: LocalizedText }
     | { kind: "collection"; collection: string }
@@ -137,8 +142,17 @@ export const nav = {
   separator(label?: LocalizedText, options: NodeOptions = {}): NavigationDefinition {
     return { ...options, kind: "separator", label }
   },
+  /** Place a document by identity. `"guide/setup#install"` links to that anchor in the reader's edition. */
   document(ref: string | Reference, options: NodeOptions = {}): NavigationDefinition {
-    return { ...options, kind: "document", ref: typeof ref === "string" ? doc(ref) : ref }
+    if (typeof ref !== "string") return { ...options, kind: "document", ref }
+    const hash = ref.indexOf("#")
+    if (hash < 0) return { ...options, kind: "document", ref: doc(ref) }
+    return {
+      ...options,
+      kind: "document",
+      ref: doc(ref.slice(0, hash)),
+      anchor: ref.slice(hash + 1),
+    }
   },
   section(
     ref: string | Reference,
@@ -390,6 +404,12 @@ export function compileNavigationViews(
           (!node.ref || typeof node.ref.scope !== "string" || typeof node.ref.id !== "string")
         )
           return fail("Expected a document reference with scope and id.")
+        if (
+          node.kind === "document" &&
+          node.anchor !== undefined &&
+          (typeof node.anchor !== "string" || !node.anchor || node.ref.section !== undefined)
+        )
+          return fail("Expected either a document section or a non-empty anchor.")
         if (node.kind === "link" && typeof node.href !== "string")
           return fail("Expected a navigation link URL.")
         const ref = node.kind === "document" ? node.ref.scope + "/" + node.ref.id : undefined
@@ -402,7 +422,9 @@ export function compileNavigationViews(
             : node.kind === "directory"
               ? node.path.split("/").at(-1)
               : node.kind === "document"
-                ? ref + (node.ref.section ? "#" + node.ref.section : "")
+                ? ref +
+                  (node.ref.section ? "#" + node.ref.section : "") +
+                  (node.anchor ? "#" + node.anchor : "")
                 : node.kind === "link"
                   ? node.href
                   : node.kind === "collection"
@@ -532,23 +554,38 @@ export function compileNavigationViews(
             return fail("Expected an external HTTP(S) navigation URL: " + node.href)
           return [{ id, title: title(node.title ?? node.label), kind: "link", route: node.href }]
         }
-        function link(page: Document, id: string, section?: string): NavigationPlacement {
-          const target = section && page.sections.find((item) => item.id === section)
+        function link(
+          page: Document,
+          id: string,
+          section?: string,
+          anchor?: string,
+        ): NavigationPlacement {
+          const target =
+            (section ?? anchor) && page.sections.find((item) => item.id === (section ?? anchor))
           if (section && !target) return fail("Unknown section " + section + " on " + page.route)
+          if (anchor !== undefined && !pageAnchors(page).includes(anchor))
+            return fail("Unknown anchor #" + anchor + " on " + page.route)
+          const heading =
+            anchor &&
+            page.sections
+              .flatMap((item) => item.artifacts.flatMap((artifact) => artifact.headings ?? []))
+              .find((item) => item.id === anchor)?.text
           return {
             id,
             kind: target ? "section" : "document",
             document: page.key,
             ...(page.availability && { availability: page.availability }),
             ...(page.when && { when: page.when }),
-            title: node.title ? title(node.title) : (target && target.title) || page.title,
-            route: page.route + (target ? "#" + target.id : ""),
+            title: node.title
+              ? title(node.title)
+              : (target && target.title) || heading || page.title,
+            route: page.route + (target ? "#" + target.id : anchor ? "#" + anchor : ""),
           }
         }
         if (node.kind === "document") {
           if (!subjects.has(ref!)) return fail("Unknown document " + ref)
           const page = selected.get(ref!)
-          return page ? [link(page, id, node.ref.section)] : []
+          return page ? [link(page, id, node.ref.section, node.anchor)] : []
         }
         let pages: Document[]
         if (node.kind === "collection") {

@@ -1,5 +1,57 @@
 # @docs-sdk-dev/site
 
+## 0.6.0
+
+### Patch Changes
+
+- Use a shared card for static publications when one is available, and render built-in automatic Open Graph images on demand on the Node Site host. If your static deployment needs a generated card for each page, set `mode: "static"` in the image generation descriptor.
+
+  Reuse identical heading slices and shared syntax colors in static output. Custom code palettes continue to use their own colors.
+
+- 9b896bd: Collapse unused sidebar rows in the default Site theme and hide the redundant header link for a single section. On smaller screens, find Open as Markdown in the collapsible page outline, even when the page has no headings.
+- Updated dependencies
+- Updated dependencies [9b896bd]
+- Updated dependencies [e059914]
+- Updated dependencies
+  - @docs-sdk-dev/core@0.6.0
+  - @docs-sdk-dev/node@0.6.0
+  - @docs-sdk-dev/web@0.6.0
+  - @docs-sdk-dev/reader@0.6.0
+  - @docs-sdk-dev/solid@0.6.0
+  - @docs-sdk-dev/react@0.6.0
+  - @docs-sdk-dev/typescript@0.6.0
+
+## 0.5.0
+
+### Minor Changes
+
+- 9d3c2cf: Compose documents with typed Props, isolated State, reactive bindings, and explicit session snapshots. Pinned package exports can opt in to document composition and use controls registered by the consumer. Use `DocumentProp` for fragment and document input declarations and `Arguments` for their values.
+- 769aaf6: Add directory and page navigation files, template section companions, captured code regions, and relative media and downloads. Generate project types at the same path across documentation hosts and expose a composable, opt-in Page Actions component for Solid and React.
+
+  Support request-authorized conditional reading projections across HTML, Markdown and Agent outputs. Load code line styling only where it is used.
+
+  Customize the generated React and Next.js hosts from `site/theme.mjs`. Use `docs guide` for the installed CLI's commands and install the official Skills from the repository.
+
+- da274f9: Publish parent-dependent directory routes and scoped values. Add parameterized relative includes, named theme slots, and request-scoped reading selection for Next.js. Review and apply editable files from a local shadcn registry using `docs add`.
+
+  Remove Integration Recipes and intent resolution from Linker and the `docs context` command. Use named installed documentation exports for context, and continue to verify software and documentation locks independently.
+
+  Use the official documentation and install product Skills with `npx skills@latest add LioRael/docs-sdk`. The CLI package no longer includes copies of the manuals or Skills. The installed `docs guide` command remains available for quick command reference.
+
+### Patch Changes
+
+- Keep existing Git metadata and staged files intact when initializing a project. Keep Solid-only client controls out of React Site bundles so a clean React starter builds without Solid installed.
+- Updated dependencies [9d3c2cf]
+- Updated dependencies [769aaf6]
+- Updated dependencies [da274f9]
+  - @docs-sdk-dev/reader@0.5.0
+  - @docs-sdk-dev/core@0.5.0
+  - @docs-sdk-dev/node@0.5.0
+  - @docs-sdk-dev/web@0.5.0
+  - @docs-sdk-dev/react@0.5.0
+  - @docs-sdk-dev/solid@0.5.0
+  - @docs-sdk-dev/typescript@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

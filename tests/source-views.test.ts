@@ -168,9 +168,9 @@ test("configured and discovered views share qualified colocated resources and te
   await put(
     "content/releases/catalog.view.ts",
     `
-    import { defineView } from "@docs-sdk-dev/core/authoring"
+    import { defineSourceView } from "@docs-sdk-dev/core/authoring"
     import table from "./table.collection.js"
-    export default defineView({ from: table, where: { tag: "stable" }, route: "/release-catalog/" })
+    export default defineSourceView({ from: table, where: { tag: "stable" }, route: "/release-catalog/" })
   `,
   )
   await put(
@@ -277,7 +277,7 @@ test("a routed query publishes grouped edition-specific links and preserves both
       config,
       `import { defineSource } from "@docs-sdk-dev/core/sources"
 
-import {defineView} from "@docs-sdk-dev/core/authoring"
+import {defineSourceView} from "@docs-sdk-dev/core/authoring"
 const rows = [
   ["button","en","Button",["Controls","Widgets"],"https://example.org/button","yes"],
   ["button","fr","Bouton",["Commandes"],"/fr/reference/button/","yes"],
@@ -289,7 +289,7 @@ const from = defineSource({ sourceId:"reference", load: () => ({ records: rows.m
   const dimensions=locale?{locale}:{}
   return {id,title,dimensions,data:{title,tags,href,active},document:{scope:"reference",id,title,dimensions,file:"docs.config.ts",parts:[{markdown:title}]}}
 }) }) })
-const browser=defineView({id:"browser",title:"Component browser",route:${JSON.stringify(route)},from,where:{active:"yes"},sortBy:"title",groupBy:"tags",
+const browser=defineSourceView({id:"browser",title:"Component browser",route:${JSON.stringify(route)},from,where:{active:"yes"},sortBy:"title",groupBy:"tags",
   link:({value}) => ({href:value.href,title:value.title+" link"})})
 export default {editions:{defaultLocale:"en",locales:["en","fr"]},urls:{editions:"values"},views:[browser],pages:[
   {id:"manual",scope:"views",file:"docs.config.ts",title:"manual",placementRoute:${JSON.stringify(route + "manual/")},dimensions:{locale:"fr"},parts:[{markdown:"Manuel"}]},

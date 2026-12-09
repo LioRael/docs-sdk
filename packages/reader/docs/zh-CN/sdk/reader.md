@@ -96,4 +96,4 @@ export function composePortal(
 }
 ```
 
-这里的 `upstream` 和 `sandboxGuide` 都是精确的模块导出结果。用审查过的上游片段提供 `upstreamFactRevision`，并将它与 overlay 一同保存。未选中 overlay 时，插槽会使用上游提供的默认内容。修订版过期、插槽缺失或最高优先级并列时，组合会被阻止。保留返回的回执，将两份发布物和传递依赖写入[文档锁](https://docs-sdk.dev/zh-CN/sdk/linker/#pin-documentation-dependencies)。
+这里的 `upstream` 和 `sandboxGuide` 都是精确的模块导出结果。用审查过的上游片段提供 `upstreamFactRevision`，并将该值与 overlay 一同保存。未选中 overlay 时，插槽会使用上游提供的默认内容。修订版过期、插槽缺失或最高优先级并列时，组合会被阻止。保留返回的回执，将两份发布物和传递依赖写入[文档锁](https://docs-sdk.dev/zh-CN/sdk/linker/#pin-documentation-dependencies)。

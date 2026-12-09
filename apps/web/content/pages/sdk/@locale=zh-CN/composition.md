@@ -48,7 +48,7 @@ export default defineCollection({ from: source, template })
 
 ## 渲染前关联来源记录 [#enrich-source]
 
-以下辅助函数属于工作区发行。使用前请核对已安装的编写和预设入口。[软件包兼容性](/zh-CN/reference/compatibility/)
+以下辅助函数自 0.4.0 起可用。使用前请核对已安装的编写和预设入口。[软件包兼容性](/zh-CN/reference/compatibility/)
 
 目录条目需要另一个 Source 所有的数据时，使用 `enrichSource`。关联会保留主记录的身份，并把匹配记录的溯源带入结果。例如，为产品加入记录 ID 与维度均匹配的 Markdown 备注：
 

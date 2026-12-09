@@ -113,7 +113,7 @@ async function prepareStarter(directory: string, name: string, options: StarterO
       "@types/node": "22.20.5",
       "@types/react": "19.3.3",
       "@types/react-dom": "19.3.0",
-      typescript: "6.0.3",
+      typescript: "7.0.2",
       ...(framework === "react" && { esbuild: "0.28.2" }),
     }
     manifest.scripts = {

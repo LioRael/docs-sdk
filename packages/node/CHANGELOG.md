@@ -1,5 +1,46 @@
 # @docs-sdk-dev/node
 
+## 0.6.0
+
+### Patch Changes
+
+- Use a shared card for static publications when one is available, and render built-in automatic Open Graph images on demand on the Node Site host. If your static deployment needs a generated card for each page, set `mode: "static"` in the image generation descriptor.
+
+  Reuse identical heading slices and shared syntax colors in static output. Custom code palettes continue to use their own colors.
+
+- e059914: Remove `defineView` from `@docs-sdk-dev/core/authoring` and `@docs-sdk-dev/reader/collection`. Use `defineSourceView` to query Source records and `defineDocumentView` to place a query over published documents. Compose document bodies with an Include in an authored document, or pass a `ContentView` from `@docs-sdk-dev/reader` to `docs.compose(view)`. Headless hosts that supply records under a source name use `defineQueryView` from `@docs-sdk-dev/reader/collection`.
+
+  Remove the legacy `provider` value reference, `value.provider(...)` and `values.providers`. Register trusted calculations in `values.computed` and read them with `{{compute.name}}` or `value.compute(name)`. The trusted computation type is now `ValueComputation`.
+
+- Updated dependencies
+- Updated dependencies [9b896bd]
+- Updated dependencies [e059914]
+  - @docs-sdk-dev/core@0.6.0
+  - @docs-sdk-dev/web@0.6.0
+  - @docs-sdk-dev/reader@0.6.0
+  - @docs-sdk-dev/linker@0.6.0
+
+## 0.5.0
+
+### Minor Changes
+
+- 9d3c2cf: Compose documents with typed Props, isolated State, reactive bindings, and explicit session snapshots. Pinned package exports can opt in to document composition and use controls registered by the consumer. Use `DocumentProp` for fragment and document input declarations and `Arguments` for their values.
+- 769aaf6: Add directory and page navigation files, template section companions, captured code regions, and relative media and downloads. Generate project types at the same path across documentation hosts and expose a composable, opt-in Page Actions component for Solid and React.
+
+  Support request-authorized conditional reading projections across HTML, Markdown and Agent outputs. Load code line styling only where it is used.
+
+  Customize the generated React and Next.js hosts from `site/theme.mjs`. Use `docs guide` for the installed CLI's commands and install the official Skills from the repository.
+
+### Patch Changes
+
+- Updated dependencies [9d3c2cf]
+- Updated dependencies [769aaf6]
+- Updated dependencies [da274f9]
+  - @docs-sdk-dev/reader@0.5.0
+  - @docs-sdk-dev/core@0.5.0
+  - @docs-sdk-dev/web@0.5.0
+  - @docs-sdk-dev/linker@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

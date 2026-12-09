@@ -29,7 +29,7 @@ route: "/framework/components/"
 <ContextContent>
 <When framework="solid">
 
-使用固定版本的源码工作区，或将其中的 Solid 和 Web 包打包后安装在独立项目中。Solid 2 和 `@solidjs/web` 提供相应渲染器。使用这种分发方式时，从功能对应的公开子路径导入，例如 `@docs-sdk-dev/solid/content/code-block` 或 `@docs-sdk-dev/solid/search`。已发布的 0.3.0 运行时入口见兼容性指南。
+使用固定版本的源码工作区，或将其中的 Solid 和 Web 包打包后安装在独立项目中。Solid 2 和 `@solidjs/web` 提供相应渲染器。使用这种分发方式时，从功能对应的公开子路径导入，例如 `@docs-sdk-dev/solid/content/code-block` 或 `@docs-sdk-dev/solid/search`。使用 npm 0.4.0 时，先核实安装的软件包是否导出所需子路径；源码示例可能使用较新的入口。
 
 </When>
 <When framework="react" integration="react">

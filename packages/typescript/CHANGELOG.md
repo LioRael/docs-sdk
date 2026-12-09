@@ -1,5 +1,22 @@
 # @docs-sdk-dev/typescript
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [e059914]
+  - @docs-sdk-dev/core@0.6.0
+
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [9d3c2cf]
+- Updated dependencies [769aaf6]
+- Updated dependencies [da274f9]
+  - @docs-sdk-dev/core@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

@@ -8,7 +8,7 @@ export { createAnchorNavigationBehavior } from "@docs-sdk-dev/web/anchor-navigat
 
 const Link = dynamic(() => "a" as const)
 export function OutlineLink(props: {
-  entry: { anchor: string; text: string; level: number }
+  entry: { anchor: string; text: string; level: number; hidden?: boolean }
   target?: string
   current?: boolean
   children?: JSX.Element
@@ -22,6 +22,9 @@ export function OutlineLink(props: {
     },
     get "data-level"() {
       return props.entry.level
+    },
+    get hidden() {
+      return props.entry.hidden
     },
     get "aria-current"() {
       return props.current ? "location" : undefined

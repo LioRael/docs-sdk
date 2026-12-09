@@ -3,8 +3,9 @@ import { execFile } from "node:child_process"
 import { createServer } from "node:http"
 import { createHash } from "node:crypto"
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
-import { join, resolve } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { promisify } from "node:util"
+import { gunzipSync } from "node:zlib"
 import { pathToFileURL } from "node:url"
 import test from "node:test"
 import { serveSite } from "@docs-sdk-dev/site/server"
@@ -165,12 +166,32 @@ test("local deployment adapters pin one publication and keep secured assets on N
   const head = await fetch(fnUrl, { method: "HEAD", headers: markdownHeaders })
   assert.equal(head.status, 200)
   assert.equal(await head.text(), "")
-  const html = await fetch(fnUrl, { headers: { accept: "text/markdown;q=0.3, text/html" } })
-  assert.match(html.headers.get("content-type")!, /text\/html/)
+  // The broad platform Accept rule can enter the function even when HTML actually wins.
+  const htmlHeaders = { accept: "text/markdown;q=0.3, text/html" }
+  const html = await fetch(fnUrl, { headers: htmlHeaders })
+  assert.equal(html.status, 200)
+  assert.equal(html.headers.get("content-type"), "text/html; charset=utf-8")
+  assert.equal(html.headers.get("content-encoding"), null)
+  assert.equal(html.headers.get("vary"), "Accept")
+  assert.equal(html.headers.get("cache-control"), "no-cache")
+  assert.equal(html.headers.get("content-location"), null)
+  const staticHtml = await readFile(join(vercel.publicDirectory, "guide/welcome/index.html"))
   assert.match(
-    await html.text(),
+    staticHtml.toString(),
     /rel="canonical" href="https:\/\/example.test\/docs\/guide\/welcome\//,
   )
+  assert.deepEqual(Buffer.from(await html.arrayBuffer()), staticHtml)
+  const headHtml = await fetch(fnUrl, { method: "HEAD", headers: htmlHeaders })
+  assert.equal(headHtml.status, html.status)
+  assert.equal(headHtml.headers.get("content-type"), html.headers.get("content-type"))
+  assert.equal(headHtml.headers.get("cache-control"), html.headers.get("cache-control"))
+  assert.equal(await headHtml.text(), "")
+  const functionHtml = join(dirname(fnFile), "public/docs/guide/welcome/index.html")
+  await assert.rejects(lstat(functionHtml), { code: "ENOENT" })
+  const fallback = await readFile(functionHtml + ".gz")
+  assert.ok(fallback.length < staticHtml.length)
+  assert.equal(fallback.readUInt32LE(4), 0, "gzip header must not embed a build timestamp")
+  assert.deepEqual(gunzipSync(fallback), staticHtml)
 
   const functionBase = "http://127.0.0.1:" + address.port + "/__docs_sdk_markdown"
   const vercelCatalog = await fetch(functionBase + "?__docs_agent=/docs/api/v1/docs")
@@ -180,6 +201,15 @@ test("local deployment adapters pin one publication and keep secured assets on N
   })
   assert.equal(vercelMissing.status, 404)
   assert.match(await vercelMissing.text(), /\/docs\/llms.txt/)
+  const vercelMissingHtml = await fetch(functionBase + "?__docs_missing=/docs/absent", {
+    headers: htmlHeaders,
+  })
+  assert.equal(vercelMissingHtml.status, 404)
+  assert.equal(vercelMissingHtml.headers.get("content-type"), "text/html; charset=utf-8")
+  assert.deepEqual(
+    Buffer.from(await vercelMissingHtml.arrayBuffer()),
+    await readFile(join(vercel.publicDirectory, "404.html")),
+  )
 
   const { default: worker } = await import(
     pathToFileURL(join(cloudflare.directory, "worker.mjs")).href
@@ -228,6 +258,14 @@ test("local deployment adapters pin one publication and keep secured assets on N
     /\/docs\/old\/ \/docs\/guide\/welcome\/ 301/,
   )
 
+  await writeFile(functionHtml + ".gz", "corrupt HTML fallback")
+  await assert.rejects(docs("deploy", "verify", "vercel", "--hybrid"), /Deployment files differ/)
+  // Markdown only touches Markdown assets, even if an HTML fallback is unreadable.
+  const unaffectedMarkdown = await fetch(fnUrl, { headers: markdownHeaders })
+  assert.equal(unaffectedMarkdown.status, 200)
+  assert.match(await unaffectedMarkdown.text(), /plan a visit/)
+  assert.equal((await fetch(fnUrl, { headers: htmlHeaders })).status, 500)
+  await writeFile(functionHtml + ".gz", fallback)
   await writeFile(configFile, "{}")
   await assert.rejects(docs("deploy", "verify", "vercel", "--hybrid"), /Deployment files differ/)
   await writeFile(

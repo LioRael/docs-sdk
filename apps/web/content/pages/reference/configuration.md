@@ -113,7 +113,7 @@ These fields apply to the source distribution. Arrays can register trusted resou
 | `ogTemplates`           | Registers layouts for social preview cards.                                                                                |
 | `ogRenderers`           | Registers custom social preview rendering implementations.                                                                 |
 | `context`               | Defines available context keys, their defaults and binding policy.                                                         |
-| `values`                | Supplies values and trusted providers to static projections.                                                               |
+| `values`                | Supplies values and trusted computations to static projections.                                                            |
 | `publication`           | Configures the delivery targets and their output.                                                                          |
 | `extensions`            | Activates reusable bundles. Use `{ extension, mode: "defaults" }` for contributions that an explicit resource can replace. |
 | `outlines`              | Registers named semantic outline definitions.                                                                              |

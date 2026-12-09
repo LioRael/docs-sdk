@@ -1,5 +1,38 @@
 # @docs-sdk-dev/web
 
+## 0.6.0
+
+### Patch Changes
+
+- Use a shared card for static publications when one is available, and render built-in automatic Open Graph images on demand on the Node Site host. If your static deployment needs a generated card for each page, set `mode: "static"` in the image generation descriptor.
+
+  Reuse identical heading slices and shared syntax colors in static output. Custom code palettes continue to use their own colors.
+
+- 9b896bd: Collapse unused sidebar rows in the default Site theme and hide the redundant header link for a single section. On smaller screens, find Open as Markdown in the collapsible page outline, even when the page has no headings.
+- Updated dependencies
+- Updated dependencies [e059914]
+  - @docs-sdk-dev/core@0.6.0
+  - @docs-sdk-dev/reader@0.6.0
+
+## 0.5.0
+
+### Minor Changes
+
+- 9d3c2cf: Compose documents with typed Props, isolated State, reactive bindings, and explicit session snapshots. Pinned package exports can opt in to document composition and use controls registered by the consumer. Use `DocumentProp` for fragment and document input declarations and `Arguments` for their values.
+- 769aaf6: Add directory and page navigation files, template section companions, captured code regions, and relative media and downloads. Generate project types at the same path across documentation hosts and expose a composable, opt-in Page Actions component for Solid and React.
+
+  Support request-authorized conditional reading projections across HTML, Markdown and Agent outputs. Load code line styling only where it is used.
+
+  Customize the generated React and Next.js hosts from `site/theme.mjs`. Use `docs guide` for the installed CLI's commands and install the official Skills from the repository.
+
+### Patch Changes
+
+- Updated dependencies [9d3c2cf]
+- Updated dependencies [769aaf6]
+- Updated dependencies [da274f9]
+  - @docs-sdk-dev/reader@0.5.0
+  - @docs-sdk-dev/core@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

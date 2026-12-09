@@ -1,0 +1,12 @@
+.framework-search [data-slot="command-input"] {
+  width: 100%;
+}
+
+.framework-search [data-slot="command-item"] {
+  padding: 0.4rem 0.55rem;
+  cursor: pointer;
+}
+
+.framework-search [data-slot="command-item"][data-highlighted] {
+  background: var(--docs-color-control, ButtonFace);
+}

@@ -5,6 +5,7 @@ import { planPageResources } from "../packages/site/assets/page-resources.ts"
 import {
   compileGeneratedStyle,
   featureRuleOwners,
+  needsWholeRendererStyles,
   partitionRendererStylesheet,
   rendererStylePlan,
 } from "../packages/site/src/style-graph.ts"
@@ -56,6 +57,57 @@ test("native stylesheet closures stay route-local while unknown SSR branches ret
     native: { one: ["one.css", "child.css"], two: ["two.css"] },
     scoped: { scope: ["scope.css"] },
   })
+})
+
+test("the page plan bundles disclosure styles only with a sidebar that uses them", () => {
+  const featureStyles = {
+    "/theme.css": "theme",
+    "/components.css": "document-components",
+    "/sidebar.css": "sidebar-theme",
+    "/sidebar-components.css": "sidebar-document-components",
+  } as const
+  const assets = { featureStyles, styles: Object.keys(featureStyles) }
+  const plan = (html: string, sidebarDisclosure: boolean) =>
+    planPageResources({ sections: [{ artifacts: [{ html }] }] } as Document, assets, {
+      customRenderers: false,
+      inlineExamples: false,
+      restricted: false,
+      sidebarDisclosure,
+    }).styles.map(({ href }) => href)
+
+  assert.deepEqual(plan("", false), ["/theme.css"])
+  assert.deepEqual(plan("", true), ["/sidebar.css"])
+  assert.deepEqual(plan("<div data-docs-callout></div>", false), ["/components.css"])
+  assert.deepEqual(plan("<div data-docs-callout></div>", true), ["/sidebar-components.css"])
+})
+
+test("the page plan shares one stylesheet when the header and outline both need motion", () => {
+  const featureStyles = {
+    "/dimensions.css": "dimensions",
+    "/header.css": "dimension-motion",
+    "/outline.css": "outline-range",
+    "/combined.css": "dimension-motion-outline",
+  } as const
+  const assets = { featureStyles, styles: Object.keys(featureStyles) }
+  const plan = (integratedDimensions: boolean, outlineRange: boolean) =>
+    planPageResources(
+      { identity: { scope: "fixture", id: "guide", dimensions: {} }, sections: [] },
+      assets,
+      {
+        customRenderers: false,
+        inlineExamples: false,
+        restricted: false,
+        integratedDimensions,
+        outlineRange,
+      },
+    ).styles.map(({ href, deferred }) => ({ href, deferred }))
+
+  assert.deepEqual(plan(true, true), [{ href: "/combined.css", deferred: false }])
+  assert.deepEqual(plan(true, false), [{ href: "/header.css", deferred: false }])
+  assert.deepEqual(plan(false, true), [
+    { href: "/dimensions.css", deferred: true },
+    { href: "/outline.css", deferred: false },
+  ])
 })
 
 test("the page plan selects styles and optional runtime from compiled content", () => {
@@ -144,5 +196,42 @@ test("ordered stylesheet partitions preserve foreign rules and only select recog
   assert.equal(
     partitionRendererStylesheet(scope.replace("red", "blue"), owners)[0]?.feature,
     undefined,
+  )
+})
+
+test("an explicit separate dimension style defers optional chrome rules", () => {
+  const featureStyles = { "/chrome.css": "chrome-controls" } as const
+  const assets = { featureStyles, styles: ["/chrome.css"] }
+  const plan = (selectorStyle?: "separate" | "group") =>
+    planPageResources({ sections: [] } as unknown as Document, assets, {
+      customRenderers: false,
+      inlineExamples: false,
+      restricted: false,
+      chrome: { selectorStyle },
+    }).styles
+  assert.deepEqual(plan(), [])
+  assert.deepEqual(plan("separate"), [
+    { href: "/chrome.css", feature: "chrome-controls", deferred: true },
+  ])
+  assert.deepEqual(plan("group"), [
+    { href: "/chrome.css", feature: "chrome-controls", deferred: false },
+  ])
+})
+
+test("only self-contained plugin clients allow route-scoped renderer styles", () => {
+  const selfContained = { client: "site/reader.ts", clientStyles: "self-contained" } as const
+  assert.equal(needsWholeRendererStyles({}), false)
+  assert.equal(needsWholeRendererStyles({ themePlugins: [selfContained] }), false)
+  assert.equal(needsWholeRendererStyles({ themePlugins: [{ client: "site/custom.ts" }] }), true)
+  const themePlugins = [selfContained, { client: "site/custom.ts" }]
+  assert.equal(needsWholeRendererStyles({ themePlugins }), true)
+  assert.equal(needsWholeRendererStyles({ themePlugins: [selfContained], vite: {} }), true)
+  assert.equal(
+    needsWholeRendererStyles({ themePlugins: [selfContained], local: { client: true } }),
+    true,
+  )
+  assert.equal(
+    needsWholeRendererStyles({ themePlugins: [selfContained], themeClientPackage: "theme/client" }),
+    true,
   )
 })

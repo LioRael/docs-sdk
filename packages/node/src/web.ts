@@ -25,7 +25,7 @@ import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { webEnvironmentInput } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, posix, resolve } from "node:path"
-import { writeDocumentMarkdown } from "./section-markdown.js"
+import { createHeadingMarkdownWriter, writeDocumentMarkdown } from "./section-markdown.js"
 import {
   isSourceAssetPath,
   indexSearchRecords,
@@ -1080,6 +1080,7 @@ export async function writeOutputs(
     await Promise.all(inFlight.splice(0))
     if (writeError !== undefined) throw writeError
   }
+  const writeHeadingMarkdown = createHeadingMarkdownWriter(write)
   try {
     if (
       web &&
@@ -1210,7 +1211,14 @@ export async function writeOutputs(
           markdown: pageMarkdown,
         })
       }
-      await writeDocumentMarkdown(listed, document, write, markdown, pageMarkdown)
+      await writeDocumentMarkdown(
+        listed,
+        document,
+        write,
+        markdown,
+        pageMarkdown,
+        writeHeadingMarkdown,
+      )
     }
     if (web) {
       if (!hasHome && (!requestOnly || accessDelivery))

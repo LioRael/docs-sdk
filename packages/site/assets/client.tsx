@@ -9,7 +9,6 @@ import loadNativeClient from "virtual:docs-native-client"
 import { syncHeadingPermalinks } from "./heading-permalinks.ts"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
-import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
 import type { IslandScheduling } from "./island-plan.ts"
 
 const agentMode =
@@ -19,7 +18,6 @@ const container = document.querySelector<HTMLElement>("[data-docs-search]")
 let navigation: typeof import("./navigation.tsx") | undefined
 let registerPlayground: ReturnType<typeof import("./agent.ts").connect> | undefined
 let lifecycle: AbortController | undefined
-let displayedProduct: string | undefined
 const loadExamples = features.examples
 
 async function mountPage(initial = false, refresh = false) {
@@ -150,51 +148,17 @@ async function mountPage(initial = false, refresh = false) {
         if (!signal.aborted) module?.mountTheme?.(document, signal)
       })
       .catch(report)
-  const previous = displayedProduct
-  const product = themePluginClients?.length
-    ? document.querySelector<HTMLElement>("[data-docs-search-product]")?.dataset.docsSearchProduct
-    : undefined
-  displayedProduct = product
-  let listeners: Map<DocumentationClientEvents["channel"], DocumentationClientEvents> | undefined
-  function reportCopy(format: "code" | "markdown") {
-    if (!listeners) return
-    for (const binding of listeners.values()) {
-      try {
-        const subject = binding.subject?.()
-        void binding.channel.emit(
-          "content.copied",
-          subject ? { format, subject } : { format },
-          binding,
-        )
-      } catch (error) {
-        report(error)
-      }
-    }
-  }
-  if (themePluginClients)
-    for (const [id, load] of themePluginClients)
-      if (document.querySelector(`[data-docs-plugin="${id}"]`))
-        enhance(load(), (module) => {
-          module.mountTheme?.(document, signal)
-          if (document.documentElement.hasAttribute("data-docs-request-authorized")) return
-          const binding = module.documentationEvents?.(document, signal)
-          if (binding?.visibility !== "public" || listeners?.has(binding.channel)) return
-          const options = {
-            ...binding,
-            signal: binding.signal ? AbortSignal.any([binding.signal, signal]) : signal,
-          }
-          listeners ??= new Map()
-          listeners.set(binding.channel, options)
-          if (!refresh && previous && product && product !== previous) {
-            const subject = options.subject?.()
-            if (subject)
-              void options.channel.emit(
-                "product.switched",
-                { subject, from: previous, product },
-                options,
-              )
-          }
+  const pluginClients = themePluginClients
+  const plugins = pluginClients?.length
+    ? import("./theme-plugin-client.ts")
+        .then(({ mountThemePlugins }) => {
+          if (!signal.aborted) return mountThemePlugins(pluginClients, signal, refresh, report)
         })
+        .catch(report)
+    : undefined
+  if (plugins) enhancements.push(plugins)
+  const copied = (format: "code" | "markdown") =>
+    plugins ? () => void plugins.then((emit) => emit?.(format)) : undefined
   if (document.querySelector("details[data-slot=edition-list]")) {
     navigation ??= await import("./navigation.tsx")
     if (signal.aborted) return
@@ -248,13 +212,9 @@ async function mountPage(initial = false, refresh = false) {
   if (features.banner && document.querySelector("[data-docs-banner-dismiss]"))
     enhance(features.banner(), ({ mount }) => mount(signal))
   if (features.pageCopy && document.querySelector("[data-docs-copy-page]"))
-    enhance(features.pageCopy(), ({ mount }) =>
-      mount(signal, themePluginClients?.length ? () => reportCopy("markdown") : undefined),
-    )
+    enhance(features.pageCopy(), ({ mount }) => mount(signal, copied("markdown")))
   if (features.codeCopy && document.querySelector(".prose pre"))
-    enhance(features.codeCopy(), ({ mount }) =>
-      mount(signal, undefined, themePluginClients?.length ? () => reportCopy("code") : undefined),
-    )
+    enhance(features.codeCopy(), ({ mount }) => mount(signal, undefined, copied("code")))
   const diagrams = document.querySelector<HTMLMetaElement>("meta[data-docs-mermaid]")
   if (features.diagrams && diagrams)
     enhance(features.diagrams(), ({ mount }) => mount(diagrams.content, signal))

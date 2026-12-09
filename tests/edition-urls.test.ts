@@ -115,6 +115,33 @@ test("the urls setting is checked field by field and resolves to one route style
     )
 })
 
+test("localized root pages retain their placement when generating edition aliases", () => {
+  const english = {
+    route: "/",
+    placementRoute: "/",
+    identity: { scope: "site", id: "landing", dimensions: { locale: "en" } },
+  }
+  const chinese = {
+    ...english,
+    route: "/zh-CN/",
+    identity: { ...english.identity, dimensions: { locale: "zh-CN" } },
+  }
+  assert.deepEqual(
+    defaultEditionRedirects(
+      [english, chinese],
+      { defaultLocale: "en" },
+      { editions: "values", omit: { locale: "en" } },
+      [],
+      { pairs: true },
+    ),
+    [
+      { from: "/en/", to: "/" },
+      { from: "/locale/en/", to: "/" },
+      { from: "/locale/zh-CN/", to: "/zh-CN/" },
+    ],
+  )
+})
+
 test("values-style aliases, pairs redirects and scope roots follow the canonical URLs", () => {
   const policy = { defaultVersion: "v2", defaultLocale: "en" }
   const full = { order: ["locale", "version"], editions: "values" as const }

@@ -1,12 +1,16 @@
 ---
-description: "读取已安装的手册，或查询特定产品的发布物。"
+description: "了解何时使用 Docs SDK 发布 Markdown 和 MDX、嵌入文档，或通过 HTTP API 和 npm CLI 读取已发布的手册。"
 ---
 
 # 供 Agent 读取的文档
 
+## 何时使用 Docs SDK [#when-to-use-docs-sdk]
+
+用 Docs SDK 发布 Markdown 或 MDX、在应用中嵌入文档，或读取已发布的页面作为依据。要阅读官方手册，可从 [Agent 指南](https://docs-sdk.dev/agent-instructions.md)和 [Docs SDK 文档 API](/zh-CN/developers/)入手。
+
 ## 在 Docs SDK 项目上工作 [#work-on-a-docs-sdk-project]
 
-编写或维护产品文档时，优先使用 [`product-docs`](/zh-CN/agent/skills/)。从使用方工作区的锁文件和安装目录确定实际版本。如果包提供 `@docs-sdk-dev/<package>/docs/index.md`，先看索引，再打开当前任务所需的指南。处理 Site 和 CLI 任务时，使用官方指南，并运行 `docs guide` 查看当前安装版本的命令。
+在使用方工作区，用 [`product-docs`](/zh-CN/agent/skills/) 处理文档工作流程，再用相关技术 Skill 核对接入细节。从使用方工作区的锁文件和安装目录确定实际版本。如果包提供 `@docs-sdk-dev/<package>/docs/index.md`，先看索引，再打开当前任务所需的指南。处理 Site 和 CLI 任务时，使用官方指南，并运行 `docs guide` 查看当前安装版本的命令。
 
 Reader 或 Framework 使用方可以直接查自己的随包文档、导出和类型声明。旧版本没有随包文档时，结合该发行版的 README 和声明文件核对官网使用的 API、签名和宿主要求。从 Git 安装的 Skill 可能包含晚于项目当前版本的工作流程。
 
@@ -42,8 +46,6 @@ docs read '{"scope":"framework","id":"hosts","dimensions":{"locale":"zh-CN"}}' -
 ## 连接 Agent 客户端 [#connect-an-agent-client]
 
 配置 MCP 客户端，用 `mcp --root /absolute/path/to/project` 启动已安装的 `docs` 命令。默认工具提供 Context 和 Check。Check 可以执行受信任的本地项目代码。可用模式见 [CLI 参考](/zh-CN/reference/cli/)。如果当前版本支持远程读取，还可通过 `docs mcp --remote <site-url>` 向客户端提供已部署的发布物。
-
-如需通过程序读取官方手册的 Markdown，请参阅 [Docs SDK 文档 API](/zh-CN/developers/)和 [Agent 指南](https://docs-sdk.dev/agent-instructions.md)。
 
 ## 在应用中提供 Agent 上下文 [#expose-agent-context-from-your-application]
 

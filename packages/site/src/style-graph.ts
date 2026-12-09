@@ -1,4 +1,4 @@
-import { browserslistToTargets, transform, type Visitor } from "lightningcss"
+import { browserslistToTargets, Features, transform, type Visitor } from "lightningcss"
 import type { SiteStyleFeature } from "@docs-sdk-dev/node/internal/site-build"
 import { staticChunkClosure, type StaticChunk } from "./chunk-closure.js"
 
@@ -11,12 +11,17 @@ const targets = browserslistToTargets([
   "ios_saf 16.4",
 ])
 
-export function compileGeneratedStyle(source: string): string {
+export function compileGeneratedStyle(
+  source: string,
+  { scopedNesting = false }: { scopedNesting?: boolean } = {},
+): string {
   return transform({
     filename: "docs.css",
     code: Buffer.from(source),
     minify: true,
     targets,
+    // Browsers that can apply @scope already parse the explicit & nesting syntax.
+    exclude: scopedNesting ? Features.Nesting : 0,
   }).code.toString()
 }
 
@@ -96,6 +101,23 @@ export function partitionRendererStylesheet(
   }
   parts.push({ css: source.slice(start), feature: current })
   return parts
+}
+
+/** Keep the conservative shell CSS behavior for undeclared custom client dependencies. */
+export function needsWholeRendererStyles(options: {
+  vite?: unknown
+  local?: { client?: boolean }
+  themeClientPackage?: string
+  themePlugins?: readonly { client?: string; clientStyles?: "self-contained" }[]
+}) {
+  return !!(
+    options.vite ||
+    options.local?.client ||
+    options.themeClientPackage ||
+    options.themePlugins?.some(
+      ({ client, clientStyles }) => client && clientStyles !== "self-contained",
+    )
+  )
 }
 
 type RendererChunk = StaticChunk & { isEntry?: boolean; dynamicImports?: readonly string[] }

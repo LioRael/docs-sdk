@@ -50,11 +50,11 @@ export default defineConfig({
     })),
   ),
   site: {
-    theme: { chrome: { footer: "hidden" } },
+    theme: { chrome: { footer: "hidden", selectorStyle: "separate" } },
     title: "Docs SDK",
     agent: true,
     persistenceId: "dev.docs-sdk",
-    navigation: { sidebar: "auto" },
+    navigation: { sidebar: "all" },
     url: "https://docs-sdk.dev",
     githubUrl: "https://github.com/LioRael/docs-sdk",
   },

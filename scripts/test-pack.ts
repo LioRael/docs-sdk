@@ -1230,7 +1230,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   const created = join(scratch, "created-docs")
   assert.match(
     run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch),
-    /npx docs dev/,
+    /npm run dev/,
   )
   const createdPackage = JSON.parse(await readFile(join(created, "package.json"), "utf8")) as {
     dependencies: Record<string, string>
@@ -1308,9 +1308,11 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
       `
     import assert from "node:assert/strict"
     import { createHash } from "node:crypto"
+    import { createRequire } from "node:module"
     import { resolve, relative } from "node:path"
-    import ts from "typescript"
     import { extractSdkExports } from "@docs-sdk-dev/typescript"
+    // The declaration probe must share the SDK’s compiler API, not the starter’s tsc CLI.
+    const ts = createRequire(import.meta.resolve("@docs-sdk-dev/typescript"))("typescript")
     const options = { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, types: [] }
     const source = ts.resolveModuleName("@docs-sdk-dev/site/config", resolve("consumer.ts"), options, ts.sys,
       undefined, undefined, ts.ModuleKind.ESNext).resolvedModule.resolvedFileName

@@ -8,6 +8,7 @@ import { cache, createElement, type ReactNode } from "react"
 import {
   isSourceAssetPath,
   localeAlternates,
+  pageOutline,
   type Document,
   type ResolvedMetadata,
 } from "@docs-sdk-dev/core"
@@ -254,7 +255,12 @@ export function createDocs(settings: {
     return {
       document,
       navigation: page.navigation,
-      outline: page.outline,
+      outline: pageOutline(
+        document,
+        (document.outlineView === undefined
+          ? publication.manifest.outlineView
+          : document.outlineView) ?? undefined,
+      ),
       locale: page.locale,
       themeLabels: publication.readLabels?.(page.locale),
       basePath: basePath(publication),
