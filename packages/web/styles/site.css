@@ -1658,6 +1658,7 @@
 
 /* docs:end-search-overlay */
 
+/* docs:examples */
 :where([data-docs-theme-scope], html[data-docs-preset]) .playground-file-trigger {
   display: inline-flex;
   align-items: center;
@@ -1676,6 +1677,8 @@
   background: color-mix(in srgb, var(--fg) 5%, transparent);
   color: var(--fg);
 }
+
+/* docs:end-examples */
 
 /* docs:article */
 :where([data-docs-theme-scope], html[data-docs-preset])
