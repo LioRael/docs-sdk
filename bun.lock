@@ -63,6 +63,7 @@
         "@docs-sdk-dev/core": "workspace:*",
         "@docs-sdk-dev/linker": "workspace:*",
         "@docs-sdk-dev/next": "workspace:*",
+        "@docs-sdk-dev/one": "workspace:*",
         "@docs-sdk-dev/openapi": "workspace:*",
         "@docs-sdk-dev/react": "workspace:*",
         "@docs-sdk-dev/reader": "workspace:*",
@@ -368,6 +369,16 @@
       "optionalPeers": [
         "@docs-sdk-dev/linker",
       ],
+    },
+    "packages/one": {
+      "name": "@docs-sdk-dev/one",
+      "version": "0.5.0",
+      "dependencies": {
+        "@docs-sdk-dev/core": "0.5.0",
+        "@docs-sdk-dev/node": "0.5.0",
+        "@docs-sdk-dev/react": "0.5.0",
+        "@docs-sdk-dev/web": "0.5.0",
+      },
     },
     "packages/openapi": {
       "name": "@docs-sdk-dev/openapi",
@@ -740,6 +751,8 @@
     "@docs-sdk-dev/next": ["@docs-sdk-dev/next@workspace:packages/next"],
 
     "@docs-sdk-dev/node": ["@docs-sdk-dev/node@workspace:packages/node"],
+
+    "@docs-sdk-dev/one": ["@docs-sdk-dev/one@workspace:packages/one"],
 
     "@docs-sdk-dev/openapi": ["@docs-sdk-dev/openapi@workspace:packages/openapi"],
 

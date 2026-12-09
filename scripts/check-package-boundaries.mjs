@@ -13,7 +13,7 @@ for (const folder of readdirSync("packages", { withFileTypes: true })) {
 const errors = new Set()
 const graph = new Map()
 const framework =
-  /^(?:@solidjs\/|solid-js(?:\/|$)|@ui-sdk\/(?:solid|react|vue|svelte)(?:\/|$)|react(?:-dom)?(?:\/|$)|next(?:\/|$)|vue(?:\/|$)|svelte(?:\/|$)|vite(?:\/|$))/
+  /^(?:@solidjs\/|solid-js(?:\/|$)|@ui-sdk\/(?:solid|react|vue|svelte)(?:\/|$)|react(?:-dom)?(?:\/|$)|next(?:\/|$)|one(?:\/|$)|vue(?:\/|$)|svelte(?:\/|$)|vite(?:\/|$))/
 const reader = "@docs-sdk-dev/reader"
 const core = "@docs-sdk-dev/core"
 const web = "@docs-sdk-dev/web"
@@ -47,6 +47,12 @@ const forbidden = new Map([
     (name) => belongsTo(name, "@docs-sdk-dev/solid") || /^(?:solid-js|@solidjs\/)/.test(name),
   ],
   ["@docs-sdk-dev/next", (name) => belongsTo(name, "@docs-sdk-dev/site")],
+  [
+    "@docs-sdk-dev/one",
+    (name) =>
+      /^(?:react(?:-dom)?|next|vite)(?:\/|$)/.test(name) ||
+      Boolean(belongsTo(name, "@docs-sdk-dev/site") || belongsTo(name, "@docs-sdk-dev/next")),
+  ],
 ])
 
 function checkExport(name, root, target) {

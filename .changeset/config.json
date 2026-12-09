@@ -16,6 +16,7 @@
       "@docs-sdk-dev/web",
       "@docs-sdk-dev/react",
       "@docs-sdk-dev/next",
+      "@docs-sdk-dev/one",
       "@docs-sdk-dev/node",
       "@docs-sdk-dev/vite",
       "@docs-sdk-dev/astro"

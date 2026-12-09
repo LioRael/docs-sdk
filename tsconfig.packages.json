@@ -23,6 +23,9 @@
       "path": "./packages/next"
     },
     {
+      "path": "./packages/one"
+    },
+    {
       "path": "./packages/vite"
     },
     {

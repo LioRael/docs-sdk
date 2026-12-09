@@ -1,0 +1,44 @@
+{
+  "version": "0.5.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "docs",
+    "dist/*.js",
+    "dist/*.js.map",
+    "dist/*.d.ts"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "name": "@docs-sdk-dev/one",
+  "description": "One integration for Docs SDK",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LioRael/docs-sdk.git",
+    "directory": "packages/one"
+  },
+  "exports": {
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./build": {
+      "types": "./dist/build.d.ts",
+      "default": "./dist/build.js"
+    }
+  },
+  "dependencies": {
+    "@docs-sdk-dev/core": "0.5.0",
+    "@docs-sdk-dev/node": "0.5.0",
+    "@docs-sdk-dev/react": "0.5.0",
+    "@docs-sdk-dev/web": "0.5.0"
+  }
+}
