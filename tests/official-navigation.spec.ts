@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { readdir, readFile } from "node:fs/promises"
+import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
 const origin = "http://localhost"
@@ -904,26 +904,28 @@ test("vertical sections follow the sidebar controls on desktop and mobile", asyn
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "reduce" })
   await openSite(page, "/get-started/quick-start/")
-  const assets = await readdir(resolve(output, "assets"))
-  const stylesheets = await Promise.all(
-    assets
-      .filter((file) => file.endsWith(".css"))
-      .map(async (file) => {
-        const css = await readFile(resolve(output, "assets", file), "utf8")
-        return css.includes("data-docs-sections=vertical") && css.includes(".docs-sidebar-sections")
-          ? file
-          : undefined
-      }),
-  )
-  const chromeStyle = stylesheets.find(Boolean)
-  expect(chromeStyle).toBeTruthy()
-  await page.addStyleTag({ url: origin + "/assets/" + chromeStyle })
+  const appearance = page.getByRole("button", { name: "Appearance", exact: true })
+  const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
+  const root = page.locator("html")
+  async function setLayout(sections: "Horizontal" | "Vertical", useHeader?: boolean) {
+    await appearance.click()
+    if (useHeader !== undefined) {
+      const header = settings.getByRole("switch", { name: "Page header", exact: true })
+      if ((await header.isChecked()) !== useHeader) await header.click()
+      if (useHeader) await expect(root).toHaveAttribute("data-docs-header", "top")
+      else await expect(root).not.toHaveAttribute("data-docs-header", "top")
+    }
+    await settings.getByRole("radio", { name: sections, exact: true }).click()
+    await expect(root).toHaveAttribute("data-docs-sections", sections.toLowerCase())
+    await page.keyboard.press("Escape")
+    await expect(settings).toBeHidden()
+  }
 
   const horizontal = page.locator(".bar .docs-product-sections")
   const vertical = page.locator(".nav-desktop .docs-sidebar-sections")
   await expect(horizontal).toBeVisible()
   await expect(vertical).toBeHidden()
-  await page.locator("html").evaluate((root) => root.setAttribute("data-docs-sections", "vertical"))
+  await setLayout("Vertical")
   await expect(horizontal).toBeHidden()
   await expect(vertical).toBeVisible()
   const section = vertical.getByRole("link", { name: "Authoring", exact: true })
@@ -941,19 +943,14 @@ test("vertical sections follow the sidebar controls on desktop and mobile", asyn
   await section.hover()
   await expect(page.locator(".nav-desktop .islands-hover-indicator[data-visible]")).toBeVisible()
 
-  await page.locator("html").evaluate((root) => {
-    root.setAttribute("data-docs-header", "top")
-    // A published top-header config defaults to horizontal. An explicit reader override can be vertical.
-    root.setAttribute("data-docs-sections", "horizontal")
-  })
+  await setLayout("Horizontal", true)
   await expect(horizontal).toBeVisible()
   await expect(vertical).toBeHidden()
-  await page.locator("html").evaluate((root) => {
-    root.removeAttribute("data-docs-header")
-    root.setAttribute("data-docs-sections", "vertical")
-  })
+  await setLayout("Vertical", false)
 
+  // The real preference must survive the viewport listener reapplying layout.
   await page.setViewportSize({ width: 390, height: 844 })
+  await expect(root).toHaveAttribute("data-docs-sections", "vertical")
   await page.getByRole("button", { name: "Menu", exact: true }).click()
   const drawer = page.locator(".docs-mobile-menu-panel")
   const language = drawer.getByRole("combobox", { name: "Language" })
