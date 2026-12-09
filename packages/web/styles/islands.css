@@ -317,6 +317,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     border-inline-start: 0;
   }
 
+  [data-docs-open-markdown] {
+    justify-content: space-between;
+    text-decoration: none;
+  }
+
   .bar :is(.docs-header-menu-trigger, .ui-repository, .search [data-slot="dialog-trigger"]) {
     min-block-size: 32px;
     border: 0;
@@ -460,7 +465,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       inset-inline: var(--islands-gap) auto;
       display: grid;
       inline-size: var(--islands-rail-width);
-      block-size: 118px;
       grid-template-columns: minmax(0, 1fr) 32px;
       grid-template-rows: 48px 0 0 0 32px;
       align-content: start;
@@ -825,10 +829,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   }
 
   @media (width <= /* islands narrow */ 1120px) {
-    [data-docs-article-actions="wide"] {
-      display: none;
-    }
-
     .islands-compact-outline {
       display: block;
       grid-row: 1;
@@ -879,11 +879,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       margin-block-start: 8px;
     }
 
-    .islands-compact-outline > nav a {
+    .islands-compact-outline a {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      text-decoration: none;
     }
 
     @supports (interpolate-size: allow-keywords) {
@@ -3950,10 +3948,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         padding: 0 clamp(16px, 2.2vw, 32px) 16px;
       }
     }
-
-    [data-docs-article-actions="compact"] {
-      display: none;
-    }
   }
 
   [data-docs-appearance-location="article-end"]:has(> .appearance:not([hidden])) {
@@ -3978,6 +3972,12 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   /* docs:end-repository */
 
   /* docs:chrome-controls */
+  @media (width <= /* islands narrow */ 1120px) {
+    [data-docs-article-actions="wide"] {
+      display: none;
+    }
+  }
+
   :scope[data-docs-open-as-markdown="off"]
     .islands-compact-outline:not(:has([data-docs-toc], a:not([data-docs-open-markdown]), button)) {
     display: none;

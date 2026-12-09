@@ -16,6 +16,7 @@ export function planPageResources(
     outlineRange?: boolean
     repository?: boolean
     sidebarDisclosure?: boolean
+    wideArticleActions?: boolean
     chrome?: SiteThemeChrome
   },
 ) {
@@ -44,6 +45,7 @@ export function planPageResources(
   const chrome = options.chrome
   if (chrome?.mobileOutline === "header") features.add("docked-outline")
   if (
+    options.wideArticleActions ||
     chrome?.header === "top" ||
     chrome?.header === "hidden" ||
     chrome?.sections === "vertical" ||

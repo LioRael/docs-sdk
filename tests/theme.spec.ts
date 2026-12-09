@@ -41,6 +41,13 @@ test("the default starter sidebar only reserves rows for visible controls", asyn
     const titleBox = (await title.boundingBox())!
     expect((await search.boundingBox())!.y - titleBox.y - titleBox.height).toBeCloseTo(16)
 
+    const markdown = page.locator(".outline").getByRole("link", { name: "Open as Markdown" })
+    await markdown.hover()
+    await expect(markdown).toHaveCSS("text-decoration-line", "none")
+    const markdownBox = (await markdown.boundingBox())!
+    const iconBox = (await markdown.locator("svg").boundingBox())!
+    expect(markdownBox.x + markdownBox.width - iconBox.x - iconBox.width).toBeLessThan(16)
+
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(server.url)
     await page.getByRole("button", { name: "Menu", exact: true }).click()

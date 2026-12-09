@@ -436,6 +436,19 @@ function defaultHtmlPage(
         : sidebarView
           ? hasDisclosure(sidebarView.nodes)
           : navigation.sections.some((section) => section.children.length > 0)))
+  const outlineMarkdown = islandsSite && document.key === "404" ? undefined : markdownHref
+  const outlineTop = toc && outline.length > 1
+  const hasOutlineActions =
+    showOutlineActions &&
+    (outlineMarkdown ||
+      outlineTop ||
+      edit ||
+      theme.OutlineActions ||
+      theme.slots?.["outline.actions"])
+  const hasOutlineRail = !full && !home && applicable && (!islandsSite || document.key !== "404")
+  const hasCompactOutline = hasOutlineRail && toc && outline.length > 0
+  const hasCompactActions =
+    islandsSite && applicable && document.key !== "404" && !hasCompactOutline && hasOutlineActions
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
     customRenderers: !!(
@@ -457,6 +470,7 @@ function defaultHtmlPage(
     outlineRange,
     repository: islandsSite && !!repository,
     sidebarDisclosure,
+    wideArticleActions: hasCompactActions && !hasOutlineRail ? true : undefined,
     chrome,
     dimensions: !!(manifest || products || editionState.dimensions.length),
     integratedDimensions,
@@ -1378,19 +1392,6 @@ function defaultHtmlPage(
         </PageNavigation.Root>
       </Pagination>
     )
-  const outlineMarkdown = islandsSite && document.key === "404" ? undefined : markdownHref
-  const outlineTop = toc && outline.length > 1
-  const hasOutlineActions =
-    showOutlineActions &&
-    (outlineMarkdown ||
-      outlineTop ||
-      edit ||
-      theme.OutlineActions ||
-      theme.slots?.["outline.actions"])
-  const hasOutlineRail = !full && !home && applicable && (!islandsSite || document.key !== "404")
-  const hasCompactOutline = hasOutlineRail && toc && outline.length > 0
-  const hasCompactActions =
-    islandsSite && applicable && document.key !== "404" && !hasCompactOutline && hasOutlineActions
   const articleMetadata = pageContextAttributes(document, site, contextPage, markdownHref, snapshot)
   const article = () => (
     <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
@@ -1407,9 +1408,7 @@ function defaultHtmlPage(
         <>
           {!hasCompactOutline && hasOutlineActions && (!hasCompactActions || !hasOutlineRail) && (
             <div
-              data-docs-article-actions={
-                hasCompactActions ? "wide" : hasOutlineRail ? "compact" : ""
-              }
+              data-docs-article-actions={hasCompactActions ? "wide" : ""}
               style="margin-block-start:16px"
             >
               {outlineActions()}
