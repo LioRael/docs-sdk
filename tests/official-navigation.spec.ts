@@ -163,6 +163,9 @@ for (const width of [390, 1440]) {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await openSite(page, "/")
     await expect(
+      page.locator(".landing-footer").getByRole("link", { name: "简体中文" }),
+    ).toHaveCount(0)
+    await expect(
       page.getByRole("heading", { name: "Docs SDK", exact: true, level: 1 }),
     ).toBeVisible()
     const mobile = width < 760
@@ -1079,9 +1082,12 @@ test("a language choice is remembered without overriding an explicit edition lin
 test("the Simplified Chinese landing page opens its Quick Start", async ({ page }) => {
   await openSite(page, "/zh-CN/")
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
-  await expect(page.getByRole("link", { name: "English", exact: true })).toHaveAttribute(
+  await expect(page.locator(".landing-footer").getByRole("link", { name: "English" })).toHaveCount(
+    0,
+  )
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
     "href",
-    "/",
+    "https://docs-sdk.dev/",
   )
   await page.getByRole("link", { name: "阅读文档", exact: true }).click()
   await expect(page).toHaveURL(origin + "/zh-CN/get-started/quick-start/")
