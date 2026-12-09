@@ -3809,15 +3809,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
   @media (width > /* islands mobile */ 760px) {
     :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
-      :is(body, [data-docs-islands-shell]):has(
-        > .bar
-          :is(
-            .docs-header-preferences,
-            [data-docs-nav="primary"],
-            .docs-language-picker,
-            .ui-quickstart
-          )
-      ) {
+      :is(body, [data-docs-islands-shell]) {
       --islands-sidebar-header-size: calc(
         118px + var(--islands-sidebar-sections-row, 0px) +
           var(--islands-sidebar-language-row, 0px) + var(--islands-sidebar-preference-row, 0px) +
@@ -3863,12 +3855,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         [data-docs-sections="vertical"]
       )
       :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
-      > .bar:has(
-        .docs-header-preferences,
-        [data-docs-nav="primary"],
-        .docs-language-picker,
-        .ui-quickstart
-      ) {
+      > .bar {
       block-size: var(--islands-sidebar-header-size);
       grid-template-rows:
         48px var(--islands-sidebar-sections-row, 0px) var(--islands-sidebar-language-row, 0px)
