@@ -80,6 +80,8 @@ docs start --host 127.0.0.1 --port 4173
 
 接管 HTTP 监听的 Node 宿主可以使用 `@docs-sdk-dev/site/server` 的 `openSiteFetchHandler(root)`。每个部署修订版打开一次处理器，再把宿主的 Web `Request` 交给它。保留返回的 `Response` 状态、响应头和正文流。处理器从部署根目录读取发布物清单和对应的私有 SSR 包。
 
+如果还在决定采用哪种部署方式，可以先看[发布方式指南](/zh-CN/site/deployment-guides/)。
+
 ## 验证页面加载性能 [#verify-page-load-performance]
 
 使用相同的浏览器和限速设置，测试已部署的版本和对应的本地生产构建。多次执行冷缓存和热缓存导航，比较中位数和波动范围。在 Network 面板中对比阻塞样式表、字体、入口模块和最长的资源依赖链。分别测试普通 Markdown 页面，以及使用原生 View 或 Island 的页面。
