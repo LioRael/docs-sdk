@@ -3,7 +3,7 @@ import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { basename, extname, join, resolve } from "node:path"
 import { isDeepStrictEqual, promisify, stripVTControlCharacters } from "node:util"
 import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import type { ExampleVariant } from "../packages/core/src/model.js"
@@ -228,7 +228,13 @@ for (const width of [390, 1280]) {
       await chromePaused
       await route.fallback()
     })
-    const sourceChunk = /\/assets\/steps\.solid-[^/]+\.js$/
+    const steps = nativeExamples
+      .get("framework-steps")
+      ?.find(({ context }) => isDeepStrictEqual(context, hostContext("solid")))
+    expect(steps?.source).toBeDefined()
+    const stem = basename(steps!.source, extname(steps!.source))
+    const sourceChunk = (url: URL) =>
+      url.pathname.startsWith("/assets/" + stem + "-") && url.pathname.endsWith(".js")
     await page.route(sourceChunk, async (route) => {
       await examplePaused
       await route.fallback()
@@ -241,18 +247,21 @@ for (const width of [390, 1280]) {
       const firstPaint = await search.boundingBox()
       const frame = page.locator("[data-docs-example-frame]")
       const snapshot = frame.locator("[data-docs-example-prerender]")
+      const fallback = frame.locator("[data-docs-example-fallback]")
       await expect(snapshot).toBeVisible()
       await expect(snapshot).toContainText("Capture")
+      await expect(fallback).toBeHidden()
       const frameBounds = await frame.boundingBox()
       const nextHeading = page.locator("#usage-and-source-code")
       const headingBounds = await nextHeading.boundingBox()
-      const sourceRequested = page.waitForRequest(sourceChunk)
+      const sourceRequested = page.waitForRequest((request) => sourceChunk(new URL(request.url())))
       releaseClient()
       await expect(search).toBeEnabled()
       expect(await search.boundingBox()).toEqual(firstPaint)
       await sourceRequested
       await expect(snapshot).toBeVisible()
       await expect(snapshot).toContainText("Capture")
+      await expect(fallback).toBeHidden()
       expect(await frame.boundingBox()).toEqual(frameBounds)
       releaseExample()
       await expect(
@@ -262,6 +271,7 @@ for (const width of [390, 1280]) {
           .getByText("Capture", { exact: true }),
       ).toBeVisible()
       await expect(snapshot).toBeHidden()
+      await expect(fallback).toBeHidden()
       expect(await frame.boundingBox()).toEqual(frameBounds)
       expect(await nextHeading.boundingBox()).toEqual(headingBounds)
     } finally {
@@ -352,10 +362,13 @@ test("mobile search accepts input while its stylesheet downloads", async ({ page
 })
 
 test("the official Navigation Tree has a dedicated, visible example at phone width", async ({
+  browser,
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(base + "/zh-CN" + components + "navigation/navigation-tree/")
+  const viewport = { width: 390, height: 844 }
+  const route = base + "/zh-CN" + components + "navigation/navigation-tree/"
+  await page.setViewportSize(viewport)
+  await page.goto(route)
   const frame = page.locator("[data-docs-example-frame]")
   const tree = frame
     .locator("[data-docs-example]")
@@ -363,6 +376,19 @@ test("the official Navigation Tree has a dedicated, visible example at phone wid
   await expect(tree).toBeVisible()
   await expect(frame.locator("[data-docs-example-fallback]")).toBeHidden()
   await expect(page.getByRole("button", { name: /运行示例|Run example/ })).toHaveCount(0)
+
+  const withoutScript = await browser.newPage({ javaScriptEnabled: false, viewport })
+  try {
+    await serveSite(withoutScript)
+    await withoutScript.goto(route)
+    const frame = withoutScript.locator("[data-docs-example-frame]")
+    const fallback = frame.locator("[data-docs-example-fallback]")
+    await expect(fallback).toBeVisible()
+    await expect(fallback).toContainText("Framework")
+    await expect(frame.locator("[data-docs-example-prerender]")).toBeHidden()
+  } finally {
+    await withoutScript.close()
+  }
 })
 
 test("Islands applies its article surfaces to component previews", async ({ page }) => {
@@ -1194,11 +1220,13 @@ async function expectIslandsControl(control: Locator) {
   await expect(control).toHaveCSS("border-top-width", "0px")
 }
 
-async function expectMovingTabs(demo: Locator, tab: Locator) {
+async function expectMovingTabs(tab: Locator) {
   await expectIslandsControl(tab)
   await expect(tab).toHaveCSS("font-weight", "450")
   await expect(tab).toHaveAttribute("aria-selected", "true")
-  const indicator = demo.locator('[data-slot="tabs-indicator"][data-visible]')
+  const indicator = tab
+    .locator("xpath=ancestor::*[@role='tablist'][1]")
+    .locator(':scope > [data-slot="tabs-indicator"][data-visible]')
   await expect(indicator).toHaveCSS("border-radius", "10px")
   await expect(indicator).toHaveCSS("transition-duration", "0.22s, 0.22s, 0.22s")
   await expect(indicator).toHaveCSS("background-color", /color\(srgb|rgba?\(/)
@@ -1217,8 +1245,8 @@ const demoChecks: Record<string, DemoCheck> = {
   "framework-code-group": async (demo) => {
     const build = demo.getByRole("tab", { name: "Build" })
     await build.click()
-    await expectMovingTabs(demo, build)
-    const panel = demo.getByRole("tabpanel")
+    await expectMovingTabs(build)
+    const panel = demo.getByRole("tabpanel", { name: "Build", exact: true })
     await expect(panel).toContainText("bun run docs build")
     await expect(panel).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
   },
@@ -1241,7 +1269,7 @@ const demoChecks: Record<string, DemoCheck> = {
     await expect(group.getByRole("tabpanel")).toHaveCSS("border-top-width", "0px")
     const bun = group.getByRole("tab", { name: "Bun" })
     await bun.click()
-    await expectMovingTabs(group, bun)
+    await expectMovingTabs(bun)
     const copy = group.getByRole("button", { name: "Copy Bun command" })
     await expect(copy).toHaveClass(/copy-icon/)
     await expect(copy).toHaveCSS("top", "5px")
@@ -1253,7 +1281,7 @@ const demoChecks: Record<string, DemoCheck> = {
       .locator(".playground-views")
       .getByRole("tab", { name: "Code", exact: true })
     await source.click()
-    await expectMovingTabs(frame.locator(".playground-views"), source)
+    await expectMovingTabs(source)
   },
   "framework-file-list": async (demo) => {
     await expect(demo.getByText("docs.config.ts")).toBeVisible()
@@ -1326,8 +1354,8 @@ const demoChecks: Record<string, DemoCheck> = {
     await reader.press("ArrowRight")
     await expect(reader).toHaveAttribute("aria-selected", "true")
     await author.press("Enter")
-    await expectMovingTabs(demo, author)
-    const panel = demo.getByRole("tabpanel")
+    await expectMovingTabs(author)
+    const panel = demo.getByRole("tabpanel", { name: "Author", exact: true })
     await expect(panel).toContainText("Edit a source page")
     await expect(panel).toHaveCSS("border-radius", "8px")
     await expect(panel).toHaveCSS("border-top-width", "0px")
@@ -1469,7 +1497,9 @@ const demoChecks: Record<string, DemoCheck> = {
     await frame.getByRole("tab", { name: "Code", exact: true }).click()
     const source = frame.getByRole("tabpanel", { name: "Code", exact: true }).locator("pre").first()
     const runtime = framework === "solid" ? "solid" : "react"
-    await expect(frame.getByText(`reading-density.${runtime}.tsx`, { exact: true })).toBeVisible()
+    await expect(
+      frame.getByText(`framework-reading-density.${runtime}.tsx`, { exact: true }),
+    ).toBeVisible()
     await expect(source).toContainText("<Reading.Preference")
     await expect(source).toContainText(`@docs-sdk-dev/${runtime}/reading`)
   },
@@ -1726,8 +1756,15 @@ for (const width of [390, 1440]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 850 })
+    await page.addInitScript(() => {
+      window.addEventListener(
+        "docs:reading-ready",
+        () => document.documentElement.setAttribute("data-test-reading-ready", ""),
+        { once: true },
+      )
+    })
     const route = base + "/zh-CN" + components + "content/table/"
-    await page.goto(route + "#usage-and-source-code")
+    await page.goto(route + "#usage-and-source-code", { waitUntil: "domcontentloaded" })
     const article = page.locator("main")
     const section = page.locator(".outline [data-docs-toc] a[href='#usage-and-source-code']")
     const scrollTop = () => article.evaluate((element) => element.scrollTop)
@@ -1735,9 +1772,25 @@ for (const width of [390, 1440]) {
       article.evaluate((element, y) => element.scrollTo({ top: y, behavior: "instant" }), top)
     const eventuallyAt = (top: number) =>
       expect.poll(async () => Math.abs((await scrollTop()) - top)).toBeLessThan(4)
-    await expect(article.locator("[data-docs-example-installation]")).toBeAttached()
-    await expect.poll(scrollTop).toBeGreaterThan(100)
-    const anchor = await scrollTop()
+    const settleReading = async () => {
+      await expect(article.locator("[data-docs-example-installation]")).toBeAttached()
+      await expect(page.locator("html")).toHaveAttribute("data-test-reading-ready", "")
+      await expect(article).not.toHaveAttribute("data-docs-restoring-reading", "", {
+        timeout: 10_000,
+      })
+    }
+    const entry = () => page.evaluate(() => history.state?.docsSdkEntry as string)
+    await settleReading()
+    // The installation controls above the heading can expand after the initial fragment scroll.
+    // Measure the anchor in the settled layout rather than using its provisional scroll offset.
+    const anchor = await article.evaluate((pane) => {
+      const target = pane.querySelector<HTMLElement>("#usage-and-source-code")!
+      const inset = Number.parseFloat(getComputedStyle(target).scrollMarginBlockStart) || 0
+      const offset = target.getBoundingClientRect().top - pane.getBoundingClientRect().top
+      return pane.scrollTop + offset - pane.clientTop - inset
+    })
+    expect(anchor).toBeGreaterThan(100)
+    const firstEntry = await entry()
     const first = anchor + 150
     await place(first)
     await eventuallyAt(first)
@@ -1745,16 +1798,22 @@ for (const width of [390, 1440]) {
     // Clicking the same fragment starts a separate browser history entry.
     await section.evaluate((link) => (link as HTMLAnchorElement).click())
     await eventuallyAt(anchor)
+    const repeatedEntry = await entry()
+    expect(repeatedEntry).not.toEqual(firstEntry)
+    await expect(page).toHaveURL(route + "#usage-and-source-code")
     const repeated = anchor + 75
     await place(repeated)
     await eventuallyAt(repeated)
-    await page.reload()
-    await expect(article.locator("[data-docs-example-installation]")).toBeAttached()
+    await page.reload({ waitUntil: "domcontentloaded" })
+    await settleReading()
     await eventuallyAt(repeated)
+    expect(await entry()).toEqual(repeatedEntry)
     await page.goBack()
     await eventuallyAt(first)
+    expect(await entry()).toEqual(firstEntry)
     await page.goForward()
     await eventuallyAt(repeated)
+    expect(await entry()).toEqual(repeatedEntry)
     await expect(section).toHaveAttribute("aria-current", "location")
   })
 }

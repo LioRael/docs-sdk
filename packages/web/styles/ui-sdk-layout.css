@@ -483,7 +483,7 @@
     color: var(--docs-reference-ink);
     background: color-mix(in srgb, var(--fg) 10%, transparent);
   }
-  [data-docs-native-code] pre:has(> span[aria-hidden]) {
+  [data-docs-native-code] pre:not([hidden]):has(> span[aria-hidden]) {
     display: flex;
     align-items: flex-start;
     gap: 16px;

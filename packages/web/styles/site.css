@@ -712,6 +712,9 @@
 :where([data-docs-theme-scope], html[data-docs-preset])
   [data-docs-example-frame]:has(
     > [data-docs-example-name]:not([data-docs-example-variants])
+      :is([data-docs-example-ready], [data-docs-mounted]),
+    > [data-docs-example-variants]
+      [data-docs-example-shared-fallback]
       :is([data-docs-example-ready], [data-docs-mounted])
   )
   > [data-docs-example-fallback] {
