@@ -16,7 +16,10 @@ const project = {
 export default defineMetadata(
   {
     title: { absolute: "Docs SDK | Open-source documentation toolkit" },
-    openGraph: { type: "website" },
+    openGraph: {
+      type: "website",
+      image: { url: "../../og.png", alt: "Docs SDK — Documentation for the agent era." },
+    },
     jsonLd: [
       { "@context": "https://schema.org", ...project },
       {
