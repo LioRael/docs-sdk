@@ -22,15 +22,18 @@ export function planPageResources(
       feature !== "code-lines" &&
       feature !== "docked-outline" &&
       feature !== "outline-range" &&
-      feature !== "chrome-controls",
+      feature !== "chrome-controls" &&
+      feature !== "home" &&
+      feature !== "repository" &&
+      feature !== "search-overlay",
   )
   let diagram = false
   if (options.dimensions) features.add("dimensions")
+  if (options.repository) features.add("repository")
   if (options.outlineRange) features.add("outline-range")
   const chrome = assets.theme?.chrome
   if (chrome?.mobileOutline === "header") features.add("docked-outline")
   if (
-    options.repository ||
     chrome?.header === "top" ||
     chrome?.header === "hidden" ||
     chrome?.sections === "vertical" ||

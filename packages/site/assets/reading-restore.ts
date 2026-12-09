@@ -193,5 +193,19 @@ function placeReadingPosition(
   }
 }
 
-export const prepareReadingScript = `(${prepareReadingPosition})()`
-export const placeReadingScript = `(${placeReadingPosition})(${readReadingPosition},${restoreReadingPosition},${readingBlocks})`
+// Keep the synchronous reading bootstrap small while retaining comments in its source.
+function inlineReadingSource(source: { toString(): string }): string {
+  return source
+    .toString()
+    .replace(/^[ \t]*\/\/[^\n]*\n/gm, "")
+    .replace(/^[ \t]+/gm, "")
+}
+
+export const prepareReadingScript = `(${inlineReadingSource(prepareReadingPosition)})()`
+export const placeReadingScript = `(${inlineReadingSource(placeReadingPosition)})(${[
+  readReadingPosition,
+  restoreReadingPosition,
+  readingBlocks,
+]
+  .map(inlineReadingSource)
+  .join(",")})`

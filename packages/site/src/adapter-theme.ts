@@ -70,14 +70,15 @@ export async function themeStyles(
     | "outline-range"
     | "docked-outline"
     | "chrome-controls"
+    | "repository"
   const sharedFeatures = new Map<Feature, string[]>()
   const islandsFeatures = new Map<Feature, string[]>()
   function split(css: string, collect: Map<Feature, string[]>) {
     if (!splitFeatures || fumadocs) return css
     const marker =
-      /\/\* docs:(?:end-)?(?:examples|article|search-overlay|dimensions|home|outline-range|docked-outline|chrome-controls) \*\//
+      /\/\* docs:(?:end-)?(?:examples|article|search-overlay|dimensions|home|outline-range|docked-outline|chrome-controls|repository) \*\//
     const shell = css.replace(
-      /\/\* docs:(examples|article|search-overlay|dimensions|home|outline-range|docked-outline|chrome-controls) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
+      /\/\* docs:(examples|article|search-overlay|dimensions|home|outline-range|docked-outline|chrome-controls|repository) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
       (_, feature: Feature, block: string) => {
         if (marker.test(block)) throw new Error("Site feature styles must be separate blocks.")
         if (feature === "search-overlay" && !includeIslands) return block

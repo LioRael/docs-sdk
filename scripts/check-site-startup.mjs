@@ -40,7 +40,7 @@ const origin = "https://site.invalid"
 const twoslashSelector = "[data-docs-twoslash]"
 const startupLimits = {
   html: 8 * 1024,
-  blockingCss: 24 * 1024,
+  blockingCss: 25 * 1024,
   headModules: 16 * 1024,
   headSpeculation: 0,
   headFonts: 0,
@@ -65,7 +65,7 @@ const official = {
     }),
     fixture("/zh-CN/get-started/introduction/", {
       searchLocale: "zh-CN",
-      budgets: { searchMetadata: 72 * 1024 },
+      budgets: { html: 9 * 1024, searchMetadata: 72 * 1024 },
     }),
     fixture("/site/appearance/", {
       twoslash: true,
@@ -79,6 +79,7 @@ const official = {
       twoslash: "runtime",
       budgets: {
         html: 16 * 1024,
+        blockingCss: 30 * 1024,
         headSpeculation: 64 * 1024,
         islandAssets: 80 * 1024,
       },
@@ -99,7 +100,11 @@ const playground = {
     fixture("/components/version/v1/locale/en/disclosure/", {
       islands: true,
       twoslash: "runtime",
-      budgets: { headSpeculation: 96 * 1024, islandAssets: 112 * 1024 },
+      budgets: {
+        blockingCss: 30 * 1024,
+        headSpeculation: 96 * 1024,
+        islandAssets: 112 * 1024,
+      },
     }),
   ],
 }

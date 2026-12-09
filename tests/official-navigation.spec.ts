@@ -291,7 +291,11 @@ test("the Site syntax comparison does not change the Framework product preferenc
   await expect(page.getByRole("banner").getByRole("combobox", { name: "Framework" })).toHaveCount(0)
 
   await page.goto(origin + "/framework/hosts/")
-  await expect(page.getByRole("combobox", { name: "Framework" })).toHaveText("SolidJS")
+  await expect(
+    page
+      .getByRole("combobox", { name: "Framework", exact: true })
+      .locator('[data-slot="select-value"]'),
+  ).toHaveText("SolidJS")
 })
 
 test("a reading agent can discover the product menu and follow a published product link", async ({

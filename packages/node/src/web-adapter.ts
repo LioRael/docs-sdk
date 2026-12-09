@@ -33,6 +33,7 @@ export type SiteStyleFeature =
   | "outline-range"
   | "docked-outline"
   | "chrome-controls"
+  | "repository"
 
 export type SiteAssets = {
   islandResources?: {

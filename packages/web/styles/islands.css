@@ -1541,6 +1541,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     border: 0;
     background: var(--docs-color-control);
     mask: var(--islands-chevron) center / contain no-repeat;
+    transform: none;
     translate: none;
     rotate: none;
 
@@ -3044,7 +3045,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
   /* docs:dimensions */
   :is(.bar, .docs-mobile-switchers)
-    :is(.docs-header-menu-trigger, [data-slot="select-trigger"])::after {
+    :is(.docs-header-menu-trigger, [data-slot="select-trigger"], .docs-preference-fallback)::after {
     content: "";
     flex: none;
     inline-size: 13px;
@@ -3340,6 +3341,22 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     margin-block-start: 24px;
   }
 
+  /* docs:repository */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    @supports (d: path("M0 0H16V16Z")) {
+      :scope:not([data-docs-motion-reduced]) .ui-repository > svg > path {
+        transition: d 180ms var(--islands-ease-out);
+      }
+
+      :scope:not([data-docs-motion-reduced]) .ui-repository:hover > svg > path {
+        d: path(
+          "M8 .13c-4.42 0-8 3.6-8 8.07 0 3.57 2.3 6.58 5.47 7.65.4.08.55-.17.55-.39L6 13.96c-2.23.35-2.62-1.16-2.85-2.04-.25-.95-.67-1.45-.95-1.8-.38-.49.19-.6.49-.42.96.48 1.2 1.43 1.38 1.98.37 1.09 1.4 1.18 1.96 1.15.07-.52.28-.88.5-1.08-1.77-.19-3.64-.88-3.64-3.98 0-.88.32-1.6.82-2.16-.07-.2-.35-1.03.08-2.14 0 0 .68-.21 2.2.83a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.83 2.2-.83.45 1.11.17 1.94.09 2.14.52.56.82 1.28.82 2.16 0 3.1-1.87 3.78-3.66 3.98.3.26.54.74.54 1.5v2.21c0 .22.14.47.54.4A8.1 8.1 0 0 0 16 8.2 8 8 0 0 0 8 .13"
+        );
+      }
+    }
+  }
+  /* docs:end-repository */
+
   /* docs:chrome-controls */
 
   :is(body, [data-docs-islands-shell]) > .site-footer {
@@ -3399,20 +3416,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
       &:is(:hover, :focus-visible) {
         background: var(--islands-hover);
-      }
-    }
-  }
-
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    @supports (d: path("M0 0H16V16Z")) {
-      :scope:not([data-docs-motion-reduced]) .ui-repository > svg > path {
-        transition: d 180ms var(--islands-ease-out);
-      }
-
-      :scope:not([data-docs-motion-reduced]) .ui-repository:hover > svg > path {
-        d: path(
-          "M8 .13c-4.42 0-8 3.6-8 8.07 0 3.57 2.3 6.58 5.47 7.65.4.08.55-.17.55-.39L6 13.96c-2.23.35-2.62-1.16-2.85-2.04-.25-.95-.67-1.45-.95-1.8-.38-.49.19-.6.49-.42.96.48 1.2 1.43 1.38 1.98.37 1.09 1.4 1.18 1.96 1.15.07-.52.28-.88.5-1.08-1.77-.19-3.64-.88-3.64-3.98 0-.88.32-1.6.82-2.16-.07-.2-.35-1.03.08-2.14 0 0 .68-.21 2.2.83a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.83 2.2-.83.45 1.11.17 1.94.09 2.14.52.56.82 1.28.82 2.16 0 3.1-1.87 3.78-3.66 3.98.3.26.54.74.54 1.5v2.21c0 .22.14.47.54.4A8.1 8.1 0 0 0 16 8.2 8 8 0 0 0 8 .13"
-        );
       }
     }
   }

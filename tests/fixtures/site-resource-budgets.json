@@ -3,81 +3,81 @@
   "fixtures": {
     "official": {
       "/get-started/introduction/": {
-        "html": 5116,
-        "blockingCss": 15077,
-        "headModules": 9204,
+        "html": 7855,
+        "blockingCss": 18838,
+        "headModules": 8907,
         "headSpeculation": 0,
         "headFonts": 0,
         "islandAssets": 0,
-        "searchMetadata": 32224
+        "searchMetadata": 33631
       },
       "/zh-CN/get-started/introduction/": {
-        "html": 5720,
-        "blockingCss": 15077,
-        "headModules": 9204,
+        "html": 8402,
+        "blockingCss": 18838,
+        "headModules": 8907,
         "headSpeculation": 0,
         "headFonts": 0,
         "islandAssets": 0,
-        "searchMetadata": 36512
+        "searchMetadata": 37261
       },
       "/site/appearance/": {
-        "html": 15270,
-        "blockingCss": 15690,
-        "headModules": 9204,
+        "html": 19467,
+        "blockingCss": 25308,
+        "headModules": 8907,
         "headSpeculation": 0,
         "headFonts": 0,
         "islandAssets": 0
       },
       "/reference/syntax/": {
-        "html": 9029,
-        "blockingCss": 15077,
-        "headModules": 9204,
+        "html": 12058,
+        "blockingCss": 24695,
+        "headModules": 8907,
         "headSpeculation": 0,
         "headFonts": 0,
         "islandAssets": 0
       },
       "/framework/rendering/": {
-        "html": 9901,
-        "blockingCss": 15690,
-        "headModules": 9204,
+        "html": 12963,
+        "blockingCss": 29370,
+        "headModules": 8907,
         "headSpeculation": 0,
         "headFonts": 0,
-        "islandAssets": 49546
+        "islandAssets": 643
       }
     },
     "playground": {
       "/guide/getting-started/": {
-        "html": 4346,
-        "blockingCss": 15077,
-        "headModules": 11922,
+        "html": 6952,
+        "blockingCss": 24695,
+        "headModules": 10343,
         "headSpeculation": 0,
         "headFonts": 0,
         "islandAssets": 0,
-        "searchMetadata": 6801
+        "searchMetadata": 6559
       },
       "/guide/authoring/": {
-        "html": 5163,
-        "blockingCss": 15077,
-        "headModules": 11922,
+        "html": 7783,
+        "blockingCss": 25591,
+        "headModules": 10343,
         "headSpeculation": 0,
         "headFonts": 0,
         "islandAssets": 0
       },
       "/guide/deploy/": {
-        "html": 3581,
-        "blockingCss": 15077,
-        "headModules": 11922,
+        "html": 6069,
+        "blockingCss": 24169,
+        "headModules": 10343,
         "headSpeculation": 0,
         "headFonts": 0,
         "islandAssets": 0
       },
       "/components/version/v1/locale/en/disclosure/": {
-        "html": 5724,
-        "blockingCss": 15077,
-        "headModules": 11922,
+        "html": 8076,
+        "blockingCss": 28757,
+        "headModules": 10343,
         "headSpeculation": 0,
         "headFonts": 0,
-        "islandAssets": 68247
+        "islandAssets": 3699
       }
     }
   }
