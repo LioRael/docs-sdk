@@ -2587,6 +2587,41 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
+  :is(.outline, .islands-compact-outline) .back-to-top[data-docs-scroll-to-top="auto"] {
+    opacity: 0;
+    pointer-events: none;
+
+    &[data-visible] {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.outline, .islands-compact-outline) .back-to-top[data-docs-scroll-to-top="auto"] {
+      transition: opacity 280ms ease-in-out;
+    }
+  }
+
+  .islands-compact-outline .back-to-top[data-docs-scroll-to-top="auto"] {
+    overflow: clip;
+
+    &:not([data-visible]) {
+      block-size: 0;
+      padding-block: 0;
+    }
+
+    @supports (interpolate-size: allow-keywords) {
+      @media (prefers-reduced-motion: no-preference) {
+        interpolate-size: allow-keywords;
+        transition:
+          opacity 280ms ease-in-out,
+          block-size 240ms var(--islands-ease-out),
+          padding-block 240ms var(--islands-ease-out);
+      }
+    }
+  }
+
   /* docs:end-outline-range */
 
   :has(> .islands-hover-indicator) {
@@ -4285,41 +4320,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   @media (forced-colors: active) {
     .islands-scroll-edges {
       display: none;
-    }
-  }
-
-  :is(.outline, .islands-compact-outline) .back-to-top[data-docs-scroll-to-top="auto"] {
-    opacity: 0;
-    pointer-events: none;
-
-    &[data-visible] {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    :is(.outline, .islands-compact-outline) .back-to-top[data-docs-scroll-to-top="auto"] {
-      transition: opacity 280ms ease-in-out;
-    }
-  }
-
-  .islands-compact-outline .back-to-top[data-docs-scroll-to-top="auto"] {
-    overflow: clip;
-
-    &:not([data-visible]) {
-      block-size: 0;
-      padding-block: 0;
-    }
-
-    @supports (interpolate-size: allow-keywords) {
-      @media (prefers-reduced-motion: no-preference) {
-        interpolate-size: allow-keywords;
-        transition:
-          opacity 280ms ease-in-out,
-          block-size 240ms var(--islands-ease-out),
-          padding-block 240ms var(--islands-ease-out);
-      }
     }
   }
 
