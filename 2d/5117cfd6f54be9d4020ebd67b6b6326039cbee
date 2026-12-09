@@ -1,0 +1,19 @@
+tests/official-navigation.spec.ts
+  s_08b4b7c7d226e4::t_9dc332e3ccebfa 165-167,1085-1088,1090
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2d5117cfd6f54be9d4020ebd67b6b6326039cbee",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
