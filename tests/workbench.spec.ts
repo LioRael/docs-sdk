@@ -479,10 +479,19 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await title.fill("Revised page")
     await description.fill("Revised intro")
     const revisedHeading = "研发与测试 / R&D"
-    await heading.fill(revisedHeading)
+    await heading.selectText()
+    const ime = await page.context().newCDPSession(page)
+    try {
+      await ime.send("Input.imeSetComposition", { text: "yan", selectionStart: 3, selectionEnd: 3 })
+      await expect(heading).toHaveText("yan")
+      await expect(tocLabel).toHaveText("Old section")
+      await ime.send("Input.insertText", { text: revisedHeading })
+    } finally {
+      await ime.detach()
+    }
     await expect(tocLabel).toHaveText(revisedHeading)
     expect(await readFile(file, "utf8")).toBe(original)
-    await page.getByRole("button", { name: "Save page" }).click()
+    await heading.press("Meta+s")
     await expect(page.getByRole("heading", { name: "Revised page" })).toBeVisible({
       timeout: 20_000,
     })
@@ -535,8 +544,9 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
       "contenteditable",
     )
     await title.fill("A revised heading")
-    await page.getByRole("textbox", { name: "Original copy.", exact: true }).fill("Updated copy.")
-    await page.getByRole("button", { name: "Save page" }).click()
+    const paragraph = page.getByRole("textbox", { name: "Original copy.", exact: true })
+    await paragraph.fill("Updated copy.")
+    await paragraph.press("Control+s")
     await expect(page.getByRole("heading", { name: "A revised heading" })).toBeVisible({
       timeout: 20_000,
     })

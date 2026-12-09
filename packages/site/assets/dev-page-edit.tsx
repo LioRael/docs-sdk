@@ -126,9 +126,35 @@ function inlineNode(
   )
   if (node instanceof HTMLAnchorElement)
     node.addEventListener("click", (event) => event.preventDefault(), { signal })
-  node.addEventListener("input", () => update((node.innerText ?? "").replace(/[\r\n]+/g, " ")), {
-    signal,
-  })
+  let composing = false
+  let previous = node.textContent ?? ""
+  function commitInput() {
+    // Typing ordinary text must not read layout or rewrite the active DOM.
+    // Line wrappers are possible after pasting; preserve those spaces only then.
+    const value = (node.childElementCount ? node.innerText : (node.textContent ?? "")).replace(
+      /[\r\n]+/g,
+      " ",
+    )
+    if (value === previous) return
+    previous = value
+    update(value)
+  }
+  node.addEventListener("compositionstart", () => (composing = true), { signal })
+  node.addEventListener(
+    "compositionend",
+    () => {
+      composing = false
+      commitInput()
+    },
+    { signal },
+  )
+  node.addEventListener(
+    "input",
+    (event) => {
+      if (!composing && !(event instanceof InputEvent && event.isComposing)) commitInput()
+    },
+    { signal },
+  )
   return () => {
     controller.abort()
     delete node.dataset.docsEditorField
@@ -160,36 +186,50 @@ function mountProse(
     (section) => allowed.has(section.id),
   )
   const counts = new Map<string, number>()
-  const identity = (target: ProseTarget) => `${target.depth ?? 0}:${target.value}`
-  for (const target of targets)
-    counts.set(identity(target), (counts.get(identity(target)) ?? 0) + 1)
+  const identity = (depth: number | undefined, value: string) => `${depth ?? 0}:${value}`
+  for (const { depth, value } of targets) {
+    const id = identity(depth, value)
+    counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  // Index native prose once, rather than scanning the article for every block.
+  // A duplicate authored span or rendered match stays read-only.
+  const rendered = new Map<string, { element: HTMLElement; node: HTMLElement } | null>()
+  for (const section of sections) {
+    const elements = Array.from(
+      section.querySelectorAll<HTMLElement>(":scope > .prose > :is(p, h2, h3, h4, h5, h6)"),
+    )
+    const heading = section.querySelector<HTMLElement>(":scope > h2[id]")
+    if (heading?.id && heading.id === section.getAttribute("aria-labelledby"))
+      elements.push(heading)
+    for (const element of elements) {
+      const depth = element.tagName === "P" ? undefined : Number(element.tagName.slice(1))
+      const node =
+        element.children.length === 0
+          ? element
+          : depth
+            ? element.querySelector<HTMLAnchorElement>(':scope > a[href^="#"]')
+            : null
+      if (!node || node.children.length) continue
+      const id = identity(depth, node.textContent ?? "")
+      rendered.set(id, rendered.has(id) ? null : { element, node })
+    }
+  }
+  const outline = new Map<string, HTMLAnchorElement[]>()
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    '[data-docs-toc] a[href], [data-slot="docs-outline"] a[href], .outline a[href], [data-fumadocs-toc] a[href], .docs-outline-list a[href]',
+  )) {
+    const fragment = outlineHash(link.getAttribute("href"))
+    if (!fragment) continue
+    const links = outline.get(fragment)
+    if (links) links.push(link)
+    else outline.set(fragment, [link])
+  }
   for (const target of targets) {
-    // Match only unique literal source/DOM pairs. Generated prose and MDX
-    // components must never borrow an authored range based on repeated text.
-    if (counts.get(identity(target)) !== 1) continue
-    const elements = sections.flatMap((section) => {
-      if (target.depth === undefined)
-        return Array.from(section.querySelectorAll<HTMLElement>(":scope > .prose > p"))
-      const headings = Array.from(
-        section.querySelectorAll<HTMLElement>(`:scope > .prose > h${target.depth}`),
-      )
-      if (target.depth === 2) {
-        const heading = section.querySelector<HTMLElement>(":scope > h2[id]")
-        if (heading?.id && heading.id === section.getAttribute("aria-labelledby"))
-          headings.push(heading)
-      }
-      return headings
-    })
-    const matches = elements.flatMap((element) => {
-      if (element.children.length === 0 && element.textContent === target.value)
-        return [{ element, node: element }]
-      const link = target.depth && element.querySelector<HTMLAnchorElement>(':scope > a[href^="#"]')
-      return link && !link.children.length && link.textContent === target.value
-        ? [{ element, node: link }]
-        : []
-    })
-    if (matches.length !== 1) continue
-    const { element, node } = matches[0]!
+    const id = identity(target.depth, target.value)
+    if (counts.get(id) !== 1) continue
+    const match = rendered.get(id)
+    if (!match) continue
+    const { element, node } = match
     const href =
       target.depth &&
       (node.getAttribute("href") ??
@@ -199,26 +239,13 @@ function mountProse(
             ? "#" + element.closest("section[id]")!.id
             : undefined))
     const fragment = href ? outlineHash(href) : undefined
-    const toc = fragment
-      ? Array.from(
-          document.querySelectorAll<HTMLAnchorElement>(
-            '[data-docs-toc] a[href], [data-slot="docs-outline"] a[href], .outline a[href], [data-fumadocs-toc] a[href], .docs-outline-list a[href]',
-          ),
-        ).flatMap((link) => {
-          // Change the label only. Existing anchors remain usable until the
-          // reviewed source regenerates the actual section IDs on save.
-          const label =
-            link.childNodes.length === 1 && link.firstChild?.nodeType === Node.TEXT_NODE
-              ? link.firstChild
-              : Array.from(link.childNodes).find(
-                  (item) => item.nodeType === Node.TEXT_NODE && item.textContent === target.value,
-                )
-          return outlineHash(link.getAttribute("href")) === fragment &&
-            label?.textContent === target.value
-            ? [label]
-            : []
-        })
-      : []
+    const toc = (fragment ? (outline.get(fragment) ?? []) : []).flatMap((link) => {
+      // Keep current anchors usable until the reviewed source is saved.
+      const label = Array.from(link.childNodes).find(
+        (item) => item.nodeType === Node.TEXT_NODE && item.textContent === target.value,
+      )
+      return label ? [label] : []
+    })
     const dispose = inlineNode(
       node,
       target.depth ? "heading" : "paragraph",
@@ -342,6 +369,28 @@ function PageEditor(props: {
       setBusy(false)
     }
   }
+
+  const shortcuts = new AbortController()
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.altKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== "s" ||
+        (event.target instanceof Element && event.target.closest("input, textarea, select"))
+      )
+        return
+      event.preventDefault()
+      void save()
+    },
+    { signal: shortcuts.signal },
+  )
+  onCleanup(() => shortcuts.abort())
 
   return (
     <section aria-label="Edit page" class="docs-dev-page-editor">
