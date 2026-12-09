@@ -31,6 +31,94 @@ async function openSite(page: Page, path: string) {
 }
 
 for (const width of [390, 1440]) {
+  test(`the Islands sidebar shows and expands a nested group at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await openSite(page, "/reference/cli/")
+    const mobile = width < 760
+    if (mobile) await page.getByRole("button", { name: "Menu", exact: true }).click()
+    const sidebar = page.locator(mobile ? ".sidebar .nav-mobile" : ".sidebar .nav-desktop")
+    const trigger = sidebar.getByRole("button", { name: "CLI commands", exact: true })
+    const catalog = sidebar.getByRole("link", { name: "Command catalog", exact: true })
+    const chevron = () => trigger.evaluate((node) => getComputedStyle(node, "::after").rotate)
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await expect(catalog).toBeHidden()
+    expect(await chevron()).toBe("-90deg")
+
+    await trigger.focus()
+    await trigger.press("Enter")
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await expect(catalog).toBeVisible()
+    expect(await chevron()).toBe("0deg")
+    const branch = sidebar
+      .locator(".nav-folder > [data-slot=collapsible] > [data-slot=collapsible-panel] > div")
+      .filter({ hasText: "Command catalog" })
+    expect(await branch.evaluate((node) => getComputedStyle(node, "::before").width)).toBe("1px")
+    expect((await catalog.boundingBox())!.x).toBeGreaterThan((await trigger.boundingBox())!.x)
+
+    await trigger.press("Space")
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await expect(catalog).toBeHidden()
+  })
+
+  test(`the official sidebar scrolls through every public API entry at ${width}px`, async ({
+    page,
+  }) => {
+    const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as {
+      documents: {
+        route: string
+        identity: { dimensions: Record<string, string> }
+        origin?: { collection?: string }
+      }[]
+    }
+    const routes = manifest.documents
+      .filter(
+        (document) =>
+          document.origin?.collection === "reference/api" &&
+          document.identity.dimensions.locale === "en",
+      )
+      .map((document) => document.route)
+      .sort()
+
+    await page.setViewportSize({ width, height: 844 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await openSite(page, "/sdk/sdk-validation/")
+    const mobile = width < 760
+    const menu = page.getByRole("button", { name: "Menu", exact: true })
+    const sidebar = page.locator(mobile ? ".sidebar .nav-mobile" : ".sidebar .nav-desktop")
+    const group = sidebar.locator(".nav-folder").filter({ hasText: "Public package entries" })
+    const trigger = group.getByRole("button", { name: "Public package entries", exact: true })
+    if (mobile) await menu.click()
+    await trigger.click()
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+
+    const links = group.getByRole("link")
+    const scrollRoot = page.locator(mobile ? ".docs-mobile-menu-panel > div" : ".sidebar")
+    await expect(links).toHaveCount(routes.length)
+    const ordered = await links.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("href")!),
+    )
+    expect([...ordered].sort()).toEqual(routes)
+
+    for (const index of [Math.floor(ordered.length / 2), ordered.length - 1]) {
+      const link = links.nth(index)
+      await scrollRoot.hover()
+      const initialScroll = await scrollRoot.evaluate((node) => node.scrollTop)
+      await page.mouse.wheel(0, 520)
+      await expect
+        .poll(() => scrollRoot.evaluate((node) => node.scrollTop))
+        .toBeGreaterThan(initialScroll)
+      await link.scrollIntoViewIfNeeded()
+      await expect(link).toBeInViewport()
+      await link.click()
+      await expect(page).toHaveURL(origin + ordered[index])
+      if (mobile) await menu.click()
+      await expect(trigger).toHaveAttribute("aria-expanded", "true")
+      await expect(links).toHaveCount(routes.length)
+      await expect(links.nth(index)).toHaveAttribute("aria-current", "page")
+    }
+  })
+
   test(`rapid component navigation retains the framework picker at ${width}px`, async ({
     page,
   }) => {

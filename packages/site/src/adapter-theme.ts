@@ -2,6 +2,7 @@ import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { islandsRules, islandsStyleBoundary } from "./islands-style.js"
+import { compileGeneratedStyle } from "./style-graph.js"
 import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
 import type { SiteStyleFeature } from "@docs-sdk-dev/node/internal/site-build"
 
@@ -208,7 +209,10 @@ ${responsive}
         islandsRules(scoped, islandsLayout.mobileBreakpoint, islandsLayout.narrowBreakpoint) +
         "}"
       : ""
-    return { feature, css: css + islandsCss }
+    return {
+      feature,
+      css: compileGeneratedStyle(css) + compileGeneratedStyle(islandsCss, { scopedNesting: true }),
+    }
   })
   const baseDimensions = features.find(({ feature }) => feature === "dimensions")
   const animatedDimensions = features.find(({ feature }) => feature === "dimension-motion")

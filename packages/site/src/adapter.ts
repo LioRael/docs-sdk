@@ -589,20 +589,22 @@ export async function buildSiteAssets(
       splitFeatures: !options.liveThemeStyles,
       islands: !react,
     })
-    const combined = !options.liveThemeStyles && !react && theme.islands ? theme.islands : ""
+    const combined =
+      !options.liveThemeStyles && !react && theme.islands
+        ? compileGeneratedStyle(theme.islands, { scopedNesting: true })
+        : ""
     await stylesheet(
-      compileGeneratedStyle(theme.base + combined),
+      compileGeneratedStyle(theme.base) + combined,
       theme.documentComponents ? "theme" : undefined,
     )
     if (theme.documentComponents)
       await stylesheet(
-        compileGeneratedStyle(theme.documentComponents + combined),
+        compileGeneratedStyle(theme.documentComponents) + combined,
         "document-components",
       )
     await stylesheet(compileGeneratedStyle(theme.codeLines), "code-lines")
     if (theme.islands && !react && !combined) await stylesheet(theme.islands, "islands")
-    for (const { feature, css: featureCss } of theme.features)
-      await stylesheet(compileGeneratedStyle(featureCss), feature)
+    for (const { feature, css: featureCss } of theme.features) await stylesheet(featureCss, feature)
   }
   if (design.cssMode === "replace-skin")
     await stylesheet(compileGeneratedStyle(themeTokenStyles(design)))
