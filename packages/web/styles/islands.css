@@ -3481,22 +3481,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     letter-spacing: -0.025em;
   }
 
-  .bar .docs-product-brand:has([data-docs-product-prefix]) {
-    gap: 4px;
-
-    > .brand,
-    .docs-header-menu-trigger {
-      font: 650 20px/24px var(--docs-typography-body);
-      letter-spacing: -0.025em;
-    }
-
-    .docs-header-menu-trigger {
-      gap: 4px;
-      margin-inline-start: 0;
-      padding-inline: 0 8px;
-    }
-  }
-
   .docs-control-menu--appearance[data-slot="select-content"] {
     inline-size: max-content;
     min-inline-size: min(var(--anchor-width, 0px), calc(100dvw - 16px));
@@ -3510,6 +3494,23 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   @media (width <= /* islands mobile */ 760px) {
     :is(body, [data-docs-islands-shell]) > .bar {
       padding-inline-start: 16px;
+    }
+
+    .bar .docs-product-brand:has([data-docs-product-prefix]) {
+      > .brand {
+        display: none;
+      }
+
+      .docs-header-menu-trigger {
+        gap: 4px;
+        margin-inline-start: 0;
+        padding-inline: 8px;
+        font: 650 20px/24px var(--docs-typography-body);
+
+        &[data-docs-product-prefix]::before {
+          content: attr(data-docs-product-prefix);
+        }
+      }
     }
 
     .docs-mobile-switchers
@@ -3574,6 +3575,28 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   }
 
   @media (width > /* islands mobile */ 760px) {
+    :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
+      :is(body, [data-docs-islands-shell]):has(
+        > .layout:not([data-layout="home"]) > .ui-sidebar-rail
+      )
+      > .bar
+      .docs-product-brand:has([data-docs-product-prefix]) {
+      > .brand {
+        display: none;
+      }
+
+      .docs-header-menu-trigger {
+        gap: 4px;
+        margin-inline-start: 0;
+        padding-inline: 8px;
+        font: 650 20px/24px var(--docs-typography-body);
+
+        &[data-docs-product-prefix]::before {
+          content: attr(data-docs-product-prefix);
+        }
+      }
+    }
+
     :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
       :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
       > .bar {

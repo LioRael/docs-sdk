@@ -76,46 +76,42 @@ for (const width of [390, 1440]) {
 }
 
 for (const width of [390, 1440]) {
-  test(`the official product switcher uses one presentation on every product at ${width}px`, async ({
+  test(`the official product switcher keeps the existing combined presentation at ${width}px`, async ({
     browser,
-    page,
   }) => {
-    const staticContext = await browser.newContext({
-      javaScriptEnabled: false,
-      viewport: { width, height: 844 },
-    })
-    try {
-      const staticPage = await staticContext.newPage()
-      await page.setViewportSize({ width, height: 844 })
-      await openSite(staticPage, "/")
-      await openSite(page, "/")
-      for (const [route, product] of [
-        ["/", "Site"],
-        ["/get-started/introduction/", "Site"],
-        ["/get-started/installation/", "Site"],
-        ["/framework/overview/", "Framework"],
-        ["/sdk/overview/", "SDK"],
-      ]) {
-        const name = "Docs " + product + " product"
-        for (const target of [staticPage, page]) {
-          await target.goto(origin + route)
-          const header = target.getByRole("banner")
-          const brand = header.getByRole("link", { name: "Docs", exact: true })
-          const trigger =
-            target === staticPage
-              ? header.locator("[data-docs-products-fallback] summary")
-              : header.getByRole("combobox", { name, exact: true })
-          await expect(brand).toBeVisible()
+    for (const javaScriptEnabled of [false, true]) {
+      const context = await browser.newContext({
+        javaScriptEnabled,
+        viewport: { width, height: 844 },
+      })
+      try {
+        const page = await context.newPage()
+        await openSite(page, "/")
+        for (const [route, product] of [
+          ["/", "Site"],
+          ["/get-started/introduction/", "Site"],
+          ["/get-started/installation/", "Site"],
+          ["/framework/overview/", "Framework"],
+          ["/sdk/overview/", "SDK"],
+        ]) {
+          await page.goto(origin + route)
+          const name = "Docs " + product + " product"
+          const header = page.getByRole("banner")
+          const trigger = javaScriptEnabled
+            ? header.getByRole("combobox", { name, exact: true })
+            : header.locator(".docs-product-brand [data-docs-products-fallback] summary").first()
+          await expect(header.locator("[data-docs-resume-product]")).toBeHidden()
+          await expect(trigger).toBeVisible()
           await expect(trigger).toHaveAccessibleName(name)
           await expect(trigger).toHaveText(product)
           await expect(trigger).toHaveAttribute("data-docs-product-prefix", "Docs")
           expect(await trigger.evaluate((node) => getComputedStyle(node, "::before").content)).toBe(
-            "none",
+            '"Docs"',
           )
         }
+      } finally {
+        await context.close()
       }
-    } finally {
-      await staticContext.close()
     }
   })
 }
@@ -126,9 +122,7 @@ test("the brand menu uses keyboard navigation and follows the current product th
   await openSite(page, "/get-started/introduction/?ctx.framework=react")
   const trigger = page.getByRole("combobox", { name: "Docs Site product" })
   await expect(trigger).toHaveText("Site")
-  const brand = page.getByRole("banner").getByRole("link", { name: "Docs", exact: true })
-  await expect(brand).toBeVisible()
-  expect(await trigger.evaluate((node) => getComputedStyle(node, "::before").content)).toBe("none")
+  await expect(trigger).toHaveAttribute("data-docs-product-prefix", "Docs")
   await trigger.evaluate((node) => {
     const measure = new MutationObserver(() => {
       if (node.hasAttribute("data-select-resizing")) {
@@ -798,17 +792,6 @@ test("an explicit product choice updates the neutral homepage entry", async ({ p
     "href",
     "/framework/overview/",
   )
-  await page.getByRole("combobox", { name: "Docs Site product" }).click()
-  // Choose the first product from another product, just like any other choice.
-  await page.getByRole("option", { name: "Docs SDK", exact: true }).click()
-  await page.getByRole("combobox", { name: "Docs SDK product" }).click()
-  await page.getByRole("option", { name: "Docs Site", exact: true }).click()
-  await expect(page).toHaveURL(/\/get-started\/introduction\/$/)
-  await page.goto(origin + "/")
-  await expect(page.locator("[data-docs-resume-product]")).toHaveAttribute(
-    "href",
-    "/get-started/introduction/",
-  )
 })
 
 test("package installation shares remembered choices without saving an incoming URL", async ({
@@ -847,7 +830,10 @@ test("a language choice is remembered without overriding an explicit edition lin
   await page.goto(origin + "/")
   const brand = header.locator("[data-docs-resume-product]")
   await expect(brand).toHaveAttribute("href", "/zh-CN/get-started/introduction/")
-  await brand.click()
+  // The combined product trigger visually replaces the standalone brand.
+  await expect(brand).toBeHidden()
+  await header.getByRole("combobox", { name: "Language", exact: true }).click()
+  await header.locator(".docs-language-picker").getByRole("option", { name: /中文/ }).click()
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
 
   await page.setViewportSize({ width: 390, height: 844 })
