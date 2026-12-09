@@ -1,7 +1,11 @@
 import { prepareProjectAnalysis } from "./project-analysis.js"
 import { sourceReview, sourceReviewId } from "./source-review.js"
 import { extname } from "node:path"
-import { canonicalJson, documentMarkdown, DocsError } from "@docs-sdk-dev/core"
+import { canonicalJson, documentMarkdown, DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
+import {
+  inspectPageFrontmatter,
+  markdownPageTitleSpan,
+} from "@docs-sdk-dev/core/internal/page-source"
 import { capture, captureExpected, digest, replaceSnapshotInput, projectPath } from "./project.js"
 import { withSourceLock } from "./source-write.js"
 import { commitReviewedSource, readRefactorJournal, writeRefactor } from "./refactor-write.js"
@@ -33,6 +37,40 @@ export async function workbenchSource(root: string, file: string) {
     revision: input.revision,
     templates: workbenchTemplates(analysis.definition),
   }
+}
+
+/** Find editable spans, without serializing or rewriting unrelated source. */
+export async function inlineWorkbenchSource(root: string, file: string, displayedTitle: string) {
+  if (!/\.mdx?$/.test(file))
+    throw new DocsError(
+      "DOCS_WORKBENCH_SOURCE",
+      "Inline editing supports local Markdown and MDX pages.",
+    )
+  const { input } = await sourceContext(root, file)
+  const source = input.text
+  if (digest(source) !== input.revision)
+    throw new DocsError("DOCS_WORKBENCH_SOURCE", "Inline editing requires UTF-8 source.")
+  let bodyStart = pageBodyOffset(source, file)
+  const { scalarRange, values } = inspectPageFrontmatter(source.split("\n"), file)
+  const field = (key: "title" | "description") => {
+    const range = scalarRange(key)
+    const value = values[key]
+    return range && typeof value === "string"
+      ? { range, value, syntax: "yaml" as const }
+      : undefined
+  }
+  let title:
+    { range: readonly [number, number]; value: string; syntax: "yaml" | "heading" } | undefined =
+    field("title")
+  if (!title) {
+    const heading = markdownPageTitleSpan(source, file)
+    if (heading?.value === displayedTitle) {
+      title = { range: [heading.start, heading.end], value: heading.value, syntax: "heading" }
+      bodyStart = heading.bodyStart
+    }
+  }
+  const description = field("description")
+  return { file, source, revision: input.revision, bodyStart, title, description }
 }
 
 function workbenchTemplates(

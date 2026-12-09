@@ -1,3 +1,4 @@
+import { openPageEditor } from "./dev-page-edit.tsx"
 import { syncHeadingPermalinks } from "./heading-permalinks.ts"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import {
@@ -377,6 +378,21 @@ function DevToolbar(props: { canInspect: boolean }) {
     width: 442,
     height: 480,
   })
+  const [editingPage, setEditingPage] = createSignal(false)
+  let disposePageEditor: (() => void) | undefined
+  function editPage() {
+    if (editingPage()) {
+      document.getElementById("docs-dev-page-edit-title")?.focus()
+      return
+    }
+    setView(undefined)
+    disposePageEditor = openPageEditor(request, () => {
+      disposePageEditor?.()
+      disposePageEditor = undefined
+      setEditingPage(false)
+    })
+    setEditingPage(disposePageEditor !== undefined)
+  }
   const [view, setView] = createSignal<View>()
   const [inspection, setInspection] = createSignal<Inspection>()
   const [source, setSource] = createSignal<Source>()
@@ -653,6 +669,7 @@ function DevToolbar(props: { canInspect: boolean }) {
     if (!disposed && frame && expandedPanel) disposeDock = observeDock()
   })
   onCleanup(() => {
+    disposePageEditor?.()
     disposed = true
     inspectionRequest?.abort()
     clearTimeout(previewTimer)
@@ -1184,6 +1201,13 @@ function DevToolbar(props: { canInspect: boolean }) {
               <Icon name="theme" /> <span>Theme</span>
             </ToolbarButton>
             <Show when={props.canInspect}>
+              <ToolbarButton
+                data-current={editingPage() || undefined}
+                aria-pressed={editingPage() ? "true" : "false"}
+                onClick={editPage}
+              >
+                <Icon name="code" /> <span>Edit page</span>
+              </ToolbarButton>
               <ToolbarButton
                 class="docs-dev-inspect-icon"
                 data-current={view() === "inspection" || undefined}

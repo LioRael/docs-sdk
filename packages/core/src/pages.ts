@@ -8,7 +8,7 @@ import {
   type DimensionDefinitions,
   type PageReference,
 } from "@docs-sdk-dev/reader"
-import { LineCounter, parseDocument } from "yaml"
+import { inspectPageFrontmatter, pageTitleHeading } from "./page-source.js"
 import { decodePageEnvelope, parseContentJson } from "./content-json.js"
 import type { Content, Document, NativePageView, Provenance } from "./model.js"
 import {
@@ -169,52 +169,8 @@ const fail = (
  * values all work. Errors name the line in the file.
  */
 export function parsePageFrontmatter(lines: string[], source: string) {
-  if (lines[0]?.trim() !== "---")
-    return {
-      values: {} as Record<string, unknown>,
-      end: 0,
-      line: () => undefined,
-      withTitle: (title: string) => `---\ntitle: ${JSON.stringify(title)}\n---`,
-      withFields: (fields: Readonly<Record<string, string>>) =>
-        "---\n" +
-        Object.entries(fields)
-          .map(([key, value]) => key + ": " + JSON.stringify(value))
-          .join("\n") +
-        "\n---",
-    }
-  const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---")
-  if (end === -1) fail("Frontmatter is not closed with ---.", source, { line: 1 })
-  const counter = new LineCounter()
-  const document = parseDocument(lines.slice(1, end).join("\n") + "\n", {
-    lineCounter: counter,
-    uniqueKeys: true,
-  })
-  const [error] = document.errors
-  if (error)
-    fail(`Frontmatter is not valid YAML: ${error.message.split("\n")[0]}`, source, {
-      line: counter.linePos(error.pos[0]).line + 1,
-    })
-  const value = document.toJS() as unknown
-  if (value !== null && (typeof value !== "object" || Array.isArray(value)))
-    fail("Frontmatter holds key: value fields.", source, { line: 2 })
-  // The line a field starts on, for errors about its value.
-  const line = (key: string) => {
-    const node = document.getIn([key], true) as { range?: [number, number] } | undefined
-    return node?.range ? counter.linePos(node.range[0]).line + 1 : undefined
-  }
-  return {
-    values: (value ?? {}) as Record<string, unknown>,
-    end: end + 1,
-    line,
-    withTitle(title: string) {
-      document.set("title", title)
-      return "---\n" + document.toString() + "---"
-    },
-    withFields(fields: Readonly<Record<string, string>>) {
-      for (const [key, value] of Object.entries(fields)) document.set(key, value)
-      return "---\n" + document.toString() + "---"
-    },
-  }
+  const { scalarRange: _scalarRange, ...frontmatter } = inspectPageFrontmatter(lines, source)
+  return frontmatter
 }
 
 /** UTF-16 offset of the page body, preserving original CRLF and frontmatter bytes for source editors. */
@@ -516,11 +472,10 @@ export function readPage(
   const blank = new Set<number>(Array.from({ length: end }, (_, index) => index))
   let title = (values.title as string | undefined)?.trim()
   // The first content line may be the title heading; it becomes the page title, not part of the body.
-  const first = lines.findIndex((item, index) => index >= end && item.trim() !== "")
-  const heading = first === -1 ? undefined : /^#\s+(.+?)\s*#*\s*$/.exec(lines[first]!)
+  const heading = pageTitleHeading(lines, end)
   if (heading) {
-    title ??= heading[1]!.replace(/`/g, "")
-    blank.add(first)
+    title ??= heading.value.replace(/`/g, "")
+    blank.add(heading.line)
   }
   if (!title && values.overlay === true) title = id
   if (!title && (authored || flat))

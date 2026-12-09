@@ -437,3 +437,87 @@ test("DevTools previews the selected theme and header in place until Save", asyn
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("DevTools page editing saves source spans, rebuilds outline and keeps a stale draft", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/dev-page-edit-"))
+  const dir = join(root, "content/pages")
+  const file = join(dir, "start.md")
+  const original =
+    '---\r\n# Keep this comment 🏀\r\ntitle: "First page" # inline note\r\ndescription: Original intro\r\n---\r\n\r\nA **bold** word.\r\n\r\n## Old section\r\n\r\nFirst paragraph.\r\n'
+  await mkdir(dir, { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const headingFile = join(dir, "heading.md")
+  const originalHeading = "# A heading ##\n\nOriginal copy.\n"
+  await writeFile(headingFile, originalHeading)
+  const server = await startWorkbench(root, info)
+  async function openEditor() {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    if (await launch.isVisible()) await launch.click()
+    await page.getByRole("button", { name: "Edit page", exact: true }).click()
+  }
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await openEditor()
+    const title = page.getByRole("textbox", { name: "Title", exact: true })
+    const description = page.getByRole("textbox", { name: "Description", exact: true })
+    const body = page.getByRole("textbox", { name: "Markdown body" })
+    await expect(title).toHaveText("First page")
+    await expect(description).toHaveText("Original intro")
+    await title.press("End")
+    await title.pressSequentially(" edited")
+    await title.press("Control+z")
+    await expect(title).toHaveText("First page")
+    await title.fill("Revised page")
+    await description.fill("Revised intro")
+    await body.fill((await body.inputValue()).replace("Old section", "New section"))
+    expect(await readFile(file, "utf8")).toBe(original)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await expect(page.getByRole("heading", { name: "Revised page" })).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect(page.locator('a[href="#new-section"]').first()).toBeAttached()
+    const updated = original
+      .replace("First page", "Revised page")
+      .replace("Original intro", '"Revised intro"')
+      .replace("Old section", "New section")
+    expect(await readFile(file, "utf8")).toBe(updated)
+    await openEditor()
+    await description.fill("Keep this draft")
+    await expect(page.getByRole("button", { name: "Save page" })).toBeEnabled()
+    await writeFile(file, updated.replace("First paragraph.", "Third-party update."))
+    await page.getByRole("button", { name: "Save page" }).click()
+    await expect(page.getByRole("status")).toContainText("source changed")
+    await expect(description).toHaveText("Keep this draft")
+    await expect(page.getByRole("button", { name: "Discard draft" })).toBeVisible()
+    expect(await readFile(file, "utf8")).toContain("Third-party update.")
+    const foreign = await page.request.post(
+      new URL("/__docs/workbench/inline-source", server.url).href,
+      {
+        headers: { origin: "https://untrusted.example" },
+        data: { route: "/start/" },
+      },
+    )
+    expect(foreign.status()).toBe(403)
+    const published = await readFile(join(root, "dist/site/start/index.html"), "utf8")
+    expect(published).not.toContain("/__docs/workbench")
+    expect(published).not.toContain("data-docs-editor-field")
+    expect(published).not.toContain('contenteditable="plaintext-only"')
+    await page.getByRole("button", { name: "Discard draft" }).click()
+    await page.goto(new URL("/heading/", server.url).href)
+    await openEditor()
+    await expect(title).toHaveText("A heading")
+    await title.fill("A revised heading")
+    await body.fill((await body.inputValue()).replace("Original copy.", "Updated copy."))
+    await page.getByRole("button", { name: "Save page" }).click()
+    await expect(page.getByRole("heading", { name: "A revised heading" })).toBeVisible({
+      timeout: 20_000,
+    })
+    expect(await readFile(headingFile, "utf8")).toBe("# A revised heading ##\n\nUpdated copy.\n")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

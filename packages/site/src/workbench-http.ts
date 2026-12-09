@@ -6,6 +6,7 @@ import type { Manifest } from "@docs-sdk-dev/reader"
 import { previewScaffold } from "@docs-sdk-dev/node/internal/registry"
 import {
   applyWorkbench,
+  inlineWorkbenchSource,
   devConfigDraft,
   patchDevConfig,
   previewDevConfig,
@@ -140,11 +141,12 @@ export function workbenchHandler(root: string) {
         case "/config-save":
           result = await saveDevConfig(root, input)
           break
+        case "/inline-source":
         case "/pages": {
           const manifest: Manifest = JSON.parse(
             await readFile(join(directory, "manifest.json"), "utf8"),
           )
-          result = manifest.documents.map((doc) => ({
+          const pages = manifest.documents.map((doc) => ({
             key: doc.key,
             title: doc.title,
             route: (manifest.basePath ?? "") + doc.route,
@@ -158,6 +160,12 @@ export function workbenchHandler(root: string) {
                   layer === "entry" && /^content\/.+\.(?:mdx?|doc\.json)$/.test(source),
               )?.source,
           }))
+          if (url.pathname === path + "/inline-source") {
+            const matches = pages.filter(({ route }) => route === input.route)
+            const page = matches.length === 1 && matches[0]
+            if (!page || !page.file) throw new Error("This route has no unambiguous local source.")
+            result = await inlineWorkbenchSource(root, page.file, page.title)
+          } else result = pages
           break
         }
         case "/source":
