@@ -1,0 +1,43 @@
+.framework-scroll {
+  max-height: 8rem;
+  overflow: auto;
+  border: 1px solid var(--docs-color-border, GrayText);
+  padding: 0.5rem 0.9rem;
+}
+
+:where(html[data-docs-islands-site][data-docs-preset="default"]) .framework-scroll {
+  border: 0;
+  border-radius: var(--islands-control-radius);
+  background: var(--docs-color-elevated);
+}
+
+.framework-demo [data-slot="progress"] {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  inline-size: min(20rem, 100%);
+  font-size: 14px;
+}
+
+.framework-demo [data-slot="progress-label"] {
+  font-weight: 500;
+}
+
+.framework-demo [data-slot="progress-value"] {
+  color: var(--docs-reference-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.framework-demo [data-slot="progress-track"] {
+  grid-column: 1 / -1;
+  block-size: 10px;
+  padding: 2px;
+  background: var(--docs-control-surface);
+  box-shadow: inset 0 0 0 1px var(--docs-popup-border);
+}
+
+.framework-demo [data-slot="progress-indicator"] {
+  block-size: 100%;
+  background: var(--docs-popup-text);
+}

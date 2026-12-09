@@ -1578,6 +1578,7 @@ export function createCompiler(
       source?: string
       entities?: Document["entities"]
       derivedFrom?: Document["derivedFrom"]
+      derivationOverlay?: Document["derivationOverlay"]
       provenance?: readonly Provenance[]
       availability?: Context
       routeParameters?: Document["routeParameters"]
@@ -1662,6 +1663,7 @@ export function createCompiler(
         metadataSource: source,
       }),
       ...(derivedFrom !== undefined && { derivedFrom }),
+      ...(entry.derivationOverlay && { derivationOverlay: entry.derivationOverlay }),
       provenance: [
         { source, layer: "entry" as const },
         ...(entry.provenance ?? []),

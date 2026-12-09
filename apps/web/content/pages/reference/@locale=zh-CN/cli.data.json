@@ -206,6 +206,16 @@
       "value": "根据项目声明的配置和兼容规则验证选择。"
     },
     {
+      "path": ["summaries", "docs.deploy.prepare"],
+      "from": "Stage a verified local publication for a static host, Node, Vercel or Cloudflare.",
+      "value": "为静态主机、Node、Vercel 或 Cloudflare 暂存已验证的本地发布物。"
+    },
+    {
+      "path": ["summaries", "docs.deploy.verify"],
+      "from": "Verify a staged deployment and its pinned public publication without loading project code.",
+      "value": "验证已暂存的部署及其固定的公开发布物，无需加载项目代码。"
+    },
+    {
       "path": ["summaries", "docs.derivations"],
       "from": "Report missing, untracked, stale, and current derived editions and their sources. Filter by target context or inspect the editions affected by a source.",
       "value": "报告缺失、未追踪、过期及已同步的派生版本及其来源，可按目标上下文筛选，或查看某个来源影响的版本。"
@@ -314,6 +324,11 @@
       "path": ["summaries", "docs.projections"],
       "from": "Describe the emitted HTML and Markdown for an exact edition in a pinned publication, including recorded projection losses.",
       "value": "说明固定发布物中确切版本的 HTML 和 Markdown，包括记录的投影损失。"
+    },
+    {
+      "path": ["summaries", "docs.read"],
+      "from": "Read published Markdown by document, section or heading. Pass context to select a reading projection. Null when unavailable.",
+      "value": "按文档、章节或标题读取已发布的 Markdown。传入 `context` 可选择阅读投影。不可用时返回 `null`。"
     },
     {
       "path": ["summaries", "docs.read.chunk"],

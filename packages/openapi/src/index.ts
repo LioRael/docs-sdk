@@ -1915,7 +1915,7 @@ function apiRecords(options: ApiReferenceOptions) {
   const text = apiTextFor(options.context?.locale, options.text)
   return defineSource<Page>({
     sourceId: "api",
-    cache: { version: "1", inputs: "context", options },
+    cache: { version: "2", inputs: "context", options },
     async load(host) {
       const original = await extractOpenApi(host.read, options.spec)
       const fields = new Map<string, string>()
@@ -1950,9 +1950,10 @@ function apiRecords(options: ApiReferenceOptions) {
                 text,
                 provenance: undefined,
                 sections: undefined,
+                review: undefined,
               },
             ]),
-        ...variants.map(({ context, data, source, provenance, paths }) => {
+        ...variants.map(({ context, data, source, provenance, paths, review }) => {
           const changes = (name: string, map: Record<string, string> = {}) =>
             Object.entries(map).filter(
               ([key]) =>
@@ -1972,13 +1973,14 @@ function apiRecords(options: ApiReferenceOptions) {
             sections: Object.fromEntries(
               changes("sections", data.sections).map(([id, title]) => [id, { title }]),
             ),
+            review,
           }
         }),
       ]
       for (const variant of variants)
         if (variant.data.text) apiTextFor("messages", { messages: variant.data.text })
       return {
-        records: editions.flatMap(({ spec, context, text, provenance, sections }) => {
+        records: editions.flatMap(({ spec, context, text, provenance, sections, review }) => {
           const wanted = options.tags && new Set(options.tags)
           for (const tag of wanted ?? [])
             if (!spec.operations.some((operation) => operation.tags?.includes(tag)))
@@ -1999,6 +2001,21 @@ function apiRecords(options: ApiReferenceOptions) {
               scope: options.entityScope ?? options.scope,
               context,
             })
+            const schemaPrefix = "schema:" + (options.entityScope ?? options.scope) + "/"
+            const shown = new Set([
+              "operations/" + operation.operationId + "/",
+              ...extracted.entities.flatMap(({ id, type }) =>
+                type === "schema" ? ["schemas/" + id.slice(schemaPrefix.length) + "/"] : [],
+              ),
+            ])
+            // Built-in page text for the locale needs no overlay review, and an untitled section shows no title.
+            const builtIn = apiTextFor(context?.locale)
+            const reads = ([field, key]: readonly string[]) =>
+              field === "fields"
+                ? [...shown].some((prefix) => key!.startsWith(prefix))
+                : field === "sections"
+                  ? typeof template.sections.find(({ id }) => id === key)?.title === "string"
+                  : builtIn[key as keyof ApiText] === englishApiText[key as keyof ApiText]
             return {
               id: kebab(operation.operationId),
               title: operation.summary || operation.operationId,
@@ -2006,6 +2023,9 @@ function apiRecords(options: ApiReferenceOptions) {
               ...(context && Object.keys(context).length ? { dimensions: context } : {}),
               ...(provenance && { provenance }),
               ...(sections && { sections }),
+              ...(review && {
+                derivationOverlay: { source: review.source, pending: review.pending.filter(reads) },
+              }),
               data: {
                 spec,
                 operation,

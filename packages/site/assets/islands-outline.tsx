@@ -10,7 +10,7 @@ export function ContentsIcon() {
 
 export function IslandsOutline(props: {
   label: string
-  children: JSX.Element
+  children?: JSX.Element
   actions?: JSX.Element
   viewportRange?: boolean
 }) {
@@ -26,9 +26,11 @@ export function IslandsOutline(props: {
         </svg>
       </summary>
       <nav id="docs-compact-outline-panel" aria-label={props.label}>
-        <div data-docs-toc="" data-docs-outline-range={props.viewportRange ? "" : undefined}>
-          {props.children}
-        </div>
+        {props.children && (
+          <div data-docs-toc="" data-docs-outline-range={props.viewportRange ? "" : undefined}>
+            {props.children}
+          </div>
+        )}
         {props.actions}
       </nav>
     </details>

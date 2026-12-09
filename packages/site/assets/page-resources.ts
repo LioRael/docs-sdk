@@ -13,9 +13,11 @@ export function planPageResources(
     inlineExamples: boolean
     dimensions?: boolean
     integratedDimensions?: boolean
+    sidebarHeaderControls?: boolean
     outlineRange?: boolean
     repository?: boolean
     sidebarDisclosure?: boolean
+    wideArticleActions?: boolean
     chrome?: SiteThemeChrome
   },
 ) {
@@ -25,6 +27,7 @@ export function planPageResources(
     (feature) =>
       feature !== "code-lines" &&
       feature !== "dimension-motion" &&
+      feature !== "dimension-motion-outline" &&
       feature !== "article-controls" &&
       feature !== "article-rich" &&
       feature !== "article-tables" &&
@@ -44,6 +47,7 @@ export function planPageResources(
   const chrome = options.chrome
   if (chrome?.mobileOutline === "header") features.add("docked-outline")
   if (
+    options.wideArticleActions ||
     chrome?.header === "top" ||
     chrome?.header === "hidden" ||
     chrome?.sections === "vertical" ||
@@ -52,7 +56,8 @@ export function planPageResources(
     chrome?.footerAgentResources === "on" ||
     chrome?.titleNavigation === "off" ||
     chrome?.bottomNavigation === "off" ||
-    chrome?.selectorStyle ||
+    chrome?.openAsMarkdown === "off" ||
+    chrome?.selectorStyle === "group" ||
     chrome?.search === "off" ||
     (chrome?.appearance && chrome.appearance !== "auto" && chrome.appearance !== "footer")
   )
@@ -104,9 +109,17 @@ export function planPageResources(
       }
     }
 
-  if (options.integratedDimensions && availableFeatures.includes("dimension-motion")) {
+  const animatedDimensions =
+    (options.integratedDimensions || options.sidebarHeaderControls) &&
+    availableFeatures.includes("dimension-motion")
+  if (animatedDimensions) {
     features.delete("dimensions")
-    features.add("dimension-motion")
+    if (options.outlineRange && availableFeatures.includes("dimension-motion-outline")) {
+      features.delete("outline-range")
+      features.add("dimension-motion-outline")
+    } else {
+      features.add("dimension-motion")
+    }
   }
 
   if (
@@ -138,7 +151,8 @@ export function planPageResources(
           : !feature || feature === "islands" || features.has(feature)
       const canDefer =
         feature === "search-overlay" ||
-        (feature === "dimensions" && !features.has("dimension-motion"))
+        (feature === "dimensions" && !animatedDimensions) ||
+        (feature === "chrome-controls" && chrome?.selectorStyle === "separate")
       return enabled || canDefer ? [{ href, feature, deferred: !enabled && canDefer }] : []
     }),
     nativeStyles: options.native ? assets.nativeStyles?.[options.native.module] : undefined,

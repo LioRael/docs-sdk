@@ -9,6 +9,7 @@ const attrs = [
   "data-docs-selector-style",
   "data-docs-footer-agent-resources",
   "data-docs-sections",
+  "data-docs-appearance-placement",
 ] as const
 export type Choices = {
   theme?: "islands" | "uisdk"
@@ -19,8 +20,9 @@ export type Choices = {
 }
 function read(storage: Storage): Choices {
   try {
-    const value = JSON.parse(storage.getItem(key) ?? "null")
-    if (!value || typeof value !== "object") return {}
+    const stored: unknown = JSON.parse(storage.getItem(key) ?? "null")
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {}
+    const value = stored as Record<string, unknown>
     return {
       theme: value.theme === "islands" || value.theme === "uisdk" ? value.theme : undefined,
       header: typeof value.header === "boolean" ? value.header : undefined,
@@ -88,6 +90,7 @@ const copy = {
 export type Labels = (typeof copy)["en"]
 
 const defaults = new WeakMap<Document, readonly (string | null)[]>()
+const chromeLoads = new WeakMap<Document, Promise<void>>()
 
 export function mountTheme(document: Document, signal: AbortSignal) {
   const root = document.documentElement
@@ -114,6 +117,45 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     if (value === null) root.removeAttribute(name)
     else root.setAttribute(name, value)
   }
+  // Keep optional chrome CSS off the default reading path. A loaded link persists across soft navigation.
+  const loadChrome = () => {
+    const hint = document.querySelector<HTMLLinkElement>("link[data-docs-chrome-style]")
+    if (!hint) return Promise.resolve()
+    const current = chromeLoads.get(document)
+    if (current) return current
+    const next = new Promise<void>((resolve, reject) => {
+      const link = document.createElement("link")
+      link.rel = "stylesheet"
+      link.href = hint.href
+      link.onload = () => resolve()
+      link.onerror = () => {
+        link.remove()
+        chromeLoads.delete(document)
+        reject(new Error("Could not load optional reading layout styles."))
+      }
+      hint.after(link)
+    })
+    chromeLoads.set(document, next)
+    return next
+  }
+  let application = 0
+  const applyWhenReady = (value: Choices) => {
+    const request = ++application
+    if (
+      value.header === undefined &&
+      value.footer === undefined &&
+      !value.group &&
+      value.sections !== "vertical"
+    ) {
+      apply(value)
+      return
+    }
+    void loadChrome()
+      .then(() => {
+        if (!signal.aborted && request === application) apply(value)
+      })
+      .catch((error: unknown) => console.error("Could not update the reading layout.", error))
+  }
   const apply = (value: Choices) => {
     if (value.theme === "uisdk") {
       root.dataset.docsReaderTheme = "uisdk"
@@ -136,6 +178,7 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     set(3, value.group === undefined ? initial[3]! : value.group ? "group" : "separate")
     set(4, value.footer ? "on" : initial[4]!)
     set(5, value.sections ?? initial[5]!)
+    set(6, value.footer ? "outline" : initial[6]!)
     root.toggleAttribute("data-docs-reader-footer", value.footer ?? visibleFooter())
   }
   const visibleFooter = () => {
@@ -151,11 +194,11 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   const media = matchMedia("(width <= 760px)")
   const updateViewport = () => {
     setMobile(media.matches)
-    apply(settings())
+    applyWhenReady(settings())
   }
   media.addEventListener("change", updateViewport, { signal })
   const update = (value: Choices, reset = false) => {
-    apply(value)
+    applyWhenReady(value)
     setSettings(value)
     try {
       if (reset) localStorage.removeItem(key)
@@ -169,12 +212,12 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     (event) => {
       if (event.key !== key && event.key !== null) return
       const value = preferences()
-      apply(value)
+      applyWhenReady(value)
       setSettings(value)
     },
     { signal },
   )
-  apply(settings())
+  applyWhenReady(settings())
 
   // The native launcher keeps the optional popover and its controls off the reading path.
   const launcher = document.createElement("button")

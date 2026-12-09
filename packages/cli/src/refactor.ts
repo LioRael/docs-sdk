@@ -510,7 +510,7 @@ const resourceConstructors: Record<string, readonly string[]> = {
   connection: ["defineConnection"],
   source: ["defineSource"],
   collection: ["defineCollection", "defineExtractedCollection", "defineDocumentCollection"],
-  view: ["defineView", "defineSourceView", "defineDocumentView"],
+  view: ["defineSourceView", "defineDocumentView"],
   component: ["defineComponent"],
   context: ["defineContextKey", "defineDerivedContext"],
   extension: ["defineExtension"],

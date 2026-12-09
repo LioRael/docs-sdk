@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { readFile } from "node:fs/promises"
+import { readdir, readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
 const origin = "http://localhost"
@@ -37,7 +37,7 @@ test("the three desktop Landing Islands persist into Quick Start", async ({ page
   await expect(page).toHaveURL(origin + "/get-started/quick-start/")
   const root = page.locator("html")
   await expect(root).toHaveAttribute("data-transition-snapshots", /docs-entry/)
-  const snapshots: string[] = JSON.parse(
+  const snapshots: unknown = JSON.parse(
     (await root.getAttribute("data-transition-snapshots")) ?? "[]",
   )
   for (const region of ["navigation", "article", "outline"]) {
@@ -399,7 +399,7 @@ test("a mobile drawer exposes the active product's sections and their groups", a
   const example = page.locator("main [data-docs-example-frame]")
   await example.getByRole("tab", { name: "Code", exact: true }).click()
   await expect(example.getByRole("combobox", { name: "Example source" })).toHaveText(
-    "controls.solid.tsx",
+    "framework-tabs.solid.tsx",
   )
   await menu.click()
   await expect(menu).toHaveAttribute("aria-expanded", "true")
@@ -900,6 +900,73 @@ test("the compact outline keeps its padding and collapses the hidden return-to-t
   await expect.poll(async () => (await panel.boundingBox())!.height).toBe(compact.height)
 })
 
+test("vertical sections follow the sidebar controls on desktop and mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await openSite(page, "/get-started/quick-start/")
+  const assets = await readdir(resolve(output, "assets"))
+  const stylesheets = await Promise.all(
+    assets
+      .filter((file) => file.endsWith(".css"))
+      .map(async (file) => {
+        const css = await readFile(resolve(output, "assets", file), "utf8")
+        return css.includes("data-docs-sections=vertical") && css.includes(".docs-sidebar-sections")
+          ? file
+          : undefined
+      }),
+  )
+  const chromeStyle = stylesheets.find(Boolean)
+  expect(chromeStyle).toBeTruthy()
+  await page.addStyleTag({ url: origin + "/assets/" + chromeStyle })
+
+  const horizontal = page.locator(".bar .docs-product-sections")
+  const vertical = page.locator(".nav-desktop .docs-sidebar-sections")
+  await expect(horizontal).toBeVisible()
+  await expect(vertical).toBeHidden()
+  await page.locator("html").evaluate((root) => root.setAttribute("data-docs-sections", "vertical"))
+  await expect(horizontal).toBeHidden()
+  await expect(vertical).toBeVisible()
+  const section = vertical.getByRole("link", { name: "Authoring", exact: true })
+  const [search, row, list, tree] = await Promise.all([
+    page.locator(".bar .search [data-slot=dialog-trigger]").boundingBox(),
+    section.boundingBox(),
+    vertical.boundingBox(),
+    page.locator(".nav-desktop .nav-group").first().boundingBox(),
+  ])
+  expect(list!.y).toBeGreaterThanOrEqual(search!.y + search!.height)
+  expect(row!.width).toBeCloseTo(list!.width)
+  expect(tree!.y).toBeGreaterThan(list!.y + list!.height)
+  await expect(section).toHaveCSS("min-height", "32px")
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await section.hover()
+  await expect(page.locator(".nav-desktop .islands-hover-indicator[data-visible]")).toBeVisible()
+
+  await page.locator("html").evaluate((root) => root.setAttribute("data-docs-header", "top"))
+  await expect(horizontal).toBeVisible()
+  await expect(vertical).toBeHidden()
+  await page.locator("html").evaluate((root) => root.removeAttribute("data-docs-header"))
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole("button", { name: "Menu", exact: true }).click()
+  const drawer = page.locator(".docs-mobile-menu-panel")
+  const language = drawer.getByRole("combobox", { name: "Language" })
+  const choices = drawer.locator(".docs-sidebar-sections")
+  await expect(drawer.locator(".docs-mobile-sections")).toBeHidden()
+  await expect(choices).toBeVisible()
+  const [filterBox, choicesBox, mobileTree] = await Promise.all([
+    language.boundingBox(),
+    choices.boundingBox(),
+    drawer.locator(".nav-group").first().boundingBox(),
+  ])
+  expect(choicesBox!.y).toBeGreaterThan(filterBox!.y + filterBox!.height)
+  expect(choicesBox!.width).toBeCloseTo(filterBox!.width)
+  expect(mobileTree!.y).toBeGreaterThan(choicesBox!.y + choicesBox!.height)
+  await expect(choices.getByRole("link", { name: "Overview", exact: true })).toHaveAttribute(
+    "aria-current",
+    "true",
+  )
+})
+
 test("mobile menu hover stays within the current navigation item", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 })
   await openSite(page, "/get-started/quick-start/")
@@ -1147,15 +1214,14 @@ test("official reading settings change the existing chrome without changing dime
   expect(await values()).toEqual(originalValues)
   await settings.getByRole("radio", { name: "Vertical", exact: true }).click()
   await expect(root).toHaveAttribute("data-docs-sections", "vertical")
-  const sectionNavigation = page.locator("header.bar > .docs-product-sections")
-  await expect(sectionNavigation).toHaveCSS("display", "grid")
-  const lastSection = sectionNavigation.getByRole("link").last()
-  await expect(lastSection).toBeInViewport()
+  await expect(page.locator("header.bar > .docs-product-sections")).toBeHidden()
+  const sectionNavigation = page.locator(".nav-desktop .docs-sidebar-sections")
+  await expect(sectionNavigation.getByRole("link").last()).toBeInViewport()
   const sectionBox = (await sectionNavigation.boundingBox())!
   const groupBox = (await dimensions.boundingBox())!
   const searchBox = (await page.locator("header.bar .search").boundingBox())!
-  expect(sectionBox.y + sectionBox.height).toBeLessThanOrEqual(groupBox.y)
   expect(groupBox.y + groupBox.height).toBeLessThanOrEqual(searchBox.y)
+  expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(sectionBox.y)
 
   const header = settings.getByRole("switch", { name: "Header", exact: true })
   await header.click()
@@ -1199,18 +1265,30 @@ test("phone reading settings group the drawer selectors without hiding access to
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
   await openSite(page, "/framework/agent-quick-start/")
   await page.getByRole("button", { name: "Appearance", exact: true }).click()
   const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
   await expect(settings).toBeVisible()
+  await settings.getByRole("switch", { name: "Footer", exact: true }).click()
+  await expect(page.locator("footer.site-footer")).toBeVisible()
+  await settings.getByRole("radio", { name: "Light", exact: true }).click()
+  await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "light")
+  await expect(settings.getByRole("radio", { name: "System", exact: true })).toBeVisible()
   await settings.getByRole("switch", { name: "Group dimension selectors" }).click()
   await settings.getByRole("radio", { name: "Vertical", exact: true }).click()
+  await page.keyboard.press("Escape")
+  const menu = page.getByRole("button", { name: "Menu", exact: true })
+  await menu.click()
+  const drawer = page.locator(".docs-mobile-menu-panel")
+  await expect(drawer.locator(".docs-drawer-dimensions")).toHaveCSS("display", "grid")
+  await expect(drawer.locator(".docs-mobile-sections")).toBeHidden()
+  await expect(drawer.locator(".docs-sidebar-sections")).toBeVisible()
+  await menu.click()
+  await page.getByRole("button", { name: "Appearance", exact: true }).click()
   await settings.getByRole("switch", { name: "Header", exact: true }).click()
   await expect(page.locator("header.bar > .docs-product-brand")).toBeHidden()
   await page.keyboard.press("Escape")
-  await page.getByRole("button", { name: "Menu", exact: true }).click()
-  const group = page.locator(".docs-drawer-dimensions")
-  await expect(group).toBeVisible()
-  await expect(group).toHaveCSS("display", "grid")
-  await expect(page.locator(".docs-mobile-sections")).toHaveCSS("display", "grid")
+  await menu.click()
+  await expect(drawer).toBeVisible()
 })

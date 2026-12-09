@@ -8,6 +8,7 @@ export default defineExtension({
       id: "reader-appearance",
       server: "site/reader-appearance/theme.tsx",
       client: "site/reader-appearance/client.tsx",
+      clientStyles: "self-contained",
     },
   ],
 })

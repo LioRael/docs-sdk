@@ -46,15 +46,15 @@
     },
     "react": {
       "title": "Render a real article in a React application.",
-      "scaffold": "Follow https://docs-sdk.dev/framework/hosts/ to run the source creator with --framework react and install matching tarballs.",
-      "install": "Use React 19. Check npm view @docs-sdk-dev/react version before installing @docs-sdk-dev/react. If the adapter is unavailable, use the matching tarball workflow in https://docs-sdk.dev/framework/hosts/.",
+      "scaffold": "Run npm create docs-sdk@latest handbook -- --framework react, then cd handbook and npm install.",
+      "install": "Use React 19. The starter pins compatible React and Docs SDK dependencies. For an existing app, follow https://docs-sdk.dev/framework/hosts/.",
       "run": "Load a compiled publication on the server. Render DocsPage from @docs-sdk-dev/react/server in a route your host owns. Import interactive parts from their client entries. Follow https://docs-sdk.dev/framework/hosts/.",
       "verify": "Run the host type check and production build. Fetch the route and check that the article and heading anchors are in the response HTML. Exercise one native React control."
     },
     "next": {
       "title": "Render a real article in Next.js App Router.",
-      "scaffold": "Follow https://docs-sdk.dev/framework/hosts/ to run the source creator with --framework next and install matching tarballs.",
-      "install": "Use Next.js 16 and React 19. Check npm view @docs-sdk-dev/next version and npm view @docs-sdk-dev/react version before installing @docs-sdk-dev/next and @docs-sdk-dev/react. Use the matching tarball workflow in https://docs-sdk.dev/framework/hosts/ for unavailable versions.",
+      "scaffold": "Run npm create docs-sdk@latest handbook -- --framework next, then cd handbook and npm install.",
+      "install": "Use Next.js 16 and React 19. The starter pins compatible Next.js, React and Docs SDK dependencies. For an existing app, follow https://docs-sdk.dev/framework/hosts/.",
       "run": "Use createDocs and publicPublication from @docs-sdk-dev/next/server in App Router. Render the published article in a Server Component. Keep event handlers in a Client Component. Follow https://docs-sdk.dev/framework/hosts/.",
       "verify": "Type-check, build and start the production host. Fetch the article and its heading link, and exercise one hydrated control in a browser."
     }

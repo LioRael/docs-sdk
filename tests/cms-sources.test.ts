@@ -196,7 +196,7 @@ test("captured CMS bodies publish natively from sources, collections and Views, 
   await writeFile(
     join(root, "docs.config.ts"),
     `
-import {defineCollection,defineView} from "@docs-sdk-dev/core/authoring"
+import {defineCollection,defineSourceView} from "@docs-sdk-dev/core/authoring"
 import {cmsTemplate,notionBlocks,sanityDocuments,contentfulEntries} from "@docs-sdk-dev/core/sources"
 const articles = sanityDocuments({file:"sanity.json"})
 const support = contentfulEntries({file:"contentful.json"})
@@ -205,7 +205,7 @@ export default {
   sources:[notionBlocks({file:"notion.json",id:"handoff",title:"Handoff"})],
   collections:[defineCollection({id:"articles",from:articles}),
     defineCollection({id:"inventory",from:sanityDocuments({file:"sanity.json",output:"facts"})}), explicit],
-  views:[defineView({id:"support",from:support}),defineView({id:"templated",from:explicit})],
+  views:[defineSourceView({id:"support",from:support}),defineSourceView({id:"templated",from:explicit})],
 }`,
   )
   const { createPageAssemblyCache } = await import("../packages/node/src/project.ts")

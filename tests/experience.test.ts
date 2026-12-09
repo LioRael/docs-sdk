@@ -11,7 +11,6 @@ import {
   extendTemplate,
   packageDoc,
   include,
-  defineView,
   defineTemplate,
   entity,
   reference,
@@ -19,7 +18,7 @@ import {
 import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex, checkContracts, DocsError } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
-import { openDocs } from "@docs-sdk-dev/reader"
+import { openDocs, type ContentView } from "@docs-sdk-dev/reader"
 import { capture, digest, loadProject, project } from "../packages/node/src/project.ts"
 import { loadConfig } from "../packages/node/src/load-config.ts"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
@@ -700,10 +699,10 @@ test("MDX embeds only authorized package exports with exact publication and edit
     parts.map((item) => item.status),
     ["exact", "exact"],
   )
-  const view = defineView({
+  const view: ContentView = {
     id: "integrated-help",
     content: [include(doc("help/start")), include(packageDoc("host-help", "article"))],
-  })
+  }
   assert.deepEqual(await composed.compose(view), parts)
   assert.equal(
     (await composed.readPackage(packageDoc("host-help", "undeclared"))).status,

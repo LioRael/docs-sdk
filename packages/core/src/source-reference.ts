@@ -1,5 +1,4 @@
 import { packageInstallCommands } from "./package-install.js"
-import type { ExampleSetup } from "./model.js"
 import {
   DocsError,
   conditionReferences,
@@ -231,7 +230,11 @@ export interface ExampleDefinition extends ExampleFallbackDefinition {
     /** Skip the automatic Site preview for a browser-only module. */
     serverPreview?: false
   }
-  setup?: Omit<ExampleSetup, "installCommands">
+  /**
+   * Installation shown beside the sources. Omit `packages` to let the producer infer them from the
+   * package imports of the example's files.
+   */
+  setup?: { environment: string; packages?: readonly string[] }
   controls?: ExampleControls
   context?: Record<string, string>
   when?: Condition
@@ -307,9 +310,12 @@ export function defineExample(
     (!setup ||
       typeof setup.environment !== "string" ||
       !setup.environment.trim() ||
-      !Array.isArray(setup.packages) ||
-      !setup.packages.length ||
-      !setup.packages.every((name) => typeof name === "string" && isSoftwarePackageName(name)))
+      (setup.packages !== undefined &&
+        (!Array.isArray(setup.packages) ||
+          !setup.packages.length ||
+          !setup.packages.every(
+            (name) => typeof name === "string" && isSoftwarePackageName(name),
+          ))))
   ) {
     throw new DocsError(
       "DOCS_EXAMPLE_INVALID",
@@ -320,7 +326,8 @@ export function defineExample(
       },
     )
   }
-  const packages = setup && [...new Set(setup.packages)]
+  // An empty list asks the producer to infer the packages from the example's imports.
+  const packages = setup && [...new Set(setup.packages ?? [])]
   const framework = definition.execution?.framework
   const files = definition.files?.map(localPath)
   let controls = definition.controls
@@ -493,8 +500,9 @@ export function projectExample(
 }
 
 export function webExampleVariants(variants?: readonly ExampleVariant[]) {
-  return variants?.map(({ verify: _verify, fallbackBlocks: _blocks, ...variant }) => ({
+  return variants?.map(({ verify: _verify, fallbackBlocks: _blocks, setup, ...variant }) => ({
     ...variant,
+    ...(setup?.packages.length && { setup }),
     ...(variant.framework && { island: exampleModuleKey(variant) }),
   }))
 }

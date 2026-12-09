@@ -40,12 +40,19 @@ export async function themeStyles(
     codeLines,
   ] = await Promise.all([
     // Site loads this stylesheet with the request widget; direct host imports retain it.
-    readShared("site.css").then((bytes) =>
-      bytes
+    readShared("site.css").then((bytes) => {
+      const source = bytes
         .toString("utf8")
         .replace('@import "./api-request.css";', "")
-        .replace('@import "./code-lines.css";', ""),
-    ),
+        .replace('@import "./code-lines.css";', "")
+      // These fallback tab rules belong to non-default skins, not the default Islands shell.
+      return theme.skin === "default"
+        ? source.replace(
+            /\/\* docs:alternate-skin-tabs \*\/[\s\S]*?\/\* docs:end-alternate-skin-tabs \*\//g,
+            "",
+          )
+        : source
+    }),
     readShared("ui-sdk-layout.css").then((bytes) =>
       bytes.toString("utf8").replace('@import "./ui-sdk-document-components.css";', ""),
     ),
@@ -219,6 +226,13 @@ ${responsive}
   const animatedDimensions = features.find(({ feature }) => feature === "dimension-motion")
   if (baseDimensions && animatedDimensions) {
     animatedDimensions.css = baseDimensions.css + animatedDimensions.css
+  }
+  const outlineRange = features.find(({ feature }) => feature === "outline-range")
+  if (animatedDimensions && outlineRange) {
+    features.push({
+      feature: "dimension-motion-outline",
+      css: outlineRange.css + animatedDimensions.css,
+    })
   }
   // Native examples can render any of these parts. Compress their common declarations together.
   if (islandsFeatures.has("article-controls") && islandsFeatures.has("article-tables")) {

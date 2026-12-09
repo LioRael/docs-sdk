@@ -1,5 +1,21 @@
 # @docs-sdk-dev/solid
 
+## 0.6.0
+
+### Minor Changes
+
+- Import `Callout` from `@docs-sdk-dev/solid/content/callout` to render a native Solid callout without loading the full content part bundle.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [9b896bd]
+- Updated dependencies [e059914]
+  - @docs-sdk-dev/core@0.6.0
+  - @docs-sdk-dev/web@0.6.0
+  - @docs-sdk-dev/reader@0.6.0
+  - @docs-sdk-dev/typescript@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

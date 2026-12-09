@@ -774,6 +774,7 @@ function allowedView(
       references,
       derivedFrom: _derivation,
       derivationDimensions: _derivationDimensions,
+      derivationOverlay: _derivationOverlay,
       presentation,
       nativeView,
       ...data

@@ -310,6 +310,13 @@
   padding: var(--docs-spacing-navigation-inset) 0;
 }
 
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-toc] a[hidden],
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-docs-toc]
+  li:has(a[hidden]):not(:has(a:not([hidden]))) {
+  display: none !important;
+}
+
 :where([data-docs-theme-scope], html[data-docs-preset]) .sidebar a {
   padding-left: 0.55rem;
   border-radius: var(--docs-shape-panel-radius);
@@ -589,21 +596,55 @@
   font-size: var(--docs-typography-code-size);
 }
 
-/* Highlighted code: each token carries its light and dark colors; the color scheme picks one. */
+/* Keep these shared light/dark pairs in sync with the Site highlighter. */
+[data-docs-token="0"] {
+  --docs-token-light: #6f42c1;
+  --docs-token-dark: #b392f0;
+}
+[data-docs-token="1"] {
+  --docs-token-light: #24292e;
+  --docs-token-dark: #e1e4e8;
+}
+[data-docs-token="2"] {
+  --docs-token-light: #032f62;
+  --docs-token-dark: #9ecbff;
+}
+[data-docs-token="3"] {
+  --docs-token-light: #d73a49;
+  --docs-token-dark: #f97583;
+}
+[data-docs-token="4"] {
+  --docs-token-light: #005cc5;
+  --docs-token-dark: #79b8ff;
+}
+[data-docs-token="5"] {
+  --docs-token-light: #22863a;
+  --docs-token-dark: #85e89d;
+}
+[data-docs-token="6"] {
+  --docs-token-light: #616973;
+  --docs-token-dark: #a1aab7;
+}
 
-:where([data-docs-theme-scope], html[data-docs-preset]) pre[data-highlighted] span[style] {
+/* Highlighted code keeps both colors so it can switch schemes without script. */
+
+:where([data-docs-theme-scope], html[data-docs-preset])
+  pre[data-highlighted]
+  span:is([style], [data-docs-token]) {
   color: var(--docs-token-light);
 }
 
 @media (prefers-color-scheme: dark) {
-  :where([data-docs-theme-scope], html[data-docs-preset]) pre[data-highlighted] span[style] {
+  :where([data-docs-theme-scope], html[data-docs-preset])
+    pre[data-highlighted]
+    span:is([style], [data-docs-token]) {
     color: var(--docs-token-dark);
   }
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset])[data-docs-theme]
   pre[data-highlighted]
-  span[style] {
+  span:is([style], [data-docs-token]) {
   color: light-dark(var(--docs-token-light), var(--docs-token-dark));
 }
 
@@ -1137,6 +1178,7 @@
   }
 }
 
+/* docs:examples */
 :where([data-docs-theme-scope], html[data-docs-preset])
   [data-docs-example-frame]:has(.example-playground) {
   padding: 0;
@@ -1176,7 +1218,6 @@
   background: var(--docs-code-background, var(--bg));
 }
 
-/* docs:examples */
 /* Frame, tab and code spacing follow UI SDK's documentation examples. */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .playground-toolbar {
@@ -1624,6 +1665,7 @@
 
 /* docs:end-search-overlay */
 
+/* docs:examples */
 :where([data-docs-theme-scope], html[data-docs-preset]) .playground-file-trigger {
   display: inline-flex;
   align-items: center;
@@ -1642,6 +1684,8 @@
   background: color-mix(in srgb, var(--fg) 5%, transparent);
   color: var(--fg);
 }
+
+/* docs:end-examples */
 
 /* docs:article */
 :where([data-docs-theme-scope], html[data-docs-preset])
@@ -1669,6 +1713,7 @@
 }
 /* docs:end-article */
 
+/* docs:alternate-skin-tabs */
 :where(
     :where([data-docs-theme-scope], html[data-docs-preset])[data-docs-skin]:not(
         [data-docs-skin="default"]
@@ -1715,6 +1760,8 @@
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
+
+/* docs:end-alternate-skin-tabs */
 
 :where([data-docs-theme-scope], html[data-docs-preset])
   :is(.nav-mobile, .nav-folder, [data-slot="edition-list"])

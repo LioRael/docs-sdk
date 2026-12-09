@@ -60,7 +60,7 @@ export interface DocsConfig {
   ogTemplates?: readonly import("@docs-sdk-dev/core").OgTemplateDefinition[]
   ogRenderers?: readonly import("@docs-sdk-dev/core").OgRendererDefinition[]
   context?: import("@docs-sdk-dev/core/context").PublishedContext
-  /** Trusted values and providers for static publication projections. */
+  /** Trusted values and computations for static publication projections. */
   values?: import("@docs-sdk-dev/core").ValueEnvironment
   publication?: import("./publication-targets.js").PublicationConfig
   /** Upgradeable capability bundles. Individual contributions can be selected with selectExtension. */

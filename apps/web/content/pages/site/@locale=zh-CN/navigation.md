@@ -69,6 +69,8 @@ export default defineNavigation([
 
 分隔项可为链接分组，无需新增路由。无标题的分隔线写作 `nav.separator(undefined, { id: "operations" })`。在导航项上设置 `icon: "book"`，并在 Solid 或 React 主题中提供 `NavigationIcon({ name })`，即可在默认的桌面和移动导航中显示图标。主题无法识别名称时返回 `null`。自定义 Framework 导航树也可使用自己的 `icon` 回调。
 
+在文档 ID 后加上锚点即可链接到其中的标题，例如 `nav.document("handbook/operations/backup#restore")`。每个版本都会链接到自己页面上的同一锚点。未设置 `title` 时，导航项使用该版本的标题文字。若某个版本缺少该锚点，构建会报告错误，因此请用 `## 恢复 [#restore]` 为翻译后的标题保留相同 ID。`nav.link` 中的 URL 在所有版本中保持不变。
+
 ## 移动已发布的页面 [#move-a-published-page]
 
 读者可能已经收藏了旧地址。在项目配置中将旧地址重定向到新地址，并更新站内链接。

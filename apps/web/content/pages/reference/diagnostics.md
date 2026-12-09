@@ -56,7 +56,7 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_VALUE_BUDGET`                | A value computation exceeded its dependency depth or read limit. Reduce the number of dependent reads or simplify nested computations.                                            |
 | `DOCS_VALUE_COMPUTE`               | A registered value computation failed. Inspect its underlying error and confirm its declared inputs and capability grants.                                                        |
 | `DOCS_VALUE_CYCLE`                 | Value computations form a dependency cycle. Break the reported chain before evaluating the value again.                                                                           |
-| `DOCS_VALUE_MISSING`               | A value, provider or selected fact is not available in the requested Context. Declare it or select a context where it resolves.                                                   |
+| `DOCS_VALUE_MISSING`               | A value, computation or selected fact is not available in the requested Context. Declare it or select a context where it resolves.                                                |
 | `DOCS_VALUE_REFERENCE`             | A native value expression or reference is malformed. Check its typed reference, key and selection syntax at the reported location.                                                |
 | `DOCS_VALUE_TYPE`                  | The value resolved to an incompatible type, such as an object in a text position. Select a scalar field or use a renderer that supports the actual value.                         |
 

@@ -1,5 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
+import { gzipSync } from "node:zlib"
+import { pieceHtml } from "../packages/site/assets/highlight.ts"
 import renderMath from "../packages/site/assets/math.ts"
 import { highlightHtml } from "../packages/site/assets/highlight-html.ts"
 
@@ -87,4 +90,29 @@ test("palette choices are independent and cached code keeps its original whitesp
     assert.match(numbered, /data-docs-line="2"/)
     assert.doesNotMatch(numbered, /data-highlighted/)
   }
+})
+
+test("shared Site token pairs retain both colors without repeating inline CSS", async () => {
+  const css = await readFile(new URL("../packages/web/styles/site.css", import.meta.url), "utf8")
+  const palette = new Map(
+    [
+      ...css.matchAll(
+        /\[data-docs-token="(\d+)"\]\s*\{\s*--docs-token-light: ([^;]+);\s*--docs-token-dark: ([^;]+);/g,
+      ),
+    ].map(([, key, light, dark]) => [key, `--docs-token-light:${light};--docs-token-dark:${dark}`]),
+  )
+  const source = "const demo = { label: 'hello', enabled: true } // comment"
+  const html = '<pre><code class="language-ts">' + (source + "\n").repeat(64) + "</code></pre>"
+  const classic = highlightHtml(html)
+  const compact = highlightHtml(html, undefined, undefined, true, { sharedPalette: true })
+  assert.match(compact, /data-docs-token="3">const\s*</)
+  assert.equal(
+    compact.replace(/data-docs-token="(\d+)"/g, (_, key) => `style="${palette.get(key)}"`),
+    classic,
+  )
+  assert.ok(Buffer.byteLength(compact) < Buffer.byteLength(classic) * 0.65)
+  assert.ok(gzipSync(compact).length < gzipSync(classic).length)
+
+  const unknown = { text: "<fallback>", light: "#abcdef", dark: "#fedcba" }
+  assert.equal(pieceHtml(unknown, unknown.text, true), pieceHtml(unknown))
 })

@@ -369,6 +369,8 @@ export async function loadConfig(
         : validModule(value.server)) ||
       (value.factory?.options !== undefined && !isJsonValue(value.factory.options)) ||
       (value.client !== undefined && !validModule(value.client)) ||
+      (value.clientStyles !== undefined &&
+        (!value.client || value.clientStyles !== "self-contained")) ||
       (value.export !== undefined && !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value.export))
     )
       throw new DocsError(

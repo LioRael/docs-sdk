@@ -7,17 +7,17 @@ description: "Check runtime requirements, package versions and the framework bou
 
 The producer CLI and Site build run on Node.js 22.12 or later. The repository uses Bun for workspace development. A consumer can install the packages with its existing package manager. Read the installed manifests for exact dependency and peer versions.
 
-| Consumer             | Runtime boundary                                                                                                                                      |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Static Site          | Build on Node and deploy to static hosting. Solid 2 is the default. Select React with `site.renderer`.                                                |
-| Site SSR             | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands.                 |
-| Solid Framework      | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use.                                     |
-| React Framework      | Render pages, embedded documentation and interactive components in a React 19 application that owns routing and layout.                               |
-| Next.js              | App Router uses the React Framework for static pages and authorized request-time views of the same publication.                                       |
-| Astro                | Astro 7 owns static routes or request-time rendering and can activate islands from four frameworks. See [Astro integration](/framework/hosts/astro/). |
-| Custom host          | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication.                  |
-| Node consumer        | The Reader's Node subpath resolves installed documentation relative to the importing module.                                                          |
-| Compiler or provider | Core handles framework-independent facts and projections. Install the TypeScript or OpenAPI provider only when the input requires it.                 |
+| Consumer             | Runtime boundary                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Static Site          | Build on Node and deploy to static hosting. Solid 2 is the default. Select React with `site.renderer` in 0.5.0 or later.                                                                                |
+| Site SSR             | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands.                                                                   |
+| Solid Framework      | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use.                                                                                       |
+| React Framework      | Render pages, embedded documentation and interactive components in a React 19 application that owns routing and layout.                                                                                 |
+| Next.js              | App Router uses the React Framework for static pages and authorized request-time views of the same publication.                                                                                         |
+| Astro                | Astro 7 owns static routes or request-time rendering and can activate islands from four frameworks. See [Astro integration](/framework/hosts/astro/). The Astro adapter is published starting in 0.5.0. |
+| Custom host          | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication.                                                                    |
+| Node consumer        | The Reader's Node subpath resolves installed documentation relative to the importing module.                                                                                                            |
+| Compiler or provider | Core handles framework-independent facts and projections. Install the TypeScript or OpenAPI provider only when the input requires it.                                                                   |
 
 The Site can mount declared Solid, React, Vue or Svelte component islands with the appropriate framework dependencies. The rest of the page continues to use the Site renderer. A framework island is a narrower integration than a complete host adapter.
 
@@ -37,26 +37,31 @@ Substitute the package you plan to use for Reader in the first command. For a pa
 
 ## Compare the published and source contracts [#release-behavior]
 
-The comparison baseline npm release of Core, CLI, and Site is 0.3.0. The source packages also declare 0.5.0. The source version is not a claim that npm serves the same version. Select all runtime packages from one distribution. A version string alone cannot identify the API layout.
+The current npm release of Core, CLI, and Site is 0.5.0. The source packages also declare 0.6.0. The source comparison below applies only to the listed scenarios, not to API compatibility in general. Select all runtime packages from one distribution and check the exports of the package you installed.
 
-| Task                  | Public npm 0.3.0                                                                                         | Current source distribution                                                                   |
-| --------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Edit a Markdown draft | Use `@docs-sdk-dev/core/edit` with a ContentStore.                                                       | The same entry supports the checked edit and revision-conflict workflow.                      |
-| Read a publication    | Choose an available Reader entry such as `@docs-sdk-dev/core/reader` and use its installed declarations. | Use the standalone `@docs-sdk-dev/reader`.                                                    |
-| Check authored pages  | Run `docs check --json` to check the fixture and report a source location for an invalid link.           | The same command returned the same pass status and invalid-link diagnostic in the comparison. |
-| Serve a built Site    | Use the static output. The CLI release has no `docs start` command.                                      | Static output and request-time Site SSR are available.                                        |
+| Task                        | npm 0.3.0                                                           | npm 0.4.0                                                            | npm 0.5.0 / 0.6.0 source comparison     |
+| --------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------- |
+| Edit a Markdown draft       | Use `@docs-sdk-dev/core/edit` with a ContentStore.                  | The same entry supports the checked edit and revision-conflict flow. | Same as 0.4.0.                          |
+| Read a publication          | Use an available Reader entry such as `@docs-sdk-dev/core/reader`.  | Use the standalone `@docs-sdk-dev/reader`.                           | Same as 0.4.0.                          |
+| Check authored pages        | `docs check --json` reports the source location of an invalid link. | Same pass status and invalid-link diagnostic.                        | Same as 0.4.0.                          |
+| Serve a built Site          | Use the static output. The CLI has no `docs start` command.         | Static output and request-time Site SSR with `docs start`.           | Same as 0.4.0.                          |
+| Edit locally with Workbench | Not available.                                                      | `docs dev --workbench`.                                              | Same as 0.4.0.                          |
+| Publish a WebMCP page       | Not available.                                                      | `publish.webMcp()` from `@docs-sdk-dev/node/config`.                 | Same as 0.4.0.                          |
+| Render the Site with React  | Not available.                                                      | Not available. The creator rejects `--renderer`.                     | `--renderer react` and `site.renderer`. |
 
-The comparison installed the exact registry tarballs in a clean project, checked their integrity in the npm lockfile, and ran the same fixtures with the workspace build. It checked a Markdown edit with retained line endings and a stale write, a pinned public revision, configuration exports, and the development Workbench route. Scope these results to those fixtures.
+The 0.5.0 release includes the [Astro adapter](/framework/hosts/astro/) and the React Site renderer. To try a source-only capability, build tarballs from one checkout with `bun run release:pack <directory>` and install every Docs SDK package your project uses from that directory. The [pending changesets](https://github.com/LioRael/docs-sdk/tree/main/.changeset) track unpublished changes.
+
+The comparison installs the exact 0.3.0, 0.4.0, and 0.5.0 registry tarballs in clean projects, checks their integrity in the npm lockfile, and runs the same fixtures with the workspace build. It checks a Markdown edit with retained line endings and a stale write, a pinned public revision, configuration exports, the development Workbench route, `docs start`, and whether the creator accepts `--renderer`. Scope these results to those fixtures.
 
 ## Workbench [#workbench]
 
-Workbench is an opt-in local editor in the source distribution. In a trusted source workspace, run `docs dev --workbench --port 4173` and open `http://localhost:4173/__docs/workbench`. Preview a change to an authored Markdown, MDX or supported template document before saving. Workbench validates the preview against the source revision when applying it. If the source changed during review, inspect the new file and produce a fresh preview. For generated pages, use the scaffold review to create an authored document when appropriate.
+Workbench is an opt-in local editor, available since 0.4.0. In a trusted workspace, run `docs dev --workbench --port 4173` and open `http://localhost:4173/__docs/workbench`. Preview a change to an authored Markdown, MDX or supported template document before saving. Workbench validates the preview against the source revision when applying it. If the source changed during review, inspect the new file and produce a fresh preview. For generated pages, use the scaffold review to create an authored document when appropriate.
 
-The server serves Workbench only on loopback and accepts edit requests from that local origin. The client bundle loads on demand. The route is off by default and the published Site omits it. Public CLI 0.3.0 does not expose the Workbench option. The source `@docs-sdk-dev/site/workbench-bundle` subpath is a development bundle entry used by the Site, without an application editor contract.
+The server serves Workbench only on loopback and accepts edit requests from that local origin. The client bundle loads on demand. The route is off by default and the published Site omits it. CLI 0.3.0 does not expose the Workbench option. The `@docs-sdk-dev/site/workbench-bundle` subpath is a development bundle entry used by the Site, without an application editor contract.
 
 ## Browser WebMCP [#webmcp]
 
-`publish.webMcp()` from the source distribution's `@docs-sdk-dev/node/config` opts into a separate browser tool page. The public CLI 0.3.0 config export does not provide `publish`. The WebMCP target requires Markdown and does not load scripts on ordinary documentation pages.
+`publish.webMcp()` from `@docs-sdk-dev/node/config` opts into a separate browser tool page. It is available since 0.4.0. The CLI 0.3.0 config export does not provide `publish`. The WebMCP target requires Markdown and does not load scripts on ordinary documentation pages.
 
 ```ts
 import { defineConfig, definePublication, publish } from "@docs-sdk-dev/node/config"
@@ -70,7 +75,7 @@ Build and serve the Site, then open `delivery/webmcp/index.html` under the deplo
 
 ## Internal Node entries [#internal-node-entrypoints]
 
-The source Node package exposes named capabilities such as `@docs-sdk-dev/node/internal/project` for packages in this workspace. For example, the Site and CLI share project capture through `internal/project`. These internal entries carry no consumer compatibility guarantee. Use public Node configuration, assets or publication entries for host integration, Core for compilation, or Reader for consuming an artifact. The standalone Node package was absent in the recorded public registry release.
+The Node package exposes named capabilities such as `@docs-sdk-dev/node/internal/project` for packages in this workspace. For example, the Site and CLI share project capture through `internal/project`. These internal entries carry no consumer compatibility guarantee. Use public Node configuration, assets or publication entries for host integration, Core for compilation, or Reader for consuming an artifact. The standalone Node package was first published in 0.4.0.
 
 ## Stylesheets and assets
 

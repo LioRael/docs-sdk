@@ -69,6 +69,8 @@ export interface SiteThemeLayer {
   id: string
   server: string
   client?: string
+  /** The client entry imports its own styles and does not rely on eager Site feature styles. */
+  clientStyles?: "self-contained"
   export?: string
   package?: true
   factory?: { options?: import("./content-schema.js").JsonValue }

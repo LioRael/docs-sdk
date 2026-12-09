@@ -37,6 +37,16 @@ export type DerivationAcknowledgements = Readonly<
   Record<string, Readonly<Record<string, DerivationPin>>>
 >
 export type DerivationStatus = "missing" | "untracked" | "stale" | "current" | "unverifiable"
+/**
+ * The review record of a generated edition whose translated text comes from a field overlay. The build verifies
+ * each overlay field's `from` value against the source edition's generated text, so a changed source string fails
+ * the build. `pending` lists the source text fields the edition reads that have no verified overlay field yet.
+ */
+export interface DerivationOverlay {
+  /** The overlay file that records the reviewed fields. */
+  source: string
+  pending: readonly (readonly string[])[]
+}
 export interface DerivationEndpoint {
   document: string
   variantId: string
@@ -53,6 +63,8 @@ export interface DerivationRow {
   status: DerivationStatus
   missing?: "source" | "target"
   acknowledged?: DerivationPin
+  /** Set when a field overlay, not an acknowledgement, records the review of this edition. */
+  overlay?: DerivationOverlay
 }
 export interface DerivationFilter {
   document?: string | readonly string[]
@@ -274,6 +286,8 @@ export function analyzeDerivations(
       return
     }
     const owner = byId.get(target.variantId)
+    // Another edition of the same generated document: the overlay is the field-level review record.
+    const overlay = source.document === target.document ? owner?.derivationOverlay : undefined
     const recorded =
       acknowledgements && Object.hasOwn(acknowledgements, target.variantId)
         ? acknowledgements[target.variantId]
@@ -282,23 +296,27 @@ export function analyzeDerivations(
       recorded && Object.hasOwn(recorded, source.variantId) ? recorded[source.variantId] : undefined
     const status = !owner
       ? "missing"
-      : !acknowledged
-        ? "untracked"
-        : acknowledged.verification === "unverifiable" ||
-            acknowledged.version !== 1 ||
-            acknowledged.domain !== source.domain ||
-            acknowledged.variant !== source.variantId
-          ? "unverifiable"
-          : acknowledged.revision === source.revision
-            ? "current"
-            : "stale"
+      : overlay
+        ? overlay.pending.length
+          ? "untracked"
+          : "current"
+        : !acknowledged
+          ? "untracked"
+          : acknowledged.verification === "unverifiable" ||
+              acknowledged.version !== 1 ||
+              acknowledged.domain !== source.domain ||
+              acknowledged.variant !== source.variantId
+            ? "unverifiable"
+            : acknowledged.revision === source.revision
+              ? "current"
+              : "stale"
     rows.push({
       target,
       source,
       status,
       ...(!owner && { missing: "target" as const }),
       ...(dimension && { dimension }),
-      ...(acknowledged && { acknowledged }),
+      ...(overlay ? { overlay } : acknowledged && { acknowledged }),
     })
     if (!owner) return
     let inputs = graph.get(target.variantId)

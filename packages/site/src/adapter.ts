@@ -54,6 +54,7 @@ import {
   compileGeneratedStyle,
   rendererStylePlan,
   featureRuleOwners,
+  needsWholeRendererStyles,
   partitionRendererStylesheet,
 } from "./style-graph.js"
 import { themeStyles } from "./adapter-theme.js"
@@ -657,12 +658,8 @@ export async function buildSiteAssets(
     "page-actions",
     "ask-ai",
   ]
-  const customClient =
-    options.local?.client ||
-    options.themeClientPackage ||
-    options.themePlugins?.some(({ client }) => client)
   const owners =
-    options.vite || customClient || !stylePlan.shell.length
+    needsWholeRendererStyles(options) || !stylePlan.shell.length
       ? new Map<string, SiteStyleFeature>()
       : featureRuleOwners(
           new Map(

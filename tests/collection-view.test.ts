@@ -153,9 +153,9 @@ test("one query can supply two placements with different links and the same sour
 })
 
 test("Reader and Site share typed view fields, tie breaking and membership changes", async () => {
-  const { defineView } = await import("@docs-sdk-dev/reader/collection")
+  const { defineQueryView } = await import("@docs-sdk-dev/reader/collection")
   type Component = { name: string; deprecated: boolean; groups: string[] }
-  const archive = defineView<Component>({
+  const archive = defineQueryView<Component>({
     id: "deprecated",
     from: "components",
     where: { deprecated: true },

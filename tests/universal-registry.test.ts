@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { createHash } from "node:crypto"
 import { canonicalJson } from "@docs-sdk-dev/core"
@@ -25,6 +25,42 @@ test("the installed Site serves its editable entries through the universal catal
     "utf8",
   )
   assert.equal(await readFile(join(root, "site/theme.tsx"), "utf8"), expected)
+})
+
+test("a package that declares only a universal Registry file lists, previews and installs", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-universal-package-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const name = "universal-registry-package"
+  await cp(
+    new URL("fixtures/universal-registry-package", import.meta.url),
+    join(root, "node_modules", name),
+    { recursive: true },
+  )
+  const command = (...args: string[]) =>
+    execute(root, parseCommand("add", [...args, "--package", name])!)
+  const listed = await command()
+  assert.equal(listed.status, "ok", JSON.stringify(listed.diagnostics))
+  assert.deepEqual(listed.result, {
+    package: name,
+    version: "1.0.0",
+    entries: [{ name: "support", kind: "registry:item" }],
+  })
+  const unknown = await command("missing")
+  assert.match(JSON.stringify(unknown.diagnostics), /Unknown registry entry/)
+  const preview = await command("support")
+  assert.equal(preview.status, "ok", JSON.stringify(preview.diagnostics))
+  const { review, status } = preview.result as { review: string; status: string }
+  assert.equal(status, "new")
+  await assert.rejects(readFile(join(root, "content/support.md")), { code: "ENOENT" })
+  const applied = await command("support", "--apply", review)
+  assert.equal(applied.status, "ok", JSON.stringify(applied.diagnostics))
+  assert.equal(
+    await readFile(join(root, "content/support.md"), "utf8"),
+    await readFile(
+      new URL("fixtures/universal-registry-package/registry/support.md", import.meta.url),
+      "utf8",
+    ),
+  )
 })
 
 test("universal Registry files resolve dependencies and apply reviewed non-React source bytes once", async (t) => {

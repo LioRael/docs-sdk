@@ -171,25 +171,6 @@
   }
 }
 
-@media (width <= 760px) {
-  html[data-docs-sections="vertical"]:has([data-official-reader-settings])
-    .layout
-    .sidebar
-    .docs-mobile-sections {
-    display: grid;
-    align-items: stretch;
-    overflow: visible;
-  }
-  html[data-docs-sections="vertical"]:has([data-official-reader-settings])
-    .layout
-    .sidebar
-    .docs-mobile-sections
-    a {
-    inline-size: 100%;
-    box-sizing: border-box;
-  }
-}
-
 @media (width > 1120px) {
   html:has([data-docs-appearance-location="outline"] > [data-docs-appearance]:not([hidden]))
     [data-official-reader-settings] {

@@ -304,7 +304,7 @@ function collectInputs(
           ...(example.context && { context: example.context }),
           ...(example.framework && { framework: example.framework }),
           ...(example.files && { files: example.files }),
-          ...(example.setup && { setup: example.setup }),
+          ...(example.setup?.packages.length && { setup: example.setup }),
         }))
       add(
         {

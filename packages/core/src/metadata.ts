@@ -20,7 +20,7 @@ export interface GeneratedImageInput {
   alt?: string
   props?: Readonly<Record<string, JsonValue>>
   fallback?: string | SocialImage
-  mode?: "static" | "dynamic"
+  mode?: "auto" | "static" | "dynamic"
   failure?: "warn" | "error"
 }
 

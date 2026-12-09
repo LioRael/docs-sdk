@@ -4,7 +4,7 @@ description: "接入捕获的输入、发现记录并发布来源事实与资产
 
 # 连接输入并发现记录
 
-先确定生产端要读取什么。目录中已有完整页面时，使用文件发现和来源视图。输入是结构化数据时，用来源提取记录。需要在编译钩子中输出事实、关系、诊断或资源时，使用提供方。
+先确定生产端要读取什么。目录中已有完整页面时，使用文件发现和来源视图。输入是结构化数据时，用 Source 提取记录。除记录外，Source 还可以直接返回事实、关系、诊断和资源。发布这些输出的 Source 要登记到项目或扩展的 `sources`。只返回事实的 Source 不会生成文档。记录只有通过 Collection 才会成为页面。
 
 | 职责                             | 资源                                                           |
 | -------------------------------- | -------------------------------------------------------------- |
@@ -29,7 +29,7 @@ description: "接入捕获的输入、发现记录并发布来源事实与资产
 | GitHub Releases                | 用 `githubReleases({ file })` 读取捕获的发布 JSON。                                                                                                   |
 | 表格数据、schema 和注册表      | 用 `dataRecords` 读取捕获的 JSON 或 CSV，`configuration` 读取 JSON Schema 字段，`registry` 读取 Docs SDK 注册表目录。                                 |
 | Storybook 与设计令牌           | 通过 `storybook` 或 `storybookCatalog` 读取索引条目，用 `designTokens` 或 `designTokenCatalog` 读取捕获的令牌定义。                                   |
-| 声明文件与 OpenAPI             | 将实际随版本分发的输入交给 [TypeScript 和 OpenAPI 提供方](/zh-CN/framework/generation/)。                                                             |
+| 声明文件与 OpenAPI             | 将实际随版本分发的输入交给 [TypeScript 和 OpenAPI Source](/zh-CN/framework/generation/)。                                                             |
 
 保留锁定记录或输入修订版，使其他检出也能复现编译。需要身份验证的请求在同步过程中发出。构建读取已验证的快照，并执行来源授权。Reader 读取已发布的数据及其出处。
 
@@ -55,7 +55,13 @@ description: "接入捕获的输入、发现记录并发布来源事实与资产
 
 枚举与提取分开时，使用 `defineSource({ discover, extract })`。发现结果应包含稳定 ID 和源路径。通过 `context.read` 提取记录，以追踪输入修订版。适配器需要可复用且需验证的选项时，为选项提供 Standard Schema，并实现 `load(options, context)` 或可配置的 `discover`、`extract`。需要校验适配器输出时，同时提供 `record` schema。
 
-应先确定生产者读取哪些输入。已有完整页面时，使用文件发现和来源视图。结构化输入可以通过 Source 提取记录。将输出事实、关系、诊断或资产的 Source 登记到项目或扩展的 `sources`；仅输出事实时无需创建文档。
+在多个 Collection 之间共享同一个 Source 实例即可复用提取结果。每次构建中，同一实例在相同的作用域、筛选条件和路由参数下只加载一次。
+
+调用 `await context.readSource(other)` 组合 Source。它返回同一项目快照中另一个 Source 的完整输出：记录、事实、关系、资源和诊断。被读取的 Source 以自己的 `sourceId` 作为作用域；没有 ID 时使用调用方的作用域。传入 `{ scope }` 可指定其他作用域。读取 Source 不会发布它的输出。若它自己的事实或页面也要出现，请将它登记到 `sources` 或 Collection。
+
+读取方会继承所读内容的约束。它的记录、事实和资源会带上上游记录、事实、资源及受保护 Collection 的访问规则。它的收据包含上游的输入读取，`docs sources inspect` 也会列出上游 Source。上游输出变化时，带缓存的读取方会重新运行。只有每个上游 Source 都以唯一的 `sourceId` 登记且返回可移植数据时，读取方才会被缓存。通过 `readSource` 直接或间接读取自身的 Source 会报告 `DOCS_SOURCE_CYCLE`。
+
+每份输出中的记录键和事实 ID 必须唯一（`DOCS_SOURCE_CONFLICT`），资源路径必须是唯一的相对路径（`DOCS_SOURCE_ASSET`）。严重级别为 `error` 的诊断会在其位置终止构建。Source 声明了 `inputs` 时，读取其他路径会报告 `DOCS_SOURCE_INPUT`。字节读取应留在适配器中，不要把凭据写入记录数据、页面源码或输出元数据。Source 返回其读取到的凭据时会报告 `DOCS_SOURCE_SECRET`。
 
 适配器可用 `acceptsSelection: true` 启用标量谓词下推。宿主提供 `context.selection` 后，适配器执行条件，并将实际执行的同一条件作为 `appliedWhere` 返回。收据会记录已执行的阶段。需要先解析版本或访问权限的视图，由宿主保留完整候选，再筛选和分页。
 
@@ -67,7 +73,7 @@ description: "接入捕获的输入、发现记录并发布来源事实与资产
 
 ## 发布 GraphQL 和 AsyncAPI 参考文档 [#schema-sources]
 
-以下 schema 入口可在工作区发行中使用。使用前请核对已安装软件包的公开入口。[软件包兼容性](/zh-CN/reference/compatibility/)
+以下 schema 入口自 0.4.0 起可用。使用前请核对已安装软件包的公开入口。[软件包兼容性](/zh-CN/reference/compatibility/)
 
 文档需要引用类型或事件契约时，使用 schema Source。将 schema 文件放进项目，并把 Source 加入 `docs.config.ts` 的 `collections`。安装 `@docs-sdk-dev/openapi`。使用 GraphQL 入口时，还要安装可选的 `graphql` peer 依赖。
 

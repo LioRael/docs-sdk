@@ -1,4 +1,9 @@
-import { entityRevision, matchesEntityPin, type PageReference } from "@docs-sdk-dev/reader"
+import {
+  canonicalJson,
+  entityRevision,
+  matchesEntityPin,
+  type PageReference,
+} from "@docs-sdk-dev/reader"
 import { readFactScalar } from "@docs-sdk-dev/reader/composition"
 import { pageFields } from "./metadata-authoring.js"
 import { DocsError, isDocsError, type Provenance } from "./model.js"
@@ -326,6 +331,7 @@ export function checkContracts(
       missing?: "source" | "target"
       target: { variantId: string }
       source: { variantId: string }
+      overlay?: { source: string; pending: readonly (readonly string[])[] }
     }[]
   } = {},
 ): ContractReport {
@@ -335,9 +341,23 @@ export function checkContracts(
   ]
   const config = options.config ?? {}
   const derivationIssues = new Map<string, string[]>()
-  for (const { status, missing, source, target } of options.derivations ?? []) {
+  const acknowledgementIssues = new Set<string>()
+  for (const { status, missing, source, target, overlay } of options.derivations ?? []) {
     if (status === "current" || missing === "target") continue
     const issues = derivationIssues.get(target.variantId) ?? []
+    derivationIssues.set(target.variantId, issues)
+    if (overlay) {
+      const { pending } = overlay
+      const shown = pending.slice(0, 3).map((path) => canonicalJson(path))
+      issues.push(
+        `${pending.length} ${pending.length === 1 ? "field" : "fields"} of ${source.variantId} ` +
+          `${pending.length === 1 ? "has" : "have"} no reviewed entry in ${overlay.source}: ` +
+          `${shown.join(", ")}${pending.length > shown.length ? ` and ${pending.length - shown.length} more` : ""}. ` +
+          "Add each field to $overlay with its from and value.",
+      )
+      continue
+    }
+    acknowledgementIssues.add(target.variantId)
     const issue =
       status === "missing"
         ? `Missing source edition ${source.variantId}.`
@@ -347,10 +367,11 @@ export function checkContracts(
             ? `Historical review of ${source.variantId} could not be verified in the current revision domain.`
             : `This edition has no review for ${source.variantId}.`
     issues.push(issue)
-    derivationIssues.set(target.variantId, issues)
   }
-  for (const issues of derivationIssues.values())
-    issues.push("Compare the sources, verify the derived edition, and confirm a derivation plan.")
+  for (const target of acknowledgementIssues)
+    derivationIssues
+      .get(target)!
+      .push("Compare the sources, verify the derived edition, and confirm a derivation plan.")
   const context = { derivationIssues }
   const known = new Set(contracts.map((contract) => contract.id))
   if (known.size !== contracts.length)

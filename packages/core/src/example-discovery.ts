@@ -163,6 +163,10 @@ export function examples(options: {
   messages?: string
   /** Explicit aliases, for example Next using a compatible React implementation. */
   frameworkAliases?: Readonly<Record<string, Framework>>
+  /** Select variants on document Context keys independently of their runtime. */
+  contexts?: Readonly<Record<string, Record<string, string>>>
+  /** Defaults for the variants of one framework value, including an alias such as next. */
+  frameworkDefaults?: Readonly<Record<string, ExampleDefaults>>
 }): SourceInstance<ExampleCandidate> {
   const root = options.root.replace(/^\.\//, "").replace(/\/$/, "")
   const prefix = root === "." ? "" : relative(root) + "/"
@@ -206,7 +210,16 @@ export function examples(options: {
           return [{ ...candidate, framework, when }]
         }),
       )
-      const implementations = [...discovered, ...aliases]
+      const choices = new Map<LocatedCandidate, string>()
+      const implementations = [...discovered, ...aliases].map((candidate): LocatedCandidate => {
+        const choice = candidate.when?.framework
+        const placement = choice && options.contexts?.[choice]
+        if (!placement || !choice) return candidate
+        const { framework: _choice, ...other } = candidate.when!
+        const placed = { ...candidate, when: { ...other, ...placement } }
+        choices.set(placed, choice)
+        return placed
+      })
       const messages = options.messages ?? prefix + "examples.data.json"
       const base = Object.fromEntries(
         implementations.map((item) => [item.id, item.markdown ?? item.id]),
@@ -272,8 +285,13 @@ export function examples(options: {
             },
           )
         const markdown = copy.status === "exact" ? copy.value.data.markdown[item.id] : undefined
-        const example = defineExample({
+        const defaults = {
           ...options.defaults,
+          ...(options.frameworkDefaults?.[choices.get(item) ?? when.framework ?? ""] ??
+            options.frameworkDefaults?.[framework]),
+        }
+        const example = defineExample({
+          ...defaults,
           id: item.id,
           source: source.module(module, { export: item.export ?? "default" }),
           context: when,
@@ -281,7 +299,7 @@ export function examples(options: {
           markdown:
             markdown ?? item.markdown ?? (item.projection === undefined ? item.id : undefined),
           verify: item.verify,
-          execution: { ...options.defaults?.execution, framework: framework as Framework },
+          execution: { ...defaults.execution, framework: framework as Framework },
         })
         const descriptor = {
           ...item,
@@ -310,7 +328,7 @@ export function examples(options: {
         const paths = [
           ...new Set([
             module,
-            ...(options.defaults?.files ?? []),
+            ...(defaults.files ?? []),
             ...(item.files?.map((file) => relative(file, prefix)) ?? []),
           ]),
         ]

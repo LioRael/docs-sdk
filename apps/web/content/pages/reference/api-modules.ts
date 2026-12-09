@@ -121,6 +121,7 @@ export const apiModules = {
   "@docs-sdk-dev/solid/composition": { id: "solid-composition" },
   "@docs-sdk-dev/solid/content": { id: "solid-content" },
   "@docs-sdk-dev/solid/content/api-request": { id: "solid-content-api-request" },
+  "@docs-sdk-dev/solid/content/callout": { id: "solid-content-callout" },
   "@docs-sdk-dev/solid/content/choices": { id: "solid-content-choices" },
   "@docs-sdk-dev/solid/content/code-block": { id: "solid-content-code-block" },
   "@docs-sdk-dev/solid/content/copy": { id: "solid-content-copy" },

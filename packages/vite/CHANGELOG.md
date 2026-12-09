@@ -1,5 +1,17 @@
 # @docs-sdk-dev/vite
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [9b896bd]
+- Updated dependencies [e059914]
+  - @docs-sdk-dev/core@0.6.0
+  - @docs-sdk-dev/node@0.6.0
+  - @docs-sdk-dev/web@0.6.0
+  - @docs-sdk-dev/reader@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

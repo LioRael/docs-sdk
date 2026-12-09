@@ -34,6 +34,7 @@ export type SiteStyleFeature =
   | "search-overlay"
   | "dimensions"
   | "dimension-motion"
+  | "dimension-motion-outline"
   | "home"
   | "outline-range"
   | "docked-outline"
