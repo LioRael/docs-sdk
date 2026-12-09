@@ -470,7 +470,7 @@
         "variant": "document:framework/hosts@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "18d6ae4ae68f7a1bb2af7c6e10c34f2603476d12145b7f101deb475af8cdf50b"
+        "revision": "cfcd6e460d0b8f6f2f97171011cfa06d6ebcc90eb4f89ef6ad16d644c14148c3"
       }
     },
     "document:framework/overview@locale=zh-CN": {
