@@ -220,6 +220,12 @@ export default defineConfig({ site: { title: "Docs" },
         await expect(staticPage.locator(".ui-mobile-outline")).toHaveCount(0)
         const outline = staticPage.getByRole("navigation", { name: "On this page" })
         await expect(outline).toBeHidden()
+        const compact = staticPage.locator(".islands-compact-outline")
+        await compact.locator("summary").click()
+        await expect(outline.getByRole("link", { name: "Installation" })).toBeVisible()
+        await outline.getByRole("link", { name: "Installation" }).click()
+        await expect(staticPage).toHaveURL(/#installation$/)
+        await compact.locator("summary").click()
         await staticPage.setViewportSize({ width: 1440, height: 720 })
         await outline.getByRole("link", { name: "Installation" }).click()
         await expect(staticPage).toHaveURL(/#installation$/)
@@ -258,6 +264,8 @@ export default defineConfig({ site: { title: "Docs" },
                 ["[data-slot=docs-header]", ["backgroundColor", "height"]],
                 [".brand", ["fontSize", "fontWeight"]],
                 ["main h1", ["fontSize", "fontWeight", "lineHeight"]],
+                ["main", ["backgroundColor", "borderRadius", "overflowY", "paddingTop"]],
+                [".prose", ["fontFamily", "lineHeight"]],
               ] as const
               return declarations.map(([selector, properties]) => {
                 const styles = getComputedStyle(document.querySelector(selector)!)

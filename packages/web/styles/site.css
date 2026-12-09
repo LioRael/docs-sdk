@@ -32,11 +32,6 @@
   font-family: var(--docs-typography-heading);
 }
 
-:where([data-docs-theme-scope], html[data-docs-preset]) code,
-:where([data-docs-theme-scope], html[data-docs-preset]) pre {
-  font-family: var(--docs-typography-code);
-}
-
 :where([data-docs-theme-scope], html[data-docs-preset]) * {
   box-sizing: border-box;
 }
@@ -202,6 +197,7 @@
   outline: none;
 }
 
+/* docs:search-overlay */
 :where([data-docs-theme-scope], html[data-docs-preset]) [data-slot="command-empty"] {
   padding: 1rem;
   color: var(--muted);
@@ -249,6 +245,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* docs:end-search-overlay */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .layout {
   display: grid;
@@ -408,6 +406,7 @@
   margin: 0.55rem 0 1.5rem;
 }
 
+/* docs:dimensions */
 /* Edition parts from Core: one row per dimension, each value a pill; a value without that edition is plain, muted text.
    Styled by the parts' attributes, as UI SDK parts are. Works without scripts. */
 
@@ -470,6 +469,8 @@
 :where([data-docs-theme-scope], html[data-docs-preset]) [data-slot="edition-list"] nav {
   margin-top: 0.45rem;
 }
+
+/* docs:end-dimensions */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .bar nav [aria-current] {
   text-decoration: underline 2px var(--accent);
@@ -557,6 +558,18 @@
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .outline .edit {
   margin-top: 0.1rem;
+}
+
+/* docs:article */
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-docs-install-command]
+  [data-docs-install-manager] {
+  color: var(--docs-install-manager-color, light-dark(#6639ba, #c297ff));
+}
+
+:where([data-docs-theme-scope], html[data-docs-preset]) code,
+:where([data-docs-theme-scope], html[data-docs-preset]) pre {
+  font-family: var(--docs-typography-code);
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset]) pre,
@@ -662,6 +675,9 @@
   border: 0;
 }
 
+/* docs:end-article */
+
+/* docs:examples */
 :where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-example-frame]:not(:empty) {
   --docs-example-inset: clamp(1rem, 4vw, 1.5rem);
   min-inline-size: 0;
@@ -796,6 +812,8 @@
   cursor: pointer;
 }
 
+/* docs:end-examples */
+
 :where([data-docs-theme-scope], html[data-docs-preset]) .callout {
   border-left: 2px solid var(--accent);
   padding: 0.25rem 0.75rem;
@@ -871,6 +889,7 @@
   }
 }
 
+/* docs:article */
 :where([data-docs-theme-scope], html[data-docs-preset]) .prose pre.has-copy {
   position: relative;
 }
@@ -902,7 +921,62 @@
   outline-offset: 2px;
 }
 
-:where([data-docs-theme-scope], html[data-docs-preset]) .visually-hidden {
+:where([data-docs-theme-scope], html[data-docs-preset]) .copy-glyph {
+  pointer-events: none;
+}
+.copy-glyph-confirm,
+[data-copy-status="copied"] .copy-glyph-idle {
+  opacity: 0;
+}
+[data-copy-status="copied"] .copy-glyph-confirm {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-docs-motion-reduced]) .copy-glyph :is(.copy-glyph-idle, .copy-glyph-confirm) {
+    transform-origin: center;
+    transform-box: view-box;
+    transition:
+      opacity 120ms var(--manual-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+      transform 160ms var(--manual-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+      filter 160ms var(--manual-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  }
+
+  :root:not([data-docs-motion-reduced])
+    :is(.copy-glyph-confirm, [data-copy-status="copied"] .copy-glyph-idle) {
+    filter: blur(1.8px);
+    transform: scale(0.9);
+  }
+
+  :root:not([data-docs-motion-reduced])
+    :is(
+      .copy-icon:not([data-copy-status="copied"]) .copy-glyph-idle,
+      [data-copy-status="copied"] .copy-glyph-confirm
+    ) {
+    filter: blur(0);
+    transform: scale(1);
+    transition-delay: 40ms;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-docs-motion-reduced]) .copy-glyph :is(.copy-glyph-front, .copy-glyph-back) {
+    transition: transform 190ms var(--manual-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  }
+
+  :root:not([data-docs-motion-reduced])
+    .copy-icon[data-copy-hover]:not(:disabled, [data-copy-status="copied"]) {
+    .copy-glyph-front {
+      transform: translate(1px, 1px);
+    }
+
+    .copy-glyph-back {
+      transform: translate(-0.9px, -0.9px);
+    }
+  }
+}
+
+.visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -911,6 +985,9 @@
   white-space: nowrap;
 }
 
+/* docs:end-article */
+
+/* docs:home */
 /* The home layout: the site's name, the page's description as the lead, its actions, then its content. The page's
    first list shows as cards; it stays a plain list in the Markdown agents read. */
 
@@ -1012,6 +1089,14 @@
   margin-bottom: 0.3rem;
 }
 
+@media (max-width: /* mobile */560px) {
+  :where([data-docs-theme-scope], html[data-docs-preset]) .hero h1 {
+    font-size: var(--docs-typography-mobile-display-size);
+  }
+}
+
+/* docs:end-home */
+
 :where([data-docs-theme-scope], html[data-docs-preset]) .site-footer {
   display: flex;
   flex-wrap: wrap;
@@ -1037,16 +1122,16 @@
   font-weight: 600;
 }
 
+/* docs:home */
 @media (max-width: /* narrow */900px) {
   :where([data-docs-theme-scope], html[data-docs-preset]) .layout[data-layout="home"] {
     grid-template-columns: 175px minmax(0, 1fr);
   }
 }
 
+/* docs:end-home */
+
 @media (max-width: /* mobile */560px) {
-  :where([data-docs-theme-scope], html[data-docs-preset]) .hero h1 {
-    font-size: var(--docs-typography-mobile-display-size);
-  }
   :where([data-docs-theme-scope], html[data-docs-preset]) .site-footer {
     padding: 1.25rem 1rem 2rem;
   }
@@ -1091,6 +1176,7 @@
   background: var(--docs-code-background, var(--bg));
 }
 
+/* docs:examples */
 /* Frame, tab and code spacing follow UI SDK's documentation examples. */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .playground-toolbar {
@@ -1420,6 +1506,8 @@
   outline-offset: 2px;
 }
 
+/* docs:end-examples */
+
 :where([data-docs-theme-scope], html[data-docs-preset]) [data-slot="switch"] {
   position: relative;
   width: 2.25rem;
@@ -1465,6 +1553,7 @@
   }
 }
 
+/* docs:search-overlay */
 :where([data-docs-theme-scope], html[data-docs-preset]) .search-filters:not([hidden]),
 :where([data-docs-theme-scope], html[data-docs-preset]) .search-language {
   display: flex;
@@ -1533,6 +1622,8 @@
   outline-offset: 2px;
 }
 
+/* docs:end-search-overlay */
+
 :where([data-docs-theme-scope], html[data-docs-preset]) .playground-file-trigger {
   display: inline-flex;
   align-items: center;
@@ -1552,6 +1643,7 @@
   color: var(--fg);
 }
 
+/* docs:article */
 :where([data-docs-theme-scope], html[data-docs-preset])
   :where(.prose [data-docs-accordions] [data-slot="accordion-trigger"]) {
   font: inherit;
@@ -1575,6 +1667,7 @@
 :where([data-docs-theme-scope], html[data-docs-preset]) .prose details + details {
   border-block-start: var(--docs-shape-divider-width) solid var(--line);
 }
+/* docs:end-article */
 
 :where(
     :where([data-docs-theme-scope], html[data-docs-preset])[data-docs-skin]:not(
@@ -1665,6 +1758,7 @@
   user-select: none;
 }
 
+/* docs:dimensions */
 :where([data-docs-theme-scope], html[data-docs-preset]) .docs-header-menu {
   position: relative;
   flex: none;
@@ -1786,3 +1880,4 @@
   border-block-end: 1px solid currentColor;
   transform: translateY(-0.1rem) rotate(45deg);
 }
+/* docs:end-dimensions */

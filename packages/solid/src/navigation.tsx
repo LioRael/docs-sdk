@@ -88,6 +88,7 @@ export function navigationIcon(name: string | undefined, icon?: (name: string) =
 function BreadcrumbTrail(props: { state: State; label: string }) {
   const Ordered = dynamic(() => "ol" as const)
   return Root({
+    "data-docs-breadcrumb": "",
     get "aria-label"() {
       return props.label
     },
@@ -115,6 +116,8 @@ function BreadcrumbTrail(props: { state: State; label: string }) {
 
 function AdjacentPages(props: { state: State; label: string }) {
   return Root({
+    class: "pager",
+    "data-docs-pagination": "",
     get "aria-label"() {
       return props.label
     },

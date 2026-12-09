@@ -13,7 +13,7 @@ export interface CodePresentation {
 
 export type SiteRenderTheme = Pick<
   ResolvedTheme,
-  "appearance" | "density" | "contrast" | "preset" | "skin"
+  "appearance" | "density" | "contrast" | "preset" | "skin" | "chrome"
 > & { code: CodePresentation; cssMode?: ResolvedTheme["cssMode"] }
 
 export type SiteStyleFeature =
@@ -24,6 +24,16 @@ export type SiteStyleFeature =
   | "document-components"
   | "code-lines"
   | "theme"
+  | "islands"
+  | "examples"
+  | "article"
+  | "search-overlay"
+  | "dimensions"
+  | "home"
+  | "outline-range"
+  | "docked-outline"
+  | "chrome-controls"
+  | "repository"
 
 export type SiteAssets = {
   islandResources?: {
@@ -116,6 +126,7 @@ export interface SiteSsrInput {
 
 export interface WebBuild {
   render: SiteRender
+  renderPage?(...args: Parameters<SiteRender>): Promise<string>
   staticNativeHeadings?(html: string): NonNullable<SearchRecord["subheadings"]>
   assets: SiteAssets
   prepareCode?(documents: Document[]): Document[]

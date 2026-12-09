@@ -61,7 +61,7 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
               el.append(...summary.childNodes)
             }}
           />
-          <CollapsiblePanel keepMounted>
+          <CollapsiblePanel keepMounted class={mobileMenu ? "docs-mobile-menu-panel" : undefined}>
             <div
               ref={(el) => {
                 panel = el

@@ -1,3 +1,4 @@
+import "@docs-sdk-dev/solid/image-zoom.css"
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js"
 import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
@@ -190,14 +191,13 @@ export function FileTreeExample() {
 export function MediaZoomExample() {
   return (
     <div class="framework-demo">
-      <MediaZoom.Root>
-        <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-        <MediaZoom.Preview class="framework-overlay">
-          <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-          <img src="/docs-sdk-icon.png" alt="Docs SDK app icon" width="100" height="100" />
-          <MediaZoom.Close>Close</MediaZoom.Close>
-        </MediaZoom.Preview>
-      </MediaZoom.Root>
+      <MediaZoom.Image
+        src="/docs-sdk-cover.png"
+        alt="Docs SDK cover"
+        width={360}
+        height={189}
+        loading="lazy"
+      />
     </div>
   )
 }

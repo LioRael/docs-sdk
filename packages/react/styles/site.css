@@ -2,3 +2,5 @@
 @import "@docs-sdk-dev/web/ui-sdk-layout.css" layer(docs.components);
 @import "@docs-sdk-dev/web/site.css" layer(docs.components);
 @import "@docs-sdk-dev/web/default-theme.css" layer(docs.components);
+@import "@docs-sdk-dev/web/islands-fonts.css";
+@import "@docs-sdk-dev/web/islands.css";

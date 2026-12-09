@@ -58,11 +58,12 @@ test("an edit updates the open page in place and keeps scroll, focus and open ac
   await expect(trigger).toHaveAttribute("aria-expanded", "true")
   const link = page.getByRole("link", { name: "Read the other page" })
   await link.focus()
-  await page.evaluate(() => {
+  const article = page.locator("main")
+  await article.evaluate((element) => {
     ;(window as unknown as { docsMarker: boolean }).docsMarker = true
-    scrollTo(0, 900)
+    element.scrollTo(0, 900)
   })
-  const scroll = await page.evaluate(() => [scrollX, scrollY])
+  const scroll = await article.evaluate((element) => [element.scrollLeft, element.scrollTop])
   expect(scroll[1]).toBe(900)
   const before = await build(page)
 
@@ -74,7 +75,9 @@ test("an edit updates the open page in place and keeps scroll, focus and open ac
   expect(await marked(page), "the document was not reloaded").toBe(true)
   await expect(trigger).toHaveAttribute("aria-expanded", "true")
   await expect(link).toBeFocused()
-  await expect.poll(() => page.evaluate(() => [scrollX, scrollY])).toEqual(scroll)
+  await expect
+    .poll(() => article.evaluate((element) => [element.scrollLeft, element.scrollTop]))
+    .toEqual(scroll)
 
   // The updated page keeps navigating in place.
   await link.click()

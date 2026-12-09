@@ -1,6 +1,7 @@
 "use client"
 
-import { createElement, type ComponentProps, type ReactNode } from "react"
+import { createElement, useEffect, useRef, type ComponentProps, type ReactNode } from "react"
+import { packageInstallCommandParts } from "@docs-sdk-dev/web/code-block"
 import { Button } from "@ui-sdk/react/button"
 import {
   Dialog,
@@ -23,6 +24,7 @@ import { ContentTabs } from "./choices.js"
 import { CopyButton } from "./copy.js"
 import { CodeBlock } from "./code-block.js"
 import { Playground as PlaygroundView } from "./playground.js"
+import type { ImageZoomLabels } from "@docs-sdk-dev/web/image-zoom"
 import type { createHeadingBehavior } from "@docs-sdk-dev/web/anchor-navigation"
 import { Heading as StaticHeading } from "./content-primitives.js"
 
@@ -63,7 +65,13 @@ export const PackageInstall: typeof ContentTabs & {
 } = {
   ...ContentTabs,
   Command({ value, ...props }) {
-    return createElement("code", props, value)
+    const { manager, args } = packageInstallCommandParts(value)
+    return createElement(
+      "code",
+      { "data-docs-install-command": "", ...props },
+      manager ? createElement("span", { "data-docs-install-manager": "" }, manager) : null,
+      args,
+    )
   },
   CopyTrigger({ value, write, copied = "Copied", failed = "Copy failed", ...props }) {
     return createElement(CopyButton, { ...props, text: value, copied, failed, write })
@@ -77,13 +85,40 @@ export const FileTree = {
   Indicator: TreeItemIndicator,
   Children: TreeGroup,
 }
+function ZoomImage({
+  labels,
+  ...props
+}: ComponentProps<"img"> & { labels?: ImageZoomLabels }): ReactNode {
+  const host = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const scope = host.current
+    if (!scope) return
+    const lifetime = new AbortController()
+    void import("@docs-sdk-dev/web/image-zoom").then(({ mountImageZoom }) =>
+      mountImageZoom(
+        lifetime.signal,
+        labels ?? { enlargeImage: "Enlarge image", closeImage: "Close image" },
+        scope,
+      ),
+    )
+    return () => lifetime.abort()
+  }, [labels, props.alt])
+  return createElement(
+    "span",
+    { ref: host, className: "docs-image-zoom", "data-docs-image-zoom": "" },
+    createElement("img", props),
+  )
+}
+
 export const MediaZoom: {
+  Image: typeof ZoomImage
   Root: typeof Dialog
   Trigger: typeof DialogTrigger
   Preview: typeof DialogContent
   Title: typeof DialogTitle
   Close: typeof DialogClose
 } = {
+  Image: ZoomImage,
   Root: Dialog,
   Trigger: DialogTrigger,
   Preview: DialogContent,

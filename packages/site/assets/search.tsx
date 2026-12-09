@@ -1,6 +1,21 @@
 import { scoped, pageContext } from "./package-manager.ts"
 import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
-import type { Marked, SearchFilterControls, SearchLanguage } from "./search-command.tsx"
+import type {
+  Marked,
+  SearchFilterControls,
+  SearchLanguage,
+  SearchChoice,
+} from "./search-command.tsx"
+import {
+  mobileSearchMorphStyle,
+  mobileSearchOrigin,
+  readSearchProducts,
+  readSearchFilterLayout,
+  searchFilterEdges,
+  type SearchProductOption,
+} from "./search-morph.ts"
+import { createSelectWidthTransition } from "./select-width.ts"
+import { mountSearchResultsMotion } from "./search-results-motion.ts"
 import { SearchIcon, SearchTriggerContent } from "./search-trigger.tsx"
 import type { SearchFilters } from "./search-index.ts"
 import {
@@ -14,7 +29,7 @@ import {
 } from "@ui-sdk/solid/dialog"
 import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
-import { createSignal, flush, onCleanup, Show, untrack } from "solid-js"
+import { createEffect, createSignal, flush, For, onCleanup, Show, untrack } from "solid-js"
 import { fill, readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
@@ -25,20 +40,30 @@ const loadCommand = () =>
     throw error
   }))
 
+export function prepareSearchCommand() {
+  return loadCommand().catch(() => undefined)
+}
+
 // Held once loaded, so a reset never loads the index only to empty it.
 let searchIndex: typeof import("./search-index.ts") | undefined
 const loadIndex = async () => (searchIndex = await import("./search-index.ts"))
 type SearchCommand = {
   SearchLanguage: typeof SearchLanguage
+  SearchChoice: typeof SearchChoice
   SearchFilterControls: typeof SearchFilterControls
   Marked: typeof Marked
 }
 
 type SearchDraft = {
+  pending: HTMLDialogElement
   query: string
   start: number | null
   end: number | null
   direction: "forward" | "backward" | "none" | null
+  origin?: ReturnType<typeof mobileSearchOrigin>
+  product?: string
+  section?: string
+  locale?: string
 }
 
 function Search(props: {
@@ -49,24 +74,74 @@ function Search(props: {
   scope?: string
   product?: string
   productTitle?: string
+  products: SearchProductOption[]
+  filterLayout: ReturnType<typeof readSearchFilterLayout>
   navigate: (route: string, context?: Record<string, string>) => void
   command?: SearchCommand
   draft?: SearchDraft
+  islands: boolean
   onMount: (close: () => void) => void
 }) {
   const labels = readClientLabels()
   const [open, setOpen] = createSignal(false)
+  const [morph, setMorph] = createSignal<{
+    style: ReturnType<typeof mobileSearchMorphStyle>
+    artwork: HTMLElement
+  }>()
+  const [handoff, setHandoff] = createSignal(false)
+  const filterMotion = untrack(() => props.islands) ? createSelectWidthTransition() : undefined
+  let filterBar: HTMLDivElement | undefined
+  let refreshResults: (() => void) | undefined
+  createEffect(
+    () => props.context,
+    () => {
+      if (open()) refreshResults?.()
+    },
+  )
+  onCleanup(() => filterMotion?.dispose())
+  function updateFilter(update: () => void, productChanged = false) {
+    if (!filterBar || !filterMotion) {
+      update()
+      return
+    }
+    const selector = productChanged
+      ? ".islands-search-product [data-slot=select-trigger], .search-section"
+      : ".search-language:not(.search-section) [data-slot=select-trigger]"
+    filterMotion.change(filterBar.querySelectorAll<HTMLElement>(selector), update)
+  }
+  let trigger: HTMLButtonElement | undefined
+  let dialog: HTMLElement | undefined
+  let disposeResultsMotion: (() => void) | undefined
+  function startResultsMotion() {
+    if (dialog?.isConnected && !disposeResultsMotion)
+      disposeResultsMotion = mountSearchResultsMotion(dialog)
+  }
+  onCleanup(() => {
+    dialog = undefined
+    disposeResultsMotion?.()
+  })
+  let pending = untrack(() => props.draft)
   // The query and language the shown results answer, for marking their words.
   const [query, setQuery] = createSignal("")
+  const [resultCount, setResultCount] = createSignal(0)
   const [queryLocale, setQueryLocale] = createSignal<string>()
   const [filters, setFilters] = createSignal<SearchFilters>()
-  const [section, setSection] = createSignal<string>()
+  const [section, setSection] = createSignal(pending?.section)
   const [tags, setTags] = createSignal<string[]>([])
+  const [selectedProduct, setSelectedProduct] = createSignal(pending?.product)
+  const product = () => selectedProduct() ?? props.product
+  const availableFilters = () => ({
+    sections:
+      props.islands && props.product
+        ? (props.products.find(({ value }) => value === product())?.sections ?? [])
+        : (filters()?.sections ?? []),
+    tags: filters()?.tags ?? [],
+  })
   const filterable = () =>
-    !!filters() && (filters()!.sections.length > 1 || filters()!.tags.length > 0)
+    availableFilters().sections.length > 1 || availableFilters().tags.length > 0
   const [contextOnly, setContextOnly] = createSignal(false)
   const [productOnly, setProductOnly] = createSignal(true)
-  const [selectedLocale, setSelectedLocale] = createSignal<string>()
+  const [selectedLocale, setSelectedLocale] = createSignal(pending?.locale)
   const locale = () => selectedLocale() ?? props.context[props.localeDimension]
   const [command, setCommand] = createSignal(untrack(() => props.command))
   let loading = false
@@ -89,6 +164,21 @@ function Search(props: {
   }
 
   function changeOpen(next: boolean) {
+    if (next && props.islands && document.documentElement.dataset.docsSearchAvailability === "off")
+      return
+    if (next && !open() && props.islands) {
+      const origin = pending?.origin ?? mobileSearchOrigin(trigger)
+      setHandoff(!!pending)
+      setMorph(
+        origin
+          ? {
+              style: mobileSearchMorphStyle(origin),
+              artwork: origin.artwork,
+            }
+          : undefined,
+      )
+      pending = undefined
+    }
     setOpen(next)
     if (next && !command() && !loading) {
       loading = true
@@ -105,11 +195,12 @@ function Search(props: {
     changeOpen(false)
     setSelectedLocale(undefined)
     setProductOnly(true)
+    setSelectedProduct(undefined)
     setSection(undefined)
     setTags([])
   }
   untrack(() => props.onMount(resetOnNavigation))
-  const skin = document.documentElement.dataset.docsSkin
+  const skin = document.documentElement.dataset.docsSkin ?? "default"
   const fumadocs = skin === "fumadocs"
   const uiSdk = skin !== "fumadocs"
   const closeFromInput = (event: KeyboardEvent) => {
@@ -121,11 +212,17 @@ function Search(props: {
   async function searchPublication(text: string, signal: AbortSignal) {
     const language = locale()
     setQuery(text)
+    setResultCount(0)
     setQueryLocale(language)
     const context = {
       ...props.context,
       ...pageContext(),
       ...(language && { [props.localeDimension]: language }),
+    }
+    if (props.islands && props.product) {
+      const scope = product()
+      if (scope) context.product = scope
+      else delete context.product
     }
     const baseUrl =
       scoped && !selectedLocale()
@@ -145,8 +242,10 @@ function Search(props: {
       {
         acceptRoute: scoped?.searchFilter(context),
         ...(contextOnly() && props.scope ? { scope: props.scope } : {}),
-        product: productOnly() ? props.product : undefined,
-        section: section(),
+        product: props.islands ? product() || undefined : productOnly() ? props.product : undefined,
+        ...(props.islands && props.product
+          ? { productSection: product() ? section() : undefined }
+          : { section: section() }),
         tags: tags(),
       },
       signal,
@@ -156,12 +255,26 @@ function Search(props: {
     const filters = await index.searchFilters(baseUrl)
     signal.throwIfAborted()
     setFilters(filters)
+    setResultCount(results.length)
     return results
   }
 
   return (
-    <Dialog open={open()} onOpenChange={changeOpen}>
+    <Dialog
+      open={open()}
+      onOpenChange={changeOpen}
+      onOpenChangeComplete={(next) => {
+        if (next) startResultsMotion()
+        else {
+          disposeResultsMotion?.()
+          disposeResultsMotion = undefined
+        }
+      }}
+    >
       <DialogTrigger
+        ref={(element) => {
+          trigger = element
+        }}
         shortcut={searchShortcut}
         onPointerEnter={prepareCommand}
         onFocus={prepareCommand}
@@ -189,11 +302,31 @@ function Search(props: {
         class={fumadocs ? "search-backdrop" : uiSdk ? "ui-search-backdrop" : undefined}
       />
       <DialogContent
-        class={fumadocs ? "search-dialog" : uiSdk ? "ui-search-dialog" : undefined}
+        ref={(element) => {
+          if (!props.islands) return
+          if (dialog !== element) {
+            disposeResultsMotion?.()
+            disposeResultsMotion = undefined
+          }
+          dialog = element
+          requestAnimationFrame(startResultsMotion)
+        }}
+        class={
+          fumadocs
+            ? "search-dialog"
+            : props.islands
+              ? "ui-search-dialog islands-search-dialog"
+              : uiSdk
+                ? "ui-search-dialog"
+                : undefined
+        }
+        style={morph()?.style}
+        data-mobile-search-morph={morph() ? "" : undefined}
+        data-search-handoff={handoff() ? "" : undefined}
         initialFocus="[data-slot='command-input']"
       >
         {!fumadocs && <DialogTitle>{labels.searchTitle}</DialogTitle>}
-        {uiSdk && (
+        {uiSdk && !props.islands && (
           <DialogClose class="ui-search-close" aria-label={labels.closeSearch}>
             <svg
               width="20"
@@ -222,117 +355,131 @@ function Search(props: {
           }}
           loading={labels.searchLoading}
           renderInput={
-            fumadocs
-              ? (input, text, clear) => (
-                  <div
-                    class="search-heading"
-                    ref={(element) => {
-                      element.addEventListener(
-                        "keydown",
-                        (event) => {
-                          if (event.key !== "Escape" || event.isComposing) return
-                          event.preventDefault()
-                          event.stopPropagation()
-                          setOpen(false)
-                        },
-                        { capture: true },
-                      )
-                    }}
-                  >
-                    <DialogTitle>{labels.searchTitle}</DialogTitle>
-                    <SearchIcon class="search-field-icon" />
-                    {input}
-                    <button
-                      type="button"
-                      class="search-clear"
-                      aria-label={labels.clearSearch}
-                      hidden={!text()}
-                      onClick={(event) => {
-                        clear()
-                        event.currentTarget.parentElement?.querySelector("input")?.focus()
+            props.islands
+              ? (input, text) => (
+                  <>
+                    <div class="islands-search-surface" aria-hidden="true">
+                      {morph()?.artwork}
+                    </div>
+                    <div class="islands-search-heading">
+                      <div class="islands-search-field">{input}</div>
+                      <DialogClose class="ui-search-close" aria-label={labels.closeSearch} />
+                    </div>
+                    <Show when={text().trim() && resultCount() > 0}>
+                      <div class="islands-search-count" aria-hidden="true">
+                        {fill(
+                          resultCount() === 1 ? labels.searchOneResult : labels.searchManyResults,
+                          {
+                            count: resultCount().toLocaleString(
+                              document.documentElement.lang || undefined,
+                            ),
+                          },
+                        )}
+                      </div>
+                    </Show>
+                  </>
+                )
+              : fumadocs
+                ? (input, text, clear) => (
+                    <div
+                      class="search-heading"
+                      ref={(element) => {
+                        element.addEventListener(
+                          "keydown",
+                          (event) => {
+                            if (event.key !== "Escape" || event.isComposing) return
+                            event.preventDefault()
+                            event.stopPropagation()
+                            setOpen(false)
+                          },
+                          { capture: true },
+                        )
                       }}
                     >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        aria-hidden="true"
+                      <DialogTitle>{labels.searchTitle}</DialogTitle>
+                      <SearchIcon class="search-field-icon" />
+                      {input}
+                      <button
+                        type="button"
+                        class="search-clear"
+                        aria-label={labels.clearSearch}
+                        hidden={!text()}
+                        onClick={(event) => {
+                          clear()
+                          event.currentTarget.parentElement?.querySelector("input")?.focus()
+                        }}
                       >
-                        <path d="m3 3 10 10M13 3 3 13" />
-                      </svg>
-                    </button>
-                    <DialogClose class="close-search" aria-label={labels.closeSearch}>
-                      ×
-                    </DialogClose>
-                  </div>
-                )
-              : undefined
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <path d="m3 3 10 10M13 3 3 13" />
+                        </svg>
+                      </button>
+                      <DialogClose class="close-search" aria-label={labels.closeSearch}>
+                        ×
+                      </DialogClose>
+                    </div>
+                  )
+                : undefined
           }
-          renderFooter={(text, refresh) => (
-            <div
-              class={fumadocs ? "search-footer search-filters" : "search-filters"}
-              hidden={
-                !(
-                  props.product ||
-                  props.locales.length > 1 ||
-                  (fumadocs && props.scope) ||
-                  filterable()
-                ) ||
-                (!props.product &&
-                  props.locales.length < 2 &&
-                  !text().trim() &&
-                  !contextOnly() &&
-                  !section() &&
-                  !tags().length)
-              }
-            >
-              {props.product && (
-                <Toggle
-                  class="docs-search-product"
-                  pressed={productOnly()}
-                  onPressedChange={(pressed) => {
-                    setProductOnly(pressed)
-                    flush()
-                    refresh()
-                  }}
-                >
-                  {props.productTitle}
-                </Toggle>
-              )}
+          renderFooter={(text, refresh) => {
+            refreshResults = refresh
+            const productSelect = () =>
+              props.product &&
+              props.islands && (
+                <Show when={command()} keyed>
+                  {(module) => (
+                    <module.SearchChoice
+                      class="search-language islands-search-product"
+                      islands
+                      product
+                      label={labels.searchProductScope}
+                      items={props.products}
+                      value={product()}
+                      onChange={(value) => {
+                        updateFilter(() => {
+                          setSelectedProduct(value ?? "")
+                          setSection(undefined)
+                          flush()
+                        }, true)
+                        refresh()
+                      }}
+                    />
+                  )}
+                </Show>
+              )
+            const language = () => (
               <Show when={props.locales.length > 1 && command()} keyed>
                 {(module) => (
                   <module.SearchLanguage
+                    islands={props.islands}
                     locales={props.locales}
                     value={locale()}
                     label={labels.searchLanguage}
                     onChange={(value) => {
-                      setSelectedLocale(value ?? undefined)
-                      // Search reruns synchronously and needs the committed locale.
-                      flush()
+                      updateFilter(() => {
+                        setSelectedLocale(value ?? undefined)
+                        flush()
+                      })
                       refresh()
                     }}
                   />
                 )}
               </Show>
-              {fumadocs && props.scope && (
-                <Toggle
-                  class="search-context-toggle"
-                  pressed={contextOnly()}
-                  onPressedChange={(pressed) => {
-                    setContextOnly(pressed)
-                    refresh()
-                  }}
-                >
-                  {labels.searchCurrentContext}
-                </Toggle>
-              )}
-              <Show when={filterable() && command()} keyed>
+            )
+            const sectionOrTags = (kind?: "section" | "tags") => (
+              <Show when={(filterable() || (props.islands && !!props.product)) && command()} keyed>
                 {(module) => (
                   <module.SearchFilterControls
-                    filters={filters()!}
+                    filter={kind}
+                    filters={availableFilters()}
+                    keepSection={props.islands && !!props.product}
                     section={section()}
                     tags={tags()}
                     labels={{
@@ -353,8 +500,76 @@ function Search(props: {
                   />
                 )}
               </Show>
-            </div>
-          )}
+            )
+            const controls = {
+              product: productSelect,
+              section: () => sectionOrTags("section"),
+              tags: () => sectionOrTags("tags"),
+              locale: language,
+            }
+            return (
+              <div
+                class={fumadocs ? "search-footer search-filters" : "search-filters"}
+                ref={(element) => {
+                  filterBar = element
+                }}
+                hidden={
+                  !(
+                    props.product ||
+                    props.locales.length > 1 ||
+                    (fumadocs && props.scope) ||
+                    filterable()
+                  ) ||
+                  (!props.product &&
+                    props.locales.length < 2 &&
+                    !text().trim() &&
+                    !contextOnly() &&
+                    !section() &&
+                    !tags().length)
+                }
+              >
+                {props.islands ? (
+                  <For each={searchFilterEdges}>
+                    {(edge) => (
+                      <div class="islands-search-filter-group" data-region={edge}>
+                        <For each={props.filterLayout(edge)}>{(key) => controls[key]()}</For>
+                      </div>
+                    )}
+                  </For>
+                ) : (
+                  <>
+                    {props.product && !props.islands && (
+                      <Toggle
+                        class="docs-search-product"
+                        pressed={productOnly()}
+                        onPressedChange={(pressed) => {
+                          setProductOnly(pressed)
+                          flush()
+                          refresh()
+                        }}
+                      >
+                        {props.productTitle}
+                      </Toggle>
+                    )}
+                    {language()}
+                    {fumadocs && props.scope && (
+                      <Toggle
+                        class="search-context-toggle"
+                        pressed={contextOnly()}
+                        onPressedChange={(pressed) => {
+                          setContextOnly(pressed)
+                          refresh()
+                        }}
+                      >
+                        {labels.searchCurrentContext}
+                      </Toggle>
+                    )}
+                    {sectionOrTags()}
+                  </>
+                )}
+              </div>
+            )
+          }}
           listClass={fumadocs ? "search-results" : undefined}
           emptyClass={fumadocs ? "search-status" : undefined}
           empty={(query) =>
@@ -370,7 +585,7 @@ function Search(props: {
             const context = pageContext()
             const language = selectedLocale()
             if (language) context[props.localeDimension] = language
-            setOpen(false)
+            changeOpen(false)
             props.navigate(route, context)
           }}
           renderResult={(result, model) => {
@@ -386,23 +601,60 @@ function Search(props: {
                 <span data-search="snippet">{marked(result.snippet)}</span>
               </>
             ) : uiSdk ? (
-              <span data-search="result">
-                <span data-search="title">
-                  {marked(result.title)}
-                  {result.heading && (
-                    <span data-search="section">
-                      {" › "}
-                      {marked(model.section)}
+              <>
+                {props.islands && (
+                  <svg
+                    class="islands-search-result-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 13h8m-8 4h8" />
+                  </svg>
+                )}
+                <span data-search="result">
+                  <span data-search="title">
+                    {marked(result.title)}
+                    {result.heading && (
+                      <span data-search="section">
+                        {" › "}
+                        {marked(model.section)}
+                      </span>
+                    )}
+                  </span>
+                  {result.snippet && (
+                    <span data-search="snippet">
+                      {!props.islands && " — "}
+                      {marked(result.snippet)}
                     </span>
                   )}
+                  {props.islands && result.category && (
+                    <span data-search="category">{result.category}</span>
+                  )}
                 </span>
-                {result.snippet && (
-                  <span data-search="snippet">
-                    {" — "}
-                    {marked(result.snippet)}
-                  </span>
+                {props.islands && (
+                  <svg
+                    class="islands-search-result-enter"
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 10-5 5 5 5m-5-5h12a4 4 0 0 0 4-4V4" />
+                  </svg>
                 )}
-              </span>
+              </>
             ) : (
               <>
                 <span data-search="title">{marked(model.label)}</span>
@@ -421,8 +673,9 @@ export async function mountSearch(
   navigate: (route: string, context?: Record<string, string>) => void,
   eager: boolean,
   draft?: SearchDraft,
+  islands = false,
 ) {
-  const command = eager ? await loadCommand().catch(() => undefined) : undefined
+  const command = eager || islands ? await prepareSearchCommand() : undefined
   function readContext() {
     const context = pageContext()
     const locales = JSON.parse(container.dataset.docsSearchLocales ?? "[]") as string[]
@@ -439,34 +692,54 @@ export async function mountSearch(
       scope: container.dataset.docsSearchScope,
       product: container.dataset.docsSearchProduct,
       productTitle: container.dataset.docsSearchProductTitle,
+      products: islands ? readSearchProducts(container, readClientLabels().searchAllProducts) : [],
+      filterLayout: readSearchFilterLayout(container),
     }
   }
   const [settings, setSettings] = createSignal(readContext())
   let close = () => {}
-  container.replaceChildren()
-  render(
-    () => (
-      <Search
-        context={settings().context}
-        localeDimension={settings().localeDimension}
-        baseUrl={settings().baseUrl}
-        locales={settings().locales}
-        scope={settings().scope}
-        product={settings().product}
-        productTitle={settings().productTitle}
-        navigate={navigate}
-        command={command}
-        draft={draft}
-        onMount={(callback) => {
-          close = callback
-        }}
-      />
-    ),
-    container,
-  )
-  if (draft) {
-    flush()
-    container.querySelector<HTMLButtonElement>('button[data-slot="dialog-trigger"]')?.click()
+  const pending = draft?.pending
+  if (pending && (!pending.open || pending.hasAttribute("data-ending-style"))) return
+  if (pending) {
+    container.dataset.docsSearchHandoff = ""
+    pending.close()
+  }
+  try {
+    container.replaceChildren()
+    render(
+      () => (
+        <Search
+          context={settings().context}
+          localeDimension={settings().localeDimension}
+          baseUrl={settings().baseUrl}
+          locales={settings().locales}
+          scope={settings().scope}
+          product={settings().product}
+          productTitle={settings().productTitle}
+          products={settings().products}
+          filterLayout={settings().filterLayout}
+          navigate={navigate}
+          command={command}
+          draft={draft}
+          islands={islands}
+          onMount={(callback) => {
+            close = callback
+          }}
+        />
+      ),
+      container,
+    )
+    if (draft) {
+      flush()
+      const trigger = container.querySelector<HTMLButtonElement>(
+        'button[data-slot="dialog-trigger"]',
+      )
+      trigger?.focus({ preventScroll: true })
+      trigger?.click()
+      flush()
+    }
+  } finally {
+    delete container.dataset.docsSearchHandoff
   }
   return {
     close: () => close(),

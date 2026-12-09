@@ -3634,13 +3634,13 @@
     },
     {
       "path": ["descriptions", "symbol:reference/web-image-zoom/ImageZoomLabels"],
-      "from": "Turn each content image a theme marked with `data-docs-image-zoom` into a control that opens it in a modal dialog.\nLinked images keep their link. Escape, the close button or a click anywhere closes the dialog and returns focus to\nthe image. Without JavaScript the image is unchanged.",
-      "value": "把主题标记了 `data-docs-image-zoom` 的每张正文图片变成控件，在模态对话框中打开图片。带链接的图片保留其链接。按 Escape、点击关闭按钮或点击任意位置会关闭对话框，并把焦点还给图片。没有 JavaScript 时图片保持不变。"
+      "from": "Accessible names for the shared image viewer and its optional gallery controls.",
+      "value": "共享图片查看器和可选图库控件的无障碍名称。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-image-zoom/mountImageZoom"],
-      "from": "Enable zoom for every marked image in the document, including images this call has not seen before. Calls share\none dialog; it is removed and the images restored when every caller's signal has aborted.",
-      "value": "为文档中每张已标记的图片启用放大，包括本次调用之前未见过的图片。多次调用共用同一个对话框；所有调用方的 signal 都中止后，对话框会被移除，图片也会恢复原状。"
+      "from": "Enable marked images. Calls share one viewer until every caller's signal has aborted.",
+      "value": "为标记过的图片启用查看器。多个调用共用一个查看器，直到所有调用的 signal 都已中止。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-island-adapter/activateContentIsland"],

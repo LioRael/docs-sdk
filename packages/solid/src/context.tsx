@@ -46,7 +46,7 @@ function Preference(props: DimensionPreferenceProps) {
       {props.placement !== "header" && (
         <span class={drawer() ? "docs-mobile-menu-label" : undefined}>{props.label}</span>
       )}
-      <ul class="docs-preference-fallback">
+      <ul class="docs-preference-fallback" data-docs-dimension-label={props.label}>
         {props.choices
           .filter((choice) => choice.current)
           .map((choice) => (

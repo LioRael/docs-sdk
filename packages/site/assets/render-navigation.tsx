@@ -157,8 +157,8 @@ export function createNavigationRenderer({
   const groups = (desktop: boolean) =>
     products ? (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
-        {!desktop && mobileSwitchers()}
         {!desktop && productSections(true)}
+        {!desktop && mobileSwitchers()}
         {products.state.nodes.map((node) => (
           <div class="nav-group" data-docs-nav-key={node.id}>
             {node.children && (

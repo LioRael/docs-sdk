@@ -186,7 +186,7 @@ export function SectionSearch(props: SectionSearchProps): ReactNode {
   )
   return createElement(
     SearchRoot,
-    { behavior: state },
+    { behavior: state, ...{ "data-docs-section-search": "" } },
     props.renderInput ? props.renderInput(input, state.text, () => void state.query("")) : input,
     createElement(
       CommandEmpty,

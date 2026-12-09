@@ -372,10 +372,12 @@ async function exerciseProductNavigation(origin: string, base = "") {
       "href",
       base + "/guide/introduction/",
     )
-    await page.locator("details[data-docs-products-fallback] > summary:visible").first().click()
+    const product = page.locator("details[data-docs-products-fallback] > summary:visible").first()
+    await product.click()
     const reference = page.getByRole("link", { name: "Reference", exact: true })
     await expect(reference.first()).toBeVisible()
     await expect(reference.first()).toHaveAttribute("href", support)
+    await product.click()
     await sections.getByRole("link", { name: "Author", exact: true }).click()
     await expect(page).toHaveURL(origin + base + "/guide/author/")
   } finally {

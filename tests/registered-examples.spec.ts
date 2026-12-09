@@ -354,6 +354,7 @@ test("one registered example selects its native module and matching source acros
       ).toBeVisible()
       await page.goto(address(route + "?ctx.framework=svelte"))
       await expect(page.getByRole("button", { name: "svelte 0", exact: true })).toBeVisible()
+      await page.locator("[data-docs-example-frame]").last().scrollIntoViewIfNeeded()
       await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     }
     await page.goto(address("/guide/published/?pm=npm"))

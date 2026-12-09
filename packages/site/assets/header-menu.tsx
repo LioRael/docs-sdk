@@ -1,39 +1,58 @@
-import { For } from "solid-js"
+import { createSignal, untrack } from "solid-js"
 import { render } from "@solidjs/web"
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@ui-sdk/solid/navigation-menu"
-import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
+import { Select } from "./control-select.ts"
+import { DimensionLabel } from "./dimension-label.tsx"
 import { scoped, watchPackageManager } from "./package-manager.ts"
+import { retainHeaderMenu } from "./navigation-tree.ts"
+
+const retained = new Map<HTMLDetailsElement, { controller: AbortController; refresh(): void }>()
 
 export function mountHeaderMenus(signal: AbortSignal) {
   if (signal.aborted) return
+  for (const [fallback, { controller }] of retained) {
+    if (fallback.isConnected) continue
+    controller.abort()
+    retained.delete(fallback)
+  }
   for (const fallback of document.querySelectorAll<HTMLDetailsElement>(
     "details[data-docs-header-menu]",
   )) {
-    const summary = fallback.querySelector("summary")
-    const label = summary?.getAttribute("aria-label")
-    const title = summary?.textContent.trim()
-    if (!label || !title) continue
+    const existing = retained.get(fallback)
+    if (existing) {
+      existing.refresh()
+      continue
+    }
+    const read = () => {
+      const summary = fallback.querySelector("summary")
+      return {
+        label: summary?.getAttribute("aria-label") ?? "",
+        title: summary?.textContent.trim() ?? "",
+        options: Array.from(fallback.querySelectorAll<HTMLAnchorElement>("a[href]"), (link) => ({
+          link,
+          href: link.getAttribute("href")!,
+          lang: link.getAttribute("lang") ?? undefined,
+          hreflang: link.getAttribute("hreflang") ?? undefined,
+          current: link.hasAttribute("aria-current"),
+          value: link.dataset.docsChoice ?? link.getAttribute("href")!,
+          title: link.querySelector("strong")?.textContent,
+          description: link.querySelector("small")?.textContent,
+          text: link.textContent.trim(),
+        })),
+      }
+    }
+    const initial = read()
+    if (!initial.label || !initial.title) continue
+    const [menu, setMenu] = createSignal(initial)
 
     const dimension = fallback.dataset.docsReadingChoice
-    const options = Array.from(fallback.querySelectorAll<HTMLAnchorElement>("a[href]"), (link) => ({
-      href: link.getAttribute("href")!,
-      lang: link.getAttribute("lang") ?? undefined,
-      hreflang: link.getAttribute("hreflang") ?? undefined,
-      current: link.hasAttribute("aria-current"),
-      value: link.dataset.docsChoice,
-      title: link.querySelector("strong")?.textContent,
-      description: link.querySelector("small")?.textContent,
-      text: link.textContent.trim(),
-    }))
     const inDrawer = fallback.dataset.docsHeaderMenu === "drawer"
+    const controller =
+      fallback.closest("[data-docs-nav]") && !fallback.closest("main")
+        ? new AbortController()
+        : undefined
+    const lifetime = controller?.signal ?? signal
     const context = scoped
+    let updateBrand: (() => void) | undefined
     if (dimension === "product" && !inDrawer && context) {
       const header = fallback.closest("header")
       const brands = Array.from(
@@ -43,7 +62,8 @@ export function mountHeaderMenus(signal: AbortSignal) {
         (link) => [link, link.getAttribute("href")!] as const,
       )
       if (brands.length) {
-        const update = () => {
+        updateBrand = () => {
+          const { options } = untrack(menu)
           const preferred = context.current()?.state.persisted
           const product = options.find(({ value }) => value === preferred?.product)
           const locale = preferred?.[context.localeKey]
@@ -52,9 +72,9 @@ export function mountHeaderMenus(signal: AbortSignal) {
             brand.setAttribute("href", locale ? context.localize(href, locale) : href)
           }
         }
-        update()
-        watchPackageManager(update, signal)
-        signal.addEventListener(
+        updateBrand()
+        watchPackageManager(updateBrand, lifetime)
+        lifetime.addEventListener(
           "abort",
           () => {
             for (const [brand, initial] of brands) brand.setAttribute("href", initial)
@@ -66,58 +86,63 @@ export function mountHeaderMenus(signal: AbortSignal) {
     const focused = fallback.contains(document.activeElement)
     const container = document.createElement("div")
     fallback.after(container)
+    const product = dimension === "product"
+    const labeled =
+      !product &&
+      (inDrawer || fallback.closest(".docs-header-dimensions")) &&
+      document.documentElement.hasAttribute("data-docs-islands-site")
     const dispose = render(
       () => (
-        <NavigationMenu
-          aria-label={label}
-          defaultValue={fallback.open ? "links" : null}
-          openOnHover={!inDrawer}
-        >
-          <NavigationMenuList class="docs-header-menu-list">
-            <NavigationMenuItem value="links">
-              <NavigationMenuTrigger class="docs-header-menu-trigger" aria-label={label}>
-                {title}
-              </NavigationMenuTrigger>
-              <NavigationMenuContent
-                align="start"
-                alignOffset={inDrawer ? 0 : -12}
-                sideOffset={6}
-                class="docs-header-menu-panel"
-              >
-                <ul class="docs-header-menu-list">
-                  <For each={options}>
-                    {(option) => (
-                      <li>
-                        <NavigationMenuLink
-                          class="docs-header-menu-link"
-                          href={option.href}
-                          lang={option.lang}
-                          hreflang={option.hreflang}
-                          current={option.current}
-                          data-docs-choice={option.value}
-                          data-docs-product={dimension === "product" ? option.value : undefined}
-                          onClick={(event) => {
-                            if (dimension && option.value && isPrimaryNavigation(event))
-                              scoped?.remember(dimension, option.value, option.href)
-                          }}
-                        >
-                          {option.title ? <strong>{option.title}</strong> : option.text}
-                          {option.description && <small>{option.description}</small>}
-                        </NavigationMenuLink>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </NavigationMenuContent>
-            </NavigationMenuItem>
-          </NavigationMenuList>
-        </NavigationMenu>
+        <Select
+          label={menu().label}
+          value={menu().options.find((option) => option.current)?.value}
+          items={menu().options.map((option) => ({
+            value: option.value,
+            label: option.title ?? option.text,
+            lang: option.lang,
+            description: option.description,
+          }))}
+          defaultOpen={fallback.open}
+          triggerClass="docs-header-menu-trigger"
+          leading={labeled ? <DimensionLabel label={menu().label} locale /> : undefined}
+          renderOption={
+            product
+              ? (option) => (
+                  <>
+                    <strong>{option.label}</strong>
+                    {option.description && <small>{option.description}</small>}
+                  </>
+                )
+              : undefined
+          }
+          popup={{
+            sideOffset: product || !labeled ? 6 : 4,
+            class: `docs-header-menu-panel docs-control-menu${product ? " docs-control-menu--product" : labeled ? " docs-control-menu--dimension" : ""}`,
+          }}
+          onValueChange={(value) => {
+            const choice = menu().options.find((option) => option.value === value)
+            if (!choice) return
+            if (dimension && choice.link.dataset.docsChoice)
+              scoped?.remember(dimension, choice.value, choice.href)
+            choice.link.click()
+          }}
+        />
       ),
       container,
     )
     fallback.hidden = true
+    if (controller) {
+      retainHeaderMenu(fallback, container)
+      retained.set(fallback, {
+        controller,
+        refresh() {
+          setMenu(read())
+          updateBrand?.()
+        },
+      })
+    }
     if (focused) container.querySelector<HTMLElement>(".docs-header-menu-trigger")?.focus()
-    signal.addEventListener(
+    lifetime.addEventListener(
       "abort",
       () => {
         dispose()

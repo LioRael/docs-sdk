@@ -6,6 +6,8 @@ import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import { type Navigation, type OutlineItem } from "@docs-sdk-dev/core"
 import { ScrollSpy } from "./outline-binding.js"
+import { OutlineLink } from "./outline.js"
+import { portableOutlineList } from "./portable-document.js"
 import {
   firstDirectoryRoute,
   mountNavigationRoute,
@@ -21,6 +23,7 @@ import {
 } from "@docs-sdk-dev/web/labels"
 import {
   docsChrome,
+  isDefaultDocsLayout,
   resolveDocsLayout,
   resolveDocumentPresentation,
   isStaticRegion,
@@ -99,6 +102,44 @@ export interface NativePageModule {
 
 const empty = () => null
 
+function CompactOutline({
+  items,
+  label,
+  actions,
+}: {
+  items: readonly OutlineItem[]
+  label: string
+  actions: ReactNode
+}) {
+  if (!items.length && !actions) return null
+  const icon = (path: string) =>
+    createElement(
+      "svg",
+      { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+      createElement("path", { d: path, stroke: "currentColor", strokeLinecap: "round" }),
+    )
+  const links = items.some((entry) => "group" in entry && entry.group)
+    ? portableOutlineList(items)
+    : items.map((entry) => createElement(OutlineLink, { key: entry.anchor, entry }))
+  return createElement(
+    "details",
+    { className: "islands-compact-outline" },
+    createElement(
+      "summary",
+      null,
+      icon("M2 4h12M2 8h8M2 12h4"),
+      createElement("span", { className: "islands-outline-title" }, label),
+      icon("m4 6 4 4 4-4"),
+    ),
+    createElement(
+      "nav",
+      { "aria-label": label },
+      items.length > 0 && createElement("div", { "data-docs-toc": "" }, links),
+      actions && createElement("div", { className: "outline-actions" }, actions),
+    ),
+  )
+}
+
 function pageLayout(page: PresentedPage, theme: ReactDocsTheme, surface: "page" | "embedded") {
   const layout =
     (page.native && page.document.nativeView?.layout) ?? page.document.presentation?.layout
@@ -168,6 +209,11 @@ function documentShell({
   const locale = page.locale ?? document.identity.dimensions.locale ?? "en"
   const base = page.basePath ?? page.resourceBase
   const Layout = pageLayout(page, theme, surface)
+  const hostIslandsShell =
+    surface === "page" &&
+    nativeLayout !== false &&
+    isDefaultDocsLayout(Layout) &&
+    articleAttributes?.["data-docs-site-shell"] === undefined
   const headerSearch =
     searchInLayout && search
       ? createElement("div", { "data-docs-header-search-fallback": "" }, search)
@@ -326,13 +372,14 @@ function documentShell({
     !theme.Outline &&
     document.presentation?.layout !== "home"
   const desktopOutline = () => {
+    const actions = showOutlineActions
+      ? namedSlot("outline.actions", slot("OutlineActions", outlineActions))
+      : null
     const contents = createElement(TableOfContents, {
       items: outline,
       rail: defaultOutline,
       label: labels.onThisPage,
-      actions: showOutlineActions
-        ? namedSlot("outline.actions", slot("OutlineActions", outlineActions))
-        : null,
+      actions,
     })
     const regions = createElement(
       Fragment,
@@ -348,9 +395,27 @@ function documentShell({
         theme.slots?.["outline.before"] ||
         theme.slots?.["outline.after"] ||
         theme.slots?.["outline.actions"])
-      ? createElement("div", docsChrome.outlineRail, regions)
+      ? createElement(
+          "div",
+          docsChrome.outlineRail,
+          hostIslandsShell &&
+            createElement(CompactOutline, {
+              items: outline,
+              label: labels.onThisPage,
+              actions,
+            }),
+          regions,
+        )
       : slot("Outline", regions)
   }
+  const sidebarRail = (children: ReactNode) =>
+    hostIslandsShell && sidebarSetting !== false && nativeLayout !== "full"
+      ? createElement(
+          "div",
+          { className: "ui-sidebar-rail", "data-docs-page-region": "sidebar" },
+          children,
+        )
+      : children
   const body =
     nativeLayout === false
       ? content()
@@ -416,55 +481,57 @@ function documentShell({
             navigation: () =>
               slot(
                 "Sidebar",
-                createElement(
-                  Fragment,
-                  null,
-                  namedSlot("navigation.before"),
+                sidebarRail(
                   createElement(
-                    "div",
-                    { className: "docs-navigation-filters", "data-docs-nav": "reading-filters" },
-                    namedSlot(
-                      "navigation.filters",
-                      createElement(
-                        Fragment,
-                        null,
-                        dimensionControls?.("navigation.filters"),
-                        createElement(EditionNavigation, {
-                          editions: navigation.editions,
-                          switchers: dimensionControls ? undefined : navigation.switchers,
-                          link: Link,
-                          text: editionTextFor(labels),
-                        }),
+                    Fragment,
+                    null,
+                    namedSlot("navigation.before"),
+                    createElement(
+                      "div",
+                      { className: "docs-navigation-filters", "data-docs-nav": "reading-filters" },
+                      namedSlot(
+                        "navigation.filters",
+                        createElement(
+                          Fragment,
+                          null,
+                          dimensionControls?.("navigation.filters"),
+                          createElement(EditionNavigation, {
+                            editions: navigation.editions,
+                            switchers: dimensionControls ? undefined : navigation.switchers,
+                            link: Link,
+                            text: editionTextFor(labels),
+                          }),
+                        ),
                       ),
                     ),
+                    sidebarSetting !== false &&
+                      nativeLayout !== "full" &&
+                      createElement(NavigationTree, {
+                        key: "navigation",
+                        label: labels.documentationNavigation,
+                        menuLabel: labels.menu,
+                        ...(products
+                          ? {
+                              state: products.state,
+                              grouped: true,
+                            }
+                          : sidebar
+                            ? { view: sidebar, documentKey: document.key }
+                            : { sections: navigation.sections }),
+                        link: Link,
+                        windowSize,
+                        icon,
+                        mobile: surface === "page",
+                        mobileIntro: createElement(
+                          Fragment,
+                          null,
+                          productMenu(true),
+                          namedSlot("navigation.drawer"),
+                          productSections(true),
+                        ),
+                      }),
+                    namedSlot("navigation.after"),
                   ),
-                  sidebarSetting !== false &&
-                    nativeLayout !== "full" &&
-                    createElement(NavigationTree, {
-                      key: "navigation",
-                      label: labels.documentationNavigation,
-                      menuLabel: labels.menu,
-                      ...(products
-                        ? {
-                            state: products.state,
-                            grouped: true,
-                          }
-                        : sidebar
-                          ? { view: sidebar, documentKey: document.key }
-                          : { sections: navigation.sections }),
-                      link: Link,
-                      windowSize,
-                      icon,
-                      mobile: surface === "page",
-                      mobileIntro: createElement(
-                        Fragment,
-                        null,
-                        productMenu(true),
-                        namedSlot("navigation.drawer"),
-                        productSections(true),
-                      ),
-                    }),
-                  namedSlot("navigation.after"),
                 ),
               ),
 
@@ -476,6 +543,7 @@ function documentShell({
     {
       className: nativeLayout === false ? undefined : "docs-ui-panel",
       "data-docs-page": "",
+      "data-docs-islands-shell": hostIslandsShell ? "" : undefined,
       "data-docs-theme-scope": "",
       lang: locale,
       ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }),

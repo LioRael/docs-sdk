@@ -1,4 +1,3 @@
-/* Enlargeable content images, shared by the Solid and React image zoom plugins. */
 .docs-image-zoom {
   display: contents;
 }
@@ -8,51 +7,151 @@
   cursor: zoom-in;
 }
 .docs-image-zoom[data-docs-zoom-ready]:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--docs-color-focus, Highlight);
   outline-offset: 2px;
 }
-.docs-image-zoom-dialog {
-  max-inline-size: 96vw;
-  max-block-size: 96vh;
+.docs-image-zoom > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--docs-control-radius, 10px);
+}
+.docs-image-zoom img[data-docs-zoom-source] {
+  opacity: 0;
+}
+
+.docs-image-zoom-dialog[data-slot="dialog-content"] {
+  --zoom-radius: var(--docs-control-radius, 10px);
+  --zoom-edge: clamp(12px, 3vw, 36px);
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
-  cursor: zoom-out;
+  box-shadow: none;
+  color: white;
+  transform: none;
+  overflow: clip;
+  overscroll-behavior: contain;
 }
 .docs-image-zoom-dialog::backdrop {
-  background: rgb(0 0 0 / 0.75);
+  background: transparent;
 }
-.docs-image-zoom-dialog img {
+.docs-image-zoom-dialog:is([data-zoom-entering], [data-zoom-handed-off]) > * {
+  opacity: 0;
+}
+.docs-image-zoom-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(12 14 13 / 0.88);
+}
+.docs-image-zoom-stage {
+  position: absolute;
+  inset: max(var(--zoom-edge), env(safe-area-inset-top))
+    max(var(--zoom-edge), env(safe-area-inset-right))
+    max(var(--zoom-edge), env(safe-area-inset-bottom))
+    max(var(--zoom-edge), env(safe-area-inset-left));
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+.docs-image-zoom-stage img {
   display: block;
-  inline-size: 96vw;
-  block-size: 90vh;
-  object-fit: contain;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  border-radius: var(--zoom-radius);
+  touch-action: none;
+  user-select: none;
+  cursor: zoom-in;
 }
-.docs-image-zoom-close {
-  position: fixed;
-  inset-block-start: 1rem;
-  inset-inline-end: 1rem;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
+.docs-image-zoom-stage img[data-zoomed] {
+  cursor: grab;
+}
+.docs-image-zoom-stage img[data-zoomed]:active {
+  cursor: grabbing;
+}
+.docs-image-zoom-actions {
+  position: absolute;
+  inset-block-start: max(12px, env(safe-area-inset-top));
+  inset-inline-end: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: calc(var(--zoom-radius) + 4px);
+  background: rgb(32 35 33 / 0.95);
+}
+.docs-image-zoom-actions button:not([hidden]) {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.6);
-  color: #fff;
-  font-size: 1.5rem;
+  border-radius: var(--zoom-radius);
+  color: inherit;
+  background: transparent;
   cursor: pointer;
 }
-.docs-image-zoom-close:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+.docs-image-zoom-actions > [hidden] {
+  display: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .docs-image-zoom-dialog[open] {
-    animation: docs-image-zoom-in 160ms ease-out;
+.docs-image-zoom-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.docs-image-zoom-actions button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+.docs-image-zoom-actions button:enabled:active {
+  background: rgb(255 255 255 / 0.19);
+}
+.docs-image-zoom-actions svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.docs-image-zoom-actions:dir(rtl) :is(.docs-image-zoom-previous, .docs-image-zoom-next) svg {
+  scale: -1 1;
+}
+.docs-image-zoom-count {
+  padding-inline: 2px;
+  font: 13px/1 var(--docs-typography-body, system-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .docs-image-zoom-actions button:enabled:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+  .docs-image-zoom-actions button:enabled:active {
+    background: rgb(255 255 255 / 0.19);
   }
 }
-@keyframes docs-image-zoom-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
+@media (pointer: coarse) {
+  .docs-image-zoom-actions button:not([hidden]) {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+@supports (corner-shape: squircle) {
+  .docs-image-zoom > img,
+  .docs-image-zoom-stage img,
+  .docs-image-zoom-actions,
+  .docs-image-zoom-actions button:not([hidden]) {
+    corner-shape: squircle;
   }
 }

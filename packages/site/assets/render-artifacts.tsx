@@ -1,6 +1,7 @@
 import { resolveContext } from "@docs-sdk-dev/reader"
 import {
   exampleModuleKey,
+  pageAnchors,
   webExampleVariants,
   type Artifact,
   type ContentScope,
@@ -18,9 +19,16 @@ import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
 import baseTheme from "virtual:docs-theme"
 import renderMath from "virtual:docs-math"
 import { defaultExamplePreview } from "./example-preview.tsx"
+import { ExampleInstallation } from "./example-installation.tsx"
 import { ExampleResetIcon } from "./example-reset-icon.tsx"
 import { frameCodeHtml, highlightHtml } from "./highlight-html.ts"
-import { insertExampleStatus, prepareExampleFrames, scrollableTables } from "./render-html.ts"
+import {
+  exampleInstallationOutline,
+  insertExampleStatus,
+  linkArticleHeadings,
+  prepareExampleFrames,
+  scrollableTables,
+} from "./render-html.ts"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 import type { resolvePageState } from "./render-page-state.ts"
 
@@ -36,6 +44,7 @@ export function createArtifactRenderer({
   theme,
   renderers,
   useBuiltInStyles,
+  headingAnchors,
   fumadocs,
   uiSdk,
 }: {
@@ -50,6 +59,7 @@ export function createArtifactRenderer({
   theme: SolidDocsTheme
   renderers: Parameters<typeof renderArtifact>[2]
   useBuiltInStyles: boolean
+  headingAnchors: boolean | undefined
   fumadocs: boolean
   uiSdk: boolean
 }) {
@@ -58,6 +68,32 @@ export function createArtifactRenderer({
   const usesPublishedAnnotations = theme.annotateCode === baseTheme.annotateCode
   const stableExampleFrames = !!assets.script && useBuiltInStyles
   const exampleStyles = new Set<string>()
+  const anchors = new Set(pageAnchors(document))
+  let installationCount = 0
+  function nextInstallationAnchor() {
+    let anchor: string
+    do {
+      installationCount++
+      anchor = installationCount === 1 ? "installation" : `installation-${installationCount}`
+    } while (anchors.has(anchor))
+    anchors.add(anchor)
+    return anchor
+  }
+  function installation(example: ExampleModule, context: Record<string, string>, anchor?: string) {
+    if (!example.setup) return
+    return (
+      <section data-docs-example-installation={anchor}>
+        <ExampleInstallation
+          setup={example.setup}
+          manager={context.packageManager}
+          title={labels.exampleSetup}
+          anchor={anchor}
+          linkHeading={headingAnchors === true}
+          labels={labels}
+        />
+      </section>
+    )
+  }
   function selectExample(
     example: ExampleModule,
     variants: readonly ExampleVariant[] | undefined,
@@ -131,7 +167,7 @@ export function createArtifactRenderer({
   function renderEmbeddedExamplePreview(attributes: Record<string, string>) {
     const id = attributes["data-docs-example-name"]
     const source = attributes["data-docs-example"]
-    if (!id || !source) return ""
+    if (!id || !source) return
     const declared = JSON.parse(attributes["data-docs-example-context"] ?? "{}")
     const variants: ExampleVariant[] | undefined = attributes["data-docs-example-variants"]
       ? JSON.parse(attributes["data-docs-example-variants"])
@@ -153,20 +189,25 @@ export function createArtifactRenderer({
       variants,
       context,
     )
-    if (!example) return ""
-    return renderToString(
-      () =>
-        renderExamplePreview(
-          id,
-          example,
-          context,
-          !!(variants || example.files?.length || example.setup),
-          JSON.parse(attributes["data-docs-example-scope"] ?? "null") ?? undefined,
-        ),
-      {
-        noScripts: true,
-      },
-    )
+    if (!example) return
+    return {
+      frame: renderToString(
+        () =>
+          renderExamplePreview(
+            id,
+            example,
+            context,
+            !!(variants || example.files?.length || example.setup),
+            JSON.parse(attributes["data-docs-example-scope"] ?? "null") ?? undefined,
+          ),
+        { noScripts: true },
+      ),
+      after: example.setup
+        ? renderToString(() => installation(example, context, nextInstallationAnchor()), {
+            noScripts: true,
+          })
+        : undefined,
+    }
   }
   const formatArtifact = (
     artifact: Artifact,
@@ -219,9 +260,36 @@ export function createArtifactRenderer({
       ? prepareExampleFrames(framed, labels.exampleLoading, renderEmbeddedExamplePreview)
       : framed
     const placed = statuses.size ? insertExampleStatus(examples, statuses) : examples
-    return scrollableTables(placed, labels.table, uiSdk)
+    const htmlWithFrames = scrollableTables(
+      headingAnchors !== undefined && !renderers
+        ? linkArticleHeadings(placed, headingAnchors)
+        : placed,
+      labels.table,
+      uiSdk,
+    )
+    const outline = exampleInstallationOutline(
+      htmlWithFrames,
+      new Set(artifact.headings?.map(({ id }) => id)),
+      labels.exampleSetup,
+    )
+    const example = stableExampleFrames ? artifact.example : undefined
+    const selected = example && selectExample(example, example.variants, exampleContext(example))
+    const standaloneAnchor = selected?.setup ? nextInstallationAnchor() : undefined
+    if (standaloneAnchor)
+      outline.push({
+        anchor: standaloneAnchor,
+        text: labels.exampleSetup,
+        kind: "heading",
+        position: { index: artifact.headings?.length ?? 0, level: 2 },
+      })
+    return { html: htmlWithFrames, outline, standaloneAnchor }
   }
-  const renderExample = (example: NonNullable<Artifact["example"]>) => {
+  const exampleContext = (example: NonNullable<Artifact["example"]>) => ({
+    ...reading,
+    ...example.projectionContext,
+    ...example.contextScope?.values,
+  })
+  const renderExample = (example: NonNullable<Artifact["example"]>, standaloneAnchor?: string) => {
     const frame = {
       class: fumadocs ? "doc-preview-surface" : "example",
       "data-docs-example-frame": "",
@@ -244,23 +312,27 @@ export function createArtifactRenderer({
       "data-docs-controls": example.controls ? JSON.stringify(example.controls) : undefined,
     }
     const fallback = () => fumadocs && <p>{labels.exampleNoScript}</p>
-    const context = { ...reading, ...example.projectionContext, ...example.contextScope?.values }
+    const context = exampleContext(example)
     const selected = selectExample(example, example.variants, context)
     return stableExampleFrames ? (
-      <div {...frame} data-docs-stable-example="">
-        <p data-docs-example-loading="" role="status">
-          {labels.exampleLoading}
-        </p>
-        {selected &&
-          renderExamplePreview(
-            example.id,
-            selected,
-            context,
-            !!(example.variants || selected.files?.length || selected.setup),
-            example.contextScope,
-          )}
-        <div {...host}>{fallback()}</div>
-      </div>
+      <>
+        <div {...frame} data-docs-stable-example="">
+          <p data-docs-example-loading="" role="status">
+            {labels.exampleLoading}
+          </p>
+          {selected &&
+            renderExamplePreview(
+              example.id,
+              selected,
+              context,
+              !!(example.variants || selected.files?.length || selected.setup),
+              example.contextScope,
+            )}
+          <div {...host}>{fallback()}</div>
+        </div>
+        {selected?.setup &&
+          installation(selected, context, standaloneAnchor ?? nextInstallationAnchor())}
+      </>
     ) : (
       <div {...frame} {...host}>
         {fallback()}

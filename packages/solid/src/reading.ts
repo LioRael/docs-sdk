@@ -194,6 +194,7 @@ function ReadingProgress(props: {
     },
   )
   return createComponent(Progress, {
+    "data-docs-reading-progress": "",
     ref: setRoot,
     get value() {
       return readingProgressValue(props.value === undefined ? progress() : props.value)

@@ -211,6 +211,8 @@
     "./ask-ai.css": "./styles/ask-ai.css",
     "./verified-examples.css": "./styles/verified-examples.css",
     "./default-theme.css": "./styles/default-theme.css",
+    "./islands.css": "./styles/islands.css",
+    "./islands-fonts.css": "./styles/islands-fonts.css",
     "./fonts.css": "./styles/fonts.css",
     "./fonts/*": "./styles/fonts/*",
     "./navigation": {
@@ -242,6 +244,7 @@
     "@docs-sdk-dev/reader": "0.4.0",
     "@docs-sdk-dev/core": "0.4.0",
     "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/web": "0.1.0-beta.24",
     "parse5": "8.1.1"
   }
 }

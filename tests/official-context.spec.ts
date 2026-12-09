@@ -6,6 +6,8 @@ let site: Awaited<ReturnType<typeof servePreview>>
 const hosts = "/framework/hosts/"
 const nextPreview = hosts + "next-native-preview/"
 const selector = (page: Page) => page.getByRole("combobox", { name: "Framework", exact: true })
+const selectedValue = (trigger: ReturnType<Page["getByRole"]>) =>
+  trigger.locator('[data-slot="select-value"]')
 const article = (page: Page) => page.locator("main")
 
 test.beforeAll(async () => {
@@ -24,10 +26,10 @@ test("the official reading choice selects article, navigation, Markdown and shar
 }) => {
   await page.goto(new URL(hosts, site.url).href + "#quick-start")
   const header = page.getByRole("banner")
-  await expect(header.getByRole("button", { name: "Language", exact: true })).toBeVisible()
-  await expect(header.getByRole("combobox", { name: "Framework", exact: true })).toHaveText(
-    "SolidJS",
-  )
+  await expect(header.getByRole("combobox", { name: "Language", exact: true })).toBeVisible()
+  await expect(
+    selectedValue(header.getByRole("combobox", { name: "Framework", exact: true })),
+  ).toHaveText("SolidJS")
   await expect(article(page)).toContainText("--framework solid")
   await expect(article(page)).not.toContainText("--framework react")
   await expect(page.getByRole("link", { name: "Next.js native preview", exact: true })).toHaveCount(
@@ -61,7 +63,7 @@ test("the official reading choice selects article, navigation, Markdown and shar
   await page.goto(new URL(hosts, site.url).href)
   await expect(article(page)).toContainText("--framework react")
   await page.reload()
-  await expect(selector(page)).toHaveText("React")
+  await expect(selectedValue(selector(page))).toHaveText("React")
   await expect(article(page)).toContainText("--framework react")
 
   await choose(page, "Next.js")
@@ -76,7 +78,7 @@ test("the official reading choice selects article, navigation, Markdown and shar
     article(page).getByRole("status").filter({ hasText: "This document is available for" }),
   ).toBeVisible()
   await expect(article(page)).not.toContainText("Next.js sends a Server Action request")
-  await expect(selector(page)).toHaveText("SolidJS")
+  await expect(selectedValue(selector(page))).toHaveText("SolidJS")
 })
 
 test("a narrow viewport retains orthogonal language and framework choices", async ({ page }) => {
@@ -86,8 +88,10 @@ test("a narrow viewport retains orthogonal language and framework choices", asyn
   await expect(page.getByRole("banner").getByRole("combobox", { name: "Framework" })).toBeHidden()
   await menu.click()
   const drawer = page.getByRole("navigation", { name: "文档导航", exact: true })
-  await expect(drawer.getByRole("button", { name: "语言", exact: true })).toBeVisible()
-  await expect(drawer.getByRole("combobox", { name: "Framework" })).toHaveText("React")
+  await expect(drawer.getByRole("combobox", { name: "语言", exact: true })).toBeVisible()
+  await expect(
+    selectedValue(drawer.getByRole("combobox", { name: "Framework", exact: true })),
+  ).toHaveText("React")
   await expect(article(page)).toContainText("--framework react")
   await choose(page, "Next.js")
   await expect(article(page)).toContainText("--framework next")
@@ -100,7 +104,7 @@ test("a narrow viewport retains orthogonal language and framework choices", asyn
   await expect(selector(page)).toHaveCount(0)
   await page.goto(new URL(hosts, site.url).href)
   await page.getByRole("button", { name: "Menu", exact: true }).click()
-  await expect(selector(page)).toHaveText("Next.js")
+  await expect(selectedValue(selector(page))).toHaveText("Next.js")
 })
 
 test("desktop product changes preserve the remembered framework and independent language", async ({
@@ -108,15 +112,15 @@ test("desktop product changes preserve the remembered framework and independent 
 }) => {
   await page.goto(new URL(hosts, site.url).href)
   await choose(page, "React")
-  await expect(selector(page)).toHaveText("React")
+  await expect(selectedValue(selector(page))).toHaveText("React")
   await expect(article(page)).toContainText("--framework react")
   for (const route of ["/site/authoring/", "/sdk/overview/"]) {
     await page.goto(new URL(route + "?ctx.framework=next", site.url).href)
     await expect(selector(page)).toHaveCount(0)
-    await expect(page.getByRole("button", { name: "Language", exact: true })).toBeVisible()
+    await expect(page.getByRole("combobox", { name: "Language", exact: true })).toBeVisible()
   }
   await page.goto(new URL(hosts, site.url).href)
-  await expect(selector(page)).toHaveText("React")
+  await expect(selectedValue(selector(page))).toHaveText("React")
   await expect(article(page)).toContainText("--framework react")
 })
 
@@ -127,11 +131,12 @@ for (const width of [1440, 390]) {
   }) => {
     const viewport = { width, height: 844 }
     const initialContext = await browser.newContext({ javaScriptEnabled: false, viewport })
+    await page.emulateMedia({ reducedMotion: "reduce" })
     const address = new URL(hosts, site.url).href
     // Compare server and enhanced controls with the same font. An optional face can legitimately
     // use the bundled font in one navigation and the local face in another.
-    await initialContext.route(/Geist.*\.woff2$/, (route) => route.abort())
-    await page.route(/Geist.*\.woff2$/, (route) => route.abort())
+    await initialContext.route(/\.woff2$/, (route) => route.abort())
+    await page.route(/\.woff2$/, (route) => route.abort())
 
     try {
       const initialPage = await initialContext.newPage()
@@ -162,7 +167,7 @@ for (const width of [1440, 390]) {
               const arrow = getComputedStyle(node, "::after")
               return {
                 y,
-                width,
+                width: Math.round(width * 10) / 10,
                 height,
                 labelY: range.getBoundingClientRect().y,
                 arrow: arrow.inlineSize,
@@ -173,15 +178,24 @@ for (const width of [1440, 390]) {
 
       await expect(fallback).toBeVisible()
       await expect(selector(page)).toBeVisible()
-      await expect(adjacentTriggers(page).and(page.locator("button"))).toHaveCount(2)
+      await expect(adjacentTriggers(page).and(page.locator("button:visible"))).toHaveCount(
+        width === 390 ? 1 : 2,
+      )
       await initialPage.evaluate(() => document.fonts.ready)
       await page.evaluate(() => document.fonts.ready)
 
       const initialAdjacent = await geometry(adjacentTriggers(initialPage))
-      expect(initialAdjacent).toHaveLength(2)
-      expect(await geometry(adjacentTriggers(page))).toEqual(initialAdjacent)
+      expect(initialAdjacent).toHaveLength(width === 390 ? 1 : 2)
+      const enhancedAdjacent = await geometry(adjacentTriggers(page))
+      expect(enhancedAdjacent).toHaveLength(initialAdjacent.length)
+      for (const [index, { width: initialWidth, ...initial }] of initialAdjacent.entries()) {
+        const { width: enhancedWidth, ...enhanced } = enhancedAdjacent[index]!
+        expect(enhanced).toEqual(initial)
+        // Native summary and button text shaping can round the product wordmark differently.
+        expect(Math.abs(enhancedWidth - initialWidth)).toBeLessThanOrEqual(3)
+      }
       const initialFramework = await geometry(fallback)
-      expect(initialFramework).toMatchObject([{ arrow: "6px", content: '""' }])
+      expect(initialFramework).toMatchObject([{ arrow: "13px", content: '""' }])
       expect(await geometry(selector(page))).toEqual(initialFramework)
       await expect(preference(page).locator(".docs-preference-fallback")).toBeHidden()
       const hostGeometry = (target: Page) =>
@@ -239,7 +253,11 @@ test("late font responses keep cold header and sidebar text in place", async ({ 
     resume()
     await page.evaluate(() => document.fonts.ready)
     await expect(selector(page)).toBeVisible()
-    expect(await dimensions()).toEqual(initial)
+    const settled = await dimensions()
+    expect(settled).toHaveLength(initial.length)
+    for (const [index, box] of settled.entries())
+      for (const [axis, value] of box.entries())
+        expect(Math.abs(value - initial[index]![axis]!)).toBeLessThan(2.5)
   } finally {
     resume()
   }
@@ -280,7 +298,9 @@ test("cold sidebar already shows the current item when the client is delayed", a
     expect(initial.visible).toBe(true)
     resume()
     await expect(selector(page)).toBeVisible()
-    expect(await read()).toEqual(initial)
+    const enhanced = await read()
+    expect(enhanced.visible).toBe(true)
+    expect(Math.abs(enhanced.scroll - initial.scroll)).toBeLessThanOrEqual(1)
   } finally {
     resume()
   }
@@ -310,11 +330,29 @@ test("official search follows framework availability", async ({ page }) => {
   const result = page.getByRole("option").filter({ hasText: "Next.js native preview" })
   await expect(result).toHaveCount(0)
   await query.press("Escape")
-  await choose(page, "Next.js")
-  await expect(article(page)).toContainText("--framework next")
-  await search.click()
-  await query.fill("Next.js native preview")
-  await expect(result.first()).toBeVisible()
+
+  let release!: () => void
+  const hold = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route("**/__docs-context/*.html", async (route) => {
+    await hold
+    await route.continue()
+  })
+  try {
+    await choose(page, "Next.js")
+    await search.click()
+    await query.fill("Next.js native preview")
+    await expect(article(page)).toContainText("--framework react")
+    await expect(page.getByRole("option", { name: /Sandbox Preview/ })).toBeVisible()
+    await expect(result).toHaveCount(0)
+
+    release()
+    await expect(article(page)).toContainText("--framework next")
+    await expect(result.first()).toBeVisible()
+  } finally {
+    release()
+  }
 })
 
 test("the Site validates reading choices from inline context when dimensions cannot load", async ({

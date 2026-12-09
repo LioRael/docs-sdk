@@ -93,11 +93,7 @@ const surfaceMembers = [
     "FileTreeExample",
     "Expand the content branch or reveal guide.mdx. Activating the file displays its name.",
   ],
-  [
-    "media-zoom",
-    "MediaZoomExample",
-    "The labelled preview opens a larger view of the Docs SDK app icon.",
-  ],
+  ["media-zoom", "MediaZoomExample", "Open the Docs SDK cover to inspect it at a larger size."],
   [
     "reference-link",
     "ReferenceLinkExample",

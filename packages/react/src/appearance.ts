@@ -40,6 +40,7 @@ export function ThemeSwitcher({
   return createElement(
     ToggleGroup,
     {
+      ...{ "data-docs-appearance-options": "" },
       "aria-label": label ?? messages?.appearance ?? "Appearance",
       value: [value],
       deselectable: false,

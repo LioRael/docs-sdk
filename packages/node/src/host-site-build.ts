@@ -48,3 +48,10 @@ export {
   workbenchSource,
 } from "./workbench.js"
 export { hasPassiveThemeSlots } from "./theme-markup-analysis.js"
+export {
+  devConfigDraft,
+  patchDevConfig,
+  previewDevConfig,
+  readDevConfig,
+  saveDevConfig,
+} from "./dev-config.js"

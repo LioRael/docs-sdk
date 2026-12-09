@@ -22,6 +22,8 @@ import {
   createTreeController,
 } from "@ui-sdk/solid/tree"
 
+import { ZoomImage } from "./media-zoom.js"
+
 export const FileTree = {
   Root: Tree,
   Node: TreeItem,
@@ -35,12 +37,14 @@ export {
   createPopoverController as createReferencePreviewBehavior,
 }
 export const MediaZoom: {
+  Image: typeof ZoomImage
   Root: typeof Dialog
   Trigger: typeof DialogTrigger
   Preview: typeof DialogContent
   Title: typeof DialogTitle
   Close: typeof DialogClose
 } = {
+  Image: ZoomImage,
   Root: Dialog,
   Trigger: DialogTrigger,
   Preview: DialogContent,

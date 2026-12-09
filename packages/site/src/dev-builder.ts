@@ -1,3 +1,6 @@
+import { stat } from "node:fs/promises"
+import { join } from "node:path"
+import { siteAccessFile } from "@docs-sdk-dev/node/internal/site-build"
 import {
   createSemanticIndexBuilder,
   createManifestBuilder,
@@ -46,12 +49,17 @@ async function openDevCaches(root: string) {
   }
 }
 
-export function createDevBuilder(root: string) {
+export function devStateRoot(root: string, ssr: boolean) {
+  return ssr ? join(root, ".docs-sdk", "dev-ssr") : root
+}
+
+export function createDevBuilder(root: string, ssr = false, workbench = false) {
+  const stateRoot = devStateRoot(root, ssr)
   let caches: ReturnType<typeof openDevCaches> | undefined
   return async function build(): Promise<DevBuildReply> {
     try {
       const [{ projections, assemblies, builders, save }, snapshot] = await Promise.all([
-        (caches ??= openDevCaches(root)),
+        (caches ??= openDevCaches(stateRoot)),
         capture(root),
       ])
       const sourceStats = assemblies.sources!.stats()
@@ -59,16 +67,28 @@ export function createDevBuilder(root: string) {
       const previousCollections = assemblies.collectionStats()
       const { hits, misses } = projections.stats()
       const ogCache: DevOgCache["documents"] = Object.create(null)
-      const result = await buildProjectSnapshot(root, snapshot, {
-        includeDrafts: true,
-        accessSsr: true,
-        projections,
-        assemblies,
-        builders,
-        onOgCache(document, observation) {
-          ogCache[document] = observation
+      const result = await buildProjectSnapshot(
+        root,
+        snapshot,
+        {
+          includeDrafts: true,
+          accessSsr: true,
+          ...(ssr && { ssr, requestOnly: true, stateRoot }),
+          projections,
+          assemblies,
+          builders,
+          onOgCache(document, observation) {
+            ogCache[document] = observation
+          },
         },
-      })
+        ssr || workbench,
+      )
+      const accessAware =
+        result.serverDirectory &&
+        (await stat(join(stateRoot, result.serverDirectory, siteAccessFile)).then(
+          () => true,
+          () => false,
+        ))
       await save()
       const after = projections.stats(),
         sourceAfter = assemblies.sources!.stats()
@@ -82,7 +102,7 @@ export function createDevBuilder(root: string) {
           ...(result.webCacheReason && { webCacheReason: result.webCacheReason }),
           entities: result.entityIndex,
           compiledExamples: result.compiledExamples,
-          ...(result.serverDirectory && { accessAware: true }),
+          ...(accessAware && { accessAware: true }),
           sources: {
             reused: sourceAfter.hits - sourceStats.hits,
             stored: sourceAfter.loads - sourceStats.loads,

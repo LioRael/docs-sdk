@@ -390,7 +390,9 @@ async function checkRender(
           }
           const body = node.querySelector('.example-body[aria-busy="false"]')
           const text = body?.textContent?.trim()
-          const labels = JSON.parse(document.body.dataset.docsLabels ?? "{}")
+          const labels = JSON.parse(
+            document.head.querySelector("script[data-docs-labels]")?.textContent ?? "{}",
+          )
           return (
             !!body &&
             (!!body.firstElementChild || !!text) &&

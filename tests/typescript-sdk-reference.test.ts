@@ -179,6 +179,6 @@ test("the real Site configuration reference publishes declarations and traceable
   assert.match(markdown, /export type DocsConfig = ProjectConfig &/)
   assert.match(
     await publication.readText("sdk/site-config/index.html"),
-    /<h2[^>]*>ThemePreset<\/h2>/,
+    /<h2[^>]*><a [^>]*href="#theme-preset"[^>]*>ThemePreset<\/a><\/h2>/,
   )
 })

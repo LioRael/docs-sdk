@@ -50,7 +50,8 @@ test("theme resolution is isolated, serializable and inherits individual appeara
 })
 
 test("built-in presets resolve distinct tokens and accept site overrides", () => {
-  const ui = resolveTheme()
+  const islands = resolveTheme()
+  const ui = resolveTheme({ preset: "uisdk" })
   const fuma = resolveTheme({
     preset: "fumadocs",
     density: "compact",
@@ -60,6 +61,7 @@ test("built-in presets resolve distinct tokens and accept site overrides", () =>
       layout: { sidebarWidth: "300px" },
     },
   })
+  assert.equal(islands.light.layout.sidebarWidth, "320px")
   assert.equal(ui.light.layout.sidebarWidth, "256px")
   assert.equal(fuma.light.layout.sidebarWidth, "300px")
   assert.equal(fuma.light.colors.canvas, "#fff")

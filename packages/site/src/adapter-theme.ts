@@ -1,7 +1,8 @@
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import type { ResolvedTheme } from "@docs-sdk-dev/core/theme"
+import { islandsRules, islandsStyleBoundary } from "./islands-style.js"
+import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
 
 /** The standalone Site owns its document. Host integrations retain the subtree selectors in the source CSS. */
 function forWholeDocument(css: string) {
@@ -14,6 +15,7 @@ export async function themeStyles(
   theme: ResolvedTheme,
   output: string,
   digest: (value: Uint8Array) => string,
+  { splitFeatures, islands: includeIslands }: { splitFeatures: boolean; islands: boolean },
 ) {
   const readAsset = (file: string) =>
     readFile(new URL(`../assets/${file}`, import.meta.url), "utf8")
@@ -27,10 +29,10 @@ export async function themeStyles(
         : ""
   const fumadocs = theme.skin === "fumadocs"
   const [
-    components,
+    componentSource,
     sharedControls,
     documentComponents,
-    presetStyles,
+    presetSource,
     upstream,
     license,
     codeLines,
@@ -59,6 +61,39 @@ export async function themeStyles(
       : "",
     readShared("internal/code-lines.css").then((bytes) => forWholeDocument(bytes.toString("utf8"))),
   ])
+  type Feature =
+    | "examples"
+    | "article"
+    | "search-overlay"
+    | "dimensions"
+    | "home"
+    | "outline-range"
+    | "docked-outline"
+    | "chrome-controls"
+    | "repository"
+  const sharedFeatures = new Map<Feature, string[]>()
+  const islandsFeatures = new Map<Feature, string[]>()
+  function split(css: string, collect: Map<Feature, string[]>) {
+    if (!splitFeatures || fumadocs) return css
+    const marker =
+      /\/\* docs:(?:end-)?(?:examples|article|search-overlay|dimensions|home|outline-range|docked-outline|chrome-controls|repository) \*\//
+    const shell = css.replace(
+      /\/\* docs:(examples|article|search-overlay|dimensions|home|outline-range|docked-outline|chrome-controls|repository) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
+      (_, feature: Feature, block: string) => {
+        if (marker.test(block)) throw new Error("Site feature styles must be separate blocks.")
+        if (feature === "search-overlay" && !includeIslands) return block
+        const blocks = collect.get(feature) ?? []
+        blocks.push(block)
+        collect.set(feature, blocks)
+        return ""
+      },
+    )
+    if (marker.test(shell)) throw new Error("Site feature styles must have a matching end marker.")
+    return shell
+  }
+  const controls = split(sharedControls, sharedFeatures)
+  const components = split(componentSource, sharedFeatures)
+  const presetStyles = split(presetSource, sharedFeatures)
   const fontFiles = ["Geist", "Geist-Latin", "Geist-Mono", "Geist-Mono-Latin"]
   const fonts =
     theme.skin === "default"
@@ -86,6 +121,39 @@ export async function themeStyles(
           notice: `Geist: SIL Open Font License 1.1, see ./${noticeFile}`,
         }))
       : undefined
+  const islandsLayout =
+    theme.preset === "default" ? theme.light.layout : resolveTheme().light.layout
+  const islands =
+    includeIslands && theme.skin === "default"
+      ? await Promise.all([
+          readShared("islands.css"),
+          readShared("islands-fonts.css"),
+          ...["Inter", "Inter-Tight", "IBM-Plex-Mono"].map(async (name) => {
+            const source = `fonts/islands/${name}.woff2`
+            const [font, license] = await Promise.all([
+              readShared(source),
+              readShared(`fonts/islands/${name}-OFL.txt`),
+            ])
+            const file = `${name}-${digest(font).slice(0, 12)}.woff2`
+            const notice = `${name}-OFL-${digest(license).slice(0, 12)}.txt`
+            await Promise.all([
+              writeFile(join(output, "assets", file), font),
+              writeFile(join(output, "assets", notice), license),
+            ])
+            return { source, file, notice }
+          }),
+        ]).then(([styles, fontFaces, ...fonts]) => {
+          const css = fonts.reduce(
+            (current, { source, file }) => current.replace("./" + source, "./" + file),
+            fontFaces.toString("utf8"),
+          )
+          const { mobileBreakpoint: mobile, narrowBreakpoint: narrow } = islandsLayout
+          return `/*! ${fonts.map(({ notice }) => "./" + notice).join(", ")} */
+${css}
+${islandsStyleBoundary(mobile, narrow)}
+${islandsRules(split(styles.toString("utf8"), islandsFeatures), mobile, narrow)}`
+        })
+      : undefined
   const notice = fonts?.notice ?? license
   const { mobileBreakpoint, narrowBreakpoint } = theme.light.layout
   const lensoStyles = upstream
@@ -100,7 +168,7 @@ export async function themeStyles(
     .replaceAll(/(?:width < 80rem|max-width: 64rem)/g, `width <= ${narrowBreakpoint}`)
   const tokens = themeTokenStyles(theme)
   function styles(documentRules = "") {
-    const shared = forWholeDocument(sharedControls + components)
+    const shared = forWholeDocument(controls + components)
     const rules = fumadocs
       ? `@layer shared, lenso-docs, lenso-theme, adapter;
 @layer shared { ${shared} }
@@ -118,8 +186,29 @@ ${responsive}
 }
 `
   }
+  const features = [...new Set([...sharedFeatures.keys(), ...islandsFeatures.keys()])].map(
+    (feature) => {
+      const common = sharedFeatures.get(feature)?.join("\n")
+      const scoped = islandsFeatures.get(feature)?.join("\n")
+      const css = common
+        ? "@layer docs.components {" +
+          forWholeDocument(common)
+            .replaceAll("/* mobile */560px", mobileBreakpoint)
+            .replaceAll("/* narrow */900px", narrowBreakpoint) +
+          "}"
+        : ""
+      const islandsCss = scoped
+        ? '@scope (html[data-docs-islands-site][data-docs-preset="default"]) {' +
+          islandsRules(scoped, islandsLayout.mobileBreakpoint, islandsLayout.narrowBreakpoint) +
+          "}"
+        : ""
+      return { feature, css: css + islandsCss }
+    },
+  )
   return {
     base: styles(),
+    features,
+    islands,
     documentComponents: documentComponents && styles(documentComponents),
     codeLines: "@layer docs.components { " + codeLines + " }",
   }

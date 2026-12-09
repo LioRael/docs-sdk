@@ -132,6 +132,49 @@ export interface ThemePreset {
   title: string
   tokens?: ThemeTokens
 }
+export const themeChromeChoices = {
+  header: ["sidebar", "top", "hidden"],
+  footer: ["fixed", "scroll", "hidden"],
+  mobileFooter: ["fixed", "scroll", "hidden"],
+  footerAgentResources: ["on", "off"],
+  mobileOutline: ["pinned", "header"],
+  sections: ["horizontal", "vertical"],
+  titleNavigation: ["on", "off"],
+  bottomNavigation: ["on", "off"],
+  selectorStyle: ["separate", "group"],
+  appearance: ["auto", "outline", "footer", "header", "sidebar", "hidden"],
+  search: ["on", "off"],
+  headingAnchors: ["on", "off"],
+  openAsMarkdown: ["on", "off"],
+  scrollToTop: ["auto", "on", "off"],
+} as const
+
+export type SiteThemeChrome = {
+  [Key in keyof typeof themeChromeChoices]?: (typeof themeChromeChoices)[Key][number]
+} & {
+  /** Place search filters at the inline start or end by dimension ID. */
+  searchFilterPlacement?: Readonly<Record<string, "start" | "end">>
+}
+
+export function themeChromeAttributes(chrome: SiteThemeChrome | undefined) {
+  return {
+    "data-docs-header": chrome?.header,
+    "data-docs-footer": chrome?.footer,
+    "data-docs-mobile-footer": chrome?.mobileFooter,
+    "data-docs-footer-agent-resources": chrome?.footerAgentResources,
+    "data-docs-mobile-outline": chrome?.mobileOutline,
+    "data-docs-sections": chrome?.header === "top" ? "horizontal" : chrome?.sections,
+    "data-docs-title-navigation": chrome?.titleNavigation,
+    "data-docs-bottom-navigation": chrome?.bottomNavigation,
+    "data-docs-selector-style": chrome?.selectorStyle,
+    "data-docs-appearance-placement": chrome?.appearance,
+    "data-docs-search-availability": chrome?.search,
+    "data-docs-heading-anchors": chrome?.headingAnchors,
+    "data-docs-open-as-markdown": chrome?.openAsMarkdown,
+    "data-docs-scroll-to-top": chrome?.scrollToTop,
+  }
+}
+
 export interface ThemeConfig {
   /** Installed package entry for trusted Web builds. */
   module?: string
@@ -144,6 +187,7 @@ export interface ThemeConfig {
   density?: Density
   contrast?: Contrast
   tokens?: ThemeTokens
+  chrome?: SiteThemeChrome
   /** Keep the built-in skin, replace only the skin, or supply all styles including tokens. */
   cssMode?: "extend" | "replace-skin" | "replace"
 }
@@ -154,6 +198,7 @@ export interface ResolvedTheme {
   density: Density
   contrast: Contrast
   cssMode: NonNullable<ThemeConfig["cssMode"]>
+  chrome?: SiteThemeChrome
   light: Values
   dark: Values
 }
@@ -161,6 +206,54 @@ export interface ResolvedTheme {
 const builtInPresets = new Map<string, ThemeTokens>([
   [
     "default",
+    {
+      colors: {
+        canvas: { light: "#ffffff", dark: "#151715" },
+        surface: { light: "#e7e9e5", dark: "#323632" },
+        elevated: { light: "#f5f6f4", dark: "#202320" },
+        text: { light: "#1d211e", dark: "#f4f6f3" },
+        muted: { light: "#4d534e", dark: "#bec6be" },
+        border: { light: "#d7dad5", dark: "#424842" },
+        control: { light: "#737b73", dark: "#a1a9a1" },
+        accent: { light: "#345344", dark: "#c5d9c8" },
+        onAccent: { light: "#ffffff", dark: "#151715" },
+      },
+      typography: {
+        body: "Inter,ui-sans-serif,system-ui,sans-serif",
+        heading: '"Inter Tight",Inter,ui-sans-serif,system-ui,sans-serif',
+        code: '"IBM Plex Mono",ui-monospace,monospace',
+        bodyLineHeight: "1.6",
+        titleSize: "clamp(36px,3.5vw,44px)",
+        titleTracking: "-.035em",
+        sectionSize: "26px",
+        heading3Size: "19px",
+        heading4Size: "15px",
+        brandSize: "22px",
+        codeSize: "13px",
+        leadSize: "16px",
+      },
+      layout: {
+        headerHeight: "64px",
+        sidebarWidth: "320px",
+        contentWidth: "620px",
+        outlineWidth: "320px",
+        columnGap: "6px",
+        readingMeasure: "620px",
+        mobileBreakpoint: "760px",
+        narrowBreakpoint: "1120px",
+        scrollOffset: "1rem",
+      },
+      spacing: { pageInset: "24px", sectionGap: "32px", paragraphGap: "12px" },
+      shape: { panelRadius: "14px" },
+      code: {
+        background: { light: "#edefea", dark: "#323632" },
+        header: { light: "#edefea", dark: "#323632" },
+        border: { light: "#edefea", dark: "#323632" },
+      },
+    },
+  ],
+  [
+    "uisdk",
     {
       colors: {
         canvas: { light: "#f6f6f6", dark: "#111111" },
@@ -311,6 +404,7 @@ function validateTokens(tokens: ThemeTokens | undefined, field: string) {
     }
   }
 }
+
 export function defineTokens(preset: ThemePreset): ThemePreset {
   checkFields(preset, "site.theme.presets[]", ["id", "title", "tokens"])
   if (
@@ -335,6 +429,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     "contrast",
     "tokens",
     "cssMode",
+    "chrome",
     "module",
     "clientModule",
   ])
@@ -387,7 +482,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
         }
       : undefined,
     presets.get(preset),
-    themeTokens,
+    preset === "uisdk" ? undefined : themeTokens,
     config.tokens,
   ]
   function resolve(scheme: Scheme): Values {
@@ -412,12 +507,34 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
       invalid("site.theme.tokens.layout.mobileBreakpoint", "must be smaller than narrowBreakpoint")
     return values
   }
+  const chrome = config.chrome
+  if (chrome !== undefined) {
+    checkFields(chrome, "site.theme.chrome", [
+      ...Object.keys(themeChromeChoices),
+      "searchFilterPlacement",
+    ])
+    const placement = chrome.searchFilterPlacement
+    if (placement !== undefined) {
+      checkFields(
+        placement,
+        "site.theme.chrome.searchFilterPlacement",
+        Object.keys(placement ?? {}),
+      )
+      for (const [key, edge] of Object.entries(placement))
+        choice(edge, ["start", "end"], "chrome.searchFilterPlacement." + key)
+    }
+    for (const [key, choices] of Object.entries(themeChromeChoices)) {
+      const value = chrome[key as keyof typeof themeChromeChoices]
+      if (value !== undefined) choice(value, choices, "chrome." + key)
+    }
+  }
   return {
     preset,
     skin: choice(config.skin, ["default", "fumadocs"], "skin"),
     density,
     contrast,
     appearance: choice(config.appearance, ["system", "light", "dark"], "appearance"),
+    ...(chrome && { chrome }),
     cssMode: choice(config.cssMode, ["extend", "replace-skin", "replace"], "cssMode"),
     light: resolve("light"),
     dark: resolve("dark"),

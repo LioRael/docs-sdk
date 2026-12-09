@@ -7,7 +7,7 @@ import { matchedRanges, type SearchResult } from "@docs-sdk-dev/reader/search"
 export type SectionSearchHit = Pick<
   SearchResult,
   "route" | "title" | "heading" | "subheading" | "snippet"
->
+> & { category?: string }
 
 export interface SectionSearchResult {
   readonly hit: SectionSearchHit

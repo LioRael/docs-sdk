@@ -316,7 +316,7 @@ test("dev serves the mount path and content of the active publication after roll
   assert.equal(await readEdition("latest", "original", "Latest publication"), latest)
 })
 
-test("dev inspects authored pages in a Markdown-only project", async (t) => {
+test("dev keeps inspection available without injecting the DevTools toolbar", async (t) => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "markdown-site-"))
@@ -333,7 +333,7 @@ test("dev inspects authored pages in a Markdown-only project", async (t) => {
     assert.equal(page.status, 200)
     const html = await page.text()
     assert.match(html, /Hello from a file/)
-    assert.match(html, /Inspect this page/)
+    assert.doesNotMatch(html, /Inspect this page|docs-dev-toolbar/)
     const inspector = await fetch(new URL("/__docs/inspect?route=/guide/start/", dev.url))
     assert.equal(inspector.status, 200)
     const details = await inspector.text()
@@ -342,6 +342,35 @@ test("dev inspects authored pages in a Markdown-only project", async (t) => {
     assert.equal((await fetch(new URL("/__docs/inspect?route=/missing/", dev.url))).status, 404)
   } finally {
     await dev.close()
+  }
+})
+
+test("SSR dev builds a request renderer without prebuilding page HTML and refreshes on save", async (t) => {
+  const directory = resolve(".docs-sdk")
+  await mkdir(directory, { recursive: true })
+  const root = await mkdtemp(resolve(directory, "request-dev-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  const source = resolve(root, "content/pages/guide/start.md")
+  await writeFile(source, "# Request-time guide\n\nFirst version.\n")
+  const server = await serveDev(root, { ssr: true, port: 0, workbench: true })
+  try {
+    const page = () => fetch(new URL("/guide/start/", server.url))
+    const site = resolve(root, ".docs-sdk/dev-ssr/dist/site")
+    await assert.rejects(readFile(resolve(site, "guide/start/index.html")), { code: "ENOENT" })
+    const first = await page()
+    assert.equal(first.status, 200)
+    const html = await first.text()
+    assert.match(html, /First version\./)
+    assert.match(html, /docs-dev-toolbar/)
+    const next = server.next()
+    await writeFile(source, "# Request-time guide\n\nSecond version.\n")
+    const result = await next
+    assert.equal(result.type, "built")
+    assert.match(await (await page()).text(), /Second version\./)
+    assert.equal((await fetch(new URL("/missing/", server.url))).status, 404)
+  } finally {
+    await server.close()
   }
 })
 

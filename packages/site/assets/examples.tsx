@@ -11,13 +11,17 @@ import {
 } from "solid-js"
 import { render, type JSX } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
-import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
-import { copyFeedback, copyIcon } from "@docs-sdk-dev/web/copy"
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
+import { CopyCodeIcon } from "@docs-sdk-dev/solid/internal/copy-icon"
 import { observe } from "@ui-sdk/core/observe"
 import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle"
 import { resolveContext } from "@docs-sdk-dev/reader"
-import { pageContext, watchPackageManager } from "./package-manager.ts"
+import {
+  pageContext,
+  supportedChoice,
+  selectChoice,
+  watchPackageManager,
+} from "./package-manager.ts"
 import examples, { sources } from "virtual:docs-examples"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
@@ -37,6 +41,9 @@ import { observeExampleContext } from "./example-context.ts"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
+import { ExampleInstallation } from "./example-installation.tsx"
+import { exampleSizeMotion } from "./example-size.ts"
+import { encode, numberCodeLines } from "./code-lines.ts"
 import { ExampleResetIcon } from "./example-reset-icon.tsx"
 import { fill, readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import "./example-trace.css"
@@ -78,28 +85,59 @@ type ExampleEditor = {
   reset(): void
 }
 
-function SetupInstructions(props: { setup: ExampleSetup }) {
-  const labels = readClientLabels()
+function mountInstallation(
+  host: HTMLElement,
+  setup: ExampleSetup,
+  labels: ReturnType<typeof readClientLabels>,
+) {
+  const frame = host.closest("[data-docs-example-frame]")
+  if (!frame) return
+  const fallback = frame.nextElementSibling
+  const published =
+    fallback instanceof HTMLElement && fallback.hasAttribute("data-docs-example-installation")
+      ? fallback
+      : undefined
+  const section = published ?? document.createElement("section")
+  const anchor = published
+    ? published.querySelector("h2")?.id || undefined
+    : document.getElementById("installation")
+      ? undefined
+      : "installation"
+  section.setAttribute("data-docs-example-installation", "")
+  if (!published) frame.after(section)
+  section.replaceChildren()
   const [manager, setManager] = createSignal(pageContext().packageManager)
   const lifetime = new AbortController()
-  onCleanup(() => lifetime.abort())
-  watchPackageManager(() => setManager(pageContext().packageManager), lifetime.signal)
-  const command = () => {
-    const commands = props.setup.installCommands
-    const name = manager()
-    return name && Object.hasOwn(commands, name)
-      ? commands[name as keyof typeof commands]
-      : commands.npm
+  function sync() {
+    setManager(pageContext().packageManager)
   }
-  return (
-    <details class="example-body">
-      <summary>{labels.exampleSetup}</summary>
-      <p>{props.setup.environment}</p>
-      <pre>
-        <code>{command()}</code>
-      </pre>
-    </details>
+  const dispose = render(
+    () => (
+      <ExampleInstallation
+        setup={setup}
+        manager={manager()}
+        title={labels.exampleSetup}
+        anchor={anchor}
+        linkHeading={
+          document.documentElement.hasAttribute("data-docs-islands-theme") &&
+          document.documentElement.dataset.docsHeadingAnchors !== "off"
+        }
+        labels={labels}
+        available={(value) => supportedChoice("packageManager", value)}
+        select={(value) => {
+          selectChoice("packageManager", value)
+          sync()
+        }}
+      />
+    ),
+    section,
   )
+  watchPackageManager(sync, lifetime.signal)
+  onCleanup(() => {
+    lifetime.abort()
+    dispose()
+    section.remove()
+  })
 }
 
 function ExampleWorkspace(props: {
@@ -110,7 +148,12 @@ function ExampleWorkspace(props: {
   children: JSX.Element
 }) {
   const labels = readClientLabels()
-  const hasCode = () => props.files.length > 0 || !!props.setup
+  untrack(() => {
+    if (props.setup) mountInstallation(props.host, props.setup, labels)
+  })
+  const sizeMotion = untrack(() => exampleSizeMotion(props.host))
+  onCleanup(sizeMotion.dispose)
+  const hasCode = () => props.files.length > 0
   const [view, updateView] = createSignal(
     untrack(() =>
       hasCode() && props.host.hasAttribute("data-docs-example-code-open") ? "code" : "preview",
@@ -130,40 +173,42 @@ function ExampleWorkspace(props: {
   const [result, setResult] = createSignal<{
     source: ExampleSource
     code?: string
-    highlighted?: ReturnType<typeof import("./highlight.ts").highlightExampleSource>
+    formatted?: ReturnType<typeof numberCodeLines>
+    highlighted?: boolean
   }>()
+  const preparedSources = new WeakMap<ExampleSource, NonNullable<ReturnType<typeof result>>>()
   createEffect(
     () => source(),
     (selected) => {
-      if (!selected) return
+      if (!selected || preparedSources.has(selected)) return
       const lifetime = new AbortController()
-      void selected.load(lifetime.signal).then(
-        (code) => {
+      void Promise.all([selected.load(lifetime.signal), import("./highlight.ts").catch(() => null)])
+        .then(([code, highlighter]) => {
           if (lifetime.signal.aborted) return
-          setResult({ source: selected, code })
-          void import("./highlight.ts").then(
-            ({ highlightExampleSource }) => {
-              if (lifetime.signal.aborted) return
-              const { docsSyntaxLight, docsSyntaxDark } = document.documentElement.dataset
-              const highlighted = highlightExampleSource(code, selected.file, {
-                light: docsSyntaxLight,
-                dark: docsSyntaxDark,
-              })
-              if (highlighted !== null) setResult({ source: selected, code, highlighted })
-            },
-            () => {},
-          )
-        },
-        () => {
+          const { docsSyntaxLight, docsSyntaxDark } = document.documentElement.dataset
+          const highlighted = highlighter?.highlightExampleSource(code, selected.file, {
+            light: docsSyntaxLight,
+            dark: docsSyntaxDark,
+          })
+          const prepared = {
+            source: selected,
+            code,
+            formatted: highlighted ?? numberCodeLines(encode(code.replaceAll("\r\n", "\n"))),
+            highlighted: !!highlighted,
+          }
+          preparedSources.set(selected, prepared)
+          setResult(prepared)
+        })
+        .catch(() => {
           if (!lifetime.signal.aborted) setResult({ source: selected })
-        },
-      )
+        })
       return () => lifetime.abort()
     },
   )
   const code = () => {
+    const selected = source()
     const current = result()
-    return current?.source === source() ? current : undefined
+    return current?.source === selected ? current : selected && preparedSources.get(selected)
   }
   const title = (path: string) => {
     const name = path.split("/").at(-1)!
@@ -183,6 +228,7 @@ function ExampleWorkspace(props: {
               <TabsTab value="code" class="docs-frame-tab">
                 {labels.exampleCode}
               </TabsTab>
+              <TabsIndicator />
             </TabsList>
           </Show>
           <Show when={view() === "preview" && props.editor}>
@@ -191,7 +237,10 @@ function ExampleWorkspace(props: {
                 <ToggleGroup
                   aria-label={labels.exampleTraceTools}
                   value={panel()}
-                  onValueChange={setPanel}
+                  onValueChange={(value) => {
+                    sizeMotion.beforeChange()
+                    setPanel(value)
+                  }}
                 >
                   <Toggle
                     value="props"
@@ -261,50 +310,19 @@ function ExampleWorkspace(props: {
                     >
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent align="end" sideOffset={6}>
+                    <SelectContent class="playground-file-menu" align="end" sideOffset={6}>
                       <SelectList />
                     </SelectContent>
                   </Select>
                 </Show>
-                <CopyButton
+                <CopyCodeIcon
+                  class="playground-tool playground-copy"
                   text={code()?.code ?? ""}
+                  label={labels.copyCode}
                   disabled={code()?.code === undefined}
                   copied={labels.copied}
                   failed={labels.copyFailed}
                   feedbackMs={1500}
-                  render={(attributes, state) => (
-                    <button
-                      {...attributes}
-                      class="playground-tool playground-copy"
-                      aria-label={copyFeedback(
-                        state.status,
-                        labels.copyCode,
-                        labels.copied,
-                        labels.copyFailed,
-                      )}
-                    >
-                      <svg
-                        aria-hidden="true"
-                        width="14"
-                        height="14"
-                        viewBox={copyIcon.viewBox}
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        {state.status === "copied" ? (
-                          <path d={copyIcon.confirm} />
-                        ) : (
-                          <>
-                            <rect {...copyIcon.front} />
-                            <path d={copyIcon.outline} />
-                          </>
-                        )}
-                      </svg>
-                    </button>
-                  )}
                 />
               </div>
             )}
@@ -330,16 +348,15 @@ function ExampleWorkspace(props: {
                   tabindex="0"
                   data-docs-example-source=""
                   data-highlighted={code()?.highlighted ? "" : undefined}
-                  style={{ "--docs-line-digits": `${code()?.highlighted?.digits ?? 2}ch` }}
+                  style={{ "--docs-line-digits": `${code()?.formatted?.digits ?? 2}ch` }}
                 >
-                  <Show when={code()?.highlighted} fallback={<code>{code()?.code}</code>}>
+                  <Show when={code()?.formatted} fallback={<code>{code()?.code}</code>}>
                     {(html) => <code innerHTML={html().code} />}
                   </Show>
                 </pre>
               </Show>
             </div>
           </Show>
-          <Show when={props.setup}>{(setup) => <SetupInstructions setup={setup()} />}</Show>
         </TabsPanel>
       </Show>
     </div>
@@ -480,7 +497,8 @@ function ExampleWorkspace(props: {
           value={view()}
           activation="manual"
           onValueChange={(next) => {
-            if (next === null) return
+            if (next === null || next === view()) return
+            sizeMotion.beforeChange(true)
             if (next === "code") setPanel([])
             setView(next)
           }}

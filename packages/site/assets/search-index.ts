@@ -14,6 +14,7 @@ type Hit = {
   subheadings?: { anchor: string; text: string }[]
   tags?: string[]
   products?: string[]
+  productSections?: string[]
 }
 export type SearchResult = {
   title: string
@@ -21,12 +22,14 @@ export type SearchResult = {
   subheading?: string
   route: string
   snippet: string
+  category?: string
 }
 /** What a reader narrows results to: a page scope (current context), a top-level section, and tags (any of them). */
 export type SearchFilter = {
   acceptRoute?(route: string, projection?: Record<string, string>): boolean
   scope?: string
   product?: string
+  productSection?: string
   section?: string
   tags?: readonly string[]
 }
@@ -121,9 +124,16 @@ export async function search(
       : compatible(record.context, context) && matchesCondition(record.projection, context)) &&
     (!filter.scope || within(record, filter.scope)) &&
     (!filter.product || !!record.products?.includes(filter.product)) &&
+    (!filter.productSection || !!record.productSections?.includes(filter.productSection)) &&
     (!section || within(record, section)) &&
     (!tags.length || !!record.tags?.some((tag) => tags.includes(tag)))
-  const narrowed = !!(filter.scope || filter.product || section || tags.length)
+  const narrowed = !!(
+    filter.scope ||
+    filter.product ||
+    filter.productSection ||
+    section ||
+    tags.length
+  )
   // The published locale index normally makes the first eight candidates sufficient. Edition, scope, section and tag
   // filters can discard candidates, so keep their wider search and backfill if a locale-only query encounters a mismatch.
   const limit = narrowed
@@ -143,6 +153,7 @@ export async function search(
       title: record.title,
       ...(record.heading ? { heading: record.heading } : {}),
       snippet: record.snippet,
+      category: filters.sections.find(({ value }) => within(record, value))?.label,
       ...(subheading
         ? {
             route: `${record.route.split("#")[0]}#${subheading.anchor}`,

@@ -604,7 +604,7 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
   },
   {
     name: "dev",
-    arguments: "[--port <port>] [--workbench]",
+    arguments: "[--port <port>] [--workbench] [--ssr]",
     summary:
       "Build, serve the site, rebuild on every save and update open pages in place; a failed build shows its error on the page.",
   },

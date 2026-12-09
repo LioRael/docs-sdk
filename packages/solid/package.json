@@ -203,6 +203,11 @@
       "types": "./dist/sandbox-preview.d.ts",
       "default": "./dist/sandbox-preview.js"
     },
+    "./internal/copy-icon": {
+      "types": "./dist/copy-icon.d.ts",
+      "browser": "./dist/copy-icon.browser.js",
+      "default": "./dist/copy-icon.js"
+    },
     "./content/copy": {
       "types": "./dist/copy.d.ts",
       "default": "./dist/copy.js"

@@ -5,9 +5,7 @@ description: "Open a larger media preview in a labelled dialog with a close acti
 
 # Media Zoom
 
-## Interactive preview
-
-<Example ref="framework-media-zoom" />
+<Example ref="framework-media-zoom" anchor="interactive-preview" />
 
 ## Usage and source code
 
@@ -16,18 +14,10 @@ description: "Open a larger media preview in a labelled dialog with a close acti
 
 ```tsx
 import { MediaZoom } from "@docs-sdk-dev/solid/content/interactive"
+import "@docs-sdk-dev/solid/image-zoom.css"
 
 export function Zoom() {
-  return (
-    <MediaZoom.Root>
-      <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-      <MediaZoom.Preview>
-        <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-        <img src="/favicon.ico" alt="Docs SDK app icon" />
-        <MediaZoom.Close>Close</MediaZoom.Close>
-      </MediaZoom.Preview>
-    </MediaZoom.Root>
-  )
+  return <MediaZoom.Image src="/favicon.ico" alt="Docs SDK app icon" />
 }
 ```
 
@@ -38,18 +28,10 @@ export function Zoom() {
 "use client"
 
 import { MediaZoom } from "@docs-sdk-dev/react/content/client"
+import "@docs-sdk-dev/react/image-zoom.css"
 
 export function Zoom() {
-  return (
-    <MediaZoom.Root>
-      <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-      <MediaZoom.Preview>
-        <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-        <img src="/favicon.ico" alt="Docs SDK app icon" />
-        <MediaZoom.Close>Close</MediaZoom.Close>
-      </MediaZoom.Preview>
-    </MediaZoom.Root>
-  )
+  return <MediaZoom.Image src="/favicon.ico" alt="Docs SDK app icon" />
 }
 ```
 
@@ -58,11 +40,11 @@ export function Zoom() {
 
 ## Anatomy
 
-`Root` is a dialog. `Trigger` opens it, `Preview` renders the dialog content, `Title` names it, and `Close` dismisses it. `createMediaZoomBehavior` creates its dialog controller.
+`Image` opens a single image from its inline position. Wrap images in an element with `data-docs-image-zoom-group` to opt into gallery navigation. For custom previews, `Root` is a dialog. `Trigger` opens it, `Preview` renders the dialog content, `Title` names it, and `Close` dismisses it. `createMediaZoomBehavior` creates its dialog controller.
 
 ## State, styling and accessibility
 
-Keep the title and close control in the preview. Escape dismisses the dialog and focus returns to its trigger. Constrain preview dimensions on small viewports. Zoom here changes the presentation of the media in a dialog.
+Keep the title and close control in the preview. Escape dismisses the dialog and focus returns to its trigger. Double-click or pinch to zoom in. Drag down on a touch screen to dismiss the viewer.
 
 ## Rendering and projection
 

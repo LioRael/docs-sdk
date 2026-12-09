@@ -58,7 +58,7 @@ import { defineTemplate } from "@docs-sdk-dev/core/authoring"
         `export default function Demo(){ return <p>Running ${name} API</p> }`,
       )
     }
-    server = await serveDev(root, { port: 0, log() {} })
+    server = await serveDev(root, { port: 0, workbench: true, log() {} })
     const loaded: string[] = []
     page.on("request", (request) => {
       const name = new URL(request.url()).pathname.match(/\/(legacy|current)-[^/]+\.js$/)?.[1]
@@ -76,10 +76,18 @@ import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Play")
     await expect(page.getByText("Running legacy API")).toBeVisible()
     expect(loaded).toEqual(["legacy"])
-    await page.getByRole("link", { name: "Inspect this page" }).click()
-    await expect(page).toHaveTitle("Inspect · Play")
+    const guideUrl = page.url()
+    await expect(page.getByRole("link", { name: "Inspect this page" })).toHaveCount(0)
+    await page.getByRole("button", { name: "Open Docs DevTools" }).click()
+    await page
+      .getByRole("toolbar", { name: "Docs DevTools" })
+      .getByRole("button", { name: "Inspect this page" })
+      .click()
+    const inspector = page.getByRole("dialog", { name: "Inspect this page" })
+    await expect(page).toHaveTitle("Play · Examples")
+    await expect(page).toHaveURL(guideUrl)
     await expect(
-      page.getByRole("heading", { name: "Page resources" }).locator("+ ul"),
+      inspector.getByRole("heading", { name: "Page resources" }).locator("+ ul"),
     ).toContainText(/Critical CSS for the shell and theme · \/assets\/[^ ]+\.css · [0-9]+ B raw/)
     await expect(page.getByText("site/legacy.tsx:1–1 · declared", { exact: true })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Used by" }).locator("+ ul")).toContainText(
@@ -103,10 +111,8 @@ import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     )
     expect(defaultInspection.status()).toBe(200)
     expect(await defaultInspection.text()).not.toContain("content/diagnostics.md")
-    await expect(page.getByRole("link", { name: "Return to document" })).toHaveAttribute(
-      "href",
-      /\/guide\/play\/\?.*ctx.version=v1/,
-    )
+    await inspector.getByRole("button", { name: "Close page inspector" }).click()
+    await expect(page).toHaveURL(guideUrl)
     await page.goto(
       new URL("/guide/play/?ctx.version=v2&ctx.product=cloud&pm=npm", server.url).href,
     )

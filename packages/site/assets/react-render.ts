@@ -125,6 +125,11 @@ function renderPage(
     customRenderers: themeChangesMarkup(theme),
     restricted: !!auth?.dynamic,
     inlineExamples: false,
+    dimensions: !!(
+      site.dimensionManifest ||
+      navigation.views?.products ||
+      navigation.switchers?.length
+    ),
   })
   const region = pageContextAttributes(document, site, contextPage, markdownHref, snapshot)
   const bindings =
@@ -206,6 +211,21 @@ function renderPage(
         "head",
         null,
         element("meta", { charSet: "utf-8" }),
+        assets.script &&
+          element("script", {
+            type: "application/json",
+            "data-docs-labels": "",
+            dangerouslySetInnerHTML: { __html: clientLabels.replaceAll("<", "\\u003c") },
+          }),
+        assets.script &&
+          site.context &&
+          element("script", {
+            type: "application/json",
+            "data-docs-context-contract": "",
+            dangerouslySetInnerHTML: {
+              __html: JSON.stringify(site.context).replaceAll("<", "\\u003c"),
+            },
+          }),
         element("meta", { name: "viewport", content: "width=device-width, initial-scale=1" }),
         element("meta", { name: "docs-build", content: revision }),
         resources.diagramScript &&
@@ -283,7 +303,7 @@ function renderPage(
       ),
       element(
         "body",
-        { "data-docs-labels": clientLabels, ...(!softNavigation && region) },
+        !softNavigation ? region : null,
         element("a", { className: "skip", href: "#main" }, labels.skipToContent),
         applicable
           ? element(PreparedDocsPage, {
@@ -316,7 +336,7 @@ function renderPage(
               outlineActions:
                 edit && element("a", { className: "edit", href: edit }, labels.editPage),
               dimensionControls,
-              articleAttributes: region,
+              articleAttributes: { ...region, "data-docs-site-shell": "" },
               footer: element(
                 Fragment,
                 null,

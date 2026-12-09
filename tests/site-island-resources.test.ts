@@ -61,8 +61,16 @@ test("native stylesheet closures stay route-local while unknown SSR branches ret
 test("the page plan selects styles and optional runtime from compiled content", () => {
   const assets = {
     script: "/assets/bootstrap.js",
-    styles: ["/assets/shell.css", "/assets/twoslash.css", "/assets/overrides.css"],
-    featureStyles: { "/assets/twoslash.css": "twoslash" as const },
+    styles: [
+      "/assets/shell.css",
+      "/assets/article.css",
+      "/assets/twoslash.css",
+      "/assets/overrides.css",
+    ],
+    featureStyles: {
+      "/assets/article.css": "article" as const,
+      "/assets/twoslash.css": "twoslash" as const,
+    },
     diagramScript: "/assets/diagram.js",
   }
   const options = { customRenderers: false, restricted: false, inlineExamples: false }
@@ -76,6 +84,24 @@ test("the page plan selects styles and optional runtime from compiled content", 
     plan([]).styles.map(({ href }) => href),
     ["/assets/shell.css", "/assets/overrides.css"],
   )
+  for (const html of [
+    "<table><tr><td>Cell</td></tr></table>",
+    "<p>Inline <code>example</code></p>",
+    "<blockquote>Quote</blockquote>",
+    "<hr>",
+    "<details><summary>Details</summary></details>",
+    "<video></video>",
+    "<audio></audio>",
+    '<div class="docs-tabs" data-docs-tabs>Tabs</div>',
+    '<div data-docs-accordions="">Accordion</div>',
+    "<ol data-docs-steps><li>Step</li></ol>",
+    "<ul data-docs-file-list><li>File</li></ul>",
+  ]) {
+    assert.deepEqual(
+      plan([{ html }]).styles.map(({ href }) => href),
+      ["/assets/shell.css", "/assets/article.css", "/assets/overrides.css"],
+    )
+  }
   assert.equal(plan([]).diagramScript, undefined)
   assert.deepEqual(
     plan([{ html: '<pre data-docs-twoslash=""><code>type</code></pre>' }]).styles.map(

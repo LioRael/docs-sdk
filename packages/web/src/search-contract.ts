@@ -15,6 +15,7 @@ export const searchFields = [
 export type SiteSearchRecord = SearchRecord & {
   tags?: readonly string[]
   products?: readonly string[]
+  productSections?: readonly string[]
 }
 /**
  * What the search box can narrow results by, stored in the static index's manifest: the site's top-level sections in

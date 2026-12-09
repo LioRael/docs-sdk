@@ -6,9 +6,25 @@ type Disclosure = {
 }
 
 export const disclosures = new WeakMap<Element, Disclosure>()
+const headerMenus = new WeakMap<Element, Element>()
+const mountedHeaderMenus = new WeakSet<Element>()
+
+export function retainHeaderMenu(fallback: Element, menu: Element) {
+  headerMenus.set(fallback, menu)
+  mountedHeaderMenus.add(menu)
+}
 
 function key(node: ChildNode) {
   if (!(node instanceof Element)) return String(node.nodeType)
+  const switcher = node.getAttribute("data-docs-switcher")
+  if (switcher)
+    return [
+      node.localName,
+      switcher,
+      node.getAttribute("data-docs-kind"),
+      node.getAttribute("data-docs-preference-placement"),
+      node.getAttribute("aria-label"),
+    ].join(":")
   const disclosure = disclosures.has(node)
   const identity = node.getAttribute("data-docs-nav-key") ?? node.getAttribute("href") ?? ""
   return (disclosure ? "details" : node.localName) + ":" + identity
@@ -16,6 +32,7 @@ function key(node: ChildNode) {
 
 function remove(node: ChildNode) {
   if (node instanceof Element) {
+    headerMenus.get(node)?.remove()
     for (const element of [node, ...node.querySelectorAll("[data-docs-nav-key]")].reverse())
       disclosures.get(element)?.dispose()
   }
@@ -27,6 +44,7 @@ function update(current: ChildNode, next: ChildNode) {
     if (current.nodeValue !== next.nodeValue) current.nodeValue = next.nodeValue
     return
   }
+  if (current.hasAttribute("data-docs-retain-choice")) return
   const disclosure = disclosures.get(current)
   const active = next.hasAttribute("data-docs-nav-active")
   if (active && !current.hasAttribute("data-docs-nav-active")) {
@@ -34,6 +52,7 @@ function update(current: ChildNode, next: ChildNode) {
     else if (current instanceof HTMLDetailsElement) current.open = true
   }
   for (const attr of Array.from(current.attributes)) {
+    if (attr.name === "hidden" && headerMenus.has(current)) continue
     if (attr.name !== "open" && !next.hasAttribute(attr.name)) current.removeAttribute(attr.name)
   }
   for (const attr of Array.from(next.attributes)) {
@@ -50,6 +69,7 @@ function update(current: ChildNode, next: ChildNode) {
 export function patchChildren(parent: Element, next: ChildNode[]) {
   const available = new Map<string, ChildNode[]>()
   for (const node of parent.childNodes) {
+    if (node instanceof Element && mountedHeaderMenus.has(node)) continue
     const id = key(node)
     const siblings = available.get(id)
     if (siblings) siblings.push(node)
@@ -65,6 +85,8 @@ export function patchChildren(parent: Element, next: ChildNode[]) {
   let cursor = parent.firstChild
   for (const node of ordered) {
     if (node !== cursor) parent.insertBefore(node, cursor)
-    cursor = node.nextSibling
+    const menu = node instanceof Element ? headerMenus.get(node) : undefined
+    if (menu && menu !== node.nextSibling) node.after(menu)
+    cursor = (menu ?? node).nextSibling
   }
 }

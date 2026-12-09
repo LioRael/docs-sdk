@@ -123,6 +123,7 @@ export function ReadingProgress({
   return createElement(
     Progress,
     {
+      ...{ "data-docs-reading-progress": "" },
       ref,
       value: readingProgressValue(value === undefined ? progress : value),
     },

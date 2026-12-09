@@ -282,6 +282,7 @@ const featureEntries = {
   dimensionControls: "dimension-controls.tsx",
   persistence: "browser-persistence.ts",
   contextBridge: "context-bridge.ts",
+  outlineRange: "outline-range.ts",
   fumadocsToc: "fumadocs-toc.ts",
 } as const
 

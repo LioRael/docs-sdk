@@ -1,19 +1,17 @@
 import type { Identity } from "@docs-sdk-dev/core"
-import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import {
   contextDimensionBindings,
   createBrowserContextBridge,
 } from "@docs-sdk-dev/web/context-bridge"
 import { pageContextSnapshot, sitePersistence } from "./browser-persistence.ts"
-import { managerChange, scoped, setPageBridge } from "./package-manager.ts"
+import { managerChange, pageContextContract, scoped, setPageBridge } from "./package-manager.ts"
 
 export type { IslandContext } from "@docs-sdk-dev/web/context-bridge"
 
 export async function createPageBridge(signal: AbortSignal) {
   const element = document.querySelector<HTMLElement>("[data-docs-context-bridge]")
-  const raw = element?.dataset.docsContextBridge
-  if (!raw) return
-  const contract: PublishedContext = JSON.parse(raw)
+  const contract = pageContextContract()
+  if (!element || !contract) return
   const page = scoped?.current()
   const identity: Identity | undefined = element.dataset.docsContextIdentity
     ? JSON.parse(element.dataset.docsContextIdentity)

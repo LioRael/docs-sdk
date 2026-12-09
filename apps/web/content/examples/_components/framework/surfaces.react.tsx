@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 "use client"
 
+import "@docs-sdk-dev/react/image-zoom.css"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { Button } from "@ui-sdk/react/button"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
@@ -167,14 +168,13 @@ export function FileListExample() {
 export function MediaZoomExample() {
   return (
     <div className="framework-demo">
-      <MediaZoom.Root>
-        <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-        <MediaZoom.Preview className="framework-overlay">
-          <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-          <img src="/docs-sdk-icon.png" alt="Docs SDK app icon" width="100" height="100" />
-          <MediaZoom.Close>Close</MediaZoom.Close>
-        </MediaZoom.Preview>
-      </MediaZoom.Root>
+      <MediaZoom.Image
+        src="/docs-sdk-cover.png"
+        alt="Docs SDK cover"
+        width={360}
+        height={189}
+        loading="lazy"
+      />
     </div>
   )
 }

@@ -220,6 +220,7 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     await expect(page.getByRole("button", { name: "Solid button", exact: true })).toHaveCount(0)
     await tab("css").click()
     await tab("react").click()
+    await page.locator("[data-docs-example-frame]").first().scrollIntoViewIfNeeded()
     await expect(react).toBeVisible()
     await expect(vue).toBeVisible()
     await page.evaluate(() => {
@@ -233,6 +234,7 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     })
     await tab("solid").click()
     await tab("react").click()
+    await page.locator("[data-docs-example-frame]").first().scrollIntoViewIfNeeded()
     await expect(page.locator("body")).toHaveAttribute("data-react-disposed", "true")
     await expect(react).toBeVisible()
     await expect(page.getByRole("button", { name: "Solid button", exact: true })).toHaveCount(0)

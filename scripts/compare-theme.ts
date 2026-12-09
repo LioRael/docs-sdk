@@ -2,13 +2,13 @@ import { chromium } from "@playwright/test"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
-const [baseline, candidate, output] = process.argv.slice(2)
+const [baseline, candidate, output, profile] = process.argv.slice(2)
 if (!baseline || !candidate || !output)
   throw new Error(
-    "Usage: bun run test:theme-visual <baseline-site> <candidate-site> <screenshot-directory>",
+    "Usage: bun run test:theme-visual <baseline-site> <candidate-site> <screenshot-directory> [official]",
   )
 
-const pages = [
+const fixturePages = [
   { name: "home", path: "/", width: 1280, colorScheme: "light" },
   {
     name: "component",
@@ -18,6 +18,24 @@ const pages = [
   },
   { name: "guide-mobile", path: "/guide/getting-started/", width: 390, colorScheme: "light" },
 ] as const
+
+const officialPages = [
+  ["authoring", "/zh-CN/site/authoring/"],
+  ["table", "/zh-CN/framework/components/content/table/"],
+  ["install", "/zh-CN/framework/components/code/package-install/"],
+  ["accordion", "/zh-CN/framework/components/disclosure/accordion/"],
+].flatMap(([name, path]) =>
+  [390, 1440].flatMap((width) =>
+    (["light", "dark"] as const).map((colorScheme) => ({
+      name: [name, width, colorScheme].join("-"),
+      path: path!,
+      width,
+      colorScheme,
+    })),
+  ),
+)
+if (profile !== undefined && profile !== "official") throw new Error("Unknown profile: " + profile)
+const pages = profile === "official" ? officialPages : fixturePages
 
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch()
@@ -44,7 +62,11 @@ try {
       })
       const response = await page.goto("http://localhost" + sample.path)
       if (!response?.ok()) throw new Error("Missing " + sample.path + " in " + directory)
-      await page.getByRole("combobox", { name: "Appearance" }).waitFor({ state: "attached" })
+      if (profile === "official") {
+        await page.getByRole("main").getByRole("heading", { level: 1 }).waitFor()
+      } else {
+        await page.getByRole("combobox", { name: "Appearance" }).waitFor({ state: "attached" })
+      }
       await page.waitForLoadState("networkidle")
       const image = await page.screenshot({ animations: "disabled" })
       images.push(image)

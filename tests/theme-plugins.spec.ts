@@ -286,7 +286,7 @@ test("the default theme keeps RTL reading within a narrow dark viewport", async 
   await open(page, "/guide/locale/ar/arabic/")
   await expect(page.locator("html")).toHaveAttribute("lang", "ar")
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl")
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 17, 17)")
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(21, 23, 21)")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("دليل التشغيل")
   const overflows = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

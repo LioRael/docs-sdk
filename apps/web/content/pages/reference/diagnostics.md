@@ -12,6 +12,7 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 
 | Code                       | Cause and recovery                                                                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCS_DEV_CONFIG`          | DevTools could not update the local configuration. Check the reported value in `docs.config.ts`, or use the source editor for settings assembled dynamically.          |
 | `DOCS_DISCOVERY_METADATA`  | A discovery rule or metadata module does not describe valid captured resources. Check the descriptor array, source files and owned module path.                        |
 | `DOCS_DISCOVERY_PATTERN`   | A resource discovery pattern has invalid or repeated captures. Use a project-relative pattern with uniquely named captures.                                            |
 | `DOCS_DISCOVERY_ROOT`      | The discovery root is hidden or outside the project. Choose a visible project-relative directory.                                                                      |

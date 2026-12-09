@@ -53,6 +53,7 @@ export function SectionSearch(props: SectionSearchProps) {
       },
     })
   return createComponent(Command, {
+    "data-docs-section-search": "",
     filter: false,
     get status() {
       const state = status()

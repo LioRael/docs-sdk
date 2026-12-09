@@ -1,6 +1,9 @@
 import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
 import { canonicalContextUrl, managerChange, scoped, withPageContext } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
+import { moveSiteReading, siteReadingPane, siteReadingPosition } from "./site-reading.ts"
+
+import { readReadingPosition, saveReadingPosition } from "./reading-position.ts"
 
 const loadTransition = () => import("./route-transition.ts")
 const shellStylesheets = "link[data-docs-style]:not([data-docs-page-style])"
@@ -67,9 +70,9 @@ export function mountRoutes(options: {
     }
 
   let build = identity(document)
-  const scrollPositions = new Map<number, [number, number]>()
+  const scrollPositions = new Map<string, [number, number]>()
   const stateKey = "docsSdkEntry"
-  let nextId = 0
+  const newEntry = () => `${Date.now()}-${Math.random()}`
   let displayed = new URL(location.href)
   window.addEventListener(managerChange, () => {
     displayed = new URL(location.href)
@@ -78,27 +81,45 @@ export function mountRoutes(options: {
   let entry = markEntry()
   history.scrollRestoration = "manual"
 
-  function markEntry(): number {
-    const id = history.state?.[stateKey]
-    if (typeof id === "number") {
-      nextId = Math.max(nextId, id)
-      return id
-    }
-    const assigned = ++nextId
-    history.replaceState({ ...history.state, [stateKey]: assigned }, "", location.href)
+  function markEntry(): string {
+    const state = history.state as Record<string, unknown> | null
+    const id = state?.[stateKey]
+    if (typeof id === "string") return id
+    const assigned = newEntry()
+    history.replaceState({ ...state, [stateKey]: assigned }, "", location.href)
     return assigned
   }
 
   function remember() {
-    if (location.href === displayed.href) scrollPositions.set(entry, [scrollX, scrollY])
+    if (location.href === displayed.href) scrollPositions.set(entry, siteReadingPosition())
   }
 
-  function restore(url: URL, position?: [number, number]) {
-    if (position) scrollTo({ left: position[0], top: position[1], behavior: "instant" })
-    else {
-      const target = document.getElementById(fragment(url.hash))
-      if (target) target.scrollIntoView({ behavior: "instant" })
-      else scrollTo({ top: 0, behavior: "instant" })
+  function persist() {
+    const pane = siteReadingPane()
+    if (pane) saveReadingPosition(pane, entry, displayed.href)
+  }
+
+  function restore(url: URL, traversal = false, loadingPage = false) {
+    const target = document.getElementById(fragment(url.hash))
+    const pane = siteReadingPane()
+    const saved = traversal && pane && readReadingPosition(entry, url.href)
+    if (saved && pane) {
+      if (window.__docsRestoreReading) window.__docsRestoreReading(pane, saved, target, loadingPage)
+      else {
+        moveSiteReading(saved.position)
+        const currentEntry = entry
+        void import("./reading-restore.ts")
+          .then(({ restoreReadingPosition }) => {
+            if (entry === currentEntry && pane.isConnected && pane.scrollTop === saved.position[1])
+              restoreReadingPosition(pane, saved, target, undefined, loadingPage)
+          })
+          .catch(() => {})
+      }
+    } else {
+      const position = traversal && scrollPositions.get(entry)
+      if (position) moveSiteReading(position)
+      else if (target) target.scrollIntoView({ behavior: "instant" })
+      else moveSiteReading([0, 0])
     }
   }
 
@@ -114,7 +135,10 @@ export function mountRoutes(options: {
     const refresh = mode === "refresh"
     const contextChange = mode === "context"
     const preserve = refresh || contextChange
-    if (mode === "push") remember()
+    if (mode === "push") {
+      remember()
+      persist()
+    }
     request?.abort()
     const controller = new AbortController()
     request = controller
@@ -160,7 +184,7 @@ export function mountRoutes(options: {
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
       options.beforeChange(preserve)
-      if (mode === "push") history.pushState({ [stateKey]: ++nextId }, "", url.href)
+      if (mode === "push") history.pushState({ [stateKey]: newEntry() }, "", url.href)
       else if ((refresh || commitChoice) && url.href !== location.href)
         history.replaceState(history.state, "", url.href)
       entry = markEntry()
@@ -174,8 +198,7 @@ export function mountRoutes(options: {
         const meta = document.head.querySelector<HTMLMetaElement>(buildMeta)
         if (meta && revision !== undefined) meta.content = revision
         build = identity(next)
-        const restoreScroll = () =>
-          scrollTo({ left: state.scroll[0], top: state.scroll[1], behavior: "instant" })
+        const restoreScroll = () => moveSiteReading(state.scroll)
         restoreScroll()
         await options.afterChange(searchChanged || contextChange, refresh)
         if (controller.signal.aborted) return revision
@@ -185,7 +208,7 @@ export function mountRoutes(options: {
         return revision
       }
       main.focus({ preventScroll: true })
-      restore(url, mode === "traversal" ? scrollPositions.get(entry) : undefined)
+      restore(url, mode === "traversal", true)
       void options.afterChange(searchChanged, false)
     } catch (error) {
       if (controller.signal.aborted) return
@@ -248,12 +271,47 @@ export function mountRoutes(options: {
     )
       return
     const url = new URL(anchor.href)
+    if (
+      siteReadingPane() &&
+      url.origin === displayed.origin &&
+      url.pathname === displayed.pathname &&
+      url.search === displayed.search &&
+      url.hash &&
+      !url.hash.includes(":~:") &&
+      document.getElementById(fragment(url.hash))
+    ) {
+      event.preventDefault()
+      request?.abort()
+      remember()
+      persist()
+      const previous = displayed.href
+      history.pushState({ ...history.state, [stateKey]: newEntry() }, "", url.href)
+      entry = markEntry()
+      displayed = url
+      restore(url)
+      if (previous !== url.href)
+        window.dispatchEvent(
+          new HashChangeEvent("hashchange", { oldURL: previous, newURL: url.href }),
+        )
+      return
+    }
     if (!isInternalPage(url)) return
     event.preventDefault()
     void run(url, "push")
   })
   addEventListener("scroll", remember, { passive: true })
+  layout.addEventListener(
+    "scroll",
+    (event) => {
+      if (event.target === layout.querySelector(":scope > main")) remember()
+    },
+    { capture: true, passive: true },
+  )
+  addEventListener("pagehide", () => {
+    if (location.href === displayed.href) persist()
+  })
   addEventListener("popstate", () => {
+    persist()
     const url = new URL(location.href)
     if (url.pathname !== displayed.pathname || url.search !== displayed.search)
       void run(url, "traversal")
@@ -261,7 +319,7 @@ export function mountRoutes(options: {
       request?.abort()
       displayed = url
       entry = markEntry()
-      restore(url, scrollPositions.get(entry))
+      restore(url, true)
     }
   })
   addEventListener("hashchange", () => {

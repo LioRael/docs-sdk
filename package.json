@@ -20,7 +20,7 @@
     "watch:packages": "WIREIT_WATCH=true bun run build:packages",
     "docs": "bun --silent run build:packages >&2 && node packages/cli/dist/cli.js",
     "build": "node apps/web/deployment/skills.mjs && bun --silent run docs build --root apps/web",
-    "dev": "bun run docs dev --root apps/web",
+    "dev": "bun run docs dev --ssr --root apps/web",
     "docs:coverage": "node --import tsx scripts/check-official-coverage.ts",
     "check": "bun --silent run build:packages && bun check --no-script -p tsconfig.json",
     "lint": "node scripts/lint.mjs",
@@ -62,6 +62,10 @@
         "packages/node/config-*.d.mts",
         "packages/*/src/**",
         "packages/site/assets/workbench.tsx",
+        "packages/site/assets/dev-toolbar.tsx",
+        "packages/site/assets/appearance-placement.ts",
+        "packages/site/assets/preview-transition.ts",
+        "packages/site/assets/site-reading.ts",
         "scripts/build-workbench.mjs"
       ],
       "output": [

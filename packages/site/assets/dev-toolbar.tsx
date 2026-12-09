@@ -1,0 +1,1409 @@
+import { syncHeadingPermalinks } from "./heading-permalinks.ts"
+import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
+import {
+  capturePreviewReading,
+  presentPreview,
+  restorePreviewReading,
+  type PreviewEffect,
+} from "./preview-transition.ts"
+import { placeSiteAppearance } from "./appearance-placement.ts"
+import { resolveTheme, themeChromeAttributes, type SiteThemeChrome } from "@docs-sdk-dev/core/theme"
+import { Select } from "./control-select.ts"
+import { ContentTabs } from "@docs-sdk-dev/solid/content/choices"
+import { createSignal, For, onCleanup, Show, untrack } from "solid-js"
+import { render } from "@solidjs/web"
+import { bindDrag, dragThreshold } from "@ui-sdk/core"
+import { Button } from "@ui-sdk/solid/button"
+import {
+  Dialog,
+  DialogDescription,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+} from "@ui-sdk/solid/dialog"
+import { Field, FieldLabel } from "@ui-sdk/solid/field"
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "@ui-sdk/solid/menu"
+import { Input } from "@ui-sdk/solid/input"
+import { Textarea } from "@ui-sdk/solid/textarea"
+import { Toolbar, ToolbarButton } from "@ui-sdk/solid/toolbar"
+
+type Fields = { values: Record<string, string>; editable: string[] }
+type Source = Fields & { file: string; source: string; revision: string; preview?: string }
+type PreviewResult = Fields
+type EditorView = "theme" | "configuration" | "source"
+type View = EditorView | "inspection"
+type Inspection = { html: string } | { error: string }
+const { Root: Tabs, List: TabsList, Panel: TabsPanel, Trigger: TabsTab } = ContentTabs
+type Point = { x: number; y: number }
+
+const storageKey = "docs-sdk:dev-toolbar"
+const defaultDock = 5
+const dockNames = [
+  "Top left",
+  "Top center",
+  "Top right",
+  "Bottom left",
+  "Bottom center",
+  "Bottom right",
+]
+const themes = [
+  { value: "default", label: "Islands" },
+  { value: "uisdk", label: "UISDK" },
+]
+const defaultValues: Record<string, string> = {
+  preset: "default",
+  appearance: "system",
+  header: "sidebar",
+  mobileOutline: "pinned",
+  footerAgentResources: "off",
+  appearancePlacement: "auto",
+  sections: "horizontal",
+  scrollToTop: "auto",
+  openAsMarkdown: "on",
+  headingAnchors: "on",
+  titleNavigation: "on",
+  bottomNavigation: "on",
+  selectorStyle: "separate",
+  search: "on",
+}
+const themeInputs = [
+  { key: "canvas", label: "Canvas" },
+  { key: "elevated", label: "Sidebar & TOC" },
+  { key: "surface", label: "Control fill" },
+  { key: "radius", label: "Panel radius" },
+] as const
+const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+const publishedPreset = document.documentElement.dataset.docsPreset ?? "default"
+const publishedAppearance = document.documentElement.dataset.docsTheme
+let previewAppearance = publishedAppearance
+const publishedChrome: SiteThemeChrome = {
+  search: document.documentElement.dataset.docsSearchAvailability as SiteThemeChrome["search"],
+  appearance: document.documentElement.dataset
+    .docsAppearancePlacement as SiteThemeChrome["appearance"],
+  header: document.documentElement.dataset.docsHeader as SiteThemeChrome["header"],
+  footer: document.documentElement.dataset.docsFooter as SiteThemeChrome["footer"],
+  mobileFooter: document.documentElement.dataset
+    .docsMobileFooter as SiteThemeChrome["mobileFooter"],
+  footerAgentResources: document.documentElement.dataset
+    .docsFooterAgentResources as SiteThemeChrome["footerAgentResources"],
+  mobileOutline: document.documentElement.dataset
+    .docsMobileOutline as SiteThemeChrome["mobileOutline"],
+  sections: document.documentElement.dataset.docsSections as SiteThemeChrome["sections"],
+  scrollToTop: document.documentElement.dataset.docsScrollToTop as SiteThemeChrome["scrollToTop"],
+  openAsMarkdown: document.documentElement.dataset
+    .docsOpenAsMarkdown as SiteThemeChrome["openAsMarkdown"],
+  titleNavigation: document.documentElement.dataset
+    .docsTitleNavigation as SiteThemeChrome["titleNavigation"],
+  bottomNavigation: document.documentElement.dataset
+    .docsBottomNavigation as SiteThemeChrome["bottomNavigation"],
+  selectorStyle: document.documentElement.dataset
+    .docsSelectorStyle as SiteThemeChrome["selectorStyle"],
+  headingAnchors: document.documentElement.dataset
+    .docsHeadingAnchors as SiteThemeChrome["headingAnchors"],
+}
+const publishedTitle = document.querySelector("header.bar .brand")?.textContent
+
+const themeDefaults = new Map(
+  themes.map(({ value }) => [value, resolveTheme({ preset: value }).light]),
+)
+
+const choiceFields = [
+  {
+    key: "preset",
+    group: "theme",
+    label: "Active theme",
+    items: themes.map(({ value, label }) => [value, label] as const),
+  },
+  {
+    key: "appearance",
+    group: "site",
+    label: "Default appearance",
+    items: [
+      ["system", "System"],
+      ["light", "Light"],
+      ["dark", "Dark"],
+    ],
+  },
+  {
+    key: "header",
+    group: "desktop",
+    label: "Header",
+    items: [
+      ["sidebar", "In sidebar"],
+      ["top", "Full width"],
+      ["hidden", "Hidden"],
+    ],
+  },
+  {
+    key: "sections",
+    group: "desktop",
+    label: "Section orientation",
+    items: [
+      ["horizontal", "Horizontal"],
+      ["vertical", "Vertical"],
+    ],
+  },
+  {
+    key: "footer",
+    group: "footer",
+    label: "Desktop footer",
+    items: [
+      ["fixed", "Always visible"],
+      ["scroll", "After scrolling"],
+      ["hidden", "Hidden"],
+    ],
+  },
+  {
+    key: "mobileOutline",
+    group: "mobile",
+    label: "Page outline",
+    items: [
+      ["pinned", "Separate island"],
+      ["header", "Dock after scrolling"],
+    ],
+  },
+  {
+    key: "mobileFooter",
+    group: "footer",
+    label: "Mobile footer",
+    items: [
+      ["fixed", "Always visible"],
+      ["scroll", "After scrolling"],
+      ["hidden", "Hidden"],
+    ],
+  },
+  {
+    key: "footerAgentResources",
+    group: "footer",
+    label: "Agent resources",
+    items: [
+      ["off", "Hidden"],
+      ["on", "Show"],
+    ],
+  },
+  {
+    key: "appearancePlacement",
+    group: "theme",
+    label: "Appearance control",
+    items: [
+      ["auto", "Automatic"],
+      ["outline", "Outline / mobile menu"],
+      ["footer", "Footer"],
+      ["header", "Header"],
+      ["sidebar", "Sidebar"],
+      ["hidden", "Hidden"],
+    ],
+  },
+  {
+    key: "search",
+    group: "site",
+    label: "Documentation search",
+    items: [
+      ["on", "On"],
+      ["off", "Off"],
+    ],
+  },
+  {
+    key: "selectorStyle",
+    group: "desktop",
+    label: "Vertical selectors",
+    items: [
+      ["separate", "Separate"],
+      ["group", "Grouped"],
+    ],
+  },
+  {
+    key: "headingAnchors",
+    group: "reading",
+    label: "Section permalinks",
+    items: [
+      ["on", "Show"],
+      ["off", "Hide"],
+    ],
+  },
+  {
+    key: "openAsMarkdown",
+    group: "reading",
+    label: "Open as Markdown",
+    items: [
+      ["on", "Show"],
+      ["off", "Hide"],
+    ],
+  },
+  {
+    key: "scrollToTop",
+    group: "reading",
+    label: "Scroll to top",
+    items: [
+      ["auto", "After scrolling"],
+      ["on", "Always visible"],
+      ["off", "Hidden"],
+    ],
+  },
+  {
+    key: "titleNavigation",
+    group: "reading",
+    label: "Navigation beside title",
+    items: [
+      ["on", "Show"],
+      ["off", "Hide"],
+    ],
+  },
+  {
+    key: "bottomNavigation",
+    group: "reading",
+    label: "Navigation after article",
+    items: [
+      ["on", "Show"],
+      ["off", "Hide"],
+    ],
+  },
+] as const
+
+type Choice = (typeof choiceFields)[number]
+
+const configColumns = [
+  [
+    { id: "site", label: "Site" },
+    { id: "reading", label: "Reading" },
+  ],
+  [
+    { id: "desktop", label: "Desktop layout" },
+    { id: "mobile", label: "Mobile layout" },
+    { id: "footer", label: "Footer" },
+  ],
+] as const
+
+async function request<T>(operation: string, data: unknown): Promise<T> {
+  const response = await fetch("/__docs/workbench/" + operation, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(data),
+  })
+  const result: unknown = await response.json()
+  if (!response.ok)
+    throw new Error(
+      result && typeof result === "object" && "error" in result && typeof result.error === "string"
+        ? result.error
+        : response.statusText,
+    )
+  return result as T
+}
+
+function readPreferences() {
+  const previewEffect: PreviewEffect = "blur"
+  const defaults = { dock: defaultDock, expanded: false, pinned: false, previewEffect }
+  try {
+    const state: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "{}")
+    if (!state || typeof state !== "object") return defaults
+    const index = "dock" in state && typeof state.dock === "number" ? state.dock : -1
+    return {
+      dock: Number.isInteger(index) && index >= 0 && index < 6 ? index : defaultDock,
+      expanded: "expanded" in state && state.expanded === true,
+      pinned: "pinned" in state && state.pinned === true,
+      previewEffect:
+        "previewEffect" in state && state.previewEffect === "fade" ? "fade" : previewEffect,
+    }
+  } catch {
+    return defaults
+  }
+}
+
+function Icon(props: { name: keyof typeof iconPaths }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      stroke-width={["grip", "more"].includes(props.name) ? 3.5 : 1.75}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d={iconPaths[props.name]} />
+    </svg>
+  )
+}
+
+const iconPaths = {
+  code: "m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18",
+  grip: "M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01",
+  theme:
+    "M12 3a9 9 0 1 0 0 18h1.5a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3c0-5-4-9.2-9-9.2ZM7.5 12h.01M10 7h.01M15 7.5h.01",
+  settings: "M4 7h16M4 17h16m-11-13v6m6 4v6",
+  inspect:
+    "M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3m-4-11a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
+  minus: "M5 12h14",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  layout: "M4 5h16v14H4zM4 9h16M9 9v10",
+  top: "M4 5h16v14H4zM4 10h16",
+  bottom: "M4 5h16v14H4zM4 14h16",
+  pin: "M9 3h6l-1 5 3 4v2H7v-2l3-4-1-5ZM12 14v7",
+  move: "M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3",
+  reset: "M4 11a8 8 0 1 1 1 6m-1-6V5m0 6h6",
+  check: "m5 12 4 4L19 6",
+  close: "m6 6 12 12M18 6 6 18",
+}
+
+function DevToolbar(props: { canInspect: boolean }) {
+  const initial = readPreferences()
+  const [dock, setDock] = createSignal(initial.dock)
+  const [expanded, setExpanded] = createSignal(initial.expanded || initial.pinned)
+  const [pinned, setPinned] = createSignal(initial.pinned)
+  const [previewEffect, setPreviewEffect] = createSignal<PreviewEffect>(
+    initial.previewEffect as PreviewEffect,
+  )
+  const [activeTheme, setActiveTheme] = createSignal(
+    document.documentElement.dataset.docsPreset ?? "default",
+  )
+  const [dragging, setDragging] = createSignal(false)
+  const [targetDock, setTargetDock] = createSignal(initial.dock)
+  const [panelPosition, setPanelPosition] = createSignal({
+    left: 12,
+    top: 12,
+    width: 442,
+    height: 480,
+  })
+  const [view, setView] = createSignal<View>()
+  const [inspection, setInspection] = createSignal<Inspection>()
+  const [source, setSource] = createSignal<Source>()
+  const [fields, setFields] = createSignal<Fields>()
+  const [draft, setDraft] = createSignal("")
+  const [siteEdits, setSiteEdits] = createSignal<Record<string, string>>({})
+  const [busy, setBusy] = createSignal(false)
+  const [error, setError] = createSignal("")
+  const [notice, setNotice] = createSignal("")
+  const dirty = () =>
+    source() !== undefined && (source()?.source !== draft() || Object.keys(siteEdits()).length > 0)
+  let previewSwitching = false
+  let previewVersion = 0
+  let previewTimer: ReturnType<typeof setTimeout> | undefined
+  let previewRequest: Promise<void> | undefined
+  let draftStyle: HTMLStyleElement | undefined
+  let frame!: HTMLDivElement
+  let docking!: HTMLDivElement
+  let expandedPanel!: HTMLDivElement
+  let launcher: HTMLButtonElement | undefined
+  let themeButton: HTMLButtonElement | undefined
+  let returnFocus: HTMLElement | undefined
+  let inspectionRequest: AbortController | undefined
+  let stopDrag: (() => void) | undefined
+  let draggedLauncher = false
+  let disposeDock: (() => void) | undefined
+  function positionInspector(
+    index: number,
+    anchor: Point,
+    layout: ReturnType<typeof dockLayout>,
+    activeView: View | undefined,
+  ) {
+    const gap = 10
+    const inset = 14
+    const settings = activeView === "configuration" || activeView === "source"
+    const width = Math.min(settings ? 640 : 442, layout.width - 2 * inset)
+    const top = index < 3 ? anchor.y + layout.h + gap : anchor.y - gap
+    const available =
+      index < 3 ? layout.top + layout.height - inset - top : top - layout.top - inset
+    const left = Math.max(
+      layout.left + inset,
+      Math.min(
+        anchor.x + ((index % 3) * (layout.w - width)) / 2,
+        layout.left + layout.width - width - inset,
+      ),
+    )
+    setPanelPosition({
+      left,
+      top,
+      width,
+      height: Math.max(
+        0,
+        Math.min(available, settings ? Math.min(510, layout.height * 0.73) : available),
+      ),
+    })
+  }
+
+  function dockLayout() {
+    const viewport = window.visualViewport
+    const zoomed = (viewport?.scale ?? 1) > 1
+    const left = zoomed ? (viewport?.offsetLeft ?? 0) : 0
+    const top = zoomed ? (viewport?.offsetTop ?? 0) : 0
+    const width = zoomed ? viewport!.width : window.innerWidth
+    const height = zoomed
+      ? viewport!.height
+      : Math.min(viewport?.height ?? window.innerHeight, window.innerHeight)
+    const edge = width > 760 ? 24 : 12
+    const { width: w, height: h } = frame.getBoundingClientRect()
+    const columns = [left + edge, left + (width - w) / 2, left + width - w - edge]
+    const bottom = top + height
+    const footer = document.querySelector<HTMLElement>("body > .site-footer")
+    const bounds = footer?.getBoundingClientRect()
+    const footerVisible =
+      !footer?.inert && bounds && bounds.height >= h && bounds.bottom <= bottom + 1
+    const bottomRow = footerVisible ? bounds.top + (bounds.height - h) / 2 : bottom - h - edge
+    const bottomColumns = [...columns]
+    const appearance = footer?.querySelector("[data-slot=select-trigger]")?.getBoundingClientRect()
+    if (footerVisible && appearance?.width && bottomColumns[2]! + w > appearance.left) {
+      bottomColumns[2] = Math.max(left + edge, appearance.left - w - 8)
+    }
+    docking.style.setProperty("--dev-footer-inset", `${bottom - h - edge - bottomRow}px`)
+    const rows = [top + edge, bottomRow]
+    return {
+      points: rows.flatMap((y, row) => (row ? bottomColumns : columns).map((x) => ({ x, y }))),
+      left,
+      top,
+      width,
+      height,
+      w,
+      h,
+    }
+  }
+  function move(point: Point, width: number, index: number) {
+    const anchor = (index % 3) / 2
+    frame.style.translate = `${-anchor * 100}% 0`
+    frame.style.transform = `translate3d(${point.x + width * anchor}px,${point.y}px,0)`
+  }
+  function place() {
+    placeFor(view())
+  }
+  function placeFor(activeView: View | undefined) {
+    if (
+      dragging() ||
+      previewSwitching ||
+      document.documentElement.hasAttribute("data-docs-preview-transition")
+    )
+      return
+    placeAt(dock(), dockLayout(), activeView)
+  }
+  function placeAt(index: number, layout = dockLayout(), activeView = view()) {
+    const anchor = layout.points[index]!
+    move(anchor, layout.w, index)
+    positionInspector(index, anchor, layout, activeView)
+  }
+  function remember(index: number, open: boolean, effect = previewEffect(), pin = pinned()) {
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          dock: index,
+          expanded: open,
+          pinned: pin,
+          previewEffect: effect,
+        }),
+      )
+    } catch {
+      /* The position still works for this page. */
+    }
+  }
+  function snap(index: number) {
+    const layout = dockLayout()
+    const destination = layout.points[index]!
+    const box = frame.getBoundingClientRect()
+    delete frame.dataset.snapping
+    if (!prefersReducedMotion() && Math.hypot(destination.x - box.x, destination.y - box.y) > 0.5) {
+      // Change the anchor without moving the painted box before starting the snap.
+      move(box, box.width, index)
+      frame.getBoundingClientRect()
+      frame.dataset.snapping = ""
+    }
+    setDock(index)
+    remember(index, expanded())
+    placeAt(index, layout)
+  }
+  function startDrag(event: PointerEvent) {
+    if (event.button !== 0 || !event.isPrimary) return
+    stopDrag?.()
+    draggedLauncher = false
+    const fromLauncher = event.currentTarget === launcher
+    const fromDock = dock()
+    let started = false
+    const box = frame.getBoundingClientRect()
+    const offset = { x: event.clientX - box.x, y: event.clientY - box.y }
+    function destination(pointer: Point) {
+      const layout = dockLayout()
+      const edge = Math.min(64, layout.width / 5)
+      const row = pointer.y < layout.top + layout.height / 2 ? 0 : 3
+      if (layout.w > layout.width * 0.65) {
+        const column =
+          Math.abs(pointer.x - event.clientX) < 20
+            ? fromDock % 3
+            : Math.max(0, Math.min(2, Math.floor(((pointer.x - layout.left) * 3) / layout.width)))
+        return { index: row + column, layout }
+      }
+      if (pointer.x < layout.left + edge) return { index: row, layout }
+      if (pointer.x > layout.left + layout.width - edge) return { index: row + 2, layout }
+
+      const x = pointer.x - offset.x
+      const left = (layout.points[0]!.x + layout.points[1]!.x) / 2
+      const right = (layout.points[1]!.x + layout.points[2]!.x) / 2
+      return { index: row + (x < left ? 0 : x > right ? 2 : 1), layout }
+    }
+    stopDrag = bindDrag(event.currentTarget as HTMLElement, event, {
+      threshold: dragThreshold,
+      cancelOnEscape: true,
+      onStart: () => {
+        started = true
+        draggedLauncher = fromLauncher
+        setDragging(true)
+        delete frame.dataset.snapping
+        frame.dataset.dragging = ""
+      },
+      onMove: (pointer) => {
+        const { index, layout } = destination(pointer)
+        const x = Math.max(
+          layout.left,
+          Math.min(pointer.x - offset.x, layout.left + layout.width - layout.w),
+        )
+        const y = Math.max(
+          layout.top,
+          Math.min(pointer.y - offset.y, layout.top + layout.height - layout.h),
+        )
+        move({ x, y }, layout.w, fromDock)
+        setTargetDock(index)
+      },
+      onEnd: (end, canceled) => {
+        if (!started) return
+        setDragging(false)
+        delete frame.dataset.dragging
+        const index = canceled ? dock() : destination({ x: end.clientX, y: end.clientY }).index
+        snap(index)
+      },
+    })
+  }
+  function moveByKey(event: KeyboardEvent) {
+    const index = dock()
+    const column = index % 3
+    const row = index >= 3 ? 1 : 0
+    const next = {
+      ArrowLeft: row * 3 + Math.max(0, column - 1),
+      ArrowRight: row * 3 + Math.min(2, column + 1),
+      ArrowUp: column,
+      ArrowDown: 3 + column,
+    }[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    snap(next)
+  }
+  function toggle() {
+    const next = pinned() || !expanded()
+    if (!prefersReducedMotion()) frame.dataset.resizing = ""
+    setExpanded(next)
+    remember(dock(), next)
+    requestAnimationFrame(() => (next ? themeButton : launcher)?.focus({ preventScroll: true }))
+  }
+
+  function observeDock() {
+    const resize = new ResizeObserver(place)
+    resize.observe(frame)
+    resize.observe(document.body)
+    const footer = document.querySelector("body > .site-footer")
+    if (footer) resize.observe(footer)
+    let scrollFrame = 0
+    function onScroll() {
+      if (scrollFrame) return
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0
+        place()
+      })
+    }
+    const measure = new ResizeObserver(([entry]) => {
+      if (entry)
+        frame.style.setProperty(
+          "--dev-expanded-width",
+          `${entry.target.getBoundingClientRect().width}px`,
+        )
+    })
+    window.addEventListener("resize", place)
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("docs:preview-settled", place)
+    window.visualViewport?.addEventListener("resize", place)
+    window.visualViewport?.addEventListener("scroll", place)
+    window.addEventListener("docs:dev-build", buildStatus)
+    frame.style.setProperty(
+      "--dev-expanded-width",
+      `${expandedPanel.getBoundingClientRect().width}px`,
+    )
+    measure.observe(expandedPanel)
+    untrack(place)
+    return () => {
+      resize.disconnect()
+      measure.disconnect()
+      window.removeEventListener("resize", place)
+      window.removeEventListener("scroll", onScroll)
+      cancelAnimationFrame(scrollFrame)
+      window.removeEventListener("docs:preview-settled", place)
+      window.visualViewport?.removeEventListener("resize", place)
+      window.visualViewport?.removeEventListener("scroll", place)
+      window.removeEventListener("docs:dev-build", buildStatus)
+    }
+  }
+  let disposed = false
+  queueMicrotask(() => {
+    if (!disposed && frame && expandedPanel) disposeDock = observeDock()
+  })
+  onCleanup(() => {
+    disposed = true
+    inspectionRequest?.abort()
+    clearTimeout(previewTimer)
+    stopDrag?.()
+    disposeDock?.()
+  })
+
+  function buildStatus(event: Event) {
+    if (!notice().startsWith("Saved.")) return
+    const build = (event as CustomEvent<{ type: string; message?: string }>).detail
+    if (build.type === "built") {
+      draftStyle?.remove()
+      setNotice("Saved.")
+    } else if (build.type === "failed") {
+      setNotice("")
+      setError(build.message ?? "The preview build failed.")
+    }
+  }
+
+  async function run(action: () => Promise<void>) {
+    if (busy()) return
+    setBusy(true)
+    setError("")
+    setNotice("")
+    clearTimeout(previewTimer)
+    try {
+      await previewRequest
+      await action()
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure))
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function reload() {
+    const latest = await request<Source>("config", {})
+    setSource(latest)
+    setDraft(latest.preview ?? latest.source)
+    setSiteEdits({})
+    setFields(
+      latest.preview ? await request<Fields>("config-fields", { source: latest.preview }) : latest,
+    )
+  }
+  async function openInspection(trigger: HTMLElement) {
+    returnFocus = trigger
+    setView("inspection")
+    placeFor("inspection")
+    setInspection(undefined)
+    inspectionRequest?.abort()
+    const controller = new AbortController()
+    inspectionRequest = controller
+    const { signal } = controller
+    const query = new URLSearchParams({
+      format: "panel",
+      route: location.pathname + location.search,
+    })
+    try {
+      const response = await fetch("/__docs/inspect?" + query, { signal, redirect: "error" })
+      if (response.status === 404) throw new Error("This page has no published inspection data.")
+      if (!response.ok)
+        throw new Error("Could not inspect this page. Try opening the inspector again.")
+      const html = await response.text()
+      if (!signal.aborted) setInspection({ html })
+    } catch (failure) {
+      if (!signal.aborted)
+        setInspection({
+          error: failure instanceof Error ? failure.message : "Could not inspect this page.",
+        })
+    }
+  }
+  function open(next: EditorView, trigger: HTMLElement) {
+    returnFocus = trigger
+    if (dirty() || source()?.preview !== undefined || previewRequest) switchView(next)
+    else {
+      setView(next)
+      void run(reload)
+    }
+    placeFor(next)
+  }
+  function switchView(next: EditorView) {
+    const previous = view()
+    const sourceText = draft()
+    const edits = siteEdits()
+    setView(next)
+    if (next === "source" && Object.keys(edits).length)
+      void run(async () => {
+        const patched = await patchSite(sourceText, edits)
+        const cleared = {}
+        setDraft(patched)
+        setSiteEdits(cleared)
+        await previewDraft(patched, cleared)
+      })
+    else if (previous === "source" && next !== "source")
+      void run(async () => {
+        setFields(await request<Fields>("config-fields", { source: sourceText }))
+        await previewDraft()
+      })
+  }
+  function editSource(value: string) {
+    setDraft(value)
+    setError("")
+    setNotice("")
+    schedulePreview()
+  }
+  function setDraftValue(field: string, value: string, baseline: string) {
+    const edits = { ...siteEdits() }
+    if (value === baseline) delete edits[field]
+    else edits[field] = value
+    setSiteEdits(edits)
+    setError("")
+    setNotice("")
+    schedulePreview()
+    const colors = ["canvas", "elevated", "surface"].flatMap((key) =>
+      /^#[a-f0-9]{6}$/i.test(edits[key] ?? "") ? [`--docs-color-${key}:${edits[key]};`] : [],
+    )
+    const radius = /^\d{1,2}px$/.test(edits.radius ?? "")
+      ? `--docs-shape-panel-radius:${edits.radius};`
+      : ""
+    draftStyle ??= document.createElement("style")
+    draftStyle.textContent = `:root{${radius}}:root[data-docs-theme="light"]{${colors.join("")}}@media(prefers-color-scheme:light){:root:not([data-docs-theme="dark"]){${colors.join("")}}}`
+    if (!draftStyle.isConnected) document.head.append(draftStyle)
+  }
+  function setField(field: string, value: string | null) {
+    if (value === null) return
+    if (!source()) {
+      void run(async () => {
+        await reload()
+        setField(field, value)
+      })
+      return
+    }
+    const baseline = fields()
+    if (!baseline) return
+    const values = { ...baseline.values, ...siteEdits(), [field]: value }
+    setDraftValue(field, value, baseline.values[field] ?? layoutDefault(field) ?? "")
+    if (field === "preset") setActiveTheme(value)
+    void showPreview({ values })
+  }
+  async function patchSite(sourceText: string, edits: Record<string, string>) {
+    let candidate = sourceText
+    for (const [field, value] of Object.entries(edits)) {
+      const patched = await request<{ source: string }>("config-field", {
+        source: candidate,
+        field,
+        value,
+      })
+      candidate = patched.source
+    }
+    return candidate
+  }
+  function save() {
+    const current = source()
+    const sourceText = draft()
+    const edits = siteEdits()
+    if (!current) return
+    void run(async () => {
+      const input = { expected: current.revision, candidate: await patchSite(sourceText, edits) }
+      const checked = await request<{ review: string }>("config-review", input)
+      const saved = await request<Fields & { revision: string }>("config-save", {
+        ...input,
+        review: checked.review,
+      })
+      setSource({ ...current, ...saved, source: input.candidate, preview: undefined })
+      setDraft(input.candidate)
+      setSiteEdits({})
+      setFields(saved)
+      setNotice("Saved. Docs is rebuilding on this port.")
+    })
+  }
+  function updatePreviewStyle(css: string) {
+    document.head.querySelector("style[data-docs-preview-tokens]")?.remove()
+    if (css) {
+      const element = document.createElement("style")
+      element.dataset.docsPreviewTokens = ""
+      element.textContent = css
+      document.head.append(element)
+    }
+  }
+  async function showPreview(result: Pick<PreviewResult, "values">) {
+    const version = ++previewVersion
+    const root = document.documentElement
+    const preset = result.values.preset ?? publishedPreset
+    const appearance = result.values.appearance ?? publishedAppearance
+    const chrome = themeChromeAttributes({
+      search: (result.values.search as SiteThemeChrome["search"]) ?? publishedChrome.search,
+      appearance:
+        (result.values.appearancePlacement as SiteThemeChrome["appearance"]) ??
+        publishedChrome.appearance,
+      header: (result.values.header as SiteThemeChrome["header"]) ?? publishedChrome.header,
+      footer: (result.values.footer as SiteThemeChrome["footer"]) ?? publishedChrome.footer,
+      mobileFooter:
+        (result.values.mobileFooter as SiteThemeChrome["mobileFooter"]) ??
+        publishedChrome.mobileFooter,
+      footerAgentResources:
+        (result.values.footerAgentResources as SiteThemeChrome["footerAgentResources"]) ??
+        publishedChrome.footerAgentResources,
+      mobileOutline:
+        (result.values.mobileOutline as SiteThemeChrome["mobileOutline"]) ??
+        publishedChrome.mobileOutline,
+      sections: (result.values.sections as SiteThemeChrome["sections"]) ?? publishedChrome.sections,
+      scrollToTop:
+        (result.values.scrollToTop as SiteThemeChrome["scrollToTop"]) ??
+        publishedChrome.scrollToTop,
+      openAsMarkdown:
+        (result.values.openAsMarkdown as SiteThemeChrome["openAsMarkdown"]) ??
+        publishedChrome.openAsMarkdown,
+      titleNavigation:
+        (result.values.titleNavigation as SiteThemeChrome["titleNavigation"]) ??
+        publishedChrome.titleNavigation,
+      bottomNavigation:
+        (result.values.bottomNavigation as SiteThemeChrome["bottomNavigation"]) ??
+        publishedChrome.bottomNavigation,
+      selectorStyle:
+        (result.values.selectorStyle as SiteThemeChrome["selectorStyle"]) ??
+        publishedChrome.selectorStyle,
+      headingAnchors:
+        (result.values.headingAnchors as SiteThemeChrome["headingAnchors"]) ??
+        publishedChrome.headingAnchors,
+    })
+    const switchLayout =
+      root.dataset.docsPreset !== preset ||
+      Object.entries(chrome).some(([name, value]) => root.getAttribute(name) !== (value ?? null))
+    const reading = switchLayout ? capturePreviewReading() : undefined
+    const colors = ["canvas", "elevated", "surface"].flatMap((key) =>
+      /^#[a-f0-9]{6}$/i.test(result.values[key] ?? "")
+        ? [`--docs-color-${key}:${result.values[key]};`]
+        : [],
+    )
+    const radius = /^\d{1,2}px$/.test(result.values.radius ?? "")
+      ? `--docs-shape-panel-radius:${result.values.radius};`
+      : ""
+    const css =
+      (preset !== publishedPreset && (preset === "default" || preset === "uisdk")
+        ? themeTokenStyles(resolveTheme({ preset }))
+        : "") +
+      `:root{${radius}}:root[data-docs-theme="light"]{${colors.join("")}}@media(prefers-color-scheme:light){:root:not([data-docs-theme="dark"]){${colors.join("")}}}`
+
+    function update() {
+      if (version !== previewVersion) return
+      root.dataset.docsPreset = preset
+      root.toggleAttribute(
+        "data-docs-islands-theme",
+        root.hasAttribute("data-docs-islands-site") && preset === "default",
+      )
+      for (const [name, value] of Object.entries(chrome)) {
+        if (value) root.setAttribute(name, value)
+        else root.removeAttribute(name)
+      }
+      placeSiteAppearance()
+      syncHeadingPermalinks()
+      if (appearance !== previewAppearance) {
+        previewAppearance = appearance
+        if (appearance && appearance !== "system") root.dataset.docsTheme = appearance
+        else delete root.dataset.docsTheme
+      }
+      const title = document.querySelector("header.bar > .brand:not(.docs-mobile-brand)")
+      const nextTitle = result.values.title ?? publishedTitle
+      if (title && nextTitle) title.textContent = nextTitle
+      updatePreviewStyle(css)
+      if (reading) restorePreviewReading(reading)
+    }
+
+    previewSwitching = switchLayout
+    try {
+      if (switchLayout) await presentPreview(untrack(previewEffect), update)
+      else update()
+    } finally {
+      if (version === previewVersion) {
+        previewSwitching = false
+        requestAnimationFrame(place)
+      }
+    }
+  }
+  async function previewDraft(sourceText = draft(), edits = siteEdits()) {
+    const original = source()
+    if (!original) return
+    const candidate = await patchSite(sourceText, edits)
+    if (candidate !== (original.preview ?? original.source)) {
+      const reset = candidate === original.source
+      const result = reset
+        ? await request<PreviewResult>("config-reset", {})
+        : await request<PreviewResult>("config-preview", { expected: original.revision, candidate })
+      if (sourceText === draft() && edits === siteEdits()) await showPreview(result)
+      setSource({ ...original, preview: reset ? undefined : candidate })
+      setActiveTheme(document.documentElement.dataset.docsPreset ?? "default")
+    }
+    if (sourceText === draft() && edits === siteEdits()) draftStyle?.remove()
+    else if (draftStyle?.isConnected) document.head.append(draftStyle)
+  }
+
+  function schedulePreview() {
+    clearTimeout(previewTimer)
+    previewTimer = setTimeout(() => {
+      if (busy() || previewRequest) {
+        schedulePreview()
+        return
+      }
+      const sourceText = draft()
+      const edits = siteEdits()
+      previewRequest = previewDraft()
+        .catch((failure: unknown) => {
+          if (sourceText === draft() && edits === siteEdits())
+            setError(failure instanceof Error ? failure.message : String(failure))
+        })
+        .finally(() => {
+          previewRequest = undefined
+        })
+    }, 180)
+  }
+
+  function resetPreview() {
+    void run(async () => {
+      await showPreview(await request<PreviewResult>("config-reset", {}))
+      draftStyle?.remove()
+      await reload()
+      setActiveTheme(document.documentElement.dataset.docsPreset ?? "default")
+    })
+  }
+  const canEdit = (key: string) => fields()?.editable.includes(key) ?? false
+  const heading = () =>
+    ({
+      theme: "Theme",
+      configuration: "Config",
+      source: "Config",
+      inspection: "Inspect this page",
+    })[view() ?? "theme"]
+  const layoutDefault = (field: string) => {
+    const islands = (siteEdits().preset ?? fields()?.values.preset ?? activeTheme()) === "default"
+    if (field === "footer" || field === "mobileFooter") return islands ? "hidden" : "fixed"
+    return defaultValues[field]
+  }
+  const colorSettings = () => siteEdits().preset ?? fields()?.values.preset ?? activeTheme()
+  const visibleThemeInputs = () => {
+    if (view() !== "theme") return []
+    const preset = colorSettings()
+    const defaults = themeDefaults.get(preset)
+    if (!defaults) return []
+    return themeInputs.map((field) => ({
+      ...field,
+      label: field.key === "elevated" && preset !== "default" ? "Raised surfaces" : field.label,
+      fallback: field.key === "radius" ? defaults.shape.panelRadius : defaults.colors[field.key],
+    }))
+  }
+  const ChoiceField = (props: { field: Choice }) => (
+    <div class="docs-dev-field docs-dev-choice">
+      <Select
+        label={props.field.label}
+        showLabel
+        items={props.field.items.map(([value, label]) => ({ value, label }))}
+        value={
+          siteEdits()[props.field.key] ??
+          fields()?.values[props.field.key] ??
+          layoutDefault(props.field.key) ??
+          "fixed"
+        }
+        disabled={
+          busy() ||
+          !canEdit(props.field.key) ||
+          (props.field.key === "sections" &&
+            (siteEdits().header ?? fields()?.values.header) === "top")
+        }
+        onValueChange={(value) => setField(props.field.key, value)}
+        popup={{ class: "docs-control-menu docs-dev-select", sideOffset: 4 }}
+      />
+    </div>
+  )
+
+  const ConfigurationFields = () => (
+    <div class="docs-dev-settings-grid">
+      <For each={configColumns}>
+        {(column) => (
+          <div class="docs-dev-settings-column">
+            <For each={column}>
+              {(group) => (
+                <Show when={group.id === "site" || colorSettings() === "default"}>
+                  <section class="docs-dev-settings-group" aria-label={group.label}>
+                    <h3>{group.label}</h3>
+                    <Show when={group.id === "site"}>
+                      <Field class="docs-dev-field">
+                        <FieldLabel>Site title</FieldLabel>
+                        <Input
+                          disabled={busy() || !canEdit("title")}
+                          value={siteEdits().title ?? fields()?.values.title ?? ""}
+                          onValueChange={(value) =>
+                            setDraftValue("title", value, fields()?.values.title ?? "")
+                          }
+                        />
+                      </Field>
+                    </Show>
+                    <For each={choiceFields.filter((field) => field.group === group.id)}>
+                      {(field) => <ChoiceField field={field} />}
+                    </For>
+                  </section>
+                </Show>
+              )}
+            </For>
+          </div>
+        )}
+      </For>
+    </div>
+  )
+
+  const ThemeFields = () => (
+    <div class="docs-dev-fields">
+      <For each={choiceFields.filter((field) => field.group === "theme")}>
+        {(field) => <ChoiceField field={field} />}
+      </For>
+      <For each={visibleThemeInputs()}>
+        {(field) => (
+          <Field class="docs-dev-field">
+            <FieldLabel>{field.label}</FieldLabel>
+            <div class="docs-dev-token">
+              <Show when={field.key !== "radius"}>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    background:
+                      siteEdits()[field.key] ?? fields()?.values[field.key] ?? field.fallback,
+                  }}
+                />
+              </Show>
+              <Input
+                disabled={busy() || !canEdit(field.key)}
+                value={siteEdits()[field.key] ?? fields()?.values[field.key] ?? field.fallback}
+                onValueChange={(value) =>
+                  setDraftValue(
+                    field.key,
+                    value.trim(),
+                    fields()?.values[field.key] ?? field.fallback,
+                  )
+                }
+              />
+            </div>
+          </Field>
+        )}
+      </For>
+    </div>
+  )
+
+  const SourceEditor = () => (
+    <Field>
+      <FieldLabel>{source()?.file}</FieldLabel>
+      <Textarea spellcheck={false} disabled={busy()} value={draft()} onValueChange={editSource} />
+    </Field>
+  )
+
+  return (
+    <div class="docs-dev-tools">
+      <div
+        ref={(node) => {
+          docking = node
+        }}
+        class="docs-dev-docking"
+        data-active={dragging() || undefined}
+        aria-hidden="true"
+      >
+        <For each={dockNames}>
+          {(name, index) => (
+            <span
+              class="docs-dev-dock-target"
+              data-selected={targetDock() === index() || undefined}
+              data-dock={index()}
+            >
+              <Icon name={name.startsWith("Top") ? "top" : "bottom"} />
+            </span>
+          )}
+        </For>
+      </div>
+      <div
+        class="docs-dev-dock"
+        ref={(node) => {
+          frame = node
+        }}
+        data-dock={dock()}
+        data-expanded={expanded() || undefined}
+        onTransitionEnd={(event) => {
+          if (event.target !== event.currentTarget) return
+          if (event.propertyName === "transform") delete event.currentTarget.dataset.snapping
+          if (event.propertyName === "inline-size" || event.propertyName === "width")
+            delete event.currentTarget.dataset.resizing
+        }}
+      >
+        <Button
+          ref={(node) => {
+            launcher = node
+          }}
+          class="docs-dev-launch"
+          aria-label="Open Docs DevTools"
+          aria-hidden={expanded() ? "true" : undefined}
+          inert={expanded()}
+          onClick={(event) => {
+            if (event.detail === 0 || !draggedLauncher) toggle()
+          }}
+          onPointerDown={startDrag}
+          onKeyDown={moveByKey}
+        >
+          <Icon name="code" />
+        </Button>
+        <div
+          ref={(node) => {
+            expandedPanel = node
+          }}
+          class="docs-dev-expanded"
+          aria-hidden={!expanded() ? "true" : undefined}
+          inert={!expanded()}
+        >
+          <Button
+            class="docs-dev-grip"
+            aria-label="Move toolbar with arrow keys or drag"
+            onPointerDown={startDrag}
+            onKeyDown={moveByKey}
+          >
+            <Icon name="grip" />
+          </Button>
+          <Toolbar aria-label="Docs DevTools" class="docs-dev-actions">
+            <ToolbarButton
+              data-current={view() === "configuration" || view() === "source" || undefined}
+              onClick={(event) => open("configuration", event.currentTarget)}
+            >
+              <Icon name="settings" /> <span>Config</span>
+            </ToolbarButton>
+            <ToolbarButton
+              ref={(node) => {
+                themeButton = node
+              }}
+              data-current={view() === "theme" || undefined}
+              onClick={(event) => open("theme", event.currentTarget)}
+            >
+              <Icon name="theme" /> <span>Theme</span>
+            </ToolbarButton>
+            <Show when={props.canInspect}>
+              <ToolbarButton
+                class="docs-dev-inspect-icon"
+                data-current={view() === "inspection" || undefined}
+                onClick={(event) => void openInspection(event.currentTarget)}
+                aria-label="Inspect this page"
+                title="Inspect this page"
+              >
+                <Icon name="inspect" />
+              </ToolbarButton>
+            </Show>
+          </Toolbar>
+          <span class="docs-dev-divider" aria-hidden="true" />
+          <Select
+            label="Switch theme"
+            items={themes}
+            value={activeTheme()}
+            onValueChange={(value) => setField("preset", value)}
+            disabled={busy()}
+            triggerClass="docs-dev-quick-theme"
+            popup={{
+              class: "docs-control-menu docs-dev-theme-menu",
+              side: dock() < 3 ? "bottom" : "top",
+              sideOffset: 6,
+            }}
+          />
+          <Menu>
+            <MenuTrigger aria-label="Toolbar preferences" class="docs-dev-icon">
+              <Icon name="more" />
+            </MenuTrigger>
+            <MenuContent
+              class="docs-control-menu docs-dev-preferences"
+              side={dock() < 3 ? "bottom" : "top"}
+              align="end"
+              sideOffset={6}
+            >
+              <MenuCheckboxItem
+                value="pinned"
+                checked={pinned()}
+                onCheckedChange={(checked) => {
+                  setPinned(checked)
+                  remember(dock(), true, previewEffect(), checked)
+                }}
+              >
+                <Icon name="pin" /> Always show toolbar
+                <MenuItemIndicator keepMounted class="docs-dev-checkbox">
+                  <Icon name="check" />
+                </MenuItemIndicator>
+              </MenuCheckboxItem>
+              <MenuCheckboxItem
+                value="blur-preview"
+                checked={previewEffect() === "blur"}
+                closeOnSelect
+                onCheckedChange={(checked) => {
+                  const effect = checked ? "blur" : "fade"
+                  setPreviewEffect(effect)
+                  remember(dock(), expanded(), effect)
+                }}
+              >
+                <Icon name="theme" /> Blur preview transitions
+                <MenuItemIndicator keepMounted class="docs-dev-checkbox">
+                  <Icon name="check" />
+                </MenuItemIndicator>
+              </MenuCheckboxItem>
+              <MenuSub>
+                <MenuSubTrigger>
+                  <Icon name="move" /> Dock position
+                </MenuSubTrigger>
+                <MenuSubContent class="docs-control-menu docs-dev-dock-menu">
+                  <MenuRadioGroup
+                    value={String(dock())}
+                    onValueChange={(value) => snap(Number(value))}
+                  >
+                    <For each={dockNames}>
+                      {(name, index) => (
+                        <MenuRadioItem value={String(index())} closeOnSelect>
+                          {name}
+                          <MenuItemIndicator class="docs-dev-radio-indicator">
+                            <Icon name="check" />
+                          </MenuItemIndicator>
+                        </MenuRadioItem>
+                      )}
+                    </For>
+                  </MenuRadioGroup>
+                </MenuSubContent>
+              </MenuSub>
+              <MenuItem onSelect={() => snap(defaultDock)}>
+                <Icon name="reset" /> Reset position
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+          <Button
+            class="docs-dev-icon"
+            aria-label="Collapse DevTools"
+            disabled={pinned()}
+            onClick={toggle}
+          >
+            <Icon name="minus" />
+          </Button>
+        </div>
+      </div>
+      <Dialog
+        open={view() !== undefined}
+        modal={false}
+        closeOnOutsidePress
+        onOpenChange={(open, detail) => {
+          if (open) return
+          if (busy()) detail.cancel()
+          else {
+            if (view() === "inspection") inspectionRequest?.abort()
+            setView(undefined)
+          }
+        }}
+      >
+        <DialogContent
+          class="docs-dev-dialog"
+          data-dock-row={dock() < 3 ? "top" : "bottom"}
+          style={{
+            "--inspector-x": `${panelPosition().left}px`,
+            "--inspector-y": `${panelPosition().top}px`,
+            "--inspector-width": `${panelPosition().width}px`,
+            "--inspector-height": `${panelPosition().height}px`,
+          }}
+          initialFocus={view() === "inspection" ? "content" : undefined}
+          finalFocus={() => returnFocus ?? null}
+        >
+          <div class="docs-dev-heading">
+            <div>
+              <DialogTitle>{heading()}</DialogTitle>
+              <DialogDescription class="docs-dev-description">
+                {view() === "inspection"
+                  ? "Published metadata, sources, evidence, and diagnostics for the current page."
+                  : view() === "theme"
+                    ? "Edit theme colors and panel radius."
+                    : "Edit navigation and site settings."}
+              </DialogDescription>
+            </div>
+            <DialogClose
+              aria-label={
+                view() === "inspection" ? "Close page inspector" : "Close DevTools settings"
+              }
+            >
+              <Icon name="close" />
+            </DialogClose>
+          </div>
+          <Show when={view() === "inspection"}>
+            <div class="docs-dev-editor docs-dev-inspection">
+              <Show when={inspection()} fallback={<p role="status">Loading inspection…</p>}>
+                {(result) => {
+                  const report = result()
+                  return "html" in report ? (
+                    <div innerHTML={report.html} />
+                  ) : (
+                    <p class="docs-dev-error" role="alert">
+                      {report.error}
+                    </p>
+                  )
+                }}
+              </Show>
+            </div>
+          </Show>
+          <Show when={view() !== "inspection"}>
+            <Show when={source()}>
+              <Show
+                when={view() !== "theme"}
+                fallback={
+                  <div class="docs-dev-editor">
+                    <ThemeFields />
+                  </div>
+                }
+              >
+                <Tabs
+                  class="docs-dev-config-tabs"
+                  value={view() === "source" ? "source" : "configuration"}
+                  activation="manual"
+                  onValueChange={(next, details) => {
+                    if (busy() || (next !== "configuration" && next !== "source")) details.cancel()
+                    else switchView(next)
+                  }}
+                >
+                  <TabsList class="docs-dev-tabs" aria-label="Configuration editor">
+                    <TabsTab value="configuration">Settings</TabsTab>
+                    <TabsTab value="source">Source</TabsTab>
+                  </TabsList>
+                  <TabsPanel value="configuration" class="docs-dev-editor">
+                    <ConfigurationFields />
+                  </TabsPanel>
+                  <TabsPanel value="source" class="docs-dev-editor">
+                    <SourceEditor />
+                  </TabsPanel>
+                </Tabs>
+              </Show>
+            </Show>
+            <Show when={error()}>
+              <p class="docs-dev-error" role="alert">
+                {error()}
+              </p>
+            </Show>
+            <div class="docs-dev-footer">
+              <div class="docs-dev-footer-status">
+                <Show when={view() === "configuration" || view() === "source"}>
+                  <a href="/__docs/workbench">Open Workbench</a>
+                </Show>
+                <span role="status">{busy() ? "Updating…" : notice()}</span>
+              </div>
+              <div>
+                <Button disabled={busy() || !dirty()} onClick={resetPreview}>
+                  Reset
+                </Button>
+                <Button data-variant="solid" disabled={busy() || !dirty()} onClick={save}>
+                  Save
+                </Button>
+              </div>
+            </div>
+          </Show>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+const root = document.getElementById("docs-dev-toolbar")
+if (root) render(() => <DevToolbar canInspect={root.hasAttribute("data-page-inspection")} />, root)

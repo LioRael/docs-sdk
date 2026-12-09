@@ -2,11 +2,23 @@ import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
 import { watchPackageManager } from "./package-manager.ts"
 import type { loadScopedContext } from "./scoped-context.ts"
 
+const retained = new Map<HTMLElement, { controller: AbortController; refresh: () => void }>()
+
 export async function mount(
   context: Awaited<ReturnType<typeof loadScopedContext>>,
   signal: AbortSignal,
 ) {
+  for (const [host, { controller }] of retained) {
+    if (host.isConnected) continue
+    controller.abort()
+    retained.delete(host)
+  }
   for (const host of document.querySelectorAll<HTMLElement>("[data-docs-switcher]")) {
+    const mounted = retained.get(host)
+    if (mounted) {
+      mounted.refresh()
+      continue
+    }
     const name = host.dataset.docsSwitcher!
     const label = host.getAttribute("aria-label") ?? name
     const status = document.createElement("span")
@@ -19,9 +31,9 @@ export async function mount(
         : ""
     }
     describe()
-    watchPackageManager(describe, signal)
-    signal.addEventListener("abort", () => status.remove(), { once: true })
     if (host.dataset.docsKind === "edition") {
+      watchPackageManager(describe, signal)
+      signal.addEventListener("abort", () => status.remove(), { once: true })
       host.addEventListener(
         "click",
         (event) => {
@@ -38,7 +50,26 @@ export async function mount(
       continue
     }
     const { mountPreference } = await import("./dimension-preference.tsx")
-    if (signal.aborted) return
-    mountPreference(host, name, label, context, signal)
+    if (signal.aborted || !host.isConnected) {
+      status.remove()
+      if (signal.aborted) return
+      continue
+    }
+    const controller =
+      host.closest("[data-docs-nav]") && !host.closest("main") ? new AbortController() : undefined
+    const lifetime = controller?.signal ?? signal
+    watchPackageManager(describe, lifetime)
+    lifetime.addEventListener("abort", () => status.remove(), { once: true })
+    const refresh = mountPreference(host, name, label, context, lifetime)
+    if (controller) {
+      host.dataset.docsRetainChoice = ""
+      retained.set(host, {
+        controller,
+        refresh() {
+          describe()
+          refresh()
+        },
+      })
+    }
   }
 }

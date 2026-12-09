@@ -153,15 +153,15 @@ try {
   } else if (command === "dev") {
     if (args.includes("--no-project-code"))
       throw new Error("docs dev requires permission to execute project code.")
-    const { positional, input } = utilityArgs({ port: "port" }, ["workbench"])
+    const { positional, input } = utilityArgs({ port: "port" }, ["workbench", "ssr"])
     const port = input.port === undefined ? undefined : Number(input.port)
     if (
       positional.length ||
       (port !== undefined && (!/^\d+$/.test(String(input.port)) || port > 65535))
     )
-      throw new Error("Expected docs dev [--port <0–65535>] [--workbench].")
+      throw new Error("Expected docs dev [--port <0–65535>] [--workbench] [--ssr].")
     const { serveDev } = await import("./dev.js")
-    await serveDev(root, { port, workbench: input.workbench === true })
+    await serveDev(root, { port, workbench: input.workbench === true, ssr: input.ssr === true })
   } else if (command === "lsp") {
     if (args.length) throw new Error("Expected docs lsp.")
     // Without --root, the editor's workspace folder names the project.

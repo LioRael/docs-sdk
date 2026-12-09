@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
 const origin = "http://localhost"
-const output = "apps/web/dist/site"
+const output = process.env.DOCS_OFFICIAL_TEST_OUTPUT ?? "apps/web/dist/site"
 const contentTypes: Record<string, string> = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -30,19 +30,66 @@ async function openSite(page: Page, path: string) {
   await page.goto(origin + path)
 }
 
+for (const width of [390, 1440]) {
+  test(`rapid component navigation retains the framework picker at ${width}px`, async ({
+    page,
+  }) => {
+    const components = "/framework/components/"
+    await page.setViewportSize({ width, height: 844 })
+    await openSite(page, components + "code/package-install/")
+    const mobile = width < 760
+    if (mobile) await page.getByRole("button", { name: "Menu", exact: true }).click()
+    const picker = page.getByRole("combobox", { name: "Framework", exact: true })
+    await expect(picker).toBeVisible()
+    const active = await picker.elementHandle()
+    const product = page
+      .getByRole("banner")
+      .getByRole("combobox", { name: "Docs Framework product" })
+    const activeProduct = await product.elementHandle()
+    const language = page.locator('header [data-docs-nav="language"] [data-slot="select-trigger"]')
+    const activeLanguage = mobile ? undefined : await language.elementHandle()
+    await page.route(origin + components + "**", async (route) => {
+      if (route.request().headers().accept === "text/html")
+        await new Promise((resolve) =>
+          setTimeout(resolve, route.request().url().includes("/steps/") ? 300 : 60),
+        )
+      await route.fallback()
+    })
+    await page.evaluate((base) => {
+      const choose = (path: string) => {
+        document.querySelector<HTMLAnchorElement>(`.sidebar a[href="${base}${path}"]`)!.click()
+      }
+      choose("content/steps/")
+      setTimeout(() => choose("disclosure/tabs/"), 30)
+    }, components)
+    await expect(page.getByRole("heading", { level: 1, name: "Tabs", exact: true })).toBeVisible()
+    if (mobile) await page.getByRole("button", { name: "Menu", exact: true }).click()
+    expect(await picker.evaluate((element, previous) => element === previous, active)).toBe(true)
+    expect(await product.evaluate((element, previous) => element === previous, activeProduct)).toBe(
+      true,
+    )
+    if (activeLanguage)
+      expect(
+        await language.evaluate((element, previous) => element === previous, activeLanguage),
+      ).toBe(true)
+  })
+}
+
 test("the brand menu uses keyboard navigation and follows the current product through history", async ({
   page,
 }) => {
   await openSite(page, "/get-started/introduction/?ctx.framework=react")
-  const trigger = page.getByRole("button", { name: "Docs Site product" })
+  const trigger = page.getByRole("combobox", { name: "Docs Site product" })
   await trigger.focus()
   await trigger.press("ArrowDown")
-  const menu = page.getByRole("navigation", { name: "Docs Site product" })
-  const popup = menu.locator('[data-slot="navigation-menu-content"]')
-  const items = popup.getByRole("link")
+  const popup = page.locator('.docs-product-brand [data-slot="select-content"]')
+  const items = popup.getByRole("option")
   await expect(items).toHaveCount(3)
-  await expect(items.first()).toHaveAttribute("aria-current", "page")
-  await expect(items.first()).toBeFocused()
+  await expect(items.first()).toHaveAttribute("aria-selected", "true")
+  await expect(trigger).toHaveAttribute(
+    "aria-activedescendant",
+    (await items.first().getAttribute("id"))!,
+  )
   await page.keyboard.press("Escape")
   await expect(popup).toBeHidden()
   await expect(trigger).toBeFocused()
@@ -51,7 +98,7 @@ test("the brand menu uses keyboard navigation and follows the current product th
   await page.keyboard.press("ArrowDown")
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/framework\/overview\/\?ctx\.framework=react$/)
-  const framework = page.getByRole("button", { name: "Docs Framework product" })
+  const framework = page.getByRole("combobox", { name: "Docs Framework product" })
   const sections = page.getByRole("navigation", { name: "Documentation sections" })
   await expect(framework).toBeVisible()
   await expect(sections.getByRole("link", { name: "Overview" })).toHaveAttribute(
@@ -87,6 +134,14 @@ test("a mobile drawer exposes the active product's sections and their groups", a
   const menu = page.getByRole("button", { name: "Menu", exact: true })
   await menu.click()
   const drawer = page.locator(".nav-mobile")
+  const sections = drawer.getByRole("navigation", { name: "Documentation sections" })
+  await expect(sections).toBeVisible()
+  const rows = await sections
+    .getByRole("link")
+    .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top))
+  expect(rows.length).toBeGreaterThan(1)
+  expect(new Set(rows).size).toBe(1)
+  await expect(drawer.getByRole("combobox", { name: "Docs SDK product" })).toBeHidden()
   await expect(drawer.getByRole("link", { name: "Reader", exact: true })).toHaveAttribute(
     "aria-current",
     "true",
@@ -154,10 +209,18 @@ test("native brand and section links remain available with JavaScript disabled",
 })
 
 test("search announces the current product and can search across products", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 })
   await openSite(page, "/framework/overview/")
+  const trigger = page.locator(".bar .search [data-slot=dialog-trigger]")
+  const triggerLabel = await trigger.locator(".search-label-wide").textContent()
+  expect(triggerLabel).toBeTruthy()
   await page.getByRole("button", { name: "Search", exact: true }).click()
-  const scope = page.getByRole("button", { name: "Docs Framework", exact: true })
-  await expect(scope).toHaveAttribute("aria-pressed", "true")
+  const dialog = page.locator(".islands-search-dialog[data-open]")
+  await dialog.waitFor()
+  await expect(trigger.locator(".search-label-wide")).toHaveText(triggerLabel!)
+  const scope = page.getByRole("combobox", { name: "Search product" })
+  await expect(scope).toHaveText("Docs Framework")
+  const emptyHeight = await dialog.evaluate((node) => (node as HTMLElement).offsetHeight)
   const query = page.getByRole("combobox", { name: "Search query" })
   await query.fill("documentation lock")
   const outside = page
@@ -165,8 +228,53 @@ test("search announces the current product and can search across products", asyn
     .filter({ hasText: "Resolve installed documentation with Linker" })
   await expect(outside).toHaveCount(0)
   await scope.click()
-  await expect(scope).toHaveAttribute("aria-pressed", "false")
+  await page.getByRole("option", { name: "All products", exact: true }).click()
+  await expect(scope).toHaveText("All products")
   await expect(outside.first()).toBeVisible()
+  const height = () => dialog.evaluate((node) => (node as HTMLElement).offsetHeight)
+  await expect.poll(height).toBeGreaterThan(emptyHeight)
+  await query.fill("")
+  await expect.poll(height).toBe(emptyHeight)
+})
+
+test("Islands search keeps its width and renders result details on desktop and mobile", async ({
+  page,
+}) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    await openSite(page, "/zh-CN/framework/components/content/table/")
+    await page.getByRole("button", { name: "搜索", exact: true }).click()
+    const dialog = page.locator(".islands-search-dialog[data-open]")
+    const input = dialog.locator('[data-slot="command-input"]')
+    const list = dialog.locator('[data-slot="command-list"]')
+    const results = list.locator('[data-slot="command-item"]')
+    const mobile = width === 390
+    const frame = mobile ? dialog.locator('[data-slot="command"]') : dialog
+    const size = () => frame.evaluate((node) => [node.clientWidth, node.clientHeight])
+    await expect(input).toBeFocused()
+    const [emptyWidth, emptyHeight] = await size()
+
+    await input.fill("table")
+    await expect(results.first()).toBeVisible()
+    await expect.poll(async () => (await size())[1]).toBeGreaterThan(emptyHeight + 80)
+    await expect(list).toHaveCSS("padding", mobile ? "0px 12px 16px" : "0px 16px")
+    await expect(results.nth(1)).toHaveCSS("margin-block-start", mobile ? "2px" : "4px")
+    await expect(results.first().locator('[data-search="category"]')).toHaveText("Docs Framework")
+    await expect(results.first().locator('[data-search="snippet"]')).toHaveCSS(
+      "-webkit-line-clamp",
+      mobile ? "2" : "1",
+    )
+    await expect.poll(async () => (await size())[0]).toBe(emptyWidth)
+
+    await input.fill("目录")
+    await expect(results.first()).toBeVisible()
+    await expect.poll(async () => (await size())[1]).toBeGreaterThan(emptyHeight + 80)
+    await input.fill("qqqqqqzxzx")
+    await expect(results).toHaveCount(0)
+    await expect.poll(size).toEqual([emptyWidth, emptyHeight])
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
+  }
 })
 
 test("the Site syntax comparison does not change the Framework product preference", async ({
@@ -179,19 +287,23 @@ test("the Site syntax comparison does not change the Framework product preferenc
     "aria-selected",
     "true",
   )
-  await expect(page.getByRole("button", { name: "Docs Site product" })).toBeVisible()
+  await expect(page.getByRole("combobox", { name: "Docs Site product" })).toBeVisible()
   await expect(page.getByRole("banner").getByRole("combobox", { name: "Framework" })).toHaveCount(0)
 
   await page.goto(origin + "/framework/hosts/")
-  await expect(page.getByRole("combobox", { name: "Framework" })).toHaveText("SolidJS")
+  await expect(
+    page
+      .getByRole("combobox", { name: "Framework", exact: true })
+      .locator('[data-slot="select-value"]'),
+  ).toHaveText("SolidJS")
 })
 
 test("a reading agent can discover the product menu and follow a published product link", async ({
   page,
 }) => {
   await openSite(page, "/get-started/introduction/?agent=1")
-  await expect(page.getByRole("button", { name: "Docs Site product" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Language", exact: true })).toBeVisible()
+  await expect(page.getByRole("combobox", { name: "Docs Site product" })).toBeVisible()
+  await expect(page.getByRole("combobox", { name: "Language", exact: true })).toBeVisible()
   const result = await page.evaluate(async () => {
     const bridge = (
       window as unknown as {
@@ -207,7 +319,7 @@ test("a reading agent can discover the product menu and follow a published produ
     return !!product && bridge.navigation.open(product.href).ok
   })
   expect(result).toBe(true)
-  await expect(page.getByRole("button", { name: "Docs Framework product" })).toBeVisible()
+  await expect(page.getByRole("combobox", { name: "Docs Framework product" })).toBeVisible()
 })
 
 test("the official manual switches to Simplified Chinese and searches its published sections", async ({
@@ -224,14 +336,14 @@ test("the official manual switches to Simplified Chinese and searches its publis
 
   const header = page.getByRole("banner")
   await expect(page.getByRole("main").locator('[data-slot^="edition"]')).toHaveCount(0)
-  const trigger = header.getByRole("button", { name: "Language", exact: true })
+  const trigger = header.getByRole("combobox", { name: "Language", exact: true })
   await trigger.press("Enter")
-  const popup = header.locator('.docs-language-picker [data-slot="navigation-menu-content"]')
-  const options = popup.getByRole("link")
+  const popup = header.locator('.docs-language-picker [data-slot="select-content"]')
+  const options = popup.getByRole("option")
   await expect(options).toHaveCount(2)
-  const selected = popup.getByRole("link", { name: "English", exact: true })
-  await expect(selected).toHaveAttribute("aria-current", "page")
-  await expect(popup.getByRole("link", { name: /中文/ })).toHaveAttribute(
+  const selected = popup.getByRole("option", { name: "English", exact: true })
+  await expect(selected).toHaveAttribute("aria-selected", "true")
+  await expect(header.locator('.docs-language-picker details a[lang="zh-CN"]')).toHaveAttribute(
     "href",
     "/zh-CN/get-started/installation/",
   )
@@ -244,7 +356,7 @@ test("the official manual switches to Simplified Chinese and searches its publis
   await expect(trigger).toBeFocused()
   await expect(popup).toBeHidden()
   await trigger.press("Enter")
-  await popup.getByRole("link", { name: /中文/ }).click()
+  await popup.getByRole("option", { name: /中文/ }).click()
   await expect(page).toHaveURL(/\/zh-CN\/get-started\/installation\/$/)
   await expect(page).toHaveTitle("安装 · Docs SDK")
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
@@ -332,21 +444,20 @@ test("the mobile language switcher opens the English edition from Chinese quick 
   await expect(page.locator("main pre:visible")).toContainText("docs build --ssr")
 
   const header = page.getByRole("banner")
-  await expect(header.getByRole("button", { name: "语言", exact: true })).toBeHidden()
+  await expect(header.getByRole("combobox", { name: "语言", exact: true })).toBeHidden()
   await expect(page.getByRole("main").locator('[data-slot^="edition"]')).toHaveCount(0)
   const drawer = page.getByRole("navigation", { name: "文档导航", exact: true })
   await drawer.getByRole("button", { name: "菜单", exact: true }).click()
-  const trigger = drawer.getByRole("button", { name: "语言", exact: true })
-  await expect(trigger).toHaveCSS("height", "48px")
+  const trigger = drawer.getByRole("combobox", { name: "语言", exact: true })
+  await expect(trigger).toHaveCSS("height", "32px")
   await trigger.click()
-  const popup = drawer.locator('.docs-language-picker [data-slot="navigation-menu-content"]')
+  const popup = drawer.locator('.docs-language-picker [data-slot="select-content"]')
   await expect(popup).toBeVisible()
-  const [triggerBox, popupBox] = await Promise.all([trigger.boundingBox(), popup.boundingBox()])
-  expect(Math.abs(triggerBox!.width - popupBox!.width)).toBeLessThan(1)
-  await drawer
-    .getByRole("navigation", { name: "语言", exact: true })
-    .getByRole("link", { name: "English", exact: true })
-    .click()
+  const triggerWidth = await trigger.evaluate((node) => (node as HTMLElement).offsetWidth)
+  await expect
+    .poll(() => popup.evaluate((node) => (node as HTMLElement).offsetWidth))
+    .toBe(triggerWidth)
+  await popup.getByRole("option", { name: "English", exact: true }).click()
   await expect(page).toHaveURL(/\/get-started\/quick-start\/$/)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
 })
@@ -356,9 +467,12 @@ test("the official configuration reference switches to the matching Chinese page
 }) => {
   await openSite(page, "/reference/configuration/")
   const picker = page.getByRole("banner").locator('[data-docs-nav="language"]')
-  await picker.getByRole("button", { name: "Language" }).click()
-  const chinese = picker.getByRole("link", { name: /中文/ })
-  await expect(chinese).toHaveAttribute("href", "/zh-CN/reference/configuration/")
+  await picker.getByRole("combobox", { name: "Language" }).click()
+  const chinese = picker.getByRole("option", { name: /中文/ })
+  await expect(picker.locator('details a[lang="zh-CN"]')).toHaveAttribute(
+    "href",
+    "/zh-CN/reference/configuration/",
+  )
   await chinese.click()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("项目配置")
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
@@ -395,56 +509,163 @@ test("the default header keeps desktop controls and uses a compact mobile toolba
 }) => {
   await openSite(page, "/zh-CN/get-started/introduction/")
   const header = page.getByRole("banner")
-  const language = header.getByRole("button", { name: "语言", exact: true })
+  const language = header.getByRole("combobox", { name: "语言", exact: true })
   const search = header.getByRole("button", { name: "搜索", exact: true })
   const github = header.getByRole("link", { name: "GitHub", exact: true })
   await expect(github).toHaveAttribute("href", "https://github.com/LioRael/docs-sdk")
   await expect(github).toHaveAttribute("target", "_blank")
 
   await page.setViewportSize({ width: 1440, height: 900 })
+  const glyph = github.locator("svg > path")
+  const shape = () => glyph.evaluate((path) => getComputedStyle(path).getPropertyValue("d"))
+  const idle = await shape()
+  await github.hover({ position: { x: 4, y: 4 } })
+  await expect.poll(shape).not.toBe(idle)
+  await expect(github.locator("svg")).toHaveCSS("transform", "none")
+  await search.hover()
+  await expect.poll(shape).toBe(idle)
   const framework = header.getByRole("combobox", { name: "Framework", exact: true })
   async function checkDesktop(controls: (typeof framework)[]) {
     for (const control of controls) {
       await expect(control).toBeVisible()
+      await expect(control).toHaveCSS("height", "32px")
     }
     const actions = await Promise.all(controls.map((control) => control.boundingBox()))
     for (const [index, action] of actions.slice(1).entries()) {
       const previous = actions[index]!
-      expect(action!.x - (previous.x + previous.width)).toBeCloseTo(8)
+      expect(action!.x).toBeCloseTo(previous.x)
+      expect(action!.width).toBeCloseTo(previous.width)
+      expect(action!.y).toBeGreaterThan(previous.y + previous.height)
     }
   }
   await expect(framework).toHaveCount(0)
-  await checkDesktop([language, search, github])
+  await checkDesktop([language, search])
   await openSite(page, "/zh-CN/framework/hosts/")
-  await checkDesktop([language, framework, search, github])
+  await checkDesktop([language, framework, search])
+  const dimensions = await Promise.all(
+    [language, framework, search].map((control) => control.boundingBox()),
+  )
+  expect(dimensions[1]!.y - dimensions[0]!.y).toBeCloseTo(36)
+  expect(dimensions[2]!.y - dimensions[1]!.y).toBeCloseTo(44)
+  const section = page.locator(".nav-desktop a[aria-current=page]").first()
+  expect((await section.boundingBox())!.width).toBeCloseTo(dimensions[0]!.width)
   await openSite(page, "/zh-CN/get-started/introduction/")
 
   await page.setViewportSize({ width: 320, height: 720 })
-  await expect(header.getByRole("link", { name: "Docs SDK", exact: true })).toBeVisible()
+  await expect(header.getByRole("combobox", { name: "Docs Site 产品导航" })).toBeVisible()
   await expect(language).toBeHidden()
   await expect(framework).toHaveCount(0)
-  await expect(header.getByRole("button", { name: "Docs Site 产品导航" })).toBeHidden()
-  for (const control of [search, github]) {
+  await expect(github).toBeHidden()
+  const menu = page.getByRole("button", { name: "菜单", exact: true })
+  for (const control of [search, menu]) {
     await expect(control).toHaveCSS("height", "32px")
+    await expect(control).toHaveCSS("width", "32px")
     await expect(control).toHaveCSS("border-top-width", "0px")
   }
-  const menu = page.getByRole("button", { name: "菜单", exact: true })
-  const [searchBox, githubBox, menuBox] = await Promise.all(
-    [search, github, menu].map((control) => control.boundingBox()),
+  const [searchBox, menuBox] = await Promise.all(
+    [search, menu].map((control) => control.boundingBox()),
   )
-  expect(searchBox!.x + searchBox!.width).toBeLessThanOrEqual(githubBox!.x)
-  expect(githubBox!.x + githubBox!.width).toBeLessThanOrEqual(menuBox!.x)
+  expect(searchBox!.x + searchBox!.width).toBeLessThanOrEqual(menuBox!.x)
   expect(menuBox!.x + menuBox!.width).toBeLessThan(320)
-  expect(Math.abs(searchBox!.y - githubBox!.y)).toBeLessThan(1)
-  expect(Math.abs(githubBox!.y - menuBox!.y)).toBeLessThan(1)
+  expect(Math.abs(searchBox!.y - menuBox!.y)).toBeLessThan(1)
+})
+
+test("mobile menu appearance and search respond on the first interaction", async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  })
+  try {
+    await openSite(page, "/zh-CN/framework/components/content/table/")
+    const drawer = page.locator(".nav-mobile")
+    const menu = drawer.getByRole("button", { name: "菜单", exact: true })
+    await expect(page.locator(".site-footer")).toBeHidden()
+    await expect(drawer.locator(".docs-mobile-menu-trigger")).toBeVisible()
+    await drawer.evaluate((node) => {
+      node.addEventListener("transitionrun", (event) => {
+        if (
+          event instanceof TransitionEvent &&
+          event.propertyName === "opacity" &&
+          event.target instanceof Element &&
+          event.target.parentElement?.matches(".docs-mobile-menu-panel[data-open]")
+        )
+          node.setAttribute("data-test-menu-entrance", "")
+      })
+    })
+    await menu.tap()
+    await expect(drawer).toHaveAttribute("data-test-menu-entrance", "")
+    const theme = drawer.getByRole("combobox", { name: "外观" })
+    await theme.tap()
+    await page.getByRole("option", { name: "深色", exact: true }).tap()
+    await expect(theme).toHaveText("深色")
+    await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "dark")
+    await menu.tap()
+
+    const search = page.getByRole("button", { name: "搜索", exact: true })
+    expect(
+      await search.evaluate((node) => getComputedStyle(node.closest(".bar")!, "::after").content),
+    ).toBe("none")
+    await search.tap()
+    await expect(
+      page.locator(".islands-search-dialog [data-slot=command-input]:visible").first(),
+    ).toBeFocused()
+    const dialog = page.locator(".islands-search-dialog[data-open]")
+    const query = dialog.locator("[data-slot=command-input]")
+    const height = () =>
+      dialog.locator("[data-slot=command]").evaluate((node) => (node as HTMLElement).offsetHeight)
+    await expect(query).toBeFocused()
+    await expect(search.locator(".search-icon")).toHaveCount(1)
+    const fieldBox = (await query.boundingBox())!
+    const closeBox = (await dialog.getByRole("button", { name: "关闭搜索" }).boundingBox())!
+    expect(closeBox.y + closeBox.height / 2).toBeCloseTo(fieldBox.y + fieldBox.height / 2, 0)
+    const emptyHeight = await height()
+    await query.fill("table")
+    await expect(dialog.locator("[data-slot=command-item]").first()).toBeVisible()
+    await expect.poll(height).toBeGreaterThan(emptyHeight)
+    await query.fill("")
+    await expect.poll(height).toBe(emptyHeight)
+    await page.keyboard.press("Escape")
+    await expect(search).toBeFocused()
+  } finally {
+    await page.close()
+  }
+})
+
+test("the default Islands appearance stays available without a footer", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 })
+  await openSite(page, "/framework/components/content/table/")
+  const footer = page.locator(".site-footer")
+  const slot = (location: string) => page.locator(`[data-docs-appearance-location="${location}"]`)
+  const appearance = page.getByRole("combobox", { name: "Appearance" })
+  await expect(footer).toBeHidden()
+  await expect(slot("outline").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  await appearance.click()
+  await page.getByRole("option", { name: "Dark", exact: true }).click()
+  await expect(appearance).toHaveText("Dark")
+  const control = await appearance.elementHandle()
+  await page
+    .locator(".sidebar .nav-desktop")
+    .getByRole("link", { name: "Type Table", exact: true })
+    .click()
+  await expect(page.getByRole("heading", { level: 1, name: "Type Table" })).toBeVisible()
+  await expect(appearance).toHaveText("Dark")
+  expect(await appearance.evaluate((node, original) => node === original, control)).toBe(true)
+
+  await page.setViewportSize({ width: 900, height: 850 })
+  await expect(slot("article-end").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  await page.setViewportSize({ width: 1440, height: 850 })
+  await expect(slot("outline").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  await page.goto(origin + "/404.html")
+  await expect(slot("article-end").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  await expect(footer).toBeHidden()
 })
 
 test("an explicit product choice updates the neutral homepage entry", async ({ page }) => {
   await openSite(page, "/get-started/introduction/")
-  await page.getByRole("button", { name: "Docs Site product" }).click()
+  await page.getByRole("combobox", { name: "Docs Site product" }).click()
   await page
-    .getByRole("navigation", { name: "Docs Site product" })
-    .getByRole("link", { name: /Docs Framework/ })
+    .locator(".docs-product-brand")
+    .getByRole("option", { name: /Docs Framework/ })
     .click()
   await expect(page).toHaveURL(/\/framework\/overview\/$/)
   await page.goto(origin + "/")
@@ -453,7 +674,7 @@ test("an explicit product choice updates the neutral homepage entry", async ({ p
     "/framework/overview/",
   )
   await page.goto(origin + "/sdk/overview/")
-  await expect(page.getByRole("button", { name: "Docs SDK product" })).toBeVisible()
+  await expect(page.getByRole("combobox", { name: "Docs SDK product" })).toBeVisible()
   await page.goto(origin + "/")
   await expect(page.locator("[data-docs-resume-product]")).toHaveAttribute(
     "href",
@@ -466,7 +687,7 @@ test("package installation shares remembered choices without saving an incoming 
 }) => {
   const path = "/framework/components/code/package-install/"
   await openSite(page, path)
-  const commands = page.locator("main").getByRole("tablist").first()
+  const commands = page.locator("main [data-docs-package-install]").first().getByRole("tablist")
   const pnpm = commands.getByRole("tab", { name: "pnpm", exact: true })
   await pnpm.click()
   await expect(page).toHaveURL(/\?pm=pnpm$/)
@@ -484,11 +705,8 @@ test("a language choice is remembered without overriding an explicit edition lin
 }) => {
   await openSite(page, "/site/development/")
   const header = page.getByRole("banner")
-  await header.getByRole("button", { name: "Language", exact: true }).click()
-  await header
-    .getByRole("navigation", { name: "Language", exact: true })
-    .getByRole("link", { name: /中文/ })
-    .click()
+  await header.getByRole("combobox", { name: "Language", exact: true }).click()
+  await header.locator(".docs-language-picker").getByRole("option", { name: /中文/ }).click()
   await expect(page).toHaveURL(/\/zh-CN\/site\/development\/$/)
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
 
@@ -503,6 +721,6 @@ test("a language choice is remembered without overriding an explicit edition lin
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(origin + "/")
   const mobileBrand = header.locator("[data-docs-mobile-resume-product]")
-  await expect(mobileBrand).toBeVisible()
   await expect(mobileBrand).toHaveAttribute("href", "/zh-CN/get-started/introduction/")
+  await expect(header.getByRole("combobox", { name: "Docs Site product" })).toBeVisible()
 })

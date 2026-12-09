@@ -132,12 +132,12 @@ function projectComponent(
     const tree = asset.fallbackBlocks
       ? contentBlockTree(asset.fallbackBlocks, undefined, fallbackSource, fallbackLosses).tree
       : parser.parse(asset.markdown)
-    if (props.anchor !== undefined && props.outline === undefined)
-      throw new DocsError(
-        "DOCS_OUTLINE_INVALID",
-        "An example anchor needs an outline label.",
-        location,
-      )
+    const exampleAnchor = props.outline === undefined ? props.anchor : undefined
+    if (
+      exampleAnchor !== undefined &&
+      (typeof exampleAnchor !== "string" || !/^[\p{L}\p{N}_-]+$/u.test(exampleAnchor))
+    )
+      throw new DocsError("DOCS_OUTLINE_INVALID", "Invalid example anchor.", location)
     if (props.outline !== undefined) {
       const carrier = tree.children.find((child) =>
         ["paragraph", "code", "table", "list", "blockquote"].includes(child.type),
@@ -165,6 +165,7 @@ function projectComponent(
     return {
       type: "docsComponent",
       ...(props.outline !== undefined && { exampleOutline: true }),
+      ...(typeof exampleAnchor === "string" && { exampleAnchor }),
       name: definition.name,
       example: asset.example,
       props: "{}",

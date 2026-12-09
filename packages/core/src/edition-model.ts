@@ -383,6 +383,7 @@ export interface EditionText {
 
 /** A language by its own name ("Français" for fr); anything else as written. */
 export function languageName(locale: string) {
+  if (locale.toLowerCase() === "zh-cn") return "简体中文"
   try {
     const name = new Intl.DisplayNames([locale], { type: "language" }).of(locale)
     return name && name !== locale

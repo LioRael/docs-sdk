@@ -142,10 +142,11 @@
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset])
-  .docs-header-preferences:not(:has(> :not([hidden]))) {
+  :is(.docs-language-picker, .docs-header-preferences):not(:has(> :not([hidden]))) {
   display: none;
 }
 
+/* docs:dimensions */
 :where([data-docs-theme-scope], html[data-docs-preset])
   .docs-header-preferences
   .docs-reading-preference {
@@ -179,6 +180,8 @@
   white-space: nowrap;
 }
 
+/* docs:end-dimensions */
+
 :where([data-docs-theme-scope], html[data-docs-preset]) .search [data-slot="dialog-trigger"] {
   inline-size: 192px;
   min-inline-size: 0;
@@ -194,6 +197,7 @@
 :where([data-docs-theme-scope], html[data-docs-preset]) .search [data-slot="dialog-trigger"]:hover {
   color: var(--fg);
 }
+/* docs:search-overlay */
 :where([data-docs-theme-scope], html[data-docs-preset]) .ui-search-dialog {
   inline-size: min(37rem, calc(100vw - 4rem));
   max-block-size: min(32rem, 76dvh);
@@ -298,6 +302,33 @@
 :where([data-docs-theme-scope], html[data-docs-preset]) .ui-search-close:hover {
   background: var(--subtle);
 }
+
+@media (max-width: /* mobile */560px) {
+  :where([data-docs-theme-scope], html[data-docs-preset]) .ui-search-dialog {
+    inset: var(--docs-mobile-header) 0 0;
+    transform: none;
+    inline-size: 100dvw;
+    max-block-size: none;
+    padding-inline: 0.75rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg);
+    box-shadow: none;
+  }
+  :where([data-docs-theme-scope], html[data-docs-preset])
+    .ui-search-dialog
+    [data-slot="command-input"] {
+    font-size: 1.25rem;
+    padding-inline-start: 12px;
+  }
+  :where([data-docs-theme-scope], html[data-docs-preset])
+    .ui-search-dialog
+    [data-slot="command-item"] {
+    font-size: 1.125rem;
+  }
+}
+
+/* docs:end-search-overlay */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .layout {
   grid-template-columns: var(--docs-layout-sidebar-width) minmax(0, 1fr) var(
@@ -439,6 +470,12 @@
   max-width: none;
   gap: 4px;
   line-height: 20px;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) .pager-caption {
+  display: contents;
+}
+:where([data-docs-theme-scope], html[data-docs-preset]) .pager-arrow {
+  display: none;
 }
 :where([data-docs-theme-scope], html[data-docs-preset]) .pager a[rel="next"] {
   grid-column: 2;
@@ -652,6 +689,7 @@
 :where([data-docs-theme-scope], html[data-docs-preset]) .prose a:hover {
   text-decoration-color: var(--fg);
 }
+/* docs:article */
 :where([data-docs-theme-scope], html[data-docs-preset]) .prose blockquote:not([data-docs-callout]) {
   margin: 1.25rem 0;
   border-inline-start: 2px solid color-mix(in srgb, var(--fg) 15%, transparent);
@@ -769,6 +807,8 @@
   background: color-mix(in srgb, var(--fg) 5.5%, transparent);
   font-size: 0.85em;
 }
+/* docs:end-article */
+
 :where([data-docs-theme-scope], html[data-docs-preset]) .ui-mobile-outline {
   display: none;
 }
@@ -854,9 +894,12 @@
   [aria-current="location"] {
   color: var(--fg);
 }
+/* docs:home */
 :where([data-docs-theme-scope], html[data-docs-preset]) .hero {
   padding-block-start: 0;
 }
+/* docs:end-home */
+
 :where([data-docs-theme-scope], html[data-docs-preset]) .action,
 :where([data-docs-theme-scope], html[data-docs-preset]) .copy {
   border-radius: var(--docs-shape-panel-radius);
@@ -993,28 +1036,6 @@
   }
   :where([data-docs-theme-scope], html[data-docs-preset]) .search-label-wide {
     display: none;
-  }
-  :where([data-docs-theme-scope], html[data-docs-preset]) .ui-search-dialog {
-    inset: var(--docs-mobile-header) 0 0;
-    transform: none;
-    inline-size: 100dvw;
-    max-block-size: none;
-    padding-inline: 0.75rem;
-    border: 0;
-    border-radius: 0;
-    background: var(--bg);
-    box-shadow: none;
-  }
-  :where([data-docs-theme-scope], html[data-docs-preset])
-    .ui-search-dialog
-    [data-slot="command-input"] {
-    font-size: 1.25rem;
-    padding-inline-start: 12px;
-  }
-  :where([data-docs-theme-scope], html[data-docs-preset])
-    .ui-search-dialog
-    [data-slot="command-item"] {
-    font-size: 1.125rem;
   }
   :where([data-docs-theme-scope], html[data-docs-preset]) .ui-sidebar-rail {
     display: contents;
@@ -1160,6 +1181,7 @@
   }
 }
 
+/* docs:dimensions */
 :where([data-docs-theme-scope], html[data-docs-preset]) .bar:has(.docs-product-brand) {
   gap: clamp(0.9rem, 2.5vw, 2.75rem);
 }
@@ -1311,6 +1333,8 @@
   }
 }
 
+/* docs:end-dimensions */
+
 :where([data-docs-theme-scope], html[data-docs-preset]) .docs-search-product {
   padding: 0.25rem 0.55rem;
   border: 1px solid var(--line);
@@ -1332,10 +1356,7 @@
   :where([data-docs-theme-scope], html[data-docs-preset]) .bar > .docs-product-brand,
   :where([data-docs-theme-scope], html[data-docs-preset])
     .ui-header-actions
-    > .docs-language-picker,
-  :where([data-docs-theme-scope], html[data-docs-preset])
-    .ui-header-actions
-    > .docs-header-preferences {
+    :is(.docs-language-picker, .docs-header-preferences) {
     display: none;
   }
 

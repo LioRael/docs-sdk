@@ -4,7 +4,7 @@ description: "编写并发布 Markdown、MDX、JSON 和 TypeScript 页面，或�
 
 # 编写文档页面
 
-在文档内容目录中添加文件。例如，`content/guide/recovery.md` 会发布到 `/guide/recovery/`。运行 `docs dev` 预览 Docs Site。
+在文档内容目录中添加文件。例如，`content/guide/recovery.md` 会发布到 `/guide/recovery/`。运行 `docs dev` 预览 Docs Site。开发时可以用 `docs dev --ssr` 按请求渲染页面。
 
 使用 `index.md` 或 `index.mdx` 作为目录首页。在 `content/guide/` 和 `content/pages/guide/` 中，它都发布到 `/guide/`，文档 ID 保持为 `guide/index`。当 `/guide/index/` 等旧 URL 未被占用时，它们会重定向到目录首页。设置 `route: /guide/index/` 可保留这个 URL 为规范路由。`page.md` 与其他具名页面一样，发布到 `/guide/page/`。
 

@@ -73,6 +73,12 @@
   padding: 0.5rem 0.9rem;
 }
 
+:where(html[data-docs-islands-site][data-docs-preset="default"]) .framework-demo .framework-scroll {
+  border: 0;
+  border-radius: var(--islands-control-radius);
+  background: var(--docs-color-elevated);
+}
+
 .framework-demo [data-slot="command-input"] {
   width: 100%;
 }

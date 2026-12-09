@@ -415,6 +415,7 @@ fielddiagnosticstoken station acoustics
     assert.match(await previewPage("?ctx.framework=react"), /React deployment resources/)
     const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
     t.after(server.close)
+    assert.equal((await fetch(server.url + "missing/")).status, 404)
     const markdownResponse = (query: string, route = "guide/setup/") =>
       fetch(server.url + route + query, { headers: { accept: "text/markdown" } })
     const delivered = await markdownResponse("?ctx.framework=react&ctx.database=postgres")
