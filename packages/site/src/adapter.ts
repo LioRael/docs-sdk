@@ -63,6 +63,7 @@ import { staticChunkClosure } from "./chunk-closure.js"
 import type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/web/islands"
 import { annotateDocuments } from "@docs-sdk-dev/node/internal/site-build"
 import { prepareSiteSsrBundle, type SiteSsrInput, prepareSiteSsr } from "./server-renderer.js"
+import { openStart, prepareStart, startFile, startSourceRevision } from "./start.js"
 import { searchFiles, searchWriterRevision } from "./adapter-search.js"
 export { searchFiles, type SiteSearchRecord, type SearchFilterOptions } from "./adapter-search.js"
 
@@ -79,6 +80,7 @@ const adapterRevision = digest(
     adapterCacheRevision,
     adapterInputsRevision,
     adapterVirtualModulesRevision,
+    startSourceRevision,
   ]),
 )
 
@@ -97,6 +99,7 @@ export async function buildSiteAssets(
     renderer?: "solid" | "react"
     vite?: SiteViteConfig
     dev?: boolean
+    liveThemeStyles?: boolean
     protected?: boolean
     exampleSources?: readonly string[]
     examplePreviews?: ExamplePreviews
@@ -511,6 +514,7 @@ export async function buildSiteAssets(
         .map(([file, revision]) => [projectPath(file), revision] as const)
         .sort(([a], [b]) => a.localeCompare(b)),
     )
+    if (!react) await prepareStart(server)
     if (slot && cache) {
       // Write a complete entry beside the cache, then rename it into place, so readers never see half an entry.
       // Entries are named by their recorded sources, so reverting an edit or switching branches finds the old build.
@@ -555,6 +559,8 @@ export async function buildSiteAssets(
     nativeThemeTokens?: ThemeTokens
     nativeThemeAnnotator?: import("@docs-sdk-dev/core").CodeAnnotator
   } = await import(rendererModule)
+  const startRevision = !react ? digest(await readFile(join(server, startFile))) : undefined
+  const start = startRevision ? await openStart(server, startRevision) : undefined
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find((chunk) => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Site client entry in the Vite manifest.")
@@ -579,21 +585,32 @@ export async function buildSiteAssets(
       `site.theme.cssMode ${design.cssMode} requires site/style.css.`,
     )
   if (design.cssMode === "extend") {
-    const theme = await themeStyles(design, output, digest)
+    const theme = await themeStyles(design, output, digest, {
+      splitFeatures: !options.liveThemeStyles,
+      islands: !react,
+    })
+    const combined = !options.liveThemeStyles && !react && theme.islands ? theme.islands : ""
     await stylesheet(
-      compileGeneratedStyle(theme.base),
+      compileGeneratedStyle(theme.base + combined),
       theme.documentComponents ? "theme" : undefined,
     )
     if (theme.documentComponents)
-      await stylesheet(compileGeneratedStyle(theme.documentComponents), "document-components")
+      await stylesheet(
+        compileGeneratedStyle(theme.documentComponents + combined),
+        "document-components",
+      )
     await stylesheet(compileGeneratedStyle(theme.codeLines), "code-lines")
+    if (theme.islands && !react && !combined) await stylesheet(theme.islands, "islands")
+    for (const { feature, css: featureCss } of theme.features)
+      await stylesheet(compileGeneratedStyle(featureCss), feature)
   }
   if (design.cssMode === "replace-skin")
     await stylesheet(compileGeneratedStyle(themeTokenStyles(design)))
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
-  const { appearance, density, contrast, preset, skin, cssMode } = design
+  const { appearance, density, contrast, preset, skin, cssMode, chrome } = design
   const theme: SiteRenderTheme = {
     appearance,
+    chrome,
     cssMode,
     density,
     contrast,
@@ -725,6 +742,7 @@ export async function buildSiteAssets(
           .map(async (file) => [file, digest(await readFile(join(server, file)))]),
       ),
       searchWriterRevision,
+      startRevision,
       clientEntry.file,
       assetDigests,
       [...styles],
@@ -802,15 +820,22 @@ export async function buildSiteAssets(
   }
   return {
     render: htmlPage,
+    ...(start && {
+      renderPage: (...args: Parameters<Render>) => {
+        const [document, , , , site] = args
+        const url = new URL(document.route, site.root || "http://localhost")
+        return start(new Request(url), () => htmlPage(...args))
+      },
+    }),
     assets,
     prepareCode: nativeThemeAnnotator
       ? (documents: import("@docs-sdk-dev/core").Document[]) =>
           annotateDocuments(documents, nativeThemeAnnotator)
       : undefined,
     prepareSsrBundle: (directory: string) =>
-      prepareSiteSsrBundle(directory, join(server, "render.mjs")),
+      prepareSiteSsrBundle(directory, join(server, "render.mjs"), !react),
     prepareSsr: (directory: string, input: SiteSsrInput) =>
-      prepareSiteSsr(directory, input, assets),
+      prepareSiteSsr(directory, input, assets, !react),
     examples: built,
     compiledExamples: compiledExamples.size,
     cache: status,

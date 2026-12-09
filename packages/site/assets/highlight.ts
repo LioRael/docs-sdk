@@ -1,3 +1,4 @@
+import { numberCodeLines } from "./code-lines.ts"
 import { codeToTokens, isSupportedLanguage, type Theme } from "@pierre/highlights"
 import type { CodePresentation } from "@docs-sdk-dev/node/internal/site-build"
 import type { SyntaxPalette } from "@docs-sdk-dev/core/theme"
@@ -102,14 +103,6 @@ export function highlight(
       ?.map((line) => line.map((piece) => pieceHtml(piece)).join(""))
       .join("\n") ?? null
   )
-}
-
-export function numberCodeLines(html: string) {
-  const lines = html.replace(/\n$/, "").split("\n")
-  const code = lines
-    .map((line, index) => `<span aria-hidden="true" data-docs-line="${index + 1}"></span>${line}`)
-    .join("\n")
-  return { code: code + (html.endsWith("\n") ? "\n" : ""), digits: String(lines.length).length }
 }
 
 export function highlightExampleSource(

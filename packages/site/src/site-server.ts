@@ -18,8 +18,17 @@ import { inventoryPath } from "@docs-sdk-dev/node/internal/publication"
 import { assetResponse, htmlResponse, prefersMarkdown, publishedTypes } from "./published-file.js"
 import { mountHtml } from "@docs-sdk-dev/node/internal/web-serving"
 
+type DevRendering = {
+  stateRoot: string
+  transformHtml(html: string, status: number): string
+}
+
 /** Open a revision-pinned Site handler for hosts that serve Web Requests and Responses. */
-export async function openSiteFetchHandler(root: string, directory = resolve(root, "dist/site")) {
+export async function openSiteFetchHandler(
+  root: string,
+  directory = resolve(root, "dist/site"),
+  dev?: DevRendering,
+) {
   directory = await realpath(directory)
   const inventory = decodeArtifactInventory(await readFile(join(directory, inventoryPath)))
   const manifest: Manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"))
@@ -28,7 +37,7 @@ export async function openSiteFetchHandler(root: string, directory = resolve(roo
     manifest.buildRevision !== inventory.buildRevision
   )
     throw new Error("The manifest and artifact inventory must identify the same publication.")
-  const privateDirectory = resolve(root, "dist/server", manifest.buildRevision)
+  const privateDirectory = resolve(dev?.stateRoot ?? root, "dist/server", manifest.buildRevision)
   const { openSiteSsr } = await import("./adapter.js")
   const render = await openSiteSsr(privateDirectory, manifest.buildRevision).catch(
     (cause: unknown) => {
@@ -88,10 +97,12 @@ export async function openSiteFetchHandler(root: string, directory = resolve(roo
       const rendered = await render(route, request.headers.get("save-data") === "on", {
         url,
         signal: request.signal,
+        headers: request.headers,
         cookie: request.headers.get("cookie") ?? undefined,
       })
       if (rendered === undefined) throw new Error("No renderer for the published route " + route)
-      const body = base ? mountHtml(rendered.html, base) : rendered.html
+      const page = base ? mountHtml(rendered.html, base) : rendered.html
+      const body = dev && !access ? dev.transformHtml(page, status) : page
       const protectedMiss = access && status === 404
       return htmlResponse(
         request,
@@ -191,6 +202,7 @@ export async function openSiteFetchHandler(root: string, directory = resolve(roo
       return html(route, 200)
     }
     if (path === "/404.html") return html("/404.html", 404)
+    if (dev && path.startsWith("/__docs-context/") && render.hasPage(path)) return html(path, 200)
     if (files.has(name)) {
       const file = await realpath(join(directory, name)).catch(() => undefined)
       if (file === join(directory, name)) {
@@ -233,8 +245,8 @@ export async function openSiteFetchHandler(root: string, directory = resolve(roo
 }
 
 /** Keep the publication and its private renderer on one revision for the server's lifetime. */
-export async function openSiteRequestHandler(root: string, directory: string) {
-  const fetch = await openSiteFetchHandler(root, directory)
+export async function openSiteRequestHandler(root: string, directory: string, dev?: DevRendering) {
+  const fetch = await openSiteFetchHandler(root, directory, dev)
   async function handle(request: IncomingMessage, response: ServerResponse) {
     const target = request.url ?? "/"
     if (!target.startsWith("/") || target.startsWith("//") || /[\\\r\n]/.test(target)) {

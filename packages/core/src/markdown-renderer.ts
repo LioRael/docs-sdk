@@ -45,6 +45,7 @@ export interface ComponentNode {
   bindings?: PropBindings
   example?: NonNullable<import("./model.js").Fragment["example"]>
   exampleOutline?: true
+  exampleAnchor?: string
   type: "docsComponent"
   contentType?: string
   name: string
@@ -182,6 +183,7 @@ const componentHtml = {
         tagName,
         properties: {
           dataDocsExampleFrame: "",
+          dataDocsExampleAnchor: component.exampleAnchor,
           ...(index === undefined ? {} : { dataDocsOutlineIndex: index }),
         },
         children: [
@@ -370,6 +372,7 @@ export const html = unified()
         "dataDocsExampleScope",
         "dataDocsExampleFallback",
         "dataDocsExampleFrame",
+        "dataDocsExampleAnchor",
         "dataDocsControls",
         "dataDocsWhen",
         "dataDocsState",
@@ -463,6 +466,7 @@ export function anchorElements(
   const anchors: string[] = []
   const headings: { id: string; text: string; depth: number }[] = []
   const indexes: number[] = []
+  const exampleAnchors: { node: HastNode; id: string }[] = []
   const placements: { element: HastNode; index: number; headingCount: number }[] = []
   const occupied = new Set<string>()
   const scopedFootnoteLabelId = footnoteLabelId + (footnoteScope ? "--" + footnoteScope : "")
@@ -484,6 +488,10 @@ export function anchorElements(
     }
     if (properties?.id === footnoteLabelId) properties.id = scopedFootnoteLabelId
     if (typeof properties?.id === "string") occupied.add(properties.id)
+    if (typeof properties?.dataDocsExampleAnchor === "string") {
+      exampleAnchors.push({ node, id: properties.dataDocsExampleAnchor })
+      delete properties.dataDocsExampleAnchor
+    }
     if (typeof properties?.dataDocsOutlineIndex === "number") {
       placements.push({
         element: node,
@@ -531,6 +539,13 @@ export function anchorElements(
     node.children?.forEach((child) => visit(child, hidden, conditional))
   }
   visit(root)
+  for (const { node, id } of exampleAnchors) {
+    if (occupied.has(id))
+      throw new DocsError("DOCS_OUTLINE_INVALID", "Duplicate example anchor " + id, { source })
+    node.properties = { ...node.properties, id }
+    occupied.add(id)
+    anchors.push(id)
+  }
   if (
     placements.length !== semantic.length ||
     new Set(placements.map((item) => item.index)).size !== semantic.length

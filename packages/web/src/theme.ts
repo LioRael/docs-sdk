@@ -20,9 +20,11 @@ export type ThemeSlot =
   | "article.before"
   | "article.actions"
   | "article.after"
+  | "outline.compact"
   | "outline.before"
   | "outline.after"
   | "outline.actions"
+  | "footer.appearance"
 
 type AccessRegionName =
   "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"

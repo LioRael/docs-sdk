@@ -33,6 +33,7 @@ export interface BuildOptions {
   stateRoot?: string
   sourceHost?: SourceHostOptions
   ssr?: boolean
+  requestOnly?: boolean
   accessSsr?: boolean
   withWeb?: WithWeb
   onOgCache?(document: string, observation: OgCacheObservation): void
@@ -52,6 +53,7 @@ export async function buildSnapshot(
     stateRoot = root,
     sourceHost = {},
     ssr,
+    requestOnly,
     accessSsr,
     withWeb,
     onOgCache,
@@ -105,7 +107,7 @@ export async function buildSnapshot(
       root,
       snapshot,
       documents,
-      { ...publicationOptions(definition), ssr, onOgCache },
+      { ...publicationOptions(definition), ssr, requestOnly, onOgCache },
       outputBuilders,
       stateRoot,
       withWeb,

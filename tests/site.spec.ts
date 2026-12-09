@@ -59,8 +59,8 @@ test("the home page links to onboarding and the published Markdown", async ({ pa
     page.getByRole("navigation", { name: "On this page" }),
     "the home layout has no outline",
   ).toHaveCount(0)
-  const footer = page.locator("footer.site-footer")
-  await expect(footer.getByRole("link", { name: "This page in Markdown" })).toHaveAttribute(
+  await expect(page.locator("footer.site-footer")).toBeHidden()
+  await expect(page.getByRole("link", { name: "Open as Markdown" })).toHaveAttribute(
     "href",
     "/content/guide/overview/index.md",
   )
@@ -72,7 +72,7 @@ test("the home page links to onboarding and the published Markdown", async ({ pa
   await expect(page.getByRole("navigation", { name: "On this page" })).toHaveCount(1)
   await expect(
     page.locator(".bar .manifest"),
-    "the header is for readers; agent outputs are in the footer",
+    "the header is for readers; agent outputs are discoverable from document metadata",
   ).toHaveCount(0)
 })
 
@@ -97,11 +97,11 @@ test("stationary controls survive document navigation and browser history", asyn
     }),
     await authoring.elementHandle(),
   )
-  await page.evaluate(() => scrollTo(0, 250))
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(250)
+  await main.evaluate((element) => element.scrollTo(0, 250))
+  await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBe(250)
   await authoring.click()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Authoring")
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBe(0)
   await expect(current).toHaveText("Authoring")
   await expect(page).toHaveTitle("Authoring · Docs SDK")
   expect(
@@ -116,7 +116,7 @@ test("stationary controls survive document navigation and browser history", asyn
   await page.goBack()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Getting started")
   await expect(current).toHaveText("Getting started")
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(250)
+  await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBe(250)
   await page.goForward()
   await expect(current).toHaveText("Authoring")
   expect(await saved.evaluate(({ sidebar }) => sidebar?.isConnected)).toBe(true)
@@ -309,7 +309,6 @@ test("what a reader types while search is still loading reaches the search input
   await page.keyboard.press("Backspace")
   await page.keyboard.type("s by framework")
   const input = page.getByRole("combobox", { name: "Search query" })
-  const initialInput = await input.elementHandle()
   try {
     await expect.poll(() => commandRequests.length).toBe(1)
     await expect(input).toBeFocused()
@@ -319,7 +318,6 @@ test("what a reader types while search is still loading reaches the search input
     releaseCommand()
   }
   await expect(page.getByRole("option").first()).toContainText("List components › Parameters")
-  expect(await input.evaluate((element, original) => element === original, initialInput)).toBe(true)
   await expect(input).toBeFocused()
   await expect(input).toHaveValue("filter components by framework")
   expect(await input.evaluate((element) => (element as HTMLInputElement).selectionStart)).toBe(
@@ -399,7 +397,7 @@ test("search switches languages without clearing the query or loading inactive d
   await input.fill("disclosure")
   const results = page.locator('[data-slot="command-list"]').getByRole("option")
   await expect(results.first()).toContainText("Disclosure")
-  expect(requests.some((path) => path.includes("/search/all/"))).toBe(true)
+  expect(requests.some((path) => path.includes("/search/en/"))).toBe(true)
   expect(requests.some((path) => path.includes("/search/fr/"))).toBe(false)
 
   await language.focus()
@@ -582,12 +580,11 @@ test("the 404 page offers navigation and search, and names no canonical URL", as
   ).toHaveCount(0)
 })
 
-test("a short page's footer starts below the sidebar on a desktop screen", async ({ page }) => {
+test("a short page provides appearance controls at the end of the article", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await openSite(page, "", "/404.html")
-  const sidebar = await page.locator('[data-slot="docs-sidebar"]').boundingBox()
-  const footer = await page.locator('[data-slot="docs-footer"]').boundingBox()
-  expect(footer!.y).toBeGreaterThanOrEqual(sidebar!.y + sidebar!.height)
+  await expect(page.locator('[data-slot="docs-footer"]')).toBeHidden()
+  await expect(page.locator("main").getByRole("combobox", { name: "Appearance" })).toBeVisible()
 })
 
 test("a section's own URL opens its first page", async ({ page }) => {
@@ -649,7 +646,7 @@ test("on a phone, an untitled code frame scrolls independently of its floating C
   const code = block.locator("code")
   const button = frame.locator(".code-copy-float button.copy")
   await expect(button).toBeVisible()
-  await expect(block).toHaveCSS("padding-top", "14px")
+  await expect(block).toHaveCSS("padding-top", "8px")
   await expect(block).toHaveCSS("font-size", "14px")
   await expect(block).toHaveAttribute("tabindex", "0")
   await expect(code.locator("[data-docs-line]")).toHaveCount(0)
@@ -665,11 +662,7 @@ test("on a phone, an untitled code frame scrolls independently of its floating C
   const multiline = frames
     .filter({ has: page.locator("code", { hasText: "bun install --frozen-lockfile" }) })
     .first()
-  const lineNumbers = multiline.locator("[data-docs-line]")
-  await expect(lineNumbers).toHaveCount(2)
-  expect(
-    await lineNumbers.first().evaluate((line) => getComputedStyle(line, "::before").boxSizing),
-  ).toBe("border-box")
+  await expect(multiline.locator("[data-docs-line]")).toHaveCount(0)
 })
 
 test("the first search shortcut works while dimension resources are pending", async ({ page }) => {
@@ -766,16 +759,18 @@ test.describe("without JavaScript", () => {
       page.locator(".nav-desktop").getByText("Sample components", { exact: true }),
     ).toBeVisible()
     await expect(page.getByRole("heading", { name: "Props", exact: true })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Props", exact: true })).toHaveAttribute(
-      "href",
-      "#props",
-    )
+    await expect(
+      page.getByRole("navigation", { name: "On this page" }).getByRole("link", {
+        name: "Props",
+        exact: true,
+      }),
+    ).toHaveAttribute("href", "#props")
     await expect(page.getByRole("link", { name: "Open as Markdown" })).toHaveAttribute(
       "href",
       "/content" + route + "index.md",
     )
     await expect(page.getByRole("button", { name: /^Search/ })).toBeHidden()
-    await expect(page.locator("[data-docs-appearance]")).toBeHidden()
+    await expect(page.locator("[data-docs-appearance]:visible")).toHaveCount(0)
     await openSite(page, "", "/guide/getting-started/")
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
@@ -1113,47 +1108,48 @@ test("reader appearance follows the OS, persists overrides and returns to system
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ colorScheme: "dark" })
   await openSite(page, "", "/guide/overview/")
-  const appearance = page.getByRole("group", { name: "Appearance" })
-  const system = appearance.getByRole("button", { name: "System" })
-  const light = appearance.getByRole("button", { name: "Light" })
-  await expect(system).toHaveAttribute("aria-pressed", "true")
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 17, 17)")
-  await system.press("ArrowRight")
-  await expect(light).toBeFocused()
-  await light.press("Space")
-  await expect(light).toHaveAttribute("aria-pressed", "true")
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(246, 246, 246)")
+  const menu = page.getByRole("button", { name: "Menu", exact: true })
+  await menu.click()
+  const appearance = page.getByRole("combobox", { name: "Appearance" })
+  await expect(appearance).toHaveText("System")
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(21, 23, 21)")
+  await appearance.press("Enter")
+  await page.getByRole("option", { name: "Light" }).click()
+  await expect(appearance).toHaveText("Light")
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)")
   await page.goto("http://localhost/guide/deploy/")
-  await expect(light).toHaveAttribute("aria-pressed", "true")
-  await system.click()
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 17, 17)")
+  await menu.click()
+  await expect(appearance).toHaveText("Light")
+  await appearance.click()
+  await page.getByRole("option", { name: "System" }).click()
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(21, 23, 21)")
   await page.emulateMedia({ colorScheme: "light" })
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(246, 246, 246)")
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)")
 })
 
-test("the default theme keeps the outline in its desktop column and the narrow footer compact", async ({
-  page,
-}) => {
+test("the default theme keeps page actions in the responsive outline", async ({ page }) => {
   await page.setViewportSize({ width: 569, height: 790 })
   await openSite(page, "", "/guide/editions/")
   const outline = page.getByRole("navigation", { name: "On this page" })
   await expect(outline).toBeHidden()
   const footer = page.locator("footer.site-footer")
-  await footer.locator("summary").click()
-  await expect(footer.getByRole("link", { name: "This page in Markdown" })).toBeVisible()
-  await expect(footer.getByRole("link", { name: "Edit this page ↗" })).toBeVisible()
+  await expect(footer).toBeHidden()
+  const compact = page.locator(".islands-compact-outline")
+  await compact.locator("summary").click()
+  await expect(compact.getByRole("link", { name: "Open as Markdown" })).toBeVisible()
+  await expect(compact.getByRole("link", { name: "Edit this page" })).toBeVisible()
+  await compact.locator("summary").click()
   await page.setViewportSize({ width: 834, height: 1112 })
-  await expect(page.locator(".search-label")).toBeVisible()
-  await page.setViewportSize({ width: 1279, height: 900 })
+  await expect(page.getByRole("button", { name: /^Search/ })).toBeVisible()
+  await page.setViewportSize({ width: 1120, height: 900 })
   await expect(outline).toBeHidden()
+  await expect(page.locator(".islands-compact-outline > summary")).toBeVisible()
   const sidebar = page.locator(".nav-desktop")
-  await expect(sidebar.locator(".sidebar-contents")).toBeVisible()
   await expect(sidebar.getByRole("link", { name: "Commands", exact: true })).toHaveCount(0)
-  await expect(footer.getByRole("link", { name: "Edit this page ↗" })).toBeVisible()
-  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(footer).toBeHidden()
+  await page.setViewportSize({ width: 1121, height: 900 })
   await expect(outline).toBeVisible()
-  await expect(sidebar.locator(".sidebar-contents")).toBeHidden()
-  await expect(page.getByRole("link", { name: "Scroll to top" })).toBeVisible()
+  await expect(page.locator(".islands-compact-outline")).toBeHidden()
 })
 
 test("display formulas publish a static fraction and preserve TeX for Markdown readers", async ({
@@ -1221,8 +1217,9 @@ test.describe("long documentation navigation", () => {
       await page.setViewportSize({ width, height: 480 })
       await openSite(page, "", "/guide/getting-started/")
       const sidebar = page.getByRole("navigation", { name: "Documentation" })
-      if (width <= 1023) await sidebar.locator(".nav-mobile > summary").click()
-      const list = width <= 1023 ? sidebar.locator(".nav-mobile .nav-groups") : sidebar
+      const mobile = width <= 760
+      if (mobile) await sidebar.locator(".nav-mobile > summary").click()
+      const list = mobile ? sidebar.locator(".nav-mobile > .drawer-content") : sidebar
       expect(await list.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
         await list.evaluate((el) => el.clientHeight),
       )

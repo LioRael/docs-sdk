@@ -4,6 +4,11 @@ export interface CodeSource {
   title?: string
 }
 
+export function packageInstallCommandParts(command: string) {
+  const manager = /^(?:npm|pnpm|yarn|bun)(?=[ \t])/.exec(command)?.[0]
+  return { manager, args: manager ? command.slice(manager.length) : command }
+}
+
 export const codeFrameAttribute = "data-docs-code-frame"
 export const codeCopyPlacement = {
   caption: "code-copy-caption",

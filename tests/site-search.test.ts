@@ -47,7 +47,7 @@ test("site search backfills filtered locale results and keeps each index separat
   )
 })
 
-test("site search narrows results by section and tags read from the index manifest", async (t) => {
+test("site search narrows results by document scope, product section, and tags", async (t) => {
   const { searchFiles } = await import("@docs-sdk-dev/site/adapter")
   const { searchFilters } = await import("../packages/site/assets/search-index.ts")
   const record = (scope: string, id: string, tags?: string[]) => ({
@@ -63,8 +63,12 @@ test("site search narrows results by section and tags read from the index manife
   })
   const tagged = await searchFiles(
     [
-      record("guide", "a", ["agents"]),
-      record("guide/advanced", "b"),
+      {
+        ...record("guide", "a", ["agents"]),
+        products: ["framework"],
+        productSections: ["components"],
+      },
+      { ...record("guide/advanced", "b"), products: ["framework"], productSections: ["guides"] },
       record("reference", "c", ["agents", "api"]),
       record("reference", "d", ["api"]),
     ],
@@ -102,6 +106,9 @@ test("site search narrows results by section and tags read from the index manife
     ["/guide/a/#body", "/guide/advanced/b/#body"],
     "a section includes its nested scopes",
   )
+  assert.deepEqual(await routes({ product: "framework", productSection: "components" }), [
+    "/guide/a/#body",
+  ])
   assert.deepEqual(await routes({ tags: ["agents"] }), ["/guide/a/#body", "/reference/c/#body"])
   assert.deepEqual(
     await routes({ tags: ["agents", "api"] }),

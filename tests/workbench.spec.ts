@@ -158,3 +158,281 @@ export default { collections: [{ id: "auto",
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("DevTools previews the selected theme and header in place until Save", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/workbench-toolbar-"))
+  const content = join(root, "content/pages/guide")
+  const config = join(root, "docs.config.ts")
+  const original =
+    'export default { site: { title: "Toolbar trial", theme: { chrome: { footer: "fixed", mobileFooter: "fixed" } } } }\n'
+  await mkdir(content, { recursive: true })
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await writeFile(
+    join(content, "start.md"),
+    [
+      "# Toolbar trial",
+      "The published document.",
+      "## A section",
+      ...Array.from({ length: 28 }, () => "A paragraph of reading content."),
+      "## [Reference](https://example.com/)",
+      "Details.",
+    ].join("\n\n"),
+  )
+  await writeFile(join(content, "next.md"), "# Next document\n\nA neighboring document.\n")
+  await writeFile(config, original)
+  const server = await startWorkbench(root, info)
+  try {
+    await page.goto(new URL("/guide/start/", server.url).href)
+    const pane = page.locator("main")
+    const compactOutline = page.locator("[data-docs-compact-outline]")
+    const sidebar = page.locator(".nav-desktop")
+    for (const width of [1440, 1000, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(pane).toHaveCSS("overflow-y", "auto")
+      const dock = page.locator(".docs-dev-dock")
+      const footer = page.locator("body > .site-footer")
+      await expect
+        .poll(async () => {
+          const [dockBox, footerBox] = await Promise.all([dock.boundingBox(), footer.boundingBox()])
+          return (
+            !!dockBox &&
+            !!footerBox &&
+            dockBox.y >= footerBox.y &&
+            dockBox.y + dockBox.height <= footerBox.y + footerBox.height
+          )
+        })
+        .toBe(true)
+      await expect
+        .poll(async () => {
+          const box = await footer.boundingBox()
+          return box ? Math.round(box.y + box.height) : 0
+        })
+        .toBe(794)
+      if (width <= 1120) await expect(compactOutline).toBeVisible()
+      else await expect(compactOutline).toBeHidden()
+      if (width > 760) await expect(sidebar).toBeVisible()
+      else await expect(sidebar).toBeHidden()
+    }
+    await compactOutline.locator("summary").click()
+    await expect(compactOutline.getByRole("link", { name: "Open as Markdown" })).toBeVisible()
+    await compactOutline.locator("summary").click()
+    await page.setViewportSize({ width: 1440, height: 800 })
+    const appearance = page.locator('[data-docs-appearance-preset="default"]')
+    await expect(appearance).toBeVisible()
+    const appearanceTrigger = appearance.getByRole("combobox", { name: "Appearance" })
+    await expect(appearanceTrigger).toHaveCSS("box-shadow", "none")
+    await appearanceTrigger.press("ArrowDown")
+    await page.getByRole("option", { name: "Dark", exact: true }).click()
+    await expect(appearanceTrigger).toHaveText("Dark")
+    await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "dark")
+    const appearanceIcon = appearanceTrigger.locator("[data-docs-appearance-icon]")
+    await expect(appearanceIcon.locator('path[opacity="1"]')).toHaveCount(1)
+    await expect(appearanceIcon.locator('path[opacity="1"]')).toHaveCSS("opacity", "1")
+    await expect(appearanceIcon.locator('path[opacity="0"]').first()).toHaveCSS("opacity", "0")
+    await expect(pane.getByRole("heading", { level: 1 }).getByRole("link")).toHaveCount(0)
+    const permalink = pane.getByRole("heading", { name: "A section" }).getByRole("link")
+    await expect(permalink).toHaveAttribute("href", "#a-section")
+    const ref = pane.getByRole("heading", { name: /Reference/ })
+    await expect(ref.getByRole("link", { name: "Reference", exact: true })).toHaveAttribute(
+      "href",
+      "https://example.com/",
+    )
+    await expect(ref.locator("[data-docs-heading-permalink]")).toHaveAttribute("href", "#reference")
+    await permalink.hover()
+    await expect(permalink).toHaveCSS("text-decoration-line", "none")
+    await permalink.click()
+    await expect(page).toHaveURL(/#a-section$/)
+    await page.goto(new URL("/guide/start/", server.url).href)
+    await page.locator("body").evaluate((body) => body.setAttribute("data-workbench-probe", "live"))
+    await page.getByRole("button", { name: "Open Docs DevTools" }).click()
+    const toolbar = page.getByRole("toolbar", { name: "Docs DevTools" })
+    await expect(toolbar).toBeVisible()
+
+    const bottomNavigation = pane.locator("[data-docs-article-bottom-navigation]")
+    const bottomArrow = bottomNavigation.locator(".pager-arrow")
+    await expect(bottomArrow).toBeVisible()
+    const theme = page.getByRole("combobox", { name: "Switch theme" })
+    await theme.click()
+    await page.getByRole("option", { name: "UISDK", exact: true }).click()
+    await expect(page.locator("html")).toHaveAttribute("data-docs-preset", "uisdk")
+    await expect(pane).not.toHaveCSS("overflow-y", "auto")
+    await expect(bottomArrow).toBeHidden()
+    await expect(page.locator('[data-docs-appearance-preset="default"]')).toBeHidden()
+    await theme.click()
+    await page.getByRole("option", { name: "Islands", exact: true }).click()
+    await expect(page.locator("html")).toHaveAttribute("data-docs-preset", "default")
+    await expect(bottomArrow).toBeVisible()
+
+    await toolbar.getByRole("button", { name: "Config" }).click()
+    const dialog = page.getByRole("dialog", { name: "Config" })
+    const settingsPanel = dialog.getByRole("tabpanel", { name: "Settings" })
+    await expect(settingsPanel).toHaveCSS("border-top-width", "0px")
+    await expect(settingsPanel).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await expect(settingsPanel).toHaveCSS("font-size", "13px")
+    const dialogWidth = await dialog.evaluate((node) => (node as HTMLElement).offsetWidth)
+    await expect(settingsPanel).toHaveCSS("width", `${dialogWidth}px`)
+    const footer = page.locator(".site-footer")
+    const footerSettings = dialog.getByRole("region", { name: "Footer", exact: true })
+    const agentResources = footerSettings.getByRole("combobox", { name: "Agent resources" })
+    const desktopFooter = footerSettings.getByRole("combobox", { name: "Desktop footer" })
+    await expect(footer.getByRole("combobox", { name: "Appearance" })).toBeVisible()
+    await expect(agentResources).toHaveText("Hidden")
+    await expect(footer.locator(".footer-agent-menu")).toBeHidden()
+    await agentResources.click()
+    await page.getByRole("option", { name: "Show", exact: true }).click()
+    await expect(footer.locator(".footer-agent-menu")).toBeVisible()
+    await desktopFooter.click()
+    await page.getByRole("option", { name: "After scrolling", exact: true }).click()
+    await expect(
+      page.locator('[data-docs-appearance-location="outline"]').getByRole("combobox", {
+        name: "Appearance",
+      }),
+    ).toBeVisible()
+    await desktopFooter.click()
+    await page.getByRole("option", { name: "Always visible", exact: true }).click()
+    await expect(footer.getByRole("combobox", { name: "Appearance" })).toHaveText("Dark")
+    const titleNavigation = pane.locator("[data-docs-article-title-navigation]")
+    await expect(titleNavigation).toBeVisible()
+    await expect(bottomNavigation).toBeVisible()
+    const fieldRequest = "**/__docs/workbench/config-field"
+    let releaseField = () => {}
+    const fieldWait = new Promise<void>((resolve) => {
+      releaseField = resolve
+    })
+    await page.route(fieldRequest, async (route) => {
+      await fieldWait
+      await route.fallback()
+    })
+    try {
+      await dialog.getByRole("combobox", { name: "Navigation beside title" }).click()
+      await page.getByRole("option", { name: "Hide", exact: true }).click()
+      await expect(titleNavigation).toBeHidden()
+      expect(await readFile(config, "utf8")).toBe(original)
+    } finally {
+      releaseField()
+      await page.unroute(fieldRequest)
+    }
+    await expect(bottomNavigation).toBeVisible()
+    await dialog.getByRole("combobox", { name: "Navigation after article" }).click()
+    await page.getByRole("option", { name: "Hide", exact: true }).click()
+    await expect(bottomNavigation).toBeHidden()
+    await toolbar.getByRole("button", { name: "Theme", exact: true }).click()
+    await page
+      .getByRole("dialog", { name: "Theme", exact: true })
+      .getByRole("combobox", { name: "Appearance control" })
+      .click()
+    await page.getByRole("option", { name: "Header", exact: true }).click()
+    const headerAppearance = page
+      .locator('[data-docs-appearance-location="header"]')
+      .getByRole("combobox", { name: "Appearance" })
+    await expect(headerAppearance).toBeVisible()
+    await expect(headerAppearance).toHaveText("Dark")
+    await toolbar.getByRole("button", { name: "Config", exact: true }).click()
+    await dialog.getByRole("combobox", { name: "Section permalinks" }).click()
+    await page.getByRole("option", { name: "Hide", exact: true }).click()
+    await expect(pane.getByRole("heading", { name: "A section" }).getByRole("link")).toHaveCount(0)
+    await dialog.getByRole("combobox", { name: "Open as Markdown" }).click()
+    await page.getByRole("option", { name: "Hide", exact: true }).click()
+    await expect(page.locator(".outline [data-docs-open-markdown]")).toBeHidden()
+    await dialog.getByRole("combobox", { name: "Scroll to top" }).click()
+    await page.getByRole("option", { name: "Always visible", exact: true }).click()
+    await expect(page.locator(".outline [data-docs-scroll-top-action]")).toHaveCSS("opacity", "1")
+    await expect(page.locator(".outline [data-docs-scroll-top-action]")).not.toHaveAttribute(
+      "inert",
+    )
+    await dialog.getByRole("combobox", { name: "Page outline", exact: true }).click()
+    await page.getByRole("option", { name: "Dock after scrolling", exact: true }).click()
+    await expect(page.locator("html")).toHaveAttribute("data-docs-mobile-outline", "header")
+    await dialog.getByRole("combobox", { name: "Header", exact: true }).click()
+    await page.getByRole("option", { name: "Full width", exact: true }).click()
+    await expect(page.locator("html")).toHaveAttribute("data-docs-header", "top")
+    await expect(page.locator("body")).toHaveAttribute("data-workbench-probe", "live")
+    expect(await readFile(config, "utf8")).toBe(original)
+
+    const rebuilt = server.next()
+    await dialog.getByRole("button", { name: "Save" }).click()
+    await expect.poll(() => readFile(config, "utf8")).toContain('header: "top"')
+    const persisted = await readFile(config, "utf8")
+    expect(persisted).toContain('headingAnchors: "off"')
+    expect(persisted).toContain('openAsMarkdown: "off"')
+    expect(persisted).toContain('scrollToTop: "on"')
+    expect(persisted).toContain('mobileOutline: "header"')
+    expect(persisted).toContain('titleNavigation: "off"')
+    expect(persisted).toContain('bottomNavigation: "off"')
+    expect(persisted).toContain('appearance: "header"')
+    await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled()
+    await dialog.getByRole("button", { name: "Close DevTools settings" }).click()
+    await toolbar.getByRole("button", { name: "Inspect this page" }).click()
+    const inspector = page.getByRole("dialog", { name: "Inspect this page" })
+    await expect(inspector.getByRole("heading", { name: "Reading context" })).toBeVisible()
+    await expect(page).toHaveURL(new URL("/guide/start/", server.url).href)
+    await inspector.getByRole("button", { name: "Close page inspector" }).click()
+    expect((await rebuilt).type).toBe("built")
+    await page.setViewportSize({ width: 390, height: 795 })
+    await page.reload()
+    await expect(titleNavigation).toBeHidden()
+    await expect(bottomNavigation).toBeHidden()
+    await expect(headerAppearance).toBeVisible()
+    const headerOutline = page.locator("[data-docs-header-outline]")
+    await expect(compactOutline.locator("summary")).toBeVisible()
+    await expect(headerOutline).toBeHidden()
+    await pane.evaluate((element) => {
+      element.scrollTop = 260
+    })
+    await expect(headerOutline).toBeVisible()
+    await expect(compactOutline.locator("summary")).toBeHidden()
+    await headerOutline.press("Enter")
+    await expect(headerOutline).toHaveAttribute("aria-expanded", "true")
+    await expect(compactOutline.getByRole("link", { name: "A section" })).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(headerOutline).toBeFocused()
+    await expect(headerOutline).toHaveAttribute("aria-expanded", "false")
+    await headerOutline.click()
+    const outlinePanel = compactOutline.locator("nav")
+    await expect(outlinePanel).toBeVisible()
+    await expect(outlinePanel).not.toHaveAttribute("data-animating", "")
+    const motion = await headerOutline.evaluate(async (trigger) => {
+      const layout = document.querySelector<HTMLElement>("[data-docs-layout]")!
+      const panel = document.querySelector<HTMLElement>("[data-docs-compact-outline] > nav")!
+      trigger.dispatchEvent(new MouseEvent("click", { cancelable: true, detail: 1 }))
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      return {
+        panelEnd: (panel.getAnimations()[0]?.effect as KeyframeEffect | undefined)
+          ?.getKeyframes()
+          .at(-1)?.paddingBlockStart,
+        gap: layout
+          .getAnimations()
+          .some((animation) => (animation as CSSTransition).transitionProperty === "row-gap"),
+      }
+    })
+    expect(motion).toEqual({ panelEnd: "0px", gap: true })
+    await expect(outlinePanel).toBeHidden()
+    await pane.evaluate((element) => {
+      element.scrollTop = 0
+    })
+    await expect(compactOutline.locator("summary")).toBeVisible()
+    await expect(headerOutline).toBeHidden()
+
+    await toolbar.getByRole("button", { name: "Theme", exact: true }).click()
+    const themeDialog = page.getByRole("dialog", { name: "Theme", exact: true })
+    await themeDialog.getByRole("combobox", { name: "Appearance control" }).click()
+    await page.getByRole("option", { name: "Sidebar", exact: true }).click()
+    await expect(headerAppearance).toBeHidden()
+    const sidebarSaved = server.next()
+    await themeDialog.getByRole("button", { name: "Save" }).click()
+    expect((await sidebarSaved).type).toBe("built")
+    await page.reload()
+    await page.getByRole("button", { name: "Menu", exact: true }).click()
+    const drawerAppearance = page
+      .locator('[data-docs-appearance-location="drawer"]')
+      .getByRole("combobox", { name: "Appearance" })
+    await drawerAppearance.press("ArrowDown")
+    await page.getByRole("option", { name: "Light", exact: true }).click()
+    await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "light")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

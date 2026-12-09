@@ -78,7 +78,11 @@ function sidebar(
               null,
               createElement("span", { className: "visually-hidden" }, menuLabel),
             ),
-            createElement("div", { className: "nav-groups" }, mobileIntro, content),
+            createElement(
+              "div",
+              { className: "drawer-content" },
+              createElement("div", { className: "nav-groups" }, mobileIntro, content),
+            ),
           ),
         )
       : content,
@@ -331,7 +335,7 @@ function BreadcrumbTrail({
   if (!state?.breadcrumbs.length) return null
   return createElement(
     "nav",
-    { "aria-label": label },
+    { "aria-label": label, "data-docs-breadcrumb": "" },
     createElement(
       "ol",
       null,
@@ -361,7 +365,7 @@ function NavigationPagination({
   if (!state?.previous && !state?.next) return null
   return createElement(
     "nav",
-    { "aria-label": label },
+    { "aria-label": label, className: "pager", "data-docs-pagination": "" },
     state.previous?.route &&
       createElement(Link, {
         href: state.previous.route,

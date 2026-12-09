@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve, sep } from "node:path"
+import { openStart, startFile } from "./start.js"
 import { pathToFileURL } from "node:url"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import type { SitePageRenderInput } from "./adapter.js"
@@ -18,7 +19,13 @@ import {
 
 type Site = SitePageRenderInput["site"]
 type Assets = SitePageRenderInput["assets"]
-type RequestPreferences = { url: URL; cookie?: string; account?: string; signal?: AbortSignal }
+type RequestPreferences = {
+  url: URL
+  cookie?: string
+  account?: string
+  signal?: AbortSignal
+  headers?: Headers
+}
 type RequestRender = { html: string; personalized: boolean }
 export type { SiteSsrInput } from "@docs-sdk-dev/node/internal/site-build"
 import type { SiteSsrInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -44,6 +51,7 @@ interface ServerPublication {
   format: 1
   buildRevision: string
   protected?: boolean
+  solidStart?: true
   og?: SiteSsrInput["og"]
   assets: Omit<Assets, "codeBlocks">
   codeBlocks?: StoredCodeBlocks[]
@@ -114,8 +122,15 @@ function publication(input: SiteSsrInput, assets: Assets): ServerPublication {
 }
 
 /** Package the same compiled theme and renderer used by the static build for deployment in a Node host. */
-export async function prepareSiteSsrBundle(directory: string, entry: string) {
-  return (await bundleServerFile(directory, entry, "render", true)).revision
+export async function prepareSiteSsrBundle(directory: string, entry: string, solidStart: boolean) {
+  const renderer = await bundleServerFile(directory, entry, "render", true)
+  if (!solidStart) return renderer.revision
+  const start = join(directory, startFile)
+  await copyFile(join(dirname(entry), startFile), start)
+  return createHash("sha256")
+    .update(renderer.revision)
+    .update(await readFile(start))
+    .digest("hex")
 }
 
 export function prepareSiteAccessBundle(directory: string, entry: string) {
@@ -205,8 +220,15 @@ export async function openSiteAccess(
 }
 
 /** Attach the revision-bound render inputs after the host has computed the complete build identity. */
-export async function prepareSiteSsr(directory: string, input: SiteSsrInput, assets: Assets) {
-  await writeFile(join(directory, "manifest.json"), JSON.stringify(publication(input, assets)))
+export async function prepareSiteSsr(
+  directory: string,
+  input: SiteSsrInput,
+  assets: Assets,
+  solidStart: boolean,
+) {
+  const published = publication(input, assets)
+  if (solidStart) published.solidStart = true
+  await writeFile(join(directory, "manifest.json"), JSON.stringify(published))
 }
 
 /** Load a trusted server build once, then render any published route through its complete Site shell. */
@@ -235,6 +257,7 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
       migrations: Readonly<Record<string, PersistenceMigration>>
     }>
   }
+  const start = stored.solidStart ? await openStart(directory, expectedRevision) : undefined
   const codeBlocks = new Map(
     stored.codeBlocks?.map(([page, section, artifact, blocks]) => [
       stored.documents[page]!.sections[section]!.artifacts[artifact]!.html,
@@ -319,9 +342,15 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
     request: RequestPreferences,
   ): Promise<RequestRender> {
     const { personalized, snapshot } = (await resolveSnapshot(document, site, request)) ?? {}
+    const html = () => htmlPage(document, visible, stored.buildRevision, assets, site, snapshot)
     return {
       personalized: personalized === true,
-      html: htmlPage(document, visible, stored.buildRevision, assets, site, snapshot),
+      html: start
+        ? await start(
+            new Request(request.url, { headers: request.headers, signal: request.signal }),
+            html,
+          )
+        : html(),
     }
   }
 
@@ -364,6 +393,7 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
   }
 
   return Object.assign(render, {
+    hasPage: (route: string) => pages.has(route),
     protected: stored.protected === true,
     og: stored.og,
     request,

@@ -15,6 +15,7 @@ const output = process.env.DOCS_OFFICIAL_TEST_OUTPUT ?? "apps/web/dist/site"
 const components = "/framework/components/"
 const codeBlock = components + "code/code-block/"
 const staticPreviews = new Map<string, RegExp>([
+  ["framework-media-zoom", /<img\b[^>]*\balt="Docs SDK cover"/],
   ["framework-callout", /<aside[^>]*role="note"/],
   ["framework-cards", /href="\/framework\/components\/code\/code-block\/"/],
   ["framework-heading", /id="published-artifacts-demo"[\s\S]*href="#published-artifacts-demo"/],
@@ -47,6 +48,8 @@ test("published native examples have a first frame in every official framework p
   const missing: string[] = []
   function text(node: DefaultTreeAdapterTypes.Node): string {
     if ("value" in node && node.nodeName === "#text") return node.value.trim()
+    if ("attrs" in node && node.tagName === "img")
+      return node.attrs.find(({ name }) => name === "alt")?.value.trim() ?? ""
     return "childNodes" in node ? node.childNodes.map(text).join("").trim() : ""
   }
   function checkFrames(node: DefaultTreeAdapterTypes.Node, file: string) {
@@ -239,6 +242,75 @@ for (const width of [390, 1280]) {
   })
 }
 
+test("mobile search accepts input while its stylesheet downloads", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 795 })
+  const route = "/framework/overview/"
+  const published = await readFile(resolve(output, "." + route, "index.html"), "utf8")
+  const asset = /<link data-docs-search-style href="([^"]+)"/.exec(published)?.[1]
+  expect(asset).toBeTruthy()
+  let count = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(base + asset, async (request) => {
+    count++
+    await held
+    await request.fallback()
+  })
+  let releaseCommand!: () => void
+  const commandHeld = new Promise<void>((resolve) => {
+    releaseCommand = resolve
+  })
+  await page.route(/\/assets\/search-[\w-]{8}\.js$/, async (request) => {
+    await commandHeld
+    await request.fallback()
+  })
+  const backdropOpacity = () =>
+    page.locator("body").evaluate((body) => getComputedStyle(body, "::after").opacity)
+  try {
+    await page.goto(base + route)
+    const search = page.getByRole("button", { name: "Search", exact: true })
+    await expect(search).toBeEnabled()
+    expect(count).toBe(0)
+
+    await page.keyboard.press("ControlOrMeta+k")
+    const pending = page.locator("dialog[data-docs-search-loading]")
+    await expect(pending).toHaveCSS("opacity", "0")
+    await expect(pending.getByRole("combobox", { name: "Search query" })).toBeFocused()
+    await page.keyboard.type("content")
+    await expect.poll(() => count).toBe(1)
+    release()
+    await expect.poll(backdropOpacity).toBe("1")
+    const surface = page.locator(".islands-search-dialog .islands-search-surface")
+    const input = page.locator(".islands-search-dialog [data-slot='command-input']")
+    const close = page.getByRole("button", { name: "Close search" })
+    const bounds = await Promise.all([
+      surface.boundingBox(),
+      input.boundingBox(),
+      close.boundingBox(),
+    ])
+    expect(bounds[0]?.height).toBe(100)
+    releaseCommand()
+
+    const query = page
+      .locator(".islands-search-dialog:not([data-docs-search-loading])")
+      .getByRole("combobox", { name: "Search query" })
+    await expect(query).toBeFocused()
+    await expect(query).toHaveValue("content")
+    expect(
+      await Promise.all([surface.boundingBox(), input.boundingBox(), close.boundingBox()]),
+    ).toEqual(bounds)
+    expect(await backdropOpacity()).toBe("1")
+    await query.press("Escape")
+    await expect(search).toBeFocused()
+    await expect.poll(backdropOpacity).toBe("0")
+  } finally {
+    release()
+    releaseCommand()
+  }
+})
+
 test("the official Navigation Tree has a dedicated, visible example at phone width", async ({
   page,
 }) => {
@@ -253,6 +325,55 @@ test("the official Navigation Tree has a dedicated, visible example at phone wid
   await expect(page.getByRole("button", { name: /运行示例|Run example/ })).toHaveCount(0)
 })
 
+test("Islands applies its article surfaces to component previews", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 795 })
+  const preview = (selector: string) => page.locator(".example-body").locator(selector).first()
+
+  await page.goto(base + components + "content/callout/")
+  const callout = preview("[data-docs-callout]")
+  await expect(callout).toHaveCSS("padding-inline-start", "40px")
+  await expect(callout.locator("strong")).toHaveCSS("font-weight", "650")
+  await expect
+    .poll(() => callout.evaluate((node) => getComputedStyle(node, "::before").inlineSize))
+    .toBe("16px")
+
+  await page.goto(base + components + "content/cards/")
+  const cards = preview("[data-docs-cards]")
+  await expect(cards).toHaveCSS("gap", "8px")
+  const card = cards.locator("li").first()
+  const idle = await card.evaluate((node) => getComputedStyle(node).backgroundColor)
+  await card.getByRole("link").hover()
+  await expect(card).not.toHaveCSS("background-color", idle)
+  await expect(card.getByRole("link")).toHaveCSS("text-decoration-line", "none")
+
+  await page.goto(base + components + "content/steps/")
+  const step = preview("[data-docs-steps] > li")
+  await expect(step).toHaveCSS("padding-inline-start", "38px")
+  await expect
+    .poll(() => step.evaluate((node) => getComputedStyle(node, "::before").inlineSize))
+    .toBe("26px")
+
+  await page.goto(base + components + "disclosure/file-tree/")
+  const tree = preview('[data-slot="tree"]')
+  await expect(tree).toHaveCSS("padding-inline-start", "4px")
+  await expect(tree).toHaveCSS("border-top-left-radius", "8px")
+  await expect(tree.locator('[data-slot="tree-label"]').first()).toHaveCSS(
+    "border-top-left-radius",
+    "4px",
+  )
+
+  await page.goto(base + components + "disclosure/accordion/")
+  const accordion = preview('[data-slot="accordion"]')
+  const trigger = accordion.getByRole("button", { name: "Publish" })
+  await expect(trigger).toHaveCSS("min-block-size", "40px")
+  await trigger.press("Enter")
+  await expect(trigger).toHaveAttribute("aria-expanded", "true")
+  await expect(trigger).toHaveCSS("border-end-start-radius", "0px")
+  await trigger.press("Enter")
+  await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  await expect(trigger).toHaveCSS("border-end-start-radius", "8px")
+})
+
 test("the official Table opens the preview and offers source without props", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(base + "/zh-CN" + components + "content/table/#interactive-preview")
@@ -263,14 +384,51 @@ test("the official Table opens the preview and offers source without props", asy
   await expect(table).toBeVisible()
   await expect(frame.getByRole("button", { name: "属性", exact: true })).toHaveCount(0)
 
-  await frame.getByRole("tab", { name: "源码", exact: true }).click()
+  const highlighter = /\/assets\/highlight-[^/]+\.js$/
+  let releaseHighlighter: () => void = () => {}
+  const delay = new Promise<void>((resolve) => {
+    releaseHighlighter = resolve
+  })
+  await page.route(highlighter, async (route) => {
+    await delay
+    await route.fallback()
+  })
+  const requested = page.waitForRequest(highlighter)
   const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
-  await expect(frame.getByText("table.solid.tsx", { exact: true })).toBeVisible()
-  const code = source.locator("pre[data-docs-example-source] code")
-  await expect(code).toContainText("export function TableExample()")
+  const pre = source.locator("pre[data-docs-example-source]")
+  try {
+    await frame.getByRole("tab", { name: "源码", exact: true }).click()
+    await requested
+    await expect(frame.getByText("table.solid.tsx", { exact: true })).toBeVisible()
+    await expect(pre).toHaveCount(0)
+  } finally {
+    releaseHighlighter()
+  }
+  await expect(pre).toHaveAttribute("data-highlighted", "")
+  await expect(pre.locator("code")).toContainText("export function TableExample()")
+  await expect(pre.locator("code span[style]").first()).toBeVisible()
   await expect(table).toBeHidden()
   await preview.click()
   await expect(table).toBeVisible()
+
+  const toc = page.locator("[data-docs-compact-outline]")
+  await toc.locator("summary").click()
+  const install = toc.getByRole("link", { name: "安装", exact: true })
+  await expect(install).toHaveAttribute("href", "#installation")
+  await install.click()
+  await expect(page).toHaveURL(/#installation$/)
+  await expect(page.locator("h2#installation")).toBeInViewport()
+  const setup = page.locator("[data-docs-example-installation]")
+  const panel = setup.getByRole("tabpanel")
+  await expect(panel).toHaveCSS("min-height", "0px")
+  const initialHeight = (await panel.boundingBox())!.height
+  for (const manager of ["pnpm", "Yarn", "Bun", "npm"]) {
+    const tab = setup.getByRole("tab", { name: manager, exact: true })
+    await tab.click()
+    await expect(tab).toHaveAttribute("aria-selected", "true")
+    await expect(panel.locator("[data-docs-install-manager]")).toHaveText(manager.toLowerCase())
+    expect((await panel.boundingBox())!.height).toBeCloseTo(initialHeight)
+  }
 })
 
 test("the official Playground edits its live example through the shared props panel", async ({
@@ -500,6 +658,31 @@ test("the Code Block copies exact source and preserves collapsed and selected st
   await expect(toggle).toHaveAttribute("aria-expanded", "true")
 })
 
+test("the installation Copy icon holds its hover pose after feedback clears", async ({
+  context,
+  page,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
+  await page.setViewportSize({ width: 1440, height: 850 })
+  await page.goto(base + components + "content/table/")
+  const copy = page.locator("[data-docs-example-installation] .copy-icon:visible")
+  const front = copy.locator(".copy-glyph-idle .copy-glyph-front")
+  const check = copy.locator(".copy-glyph-confirm")
+
+  await copy.hover()
+  await expect(copy).toHaveAttribute("data-copy-hover", "")
+  await expect(front).toHaveCSS("transform", "matrix(1, 0, 0, 1, 1, 1)")
+  await copy.click()
+  await expect(copy).toHaveAttribute("data-copy-status", "copied")
+  await expect(check).toHaveCSS("opacity", "1")
+  await expect(check).toHaveCSS("filter", "blur(0px)")
+  await expect(copy).not.toHaveAttribute("data-copy-status", "copied")
+  await expect(front).toHaveCSS("transform", "matrix(1, 0, 0, 1, 1, 1)")
+  await page.mouse.move(1, 1)
+  await expect(copy).not.toHaveAttribute("data-copy-hover", "")
+  await expect(front).toHaveCSS("transform", "none")
+})
+
 test("React and Next.js previews use the React example with manual keyboard activation", async ({
   context,
   page,
@@ -554,8 +737,11 @@ test("React and Next.js previews use the React example with manual keyboard acti
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(bytes)
   }
   await copiedSource("controls.react.tsx")
-  await frame.getByText("Setup", { exact: true }).click()
-  await expect(frame.getByText(/^bun add react react-dom @docs-sdk-dev\/react/)).toBeVisible()
+  const installation = page.locator("[data-docs-example-installation]")
+  await expect(installation.getByRole("heading", { name: "Setup" })).toBeVisible()
+  await expect(
+    installation.getByText(/^bun add react react-dom @docs-sdk-dev\/react/),
+  ).toBeVisible()
   await frame.getByRole("tab", { name: "Preview", exact: true }).click()
   await expect(author).toHaveAttribute("aria-selected", "true")
 
@@ -963,12 +1149,18 @@ const demoChecks: Record<string, DemoCheck> = {
     await expect(demo.getByText("Opened file guide.mdx")).toBeVisible()
   },
   "framework-media-zoom": async (demo, _frame, page) => {
-    const trigger = demo.getByRole("button", { name: "Enlarge app icon" })
+    const trigger = demo.getByRole("button", { name: "Enlarge image: Docs SDK cover" })
     await trigger.press("Enter")
-    const dialog = page.getByRole("dialog", { name: "Docs SDK app icon" })
+    const dialog = page.getByRole("dialog", { name: "Docs SDK cover" })
     await expect(dialog).toBeVisible()
+    const image = dialog.getByRole("img", { name: "Docs SDK cover" })
+    await expect(image).toBeVisible()
+    await expect(trigger.locator("img")).toHaveAttribute("data-docs-zoom-source", "")
+    await page.keyboard.press("+")
+    await expect(image).toHaveAttribute("data-zoomed", "")
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
+    await expect(trigger.locator("img")).not.toHaveAttribute("data-docs-zoom-source", "")
     await expect(trigger).toBeFocused()
   },
   "framework-tabs": async (demo) => {
@@ -991,8 +1183,14 @@ const demoChecks: Record<string, DemoCheck> = {
   },
   "framework-search": async (demo) => {
     const query = demo.getByRole("combobox", { name: "Search the current publication" })
+    await expect(query).toHaveCSS("border-top-left-radius", "7px")
     await query.fill("code block")
     await expect(demo.getByRole("option").first()).toBeVisible()
+    await query.press("ArrowDown")
+    await expect(demo.locator('[data-slot="command-item"][data-highlighted]')).toHaveCSS(
+      "border-top-left-radius",
+      "7px",
+    )
   },
   "framework-playground": async (demo, frame) => {
     await frame.getByRole("button", { name: "Props", exact: true }).click()
@@ -1024,7 +1222,19 @@ const demoChecks: Record<string, DemoCheck> = {
       "page",
     )
     const adjacent = demo.getByRole("navigation", { name: "Adjacent component" })
-    await expect(adjacent.getByRole("link", { name: /Tabs/ })).toHaveAttribute("rel", "next")
+    await expect(breadcrumb.locator("ol")).toHaveCSS("display", "flex")
+    await expect(adjacent).toHaveCSS("gap", "0px")
+    const next = adjacent.getByRole("link", { name: /Tabs/ })
+    await expect(next).toHaveAttribute("rel", "next")
+    await next.hover()
+    await expect(next).toHaveCSS("text-decoration-line", "none")
+  },
+  "framework-outline": async (demo, _frame, page) => {
+    const outline = demo.getByRole("navigation", { name: "Example outline" })
+    const section = outline.getByRole("link", { name: "Publication manifest" })
+    await expect(section).toHaveCSS("border-top-left-radius", "10px")
+    await section.press("Enter")
+    await expect(page).toHaveURL(/#reference-outline-target$/)
   },
   "framework-navigation-tree": async (demo) => {
     const branch = demo.getByRole("treeitem", { name: "Framework", exact: true })
@@ -1035,7 +1245,10 @@ const demoChecks: Record<string, DemoCheck> = {
   },
   "framework-appearance": async (demo, _frame, page) => {
     await expect(demo.getByText("Preference system")).toBeVisible()
-    await demo.getByRole("button", { name: "Dark", exact: true }).click()
+    const dark = demo.getByRole("button", { name: "Dark", exact: true })
+    await expect(dark).toHaveCSS("border-top-left-radius", "8px")
+    await dark.click()
+    await expect(dark).toHaveAttribute("aria-pressed", "true")
     await expect(demo.getByText("Preference dark")).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem("docs-sdk:appearance"))).toBe("dark")
   },
@@ -1043,6 +1256,7 @@ const demoChecks: Record<string, DemoCheck> = {
     await expect(demo.getByRole("button", { name: "Report another page" })).toBeDisabled()
     await demo.getByRole("checkbox", { name: "Reject writes" }).press("Space")
     const submit = demo.getByRole("button", { name: "Helpful", exact: true })
+    await expect(submit).toHaveCSS("border-top-left-radius", "10px")
     await submit.click()
     await expect(demo.getByText("Status error")).toBeVisible()
     await demo.getByRole("checkbox", { name: "Reject writes" }).press("Space")
@@ -1076,6 +1290,9 @@ const demoChecks: Record<string, DemoCheck> = {
       element.scrollTop = element.scrollHeight
     })
     await expect(demo.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100")
+    const track = demo.locator('[data-slot="progress-track"]')
+    await expect(track).toHaveCSS("block-size", "6px")
+    await expect(track).toHaveCSS("padding-top", "0px")
   },
   "framework-api-reference": async (demo) => {
     await expect(demo.getByRole("heading", { name: "GET /manifest.json" })).toBeVisible()
@@ -1091,6 +1308,10 @@ const demoChecks: Record<string, DemoCheck> = {
     await trigger.click()
     const dismiss = page.getByRole("button", { name: "Close preview" })
     await expect(dismiss).toBeVisible()
+    await expect(page.locator('[data-slot="popover-content"]:visible')).toHaveCSS(
+      "border-radius",
+      "10px",
+    )
     await expect(dismiss.locator("..").locator("p")).not.toContainText(
       /Loading excerpt|No excerpt|unavailable/,
     )
@@ -1216,4 +1437,115 @@ for (const framework of ["solid", "react", "next"]) {
       expect(errors).toEqual([])
     })
   }
+}
+
+test("Islands highlights all outline headings in the visible reading pane", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 })
+  await page.goto(base + "/zh-CN" + components + "content/table/")
+  const track = page.locator(".outline [data-docs-outline-range]")
+  const visible = track.locator("[data-viewport-active]")
+  await expect(visible).toHaveText(["安装", "用法和源码"])
+  await expect(track.locator(".islands-outline-range")).toBeVisible()
+  await expect(track.locator('[aria-current="location"]')).toHaveCount(0)
+
+  await track.getByRole("link", { name: "用法和源码", exact: true }).click()
+  await expect(page).toHaveURL(/#usage-and-source-code$/)
+  await expect(track.locator('[href="#installation"]')).not.toHaveAttribute(
+    "data-viewport-active",
+    "",
+  )
+  await expect(track.locator('[href="#usage-and-source-code"]')).toHaveAttribute(
+    "data-viewport-active",
+    "",
+  )
+  await expect(track.locator('[aria-current="location"]')).toHaveCount(1)
+
+  await page.setViewportSize({ width: 390, height: 850 })
+  const compact = page.locator("[data-docs-compact-outline]")
+  await compact.locator("summary").click()
+  const last = compact.getByRole("link", { name: "API 参考", exact: true })
+  await last.click()
+  await expect(page).toHaveURL(/#api-reference$/)
+  await expect(last).toHaveAttribute("aria-current", "location")
+  await expect(compact.locator("[data-docs-compact-outline-label]")).toHaveText("API 参考")
+})
+
+test("initial fragment positioning gives way to reading before the document finishes loading", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 850 })
+  let release!: () => void
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(/\/assets\/table\.solid-[\w-]+\.js$/, async (route) => {
+    await delayed
+    await route.fallback()
+  })
+  try {
+    const url = base + components + "content/table/#usage-and-source-code"
+    await page.goto(url, { waitUntil: "commit" })
+    const paper = page.locator("main")
+    const fragment = page.locator("#usage-and-source-code")
+    await expect(page.locator("html")).not.toHaveAttribute("data-docs-reading-pending", "")
+    await expect.poll(() => paper.evaluate((pane) => pane.scrollTop)).toBeGreaterThan(100)
+    const read = await paper.evaluate(async (pane) => {
+      window.dispatchEvent(new Event("wheel"))
+      const top = pane.scrollTop + 145
+      pane.scrollTop = top
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      return top
+    })
+    // Model the browser reapplying the original hash during the first document load.
+    await fragment.evaluate((element) => element.scrollIntoView({ behavior: "instant" }))
+    await expect
+      .poll(async () => Math.abs((await paper.evaluate((pane) => pane.scrollTop)) - read))
+      .toBeLessThan(4)
+    await expect(page).toHaveURL(url)
+    release()
+    await page.reload()
+    await expect
+      .poll(async () => Math.abs((await paper.evaluate((pane) => pane.scrollTop)) - read))
+      .toBeLessThan(4)
+  } finally {
+    release()
+  }
+})
+
+for (const width of [390, 1440]) {
+  test(`the Islands reading pane keeps separate visits to the same anchor at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 850 })
+    const route = base + "/zh-CN" + components + "content/table/"
+    await page.goto(route + "#usage-and-source-code")
+    const article = page.locator("main")
+    const section = page.locator(".outline [data-docs-toc] a[href='#usage-and-source-code']")
+    const scrollTop = () => article.evaluate((element) => element.scrollTop)
+    const place = (top: number) =>
+      article.evaluate((element, y) => element.scrollTo({ top: y, behavior: "instant" }), top)
+    const eventuallyAt = (top: number) =>
+      expect.poll(async () => Math.abs((await scrollTop()) - top)).toBeLessThan(4)
+    await expect(article.locator("[data-docs-example-installation]")).toBeAttached()
+    await expect.poll(scrollTop).toBeGreaterThan(100)
+    const anchor = await scrollTop()
+    const first = anchor + 150
+    await place(first)
+    await eventuallyAt(first)
+
+    // Clicking the same fragment starts a separate browser history entry.
+    await section.evaluate((link) => (link as HTMLAnchorElement).click())
+    await eventuallyAt(anchor)
+    const repeated = anchor + 75
+    await place(repeated)
+    await eventuallyAt(repeated)
+    await page.reload()
+    await expect(article.locator("[data-docs-example-installation]")).toBeAttached()
+    await eventuallyAt(repeated)
+    await page.goBack()
+    await eventuallyAt(first)
+    await page.goForward()
+    await eventuallyAt(repeated)
+    await expect(section).toHaveAttribute("aria-current", "location")
+  })
 }

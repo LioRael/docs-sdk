@@ -1,4 +1,8 @@
+import { ContentsIcon, IslandsOutline } from "./islands-outline.tsx"
+import { themeChromeAttributes } from "@docs-sdk-dev/core/theme"
+import { placeReadingScript, prepareReadingScript } from "./reading-restore.ts"
 import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
+import { DimensionLabel } from "./dimension-label.tsx"
 import { composeThemes } from "@docs-sdk-dev/solid/theme"
 import { createNavigationRenderer } from "./render-navigation.tsx"
 import {
@@ -18,7 +22,7 @@ import { planIslands } from "./island-plan.ts"
 import { githubMark, siteDocumentLinks } from "./document-links.ts"
 import { planPageResources } from "./page-resources.ts"
 import { sidebarScrollScript } from "./sidebar-scroll.ts"
-import { productNavigation } from "@docs-sdk-dev/web/navigation"
+import { productNavigation, productSectionNodes } from "@docs-sdk-dev/web/navigation"
 import {
   docsChrome,
   resolveDocumentPresentation,
@@ -48,7 +52,7 @@ import { Outline as OutlineParts, OutlineLink } from "@docs-sdk-dev/solid/outlin
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { createComponent } from "solid-js"
-import { DocsError, type Document } from "@docs-sdk-dev/core"
+import { DocsError, pageOutline, type Artifact, type Document } from "@docs-sdk-dev/core"
 import { editionParts, scopeBreadcrumbs } from "@docs-sdk-dev/core"
 import { type NavigationItem } from "@docs-sdk-dev/reader"
 import baseTheme, { localLayout, localPage, scopedThemes } from "virtual:docs-theme"
@@ -107,6 +111,25 @@ export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
   })
 }
 
+function ArticleArrow(props: { direction: "prev" | "next"; pager?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      class={props.pager ? "pager-arrow" : undefined}
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d={props.direction === "prev" ? "M19 12H5m7 7-7-7 7-7" : "M5 12h14m-7-7 7 7-7 7"} />
+    </svg>
+  )
+}
+
 function defaultHtmlPage(
   inputDocument: Document,
   documents: Document[],
@@ -133,7 +156,7 @@ function defaultHtmlPage(
     labels,
     clientLabels,
     navigation,
-    outline,
+    outline: baseOutline,
   } = resolvePageState(inputDocument, documents, site, snapshot)
   const {
     toc,
@@ -189,38 +212,36 @@ function defaultHtmlPage(
             documents.find((page) => page.identity.dimensions[localeKey] === value)?.route)
       return route ? [{ value, route, label: editionLabels.value("locale", value) }] : []
     })
-    return (
-      choices.length > 1 && (
-        <div
-          class="docs-header-menu docs-language-picker"
-          data-docs-nav={placement === "header" ? "language" : undefined}
-          data-docs-language-menu
-        >
-          {mobile && <p class="docs-mobile-menu-label">{labels.editionLocale}</p>}
-          <details
-            data-docs-header-menu={mobile ? "drawer" : ""}
-            data-docs-reading-choice={localeKey}
-          >
-            <summary class="docs-header-menu-trigger" aria-label={labels.editionLocale}>
-              {editionLabels.value("locale", current)}
-            </summary>
-            <nav class="docs-header-menu-panel" aria-label={labels.editionLocale}>
-              {choices.map(({ value, route, label }) => (
-                <a
-                  class="docs-header-menu-link"
-                  href={route}
-                  lang={value}
-                  hreflang={value}
-                  data-docs-choice={value}
-                  aria-current={value === current ? "true" : undefined}
-                >
-                  {label}
-                </a>
-              ))}
-            </nav>
-          </details>
-        </div>
-      )
+    if (choices.length < 2) return null
+    const menu = (
+      <details data-docs-header-menu={mobile ? "drawer" : ""} data-docs-reading-choice={localeKey}>
+        <summary class="docs-header-menu-trigger" aria-label={labels.editionLocale}>
+          {islandsSite && <DimensionLabel label={labels.editionLocale} locale />}
+          {editionLabels.value("locale", current)}
+        </summary>
+        <nav class="docs-header-menu-panel docs-control-menu" aria-label={labels.editionLocale}>
+          {choices.map(({ value, route, label }) => (
+            <a
+              class="docs-header-menu-link"
+              href={route}
+              lang={value}
+              hreflang={value}
+              data-docs-choice={value}
+              aria-current={value === current ? "true" : undefined}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      </details>
+    )
+    return mobile ? (
+      <div class="docs-header-menu docs-language-picker" data-docs-language-menu>
+        <p class="docs-mobile-menu-label">{labels.editionLocale}</p>
+        {menu}
+      </div>
+    ) : (
+      menu
     )
   }
   const editionControl = (name: string) => {
@@ -259,19 +280,22 @@ function defaultHtmlPage(
     text: editionLabels,
     choices: (name) => runtime?.choices(identity, name, dimensionRequest) ?? [],
   })
-  const dimensionControls = (placement: string, name?: string) =>
-    readingControls(placement, name).map((control) => {
+  const controlsFor = (placement: string, name?: string, exclude: readonly string[] = []) =>
+    readingControls(placement, name).flatMap((control) => {
+      const key = control.kind === "edition" ? control.name : control.props.name
+      if (exclude.includes(key)) return []
       if (control.kind === "edition") {
         if (
           control.name === localeKey &&
           (placement === "header" || placement === "drawer") &&
           headerLanguages.length
         )
-          return languageControl(placement)
-        return editionControl(control.name)
+          return [languageControl(placement)]
+        return [editionControl(control.name)]
       }
-      return runtime ? <DimensionSwitcher.Preference {...control.props} /> : null
+      return runtime ? [<DimensionSwitcher.Preference {...control.props} />] : []
     })
+  const dimensionControls = (placement: string, name?: string) => controlsFor(placement, name)
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
   const windowed =
@@ -295,6 +319,83 @@ function defaultHtmlPage(
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
   const scope = navigation.groups.find((group) => group.scope === document.identity.scope)?.label
   const fumadocs = assets.theme?.skin === "fumadocs"
+  const useBuiltInStyles = (assets.theme?.cssMode ?? "extend") === "extend"
+  const uiSdk = !fumadocs
+  const islandsSite = uiSdk && useBuiltInStyles && !customLayout
+  const islands = islandsSite && assets.theme?.preset === "default"
+  const chrome = assets.theme?.chrome
+  const integratedDimensions = islandsSite && !!products
+  const appearanceControls = () => (
+    <>
+      {islandsSite && (
+        <div
+          class="appearance footer-appearance"
+          data-docs-appearance
+          data-docs-appearance-select
+          data-docs-appearance-preset="default"
+          data-docs-appearance-eager
+          hidden
+        />
+      )}
+      <div
+        class={uiSdk ? "appearance footer-appearance" : "appearance"}
+        data-docs-appearance
+        data-docs-appearance-preset={islandsSite ? "other" : undefined}
+        data-docs-appearance-eager={!useBuiltInStyles ? "" : undefined}
+        hidden
+      />
+    </>
+  )
+  const appearanceSlot = (
+    position: "footer" | "header" | "sidebar" | "drawer" | "outline" | "article-end",
+  ) => (
+    <div
+      data-docs-appearance-location={position}
+      style="display:var(--docs-appearance-slot-display,contents)"
+    >
+      {position === "footer" && appearanceControls()}
+    </div>
+  )
+  const headingAnchors = islandsSite ? islands && chrome?.headingAnchors !== "off" : undefined
+  const { formatArtifact, renderExample, exampleStyles } = createArtifactRenderer({
+    document,
+    assets,
+    site,
+    snapshot,
+    reading,
+    labels,
+    lang,
+    profile,
+    theme,
+    renderers,
+    useBuiltInStyles,
+    headingAnchors,
+    fumadocs,
+    uiSdk,
+  })
+  const preparedExamples = new Map<Artifact, ReturnType<typeof formatArtifact>>()
+  let hasInstallation = false
+  const outlineSections =
+    !native &&
+    document.sections.map((section) => ({
+      ...section,
+      artifacts: section.artifacts.map((artifact, index) => {
+        if (!artifact.example && !artifact.embeddedExamples?.length) return artifact
+        const prepared = formatArtifact(artifact, section, index)
+        preparedExamples.set(artifact, prepared)
+        if (!prepared.outline.length) return artifact
+        hasInstallation = true
+        return { ...artifact, outline: [...(artifact.outline ?? []), ...prepared.outline] }
+      }),
+    }))
+  const outlineView = document.outlineView === undefined ? site.outlineView : document.outlineView
+  const outline =
+    hasInstallation && outlineSections
+      ? outlineView
+        ? semanticOutline({ ...document, sections: outlineSections }, outlineView)
+        : pageOutline({ ...document, sections: outlineSections })
+      : baseOutline
+  const outlineRange = islandsSite && toc && outline.length > 1
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
     customRenderers: !!(
@@ -313,14 +414,29 @@ function defaultHtmlPage(
     ),
     restricted: !!auth?.dynamic,
     inlineExamples: fumadocs,
+    outlineRange,
+    repository: islandsSite && !!repository,
+    dimensions: !!(manifest || products || editionState.dimensions.length),
   })
   const resourcePlan = pageResources.islands
-  const uiSdk = !fumadocs
+  const scrollToTop = islands ? (chrome?.scrollToTop ?? "auto") : "on"
   const mobileSwitchers = () =>
     uiSdk && (
       <div class="docs-mobile-switchers">
         {productBrand(true)}
-        <Slot name="navigation.drawer" />
+        <Slot name="navigation.drawer">
+          {integratedDimensions && (
+            <>
+              <div
+                class="docs-drawer-dimensions"
+                style="display:var(--docs-dimension-stack-display,contents)"
+              >
+                {dimensionControls("drawer", localeKey)}
+                {dimensionControls("drawer", "framework")}
+              </div>
+            </>
+          )}
+        </Slot>
       </div>
     )
   const {
@@ -466,7 +582,6 @@ function defaultHtmlPage(
     : sidebarView
       ? sidebarView.next
       : withinSection(navigation.next)
-  const useBuiltInStyles = (assets.theme?.cssMode ?? "extend") === "extend"
   const searchLocales = Object.keys(site.search ?? {}).filter((locale) => locale !== "all")
   const searchControl = () =>
     auth?.dynamic ? (
@@ -478,8 +593,26 @@ function defaultHtmlPage(
         data-docs-locale-dimension={localeKey === "locale" ? undefined : localeKey}
         data-docs-context={JSON.stringify(document.identity.dimensions)}
         data-docs-search-scope={fumadocs ? document.identity.scope : undefined}
+        data-docs-search-filter-placement={
+          chrome?.searchFilterPlacement && JSON.stringify(chrome.searchFilterPlacement)
+        }
         data-docs-search-product={products?.product.id}
         data-docs-search-product-title={products?.product.title}
+        data-docs-search-products={
+          uiSdk && products
+            ? JSON.stringify(
+                products.products.map((product) => ({
+                  value: product.id,
+                  label: product.title,
+                  description: product.description,
+                  sections: productSectionNodes(product).map(({ id, title }) => ({
+                    value: id,
+                    label: title,
+                  })),
+                })),
+              )
+            : undefined
+        }
         data-docs-search-locales={
           searchLocales.length > 1 ? JSON.stringify(searchLocales) : undefined
         }
@@ -556,12 +689,17 @@ function defaultHtmlPage(
           <summary
             class="docs-header-menu-trigger"
             aria-label={fill(labels.productNavigation, { name: products.product.title })}
+            data-docs-product-prefix={
+              !mobile && canonicalDocument.route !== products.products[0]?.route
+                ? products.prefix
+                : undefined
+            }
           >
             {!mobile && products.prefix
               ? products.product.title.slice(products.prefix.length + 1)
               : products.product.title}
           </summary>
-          <div class="docs-header-menu-panel">
+          <div class="docs-header-menu-panel docs-control-menu docs-control-menu--product">
             {products.products.map((option) => (
               <a
                 class="docs-header-menu-link"
@@ -649,6 +787,24 @@ function defaultHtmlPage(
             </a>
           )}
           <Slot name="header.end">
+            {islandsSite && (
+              <div
+                class="docs-header-dimensions"
+                style="display:var(--docs-dimension-stack-display,contents)"
+              >
+                <div
+                  class="docs-header-menu docs-language-picker"
+                  data-docs-nav="language"
+                  data-docs-language-menu
+                >
+                  {integratedDimensions && dimensionControls("header", localeKey)}
+                </div>
+                <div class="docs-header-preferences" data-docs-nav="header-preferences">
+                  {integratedDimensions && dimensionControls("header", "framework")}
+                </div>
+              </div>
+            )}
+            {islandsSite && appearanceSlot("header")}
             {!customLayout && searchControl()}
             {repository && (
               <a
@@ -686,7 +842,7 @@ function defaultHtmlPage(
   const sidebar = () => (
     <Sidebar {...region}>
       <Slot name="navigation.before" />
-      {filters()}
+      {filters("sidebar")}
       {fumadocs ? (
         <div id="docs-fumadocs-sidebar" class="sidebar" data-slot="docs-sidebar">
           <div id="docs-sidebar">
@@ -703,11 +859,16 @@ function defaultHtmlPage(
       ) : (
         <nav data-slot="docs-sidebar" class="sidebar" aria-label={labels.documentationNavigation}>
           <div class="nav-desktop">{groups(true)}</div>
+          {islandsSite && appearanceSlot("sidebar")}
           <details class="nav-mobile">
             <summary>
               {uiSdk ? <span class="visually-hidden">{labels.menu}</span> : labels.menu}
             </summary>
-            {groups(false)}
+            <div class="drawer-content">
+              {groups(false)}
+              {integratedDimensions && filters("drawer")}
+              {islandsSite && appearanceSlot("drawer")}
+            </div>
           </details>
           {uiSdk && assets.script && <script innerHTML={sidebarScrollScript}></script>}
         </nav>
@@ -749,7 +910,11 @@ function defaultHtmlPage(
     <>
       <a href={agentIndexHref}>llms.txt</a>
       <a href={manifestHref}>manifest.json</a>
-      {markdownHref && <a href={markdownHref}>{labels.pageAsMarkdown}</a>}
+      {markdownHref && (
+        <a href={markdownHref} data-docs-footer-page-link>
+          {labels.pageAsMarkdown}
+        </a>
+      )}
     </>
   )
   const fumaHeadings =
@@ -804,11 +969,20 @@ function defaultHtmlPage(
         )}
       </div>
     ) : null
-  const filters = () => (
-    <div data-docs-nav="reading-filters">
+  const filters = (position?: "sidebar" | "drawer") => (
+    <div
+      data-docs-nav={position === "drawer" ? "drawer-filters" : "reading-filters"}
+      data-docs-filters-in-drawer={integratedDimensions && position === "sidebar" ? "" : undefined}
+    >
       <Slot name="navigation.filters">
-        {dimensionControls("navigation.filters")}
-        {editionNavigation()}
+        {controlsFor(
+          "navigation.filters",
+          undefined,
+          integratedDimensions ? [localeKey, "framework", "product", "packageManager"] : [],
+        )}
+        {(!integratedDimensions ||
+          editionState.dimensions.some(({ dimension }) => dimension !== localeKey)) &&
+          editionNavigation()}
       </Slot>
     </div>
   )
@@ -955,7 +1129,7 @@ function defaultHtmlPage(
               <div class={docsChrome.articleTitle.className}>
                 <h1>{document.title}</h1>
                 {(previous || next) && (
-                  <div class="article-neighbors">
+                  <div class="article-neighbors" data-docs-article-title-navigation>
                     {(
                       [
                         ["prev", previous, labels.previousPage],
@@ -969,25 +1143,7 @@ function defaultHtmlPage(
                             rel={direction}
                             aria-label={`${label} · ${neighbor.title}`}
                           >
-                            <svg
-                              aria-hidden="true"
-                              width="16"
-                              height="16"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              stroke-width="2"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                            >
-                              <path
-                                d={
-                                  direction === "prev"
-                                    ? "M19 12H5m7 7-7-7 7-7"
-                                    : "M5 12h14m-7-7 7 7-7 7"
-                                }
-                              />
-                            </svg>
+                            <ArticleArrow direction={direction} />
                           </a>
                         ),
                     )}
@@ -1008,27 +1164,14 @@ function defaultHtmlPage(
       </ArticleHeader>
     </>
   )
-  const { formatArtifact, renderExample, exampleStyles } = createArtifactRenderer({
-    document,
-    assets,
-    site,
-    snapshot,
-    reading,
-    labels,
-    lang,
-    profile,
-    theme,
-    renderers,
-    useBuiltInStyles,
-    fumadocs,
-    uiSdk,
-  })
   const semanticBody = () => (
     <>
       {document.sections.map((section) => (
         <DocumentSectionFrame
           id={section.id}
           title={section.title}
+          titleHref={islandsSite && section.title ? anchorHref(section.id) : undefined}
+          titleLinkEnabled={headingAnchors}
           contextSection={site.context && section.id}
           class={
             fumadocs && section.artifacts.some((artifact) => artifact.example)
@@ -1036,25 +1179,31 @@ function defaultHtmlPage(
               : undefined
           }
         >
-          {section.artifacts.map((artifact, index) => (
-            <>
-              <div
-                class="prose"
-                data-docs-example-fallback={artifact.example?.variants ? "" : undefined}
-                innerHTML={formatArtifact(artifact, section, index)}
-              ></div>
-              {assets.script && artifact.example && renderExample(artifact.example)}
-              {artifact.example &&
-                theme.ExampleStatus &&
-                site.exampleVerifications?.[artifact.example.id] &&
-                theme.ExampleStatus({
-                  example: artifact.example.id,
-                  verifications: site.exampleVerifications[artifact.example.id]!,
-                  locale: lang,
-                  labels,
-                })}
-            </>
-          ))}
+          {section.artifacts.map((artifact, index) => {
+            const prepared =
+              preparedExamples.get(artifact) ?? formatArtifact(artifact, section, index)
+            return (
+              <>
+                <div
+                  class="prose"
+                  data-docs-example-fallback={artifact.example?.variants ? "" : undefined}
+                  innerHTML={prepared.html}
+                ></div>
+                {assets.script &&
+                  artifact.example &&
+                  renderExample(artifact.example, prepared.standaloneAnchor)}
+                {artifact.example &&
+                  theme.ExampleStatus &&
+                  site.exampleVerifications?.[artifact.example.id] &&
+                  theme.ExampleStatus({
+                    example: artifact.example.id,
+                    verifications: site.exampleVerifications[artifact.example.id]!,
+                    locale: lang,
+                    labels,
+                  })}
+              </>
+            )
+          })}
         </DocumentSectionFrame>
       ))}
     </>
@@ -1069,7 +1218,7 @@ function defaultHtmlPage(
       dimensionState.resolved,
       snapshot,
       (artifact) =>
-        `<div class="prose">${formatArtifact(artifact, { id: "native-fragment" }, 0)}</div>`,
+        `<div class="prose">${formatArtifact(artifact, { id: "native-fragment" }, 0).html}</div>`,
     )
   const content = () => (
     <>
@@ -1125,6 +1274,7 @@ function defaultHtmlPage(
         <PageNavigation.Root
           class={fumadocs ? "adjacent fumadocs-adjacent" : docsChrome.pagination.className}
           aria-label={labels.pagination}
+          data-docs-article-bottom-navigation
         >
           {(["prev", "next"] as const).map((direction) => {
             const neighbor = direction === "prev" ? previous : next
@@ -1163,6 +1313,14 @@ function defaultHtmlPage(
                       </span>
                       <span>{label}</span>
                     </>
+                  ) : islandsSite ? (
+                    <>
+                      <ArticleArrow direction={direction} pager />
+                      <div class="pager-caption">
+                        <span>{label}</span>
+                        <span class="pager-title">{neighbor.title}</span>
+                      </div>
+                    </>
                   ) : (
                     <>
                       <span>{label}</span>
@@ -1176,6 +1334,17 @@ function defaultHtmlPage(
         </PageNavigation.Root>
       </Pagination>
     )
+  const outlineMarkdown = markdownHref
+  const outlineTop = toc && outline.length > 1
+  const hasOutlineActions =
+    showOutlineActions &&
+    (outlineMarkdown ||
+      outlineTop ||
+      edit ||
+      theme.OutlineActions ||
+      theme.slots?.["outline.actions"])
+  const hasOutlineRail = !full && !home && applicable && (!islandsSite || document.key !== "404")
+  const hasCompactOutline = hasOutlineRail && toc && outline.length > 0
   const articleMetadata = pageContextAttributes(document, site, contextPage, markdownHref, snapshot)
   const article = () => (
     <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
@@ -1188,15 +1357,28 @@ function defaultHtmlPage(
           pagination,
         }}
       />
+      {islandsSite && (
+        <>
+          {!hasCompactOutline && hasOutlineActions && (
+            <div
+              data-docs-article-actions={hasOutlineRail ? "compact" : ""}
+              style="margin-block-start:16px"
+            >
+              {outlineActions()}
+            </div>
+          )}
+          {appearanceSlot("article-end")}
+        </>
+      )}
     </main>
   )
   const outlineActions = () =>
-    showOutlineActions && (
+    hasOutlineActions && (
       <div class="outline-actions">
         <Slot name="outline.actions">
           <OutlineActions {...region}>
-            {markdownHref && (
-              <a href={markdownHref} target="_blank" rel="noreferrer">
+            {outlineMarkdown && (
+              <a href={markdownHref} target="_blank" rel="noreferrer" data-docs-open-markdown>
                 <svg
                   width="16"
                   height="16"
@@ -1216,8 +1398,14 @@ function defaultHtmlPage(
                 {labels.editPage}
               </a>
             )}
-            {toc && outline.length > 1 && (
-              <a class="back-to-top" href="#">
+            {outlineTop && (
+              <a
+                class="back-to-top"
+                href="#"
+                data-docs-scroll-top-action
+                data-docs-scroll-to-top={scrollToTop}
+                inert={scrollToTop !== "on"}
+              >
                 <svg
                   width="16"
                   height="16"
@@ -1227,8 +1415,7 @@ function defaultHtmlPage(
                   stroke-width="2"
                   aria-hidden="true"
                 >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="m8 12 4-4 4 4m-4-4v8" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V6m-5 5 5-5 5 5" />
                 </svg>
                 {labels.backToTop}
               </a>
@@ -1238,29 +1425,44 @@ function defaultHtmlPage(
       </div>
     )
   const desktopOutline = () =>
-    !home &&
-    applicable && (
+    hasOutlineRail && (
       <Outline {...region}>
         {uiSdk ? (
           <div
             class={docsChrome.outlineRail.className}
             data-docs-page-region={docsChrome.outlineRail["data-docs-page-region"]}
           >
+            {toc && outline.length > 0 && (islandsSite || theme.slots?.["outline.compact"]) && (
+              <Slot name="outline.compact">
+                <IslandsOutline
+                  label={labels.onThisPage}
+                  actions={outlineActions()}
+                  viewportRange={outlineRange}
+                >
+                  {outlineLinks()}
+                </IslandsOutline>
+              </Slot>
+            )}
             <aside class="outline" data-slot="docs-outline">
               <Slot name="outline.before" />
               {toc && (outline.length > 1 || conditionalOutline) && (
                 <OutlineParts.Root
                   aria-label={labels.onThisPage}
+                  data-docs-outline-range={outlineRange ? "" : undefined}
                   data-docs-conditional-outline={conditionalOutline ? "" : undefined}
                   hidden={conditionalOutline && outline.length === 0}
                 >
-                  <p>{labels.onThisPage}</p>
+                  <p>
+                    {islands && <ContentsIcon />}
+                    {labels.onThisPage}
+                  </p>
                   {outlineLinks()}
                 </OutlineParts.Root>
               )}
               {outlineActions()}
               <Slot name="outline.after" />
             </aside>
+            {islandsSite && appearanceSlot("outline")}
           </div>
         ) : (
           <aside
@@ -1336,7 +1538,11 @@ function defaultHtmlPage(
                 <summary>{labels.forAgents}</summary>
                 <nav aria-label={labels.forAgents} data-docs-nav="mobile-footer">
                   {agentLinks()}
-                  {edit && <a href={edit}>{labels.editPage}</a>}
+                  {edit && (
+                    <a href={edit} data-docs-footer-page-link>
+                      {labels.editPage}
+                    </a>
+                  )}
                 </nav>
               </details>
             </>
@@ -1346,12 +1552,9 @@ function defaultHtmlPage(
               {agentLinks()}
             </>
           )}
-          <div
-            class={uiSdk ? "appearance footer-appearance" : "appearance"}
-            data-docs-appearance
-            data-docs-appearance-eager={!useBuiltInStyles ? "" : undefined}
-            hidden
-          />
+          <Slot name="footer.appearance">
+            {islandsSite ? appearanceSlot("footer") : appearanceControls()}
+          </Slot>
         </footer>
       </Footer>
     )
@@ -1362,6 +1565,7 @@ function defaultHtmlPage(
   // static region adds the same markup on every page.
   const softNavigation =
     !auth?.dynamic && builtIn && !bare && !customLayout && themeSupportsSoftNavigation(theme)
+  const restoreReading = softNavigation && islands
   const PageLayout = localLayout ?? (fumadocs ? DefaultPageLayout : undefined)
   const themeLayoutContent = Layout
     ? () => (
@@ -1440,6 +1644,9 @@ function defaultHtmlPage(
         lang={lang}
         dir={direction}
         data-docs-root="/"
+        data-docs-islands-site={islandsSite ? "" : undefined}
+        data-docs-islands-theme={islands ? "" : undefined}
+        {...themeChromeAttributes(assets.theme?.chrome)}
         data-lenso-docs={fumadocs ? "" : undefined}
         data-docs-appearance-default={appearance}
         data-docs-theme={appearance === "system" ? undefined : appearance}
@@ -1455,6 +1662,21 @@ function defaultHtmlPage(
       >
         <head>
           <meta charset="utf-8" />
+          {assets.script && (
+            <script
+              type="application/json"
+              data-docs-labels
+              innerHTML={clientLabels.replaceAll("<", "\\u003c")}
+            />
+          )}
+          {assets.script && site.context && (
+            <script
+              type="application/json"
+              data-docs-context-contract
+              innerHTML={JSON.stringify(site.context).replaceAll("<", "\\u003c")}
+            />
+          )}
+          {restoreReading && <script innerHTML={prepareReadingScript} />}
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <meta name="docs-build" content={revision} />
           {auth && (
@@ -1466,8 +1688,19 @@ function defaultHtmlPage(
           )}
           {auth?.dynamic && <script innerHTML={privatePageHistoryScript} />}
           <script innerHTML={appearanceScript}></script>
-          {pageResources.styles.map(({ href, feature }) => (
-            <link rel="stylesheet" href={href} data-docs-style="" data-docs-page-style={feature} />
+          {pageResources.styles.map(({ href, feature, deferred }) => (
+            <>
+              {!deferred && (
+                <link
+                  rel="stylesheet"
+                  href={href}
+                  data-docs-style=""
+                  data-docs-page-style={feature}
+                />
+              )}
+              {feature === "search-overlay" && <link data-docs-search-style href={href} />}
+              {feature === "dimensions" && deferred && <link data-docs-control-style href={href} />}
+            </>
           ))}
           {scopedStylesheets(scopedTheme?.paths, assets.scopedStyles).map((href) => (
             <link rel="stylesheet" href={href} data-docs-scoped-style="" />
@@ -1547,7 +1780,7 @@ function defaultHtmlPage(
             ></script>
           )}
         </head>
-        <body data-docs-labels={clientLabels} {...(customLayout && articleMetadata)}>
+        <body {...(customLayout && articleMetadata)}>
           <a class={fumadocs ? "skip-link" : "skip"} href="#main">
             {labels.skipToContent}
           </a>
@@ -1571,6 +1804,7 @@ function defaultHtmlPage(
           ) : (
             themeLayoutContent?.()
           )}
+          {restoreReading && <script innerHTML={placeReadingScript} />}
         </body>
       </html>
     </NoHydration>

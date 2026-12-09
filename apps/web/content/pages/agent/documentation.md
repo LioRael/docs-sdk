@@ -17,7 +17,7 @@ A Reader or Framework consumer can check its own installed docs, package exports
 
 ## Answer a question about your product
 
-A built site exposes `llms.txt`, Markdown and a manifest. The manifest maps document identities to routes and artifacts. Use a Markdown page for a known topic. On the Node Site server, request a public page with an Accept header of text/markdown to read its Markdown at the same URL. A static deployment can serve the emitted Markdown artifact directly. For a question spanning topics, use the project's local CLI after building:
+A built site exposes `llms.txt`, Markdown and a manifest. For this documentation, open the [agent index](/llms.txt) or the [publication manifest](/manifest.json). The manifest maps document identities to routes and artifacts. Use a Markdown page for a known topic. On the Node Site server, request a public page with an Accept header of text/markdown to read its Markdown at the same URL. A static deployment can serve the emitted Markdown artifact directly. For a question spanning topics, use the project's local CLI after building:
 
 ```sh
 docs context "How do I install the command line tools?"

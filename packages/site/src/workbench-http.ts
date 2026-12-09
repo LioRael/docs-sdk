@@ -6,17 +6,23 @@ import type { Manifest } from "@docs-sdk-dev/reader"
 import { previewScaffold } from "@docs-sdk-dev/node/internal/registry"
 import {
   applyWorkbench,
+  devConfigDraft,
+  patchDevConfig,
+  previewDevConfig,
+  readDevConfig,
+  saveDevConfig,
   previewWorkbench,
   scaffoldWorkbenchSource,
   workbenchSource,
 } from "@docs-sdk-dev/node/internal/site-build"
-import { buildWorkbench } from "./workbench-bundle.js"
+import { buildDevToolbar, buildWorkbench } from "./workbench-bundle.js"
 
 const path = "/__docs/workbench"
 const style = `*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:CanvasText;background:Canvas;color-scheme:light dark}main{max-width:1100px;margin:auto;padding:24px}header,nav,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid GrayText;padding-bottom:12px}h1{font-size:22px;margin:0}h2{font-size:17px}label,[data-slot=field],[data-slot=select-label]{display:grid;gap:6px;margin:14px 0 6px}[data-slot=select-trigger]{display:inline-flex;align-items:center;gap:8px}[data-slot=checkbox]{width:1.75rem;height:1.75rem;padding:0}button,select,textarea,input{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:4px;padding:6px 10px}textarea,pre{width:100%;font:14px/1.55 ui-monospace,monospace;tab-size:2}textarea{min-height:22rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-inline-start:2px solid GrayText;padding:8px 12px}.diff{display:grid;grid-template-columns:1fr 1fr;gap:18px}.diff>*{min-width:0}a{color:LinkText}button:disabled{opacity:.55}.workspace{display:grid;grid-template-columns:minmax(12rem,16rem) minmax(0,1fr);gap:24px;margin-top:16px}.documents{display:block;align-self:start;max-height:80vh;overflow:auto}.documents ul{list-style:none;padding:0;margin:0}.documents ul ul{padding-inline-start:12px}.documents summary{padding:5px 0;cursor:pointer}.documents button{display:block;text-align:start;border:0;width:100%;padding:6px}.documents small{display:block;font-size:.8em}.documents [aria-current=page]{background:Highlight;color:HighlightText}.editor{min-width:0}@media(max-width:650px){.workspace{display:block}.documents{max-height:30vh;margin-bottom:16px}main{padding:14px}.diff{display:block}}`
 
 export function workbenchHandler(root: string) {
   let bundle: Promise<string> | undefined
+  let toolbar: Promise<string> | undefined
   let controls: Promise<string> | undefined
   return async (
     request: IncomingMessage,
@@ -69,6 +75,22 @@ export function workbenchHandler(root: string) {
         send(200, "text/javascript", await bundle)
         return
       }
+      if (request.method === "GET" && url.pathname === path + "/toolbar.js") {
+        toolbar ??= buildDevToolbar().catch((error) => {
+          toolbar = undefined
+          throw error
+        })
+        send(200, "text/javascript", await toolbar)
+        return
+      }
+      if (request.method === "GET" && url.pathname === path + "/toolbar.css") {
+        send(
+          200,
+          "text/css",
+          await readFile(new URL("../assets/dev-toolbar.css", import.meta.url), "utf8"),
+        )
+        return
+      }
       if (
         request.method !== "POST" ||
         request.headers.origin !== "http://" + host ||
@@ -90,6 +112,34 @@ export function workbenchHandler(root: string) {
       const input = JSON.parse(Buffer.concat(chunks).toString("utf8"))
       let result
       switch (url.pathname.slice(path.length)) {
+        case "/config":
+          result = await readDevConfig(root)
+          break
+        case "/config-fields":
+          if (typeof input.source !== "string") throw new Error("Expected configuration source.")
+          result = devConfigDraft(input.source)
+          break
+        case "/config-field": {
+          const source = patchDevConfig(input.source, input.field, input.value)
+          result = { source, ...devConfigDraft(source) }
+          break
+        }
+        case "/config-preview": {
+          const checked = await previewDevConfig(root, input)
+          result = devConfigDraft(checked.candidate)
+          break
+        }
+        case "/config-reset": {
+          const current = await readDevConfig(root)
+          result = devConfigDraft(current.source)
+          break
+        }
+        case "/config-review":
+          result = await previewDevConfig(root, input)
+          break
+        case "/config-save":
+          result = await saveDevConfig(root, input)
+          break
         case "/pages": {
           const manifest: Manifest = JSON.parse(
             await readFile(join(directory, "manifest.json"), "utf8"),

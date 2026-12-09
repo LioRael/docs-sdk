@@ -509,6 +509,7 @@
         "@docs-sdk-dev/core": "0.4.0",
         "@docs-sdk-dev/reader": "0.4.0",
         "@ui-sdk/core": "0.1.0-beta.24",
+        "@ui-sdk/web": "0.1.0-beta.24",
         "parse5": "8.1.1",
       },
     },
@@ -1317,6 +1318,8 @@
     "@ui-sdk/react": ["@ui-sdk/react@0.1.0-beta.24", "", { "peerDependencies": { "@types/react": ">=19.2.10", "@ui-sdk/core": "^0.1.0-beta.24", "react": ">=19", "react-dom": ">=19" }, "optionalPeers": ["@types/react"] }, "sha512-6vYEgrOlZV+pj9JD4+f2WSAgLlq1ILoX6COdzfB0dawks/mnlcOUWGRVlWJd2mFVYkf5YMfMA841D6rrrCPHcA=="],
 
     "@ui-sdk/solid": ["@ui-sdk/solid@0.1.0-beta.24", "", { "peerDependencies": { "@solidjs/web": "^2.0.0", "@ui-sdk/core": "^0.1.0-beta.24", "solid-js": "^2.0.0" } }, "sha512-vHX09309+T0dYnfc4vfmcv26n6gLIVRAl0zHqJvI31Y4QuoOv/WiClCyjrl/n3EbnH43Eabgi30FUtfGpOu5OA=="],
+
+    "@ui-sdk/web": ["@ui-sdk/web@0.1.0-beta.24", "", { "peerDependencies": { "@ui-sdk/core": "^0.1.0-beta.24" } }, "sha512-xP2LkmX+xFFJ/RutTKvtl5lVGIDo/EVg9Jtt2xpGakeiwk2iGJPwic2YWf8ZpTlSfQnKUvf1jeEs6gRPTuAmAA=="],
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
 

@@ -71,6 +71,8 @@ export const englishLabels = {
   searchTitle: "Documentation search",
   searchQuery: "Search query",
   searchLanguage: "Search language",
+  searchProductScope: "Search product",
+  searchAllProducts: "All products",
   searchPlaceholder: "Search this edition…",
   searchHint: "Type a question or a name.",
   searchLoading: "Searching…",
@@ -78,6 +80,8 @@ export const englishLabels = {
   searchSection: "Section",
   searchAllSections: "All sections",
   searchTags: "Tags",
+  searchOneResult: "{count} result",
+  searchManyResults: "{count} results",
   searchNoResults: "No sections match “{query}”.",
   searchFailed: "Search is unavailable. Close and try again.",
   accessAccount: "Account",
@@ -131,8 +135,12 @@ export const clientLabelKeys = [
   "searchTitle",
   "searchQuery",
   "searchLanguage",
+  "searchProductScope",
+  "searchAllProducts",
   "searchPlaceholder",
   "searchHint",
+  "searchOneResult",
+  "searchManyResults",
   "searchNoResults",
   "searchLoading",
   "searchCurrentContext",
@@ -167,9 +175,13 @@ export const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
 
 export type ClientLabels = Pick<Labels, (typeof clientLabelKeys)[number]>
+export function clientLabelsSource(page: Document) {
+  return page.head.querySelector('script[data-docs-labels][type="application/json"]')?.textContent
+}
+
 export function readClientLabels(): ClientLabels {
   try {
-    return { ...englishLabels, ...JSON.parse(document.body.dataset.docsLabels ?? "{}") }
+    return { ...englishLabels, ...JSON.parse(clientLabelsSource(document) ?? "{}") }
   } catch {
     return englishLabels
   }

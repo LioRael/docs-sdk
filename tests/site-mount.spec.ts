@@ -1,6 +1,6 @@
 import { copyPlayground } from "./fixtures/playground.ts"
 import { test, expect } from "@playwright/test"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { serveDev } from "../packages/cli/src/dev.ts"
 
@@ -65,9 +65,9 @@ test("the published site navigates, searches and renders examples beneath its de
       const themeImage = page.waitForResponse((response) =>
         response.url().startsWith(site + "assets/tile-"),
       )
-      const geist = page.waitForResponse(
+      const inter = page.waitForResponse(
         (response) =>
-          response.url().startsWith(site + "assets/Geist-") && response.url().endsWith(".woff2"),
+          response.url().startsWith(site + "assets/Inter-") && response.url().endsWith(".woff2"),
       )
       await page.goto(dev.url)
       await expect(page).toHaveURL(site)
@@ -76,25 +76,29 @@ test("the published site navigates, searches and renders examples beneath its de
       const image = await themeImage
       expect(image.ok()).toBe(true)
       expect(await image.text()).toBe(tile)
-      expect((await geist).ok()).toBe(true)
-      const shell = new URL(
-        (await page.locator("head link[data-docs-style]").first().getAttribute("href"))!,
-        site,
+      expect((await inter).ok()).toBe(true)
+      const styles = await page
+        .locator("head link[data-docs-style]")
+        .evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href))
+      const sheets = await Promise.all(
+        styles.map(async (href) => ({ href, text: await (await page.request.get(href)).text() })),
       )
-      const shellCss = await (await page.request.get(shell.href)).text()
-      const noticePath = shellCss.match(/\.\/Geist-OFL-[a-f0-9]{12}\.txt/)?.[0]
+      const fontStyles = sheets.find(({ text }) => /Inter-[a-f0-9]{12}\.woff2/.test(text))
+      expect(fontStyles).toBeDefined()
+      const publishedAssets = await readdir(resolve(root, "dist/site/assets"))
+      const noticePath = publishedAssets.find((file) => /^Inter-OFL-[a-f0-9]{12}\.txt$/.test(file))
       expect(noticePath).toBeDefined()
-      expect(shellCss).not.toContain("PREAMBLE")
-      const notice = await page.request.get(new URL(noticePath!, shell).href)
+      expect(fontStyles?.text).not.toContain("PREAMBLE")
+      const notice = await page.request.get(new URL(noticePath!, fontStyles!.href).href)
       expect(notice.ok()).toBe(true)
       expect(await notice.text()).toBe(
-        await readFile("packages/web/styles/fonts/Geist-OFL.txt", "utf8"),
+        await readFile("packages/web/styles/fonts/islands/Inter-OFL.txt", "utf8"),
       )
       expect(
         await page.evaluate(async () => {
           await document.fonts.ready
           return [...document.fonts].some(
-            (font) => font.family === "Geist" && font.status === "loaded",
+            (font) => font.family === "Inter" && font.status === "loaded",
           )
         }),
       ).toBe(true)

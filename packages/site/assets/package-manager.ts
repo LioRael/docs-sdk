@@ -46,17 +46,24 @@ function edition(page: Document) {
   return value ? (JSON.parse(value) as Record<string, string>) : {}
 }
 
+let lastContractScript: Element | null
+let lastContract: PublishedContext | undefined
+export function pageContextContract(): PublishedContext | undefined {
+  const script = document.head.querySelector(
+    'script[type="application/json"][data-docs-context-contract]',
+  )
+  if (script !== lastContractScript) {
+    lastContractScript = script
+    lastContract = script?.textContent ? JSON.parse(script.textContent) : undefined
+  }
+  return lastContract
+}
+
 function policy(): import("@docs-sdk-dev/reader").PreferenceChoices | undefined {
   const raw =
     document.querySelector<HTMLElement>("[data-docs-preferences]")?.dataset.docsPreferences
   if (raw) return JSON.parse(raw)
-  const element = document.querySelector<HTMLElement>(
-    "[data-docs-dimensions][data-docs-context-bridge]",
-  )
-  const contract = element?.dataset.docsContextBridge
-    ? (JSON.parse(element.dataset.docsContextBridge) as PublishedContext)
-    : undefined
-  const selection = contract?.dimensionSelection?.policy
+  const selection = pageContextContract()?.dimensionSelection?.policy
   return selection
     ? projectReadingChoices([
         { owner: { kind: "project" }, source: "", definitions: selection.dimensions },

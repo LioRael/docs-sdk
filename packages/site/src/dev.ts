@@ -1,6 +1,7 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
+import { watch } from "node:fs"
 import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
@@ -17,9 +18,11 @@ import { watchInputs } from "@docs-sdk-dev/node/internal/project-inputs"
 import {
   createDevBuilder,
   devBuildFailure,
+  devStateRoot,
   type DevBuildReply,
   type DevOgCache,
 } from "./dev-builder.js"
+import { islandsSource, refreshIslandsRules } from "./islands-style.js"
 import type { openSiteRequestHandler } from "./site-server.js"
 
 /**
@@ -187,11 +190,11 @@ export async function servePreview(root: string, options: { port?: number; host?
   }
 }
 
-function workerBuilder(root: string) {
+function workerBuilder(root: string, ssr: boolean, workbench: boolean) {
   // The packaged CLI and the TypeScript source entry both use the compiled worker.
   const worker = fork(
     fileURLToPath(new URL("../dist/dev-build-worker.js", import.meta.url)),
-    [root],
+    [root, ...(ssr ? ["--ssr"] : []), ...(workbench ? ["--workbench"] : [])],
     { execArgv: [] },
   )
   let pending:
@@ -239,10 +242,6 @@ function workerBuilder(root: string) {
  * update fails. A failed build shows its error until the next one succeeds.
  */
 const client = (revision: string) => `<script type="module">
-document.addEventListener("click", event => {
-  const inspector = event.target instanceof Element && event.target.closest("a[data-docs-dev-inspect]")
-  if (inspector) inspector.search = new URLSearchParams({ route: location.pathname + location.search })
-}, true)
 let served = ${JSON.stringify(revision)}
 let latest
 let updating = false
@@ -272,6 +271,29 @@ async function update() {
   }
 }
 const events = new EventSource("/__docs/events")
+let pendingIslandsStyle
+events.addEventListener("islands-style", event => {
+  pendingIslandsStyle?.remove()
+  const current = document.querySelector('link[data-docs-page-style="islands"]')
+  if (!current) return
+  const href = new URL(current.href)
+  if (!href.pathname.endsWith("/__docs-live-islands.css")) return
+  href.searchParams.set("revision", event.data)
+  const pending = current.cloneNode()
+  pending.href = href
+  pendingIslandsStyle = pending
+  pending.addEventListener("load", () => {
+    if (pendingIslandsStyle !== pending) return pending.remove()
+    pendingIslandsStyle = undefined
+    if (!current.isConnected) return pending.remove()
+    current.remove()
+  }, { once: true })
+  pending.addEventListener("error", () => {
+    if (pendingIslandsStyle === pending) pendingIslandsStyle = undefined
+    pending.remove()
+  }, { once: true })
+  current.after(pending)
+})
 events.addEventListener("message", event => {
   const message = JSON.parse(event.data)
   if (message.type === "built") {
@@ -328,11 +350,21 @@ async function pageChanged(base: string, basePath: string, pathname: string, sin
 
 export async function serveDev(
   root: string,
-  options: { workbench?: boolean; port?: number; host?: string; log?: (line: string) => void } = {},
+  options: {
+    workbench?: boolean
+    ssr?: boolean
+    port?: number
+    host?: string
+    log?: (line: string) => void
+  } = {},
 ): Promise<DevServer> {
   const log = options.log ?? ((line) => process.stderr.write(line + "\n"))
-  const site = resolve(root, "dist/site")
+  const ssr = options.ssr === true
+  const stateRoot = devStateRoot(root, ssr)
+  const site = resolve(stateRoot, "dist/site")
   const clients = new Set<ServerResponse>()
+  let styleRevision = 0
+  let styleWatcher: ReturnType<typeof watch> | undefined
   let last: DevMessage | undefined
   let ogCache: DevOgCache | undefined
   let proxy:
@@ -382,7 +414,8 @@ export async function serveDev(
   // Builds never overlap: a change during a build queues exactly one more.
   let running: Promise<void> | undefined
   let queued = false
-  const buildLocal = createDevBuilder(root)
+  const liveWorkbench = options.workbench === true
+  const buildLocal = createDevBuilder(root, ssr, liveWorkbench)
   let worker: ReturnType<typeof workerBuilder> | undefined
   let selection: Awaited<ReturnType<typeof snapshotSelection>>
   let closed = false
@@ -394,7 +427,7 @@ export async function serveDev(
       const reply = await (worker ? worker.build() : buildLocal())
       if (!("refreshCommonJs" in reply) || !reply.refreshCommonJs) return reply
       await worker?.close()
-      worker = workerBuilder(root)
+      worker = workerBuilder(root, ssr, liveWorkbench)
       return await worker.build()
     } catch (error) {
       await worker?.close()
@@ -418,7 +451,7 @@ export async function serveDev(
       if (reply.event.webCacheReason) log(reply.event.webCacheReason)
       const ms = Math.round(performance.now() - start)
       log(
-        `Built ${reply.event.documents} pages in ${ms} ms${reply.event.webCache === "hit" ? " (cached Web build)" : ""}.`,
+        `${ssr ? "Prepared SSR for" : "Built"} ${reply.event.documents} pages in ${ms} ms${reply.event.webCache === "hit" ? " (cached Web build)" : ""}.`,
       )
       const revision = await realpath(site).then(basename, () => undefined)
       send({ ...reply.event, ms, ...(revision && { revision }) })
@@ -468,6 +501,7 @@ export async function serveDev(
   type Mount = {
     directory: string
     basePath: string
+    protected: boolean
     handler?: Awaited<ReturnType<typeof openSiteRequestHandler>>
   }
   let mount: { directory: string; pending: Promise<Mount> } | undefined
@@ -481,7 +515,7 @@ export async function serveDev(
       >
       const server =
         /^[a-f0-9]{64}$/.test(manifest.buildRevision) &&
-        resolve(root, "dist/server", manifest.buildRevision)
+        resolve(stateRoot, "dist/server", manifest.buildRevision)
       const hasAccess =
         server &&
         (await stat(join(server, siteAccessFile)).then(
@@ -491,8 +525,15 @@ export async function serveDev(
       return {
         directory,
         basePath: manifest.basePath ?? "",
-        ...(hasAccess && {
-          handler: await (await import("./site-server.js")).openSiteRequestHandler(root, directory),
+        protected: !!hasAccess,
+        ...((hasAccess || ssr) && {
+          handler: await (
+            await import("./site-server.js")
+          ).openSiteRequestHandler(
+            root,
+            directory,
+            ssr ? { stateRoot, transformHtml: withDevTools(basename(directory)) } : undefined,
+          ),
         }),
       }
     })()
@@ -509,8 +550,24 @@ export async function serveDev(
     }
     const url = new URL(request.url ?? "/", "http://localhost")
     // Resolve the pointer once so routing and file reads use the same publication.
-    const { directory: base, basePath, handler } = await activeMount()
-    if (handler) return handler(request, response)
+    const { directory: base, basePath, handler, protected: access } = await activeMount()
+    if (access && handler) return handler(request, response)
+    if (ssr && url.pathname === basePath + "/assets/__docs-live-islands.css") {
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return response.writeHead(405, { allow: "GET, HEAD" }).end()
+      const name = url.searchParams.get("asset") ?? ""
+      if (!/^docs-[a-f0-9]{12}\.css$/.test(name)) return response.writeHead(404).end()
+      const published = await readFile(join(base, "assets", name), "utf8").catch(() => undefined)
+      if (!published) return response.writeHead(404).end()
+      const css = await refreshIslandsRules(published).catch(() => published)
+      if (!css) return response.writeHead(404).end()
+      return response
+        .writeHead(200, {
+          "content-type": "text/css; charset=utf-8",
+          "cache-control": "no-store",
+        })
+        .end(request.method === "HEAD" ? undefined : css)
+    }
     if (
       proxy?.routes.some(
         (path) =>
@@ -564,20 +621,32 @@ export async function serveDev(
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
       })
+      if (page && url.searchParams.get("format") === "panel")
+        return response.end(page.slice(page.indexOf("<main>") + 6, page.lastIndexOf("</main>")))
       return response.end(
         page?.replace("</body>", client(basename(base)) + "</body>") ??
           "No published document for this route.",
       )
     }
-    return servePublishedFile(request, response, url, base, basePath, (html, status) => {
-      const inspect =
-        status === 200
-          ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>${workbench ? '<a href="/__docs/workbench">Open Workbench</a>' : ""}`
-          : ""
-      return html
-        .replace("</main>", inspect + "</main>")
-        .replace("</body>", client(basename(base)) + "</body>")
-    })
+    if (handler) return handler(request, response)
+    return servePublishedFile(request, response, url, base, basePath, withDevTools(basename(base)))
+  }
+
+  function withDevTools(revision: string) {
+    return (html: string, status: number) => {
+      if (ssr) {
+        html = html.replace(/<link\b[^>]*data-docs-page-style="islands"[^>]*>/g, (link) =>
+          link.replace(
+            /href="([^"]*\/assets\/)(docs-[a-f0-9]{12}\.css)"/,
+            (_href, base, file) => `href="${base}__docs-live-islands.css?asset=${file}"`,
+          ),
+        )
+      }
+      const toolbar = workbench
+        ? `<link rel="stylesheet" data-docs-dev-runtime href="/__docs/workbench/toolbar.css"><div id="docs-dev-toolbar" style="display:contents"${status === 200 ? " data-page-inspection" : ""}></div><script type="module" data-docs-dev-runtime src="/__docs/workbench/toolbar.js"></script>`
+        : ""
+      return html.replace("</body>", toolbar + client(revision) + "</body>")
+    }
   }
   const server = createServer((request, response) => {
     respond(request, response).catch((error) => {
@@ -588,8 +657,10 @@ export async function serveDev(
   function stopWatching() {
     closed = true
     watcher.close()
+    styleWatcher?.close()
   }
   try {
+    if (ssr) await activeMount()
     await new Promise<void>((done, fail) => {
       server.once("error", fail)
       server.listen(options.port ?? 4173, options.host ?? "localhost", () => done())
@@ -600,6 +671,16 @@ export async function serveDev(
     await worker?.close()
     await proxy?.server.close()
     throw error
+  }
+  if (ssr) {
+    // Watch the directory so atomic saves that replace the stylesheet keep working.
+    const source = fileURLToPath(islandsSource)
+    styleWatcher = watch(dirname(source), (_event, file) => {
+      if (file !== basename(source)) return
+      const revision = ++styleRevision
+      for (const response of clients) response.write(`event: islands-style\ndata: ${revision}\n\n`)
+    })
+    styleWatcher.on("error", (error) => log("Islands stylesheet watcher: " + error.message))
   }
   const address = server.address()
   const url = `http://${options.host ?? "localhost"}:${typeof address === "object" && address ? address.port : options.port}/`

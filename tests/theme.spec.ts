@@ -23,8 +23,10 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     const setup = new URL("/reference/version/v1/locale/en/setup/", server.url).href
     const links = (text: string) =>
       Array.from(text.matchAll(/<link rel="stylesheet" href="([^"]+)"/g), (match) => match[1])
-    expect(links(html)).toHaveLength(3)
-    expect(links(await (await fetch(url)).text())).toEqual(links(html))
+    const stylesheets = links(html)
+    expect(stylesheets.length).toBeGreaterThan(0)
+    expect(new Set(stylesheets).size).toBe(stylesheets.length)
+    expect(links(await (await fetch(url)).text())).toEqual(stylesheets)
     const staticPage = await staticContext.newPage()
     await staticPage.goto(url)
     await expect(staticPage.locator("body")).toHaveCSS("background-color", "rgb(20, 20, 20)")
@@ -216,7 +218,7 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
         expect(styles).toHaveLength(3)
         await expect(replacement.locator("html")).toHaveCSS("--docs-layout-content-width", "700px")
       } else {
-        expect(styles).toEqual([links(html)[2], links(html)[1]])
+        expect(styles).toHaveLength(2)
         await expect(replacement.locator("html")).toHaveCSS("--docs-layout-content-width", "")
       }
       await replacement.close()

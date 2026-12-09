@@ -1,5 +1,6 @@
 import { dynamic, type JSX } from "@solidjs/web"
 import { anchorHref, createHeadingBehavior } from "@docs-sdk-dev/web/anchor-navigation"
+import { packageInstallCommandParts } from "@docs-sdk-dev/web/code-block"
 import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel, FieldControl } from "@ui-sdk/solid/field"
 import { ContentTabs } from "./choices.js"
@@ -113,7 +114,13 @@ export const Heading = {
   },
 }
 function Command(props: { value: string }) {
-  return <code>{props.value}</code>
+  const parts = () => packageInstallCommandParts(props.value)
+  return (
+    <code data-docs-install-command="">
+      {parts().manager && <span data-docs-install-manager="">{parts().manager}</span>}
+      {parts().args}
+    </code>
+  )
 }
 function CopyCommand(props: {
   value: string

@@ -34,7 +34,12 @@ export function FeedbackRoot({
   return createElement(
     Current,
     { value: behavior },
-    createElement("fieldset", null, createElement("legend", null, label), children),
+    createElement(
+      "fieldset",
+      { "data-docs-feedback": "" },
+      createElement("legend", null, label),
+      children,
+    ),
   )
 }
 

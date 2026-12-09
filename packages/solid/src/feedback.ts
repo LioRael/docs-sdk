@@ -31,6 +31,7 @@ function Root(props: { behavior: Behavior; label: string; children: JSX.Element 
     },
     get children() {
       return dynamic(() => "fieldset" as const)({
+        "data-docs-feedback": "",
         get children() {
           return [
             dynamic(() => "legend" as const)({

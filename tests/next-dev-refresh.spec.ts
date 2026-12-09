@@ -54,11 +54,12 @@ test("next dev refreshes an open page in place after a content edit and shows bu
     await expect(page.getByRole("heading", { level: 1, name: "Introduction" })).toBeVisible()
     expect((await events).ok()).toBe(true)
     expect(await declarations()).toContain('"/guide/introduction/"')
-    await page.evaluate(() => {
+    const article = page.locator("main")
+    await article.evaluate((element) => {
       ;(window as unknown as { docsMarker: boolean }).docsMarker = true
-      scrollTo(0, 900)
+      element.scrollTo(0, 900)
     })
-    const scroll = await page.evaluate(() => scrollY)
+    const scroll = await article.evaluate((element) => element.scrollTop)
     expect(scroll).toBe(900)
     const marked = () =>
       page.evaluate(() => (window as unknown as { docsMarker?: boolean }).docsMarker === true)
@@ -68,7 +69,7 @@ test("next dev refreshes an open page in place after a content edit and shows bu
     await expect.poll(declarations).toContain('"live-authoring-anchor"')
     const lastGoodTypes = await declarations()
     expect(await marked(), "the document was not reloaded").toBe(true)
-    await expect.poll(() => page.evaluate(() => scrollY)).toBe(scroll)
+    await expect.poll(() => article.evaluate((element) => element.scrollTop)).toBe(scroll)
 
     // A failed build keeps the last good page and shows its error until a fix lands.
     await writeFile(guide, original + "\n[Broken](/guide/missing/)\n")

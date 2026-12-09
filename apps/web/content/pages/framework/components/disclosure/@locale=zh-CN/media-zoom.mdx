@@ -4,9 +4,7 @@ description: "在带标题和关闭操作的对话框中放大媒体预览。"
 
 # Media Zoom
 
-## 交互预览 [#interactive-preview]
-
-<Example ref="framework-media-zoom" />
+<Example ref="framework-media-zoom" anchor="interactive-preview" />
 
 ## 用法和源码 [#usage-and-source-code]
 
@@ -15,18 +13,10 @@ description: "在带标题和关闭操作的对话框中放大媒体预览。"
 
 ```tsx
 import { MediaZoom } from "@docs-sdk-dev/solid/content/interactive"
+import "@docs-sdk-dev/solid/image-zoom.css"
 
 export function Zoom() {
-  return (
-    <MediaZoom.Root>
-      <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-      <MediaZoom.Preview>
-        <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-        <img src="/favicon.ico" alt="Docs SDK app icon" />
-        <MediaZoom.Close>Close</MediaZoom.Close>
-      </MediaZoom.Preview>
-    </MediaZoom.Root>
-  )
+  return <MediaZoom.Image src="/favicon.ico" alt="Docs SDK app icon" />
 }
 ```
 
@@ -37,18 +27,10 @@ export function Zoom() {
 "use client"
 
 import { MediaZoom } from "@docs-sdk-dev/react/content/client"
+import "@docs-sdk-dev/react/image-zoom.css"
 
 export function Zoom() {
-  return (
-    <MediaZoom.Root>
-      <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-      <MediaZoom.Preview>
-        <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-        <img src="/favicon.ico" alt="Docs SDK app icon" />
-        <MediaZoom.Close>Close</MediaZoom.Close>
-      </MediaZoom.Preview>
-    </MediaZoom.Root>
-  )
+  return <MediaZoom.Image src="/favicon.ico" alt="Docs SDK app icon" />
 }
 ```
 
@@ -57,11 +39,11 @@ export function Zoom() {
 
 ## 部件结构 [#anatomy]
 
-`Root` 是对话框，`Trigger` 将其打开，`Preview` 渲染内容，`Title` 命名，`Close` 负责关闭。`createMediaZoomBehavior` 创建对话框控制器。
+`Image` 从正文中的原图展开。给同一组图片的父元素添加 `data-docs-image-zoom-group` 可启用图库导航。自定义预览时，`Root` 是对话框，`Trigger` 将其打开，`Preview` 渲染内容，`Title` 命名，`Close` 负责关闭。`createMediaZoomBehavior` 创建对话框控制器。
 
 ## 状态、样式和可访问性 [#state-styling-and-accessibility]
 
-预览中保留标题和关闭控件。按 Escape 关闭后，焦点返回触发器。在小视口限制预览尺寸。缩放仅改变媒体在对话框中的呈现方式。
+预览中保留标题和关闭控件。按 Escape 关闭后，焦点返回触发器。可双击或双指捏合缩放，触屏上可以下拉关闭。
 
 ## 渲染与投影 [#rendering-and-projection]
 

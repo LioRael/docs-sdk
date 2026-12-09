@@ -13,13 +13,14 @@ export function createScrollSpyBehavior(options: {
   scrollRoot?: HTMLElement
   links(): HTMLAnchorElement[]
   target?(anchor: string): Element | null
+  preferredTarget?(targets: readonly Element[]): Element | undefined
   signal?: AbortSignal
   observeChanges?: boolean
   onRefresh?(): void
   onChange?(anchor: string | undefined): void
 }) {
   const { surface, scrollRoot } = options
-  const win = (surface.nodeType === 9 ? (surface as Document) : surface.ownerDocument)!.defaultView!
+  const win = ((surface.ownerDocument ?? surface) as Document).defaultView!
   const controller = new win.AbortController()
   const signal = controller.signal
   let frame = 0
@@ -32,15 +33,17 @@ export function createScrollSpyBehavior(options: {
     const cutoff = scrollRoot
       ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop + scrollRoot.clientHeight / 4
       : win.innerHeight / 4
-    const current = ordered.findLast((target) => {
-      const rect = target.getBoundingClientRect()
-      return (
-        rect.top <= cutoff &&
-        rect.height > 0 &&
-        !target.closest("[inert], [aria-hidden='true']") &&
-        target.checkVisibility?.({ visibilityProperty: true }) !== false
-      )
-    })
+    const current =
+      options.preferredTarget?.(ordered) ??
+      ordered.findLast((target) => {
+        const rect = target.getBoundingClientRect()
+        return (
+          rect.top <= cutoff &&
+          rect.height > 0 &&
+          !target.closest("[inert], [aria-hidden='true']") &&
+          target.checkVisibility?.({ visibilityProperty: true }) !== false
+        )
+      })
     if (current === active && (current || activeAnchor === undefined)) return
     active = current
     let anchor: string | undefined
@@ -67,8 +70,7 @@ export function createScrollSpyBehavior(options: {
       const target = options.target
         ? options.target(anchor)
         : findSurfaceAnchor(scrollRoot ?? surface, anchor)
-      if (!target || !surface.contains(target) || (scrollRoot && !scrollRoot.contains(target)))
-        return []
+      if (!target || !surface.contains(target) || scrollRoot?.contains(target) === false) return []
       return [
         {
           link,
@@ -113,8 +115,7 @@ export function createScrollSpyBehavior(options: {
     for (const { link } of entries) link.removeAttribute("aria-current")
     entries = []
     ordered = []
-    active = undefined
-    activeAnchor = undefined
+    active = activeAnchor = undefined
     observer.disconnect()
     resize?.disconnect()
     win.cancelAnimationFrame(frame)
@@ -130,7 +131,7 @@ export function createScrollSpyBehavior(options: {
       childList: !!options.observeChanges,
       subtree: true,
     })
-    if (surface.nodeType !== 9) resize?.observe(surface as HTMLElement)
+    if (surface.ownerDocument) resize?.observe(surface as HTMLElement)
     if (scrollRoot !== surface && scrollRoot) resize?.observe(scrollRoot)
     surface.addEventListener("load", schedule, { capture: true, signal })
     ;(scrollRoot ?? win).addEventListener("scroll", schedule, { passive: true, signal })

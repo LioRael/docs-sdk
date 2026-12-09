@@ -45,6 +45,7 @@ export async function searchFiles(
         ...(record.subheadings ? { subheadings: record.subheadings } : {}),
         ...(record.tags?.length ? { tags: record.tags } : {}),
         ...(record.products?.length ? { products: record.products } : {}),
+        ...(record.productSections?.length ? { productSections: record.productSections } : {}),
       }
     }),
     schema: Object.fromEntries(searchFields.map((field) => [field, "string" as const])),
@@ -83,6 +84,7 @@ function orderDictionaryEdges(files: Map<string, Uint8Array>) {
 export type SiteSearchRecord = SearchRecord & {
   tags?: readonly string[]
   products?: readonly string[]
+  productSections?: readonly string[]
 }
 
 /**

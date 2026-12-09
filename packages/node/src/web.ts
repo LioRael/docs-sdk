@@ -338,6 +338,7 @@ interface AccessDelivery {
 export interface OutputOptions {
   dev?: boolean
   ssr?: boolean
+  requestOnly?: boolean
   projectDefinition?: ProjectDefinition
   outlineViews?: import("@docs-sdk-dev/reader").Manifest["outlineViews"]
   metadataRoot?: string
@@ -646,6 +647,7 @@ export async function writeOutputs(
   web: WebBuild | undefined,
   {
     ssr,
+    requestOnly,
     projectDefinition,
     snapshot,
     publication,
@@ -873,7 +875,7 @@ export async function writeOutputs(
       ]
     }),
   )
-  const render = (
+  const render = async (
     web: WebBuild,
     document: Document,
     {
@@ -881,11 +883,13 @@ export async function writeOutputs(
       preview = false,
       renderContext,
       contextPage,
+      nativeHeadings = false,
     }: {
       root?: string
       preview?: boolean
       renderContext?: Record<string, string>
       contextPage?: string
+      nativeHeadings?: boolean
     },
   ) => {
     try {
@@ -930,13 +934,20 @@ export async function writeOutputs(
           ? metadata?.pages[document.key]?.metadata
           : nonPublicMetadata(document.title),
       }
-      if (ssr && !contextPage)
+      if (ssr && (!contextPage || requestOnly))
         serverPages.push({
-          route: preview ? document.route : "/404.html",
+          route: contextPage ? "/" + contextPage : preview ? document.route : "/404.html",
           document,
           site: settings,
         })
-      const html = web.render(document, documents, revision, web.assets, settings)
+      if (requestOnly && !accessDelivery && !nativeHeadings) return
+      const html = await (web.renderPage ?? web.render)(
+        document,
+        documents,
+        revision,
+        web.assets,
+        settings,
+      )
       return mount ? mount.mountHtml(html, prefix) : html
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
@@ -1154,9 +1165,7 @@ export async function writeOutputs(
         }
       const listed = manifest.documents[index]!
       if (web) {
-        const rendered = render(web, document, { root, preview: true })
-        home ??= rendered
-        if (
+        const captureHeadings = !!(
           records.length &&
           web.staticNativeHeadings &&
           document.nativeView &&
@@ -1165,21 +1174,28 @@ export async function writeOutputs(
           document.sections.every((section) =>
             section.artifacts.every((artifact) => !artifact.markdown.trim()),
           )
-        ) {
-          const headings = web.staticNativeHeadings(rendered)
+        )
+        const rendered = await render(web, document, {
+          root,
+          preview: true,
+          nativeHeadings: captureHeadings,
+        })
+        home ??= rendered
+        if (rendered !== undefined && captureHeadings) {
+          const headings = web.staticNativeHeadings!(rendered)
           if (headings.length) nativeHeadings.set(document.route, headings)
         }
-        await write(`${document.route}index.html`, rendered)
-        for (const { requested, file } of contextualPages.get(document.route) ?? [])
-          await write(
-            file,
-            render(web, document, {
-              root,
-              preview: true,
-              renderContext: requested,
-              contextPage: file,
-            }),
-          )
+        if (rendered !== undefined && (!requestOnly || accessDelivery))
+          await write(`${document.route}index.html`, rendered)
+        for (const { requested, file } of contextualPages.get(document.route) ?? []) {
+          const variant = await render(web, document, {
+            root,
+            preview: true,
+            renderContext: requested,
+            contextPage: file,
+          })
+          if (variant !== undefined) await write(file, variant)
+        }
       }
       const pageMarkdown = markdown(documentMarkdown(document))
       if (
@@ -1197,7 +1213,8 @@ export async function writeOutputs(
       await writeDocumentMarkdown(listed, document, write, markdown, pageMarkdown)
     }
     if (web) {
-      if (!hasHome) await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
+      if (!hasHome && (!requestOnly || accessDelivery))
+        await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
       // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
       // and search so a reader who follows a dead link can find the page. It has no canonical URL and is not in the manifest.
       const notFound: Document = {
@@ -1222,7 +1239,8 @@ export async function writeOutputs(
           },
         ],
       }
-      await write("404.html", render(web, notFound, {}))
+      const notFoundHtml = await render(web, notFound, {})
+      if (notFoundHtml !== undefined) await write("404.html", notFoundHtml)
       if (ssr) {
         const first = serverPages[0]
         if (documents.length && !hasHome && first && first.route !== "/")
@@ -1258,11 +1276,17 @@ export async function writeOutputs(
     if (searchText !== undefined)
       await write("search.json", (nativeHeadings.size ? searchOutput(indexed) : searchText) + "\n")
     const routeProducts = new Map<string, Set<string>>()
-    visitProductDocuments(manifest.navigationViews ?? [], (product, _document, href) => {
+    const routeProductSections = new Map<string, Set<string>>()
+    visitProductDocuments(manifest.navigationViews ?? [], (product, _document, href, section) => {
       const route = href.split("#")[0]!
       const products = routeProducts.get(route) ?? new Set<string>()
       products.add(product)
       routeProducts.set(route, products)
+      if (section) {
+        const sections = routeProductSections.get(route) ?? new Set<string>()
+        sections.add(section)
+        routeProductSections.set(route, sections)
+      }
     })
     const siteRecords =
       prefix || pageTags.size || routeProducts.size
@@ -1270,11 +1294,13 @@ export async function writeOutputs(
             const route = record.route.split("#")[0]!
             const tags = pageTags.get(route)
             const products = routeProducts.get(route)
+            const productSections = routeProductSections.get(route)
             return {
               ...record,
               route: prefix + record.route,
               ...(tags && { tags }),
               ...(products && { products: [...products] }),
+              ...(productSections && { productSections: [...productSections] }),
             }
           })
         : indexed

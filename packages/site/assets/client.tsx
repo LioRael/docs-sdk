@@ -6,6 +6,7 @@ import {
 } from "virtual:docs-theme-client"
 import * as features from "virtual:docs-client-features"
 import loadNativeClient from "virtual:docs-native-client"
+import { syncHeadingPermalinks } from "./heading-permalinks.ts"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
 import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
@@ -42,6 +43,53 @@ async function mountPage(initial = false, refresh = false) {
     enhance(import("./header-menu.tsx"), ({ mountHeaderMenus }) => mountHeaderMenus(signal))
   if (document.querySelector("[data-docs-toc]"))
     enhance(import("./outline.ts"), ({ mount }) => mount(signal))
+  const root = document.documentElement
+  if (root.hasAttribute("data-docs-islands-site")) {
+    syncHeadingPermalinks()
+    let chrome: AbortController | undefined
+    let footerMounted = false
+    const syncChrome = () => {
+      if (!root.hasAttribute("data-docs-islands-theme")) {
+        chrome?.abort()
+        chrome = undefined
+        footerMounted = false
+        return
+      }
+      if (!chrome) {
+        const active = (chrome = new AbortController())
+        enhance(import("./scroll-edges.ts"), ({ mount }) => {
+          if (!active.signal.aborted) mount(active.signal)
+        })
+        if (features.outlineRange && document.querySelector("[data-docs-outline-range]"))
+          enhance(features.outlineRange(), ({ mountOutlineRange }) => {
+            if (!active.signal.aborted) mountOutlineRange(active.signal)
+          })
+      }
+      if (
+        !footerMounted &&
+        (root.dataset.docsFooter === "scroll" || root.dataset.docsMobileFooter === "scroll")
+      ) {
+        footerMounted = true
+        const active = chrome
+        enhance(import("./scroll-footer.ts"), ({ mount }) => {
+          if (!active.signal.aborted) mount(active.signal)
+        })
+      }
+    }
+    const observer = new MutationObserver(syncChrome)
+    observer.observe(root, {
+      attributeFilter: ["data-docs-islands-theme", "data-docs-footer", "data-docs-mobile-footer"],
+    })
+    signal.addEventListener(
+      "abort",
+      () => {
+        observer.disconnect()
+        chrome?.abort()
+      },
+      { once: true },
+    )
+    syncChrome()
+  }
   const setupScheduling = async () => {
     if (!features.islandPlan || !features.islandPreloader) return
     const [plan, { createIslandPreloader }] = await Promise.all([
@@ -211,6 +259,7 @@ async function mountPage(initial = false, refresh = false) {
   if (features.diagrams && diagrams)
     enhance(features.diagrams(), ({ mount }) => mount(diagrams.content, signal))
   await Promise.all(enhancements)
+  if (!signal.aborted) window.dispatchEvent(new Event("docs:reading-ready"))
 }
 
 function report(error: unknown) {

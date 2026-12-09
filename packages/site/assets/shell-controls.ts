@@ -1,4 +1,5 @@
-import { mountAppearanceEntry } from "./appearance-entry.ts"
+import { mountAppearanceEntry, mountCompactAppearanceEntry } from "./appearance-entry.ts"
+import { placeSiteAppearance } from "./appearance-placement.ts"
 import { mountSearchEntry } from "./search-entry.ts"
 
 export function mountShellControls(
@@ -7,15 +8,42 @@ export function mountShellControls(
   eager: boolean,
   report: (error: unknown) => void,
 ) {
+  const root = document.documentElement
+  if (root.hasAttribute("data-docs-islands-site")) {
+    const activate = (event: PointerEvent) => {
+      if (
+        event.pointerType === "touch" ||
+        !root.hasAttribute("data-docs-islands-theme") ||
+        !(event.target instanceof Element) ||
+        !event.target.closest(
+          ".bar nav, .sidebar, .outline, .islands-compact-outline, .docs-control-menu",
+        )
+      )
+        return
+      document.removeEventListener("pointerover", activate)
+      void import("./navigation-hover.ts")
+        .then(({ startNavigationHover }) => startNavigationHover(event))
+        .catch(report)
+    }
+    document.addEventListener("pointerover", activate, { passive: true })
+  }
   if (CSS.supports("color", "light-dark(white, black)")) {
+    placeSiteAppearance()
+    window.addEventListener("resize", () => placeSiteAppearance(), { passive: true })
     for (const host of document.querySelectorAll<HTMLElement>("[data-docs-appearance]")) {
-      if (host.matches(".footer-appearance:not([data-docs-appearance-eager])")) {
+      const compact = host.closest("[data-docs-appearance-select]")
+      if (compact && host.matches(".footer-appearance")) {
+        mountCompactAppearanceEntry(host, report)
+        continue
+      }
+      if (!compact && host.matches(".footer-appearance:not([data-docs-appearance-eager])")) {
         mountAppearanceEntry(host, report)
         continue
       }
-      const control = host.matches(".rail-appearance, .footer-appearance")
-        ? import("./appearance.tsx")
-        : import("./appearance-select.tsx")
+      const control =
+        !compact && host.matches(".rail-appearance, .footer-appearance")
+          ? import("./appearance.tsx")
+          : import("./appearance-select.tsx")
       void control.then((module) => module.mount(host)).catch(report)
     }
   }

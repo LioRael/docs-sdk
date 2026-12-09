@@ -23,6 +23,7 @@ export function ThemeSwitcher(props: ThemeSwitcherOptions<JSX.Element>): JSX.Ele
   })
   const labels = () => props.labels ?? appearanceLabels
   return createComponent(ToggleGroup, {
+    "data-docs-appearance-options": "",
     get "aria-label"() {
       return props.label ?? "Appearance"
     },

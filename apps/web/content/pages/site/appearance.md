@@ -21,6 +21,24 @@ For a reusable set of tokens, export a preset with `defineTokens`. For structura
 
 If an application already owns the shell, use its [native adapter](/framework/hosts/). To offer an appearance control, import `ThemeSwitcher` from `@docs-sdk-dev/solid/appearance` or `@docs-sdk-dev/react/client`. The control follows the operating system until the reader chooses Light or Dark, and shares the Site's saved preference. Render `appearanceScript` from the adapter's `/theme` entry as an inline script in the document head before the stylesheets. It applies a saved choice before the first paint. If the host hydrates the root `html` element with React, set `suppressHydrationWarning` there because the script may update its theme attribute.
 
+## Configure the Islands layout
+
+Islands is the default for Solid Site projects. Its layout uses `site.theme.chrome`. Set `header` to `"sidebar"`, `"top"`, or `"hidden"` on desktop. The full-width header keeps the section selector horizontal. With the sidebar header, set `sections` to `"horizontal"` or `"vertical"`.
+
+Use `footer` for desktop and `mobileFooter` for phones. Both accept `"fixed"`, `"scroll"`, and `"hidden"` (the Islands default). In scroll mode, the footer comes into view when the reader continues scrolling past the end of the article. Set `footerAgentResources: "on"` to add a disclosure for `llms.txt` and `manifest.json` to an enabled Islands footer.
+
+Use `headingAnchors: "off"` to hide section permalinks or `openAsMarkdown: "off"` to hide the outline action. `scrollToTop` accepts `"auto"` (after scrolling), `"on"`, or `"off"`.
+
+Use `titleNavigation: "off"` or `bottomNavigation: "off"` to hide either set of previous and next links independently. Set `selectorStyle: "group"` to join stacked dimension selectors in the sidebar and mobile menu. The default is `"separate"`.
+
+Islands defaults to `appearance: "auto"`. On each screen size, a fixed footer holds the control. With a hidden or scrolling footer, the control sits at the bottom of the desktop outline rail, at the end of the article when the rail is absent, and in the navigation menu on mobile. Set `appearance` to `"outline"`, `"footer"`, `"header"`, `"sidebar"`, or `"hidden"` to override this behavior. To put the control in a scrolling footer, choose `"footer"` explicitly.
+
+Set `search: "off"` in `chrome` to turn off Site search. Use `searchFilterPlacement` to place the built-in filters at the logical `"start"` or `"end"` of the filter bar. Product, section and tag filters start on the leading side by default, and language sits at the trailing end. For example, `searchFilterPlacement: { locale: "start" }` puts language on the leading side, using the site’s language dimension ID when it differs from `locale`.
+
+On mobile, the page outline is a separate island by default. Set `mobileOutline: "header"` to move its control into the header after the reader scrolls.
+
+In local development, start with `docs dev --workbench` to open DevTools from the corner of the page. Try layout and theme changes in place. **Save** writes the configuration to disk. Set `site.theme.preset` to `"uisdk"` to use the UI SDK preset.
+
 ## Localize the chrome
 
 The default theme includes English, French and Simplified Chinese. Declare the site languages and write the matching document editions. Search, navigation, and accessible control names use the active page language.

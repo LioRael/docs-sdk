@@ -1,8 +1,8 @@
 "use client"
 
-import { createElement, type ReactNode } from "react"
+import { createElement, useId, type ReactNode } from "react"
 import { createParts, type Parts } from "@ui-sdk/react/primitive"
-import { copyFeedback, copyIcon, copyPrimitive } from "@docs-sdk-dev/web/copy"
+import { copyFeedback, copyIcon, copyPrimitive, playCopyIconHover } from "@docs-sdk-dev/web/copy"
 
 type CopyButtonPart = Parts<typeof copyPrimitive, { root: "button" }>["Root"]
 export const CopyButton: CopyButtonPart = createParts(copyPrimitive, { root: "button" }).Root
@@ -20,6 +20,8 @@ export function CopyCode({
   failed?: string
   icon?: boolean
 }): ReactNode {
+  const maskId = `copy-front-${useId()}`
+  const glyph = copyIcon.motion
   return createElement(CopyButton, {
     text,
     copied,
@@ -29,12 +31,17 @@ export function CopyCode({
       const feedback = copyFeedback(status, label, copied, failed)
       return createElement(
         "button",
-        { ...props, "aria-label": icon ? feedback : undefined },
+        {
+          ...props,
+          "aria-label": icon ? feedback : undefined,
+          onPointerEnter: icon ? playCopyIconHover : undefined,
+        },
         icon
           ? createElement(
               "svg",
               {
                 "aria-hidden": true,
+                className: "copy-glyph",
                 width: 14,
                 height: 14,
                 viewBox: copyIcon.viewBox,
@@ -44,12 +51,32 @@ export function CopyCode({
                 strokeLinecap: "round",
                 strokeLinejoin: "round",
               },
-              status === "copied"
-                ? createElement("path", { d: copyIcon.confirm })
-                : [
-                    createElement("rect", { key: "front", ...copyIcon.front }),
-                    createElement("path", { key: "back", d: copyIcon.outline }),
-                  ],
+              createElement(
+                "defs",
+                null,
+                createElement(
+                  "mask",
+                  { id: maskId, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 24, height: 24 },
+                  createElement("rect", { width: 24, height: 24, fill: "white", stroke: "none" }),
+                  createElement("path", {
+                    className: "copy-glyph-front",
+                    d: glyph.front,
+                    fill: "black",
+                    stroke: "black",
+                  }),
+                ),
+              ),
+              createElement(
+                "g",
+                { className: "copy-glyph-idle" },
+                createElement(
+                  "g",
+                  { mask: `url(#${maskId})` },
+                  createElement("path", { className: "copy-glyph-back", d: glyph.back }),
+                ),
+                createElement("path", { className: "copy-glyph-front", d: glyph.front }),
+              ),
+              createElement("path", { className: "copy-glyph-confirm", d: glyph.confirm }),
             )
           : feedback,
       )

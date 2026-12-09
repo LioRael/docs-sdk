@@ -24,15 +24,16 @@ function readThemeLabels(locale: string, labels?: ThemeLabelOverrides) {
   return read(locale)
 }
 
-// One grouping per document list, reused for every page of the build.
-// One navigation per page locale, since section titles may differ by language.
-const navigations = new WeakMap<
-  readonly Document[],
-  Map<string, ReturnType<typeof createDocumentPresenter>>
->()
-
-const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 type DimensionManifest = NonNullable<SitePageRenderInput["site"]["dimensionManifest"]>
+type PageModels = {
+  editions: Editions<Document>
+  navigation: Map<string, ReturnType<typeof createDocumentPresenter>>
+}
+// The 404 shell shares the document list but receives no dimension manifest.
+const pageModels = new WeakMap<
+  readonly Document[],
+  Map<DimensionManifest | undefined, PageModels>
+>()
 const publishedByKey = new WeakMap<
   DimensionManifest,
   ReadonlyMap<string, DimensionManifest["documents"][number]>
@@ -48,17 +49,23 @@ export function resolvePageState(
   snapshot?: ContextSnapshot,
 ) {
   const canonicalDocument = document
-  // Edition switching is Core's Editions primitive; this adapter only renders its parts.
-  let editionModel = editionModels.get(documents)
-  if (!editionModel) {
-    editionModel = createEditions(documents, {
-      dimensions: site.dimensions,
-      declarations: site.dimensionManifest?.dimensionDeclarations,
-      dimensionPlacements: site.dimensionManifest?.dimensionPlacements,
-      editions: site.editions,
-    })
-    editionModels.set(documents, editionModel)
+  let byManifest = pageModels.get(documents)
+  if (!byManifest) pageModels.set(documents, (byManifest = new Map()))
+  const manifest = site.dimensionManifest
+  let models = byManifest.get(manifest)
+  if (!models) {
+    models = {
+      editions: createEditions(documents, {
+        dimensions: site.dimensions,
+        declarations: manifest?.dimensionDeclarations,
+        dimensionPlacements: manifest?.dimensionPlacements,
+        editions: site.editions,
+      }),
+      navigation: new Map(),
+    }
+    byManifest.set(manifest, models)
   }
+  const editionModel = models.editions
   const nameOf = (id: string) => site.context?.dimensionSelection?.names[id] ?? id
   const input = {
     edition: document.identity.dimensions,
@@ -86,7 +93,6 @@ export function resolvePageState(
   const applicable =
     dimensionState.status !== "unavailable" &&
     matchesCondition(canonicalDocument.availability, reading)
-  const manifest = site.dimensionManifest
   let published = manifest && publishedByKey.get(manifest)
   if (manifest && !published) {
     published = new Map(manifest.documents.map((page) => [page.key, page]))
@@ -125,8 +131,7 @@ export function resolvePageState(
         .map((key) => [key, labels[key]]),
     ),
   )
-  let byLocale = navigations.get(documents)
-  if (!byLocale) navigations.set(documents, (byLocale = new Map()))
+  const byLocale = models.navigation
   const locale = pageLocale ?? ""
   let navigator = byLocale.get(locale)
   if (!navigator)
@@ -193,7 +198,7 @@ export function pageContextAttributes(
     "data-docs-markdown": markdownHref,
     "data-docs-context-page": contextPage,
     "data-docs-dimensions": manifest ? "" : undefined,
-    "data-docs-context-bridge": site.context ? JSON.stringify(site.context) : undefined,
+    "data-docs-context-bridge": site.context ? "" : undefined,
     "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
     "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
     "data-docs-persistence-id": site.persistenceId,

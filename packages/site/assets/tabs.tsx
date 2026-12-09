@@ -1,5 +1,6 @@
 import type { IslandContext } from "@docs-sdk-dev/web/context-bridge"
 import { watchContentTabAnchor } from "@docs-sdk-dev/web/choices"
+import { TabsIndicator } from "@ui-sdk/solid/tabs"
 import { ContentTabs } from "@docs-sdk-dev/solid/content/choices"
 import { createSignal } from "solid-js"
 import { render } from "@solidjs/web"
@@ -16,6 +17,8 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
   const fumadocs = document.documentElement.dataset.docsSkin === "fumadocs"
   host.className = "docs-tabs"
   if (code) host.setAttribute("data-docs-code-tabs", "")
+  if (list.hasAttribute("data-docs-package-install"))
+    host.setAttribute("data-docs-package-install", "")
   list.before(host)
   const [value, setValue] = createSignal(model.selected())
   const dispose = render(() => {
@@ -36,6 +39,7 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
               {panel.label}
             </TabsTab>
           ))}
+          {code && !fumadocs && <TabsIndicator />}
         </TabsList>
         {panels.map((panel) => (
           <TabsPanel value={panel.value}>

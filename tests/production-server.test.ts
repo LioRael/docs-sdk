@@ -42,8 +42,13 @@ test("docs start renders each page request from the deployed SSR build and serve
   const result = JSON.parse(stdout)
   const stored = JSON.parse(
     await readFile(join(root, result.serverDirectory, "manifest.json"), "utf8"),
-  ) as { codeBlocks: unknown[] }
+  ) as { codeBlocks: unknown[]; solidStart: boolean }
   assert.equal(stored.codeBlocks.length, 1)
+  assert.equal(stored.solidStart, true)
+  assert.match(
+    await readFile(join(root, result.serverDirectory, "start.mjs"), "utf8"),
+    /handleRequest/,
+  )
   await cp(join(root, "dist/site"), join(deploy, "dist/site"), {
     recursive: true,
     dereference: true,

@@ -149,11 +149,11 @@ test("React composes a named navigation view with route links, breadcrumbs and p
   )
   assert.match(
     html,
-    /aria-label="Breadcrumb"><ol><li><span>Reference<\/span><\/li><li><a href="\/start\/" aria-current="page">Introduction/,
+    /aria-label="Breadcrumb" data-docs-breadcrumb=""><ol><li><span>Reference<\/span><\/li><li><a href="\/start\/" aria-current="page">Introduction/,
   )
   assert.match(
     html,
-    /aria-label="Adjacent pages"><a href="\/start\/" rel="prev">Introduction<\/a><a href="\/end\/" rel="next">End/,
+    /aria-label="Adjacent pages"[^>]* data-docs-pagination=""><a href="\/start\/" rel="prev">Introduction<\/a><a href="\/end\/" rel="next">End/,
   )
   assert.match(html, /href="https:\/\/example.com\/"/)
   assert.equal(

@@ -24,7 +24,7 @@ test("the official reading choice selects article, navigation, Markdown and shar
 }) => {
   await page.goto(new URL(hosts, site.url).href + "#quick-start")
   const header = page.getByRole("banner")
-  await expect(header.getByRole("button", { name: "Language", exact: true })).toBeVisible()
+  await expect(header.getByRole("combobox", { name: "Language", exact: true })).toBeVisible()
   await expect(header.getByRole("combobox", { name: "Framework", exact: true })).toHaveText(
     "SolidJS",
   )
@@ -86,7 +86,7 @@ test("a narrow viewport retains orthogonal language and framework choices", asyn
   await expect(page.getByRole("banner").getByRole("combobox", { name: "Framework" })).toBeHidden()
   await menu.click()
   const drawer = page.getByRole("navigation", { name: "文档导航", exact: true })
-  await expect(drawer.getByRole("button", { name: "语言", exact: true })).toBeVisible()
+  await expect(drawer.getByRole("combobox", { name: "语言", exact: true })).toBeVisible()
   await expect(drawer.getByRole("combobox", { name: "Framework" })).toHaveText("React")
   await expect(article(page)).toContainText("--framework react")
   await choose(page, "Next.js")
@@ -113,7 +113,7 @@ test("desktop product changes preserve the remembered framework and independent 
   for (const route of ["/site/authoring/", "/sdk/overview/"]) {
     await page.goto(new URL(route + "?ctx.framework=next", site.url).href)
     await expect(selector(page)).toHaveCount(0)
-    await expect(page.getByRole("button", { name: "Language", exact: true })).toBeVisible()
+    await expect(page.getByRole("combobox", { name: "Language", exact: true })).toBeVisible()
   }
   await page.goto(new URL(hosts, site.url).href)
   await expect(selector(page)).toHaveText("React")
@@ -130,8 +130,8 @@ for (const width of [1440, 390]) {
     const address = new URL(hosts, site.url).href
     // Compare server and enhanced controls with the same font. An optional face can legitimately
     // use the bundled font in one navigation and the local face in another.
-    await initialContext.route(/Geist.*\.woff2$/, (route) => route.abort())
-    await page.route(/Geist.*\.woff2$/, (route) => route.abort())
+    await initialContext.route(/\.woff2$/, (route) => route.abort())
+    await page.route(/\.woff2$/, (route) => route.abort())
 
     try {
       const initialPage = await initialContext.newPage()
@@ -162,7 +162,7 @@ for (const width of [1440, 390]) {
               const arrow = getComputedStyle(node, "::after")
               return {
                 y,
-                width,
+                width: Math.round(width * 10) / 10,
                 height,
                 labelY: range.getBoundingClientRect().y,
                 arrow: arrow.inlineSize,
@@ -173,12 +173,14 @@ for (const width of [1440, 390]) {
 
       await expect(fallback).toBeVisible()
       await expect(selector(page)).toBeVisible()
-      await expect(adjacentTriggers(page).and(page.locator("button"))).toHaveCount(2)
+      await expect(adjacentTriggers(page).and(page.locator("button:visible"))).toHaveCount(
+        width === 390 ? 1 : 2,
+      )
       await initialPage.evaluate(() => document.fonts.ready)
       await page.evaluate(() => document.fonts.ready)
 
       const initialAdjacent = await geometry(adjacentTriggers(initialPage))
-      expect(initialAdjacent).toHaveLength(2)
+      expect(initialAdjacent).toHaveLength(width === 390 ? 1 : 2)
       expect(await geometry(adjacentTriggers(page))).toEqual(initialAdjacent)
       const initialFramework = await geometry(fallback)
       expect(initialFramework).toMatchObject([{ arrow: "6px", content: '""' }])
@@ -239,7 +241,11 @@ test("late font responses keep cold header and sidebar text in place", async ({ 
     resume()
     await page.evaluate(() => document.fonts.ready)
     await expect(selector(page)).toBeVisible()
-    expect(await dimensions()).toEqual(initial)
+    const settled = await dimensions()
+    expect(settled).toHaveLength(initial.length)
+    for (const [index, box] of settled.entries())
+      for (const [axis, value] of box.entries())
+        expect(Math.abs(value - initial[index]![axis]!)).toBeLessThan(2.5)
   } finally {
     resume()
   }
@@ -310,11 +316,29 @@ test("official search follows framework availability", async ({ page }) => {
   const result = page.getByRole("option").filter({ hasText: "Next.js native preview" })
   await expect(result).toHaveCount(0)
   await query.press("Escape")
-  await choose(page, "Next.js")
-  await expect(article(page)).toContainText("--framework next")
-  await search.click()
-  await query.fill("Next.js native preview")
-  await expect(result.first()).toBeVisible()
+
+  let release!: () => void
+  const hold = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route("**/__docs-context/*.html", async (route) => {
+    await hold
+    await route.continue()
+  })
+  try {
+    await choose(page, "Next.js")
+    await search.click()
+    await query.fill("Next.js native preview")
+    await expect(article(page)).toContainText("--framework react")
+    await expect(page.getByRole("option", { name: /Sandbox Preview/ })).toBeVisible()
+    await expect(result).toHaveCount(0)
+
+    release()
+    await expect(article(page)).toContainText("--framework next")
+    await expect(result.first()).toBeVisible()
+  } finally {
+    release()
+  }
 })
 
 test("the Site validates reading choices from inline context when dimensions cannot load", async ({

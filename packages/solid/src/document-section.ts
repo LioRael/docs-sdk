@@ -2,10 +2,13 @@ import { dynamic, type JSX } from "@solidjs/web"
 
 const Section = dynamic(() => "section" as const)
 const Heading = dynamic(() => "h2" as const)
+const Link = dynamic(() => "a" as const)
 
 export function DocumentSectionFrame(props: {
   id: string
   title?: string
+  titleHref?: string
+  titleLinkEnabled?: boolean
   contextSection?: string
   class?: string
   children: JSX.Element
@@ -32,7 +35,15 @@ export function DocumentSectionFrame(props: {
               return headingId()
             },
             get children() {
-              return props.title
+              return props.titleHref
+                ? Link({
+                    href: props.titleLinkEnabled === false ? undefined : props.titleHref,
+                    "data-docs-heading-anchor": props.titleHref,
+                    get children() {
+                      return props.title
+                    },
+                  })
+                : props.title
             },
           }),
         props.children,

@@ -20,6 +20,24 @@ export default defineConfig({
 
 如果应用已有页面框架，可使用对应的[原生适配器](/zh-CN/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
 
+## 配置 Islands 布局
+
+Solid Site 默认使用 Islands，布局通过 `site.theme.chrome` 配置。桌面端的 `header` 可以设为 `"sidebar"`、`"top"` 或 `"hidden"`。使用全宽 Header 时，栏目固定横排。Header 位于侧栏时，用 `sections` 选择 `"horizontal"` 或 `"vertical"`。
+
+`footer` 配置桌面端页脚，`mobileFooter` 配置移动端页脚。两者都支持 `"fixed"`、`"scroll"` 和 `"hidden"`。Islands 默认隐藏页脚。滚动模式下，读者读到正文最底部后继续滚动，页脚才进入视野。启用 Islands 页脚后，可用 `footerAgentResources: "on"` 显示包含 `llms.txt` 与 `manifest.json` 的 Agent 资源入口。
+
+用 `headingAnchors: "off"` 隐藏小节标题的永久链接，用 `openAsMarkdown: "off"` 隐藏目录中的 Markdown 操作。`scrollToTop` 支持 `"auto"`（滚动后显示）、`"on"`（常驻）和 `"off"`（隐藏）。
+
+使用 `titleNavigation: "off"` 或 `bottomNavigation: "off"` 分别隐藏标题旁或正文末尾的上一页和下一页导航。设置 `selectorStyle: "group"` 可将侧栏和移动菜单里纵向排列的维度选择器连为一组，默认值为 `"separate"`。
+
+Islands 的外观入口默认为 `appearance: "auto"`。桌面和手机分别判断，页脚常驻时，选择器放在页脚里。页脚隐藏或滚动后才显示时，选择器放在桌面目录栏底部，没有右栏时放在正文末尾，手机上则放进导航菜单。也可显式选择 `"outline"`、`"footer"`、`"header"`、`"sidebar"` 或 `"hidden"`。如需将选择器放入滚动页脚，请显式选择 `"footer"`。
+
+在 `chrome` 中设为 `search: "off"` 可以关闭站点搜索。用 `searchFilterPlacement` 将内置筛选器放在筛选栏的逻辑起始端（`"start"`）或末端（`"end"`）。产品、栏目和标签默认放在起始端，语言默认放在末端。例如，`searchFilterPlacement: { locale: "start" }` 会把语言放到起始端。如果站点使用自定义语言维度 ID，用该 ID 代替 `locale`。
+
+移动端目录默认常驻在独立的岛里。设置 `mobileOutline: "header"` 后，读者往下滚动时，目录控件会收进页头。
+
+本地用 `docs dev --workbench` 启动后，可以从页面底角打开 DevTools。主题和布局改动会立即预览，点 **Save** 后才写入配置文件。将 `site.theme.preset` 设为 `"uisdk"` 可使用 UI SDK 预设。
+
 ## 本地化站点界面
 
 默认主题内置英语、法语和简体中文。声明站点语言并编写对应的文档版本后，搜索、导航和控件的无障碍名称都会使用当前页面的语言。

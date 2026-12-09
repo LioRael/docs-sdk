@@ -5,7 +5,7 @@ description: "Publish Markdown, MDX, JSON and TypeScript pages, or use Solid, Re
 
 # Write a page
 
-Put a file in your documentation content folder. For example, `content/guide/recovery.md` becomes `/guide/recovery/`. Run `docs dev` to preview a Docs Site.
+Put a file in your documentation content folder. For example, `content/guide/recovery.md` becomes `/guide/recovery/`. Run `docs dev` to preview a Docs Site. Use `docs dev --ssr` to render pages on request during development.
 
 Use `index.md` or `index.mdx` for the directory landing page. In both `content/guide/` and `content/pages/guide/`, it publishes at `/guide/` with the document ID `guide/index`. Existing URLs such as `/guide/index/` redirect to the landing page when the URL is available. Set `route: /guide/index/` to keep that URL as the canonical route. A file named `page.md` is published at `/guide/page/` like any other named page.
 

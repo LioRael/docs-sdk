@@ -12,7 +12,7 @@ Reader 或 Framework 使用方可以直接查自己的随包文档、导出和�
 
 ## 回答有关产品的问题 [#answer-a-question-about-your-product]
 
-站点构建会提供 `llms.txt`、Markdown 和清单。清单把文档标识映射到路由和产物。主题明确时可以直接读取 Markdown 页面。Node Site 服务器收到带有 `Accept: text/markdown` 的公开页面请求时，会在相同 URL 返回 Markdown。静态部署可以直接提供构建输出的 Markdown 文件。需要跨主题回答时，先构建，再用项目的本地 CLI 查询。
+站点构建会提供 `llms.txt`、Markdown 和清单。本站提供 [Agent 索引](/llms.txt)和[发布清单](/manifest.json)。清单把文档标识映射到路由和产物。主题明确时可以直接读取 Markdown 页面。Node Site 服务器收到带有 `Accept: text/markdown` 的公开页面请求时，会在相同 URL 返回 Markdown。静态部署可以直接提供构建输出的 Markdown 文件。需要跨主题回答时，先构建，再用项目的本地 CLI 查询。
 
 ```sh
 docs context "How do I install the command line tools?"

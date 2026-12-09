@@ -28,20 +28,26 @@ import { webModules } from "@docs-sdk-dev/node/internal/web-build"
 import { siteViteConfig } from "./vite-options.js"
 import { prepareSiteAccessBundle } from "./server-renderer.js"
 
-export const withWeb: WithWeb = async (
-  root,
-  snapshot,
-  documents,
-  callback,
-  theme,
-  stateRoot = root,
-  access,
-  persistenceModules,
-  site,
-  dev,
-  themeLayers,
-  dimensionInputs,
-) => {
+export const withWeb: WithWeb = (...args) => buildWeb(false, args)
+export const withLiveThemeStyles: WithWeb = (...args) => buildWeb(true, args)
+
+async function buildWeb(
+  liveThemeStyles: boolean,
+  [
+    root,
+    snapshot,
+    documents,
+    callback,
+    theme,
+    stateRoot = root,
+    access,
+    persistenceModules,
+    site,
+    dev,
+    themeLayers,
+    dimensionInputs,
+  ]: Parameters<WithWeb>,
+) {
   const vite = siteViteConfig(site)
   const localTheme = snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined
   if (theme?.module && localTheme)
@@ -272,6 +278,20 @@ export const withWeb: WithWeb = async (
     const hasExamples = artifacts.some(
       ({ example, embeddedExamples }) => example || embeddedExamples?.length,
     )
+    const hasOutlineRange = documents.some(
+      ({ sections }) =>
+        sections.reduce(
+          (length, section) =>
+            length +
+            Number(!!section.title) +
+            section.artifacts.reduce(
+              (count, artifact) =>
+                count + (artifact.headings?.length ?? 0) + (artifact.outline?.length ?? 0),
+              0,
+            ),
+          0,
+        ) > 1,
+    )
     const hasIslands = Object.keys(components).length > 0
     const dimensions =
       !dimensionInputs ||
@@ -282,6 +302,7 @@ export const withWeb: WithWeb = async (
     function clientFeatures(customMarkup: boolean) {
       const features = new Set<ClientFeature>()
       if (hasExamples || customMarkup) features.add("examples")
+      if (hasOutlineRange || hasExamples || customMarkup) features.add("outlineRange")
       if (hasIslands || customMarkup) features.add("islands")
       if (hasIslands || hasExamples || customMarkup) {
         features.add("islandPlan")
@@ -343,6 +364,7 @@ export const withWeb: WithWeb = async (
         vite,
         renderer: framework,
         dev,
+        liveThemeStyles,
         protected: !!access,
         themeConfig: theme,
         themePlugins: themeLayers,

@@ -3,19 +3,48 @@ import type { SitePageRenderInput, SiteStyleFeature } from "@docs-sdk-dev/node/i
 import { planIslands } from "./island-plan.ts"
 
 export function planPageResources(
-  document: Pick<Document, "sections" | "identity">,
+  document: Pick<Document, "sections" | "identity" | "presentation">,
   assets: SitePageRenderInput["assets"],
   options: {
     native?: { module: string; interactive?: boolean }
     customRenderers: boolean
     restricted: boolean
     inlineExamples: boolean
+    dimensions?: boolean
+    outlineRange?: boolean
+    repository?: boolean
   },
 ) {
   const features = new Set<SiteStyleFeature>()
   const availableFeatures = Object.values(assets.featureStyles ?? {})
-  const customFeatures = availableFeatures.filter((feature) => feature !== "code-lines")
+  const customFeatures = availableFeatures.filter(
+    (feature) =>
+      feature !== "code-lines" &&
+      feature !== "docked-outline" &&
+      feature !== "outline-range" &&
+      feature !== "chrome-controls",
+  )
   let diagram = false
+  if (options.dimensions) features.add("dimensions")
+  if (options.outlineRange) features.add("outline-range")
+  const chrome = assets.theme?.chrome
+  if (chrome?.mobileOutline === "header") features.add("docked-outline")
+  if (
+    options.repository ||
+    chrome?.header === "top" ||
+    chrome?.header === "hidden" ||
+    chrome?.sections === "vertical" ||
+    chrome?.footer ||
+    chrome?.mobileFooter ||
+    chrome?.footerAgentResources === "on" ||
+    chrome?.titleNavigation === "off" ||
+    chrome?.bottomNavigation === "off" ||
+    chrome?.selectorStyle === "group" ||
+    chrome?.search === "off" ||
+    (chrome?.appearance && chrome.appearance !== "auto" && chrome.appearance !== "footer")
+  )
+    features.add("chrome-controls")
+  if (document.presentation?.layout === "home") features.add("home")
   if (options.native || options.customRenderers)
     for (const feature of customFeatures) features.add(feature)
   if (availableFeatures.length || assets.diagramScript)
@@ -24,6 +53,12 @@ export function planPageResources(
         if (artifact.islands?.length || artifact.example || artifact.embeddedExamples?.length)
           for (const feature of customFeatures) features.add(feature)
         if (artifact.html.includes("data-docs-decorated-code")) features.add("code-lines")
+        if (
+          /<(?:pre|code|table|figure|video|audio|details|blockquote|hr)(?:[\s>])|data-docs-(?:code-tabs|copy-page|package-install|api-endpoint|callout|cards|tabs|accordions|steps|file-list|section-search|appearance-options|feedback|reading-progress|breadcrumb|pagination|navigation-list)/i.test(
+            artifact.html,
+          )
+        )
+          features.add("article")
         if (
           artifact.codeAnnotations ||
           (assets.compileCode !== false && artifact.html.includes("<pre data-docs-twoslash"))
@@ -49,8 +84,9 @@ export function planPageResources(
       const enabled =
         feature === "theme"
           ? !features.has("document-components")
-          : !feature || features.has(feature)
-      return enabled ? [{ href, feature }] : []
+          : !feature || feature === "islands" || features.has(feature)
+      const canDefer = feature === "search-overlay" || feature === "dimensions"
+      return enabled || canDefer ? [{ href, feature, deferred: !enabled && canDefer }] : []
     }),
     nativeStyles: options.native ? assets.nativeStyles?.[options.native.module] : undefined,
     nativeScript: options.native?.interactive ? assets.nativeScript : undefined,

@@ -1,7 +1,105 @@
 import { parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
+import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
+
+import type { OutlineContribution } from "@docs-sdk-dev/reader"
+
+export function exampleInstallationOutline(
+  html: string,
+  headings: ReadonlySet<string>,
+  title: string,
+) {
+  if (!html.includes("data-docs-example-installation")) return []
+  const entries: OutlineContribution[] = []
+  let index = 0
+  function visit(parent: DefaultTreeAdapterTypes.ParentNode) {
+    for (const node of parent.childNodes) {
+      if (!("tagName" in node)) continue
+      const attributes = new Map(node.attrs.map(({ name, value }) => [name, value]))
+      const id = attributes.get("id")
+      if (id && headings.has(id)) index++
+      const anchor = attributes.get("data-docs-example-installation")
+      if (anchor && !attributes.has("hidden"))
+        entries.push({ anchor, text: title, kind: "heading", position: { index, level: 2 } })
+      else if (!anchor) visit(node)
+    }
+  }
+  visit(parseFragment(html))
+  return entries
+}
 
 export const escapeAttribute = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")
+
+/** Use published heading IDs for links without changing the article's anchor contract. */
+export function linkArticleHeadings(html: string, enabled: boolean) {
+  if (!/<h[2-6]\b/i.test(html)) return html
+  const fragment = parseFragment(html, { sourceCodeLocationInfo: true })
+  const insertions: { offset: number; text: string }[] = []
+  const interactive = new Set(["a", "button", "input", "select", "textarea", "details", "label"])
+  function descendants(
+    node: DefaultTreeAdapterTypes.ChildNode,
+    match: (element: DefaultTreeAdapterTypes.Element) => boolean,
+  ): boolean {
+    return (
+      "tagName" in node &&
+      (match(node) || node.childNodes.some((child) => descendants(child, match)))
+    )
+  }
+  function headingText(node: DefaultTreeAdapterTypes.ChildNode): string {
+    if ("value" in node) return node.value
+    return "tagName" in node ? node.childNodes.map(headingText).join("") : ""
+  }
+  function visit(parent: DefaultTreeAdapterTypes.ParentNode) {
+    for (const node of parent.childNodes) {
+      if (!("tagName" in node)) continue
+      const id = node.attrs.find(({ name }) => name === "id")?.value
+      const start = node.sourceCodeLocation?.startTag?.endOffset
+      const end = node.sourceCodeLocation?.endTag?.startOffset
+      if (!id || start === undefined || end === undefined || !/^h[2-6]$/.test(node.tagName)) {
+        visit(node)
+        continue
+      }
+      const href = anchorHref(id)
+      const hasLink = (match: (element: DefaultTreeAdapterTypes.Element) => boolean) =>
+        node.childNodes.some((child) => descendants(child, match))
+      if (
+        hasLink(
+          (element) =>
+            element.tagName === "a" &&
+            element.attrs.some((attr) => attr.name === "href" && attr.value === href),
+        )
+      )
+        continue
+
+      const safeHref = escapeAttribute(href)
+      const link = `<a data-docs-heading-anchor="${safeHref}"${enabled ? ` href="${safeHref}"` : ""}`
+      if (
+        hasLink(
+          (element) =>
+            interactive.has(element.tagName) ||
+            element.attrs.some(({ name }) => name === "tabindex" || name === "contenteditable"),
+        )
+      ) {
+        const label = escapeAttribute("# " + (headingText(node).trim() || id))
+        insertions.push({
+          offset: end,
+          text: `${link} data-docs-heading-permalink aria-label="${label}"></a>`,
+        })
+      } else {
+        insertions.push({ offset: start, text: link + ">" }, { offset: end, text: "</a>" })
+      }
+    }
+  }
+  visit(fragment)
+  // Preserve the original bytes outside headings, including serialized example attributes.
+  let next = html.length
+  const parts: string[] = []
+  for (const { offset, text } of insertions.reverse()) {
+    parts.push(html.slice(offset, next), text)
+    next = offset
+  }
+  return html.slice(0, next) + parts.reverse().join("")
+}
 
 /**
  * Wrap each table so a wide one scrolls inside its own box instead of widening the page on narrow screens. The box is
@@ -52,12 +150,13 @@ export function insertExampleStatus(html: string, statuses: ReadonlyMap<string, 
 export function prepareExampleFrames(
   html: string,
   loading: string,
-  preview: (attributes: Record<string, string>) => string,
+  preview: (attributes: Record<string, string>) => { frame: string; after?: string } | undefined,
 ) {
   if (!html.includes("data-docs-example-frame")) return html
   const fragment = parseFragment(html)
   const visit = (parent: DefaultTreeAdapterTypes.ParentNode) => {
-    for (const node of parent.childNodes) {
+    for (let index = 0; index < parent.childNodes.length; index++) {
+      const node = parent.childNodes[index]!
       if (!("tagName" in node)) continue
       const host = node.childNodes.find(
         (child) =>
@@ -74,9 +173,16 @@ export function prepareExampleFrames(
           `<p data-docs-example-loading role="status">${escapeAttribute(loading)}</p>`,
         ).childNodes
         const attributes = Object.fromEntries(host.attrs.map(({ name, value }) => [name, value]))
-        const nodes = parseFragment(preview(attributes)).childNodes
+        const markup = preview(attributes)
+        const nodes = markup ? parseFragment(markup.frame).childNodes : []
         for (const child of [status!, ...nodes]) child.parentNode = node
         node.childNodes.unshift(status!, ...nodes)
+        if (markup?.after) {
+          const after = parseFragment(markup.after).childNodes
+          for (const child of after) child.parentNode = parent
+          parent.childNodes.splice(index + 1, 0, ...after)
+          index += after.length
+        }
       } else visit(node)
     }
   }

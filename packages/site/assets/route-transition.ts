@@ -1,4 +1,7 @@
+import { clientLabelsSource } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { placeSiteAppearance } from "./appearance-placement.ts"
 import { patchChildren } from "./navigation-tree.ts"
+import { siteReadingPosition } from "./site-reading.ts"
 
 const pageRegion = ":scope > [data-docs-page-region]"
 const externalControls = (page: Document) =>
@@ -6,7 +9,7 @@ const externalControls = (page: Document) =>
     (node) => !node.closest("main, [data-docs-nav]"),
   )
 const metadata =
-  'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources], meta[data-docs-mermaid], style[data-docs-scoped-tokens]'
+  'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources], script[data-docs-context-contract], meta[data-docs-mermaid], style[data-docs-scoped-tokens]'
 const stylesheets =
   "link[data-docs-style], link[data-docs-native-style], link[data-docs-example-style], link[data-docs-scoped-style]"
 const nativeHeadStylesheets = "link[data-docs-native-head-style]"
@@ -43,7 +46,7 @@ export async function prepareRoute(
       document.documentElement.dataset.docsScopedShell ||
     styleHrefs(next, nativeHeadStylesheets) !== styleHrefs(document, nativeHeadStylesheets) ||
     !matchesBuild(next) ||
-    next.body.dataset.docsLabels !== document.body.dataset.docsLabels ||
+    clientLabelsSource(next) !== clientLabelsSource(document) ||
     externalControls(document) ||
     externalControls(next) ||
     currentNav.length !== nextNav.size ||
@@ -78,6 +81,8 @@ export async function prepareRoute(
           "data-docs-search-scope",
           "data-docs-search-product",
           "data-docs-search-product-title",
+          "data-docs-search-products",
+          "data-docs-search-filter-placement",
           "data-docs-search-index",
         ]) {
           const value = nextSearch.getAttribute(name)
@@ -87,6 +92,7 @@ export async function prepareRoute(
           else search.setAttribute(name, value)
         }
       if (state) applyOpenPanels(incoming, state)
+      placeSiteAppearance(incoming)
       for (const node of layout.querySelectorAll(pageRegion)) node.remove()
       layout.append(...Array.from(incoming.querySelectorAll(pageRegion)))
       const layoutName = incoming.getAttribute("data-layout")
@@ -176,7 +182,7 @@ function captureState(layout: HTMLElement): PageState {
       .map((item) => item.dataset.docsAccordionValue!)
   })
   return {
-    scroll: [scrollX, scrollY],
+    scroll: siteReadingPosition(),
     focus,
     accordions,
     details: main ? plainDetails(main).map((details) => details.open) : undefined,

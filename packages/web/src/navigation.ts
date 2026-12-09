@@ -179,9 +179,7 @@ export function productNavigation(view: PublishedNavigation, documentKey: string
   if (!nodes.length) return
   const state = createNavigationBehavior({ ...view, nodes }, documentKey)
   const product = nodes.find(state.isActive) ?? nodes[0]!
-  const sections = (product.children ?? []).filter(
-    (node) => node.kind === "section" && entryRoute(node),
-  )
+  const sections = productSectionNodes(product)
   const section = sections.find(state.isActive) ?? sections[0]
   const groups = section?.children ?? product.children ?? []
   const local = createNavigationBehavior({ ...view, nodes: groups }, documentKey)
@@ -202,18 +200,27 @@ export function productNavigation(view: PublishedNavigation, documentKey: string
   }
 }
 
+export function productSectionNodes(product: NavigationPlacement) {
+  return (product.children ?? []).filter((node) => node.kind === "section" && entryRoute(node))
+}
+
 /** Enumerate the document placements of each product in a publication's visible navigation. */
 export function visitProductDocuments(
   views: readonly PublishedNavigation[],
-  visit: (product: string, document: string, route: string) => void,
+  visit: (product: string, document: string, route: string, section?: string) => void,
 ) {
-  function walk(node: NavigationPlacement, product: string) {
-    if (node.document && node.route) visit(product, node.document, node.route)
-    for (const child of node.children ?? []) walk(child, product)
+  function walk(node: NavigationPlacement, product: string, section?: string) {
+    if (node.document && node.route) visit(product, node.document, node.route, section)
+    for (const child of node.children ?? []) walk(child, product, section)
   }
   for (const view of views)
     if (view.name === "products")
-      for (const product of productNodes(view)) walk(product, product.id)
+      for (const product of productNodes(view)) {
+        if (product.document && product.route) visit(product.id, product.document, product.route)
+        const sections = new Set(productSectionNodes(product))
+        for (const child of product.children ?? [])
+          walk(child, product.id, sections.has(child) ? child.id : undefined)
+      }
 }
 
 /** Mount a publication-relative route without modifying external links. */
