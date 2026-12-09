@@ -37,7 +37,7 @@ test("the three desktop Landing Islands persist into Quick Start", async ({ page
   await expect(page).toHaveURL(origin + "/get-started/quick-start/")
   const root = page.locator("html")
   await expect(root).toHaveAttribute("data-transition-snapshots", /docs-entry/)
-  const snapshots: string[] = JSON.parse(
+  const snapshots: unknown = JSON.parse(
     (await root.getAttribute("data-transition-snapshots")) ?? "[]",
   )
   for (const region of ["navigation", "article", "outline"]) {
