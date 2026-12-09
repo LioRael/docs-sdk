@@ -59,7 +59,7 @@ export default defineMeta({
 Install version {{version}} from {{registry#name}}.
 ```
 
-TypeScript 文件默认导出相同的 JSON 结构，并使用项目可信的构建配置运行。它导入的文件受项目输入快照约束。出现在文档中的值也可能进入已发布的 Markdown、搜索和 Agent 输出。
+TypeScript 文件默认导出相同的 JSON 结构，并使用项目可信的构建配置运行。它导入的文件受项目输入快照约束。出现在文档中的值也可能进入已发布的 Markdown、搜索和 Agent 输出。用 `values.computed` 注册可信计算。不需要输入的计算写作 `{{compute.name}}`，需要传入 JSON 输入时写作 `{{compute(name,{"version":"v2"})}}`。
 
 ## 从动态目录生成页面 [#generate-pages-from-dynamic-folders]
 
@@ -90,11 +90,11 @@ export default inlineSource(({ routeParameters }) => {
 
 在目录内添加 `index.md` 作为入口，也可添加 `installation.md` 等具名页面。Source 返回空列表时，对应绑定不会生成页面。Markdown 中的 `{{resource.route#params.product}}` 读取当前产品的稳定键。同一绑定下页面之间的相对链接会跳转到生成后的 URL。Value、模板和元数据仍沿实际源文件所在目录解析。
 
-如果 Source 已经返回完整的组合，在叶目录的 `_meta.json` 中声明 `"routeTuples": { "source": "./source.ts" }`。每条记录的 `data.params` 必须为各路径参数提供稳定字符串，或包含 `key` 和 `slug` 的对象。叶目录下的文档共用这份组合，同一参数只能由一种方式枚举。
+如果 Source 已经返回完整的组合，在叶目录的 `_meta.json` 中声明 `"routeTuples": { "source": "./source.ts" }`。每条记录的 `data.params` 必须为各路径参数提供稳定字符串，或包含 `key` 和 `slug` 的对象。叶目录下的文档共用这份组合。组合已经枚举路径中的全部参数，因此 `params` 不能再为这些参数列出值或指定 Source。
 
 运行 `docs typegen --project > docs.generated.d.ts`，通过仅类型导入检查文档链接、锚点、动态路由参数、作用域 Value、模板和 Source 数据。组件属性、模板和 Source 可使用显式提供的可移植 JSON Schema，也可使用兼容的 Standard JSON Schema 转换器。生成的类型区分作者填入的组件属性和模板输入，以及校验后的模板数据和 Source 记录。配置型 Source 可以校验并转换加载器返回的原始记录。按约定发现的 TypeScript 资源也可以沿用运行时校验器或 Source 的类型。使用 `DocumentValues<"/guide/install/">` 和 `DocumentTemplate<"/guide/install/">` 获取该路由生效的 Value 与模板。向 `DocumentSourceBinding` 和 `DocumentSourceData` 传入绑定了 Source 的路由，可获取所选 Source 和记录或它的数据类型。文档链接的锚点按具体路由和语言版本检查。 使用 `RouteParameters<"/catalog/ui/v1/">` 获取该路由的精确参数。若 `ui` 是 `kit` 的 URL 别名，返回类型中的参数仍为 `kit`。
 
-要用路径参数表示文档版本，可在参数配置中指定已声明的维度，例如 `"release": { "dimension": "version", "values": ["v1", "v2"] }`。路径使用参数值，文档身份中的版本使用 `version` 维度。普通参数仍区分不同文档。
+要用路径参数表示文档版本，可在参数配置中指定已声明的维度，例如 `"release": { "dimension": "version", "values": ["v1", "v2"] }`。路径使用参数值，文档身份中的版本使用 `version` 维度。普通参数仍区分不同文档。由 `routeTuples` 提供取值时，只需声明维度，例如在 `routeTuples` 所在的 `_meta.json` 或上级目录的 `_meta.json` 中写入 `"params": { "release": { "dimension": "version" } }`。
 
 在文档上设置 `draft: true`，可以在正式发布前保留本地开发预览。Markdown 和 MDX 写在 frontmatter，JSON 使用文档字段，TypeScript 页面使用 `meta` 导出。生成记录也可设置同一字段。公开构建会排除草稿及其记录所属的资源，公开文档不能嵌入草稿。
 
@@ -113,14 +113,14 @@ export default inlineSource(({ routeParameters }) => {
 
 Download the archive for the release you want to restore.
 
-使用模板的页面可在同目录按文档名和章节 ID 添加配套文件。例如，`recovery.setup.section.mdx` 替换 `recovery.md` 的 `setup` 章节。配套内容属于该文档，链接和资源以配套文件所在位置为准。文档在章节配置中显式设置的 `replace` 或 `omit` 优先。新增模板未声明的章节时，用 `position` 指定它与现有章节的相对位置。
-
 ## Check the archive
 
 Compare its SHA-256 digest with the checksum in the release notes.
 ```
 
 第二个标题对应 `/guide/recovery/#check-the-archive`。在 frontmatter 中设置 `description`，为搜索提供摘要。需要醒目提示或分步说明时，可以使用[受支持的 MDX 组件](/zh-CN/site/content-components/)。把共享资源放在 `public/` 下，并通过以站点根目录为基准的路径引用，例如 `/images/restore.png`。
+
+使用模板的页面可在同目录按文档名和章节 ID 添加配套文件。例如，`recovery.setup.section.mdx`（或 `.section.md`）替换 `recovery.md` 的 `setup` 章节。配套内容属于该文档，链接和资源以配套文件所在位置为准。文档在章节配置中显式设置的 `replace` 或 `omit` 优先。新增模板未声明的章节时，用 `position` 指定它与现有章节的相对位置。
 
 自定义 frontmatter，例如 `author` 或 `difficulty`，可供模板与结构化查询使用。需要让读者看到某个字段时，用 `showMetadata` 显式选择。需要追踪其他来源时，查看[内容派生](/zh-CN/site/editions/)。展示元数据和自定义字段的区别见[元数据](/zh-CN/site/metadata/)。
 

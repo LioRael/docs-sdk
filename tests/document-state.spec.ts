@@ -202,6 +202,37 @@ Shared replicas: {{context.deployment.replicas}}.
         "# Reading\n\nReading replicas: {{context.deployment.replicas}}.",
       )
       await writeFile(resolve(root, "content/pages/guide/about.md"), "# About\n\nPlain prose.")
+      await writeFile(
+        resolve(root, "content/pages/guide/outline.mdx"),
+        `---
+state: { middle: false, nested: false }
+outline: { depth: [2, 3] }
+---
+# Outline
+
+## Before
+
+<Switch bind:checked="state.middle" />
+
+<When test={ref("state.middle")}>
+
+## Middle
+
+<Switch bind:checked="state.nested" />
+
+<When test={ref("state.nested")}>
+
+### Nested
+
+</When>
+
+</When>
+
+## After
+
+### Details
+`,
+      )
       await buildSite(root, { ssr: true })
       server = await serveSite(root, { host: "127.0.0.1", port: 0 })
       const url = new URL("guide/index/", server.url).href
@@ -244,8 +275,9 @@ Shared replicas: {{context.deployment.replicas}}.
       await button.getByRole("button", { name: "Toggle advanced" }).click()
       await expect(advanced).toBeVisible()
       await expect(advanced).toHaveAttribute("id", "button--advanced-options")
+      // The compact outline omits headings below a section's shallowest level in every branch.
       const link = page.locator('[data-docs-toc] a[href="#button--advanced-options"]:visible')
-      await expect(link).toHaveCount(1)
+      await expect(link).toHaveCount(0)
       await expect(card.getByRole("heading", { name: "Advanced options" })).toBeHidden()
       await button.getByRole("button", { name: "Toggle advanced" }).click()
       await expect(advanced).toBeHidden()
@@ -272,6 +304,36 @@ Shared replicas: {{context.deployment.replicas}}.
           interactive: summarize(interactiveScripts),
         }),
       )
+
+      await page.goto(new URL("guide/outline/", server.url).href)
+      const outline = page.locator('[data-slot="docs-outline"] [data-docs-toc]')
+      const entries = outline.locator("a[href^='#']:visible")
+      const toggles = page.getByRole("button", { name: "Toggle advanced" })
+      await expect(entries).toHaveText(["Before", "After", "Details"])
+      await toggles.first().click()
+      await expect(entries).toHaveText(["Before", "Middle", "After", "Details"])
+      await toggles.nth(1).click()
+      await expect(entries).toHaveText(["Before", "Middle", "Nested", "After", "Details"])
+      const level = (anchor: string) =>
+        outline.locator(`a[href="#${anchor}"]`).getAttribute("data-level")
+      expect(Number(await level("nested"))).toBeGreaterThan(Number(await level("middle")))
+      expect(await level("middle")).toBe(await level("after"))
+      await toggles.first().click()
+      await expect(entries).toHaveText(["Before", "After", "Details"])
+      await toggles.first().click()
+      await expect(entries).toHaveText(["Before", "Middle", "Nested", "After", "Details"])
+      await expect(outline.locator("a[href^='#']")).toHaveText([
+        "Before",
+        "Middle",
+        "Nested",
+        "After",
+        "Details",
+      ])
+      await entries.filter({ hasText: "Nested" }).click()
+      await expect(page).toHaveURL(/#nested$/)
+      await expect(page.getByRole("heading", { name: "Nested" })).toBeInViewport()
+
+      await page.goto(url)
       await page.getByRole("link", { name: "Reading", exact: true }).first().click()
       await expect(page.getByText("Reading replicas: 2.")).toBeVisible()
       await page.reload()

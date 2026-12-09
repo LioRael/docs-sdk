@@ -263,3 +263,64 @@ export default {
   assert.match(await readFile(lock, "utf8"), /schema:origin/)
   assert.equal((await reportDerivations(root)).summary.current, 1)
 })
+
+test("a generated edition is reviewed through its field overlay instead of a confirmation", async (t) => {
+  const { root, write } = await fixture(t)
+  await write(
+    "docs.config.ts",
+    `export default { dimensions: { locale: {values:["en","zh-CN"], default:"en", derivation:{from:"en", track:"authored"}} } }`,
+  )
+  await rm(resolve(root, source))
+  await rm(resolve(root, target))
+  await write(
+    "content/pages/tool/status.extension.ts",
+    `import { schema } from "@docs-sdk-dev/core"
+import { defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core/authoring"
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
+import { defineSource, readDimensionData } from "@docs-sdk-dev/core/sources"
+const text = schema.object({ title: schema.string(), body: schema.string() })
+const defaults = { title: "Status", body: "Generated status." }
+export default defineExtension({ id: "status", version: "1", collections: [defineCollection({
+  id: "tool", scope: "tool",
+  template: defineTemplate({ id: "status", source: "content/pages/tool/status.extension.ts", revision: "1", sections: { body: ({ data }) => markdown(data.body) } }),
+  from: defineSource({ async load(host) {
+    const editions = await readDimensionData(host, "content/pages/tool/status.data.json", text, defaults, [{ locale: "en" }])
+    return { records: [
+      { id: "status", title: defaults.title, dimensions: { locale: "en" }, data: defaults },
+      ...editions.filter(({ context }) => context.locale !== "en").map(({ context, data, provenance, review }) => ({
+        id: "status", title: data.title, dimensions: context, provenance, data,
+        ...(review && { derivationOverlay: review }),
+      })),
+    ] }
+  } }),
+})] })`,
+  )
+  const overlay = "content/pages/tool/@locale=zh-CN/status.data.json"
+  await write(
+    overlay,
+    JSON.stringify({ $overlay: [{ path: ["title"], from: "Status", value: "状态" }] }),
+  )
+  const pending = await reportDerivations(root, { requireCurrent: true })
+  assert.equal(pending.status, "fail")
+  assert.deepEqual(
+    pending.rows.map((row) => [row.status, row.target.variantId, row.overlay]),
+    [["untracked", "document:tool/status@locale=zh-CN", { source: overlay, pending: [["body"]] }]],
+  )
+  assert.deepEqual(
+    await planDerivationConfirmation(root),
+    { snapshotRevision: pending.snapshotRevision, rows: [] },
+    "an overlay row is not acknowledged in docs.derivations.json",
+  )
+  await write(
+    overlay,
+    JSON.stringify({
+      $overlay: [
+        { path: ["title"], from: "Status", value: "状态" },
+        { path: ["body"], from: "Generated status.", value: "生成的状态。" },
+      ],
+    }),
+  )
+  const current = await reportDerivations(root, { requireCurrent: true })
+  assert.equal(current.status, "pass")
+  assert.deepEqual(current.summary.current, 1)
+})

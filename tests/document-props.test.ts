@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import test, { type TestContext } from "node:test"
-import { createCompiler, DocsError } from "@docs-sdk-dev/core"
+import { createCompiler, DocsError, pageOutline } from "@docs-sdk-dev/core"
+import { semanticOutline } from "@docs-sdk-dev/reader"
 import { explainProject } from "../packages/cli/src/workflow.ts"
 import { generateProjectDeclarations } from "../packages/node/src/project-symbols.ts"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
@@ -150,6 +151,61 @@ test("published default conditions and opted-in code use initial document values
   assert.ok("documentValues" in explanation)
   assert.deepEqual(explanation.documentValues?.state, ["enabled", "radius"])
   assert.ok(explanation.documentValues?.reads.includes("props.package"))
+})
+
+test("the Web outline places hidden State headings in body order with their levels", async (t) => {
+  const { write, compile } = await fixture(t)
+  await write(
+    "outline.mdx",
+    [
+      "---",
+      "state: { middle: false, nested: false }",
+      "---",
+      "# Outline",
+      "",
+      "## Before",
+      "",
+      '<When test={ref("state.middle")}>',
+      "",
+      "## Middle",
+      "",
+      '<When test={ref("state.nested")}>',
+      "",
+      "### Nested",
+      "",
+      "</When>",
+      "",
+      "</When>",
+      "",
+      "## After",
+      "",
+      "### Details",
+      "",
+    ].join("\n"),
+  )
+  const document = (await compile())[0]!
+  const anchors = (entries: readonly { anchor: string; hidden?: true }[]) =>
+    entries.map(({ anchor, hidden }) => (hidden ? "(" + anchor + ")" : anchor))
+  // Reader and Agent projections keep the published default branch.
+  assert.deepEqual(anchors(semanticOutline(document)), ["before", "after", "details"])
+  assert.deepEqual(pageOutline(document), [
+    { anchor: "before", text: "Before", level: 1 },
+    { anchor: "middle", text: "Middle", level: 1, hidden: true },
+    { anchor: "after", text: "After", level: 1 },
+  ])
+  const full = pageOutline(document, { mode: "full" })
+  assert.deepEqual(anchors(full), ["before", "(middle)", "(nested)", "after", "details"])
+  assert.deepEqual(
+    full.map((entry) => ["parent" in entry ? entry.parent : undefined, entry.level]),
+    [
+      [undefined, 2],
+      [undefined, 2],
+      ["middle", 3],
+      [undefined, 2],
+      ["after", 3],
+    ],
+  )
+  assert.deepEqual(anchors(pageOutline(document, { depth: [3, 3] })), ["(nested)", "details"])
 })
 
 test("derived State projects dependency chains and rejects cycles", async (t) => {

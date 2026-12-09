@@ -44,7 +44,7 @@ Inherited Templates can add and reorder sections through `extendTemplate`. Publi
 
 ## Join records before rendering
 
-The following helpers are part of the workspace distribution. Check your installed authoring and preset entry points before using them. [Package compatibility](https://docs-sdk.dev/reference/compatibility/)
+The following helpers are available since 0.4.0. Check your installed authoring and preset entry points before using them. [Package compatibility](https://docs-sdk.dev/reference/compatibility/)
 
 Use `enrichSource` when a catalog entry needs data owned by another Source. The join preserves the primary record's identity and carries the matched records' provenance into the result. For example, add a Markdown note whose record ID and dimensions match the product:
 

@@ -10,3 +10,4 @@ export {
 export { documentMarkdown, sectionMarkdown } from "./markdown-projection.js"
 
 export { resolveExampleAsset } from "./example-convention.js"
+export { packageInstallCommands } from "./package-install.js"

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "universal-registry-package",
+  "homepage": "https://docs.example.test",
+  "items": [
+    {
+      "name": "support",
+      "type": "registry:item",
+      "files": [{ "path": "support.md", "type": "registry:file", "target": "content/support.md" }]
+    }
+  ]
+}

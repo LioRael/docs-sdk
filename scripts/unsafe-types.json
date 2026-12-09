@@ -33,7 +33,7 @@
     "packages/typescript": 4,
     "packages/web": 8,
     "scripts": 663,
-    "tests": 424
+    "tests": 413
   },
   "typescript(no-unsafe-return)": {
     "examples/content": 1,
@@ -48,6 +48,6 @@
     "packages/site": 6,
     "packages/web": 3,
     "scripts": 135,
-    "tests": 88
+    "tests": 83
   }
 }

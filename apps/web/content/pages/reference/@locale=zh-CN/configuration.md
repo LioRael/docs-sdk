@@ -114,7 +114,7 @@ export default defineConfig(({ environment }) => ({
 | `ogTemplates`           | 注册社交预览卡片布局。                                                                        |
 | `ogRenderers`           | 注册自定义社交预览图渲染实现。                                                                |
 | `context`               | 定义可用上下文键、默认值及绑定策略。                                                          |
-| `values`                | 向静态投影提供值及受信任的提供方。                                                            |
+| `values`                | 向静态投影提供值及受信任的计算。                                                              |
 | `publication`           | 配置交付目标和输出。                                                                          |
 | `extensions`            | 启用可复用的能力组合。使用 `{ extension, mode: "defaults" }` 提供可被显式资源覆盖的默认贡献。 |
 | `outlines`              | 注册具名语义目录定义。                                                                        |

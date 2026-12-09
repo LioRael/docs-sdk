@@ -1,0 +1,13 @@
+.framework-media {
+  margin: 0;
+  border: 1px solid var(--docs-color-border, GrayText);
+  overflow: hidden;
+}
+
+.framework-media > figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+}

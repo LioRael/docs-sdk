@@ -1,0 +1,30 @@
+.framework-demo {
+  display: grid;
+  gap: 0.9rem;
+  color: var(--docs-color-text, currentColor);
+}
+
+.framework-demo > button {
+  justify-self: start;
+}
+
+.framework-demo output {
+  display: block;
+}
+
+.framework-demo fieldset {
+  min-inline-size: 0;
+}
+
+.framework-demo pre:not([data-docs-code-frame] > pre) {
+  margin: 0;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.framework-demo .framework-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}

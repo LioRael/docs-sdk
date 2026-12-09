@@ -6,6 +6,7 @@ import {
   analyzeImpact,
   buildSemanticIndex,
   buildSourceIndex,
+  checkContracts,
   createCompiler,
   createSemanticIndexBuilder,
   defineDimensions,
@@ -13,6 +14,7 @@ import {
   type ContentDerivation,
   type Document,
 } from "@docs-sdk-dev/core"
+import { resolveDimensionData } from "@docs-sdk-dev/core/resources"
 import { createSemanticReader, doc } from "@docs-sdk-dev/reader"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -214,5 +216,105 @@ test("compatible dimension policies skip impossible targets and report missing s
       ["source", "document:guide/example@platform=mobile", "document:guide/example@platform=web"],
       ["target", "document:guide/guide@language=zh-CN", "document:guide/guide"],
     ],
+  )
+})
+
+test("a field overlay reports each upstream text field without a verified entry", () => {
+  const defaults = {
+    title: "Install",
+    labels: { run: "Run", stop: "Stop", empty: "" },
+    steps: ["First"],
+    count: 2,
+  }
+  const resolve = (...edits: { path: string[]; from?: unknown; value: unknown }[]) =>
+    resolveDimensionData(
+      [
+        {
+          context: { language: "zh-CN" },
+          data: { $overlay: edits },
+          source: "zh.json",
+          revision: "1",
+        },
+      ],
+      { language: "zh-CN" },
+      defaults,
+    )?.review
+  assert.deepEqual(resolve(), {
+    source: "zh.json",
+    pending: [["title"], ["labels", "run"], ["labels", "stop"], ["steps"]],
+  })
+  assert.deepEqual(
+    resolve(
+      { path: ["title"], from: "Install", value: "安装" },
+      { path: ["labels"], from: defaults.labels, value: { run: "运行", stop: "停止", empty: "" } },
+      { path: ["steps"], value: ["第一步"] },
+    )?.pending,
+    [["steps"]],
+    "a parent edit covers its fields, and an edit without from cannot be verified",
+  )
+  const parent = { path: ["labels"], from: defaults.labels, value: defaults.labels }
+  const child = { path: ["labels", "run"], from: "Run", value: "运行" }
+  assert.throws(() => resolve(parent, child), /Overlapping overlay field/)
+  assert.throws(() => resolve(child, parent), /Overlapping overlay field/)
+  assert.equal(
+    resolveDimensionData([{ context: {}, data: defaults, source: "en.json", revision: "1" }], {})
+      ?.review,
+    undefined,
+    "complete variants are reviewed as authored data",
+  )
+})
+
+test("a generated edition's field overlay replaces its document acknowledgement", async () => {
+  const english = await page("api")
+  const translated = await page("api", { language: "zh-CN" })
+  const locale = { editions: { axes: { language: axes.language } } }
+  const report = (pending: string[][], acknowledged = false) => {
+    const documents = [
+      english,
+      { ...translated, derivationOverlay: { source: "zh/api.data.json", pending } },
+    ]
+    const { index } = buildSemanticIndex(documents, { digest, derivations: locale })
+    const acknowledgements = acknowledged
+      ? {
+          "document:guide/api@language=zh-CN": {
+            "document:guide/api": {
+              variant: "document:guide/api",
+              domain: "content" as const,
+              version: 1 as const,
+              revision: "stale",
+            },
+          },
+        }
+      : undefined
+    const result = analyzeDerivations(documents, index, { ...locale, acknowledgements })
+    return { ...result, index }
+  }
+  const pending = report([["descriptions", "symbol:guide/run"]])
+  assert.deepEqual(
+    pending.rows.map((row) => [row.status, row.overlay, row.acknowledged]),
+    [
+      [
+        "untracked",
+        { source: "zh/api.data.json", pending: [["descriptions", "symbol:guide/run"]] },
+        undefined,
+      ],
+    ],
+  )
+  const findings = checkContracts(pending.index, createSemanticReader(pending.index), {
+    derivations: pending.rows,
+  }).findings.filter(({ contract }) => contract === "derivation-current")
+  assert.deepEqual(
+    findings.map(({ entity, message }) => [entity, message]),
+    [
+      [
+        "document:guide/api@language=zh-CN",
+        '1 field of document:guide/api has no reviewed entry in zh/api.data.json: ["descriptions","symbol:guide/run"]. Add each field to $overlay with its from and value.',
+      ],
+    ],
+  )
+  assert.deepEqual(
+    report([], true).rows.map((row) => [row.status, row.acknowledged]),
+    [["current", undefined]],
+    "a complete overlay is current, and a document acknowledgement does not apply",
   )
 })

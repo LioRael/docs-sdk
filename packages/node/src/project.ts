@@ -86,6 +86,7 @@ import { pathToFileURL } from "node:url"
 import { resolve, posix } from "node:path"
 import { declarationHost } from "./declaration-host.js"
 import { isConventionExample } from "@docs-sdk-dev/core/sources"
+import { resolveExampleSources } from "./example-sources.js"
 import { discoverProjectResources } from "@docs-sdk-dev/core/resources"
 import { inspectPageModules } from "./page-modules.js"
 import {
@@ -601,10 +602,11 @@ export async function normalizeProject(
     const discovered = (prepared?.examples ?? []).map((asset) =>
       groupExamples(asset.example.id, asset, [asset]),
     )
+    const examples = [...(definition.examples ?? []), ...resourceExamples, ...discovered]
     const resolved = {
       ...definition,
-      ...((resourceExamples.length || discovered.length) && {
-        examples: [...(definition.examples ?? []), ...resourceExamples, ...discovered],
+      ...(examples.length && {
+        examples: await resolveExampleSources(examples, snapshot.files),
       }),
       entities: [
         ...(definition.entities ?? []),

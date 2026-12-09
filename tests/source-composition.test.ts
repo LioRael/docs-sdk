@@ -89,7 +89,7 @@ export default {collections:[defineCollection({id:"ui",from:documented,template}
 test("a Reader-only consumer opens named facts collections and resolves a data view with no page links", async (t) => {
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const { openDocs } = await import("@docs-sdk-dev/reader")
-  const { defineView } = await import("@docs-sdk-dev/reader/collection")
+  const { defineQueryView } = await import("@docs-sdk-dev/reader/collection")
   const root = await mkdtemp(join(tmpdir(), "docs-published-source-query-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
@@ -127,7 +127,7 @@ export default {collections:[
     reader.collection("missing", (data) => data),
     { code: "DOCS_QUERY_SOURCE" },
   )
-  const view = defineView<Story>({
+  const view = defineQueryView<Story>({
     id: "browse",
     from: "stories",
     where: { type: "story" },

@@ -220,10 +220,17 @@ function renderPublishedNavigation(
   return list(state.nodes)
 }
 
-const outlineLink = ({ anchor, text, level }: OutlineItem) =>
-  createElement(OutlineLink, { key: anchor, entry: { anchor, text, level } })
-const outlineNav = (label: string, ...children: ReactNode[]) =>
-  createElement(Outline.Root, { "aria-label": label }, ...children)
+const outlineLink = ({ anchor, text, level, hidden }: OutlineItem) =>
+  createElement(OutlineLink, { key: anchor, entry: { anchor, text, level, hidden } })
+const outlineNav = (label: string, items: readonly OutlineItem[], ...children: ReactNode[]) => {
+  const attributes = {
+    "aria-label": label,
+    // Document State reveals the list with its first visible heading.
+    "data-docs-conditional-outline": "",
+    hidden: items.length > 0 && items.every((item) => item.hidden),
+  }
+  return createElement(Outline.Root, attributes, ...children)
+}
 
 export function TableOfContents({
   items,
@@ -239,11 +246,12 @@ export function TableOfContents({
   if (!items.length && !actions) return null
   const grouped = items.some((entry) => "group" in entry && entry.group)
   const contents = grouped
-    ? outlineNav(label, rail && createElement("p", null, label), portableOutlineList(items))
+    ? outlineNav(label, items, rail && createElement("p", null, label), portableOutlineList(items))
     : rail
-      ? outlineNav(label, createElement("p", null, label), items.map(outlineLink))
+      ? outlineNav(label, items, createElement("p", null, label), items.map(outlineLink))
       : outlineNav(
           label,
+          items,
           createElement(
             "ul",
             null,
@@ -278,6 +286,7 @@ export function MobileTableOfContents({
     createElement("summary", null, label),
     outlineNav(
       label,
+      items,
       items.some((entry) => "group" in entry && entry.group)
         ? portableOutlineList(items)
         : items.map(outlineLink),

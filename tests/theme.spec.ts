@@ -3,7 +3,62 @@ import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/pro
 import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
 import { createServer } from "vite"
-import { serveDev } from "../packages/cli/src/dev.ts"
+import { serveDev, servePreview } from "../packages/cli/src/dev.ts"
+import { createProject } from "../packages/create/src/index.ts"
+
+test("the default starter sidebar only reserves rows for visible controls", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/theme-starter-"))
+  const plain = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 1440, height: 900 },
+  })
+  let server: Awaited<ReturnType<typeof servePreview>> | undefined
+  try {
+    await createProject(root)
+    execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "build", "--root", root])
+    server = await servePreview(root, { port: 0 })
+    await plain.goto(server.url)
+    const header = plain.getByRole("banner")
+    await expect(header.getByRole("link", { name: "Guide", exact: true })).toHaveCount(0)
+    const brand = await header.getByRole("link", { name: "Documentation" }).boundingBox()
+    const sidebar = plain.locator(".nav-desktop")
+    await expect(sidebar.getByRole("link", { name: "Introduction" })).toBeVisible()
+    const links = await sidebar.boundingBox()
+    expect(links!.y - brand!.y - brand!.height).toBeCloseTo(64)
+    await sidebar.getByRole("link", { name: "Writing pages" }).click()
+    await expect(plain.getByRole("heading", { level: 1 })).toHaveText("Writing pages")
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(server.url)
+    const search = page.getByRole("button", { name: "Search", exact: true })
+    const title = page.getByRole("banner").getByRole("link", { name: "Documentation" })
+    await expect(search).toBeVisible()
+    const titleBox = (await title.boundingBox())!
+    expect((await search.boundingBox())!.y - titleBox.y - titleBox.height).toBeCloseTo(16)
+
+    const markdown = page.locator(".outline").getByRole("link", { name: "Open as Markdown" })
+    await markdown.hover()
+    await expect(markdown).toHaveCSS("text-decoration-line", "none")
+    const markdownBox = (await markdown.boundingBox())!
+    const iconBox = (await markdown.locator("svg").boundingBox())!
+    expect(markdownBox.x + markdownBox.width - iconBox.x - iconBox.width).toBeLessThan(16)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(server.url)
+    await page.getByRole("button", { name: "Menu", exact: true }).click()
+    await page.locator(".nav-mobile").getByRole("link", { name: "Writing pages" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Writing pages")
+  } finally {
+    await plain.close()
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
 
 test("a consumer's theme survives SSG, dev reloads, storage changes and disabled scripts", async ({
   browser,

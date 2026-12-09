@@ -34,13 +34,6 @@ export {
   type DocumentExport,
 } from "@docs-sdk-dev/reader"
 export { defineSourceView } from "@docs-sdk-dev/reader/collection"
-import { defineView as defineReaderView } from "@docs-sdk-dev/reader/collection"
-import type { DocumentViewDefinition } from "./project-resources.js"
-
-/** @deprecated Use defineSourceView for Source records or defineDocumentView for published documents. */
-export const defineView = defineReaderView as typeof defineReaderView & {
-  (definition: DocumentViewDefinition): DocumentViewDefinition
-}
 export {
   defineDocument,
   defineTemplate,

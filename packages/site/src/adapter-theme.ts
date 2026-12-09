@@ -227,6 +227,13 @@ ${responsive}
   if (baseDimensions && animatedDimensions) {
     animatedDimensions.css = baseDimensions.css + animatedDimensions.css
   }
+  const outlineRange = features.find(({ feature }) => feature === "outline-range")
+  if (animatedDimensions && outlineRange) {
+    features.push({
+      feature: "dimension-motion-outline",
+      css: outlineRange.css + animatedDimensions.css,
+    })
+  }
   // Native examples can render any of these parts. Compress their common declarations together.
   if (islandsFeatures.has("article-controls") && islandsFeatures.has("article-tables")) {
     const css = features

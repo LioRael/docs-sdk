@@ -76,6 +76,16 @@ const derivationRows = {
       target: derivationEndpoint,
       source: derivationEndpoint,
       acknowledged: derivationPin,
+      overlay: {
+        type: "object",
+        description:
+          "The field overlay that records the review of a generated edition. Pending fields need an overlay entry with from and value.",
+        required: ["source", "pending"],
+        properties: {
+          source: text,
+          pending: { type: "array", items: { type: "array", items: text } },
+        },
+      },
     },
   },
 } satisfies JsonSchema

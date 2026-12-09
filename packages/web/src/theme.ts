@@ -152,6 +152,8 @@ export type NativeDocsTheme<Node> = Partial<
     /** Replace, wrap or remove individual parts of the default layout. */
     slots?: Partial<Record<ThemeSlot, ((props: ThemeRegionProps<Node>) => Node) | null>>
     tokens?: ThemeTokens
+    /** In Site, wait for the document markup before capturing an incoming view transition. */
+    blockPaintUntilDocumentReady?: boolean
     Layout?(props: DocsLayoutProps<Node>): Node
     FullLayout?(props: DocsLayoutProps<Node>): Node
     EmbeddedLayout?(props: DocsLayoutProps<Node>): Node

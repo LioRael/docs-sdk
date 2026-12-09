@@ -471,3 +471,70 @@ test("structured outline anchors keep exact order and excerpts across mounted pr
     { code: "DOCS_OUTLINE_INVALID" },
   )
 })
+
+test("anchored document placements resolve the heading in each edition", () => {
+  const editions = [
+    ["en", "Install"],
+    ["fr", "Installer"],
+  ].map(([locale, text]) => {
+    const value = page("intro", locale!)
+    value.sections = [
+      {
+        id: "body",
+        title: locale === "fr" ? "Corps" : "Body",
+        artifacts: [
+          {
+            markdown: "## " + text,
+            html: "",
+            provenance: [],
+            headings: [{ id: "install", text: text!, depth: 2 }],
+          },
+        ],
+      },
+    ]
+    return value
+  })
+  const [en, fr] = editions as [Document, Document]
+  const index: SemanticIndex = { schemaVersion: 1, relations: [], entities: [] }
+  const sidebar = [
+    nav.document("guide/intro#install"),
+    nav.document("guide/intro#install", { id: "named", title: { en: "Setup", fr: "Réglage" } }),
+    nav.link("Fixed", en.route + "#install"),
+    nav.document("guide/intro#body"),
+  ]
+  const views = compileNavigationViews({ sidebar }, editions, index)
+  const nodes = (locale: string) =>
+    views
+      .find((view) => view.context.locale === locale)!
+      .nodes.map(({ title, route, document }) => ({ title, route, document }))
+  assert.deepEqual(nodes("fr"), [
+    { title: "Installer", route: fr.route + "#install", document: fr.key },
+    { title: "Réglage", route: fr.route + "#install", document: fr.key },
+    { title: "Fixed", route: en.route + "#install", document: en.key },
+    { title: "Corps", route: fr.route + "#body", document: fr.key },
+  ])
+  assert.deepEqual(nodes("en")[0], {
+    title: "Install",
+    route: en.route + "#install",
+    document: en.key,
+  })
+  assert.equal(views.find((view) => view.context.locale === "fr")!.nodes[3]!.kind, "section")
+  fr.sections[0]!.artifacts[0]!.headings = [{ id: "installer", text: "Installer", depth: 2 }]
+  assert.throws(() => compileNavigationViews({ sidebar }, editions, index), {
+    code: "DOCS_NAVIGATION_INVALID",
+    message: /Unknown anchor #install on \/manual\/v1\/fr\/intro\//,
+  })
+  assert.throws(
+    () =>
+      compileNavigationViews(
+        {
+          sidebar: [
+            { kind: "document", ref: doc("guide/intro", { section: "body" }), anchor: "install" },
+          ],
+        },
+        editions,
+        index,
+      ),
+    { code: "DOCS_NAVIGATION_INVALID" },
+  )
+})

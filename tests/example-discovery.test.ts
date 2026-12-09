@@ -46,3 +46,35 @@ test("metadata modules require a trusted host and nested file paths stay within 
     /cannot load trusted metadata modules/,
   )
 })
+
+test("discovery selects host contexts independently of the example runtime", async () => {
+  const discovered = examples({
+    root: "demo",
+    discover: [
+      () => [
+        { id: "widget", module: "react/widget.tsx", when: { framework: "react", locale: "en" } },
+      ],
+    ],
+    frameworkAliases: { next: "react" },
+    contexts: {
+      react: { framework: "react", integration: "react" },
+      next: { framework: "react", integration: "next" },
+    },
+    frameworkDefaults: {
+      react: { setup: { environment: "React" } },
+      next: { setup: { environment: "Next.js" } },
+    },
+  })
+  const variants = (await discovered.load(host)).records ?? []
+  assert.deepEqual(
+    variants.map((record) => [
+      record.dimensions,
+      record.example?.example.framework,
+      record.example?.example.setup?.environment,
+    ]),
+    [
+      [{ locale: "en", framework: "react", integration: "react" }, "react", "React"],
+      [{ locale: "en", framework: "react", integration: "next" }, "react", "Next.js"],
+    ],
+  )
+})

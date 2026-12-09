@@ -8,6 +8,7 @@ import {
 import { dimensionDirectories } from "./dimension-directories.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import type { SourceContext } from "./source.js"
+import type { DerivationOverlay } from "./content-derivation.js"
 
 export function dimensionDataPath(source: string, code = "DOCS_DATA_INVALID") {
   const { directories, context } = dimensionDirectories(source.split("/"), (message) => {
@@ -84,6 +85,43 @@ function field(data: Record<string, unknown> | undefined, path: readonly string[
   return { owner, key }
 }
 
+/** Paths of upstream fields that hold text. An overlay replaces a list as one field. */
+function textFields(value: unknown, path: string[] = []): string[][] {
+  if (typeof value === "string") return value.trim() ? [path] : []
+  if (Array.isArray(value)) return value.some((item) => textFields(item).length) ? [path] : []
+  if (isRecord(value))
+    return Object.entries(value).flatMap(([key, item]) => textFields(item, [...path, key]))
+  return []
+}
+
+/**
+ * Field-level review of an overlaid variant. A field is reviewed when an applied edit at or above it records the
+ * upstream `from` value, which the build verifies. Every other upstream text field is pending.
+ */
+function overlayReview(
+  overlays: readonly DataVariant[],
+  original: Record<string, unknown> | undefined,
+  applied: readonly { path: readonly string[]; verified: boolean }[],
+): DerivationOverlay | undefined {
+  const owner = overlays.reduce<DataVariant | undefined>(
+    (best, variant) =>
+      !best || Object.keys(variant.context).length >= Object.keys(best.context).length
+        ? variant
+        : best,
+    undefined,
+  )
+  if (!owner) return
+  const reviewed = new Set(
+    applied.filter(({ verified }) => verified).map(({ path }) => canonicalJson(path)),
+  )
+  return {
+    source: owner.source,
+    pending: textFields(original).filter(
+      (path) => !path.some((_, index) => reviewed.has(canonicalJson(path.slice(0, index + 1)))),
+    ),
+  }
+}
+
 /** Resolve explicit edits at field granularity. Plain objects still describe complete variants. */
 export function resolveDimensionData(
   variants: readonly DataVariant[],
@@ -93,6 +131,7 @@ export function resolveDimensionData(
   const complete: DataVariant[] = []
   const fields = new Map<string, { edit: FieldEdit; variant: DataVariant; context: Context }[]>()
   const seen = new Map<string, string>()
+  const overlays: DataVariant[] = []
   for (const variant of variants) {
     const selector = canonicalJson(variant.context)
     const prior = seen.get(selector)
@@ -108,6 +147,7 @@ export function resolveDimensionData(
     if (!matchesCondition(variant.context, context)) continue
     const overlay = edits(variant)
     if (overlay) {
+      overlays.push(variant)
       for (const edit of overlay) {
         const key = canonicalJson(edit.path)
         const candidates = fields.get(key) ?? []
@@ -126,21 +166,26 @@ export function resolveDimensionData(
   const provenance = new Map<string, { source: string; revision: string }>()
   if (base) provenance.set(base.source, { source: base.source, revision: base.revision })
   if (!fields.size) {
+    const review = overlayReview(overlays, original, [])
     if (base)
       return {
         data: base.data,
         provenance: [...provenance.values()],
         paths: undefined,
         applied: [],
+        ...(review && { review }),
       }
-    if (defaults) return { data: defaults, provenance: [], paths: [], applied: [] }
+    if (defaults)
+      return { data: defaults, provenance: [], paths: [], applied: [], ...(review && { review }) }
     return
   }
   if (!base && !defaults)
     invalid(fields.values().next().value![0]!.variant.source, "An overlay requires base data.")
 
   const data = structuredClone(base?.data ?? defaults!)
-  const applied: { path: string[]; source: string }[] = []
+  const applied: { path: string[]; source: string; verified: boolean }[] = []
+  const appliedPaths = new Set<string>()
+  const ancestorPaths = new Set<string>()
   for (const [label, candidates] of fields) {
     const choices = candidates.map((candidate) => ({ context: candidate.context, candidate }))
     const result = resolveContext<{ context: Context; candidate?: (typeof candidates)[number] }>(
@@ -154,15 +199,13 @@ export function resolveDimensionData(
     if (result.status !== "exact" || !result.value.candidate) continue
     const { edit, variant } = result.value.candidate
     const { path } = edit
-    if (
-      applied.some(({ path: other }) =>
-        path
-          .slice(0, Math.min(path.length, other.length))
-          .every((part, index) => part === other[index]),
-      )
-    )
+    // Match against already applied paths in both directions, without scanning the overlay.
+    const prefixes = path.slice(1).map((_, index) => canonicalJson(path.slice(0, index + 1)))
+    if (ancestorPaths.has(label) || prefixes.some((prefix) => appliedPaths.has(prefix)))
       invalid(variant.source, "Overlapping overlay field " + label + ".")
-    applied.push({ path, source: variant.source })
+    appliedPaths.add(label)
+    for (const prefix of prefixes) ancestorPaths.add(prefix)
+    applied.push({ path, source: variant.source, verified: Object.hasOwn(edit, "from") })
     const { owner, key } = field(data, path, variant.source)
     if (Object.hasOwn(edit, "from")) {
       const upstream = field(original, path, variant.source)
@@ -176,11 +219,13 @@ export function resolveDimensionData(
     owner[key] = edit.value
     provenance.set(variant.source, { source: variant.source, revision: variant.revision })
   }
+  const review = overlayReview(overlays, original, applied)
   return {
     data,
     provenance: [...provenance.values()],
     paths: base ? undefined : applied.map(({ path }) => path),
-    applied,
+    applied: applied.map(({ path, source }) => ({ path, source })),
+    ...(review && { review }),
   }
 }
 
@@ -199,6 +244,8 @@ export async function readDimensionData<Data>(
     revision: string
     provenance: { source: string; revision: string }[]
     paths?: readonly (readonly string[])[]
+    /** Present when field overlays apply. Filter `pending` to the fields a record reads before attaching it. */
+    review?: DerivationOverlay
   }[]
 > {
   const filename = path.slice(path.lastIndexOf("/") + 1)
@@ -226,7 +273,7 @@ export async function readDimensionData<Data>(
     [...placements.values()].map(async ({ context, source }) => {
       const resolved = resolveDimensionData(captured, context, defaults)
       if (!resolved) invalid(source, "An overlay requires base data.")
-      const { data, provenance, paths } = resolved
+      const { data, provenance, paths, review } = resolved
       const result = await schema["~standard"].validate(data)
       if (result.issues) invalid(source, result.issues[0]?.message ?? "Invalid data.")
       return {
@@ -239,6 +286,7 @@ export async function readDimensionData<Data>(
           "",
         provenance,
         paths,
+        ...(review && { review }),
       }
     }),
   )
