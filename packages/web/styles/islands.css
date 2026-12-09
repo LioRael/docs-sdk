@@ -479,6 +479,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
       > .brand {
         align-self: start;
+        padding-inline: 8px;
         line-height: 32px;
       }
 
@@ -487,7 +488,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         align-self: start;
       }
 
-      :is(.docs-product-sections, .docs-language-picker, .docs-header-preferences, .search) {
+      :is([data-docs-nav="primary"], .docs-language-picker, .docs-header-preferences, .search) {
         align-self: start;
       }
 
@@ -602,7 +603,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         gap: 2px;
       }
 
-      :is(li > a, .nav-folder > summary) {
+      :is(a, .nav-folder > summary) {
         min-block-size: 32px;
         align-content: center;
         padding: 0 8px;
@@ -756,8 +757,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         text-decoration: none;
       }
 
-      .nav-folder > summary,
-      .nav-folder > [data-slot="collapsible"] > [data-slot="collapsible-trigger"] {
+      .nav-folder:not([data-collapsed]) > summary,
+      .nav-folder:not([data-collapsed])
+        > [data-slot="collapsible"]
+        > [data-slot="collapsible-trigger"] {
         padding-inline-start: var(--islands-mobile-nav-inset);
       }
     }
@@ -3819,7 +3822,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         scrollbar-width: none;
       }
 
-      .docs-product-sections a {
+      > [data-docs-nav="primary"] a {
+        display: inline-flex;
+        align-items: center;
         padding-inline: 4px;
         flex: none;
         min-block-size: 25px;
@@ -3828,7 +3833,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         text-decoration: none;
       }
 
-      .docs-product-sections a:is(:hover, [aria-current]) {
+      > [data-docs-nav="primary"] a:is(:hover, [aria-current]) {
         background: var(--islands-hover);
       }
     }
