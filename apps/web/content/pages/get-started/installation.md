@@ -27,7 +27,13 @@ npm run build
 
 For static hosting, deploy the contents of `dist/site/`. For request-time rendering with the built-in Site server, follow [Deploy a site](/site/deploy/#serve-the-site-at-request-time). The generated project records the compatible package versions and commands in its own `package.json`.
 
-The 0.4.0 starter renders the Site with Solid 2. The source checkout additionally supports `--renderer react` and `site: { renderer: "react" }`. These options are not available in 0.4.0. To try React in a standalone Site before a release includes it, use the [matching source tarballs](/reference/compatibility/#release-behavior). To render documents within an app that owns its routes, use a [Framework host starter](/framework/hosts/) instead.
+The default Site renderer is Solid 2. To start a standalone Site with React instead, use the renderer option available since 0.5.0:
+
+```sh
+npm create docs-sdk@latest handbook -- --renderer react
+```
+
+Then follow the same install and preview steps. The React starter sets `site: { renderer: "react" }` in its configuration. To render documents within an app that owns its routes, use a [Framework host starter](/framework/hosts/) instead.
 
 ## Add docs to an existing repository
 
@@ -41,4 +47,4 @@ Move one real guide into `content/guide/`, preserve its title, then build and op
 npm ls @docs-sdk-dev/site @docs-sdk-dev/cli
 ```
 
-For agent-assisted setup, install the [official Skill for your product](/agent/skills/). Use the installed package manual, README and public declarations for version-specific instructions. This website tracks the source tree, which can be ahead of the npm release. The [compatibility reference](/reference/compatibility/#release-behavior) lists what 0.4.0 includes and what is still unreleased.
+For agent-assisted setup, install the [official Skill for your product](/agent/skills/). Use the installed package manual, README and public declarations for version-specific instructions. This website tracks the source tree, which can be ahead of the npm release. The [compatibility reference](/reference/compatibility/#release-behavior) compares the released versions and the source checkout.

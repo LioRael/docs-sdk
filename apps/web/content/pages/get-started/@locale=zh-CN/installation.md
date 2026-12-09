@@ -26,7 +26,13 @@ npm run build
 
 使用静态托管时，部署 `dist/site/` 下的内容。若要用内置的 Site 服务器在收到请求时渲染页面，请阅读[部署站点](/zh-CN/site/deploy/#serve-the-site-at-request-time)。生成项目的 `package.json` 记录了兼容的软件包版本和可用命令。
 
-0.4.0 的 Site 模板使用 Solid 2 渲染。源码工作区还支持 `--renderer react` 和 `site: { renderer: "react" }`，但 0.4.0 不支持。想提前在独立 Site 中试用 React，请安装[同一源码版本构建的软件包](/zh-CN/reference/compatibility/#release-behavior)。如果应用自行管理路由，请改用 [Framework 宿主模板](/zh-CN/framework/hosts/)。
+Site 默认使用 Solid 2 渲染。自 0.5.0 起，可用以下选项创建由 React 渲染的独立 Site：
+
+```sh
+npm create docs-sdk@latest handbook -- --renderer react
+```
+
+之后按上文步骤安装依赖并预览。React 模板会设置 `site: { renderer: "react" }`。如果应用自行管理路由，请使用 [Framework 宿主模板](/zh-CN/framework/hosts/)。
 
 ## 在现有仓库中添加文档
 
@@ -40,4 +46,4 @@ npm run build
 npm ls @docs-sdk-dev/site @docs-sdk-dev/cli
 ```
 
-Agent 可按任务安装[官方 Skill](/zh-CN/agent/skills/)。使用已安装版本的手册、README 和公开类型确认可用接口。官网跟随源代码更新，可能领先于 npm 发布。[兼容性参考](/zh-CN/reference/compatibility/#release-behavior)列出了 0.4.0 包含的功能和尚未发布的功能。
+Agent 可按任务安装[官方 Skill](/zh-CN/agent/skills/)。使用已安装版本的手册、README 和公开类型确认可用接口。官网跟随源代码更新，可能领先于 npm 发布。[兼容性参考](/zh-CN/reference/compatibility/#release-behavior)对照了各 npm 版本和源码发行版。

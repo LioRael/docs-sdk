@@ -7,17 +7,17 @@ description: "Check runtime requirements, package versions and the framework bou
 
 The producer CLI and Site build run on Node.js 22.12 or later. The repository uses Bun for workspace development. A consumer can install the packages with its existing package manager. Read the installed manifests for exact dependency and peer versions.
 
-| Consumer             | Runtime boundary                                                                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Static Site          | Build on Node and deploy to static hosting. The Site renders with Solid 2. React rendering with `site.renderer` is available from source, not in 0.4.0.                              |
-| Site SSR             | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands.                                                |
-| Solid Framework      | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use.                                                                    |
-| React Framework      | Render pages, embedded documentation and interactive components in a React 19 application that owns routing and layout.                                                              |
-| Next.js              | App Router uses the React Framework for static pages and authorized request-time views of the same publication.                                                                      |
-| Astro                | Astro 7 owns static routes or request-time rendering and can activate islands from four frameworks. See [Astro integration](/framework/hosts/astro/). The package is not yet on npm. |
-| Custom host          | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication.                                                 |
-| Node consumer        | The Reader's Node subpath resolves installed documentation relative to the importing module.                                                                                         |
-| Compiler or provider | Core handles framework-independent facts and projections. Install the TypeScript or OpenAPI provider only when the input requires it.                                                |
+| Consumer             | Runtime boundary                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Static Site          | Build on Node and deploy to static hosting. Solid 2 is the default. Select React with `site.renderer` in 0.5.0 or later.                                                                                |
+| Site SSR             | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands.                                                                   |
+| Solid Framework      | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use.                                                                                       |
+| React Framework      | Render pages, embedded documentation and interactive components in a React 19 application that owns routing and layout.                                                                                 |
+| Next.js              | App Router uses the React Framework for static pages and authorized request-time views of the same publication.                                                                                         |
+| Astro                | Astro 7 owns static routes or request-time rendering and can activate islands from four frameworks. See [Astro integration](/framework/hosts/astro/). The Astro adapter is published starting in 0.5.0. |
+| Custom host          | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication.                                                                    |
+| Node consumer        | The Reader's Node subpath resolves installed documentation relative to the importing module.                                                                                                            |
+| Compiler or provider | Core handles framework-independent facts and projections. Install the TypeScript or OpenAPI provider only when the input requires it.                                                                   |
 
 The Site can mount declared Solid, React, Vue or Svelte component islands with the appropriate framework dependencies. The rest of the page continues to use the Site renderer. A framework island is a narrower integration than a complete host adapter.
 
@@ -37,9 +37,9 @@ Substitute the package you plan to use for Reader in the first command. For a pa
 
 ## Compare the published and source contracts [#release-behavior]
 
-The current npm release of Core, CLI, and Site is 0.4.0. The source packages also declare 0.5.0. The source version is not a claim that npm serves the same version. Select all runtime packages from one distribution. A version string alone cannot identify the API layout, so check for the capability you need.
+The current npm release of Core, CLI, and Site is 0.5.0. The source packages also declare 0.5.0. The checkout can contain changes newer than the registry tarballs. Select all runtime packages from one distribution and check the exports of the package you installed.
 
-| Task                        | npm 0.3.0                                                           | npm 0.4.0                                                            | Source after 0.4.0                      |
+| Task                        | npm 0.3.0                                                           | npm 0.4.0                                                            | npm 0.5.0 and source                    |
 | --------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------- |
 | Edit a Markdown draft       | Use `@docs-sdk-dev/core/edit` with a ContentStore.                  | The same entry supports the checked edit and revision-conflict flow. | Same as 0.4.0.                          |
 | Read a publication          | Use an available Reader entry such as `@docs-sdk-dev/core/reader`.  | Use the standalone `@docs-sdk-dev/reader`.                           | Same as 0.4.0.                          |
@@ -49,9 +49,9 @@ The current npm release of Core, CLI, and Site is 0.4.0. The source packages als
 | Publish a WebMCP page       | Not available.                                                      | `publish.webMcp()` from `@docs-sdk-dev/node/config`.                 | Same as 0.4.0.                          |
 | Render the Site with React  | Not available.                                                      | Not available. The creator rejects `--renderer`.                     | `--renderer react` and `site.renderer`. |
 
-Other source changes since 0.4.0 include template section companions such as `guide.setup.section.mdx`, document composition with `DocumentProp`, and the Astro package. The [pending changesets](https://github.com/LioRael/docs-sdk/tree/main/.changeset) describe the rest of the next release. To try an unreleased capability, build tarballs from one source checkout with `bun run release:pack <directory>` and install every Docs SDK package your project uses from that directory.
+The 0.5.0 release includes the [Astro adapter](/framework/hosts/astro/) and the React Site renderer. To try a source-only capability, build tarballs from one checkout with `bun run release:pack <directory>` and install every Docs SDK package your project uses from that directory. The [pending changesets](https://github.com/LioRael/docs-sdk/tree/main/.changeset) track unpublished changes.
 
-The comparison installs the exact 0.3.0 and 0.4.0 registry tarballs in clean projects, checks their integrity in the npm lockfile, and runs the same fixtures with the workspace build. It checks a Markdown edit with retained line endings and a stale write, a pinned public revision, configuration exports, the development Workbench route, `docs start`, and whether the creator accepts `--renderer`. Scope these results to those fixtures.
+The comparison installs the exact 0.3.0, 0.4.0, and 0.5.0 registry tarballs in clean projects, checks their integrity in the npm lockfile, and runs the same fixtures with the workspace build. It checks a Markdown edit with retained line endings and a stale write, a pinned public revision, configuration exports, the development Workbench route, `docs start`, and whether the creator accepts `--renderer`. Scope these results to those fixtures.
 
 ## Workbench [#workbench]
 

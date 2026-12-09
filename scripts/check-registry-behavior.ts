@@ -8,11 +8,12 @@ import { createInterface } from "node:readline"
 import { PassThrough } from "node:stream"
 
 const registry = "https://registry.npmjs.org"
-// The current npm release, plus 0.3.0 as a historical baseline. Each pins the exact tarballs the guide describes.
+// The current npm release plus exact tarballs for earlier behavior baselines.
 const releasePins: readonly {
   version: string
   role: "historical" | "current"
   config: string
+  rendererDependencies?: readonly string[]
   integrity: Readonly<Record<string, string>>
 }[] = [
   {
@@ -30,7 +31,7 @@ const releasePins: readonly {
   },
   {
     version: "0.4.0",
-    role: "current",
+    role: "historical",
     config: "@docs-sdk-dev/node/config",
     integrity: {
       "@docs-sdk-dev/cli":
@@ -41,6 +42,31 @@ const releasePins: readonly {
         "sha512-KgtuUYrbjEJ2p55wP34iVH5tIV9MKSX63OIC4iEN1AzOP4Gt042OcS9oAw6Crrq4cR+sSB2lFStQHcMqXSTpeA==",
       "create-docs-sdk":
         "sha512-iGI0G6wKqj0a6cxEv9nqf5BGslF/FwKu/6ajufuoEWAvhF7w87Pe5sInpk89j/S7e7EO/rxDPX9XDXNHAXPJkQ==",
+    },
+  },
+  {
+    version: "0.5.0",
+    role: "current",
+    config: "@docs-sdk-dev/node/config",
+    rendererDependencies: [
+      "@solidjs/vite-plugin@3.0.1",
+      "@solidjs/web@2.0.3",
+      "@ui-sdk/solid@0.1.0-beta.24",
+      "solid-js@2.0.3",
+    ],
+    integrity: {
+      "@docs-sdk-dev/cli":
+        "sha512-DU+dcTbTpr8Eda4O0wsZAf9FMsrY3AFU3MceIl5DYxuPOjblRCTD45EFT4Z8z10TsnNwxtwAlQWK8B7fjyzzaQ==",
+      "@docs-sdk-dev/core":
+        "sha512-PFkebKWsxF03s0dT5N2iUE20y1O0mzZs6Ze7mTkPCW5BQ8DPUwyY4kvaMJ/lhQrCQ5o4c5PA/iWZQiDkcivi0Q==",
+      "@docs-sdk-dev/node":
+        "sha512-2TFS5UBTiEbIaDKJVueb3Ps9NiDBevKMyq86bNeJNZnBA37HSWwjuLX2EA3TjS+gRRO4j+5P+1pxjncHfNy2XQ==",
+      "@docs-sdk-dev/site":
+        "sha512-CxvirIzEqhg62wSe5X3kREOvDR/N4l12ofo+T69yX0cL3/8Xy7dY7wrgZH8dwMydxLL2xsU9ag1KYsj2MG+4fQ==",
+      "@docs-sdk-dev/solid":
+        "sha512-B/4rQW3bmoS7DiLdzKKb//BXVGEuLsDz4Dp3umE6Hkc7B/AQDVzAVBqJCp1/Z5YzKDyJ03vvbYn65tZgAW7iAw==",
+      "create-docs-sdk":
+        "sha512-4D31CeKJxt5niYZYffL17JdmUYnT6cXF13cOrQusF9g3JPJ5S+iO0UAg4ktarmveH40h+Z3jYJS6jaYM+8M3EQ==",
     },
   },
 ]
@@ -256,6 +282,7 @@ try {
         "--no-audit",
         "--no-fund",
         ...release.published.map(({ name, version }) => `${name}@${version}`),
+        ...(release.rendererDependencies ?? []),
       ],
       { cwd: installed, stdio: ["ignore", "ignore", "inherit"], timeout: 120_000 },
     )
@@ -270,7 +297,9 @@ try {
       assert.equal(metadata.resolved, tarball, name)
       assert.equal(metadata.integrity, integrity, name)
     }
-    const npm = await observe(installed, release.config)
+    const npm = await observe(installed, release.config).catch((cause: unknown) => {
+      throw new Error(`Could not verify npm ${release.version}`, { cause })
+    })
     assert.deepEqual(workspace.edit, npm.edit, release.version)
     assert.deepEqual(workspace.check, npm.check, release.version)
     observed.push({
@@ -281,9 +310,9 @@ try {
       ...npm,
     })
   }
-  const [historical, current] = observed
+  const [legacy, previous, current] = observed
   const unavailable = { status: 404, editor: false }
-  assert.deepEqual(features(historical!), {
+  assert.deepEqual(features(legacy!), {
     workbenchOption: false,
     workbenchBundleEntry: false,
     webMcp: null,
@@ -292,8 +321,8 @@ try {
     siteRendererOption: false,
     workbench: { default: unavailable, requested: unavailable },
   })
-  // 0.4.0 shipped these capabilities. React Site rendering is newer than the release.
-  assert.deepEqual(features(current!), {
+  // 0.4.0 shipped these capabilities, but not React Site rendering.
+  assert.deepEqual(features(previous!), {
     workbenchOption: true,
     workbenchBundleEntry: true,
     webMcp: { id: "webmcp", version: "1", requires: ["markdown"] },
@@ -302,21 +331,17 @@ try {
     siteRendererOption: false,
     workbench: { default: unavailable, requested: { status: 200, editor: true } },
   })
-  assert.deepEqual(features(workspace), {
-    workbenchOption: true,
-    workbenchBundleEntry: true,
-    webMcp: { id: "webmcp", version: "1", requires: ["markdown"] },
-    nodeInternalProject: true,
-    siteSsrStart: true,
-    siteRendererOption: true,
-    workbench: { default: unavailable, requested: { status: 200, editor: true } },
-  })
+  const releasedFeatures = { ...features(previous!), siteRendererOption: true }
+  assert.deepEqual(features(current!), releasedFeatures)
+  assert.deepEqual(features(workspace), releasedFeatures)
   const sourcePackages = await Promise.all(
-    releases[1]!.published.map(async ({ name }) => {
-      const manifestPath = join(source, "node_modules", name, "package.json")
-      const { version } = JSON.parse(await readFile(manifestPath, "utf8")) as { version: string }
-      return { name, version }
-    }),
+    releases
+      .find(({ role }) => role === "current")!
+      .published.map(async ({ name }) => {
+        const manifestPath = join(source, "node_modules", name, "package.json")
+        const { version } = JSON.parse(await readFile(manifestPath, "utf8")) as { version: string }
+        return { name, version }
+      }),
   )
   console.log(
     JSON.stringify(
