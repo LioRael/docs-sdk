@@ -115,7 +115,7 @@ test("the mobile product navigation opens the correct section and retires histor
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("http://localhost/")
+  await page.goto("http://localhost/get-started/introduction/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
   const header = page.getByRole("banner")
   await header.getByRole("combobox", { name: "Docs Site product" }).click()
