@@ -3,15 +3,41 @@ import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
 
 export const frameworkDimension = defineDimension({
   kind: "preference",
-  values: ["solid", "react", "next"],
+  values: ["solid", "react"],
   default: "solid",
   persistence: "local",
   when: { product: "products/framework" },
   label: "Framework",
   presentation: {
-    valueLabels: { solid: "SolidJS", react: "React", next: "Next.js" },
+    valueLabels: { solid: "SolidJS", react: "React" },
   },
 })
+export const integrationDimension = defineDimension({
+  kind: "preference",
+  values: ["react", "next"],
+  default: "react",
+  persistence: "local",
+  when: { product: "products/framework", framework: "react" },
+  label: "Integration",
+  presentation: {
+    valueLabels: { react: "Pure React", next: "Next.js" },
+  },
+})
+
+export const hostContexts = {
+  solid: { framework: "solid" },
+  react: { framework: "react", integration: "react" },
+  next: { framework: "react", integration: "next" },
+} as const
+
+export const integration = defineContextKey({
+  id: "integration",
+  values: integrationDimension.values,
+  default: integrationDimension.default,
+  writable: true,
+  url: true,
+})
+
 export const frameworkValues = frameworkDimension.values
 export const framework = defineContextKey({
   id: "framework",
@@ -54,13 +80,14 @@ export const project = defineContextKey({
 })
 
 const keys = [goal.id, siteGoal.id, sdkGoal.id, project.id]
-const readingGrants = { read: [framework.id] }
+const hostKeys = [framework.id, integration.id]
+const readingGrants = { read: hostKeys }
 
 export default defineContext({
   keys: [goal, siteGoal, sdkGoal, project],
-  dimensions: [framework.id],
+  dimensions: hostKeys,
   grants: {
-    Tabs: { read: [...keys, framework.id], write: keys },
+    Tabs: { read: [...keys, ...hostKeys], write: keys },
     "framework-document": readingGrants,
     "framework-reference-preview": readingGrants,
     "framework-search": readingGrants,

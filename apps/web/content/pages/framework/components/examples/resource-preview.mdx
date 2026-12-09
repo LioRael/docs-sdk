@@ -16,7 +16,7 @@ description: "Present an executable preview of a published resource while preser
 This preview comes from the site's build-profile resource provider. The profile captures and compiles the entry as an ESM asset. Its `mount({ host, signal })` reads the actual publication manifest and returns a disposer. The source disclosure shows the captured module that builds the preview.
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 For Next.js, use `esbuildBuildProfile()` in the producer and serve the compiled publication assets from the App Router resource route.
 

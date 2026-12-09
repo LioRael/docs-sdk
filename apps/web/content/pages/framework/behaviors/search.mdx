@@ -61,7 +61,7 @@ Pass the store's status, current query and optional labels for loading, failure 
 Import from `@docs-sdk-dev/solid/search`. It exposes the store state as Solid accessors, starts an initial query in the browser, and calls `destroy()` automatically if created in a Solid owner. Retain your own cleanup when using it outside an owner.
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 For the current framework, use [the matching behavior](#usesearchbehavior).
 
@@ -71,7 +71,7 @@ For the current framework, use [the matching behavior](#usesearchbehavior).
 ## useSearchBehavior
 
 <ContextContent>
-<When framework="react next">
+<When framework="react">
 
 Import from `@docs-sdk-dev/react/search`. It bridges `createSearchStore` through `useSyncExternalStore` and starts an initial query after commit. The hook exposes the current snapshot and actions. Keep the callback and filter policy in the client host.
 
@@ -91,7 +91,7 @@ For the current framework, use [the matching behavior](#createsearchbehavior).
 Import from `@docs-sdk-dev/solid/search` under `DocsProvider`. It supplies the publication's runtime search function and forwards request filters and the abort signal. Pass settings such as `historyLimit` or a hit `select` callback.
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 For the current framework, use [the matching behavior](#useruntimesearchbehavior).
 
@@ -101,7 +101,7 @@ For the current framework, use [the matching behavior](#useruntimesearchbehavior
 ## useRuntimeSearchBehavior
 
 <ContextContent>
-<When framework="react next">
+<When framework="react">
 
 Import from `@docs-sdk-dev/react/search` under the React runtime provider. It wraps the React search hook with the current publication's backend. The request's filters and signal are forwarded to that backend.
 

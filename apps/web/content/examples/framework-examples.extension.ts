@@ -1,6 +1,7 @@
 import { defineExampleSet } from "@docs-sdk-dev/core/authoring"
 import { schema } from "@docs-sdk-dev/core"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
+import { hostContexts } from "../contexts/framework.context.ts"
 
 const directory = "content/examples/_components/framework"
 const controls = directory + "/controls.solid.tsx"
@@ -50,6 +51,7 @@ const defaults = {
 const shared = {
   prefix: "framework-",
   frameworkAliases: { next: "react" },
+  contexts: hostContexts,
   defaults,
   sharedFiles: [styles],
 }

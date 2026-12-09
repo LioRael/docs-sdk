@@ -138,3 +138,44 @@
   max-block-size: 24rem;
   margin-block: 0.5rem 0;
 }
+
+@scope (html[data-docs-preset="default"]:is([data-docs-islands-site], :has([data-docs-islands-shell]))) {
+  .api-request {
+    padding: 12px;
+    border: 0;
+    border-radius: calc(var(--islands-component-radius) + 12px);
+    background: var(--islands-block);
+
+    .api-request-panel {
+      padding: 8px 0 0;
+    }
+
+    .api-request-group {
+      border: 0;
+      border-radius: var(--islands-component-radius);
+      background: var(--docs-color-elevated);
+    }
+
+    :is(input, textarea) {
+      max-inline-size: 100%;
+      border-color: transparent;
+      border-radius: var(--islands-component-radius);
+      background: var(--docs-color-surface);
+    }
+
+    :is(.api-request-trigger, button:not(.api-request-trigger)) {
+      min-block-size: 32px;
+      padding-inline: 10px;
+      border: 0;
+      border-radius: var(--islands-control-radius);
+      background: var(--docs-color-surface);
+      color: var(--fg);
+      font: 450 13px/18px var(--docs-typography-body);
+
+      &:hover:not(:disabled, [data-disabled]),
+      &[aria-expanded="true"] {
+        background: var(--islands-hover);
+      }
+    }
+  }
+}

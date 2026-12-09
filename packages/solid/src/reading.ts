@@ -66,50 +66,59 @@ function Preference(props: PreferenceProps) {
   )
   const renderSelect = (components: typeof import("@ui-sdk/solid/select")) => {
     const { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } = components
-    return createComponent(Select<string>, {
-      get value() {
-        return current() ?? null
-      },
-      get disabled() {
-        return disabled()
-      },
-      onValueChange(next, details) {
-        if (next === null || !choose(next)) details.cancel()
-      },
+    const renderControl = () =>
+      createComponent(Select<string>, {
+        get value() {
+          return current() ?? null
+        },
+        get disabled() {
+          return disabled()
+        },
+        onValueChange(next, details) {
+          if (next === null || !choose(next)) details.cancel()
+        },
+        get children() {
+          return [
+            createComponent(SelectLabel, {
+              get children() {
+                return props.label
+              },
+            }),
+            createComponent(SelectTrigger, {
+              get children() {
+                const value = current()
+                return value === undefined ? props.placeholder : optionLabel(value)
+              },
+            }),
+            createComponent(SelectContent, {
+              ...{ "data-docs-select-options": "" },
+              get children() {
+                return choices().map((value) =>
+                  createComponent(SelectItem<string>, {
+                    value,
+                    get disabled() {
+                      return !available(value)
+                    },
+                    get children() {
+                      return optionLabel(value)
+                    },
+                  }),
+                )
+              },
+            }),
+          ]
+        },
+      })
+    return dynamic(() => "div" as const)({
+      ...{ "data-docs-reading-control": "" },
       get children() {
-        return [
-          createComponent(SelectLabel, {
-            get children() {
-              return props.label
-            },
-          }),
-          createComponent(SelectTrigger, {
-            get children() {
-              const value = current()
-              return value === undefined ? props.placeholder : optionLabel(value)
-            },
-          }),
-          createComponent(SelectContent, {
-            get children() {
-              return choices().map((value) =>
-                createComponent(SelectItem<string>, {
-                  value,
-                  get disabled() {
-                    return !available(value)
-                  },
-                  get children() {
-                    return optionLabel(value)
-                  },
-                }),
-              )
-            },
-          }),
-        ]
+        return renderControl()
       },
     })
   }
   const renderNative = () =>
     dynamic(() => "label" as const)({
+      ...{ "data-docs-reading-control": "" },
       get children() {
         return [
           props.label,

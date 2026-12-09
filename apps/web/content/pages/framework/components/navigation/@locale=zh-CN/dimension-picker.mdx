@@ -23,7 +23,7 @@ export function FrameworkSelect(props: {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -52,7 +52,7 @@ export function FrameworkSelect(props: {
 ## 渲染与投影 [#rendering-and-projection]
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
 
@@ -69,7 +69,7 @@ export function FrameworkSelect(props: {
 [`@docs-sdk-dev/solid/dimension-picker`](/zh-CN/reference/api/solid-dimension-picker/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/dimension-picker`](/zh-CN/reference/api/react-dimension-picker/)
 

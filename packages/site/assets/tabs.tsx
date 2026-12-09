@@ -1,6 +1,5 @@
 import type { IslandContext } from "@docs-sdk-dev/web/context-bridge"
 import { watchContentTabAnchor } from "@docs-sdk-dev/web/choices"
-import { TabsIndicator } from "@ui-sdk/solid/tabs"
 import { ContentTabs } from "@docs-sdk-dev/solid/content/choices"
 import { createSignal } from "solid-js"
 import { render } from "@solidjs/web"
@@ -39,7 +38,6 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
               {panel.label}
             </TabsTab>
           ))}
-          {code && !fumadocs && <TabsIndicator />}
         </TabsList>
         {panels.map((panel) => (
           <TabsPanel value={panel.value}>

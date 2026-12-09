@@ -1,4 +1,4 @@
-import { createComponent, createMemo, For } from "solid-js"
+import { createComponent, createMemo, For, merge } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import {
   Select as SelectRoot,
@@ -22,10 +22,12 @@ export interface SelectProps {
   label: string
   items: readonly SelectOption[]
   value?: string | null
+  displayValue?: string
   onValueChange(value: string | null): void
   leading?: JSX.Element
   showLabel?: boolean
   triggerClass?: string
+  triggerData?: Readonly<Partial<Record<`data-${string}`, string>>>
   valueClass?: string
   disabled?: boolean
   defaultOpen?: boolean
@@ -68,24 +70,30 @@ export function Select(props: SelectProps) {
               return props.label
             },
           }),
-        createComponent(SelectTrigger, {
-          get class() {
-            return props.triggerClass
-          },
-          get "aria-label"() {
-            return props.label
-          },
-          get children() {
-            return [
-              props.leading,
-              createComponent(SelectValue, {
-                get class() {
-                  return props.valueClass
-                },
-              }),
-            ]
-          },
-        }),
+        createComponent(
+          SelectTrigger,
+          merge(() => props.triggerData ?? {}, {
+            get class() {
+              return props.triggerClass
+            },
+            get "aria-label"() {
+              return props.label
+            },
+            get children() {
+              return [
+                props.leading,
+                createComponent(SelectValue, {
+                  get class() {
+                    return props.valueClass
+                  },
+                  get children() {
+                    return props.displayValue
+                  },
+                }),
+              ]
+            },
+          }),
+        ),
         createComponent(SelectContent, {
           alignItemWithTrigger: false,
           get class() {

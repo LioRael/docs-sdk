@@ -24,7 +24,7 @@ export function FrameworkSelect(props: {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -53,7 +53,7 @@ Give `DocumentDimensionPicker` the current document record from the manifest and
 ## Rendering and projection
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -70,7 +70,7 @@ Provide edition links through a server-rendered navigation or `DimensionSwitcher
 [`@docs-sdk-dev/solid/dimension-picker`](/reference/api/solid-dimension-picker/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/dimension-picker`](/reference/api/react-dimension-picker/)
 

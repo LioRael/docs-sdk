@@ -54,7 +54,10 @@ export function createSelectWidthTransition() {
             continue
           }
           const motion = element.animate(
-            [{ inlineSize: `${start}px` }, { inlineSize: `${end}px` }],
+            [
+              { inlineSize: `${start}px`, overflow: "clip" },
+              { inlineSize: `${end}px`, overflow: "clip" },
+            ],
             { duration: 190, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
           )
           active.set(element, motion)

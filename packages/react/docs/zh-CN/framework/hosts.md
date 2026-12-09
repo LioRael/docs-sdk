@@ -92,4 +92,4 @@ docs prepare-web --private-output .docs-sdk/private-publication.json
 
 浏览器入口会遵循组件的激活策略加载。使用 `activation: "interaction"` 时，读者先看到可移植投影，需要时再打开交互组件。Context 访问受宿主授权范围限制。如果组件只在受保护文档中使用，它不会纳入 React 和 Next.js 的公开客户端注册表，这些宿主仍保留其可移植投影。
 
-在已有 React 宿主中，`@docs-sdk-dev/node` 的 `writePackageIslands()` 可从公开 Web 发布物生成客户端注册表。导入生成的 `PackageIslands`，传入 `DocsPage` 的 `islands` 插槽。Next 的 `buildPublication()` 会在准备构建时生成注册表。
+在已有 React 宿主中，`@docs-sdk-dev/node` 的 `writePackageIslands()` 可从公开 Web 发布物生成客户端注册表。导入生成的 `PackageIslands`，传入 `DocsPage` 的 `islands` 插槽。

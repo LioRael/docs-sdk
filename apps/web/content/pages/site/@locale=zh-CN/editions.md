@@ -45,7 +45,8 @@ export default defineConfig({
 
 ```yaml
 when:
-  framework: [react, next]
+  framework: react
+  integration: next
 ```
 
 目录的 `_meta.json` 可以用 `defaults.when` 设置共同条件。子目录、页面和生成记录可继续添加条件，发布器会要求继承的条件全部成立。`[any, …]` 表示任选其一，`[all, …]` 要求全部成立，`[not, …]` 对单个条件取反。匹配值 `null` 表示该阅读选项在当前上下文中缺席。

@@ -32,7 +32,11 @@ export function mountPreference(
           label={label}
           items={model().items}
           value={model().value}
-          leading={labeled ? <DimensionLabel label={label} /> : undefined}
+          leading={
+            labeled ? (
+              <DimensionLabel label={label} integration={name === "integration"} />
+            ) : undefined
+          }
           popup={{
             class: labeled ? "docs-control-menu docs-control-menu--dimension" : "docs-control-menu",
             sideOffset: 4,

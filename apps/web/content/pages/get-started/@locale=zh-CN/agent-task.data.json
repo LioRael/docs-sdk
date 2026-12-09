@@ -262,8 +262,8 @@
     },
     {
       "path": ["useHostSelector"],
-      "from": "For Framework, choose SolidJS, React or Next.js in the page header.",
-      "value": "接入 Framework 时，在页面顶部选择 SolidJS、React 或 Next.js。"
+      "from": "Choose SolidJS or React in Framework. For React, choose Pure React or Next.js in Integration.",
+      "value": "在 Framework 中选择 SolidJS 或 React。选择 React 后，在 Integration 中选择纯 React 或 Next.js。"
     },
     {
       "path": ["newProject"],

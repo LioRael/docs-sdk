@@ -20,8 +20,8 @@ import {
   TreeItemIndicator,
   createTreeController,
 } from "@ui-sdk/react/tree"
-import { ContentTabs } from "./choices.js"
-import { CopyButton } from "./copy.js"
+import { CodeGroup, type ContentTabs } from "./choices.js"
+import { CopyButton, CopyCode } from "./copy.js"
 import { CodeBlock } from "./code-block.js"
 import { Playground as PlaygroundView } from "./playground.js"
 import type { ImageZoomLabels } from "@docs-sdk-dev/web/image-zoom"
@@ -57,13 +57,23 @@ export const Heading = {
 }
 
 type InstallCommandProps = Omit<ComponentProps<"code">, "children"> & { value: string }
-type InstallCopyProps = CopyTriggerProps & { value: string; write?(value: string): Promise<void> }
+type InstallCopyProps = CopyTriggerProps & {
+  value: string
+  label?: string
+  write?(value: string): Promise<void>
+}
 
 export const PackageInstall: typeof ContentTabs & {
   Command(props: InstallCommandProps): ReactNode
   CopyTrigger(props: InstallCopyProps): ReactNode
 } = {
-  ...ContentTabs,
+  ...CodeGroup,
+  Root<A extends string>(props: ComponentProps<typeof ContentTabs.Root<A>>) {
+    return createElement(CodeGroup.Root<A>, {
+      ...props,
+      ...{ "data-docs-package-install": "" },
+    })
+  },
   Command({ value, ...props }) {
     const { manager, args } = packageInstallCommandParts(value)
     return createElement(
@@ -73,8 +83,17 @@ export const PackageInstall: typeof ContentTabs & {
       args,
     )
   },
-  CopyTrigger({ value, write, copied = "Copied", failed = "Copy failed", ...props }) {
-    return createElement(CopyButton, { ...props, text: value, copied, failed, write })
+  CopyTrigger({
+    value,
+    label = "Copy command",
+    write,
+    copied = "Copied",
+    failed = "Copy failed",
+    ...props
+  }) {
+    return props.children === undefined
+      ? createElement(CopyCode, { text: value, label, copied, failed, write, icon: true })
+      : createElement(CopyButton, { ...props, text: value, copied, failed, write })
   },
 }
 
@@ -149,10 +168,10 @@ export const ApiReference = {
   Parameter: Field,
   Label: FieldLabel,
   Request(props: ComponentProps<"form">): ReactNode {
-    return createElement("form", props)
+    return createElement("form", { ...props, ...{ "data-docs-api-request": "" } })
   },
   Control: FieldControl,
   Response(props: ComponentProps<"output">): ReactNode {
-    return createElement("output", props)
+    return createElement("output", { ...props, ...{ "data-docs-api-response": "" } })
   },
 }

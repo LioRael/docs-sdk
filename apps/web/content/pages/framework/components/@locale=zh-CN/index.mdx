@@ -32,12 +32,12 @@ route: "/framework/components/"
 使用固定版本的源码工作区，或将其中的 Solid 和 Web 包打包后安装在独立项目中。Solid 2 和 `@solidjs/web` 提供相应渲染器。使用这种分发方式时，从功能对应的公开子路径导入，例如 `@docs-sdk-dev/solid/content/code-block` 或 `@docs-sdk-dev/solid/search`。已发布的 0.3.0 运行时入口见兼容性指南。
 
 </When>
-<When framework="react">
+<When framework="react" integration="react">
 
 使用固定版本的 React 工作区包或本地打出的 tarball，并搭配兼容的 React 19 与 `react-dom`。从 `@docs-sdk-dev/react/content` 导入静态内容，从 `@docs-sdk-dev/react/content/client` 导入交互内容。可在源码目录运行 `bun run test:framework-pack`，验证全新项目安装 tarball 后的用法。
 
 </When>
-<When framework="next">
+<When framework="react" integration="next">
 
 使用固定版本的工作区，或安装打包的 Next 和 React 适配器。从 React 入口导入组件。Next 适配器将发布物加载、路由和元数据与 App Router 集成。将发布物打开操作和路由留在服务端，在客户端组件里定义交互部件和事件处理器。
 

@@ -47,7 +47,7 @@ export function ReadingPreference({
   const value = useSyncExternalStore(subscribe, snapshot, snapshot)
   const [, setSelection] = useState(0)
   const choices = behavior.choices(name)
-  return createElement(
+  const control = createElement(
     Select<string>,
     {
       value: value ?? null,
@@ -65,7 +65,7 @@ export function ReadingPreference({
     ),
     createElement(
       SelectContent,
-      null,
+      { align: "start", ...{ "data-docs-select-options": "" } },
       choices.map((choice) =>
         createElement(
           SelectItem<string>,
@@ -75,6 +75,7 @@ export function ReadingPreference({
       ),
     ),
   )
+  return createElement("div", { "data-docs-reading-control": "" }, control)
 }
 
 export function ReadingMode(props: Omit<PreferenceProps, "name">) {

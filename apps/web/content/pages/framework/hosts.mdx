@@ -30,7 +30,7 @@ For an existing app, install the adapter in the app's workspace.
 The starter runs as a standalone Docs Site. In an existing Solid 2 application, use `@docs-sdk-dev/solid` and follow [Render a guide on the server](/framework/rendering/#render-a-guide-on-the-server).
 
 </When>
-<When framework="react">
+<When framework="react" integration="react">
 
 This React adapter is available from the source workspace. Pack one Docs SDK checkout and use its starter and tarballs together.
 
@@ -60,7 +60,7 @@ Custom renderers receive each canonical heading ID in `node.anchor`. Pass that I
 The React starter loads the search dialog when a reader first opens it.
 
 </When>
-<When framework="next">
+<When framework="react" integration="next">
 
 This Next.js adapter is available from the source workspace. Pack one Docs SDK checkout and use its starter and tarballs together.
 
@@ -81,7 +81,7 @@ npm run start
 
 For an existing application, install the host adapter and its Docs SDK dependencies from the same bundle. If you already have a compiled publication, open it from the host. Adapter-only applications can consume that publication without installing the CLI.
 
-Run the [native App Router preview](/framework/hosts/next-native-preview/?ctx.framework=next) to see a Server Action resolve a guide from the published runtime.
+Run the [native App Router preview](/framework/hosts/next-native-preview/?ctx.framework=react&ctx.integration=next) to see a Server Action resolve a guide from the published runtime.
 
 The generated build compiles the Docs SDK publication and native routes before running `next build`. Run `npm run build` from the project root. Add an existing publication to an App Router project with `createDocs` and `publicPublication` from `@docs-sdk-dev/next/server`. Call `generateStaticParams` for public guides and `getMetadata` for their titles and canonical routes. Import `@docs-sdk-dev/next/styles.css` in the root layout for the default styles, including on webpack builds.
 
@@ -125,7 +125,7 @@ export function HelpArticle({ identity }: { identity: Identity }) {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx react
 import { Document } from "@docs-sdk-dev/react/document"
@@ -161,7 +161,7 @@ For a custom search surface, use `Search.Root`, `Search.Input`, `Search.Item` an
 Import search parts from `@docs-sdk-dev/solid/search` and native code parts from `@docs-sdk-dev/solid/content/code-block`.
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 Import search parts from `@docs-sdk-dev/react/search` and native code parts from `@docs-sdk-dev/react/content/client`.
 
@@ -181,7 +181,7 @@ docs prepare-web --private-output .docs-sdk/private-publication.json
 ```
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Pass the server-only file to `openAccessPublication(file, access)` in `@docs-sdk-dev/next/server`, then pass the resulting loader as `accessPublication` to `createDocs`. The public loader continues to power static parameters and public metadata. Call `docs.forRequest(request)` on a dynamic route before reading protected pages, metadata, search, facts, Markdown, Agent context or assets. The request view exposes its filtered `reader` and, for compiled publications, a `runtime` for Server Components. Use `docs.forPage(url)` to share the request-scoped view between an App Router page and its metadata. Return API responses with the request view’s response helper so both allowed and denied results carry private cache headers. Keep the server file in the deployment’s function trace and outside any public asset path. A static export cannot host the protected routes.
 
@@ -189,7 +189,7 @@ Pass the server-only file to `openAccessPublication(file, access)` in `@docs-sdk
 </ContextContent>
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 To combine generated native routes and an access-aware publication, pass `{ nativeRoutes, privateOutput }` to `buildPublication` and `buildNext`. The generated routes and registry contain public views. Supply a trusted server-only loader on the authorized publication for a protected View. The SDK selects it only after resolving the page for the request and checking the revision. When access filtering redacts the View's inputs, render the authorized semantic body instead. Keep protected values in Server Components and pass only public props to client controls.
 
@@ -211,9 +211,14 @@ An extension can give a component a portable Markdown projection and a separate 
 The browser entry loads according to the component's activation policy. With `activation: "interaction"`, readers see the portable projection and can open the interactive component on demand. Context access stays scoped to the host's grants. Components used exclusively in protected documents stay out of the public React and Next.js client registry and retain their portable projection in those hosts.
 
 <ContextContent>
-<When framework="react">
+<When framework="react" integration="react">
 
 For an existing React host, `writePackageIslands()` from `@docs-sdk-dev/node` generates the client registry from the host's public Web publication. Import the generated `PackageIslands` component and pass it to the `islands` slot of `DocsPage`.
+
+</When>
+<When framework="react" integration="next">
+
+In Next.js, `buildPublication()` generates the client registry when it prepares the build.
 
 </When>
 </ContextContent>

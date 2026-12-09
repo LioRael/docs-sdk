@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: zh-CN }
-availability: { framework: next }
+availability: { framework: react, integration: next }
 description: 在 Next.js 中运行 Docs Framework 示例，体验 App Router、Server Component 和 Server Action。
 ---
 

@@ -23,7 +23,7 @@ export function ModeControl(props: { behavior: ReturnType<typeof createReadingPr
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -49,7 +49,7 @@ Declare the mode choices and default in the host's policy. `allowed` can constra
 ## Rendering and projection
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -66,7 +66,7 @@ The mode controls a reading preference; publish the default or selected context 
 [`@docs-sdk-dev/solid/reading`](/reference/api/solid-reading/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/reading`](/reference/api/react-reading/)
 

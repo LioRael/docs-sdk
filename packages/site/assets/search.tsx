@@ -56,14 +56,12 @@ type SearchCommand = {
 
 type SearchDraft = {
   pending: HTMLDialogElement
+  backdropSettled?: boolean
   query: string
   start: number | null
   end: number | null
   direction: "forward" | "backward" | "none" | null
   origin?: ReturnType<typeof mobileSearchOrigin>
-  product?: string
-  section?: string
-  locale?: string
 }
 
 function Search(props: {
@@ -88,7 +86,7 @@ function Search(props: {
     style: ReturnType<typeof mobileSearchMorphStyle>
     artwork: HTMLElement
   }>()
-  const [handoff, setHandoff] = createSignal(false)
+  const [handoff, setHandoff] = createSignal<"" | "settled">()
   const filterMotion = untrack(() => props.islands) ? createSelectWidthTransition() : undefined
   let filterBar: HTMLDivElement | undefined
   let refreshResults: (() => void) | undefined
@@ -99,14 +97,17 @@ function Search(props: {
     },
   )
   onCleanup(() => filterMotion?.dispose())
-  function updateFilter(update: () => void, productChanged = false) {
+  function updateFilter(filter: "product" | "section" | "locale", update: () => void) {
     if (!filterBar || !filterMotion) {
       update()
       return
     }
-    const selector = productChanged
-      ? ".islands-search-product [data-slot=select-trigger], .search-section"
-      : ".search-language:not(.search-section) [data-slot=select-trigger]"
+    const selector = {
+      product: ".islands-search-product [data-slot=select-trigger], .search-section",
+      section: ".search-section [data-slot=select-trigger]",
+      locale:
+        ".search-language:not(.islands-search-product, .search-section) [data-slot=select-trigger]",
+    }[filter]
     filterMotion.change(filterBar.querySelectorAll<HTMLElement>(selector), update)
   }
   let trigger: HTMLButtonElement | undefined
@@ -126,9 +127,9 @@ function Search(props: {
   const [resultCount, setResultCount] = createSignal(0)
   const [queryLocale, setQueryLocale] = createSignal<string>()
   const [filters, setFilters] = createSignal<SearchFilters>()
-  const [section, setSection] = createSignal(pending?.section)
+  const [section, setSection] = createSignal<string>()
   const [tags, setTags] = createSignal<string[]>([])
-  const [selectedProduct, setSelectedProduct] = createSignal(pending?.product)
+  const [selectedProduct, setSelectedProduct] = createSignal<string>()
   const product = () => selectedProduct() ?? props.product
   const availableFilters = () => ({
     sections:
@@ -141,7 +142,7 @@ function Search(props: {
     availableFilters().sections.length > 1 || availableFilters().tags.length > 0
   const [contextOnly, setContextOnly] = createSignal(false)
   const [productOnly, setProductOnly] = createSignal(true)
-  const [selectedLocale, setSelectedLocale] = createSignal(pending?.locale)
+  const [selectedLocale, setSelectedLocale] = createSignal<string>()
   const locale = () => selectedLocale() ?? props.context[props.localeDimension]
   const [command, setCommand] = createSignal(untrack(() => props.command))
   let loading = false
@@ -168,7 +169,7 @@ function Search(props: {
       return
     if (next && !open() && props.islands) {
       const origin = pending?.origin ?? mobileSearchOrigin(trigger)
-      setHandoff(!!pending)
+      setHandoff(pending && (pending.backdropSettled ? "settled" : ""))
       setMorph(
         origin
           ? {
@@ -322,7 +323,7 @@ function Search(props: {
         }
         style={morph()?.style}
         data-mobile-search-morph={morph() ? "" : undefined}
-        data-search-handoff={handoff() ? "" : undefined}
+        data-search-handoff={handoff()}
         initialFocus="[data-slot='command-input']"
       >
         {!fumadocs && <DialogTitle>{labels.searchTitle}</DialogTitle>}
@@ -443,11 +444,11 @@ function Search(props: {
                       items={props.products}
                       value={product()}
                       onChange={(value) => {
-                        updateFilter(() => {
+                        updateFilter("product", () => {
                           setSelectedProduct(value ?? "")
                           setSection(undefined)
                           flush()
-                        }, true)
+                        })
                         refresh()
                       }}
                     />
@@ -463,7 +464,7 @@ function Search(props: {
                     value={locale()}
                     label={labels.searchLanguage}
                     onChange={(value) => {
-                      updateFilter(() => {
+                      updateFilter("locale", () => {
                         setSelectedLocale(value ?? undefined)
                         flush()
                       })
@@ -488,8 +489,10 @@ function Search(props: {
                       tags: labels.searchTags,
                     }}
                     onSectionChange={(value) => {
-                      setSection(value)
-                      flush()
+                      updateFilter("section", () => {
+                        setSection(value)
+                        flush()
+                      })
                       refresh()
                     }}
                     onTagsChange={(value) => {
@@ -700,8 +703,9 @@ export async function mountSearch(
   let close = () => {}
   const pending = draft?.pending
   if (pending && (!pending.open || pending.hasAttribute("data-ending-style"))) return
-  if (pending) {
-    container.dataset.docsSearchHandoff = ""
+  if (pending && draft) {
+    draft.backdropSettled = getComputedStyle(document.body, "::after").opacity === "1"
+    container.dataset.docsSearchHandoff = draft.backdropSettled ? "settled" : ""
     pending.close()
   }
   try {
@@ -739,7 +743,7 @@ export async function mountSearch(
       flush()
     }
   } finally {
-    delete container.dataset.docsSearchHandoff
+    if (pending) requestAnimationFrame(() => delete container.dataset.docsSearchHandoff)
   }
   return {
     close: () => close(),

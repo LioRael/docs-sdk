@@ -14,6 +14,14 @@ const base = "http://localhost"
 const output = process.env.DOCS_OFFICIAL_TEST_OUTPUT ?? "apps/web/dist/site"
 const components = "/framework/components/"
 const codeBlock = components + "code/code-block/"
+function hostContext(host: string) {
+  return host === "solid" ? { framework: "solid" } : { framework: "react", integration: host }
+}
+
+function hostQuery(host: string) {
+  return host === "next" ? "ctx.framework=react&ctx.integration=next" : "ctx.framework=" + host
+}
+
 const staticPreviews = new Map<string, RegExp>([
   ["framework-media-zoom", /<img\b[^>]*\balt="Docs SDK cover"/],
   ["framework-callout", /<aside[^>]*role="note"/],
@@ -42,7 +50,10 @@ test.beforeEach(async ({ page }) => {
 test("published native examples have a first frame in every official framework projection", async () => {
   const index = JSON.parse(await readFile(resolve(output, "dimensions.json"), "utf8")) as {
     documents: { route: string }[]
-    contextPages: Record<string, { context: { framework?: string }; file: string }[]>
+    contextPages: Record<
+      string,
+      { context: { framework?: string; integration?: string }; file: string }[]
+    >
   }
   const coverage = new Set<string>()
   const missing: string[] = []
@@ -63,10 +74,15 @@ test("published native examples have a first frame in every official framework p
         coverage.add(name)
         const context = JSON.parse(
           host?.attrs.find(({ name }) => name === "data-docs-example-context")?.value ?? "{}",
-        ) as { framework?: string }
+        ) as { framework?: string; integration?: string }
         const selected = nativeExamples
           .get(name)
-          ?.find((variant) => variant.context?.framework === (context.framework ?? "solid"))
+          ?.find((variant) =>
+            isDeepStrictEqual(
+              variant.context,
+              hostContext(context.integration ?? context.framework ?? "solid"),
+            ),
+          )
         if (selected) {
           const variants = JSON.parse(
             host?.attrs.find(({ name }) => name === "data-docs-example-variants")?.value ?? "[]",
@@ -112,7 +128,10 @@ test("published native examples have a first frame in every official framework p
     if (!example) continue
     for (const route of [guide, "/zh-CN" + guide]) {
       const fileForFramework = new Map(
-        (index.contextPages[route] ?? []).map(({ context, file }) => [context.framework, file]),
+        (index.contextPages[route] ?? []).map(({ context, file }) => [
+          context.integration ?? context.framework,
+          file,
+        ]),
       )
       for (const framework of ["solid", "react", "next"]) {
         const file =
@@ -127,7 +146,10 @@ test("published native examples have a first frame in every official framework p
 
 test("the published framework component recipes use the right public entries in each edition", async () => {
   const index = JSON.parse(await readFile(resolve(output, "dimensions.json"), "utf8")) as {
-    contextPages: Record<string, { context: { framework?: string }; file: string }[]>
+    contextPages: Record<
+      string,
+      { context: { framework?: string; integration?: string }; file: string }[]
+    >
   }
   const recipes = [
     ["document/document", "document", "document/client"],
@@ -160,8 +182,9 @@ test("the published framework component recipes use the right public entries in 
         const variant =
           framework === "solid"
             ? route.slice(1) + "index.html"
-            : index.contextPages[route]?.find(({ context }) => context.framework === framework)
-                ?.file
+            : index.contextPages[route]?.find(
+                ({ context }) => (context.integration ?? context.framework) === framework,
+              )?.file
         expect(variant, `${route} (${framework})`).toBeDefined()
         const source = codeText(parse(await readFile(resolve(output, variant!), "utf8")))
         const expected = framework === "solid" ? "solid/" + solid : "react/" + react
@@ -291,6 +314,13 @@ test("mobile search accepts input while its stylesheet downloads", async ({ page
       close.boundingBox(),
     ])
     expect(bounds[0]?.height).toBeGreaterThan(0)
+    const loadingFilters = pending.locator(".search-filters")
+    await expect(loadingFilters.locator("select")).toHaveCount(0)
+    await expect(loadingFilters.locator('[data-slot="select-value"]')).toHaveText([
+      "Docs Framework",
+      "All sections",
+      "English",
+    ])
     releaseCommand()
 
     const query = page
@@ -298,6 +328,9 @@ test("mobile search accepts input while its stylesheet downloads", async ({ page
       .getByRole("combobox", { name: "Search query" })
     await expect(query).toBeFocused()
     await expect(query).toHaveValue("content")
+    await expect(
+      page.locator('.islands-search-dialog .search-filters button[role="combobox"]'),
+    ).toHaveCount(3)
     expect(
       await Promise.all([surface.boundingBox(), input.boundingBox(), close.boundingBox()]),
     ).toEqual(bounds)
@@ -384,7 +417,7 @@ test("the official Table opens the preview and offers source without props", asy
   await expect(table).toBeVisible()
   await expect(frame.getByRole("button", { name: "属性", exact: true })).toHaveCount(0)
 
-  const highlighter = /\/assets\/highlight-[^/]+\.js$/
+  const highlighter = /\/assets\/example-source-worker-[^/]+\.js$/
   let releaseHighlighter: () => void = () => {}
   const delay = new Promise<void>((resolve) => {
     releaseHighlighter = resolve
@@ -431,6 +464,21 @@ test("the official Table opens the preview and offers source without props", asy
   }
 })
 
+test("Playground paints both editor toggles and their icons before activation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route(/\/assets\/client-[^/]+\.js$/, (route) => route.abort())
+  await page.goto(base + components + "examples/playground/")
+  const toolbar = page.locator("[data-docs-example-prerender] .playground-toolbar")
+  for (const label of ["Props", "Trace"]) {
+    const toggle = toolbar.locator(".playground-tool").filter({ hasText: label })
+    await expect(toggle).toBeVisible()
+    await expect(toggle.locator("svg")).toBeVisible()
+    await expect(toggle).toHaveCSS("border-radius", "10px")
+  }
+})
+
 test("the official Playground edits its live example through the shared props panel", async ({
   page,
 }) => {
@@ -442,6 +490,8 @@ test("the official Playground edits its live example through the shared props pa
   const props = toolbar.getByRole("button", { name: "Props", exact: true })
   const trace = toolbar.getByRole("button", { name: "Trace", exact: true })
   await expect(trace).toBeVisible()
+  await expect(trace.locator("svg")).toBeVisible()
+  await expect(props.locator("svg")).toBeVisible()
   await expect(toolbar.getByRole("button", { name: "Reset props", exact: true })).toBeVisible()
   await expect(props).toHaveAttribute("aria-expanded", "false")
   await props.click()
@@ -477,6 +527,7 @@ test("the official Playground edits its live example through the shared props pa
   )
   await trace.click()
   const traceEvents = frame.getByRole("list", { name: "Trace", exact: true })
+  await expect(traceEvents.locator("..")).toHaveCSS("border-radius", "10px")
   await expect(traceEvents).toContainText("Props · destination")
   await expect(traceEvents).toContainText("Hosts → Components")
   await expect(frame.getByRole("textbox", { name: "label", exact: true })).toBeHidden()
@@ -533,7 +584,7 @@ test("the official Steps example switches between its live preview and actual so
   await page.emulateMedia({ colorScheme: "light" })
   const highlighterRequests: string[] = []
   page.on("request", (request) => {
-    if (/\/assets\/highlight-[^/]+\.js$/.test(request.url()))
+    if (/\/assets\/example-source-worker-[^/]+\.js$/.test(request.url()))
       highlighterRequests.push(request.url())
   })
   await page.goto(base + "/zh-CN" + components + "content/steps/#interactive-preview")
@@ -633,6 +684,35 @@ test("the official Steps example switches between its live preview and actual so
   await expect(list).toBeVisible()
 })
 
+test("the quick-start prompt and goal tabs collapse every inactive pane", async ({ page }) => {
+  await page.goto(base + "/zh-CN/get-started/quick-start/")
+  const goal = page
+    .getByRole("region", { name: "你想构建什么？", exact: true })
+    .locator(".docs-tabs:visible")
+  const prompt = page
+    .getByRole("region", { name: "复制任务", exact: true })
+    .locator(".docs-tabs:visible")
+  for (const [tabs, label] of [
+    [goal, "Site（SSR）"],
+    [prompt, "现有项目"],
+  ] as const) {
+    const inactive = tabs.locator('[role="tabpanel"][hidden="until-found"]')
+    await expect(inactive.first()).toBeAttached()
+    expect(
+      await inactive.evaluateAll((panes) =>
+        panes.every((pane) => pane.getBoundingClientRect().height === 0),
+      ),
+    ).toBe(true)
+    await tabs.getByRole("tab", { name: label, exact: true }).click()
+    const visible = tabs.locator('[role="tabpanel"]:not([hidden])')
+    await expect(visible).toBeVisible()
+    await expect(inactive.first()).toHaveCSS("padding", "0px")
+  }
+  const promptPanel = prompt.locator('[role="tabpanel"]:not([hidden])')
+  await expect(promptPanel).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  await expect(promptPanel.locator("[data-docs-code-frame]")).toHaveCSS("margin-block-start", "0px")
+})
+
 test("the Code Block copies exact source and preserves collapsed and selected state", async ({
   context,
   page,
@@ -640,7 +720,10 @@ test("the Code Block copies exact source and preserves collapsed and selected st
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   await page.goto(base + codeBlock)
   const demo = page.locator("[data-docs-example] .framework-demo")
-  await expect(demo.locator("figcaption")).toContainText("retention.ts")
+  const caption = demo.locator("figcaption")
+  await expect(caption).toContainText("retention.ts")
+  await expect(caption).toHaveCSS("border-width", "0px")
+  await expect(caption).toHaveCSS("border-radius", "0px")
   const toggle = demo.getByRole("button", { name: "Toggle code visibility" })
   await toggle.click()
   await expect(toggle).toHaveAttribute("aria-expanded", "false")
@@ -701,7 +784,11 @@ test("React and Next.js previews use the React example with manual keyboard acti
   const author = demo.getByRole("tab", { name: "Author" })
   const selector = page.getByRole("combobox", { name: "Framework", exact: true })
   const select = async (framework: string) => {
-    await selector.click()
+    const control =
+      framework === "Next.js"
+        ? page.getByRole("combobox", { name: "Integration", exact: true })
+        : selector
+    await control.click()
     await page.getByRole("option", { name: framework, exact: true }).click()
   }
   await expect(reader).toBeVisible()
@@ -746,7 +833,7 @@ test("React and Next.js previews use the React example with manual keyboard acti
   await expect(author).toHaveAttribute("aria-selected", "true")
 
   await select("Next.js")
-  await expect(page).toHaveURL(/ctx\.framework=next/)
+  await expect(page).toHaveURL(/ctx\.integration=next/)
   await expect(reader).toHaveAttribute("aria-selected", "true")
   await author.click()
   await expect(demo.getByText("Selected tab author")).toBeVisible()
@@ -1065,15 +1152,53 @@ test("the official site shows Twoslash types and leaves page actions disabled", 
   const demo = page.locator("pre[data-docs-twoslash]").filter({ hasText: "const config" })
   await expect(demo).toContainText("^ const config: DocsConfig")
   const target = demo.locator('[data-docs-type^="(alias) defineConfig"]').first()
+  await expect(target).toHaveCSS("text-decoration-line", "underline")
   await target.scrollIntoViewIfNeeded()
   // Scroll first: the scroll a hover would cause hides the tooltip until the pointer moves again.
   await target.hover()
-  await expect(page.getByRole("tooltip")).toContainText("defineConfig")
+  const tooltip = page.getByRole("tooltip")
+  await expect(tooltip).toContainText("defineConfig")
+  const token = tooltip.locator("code span").first()
+  await expect(token).toBeVisible()
+  await page.emulateMedia({ colorScheme: "light" })
+  const light = await token.evaluate((node) => getComputedStyle(node).color)
+  await page.emulateMedia({ colorScheme: "dark" })
+  await expect(token).not.toHaveCSS("color", light)
+  const anchor = (await target.boundingBox())!
+  const popover = (await tooltip.boundingBox())!
+  const gap =
+    popover.y >= anchor.y
+      ? (anchor.y + anchor.height + popover.y) / 2
+      : (popover.y + popover.height + anchor.y) / 2
+  await page.mouse.move(anchor.x + 2, gap)
+  await expect(tooltip).toBeVisible()
+  await token.dblclick()
+  await expect.poll(() => page.evaluate(() => getSelection()?.toString().length)).toBeGreaterThan(0)
+  await expect(tooltip).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(tooltip).toBeHidden()
   await page.goto(base + "/zh-CN/site/appearance/")
   await expect(page.locator("[data-docs-page-actions]")).toHaveCount(0)
 })
 
 type DemoCheck = (demo: Locator, frame: Locator, page: Page, framework: string) => Promise<void>
+
+async function expectIslandsControl(control: Locator) {
+  await expect(control).toHaveCSS("border-radius", "10px")
+  await expect(control).toHaveCSS("box-shadow", "none")
+  await expect(control).toHaveCSS("border-top-width", "0px")
+}
+
+async function expectMovingTabs(demo: Locator, tab: Locator) {
+  await expectIslandsControl(tab)
+  await expect(tab).toHaveCSS("font-weight", "450")
+  await expect(tab).toHaveAttribute("aria-selected", "true")
+  const indicator = demo.locator('[data-slot="tabs-indicator"][data-visible]')
+  await expect(indicator).toHaveCSS("border-radius", "10px")
+  await expect(indicator).toHaveCSS("transition-duration", "0.22s, 0.22s, 0.22s")
+  await expect(indicator).toHaveCSS("background-color", /color\(srgb|rgba?\(/)
+  await expect(tab).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+}
 
 const demoChecks: Record<string, DemoCheck> = {
   "framework-code-block": async (demo) => {
@@ -1085,19 +1210,45 @@ const demoChecks: Record<string, DemoCheck> = {
     await expect(demo.locator('[data-line="3"]')).toBeHidden()
   },
   "framework-code-group": async (demo) => {
-    await demo.getByRole("tab", { name: "Build" }).click()
-    await expect(demo.getByRole("tabpanel")).toContainText("bun run docs build")
+    const build = demo.getByRole("tab", { name: "Build" })
+    await build.click()
+    await expectMovingTabs(demo, build)
+    const panel = demo.getByRole("tabpanel")
+    await expect(panel).toContainText("bun run docs build")
+    await expect(panel).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
   },
   "framework-copy": async (demo, _frame, page) => {
-    await demo.getByRole("button", { name: "Copy documentation URL" }).click()
+    const copy = demo.getByRole("button", { name: "Copy documentation URL" })
+    await expect(copy).toHaveCSS("box-shadow", "none")
+    await expect(copy).not.toHaveCSS("border-top-left-radius", "0px")
+    await copy.click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://docs-sdk.dev/")
   },
-  "framework-package-install": async (demo, _frame, page) => {
-    await demo.getByRole("tab", { name: "Bun" }).click()
-    await demo.getByRole("button", { name: "Copy Bun command" }).click()
+  "framework-package-install": async (demo, frame, page) => {
+    const group = demo.locator("[data-docs-package-install]")
+    await expect(group).toHaveCSS("border-top-left-radius", "16px")
+    await expect(group.getByRole("tab")).toHaveText(["npm", "Bun"])
+    await expect(
+      page.locator(
+        "[data-docs-package-install]:not([data-docs-example-frame] *, [data-docs-example-installation] *)",
+      ),
+    ).toHaveCount(0)
+    await expect(group.getByRole("tabpanel")).toHaveCSS("border-top-width", "0px")
+    const bun = group.getByRole("tab", { name: "Bun" })
+    await bun.click()
+    await expectMovingTabs(group, bun)
+    const copy = group.getByRole("button", { name: "Copy Bun command" })
+    await expect(copy).toHaveClass(/copy-icon/)
+    await expect(copy).toHaveCSS("top", "5px")
+    await copy.click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       "bun add @docs-sdk-dev/core",
     )
+    const source = frame
+      .locator(".playground-views")
+      .getByRole("tab", { name: "Code", exact: true })
+    await source.click()
+    await expectMovingTabs(frame.locator(".playground-views"), source)
   },
   "framework-file-list": async (demo) => {
     await expect(demo.getByText("docs.config.ts")).toBeVisible()
@@ -1170,10 +1321,16 @@ const demoChecks: Record<string, DemoCheck> = {
     await reader.press("ArrowRight")
     await expect(reader).toHaveAttribute("aria-selected", "true")
     await author.press("Enter")
-    await expect(demo.getByRole("tabpanel")).toContainText("Edit a source page")
+    await expectMovingTabs(demo, author)
+    const panel = demo.getByRole("tabpanel")
+    await expect(panel).toContainText("Edit a source page")
+    await expect(panel).toHaveCSS("border-radius", "8px")
+    await expect(panel).toHaveCSS("border-top-width", "0px")
   },
   "framework-agent-actions": async (demo) => {
-    await demo.getByRole("button", { name: "Open allowed target" }).click()
+    const allowed = demo.getByRole("button", { name: "Open allowed target" })
+    await expectIslandsControl(allowed)
+    await allowed.click()
     await expect(demo.getByText("Resolved " + codeBlock)).toBeVisible()
     await demo.getByRole("button", { name: "Open unlisted target" }).click()
     await expect(demo.getByText("Denied " + components + "disclosure/tabs/")).toBeVisible()
@@ -1212,9 +1369,19 @@ const demoChecks: Record<string, DemoCheck> = {
     )
   },
   "framework-dimension-picker": async (demo, _frame, page) => {
-    await demo.getByRole("combobox", { name: "Example framework" }).click()
-    await page.getByRole("option", { name: "React", exact: true }).click()
-    await expect(demo.getByText("Framework react")).toBeVisible()
+    const picker = demo.getByRole("combobox", { name: "Example framework" })
+    await expectIslandsControl(picker)
+    const current = (await picker.innerText()).trim()
+    const next = current === "Solid" ? "React" : "Solid"
+    await picker.press("ArrowDown")
+    const selected = page.getByRole("option", { name: current, exact: true })
+    const other = page.getByRole("option", { name: next, exact: true })
+    await expect(selected).toHaveAttribute("aria-selected", "true")
+    await expect(other).toHaveCSS("border-radius", "10px")
+    await expect(other).toHaveCSS("box-shadow", "none")
+    await other.click()
+    await expect(picker).toBeFocused()
+    await expect(demo.getByText("Framework " + next.toLowerCase())).toBeVisible()
   },
   "framework-document-navigation": async (demo) => {
     const breadcrumb = demo.getByRole("navigation", { name: "Reference breadcrumb" })
@@ -1268,13 +1435,28 @@ const demoChecks: Record<string, DemoCheck> = {
     )
   },
   "framework-reading-preference": async (demo) => {
-    await demo.getByRole("combobox", { name: "Reading mode" }).click()
-    await demo.getByRole("option", { name: "detailed" }).click()
+    const trigger = demo.getByRole("combobox", { name: "Reading mode" })
+    await expectIslandsControl(trigger)
+    const chevron = () =>
+      trigger.evaluate((element) => {
+        const indicator = getComputedStyle(element, "::after")
+        return [indicator.borderRightWidth, indicator.rotate]
+      })
+    expect(await chevron()).toEqual(["0px", "none"])
+    await trigger.press("ArrowDown")
+    await expect.poll(chevron).toEqual(["0px", "180deg"])
+    const detailed = demo.getByRole("option", { name: "detailed" })
+    await expect(detailed).toBeVisible()
+    await expect(detailed).toHaveCSS("border-radius", "10px")
+    await expect(detailed).toHaveCSS("box-shadow", "none")
+    await detailed.click()
+    await expect(trigger).toBeFocused()
     await expect(demo.getByText(/Publish the verified manifest/)).toBeVisible()
   },
   "framework-reading-density": async (demo, frame, _page, framework) => {
     const select = demo.getByRole("combobox", { name: "Reading density" })
     await expect(select).toHaveText("comfortable")
+    await expectIslandsControl(select)
     await select.click()
     await expect(demo.getByRole("option", { name: "wide" })).toBeDisabled()
     await demo.getByRole("option", { name: "compact" }).click()
@@ -1297,21 +1479,28 @@ const demoChecks: Record<string, DemoCheck> = {
   },
   "framework-api-reference": async (demo) => {
     await expect(demo.getByRole("heading", { name: "GET /manifest.json" })).toBeVisible()
-    await expect(demo.getByRole("textbox", { name: "Accept" })).toHaveValue("application/json")
+    const accept = demo.getByRole("textbox", { name: "Accept" })
+    await expect(accept).toHaveValue("application/json")
+    await expect(accept).toHaveCSS("border-radius", "8px")
+    await expect(accept).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)")
   },
   "framework-api-request": async (demo) => {
-    await demo.getByRole("button", { name: "Read manifest" }).click()
+    const request = demo.getByRole("button", { name: "Read manifest" })
+    await expectIslandsControl(request)
+    await request.click()
     await expect(demo.locator("output")).toContainText("200")
     await expect(demo.locator("pre")).toContainText("schemaVersion")
   },
   "framework-reference-preview": async (demo, _frame, page) => {
     const trigger = demo.getByRole("button", { name: "Preview Code Block" })
+    await expectIslandsControl(trigger)
     await trigger.click()
     const dismiss = page.getByRole("button", { name: "Close preview" })
     await expect(dismiss).toBeVisible()
-    await expect(page.locator('[data-slot="popover-content"]:visible')).toHaveCSS(
+    await expectIslandsControl(dismiss)
+    await expect(page.locator("[data-docs-reference-preview]:visible")).toHaveCSS(
       "border-radius",
-      "10px",
+      "22px",
     )
     await expect(dismiss.locator("..").locator("p")).not.toContainText(
       /Loading excerpt|No excerpt|unavailable/,
@@ -1366,7 +1555,7 @@ function moduleFields(variant: ExampleVariant) {
 function sharesReactModule(example: string) {
   const variants = nativeExamples.get(example)
   const react = variants?.find(({ context }) => context.framework === "react")
-  const next = variants?.find(({ context }) => context.framework === "next")
+  const next = variants?.find(({ context }) => context.integration === "next")
   return react && next && isDeepStrictEqual(moduleFields(react), moduleFields(next))
 }
 
@@ -1422,13 +1611,13 @@ for (const framework of ["solid", "react", "next"]) {
       await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
       const errors: string[] = []
       page.on("pageerror", (error) => errors.push(error.message))
-      await page.goto(base + guide + "?ctx.framework=" + framework + "#interactive-preview")
+      await page.goto(base + guide + "?" + hostQuery(framework) + "#interactive-preview")
       const host = page.locator(`[data-docs-example-name="${example}"]`)
       const frame = page.locator("[data-docs-example-frame]").filter({ has: host })
       const mounted = host.locator("[data-docs-example-variant-context]")
       await expect(mounted).toHaveAttribute(
         "data-docs-example-variant-context",
-        JSON.stringify({ framework }),
+        JSON.stringify(hostContext(framework)),
       )
       await frame.scrollIntoViewIfNeeded()
       const demo = mounted.locator(".framework-demo")
@@ -1469,6 +1658,22 @@ test("Islands highlights all outline headings in the visible reading pane", asyn
   await expect(page).toHaveURL(/#api-reference$/)
   await expect(last).toHaveAttribute("aria-current", "location")
   await expect(compact.locator("[data-docs-compact-outline-label]")).toHaveText("API 参考")
+})
+
+test("Islands uses the outline gradient on hover at desktop and mobile widths", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto(base + "/zh-CN" + components + "content/table/")
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    const toc = page.locator(width === 390 ? "[data-docs-compact-outline]" : ".outline")
+    if (width === 390) await toc.locator("summary").click()
+    const target = toc.getByRole("link", { name: "API 参考", exact: true })
+    await target.hover()
+    await expect(target).toHaveCSS("text-decoration-line", "none")
+    await expect(target).toHaveCSS("background-image", /linear-gradient/)
+  }
 })
 
 test("initial fragment positioning gives way to reading before the document finishes loading", async ({

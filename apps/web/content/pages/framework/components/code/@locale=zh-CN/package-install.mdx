@@ -4,10 +4,6 @@ description: "根据读者选择的包管理器显示安装命令。"
 
 # Package Install
 
-<PackageInstall packages="@docs-sdk-dev/core" />
-
-本站的编写组件会跨页面记住所选包管理器。要分享某种管理器的命令，先选中它，再复制页面 URL。
-
 <Example ref="framework-package-install" anchor="interactive-preview" />
 
 ## 用法和源码 [#usage-and-source-code]
@@ -26,9 +22,7 @@ export function Install() {
       </PackageInstall.List>
       <PackageInstall.Panel value="bun">
         <PackageInstall.Command value="bun add @docs-sdk-dev/core" />
-        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core">
-          Copy Bun command
-        </PackageInstall.CopyTrigger>
+        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core" label="Copy Bun command" />
       </PackageInstall.Panel>
     </PackageInstall.Root>
   )
@@ -36,7 +30,7 @@ export function Install() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -51,9 +45,7 @@ export function Install() {
       </PackageInstall.List>
       <PackageInstall.Panel value="bun">
         <PackageInstall.Command value="bun add @docs-sdk-dev/core" />
-        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core">
-          Copy Bun command
-        </PackageInstall.CopyTrigger>
+        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core" label="Copy Bun command" />
       </PackageInstall.Panel>
     </PackageInstall.Root>
   )
@@ -75,8 +67,10 @@ export function Install() {
 
 编写的 `<PackageInstall>` 接受已发布包的字面量，并通过 Context 驱动选择。原生部件允许应用自行决定命令文本。
 
+本站的编写组件会跨页面记住所选包管理器。要分享某种管理器的命令，先选中它，再复制页面 URL。
+
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
 
@@ -91,7 +85,7 @@ export function Install() {
 [`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
 

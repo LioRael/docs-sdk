@@ -77,7 +77,11 @@ test("Quick Start selects the task for each product and copies the displayed pro
     ["Next.js", "@docs-sdk-dev/next/server"],
     ["SolidJS", "@docs-sdk-dev/solid/document"],
   ] as const) {
-    await selector.click()
+    const control =
+      name === "Next.js"
+        ? page.getByRole("combobox", { name: "Integration", exact: true })
+        : selector
+    await control.click()
     await page.getByRole("option", { name, exact: true }).click()
     await checkPrompt("docs-framework", task)
   }

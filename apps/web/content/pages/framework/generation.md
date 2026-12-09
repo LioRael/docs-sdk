@@ -82,7 +82,7 @@ export default defineTemplate({
     overview: "Follow the installation steps for your host.",
     server: {
       title: "Server integration",
-      when: { framework: ["react", "next"] },
+      when: { framework: "react" },
       content: "Use the server entry point in your host application.",
     },
   },
@@ -94,7 +94,7 @@ The section appears in the outline and Markdown for matching readers, whether a 
 In a plain Markdown page, put the same selection in a top-level directive.
 
 ```md
-:::when{framework="react next"}
+:::when{framework="react"}
 
 Use the server entry point in your host application.
 

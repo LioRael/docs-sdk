@@ -13,12 +13,12 @@ Use Docs Framework when your application owns the page around documentation. A c
 Render server markup and native Solid controls. Start by [embedding a publication](/framework/rendering/).
 
 </When>
-<When framework="react">
+<When framework="react" integration="react">
 
 Render documents with the React server entry and interactive controls with its client entry. Start with [host setup](/framework/hosts/).
 
 </When>
-<When framework="next">
+<When framework="react" integration="next">
 
 Load the publication in App Router and generate routes and metadata for the documents. Start with [host setup](/framework/hosts/).
 

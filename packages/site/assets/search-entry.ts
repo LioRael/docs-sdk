@@ -121,7 +121,7 @@ export function mountSearchEntry(
       field.append(input)
       heading.append(field, close)
       pane.append(heading)
-      if (filters) pane.append(filters.row)
+      if (filters) pane.append(filters)
       pending.append(pane)
     } else pending.append(input, close)
     const desktopMotion =
@@ -177,17 +177,6 @@ export function mountSearchEntry(
           input.addEventListener("compositionend", done)
           pending.addEventListener("close", done)
         })
-      const activeFilter = pending.querySelector("select:focus")
-      if (activeFilter && pending.open)
-        await new Promise<void>((resolve) => {
-          const done = () => {
-            activeFilter.removeEventListener("blur", done)
-            pending.removeEventListener("close", done)
-            resolve()
-          }
-          activeFilter.addEventListener("blur", done, { once: true })
-          pending.addEventListener("close", done, { once: true })
-        })
       if (!pending.open || pending.hasAttribute("data-ending-style")) return
       const draft = {
         pending,
@@ -196,9 +185,6 @@ export function mountSearchEntry(
         end: input.selectionEnd,
         direction: input.selectionDirection,
         origin,
-        product: filters?.product(),
-        section: filters?.section(),
-        locale: filters?.locale(),
       }
       search = await mountSearch(container, navigate, false, draft, islands)
       if (!search) return

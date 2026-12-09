@@ -13,12 +13,14 @@ export function CopyCode({
   copied = "Copied",
   failed = "Copy failed",
   icon = false,
+  write,
 }: {
   text: string
   label?: string
   copied?: string
   failed?: string
   icon?: boolean
+  write?(text: string): Promise<void>
 }): ReactNode {
   const maskId = `copy-front-${useId()}`
   const glyph = copyIcon.motion
@@ -26,6 +28,7 @@ export function CopyCode({
     text,
     copied,
     failed,
+    write,
     className: icon ? "copy copy-icon" : "copy",
     render: (props, { status }) => {
       const feedback = copyFeedback(status, label, copied, failed)

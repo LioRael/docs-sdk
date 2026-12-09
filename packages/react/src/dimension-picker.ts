@@ -125,8 +125,16 @@ export function DimensionSelect({
         model.select(value, select)
       },
     },
-    createElement(SelectTrigger, { "aria-label": label }, createElement(SelectValue)),
-    createElement(SelectContent, null, createElement(SelectList)),
+    createElement(
+      SelectTrigger,
+      { "aria-label": label, ...{ "data-docs-select-trigger": "" } },
+      createElement(SelectValue),
+    ),
+    createElement(
+      SelectContent,
+      { align: "start", ...{ "data-docs-select-options": "" } },
+      createElement(SelectList),
+    ),
   )
 }
 

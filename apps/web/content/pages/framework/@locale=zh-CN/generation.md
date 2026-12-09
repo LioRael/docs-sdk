@@ -71,7 +71,7 @@ export default defineTemplate<{ changes: string }>({
 
 用 `content.tabs({ bind: key, items })` 将面板绑定到可选值有限的字符串上下文键。该键必须已注册，并授予 Tabs 读写权限。面板回调可以用 `context.get(otherKey)` 读取其他获授权的键。键名简写和显式的 `value.bind(value.context(key))` 都使用相同的绑定与权限检查。
 
-通过模板 section 的 `when` 字段，按阅读偏好或文档版本显示该章节。如果项目声明了包含 `react` 和 `next` 的 `framework` Dimension，可以使用以下模板：
+通过模板 section 的 `when` 字段，按阅读偏好或文档版本显示该章节。如果项目声明了包含 `react` 的 `framework` Dimension，可以使用以下模板：
 
 ```ts
 import { defineTemplate } from "@docs-sdk-dev/core/authoring"
@@ -81,7 +81,7 @@ export default defineTemplate({
     overview: "Follow the installation steps for your host.",
     server: {
       title: "Server integration",
-      when: { framework: ["react", "next"] },
+      when: { framework: "react" },
       content: "Use the server entry point in your host application.",
     },
   },
@@ -93,7 +93,7 @@ export default defineTemplate({
 在普通 Markdown 页面中，可以用顶层指令表达同样的条件。
 
 ```md
-:::when{framework="react next"}
+:::when{framework="react"}
 
 Use the server entry point in your host application.
 

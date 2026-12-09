@@ -32,12 +32,12 @@ Rebuild the publication when the docs change. Map each request URL to a document
 The [embedded Solid example](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid) includes a server entry in `src/server.tsx`. Its `renderHelp` function uses Solid's `renderToStream` with the publication manifest, a text reader and the requested identity.
 
 </When>
-<When framework="react">
+<When framework="react" integration="react">
 
 Run `docs prepare-web` to compile the publication. Resolve the route with the host's [publication runtime](/framework/application/), and pass the prepared page to `DocsPage` from `@docs-sdk-dev/react/server`. Your host resolves routing and access and sends the rendered HTML. See [host setup](/framework/hosts/).
 
 </When>
-<When framework="next">
+<When framework="react" integration="next">
 
 Call `docs.getPage(slug)` in an App Router server page and pass the result to `DocsPage`. Use `generateStaticParams` for public routes and read the title and canonical URL in `generateMetadata`. See [host setup](/framework/hosts/).
 
@@ -169,7 +169,7 @@ export default function StorageEstimate(props: { dailyGB: number }) {
 Write `<StorageEstimate dailyGB={8} />` in an MDX page. Build the site and test it with JavaScript disabled: the seven-day estimate should still read “56 GB”. Enable JavaScript, open the calculator, and set the number of days to three. The control should show “24 GB”.
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 Register the module for the example and keep its source attached to the same variant. Open **Code** in this preview to inspect the file it executes.
 
@@ -179,7 +179,7 @@ Register the module for the example and keep its source attached to the same var
 </ContextContent>
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 This preview runs the registered React client variant. Run App Router server features in a Next.js host.
 

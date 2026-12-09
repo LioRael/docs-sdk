@@ -81,10 +81,13 @@ test("annotated code keeps its exact text, with notes that copying leaves out", 
     false,
     { annotator: (input) => (input.meta === "twoslash" ? annotations : undefined) },
   )
-  assert.match(html, /^<pre data-highlighted data-docs-twoslash><code class="language-ts">/)
   assert.match(
     html,
-    /<span data-docs-type="const name: &quot;a&lt;b&quot;" data-docs-type-docs="A &amp; B">/,
+    /^<pre data-highlighted data-docs-twoslash data-docs-type-palette="[^"]+"><code class="language-ts">/,
+  )
+  assert.match(
+    html,
+    /<span data-docs-type="const name: &quot;a&lt;b&quot;" data-docs-type-colors="[^"]+" data-docs-type-docs="A &amp; B">/,
   )
   assert.match(html, /<span data-docs-code-error>/)
   const decode = (text: string) =>
@@ -156,7 +159,10 @@ test("numbered annotated code gives note lines an empty gutter", () => {
     false,
     { annotator: () => sample },
   )
-  assert.match(html, /^<pre data-highlighted data-docs-twoslash style="--docs-line-digits:1ch">/)
+  assert.match(
+    html,
+    /^<pre data-highlighted data-docs-twoslash data-docs-type-palette="[^"]+" style="--docs-line-digits:1ch">/,
+  )
   assert.deepEqual(html.match(/data-docs-line="\d*"/g), [
     'data-docs-line="1"',
     'data-docs-line="2"',

@@ -12,12 +12,12 @@ description: "应用已管理路由、布局、会话和数据加载时，用 Fr
 用原生 Solid 控件渲染服务端标记。查看[嵌入文档](/zh-CN/framework/rendering/)。
 
 </When>
-<When framework="react">
+<When framework="react" integration="react">
 
 用 React 服务端入口渲染文档，用独立的客户端入口提供交互。查看[宿主安装与接入](/zh-CN/framework/hosts/)。
 
 </When>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 App Router 中加载发布物，为文档生成路由和元数据。查看[宿主安装与接入](/zh-CN/framework/hosts/)。
 

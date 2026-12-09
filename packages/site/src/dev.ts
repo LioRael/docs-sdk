@@ -611,7 +611,7 @@ export async function serveDev(
     if (url.pathname === "/__docs/inspect") {
       const { inspectPage } = await import("./dev-inspector.js")
       const page = await inspectPage(
-        root,
+        stateRoot,
         base,
         url.searchParams.get("route") ?? "/",
         ogCache?.revision === basename(base) ? ogCache.documents : undefined,

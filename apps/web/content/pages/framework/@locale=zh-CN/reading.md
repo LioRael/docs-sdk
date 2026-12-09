@@ -76,7 +76,7 @@ export function DocumentOutline({
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx react
 import { Outline } from "@docs-sdk-dev/react/outline"
@@ -134,7 +134,7 @@ export function ReadingControls({
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx react
 "use client"

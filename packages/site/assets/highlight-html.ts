@@ -38,14 +38,34 @@ function annotatedHtml(
   const tokens = tokenize(annotations.code, language, options) ?? undefined
   const gutter = (line: number | "") =>
     numbered ? `<span aria-hidden="true" data-docs-line="${line}"></span>` : ""
-  return annotatedCodeLines<Piece>(annotations, tokens)
+  const palette = new Map<string, number>()
+  const digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+  const rangeDigit = (value: number) => digits[value] ?? "~" + value + "."
+  const html = annotatedCodeLines<Piece>(annotations, tokens)
     .map(({ pieces, notes }, index) => {
       let html = gutter(index + 1)
       for (const piece of pieces) {
         let out = pieceHtml(piece.token, piece.text)
         if (piece.error) out = `<span data-docs-code-error>${out}</span>`
-        if (piece.type)
-          out = `<span data-docs-type="${attribute(piece.type.text)}"${piece.type.docs ? ` data-docs-type-docs="${attribute(piece.type.docs)}"` : ""}>${out}</span>`
+        if (piece.type) {
+          let offset = 0
+          let last = 0
+          let ranges = ""
+          tokenize(piece.type.text, "ts", options)?.forEach((tokens, line) => {
+            if (line) offset++
+            for (const token of tokens) {
+              const start = offset
+              offset += token.text.length
+              if (!token.light && !token.dark) continue
+              const colors = (token.light ?? "") + "," + (token.dark ?? "")
+              const index = palette.get(colors) ?? palette.size
+              palette.set(colors, index)
+              ranges += rangeDigit(start - last) + rangeDigit(offset - start) + rangeDigit(index)
+              last = offset
+            }
+          })
+          out = `<span data-docs-type="${attribute(piece.type.text)}"${ranges?.length ? ` data-docs-type-colors="${ranges}"` : ""}${piece.type.docs ? ` data-docs-type-docs="${attribute(piece.type.docs)}"` : ""}>${out}</span>`
+        }
         html += out
       }
       for (const note of notes)
@@ -55,6 +75,7 @@ function annotatedHtml(
       return html
     })
     .join("\n")
+  return { html, palette: [...palette.keys()].join(";") }
 }
 
 /** Decorate static fences while preserving the exact code text consumed by copy and diagrams. */
@@ -121,12 +142,9 @@ export function highlightHtml(
       const gutter = numbered
         ? ` style="--docs-line-digits:${String(shown.split("\n").length).length}ch"`
         : ""
-      return `<pre data-highlighted data-docs-twoslash${gutter}><code class="language-${language}">${annotatedHtml(
-        { ...annotations, code: shown },
-        language!,
-        options,
-        numbered,
-      )}${code.endsWith("\n") ? "\n" : ""}</code></pre>`
+      const rendered = annotatedHtml({ ...annotations, code: shown }, language!, options, numbered)
+      const colors = rendered.palette ? ` data-docs-type-palette="${rendered.palette}"` : ""
+      return `<pre data-highlighted data-docs-twoslash${colors}${gutter}><code class="language-${language}">${rendered.html}${code.endsWith("\n") ? "\n" : ""}</code></pre>`
     }
     if (language === "math" && renderMath) {
       const formula = renderMath(code.trimEnd())

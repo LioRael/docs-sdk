@@ -5,10 +5,6 @@ description: "Give the reader an install command for their package manager."
 
 # Package Install
 
-<PackageInstall packages="@docs-sdk-dev/core" />
-
-The authored control remembers the package manager across pages on this site. To share specific commands, select a manager and copy the page URL.
-
 <Example ref="framework-package-install" anchor="interactive-preview" />
 
 ## Usage and source code
@@ -27,9 +23,7 @@ export function Install() {
       </PackageInstall.List>
       <PackageInstall.Panel value="bun">
         <PackageInstall.Command value="bun add @docs-sdk-dev/core" />
-        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core">
-          Copy Bun command
-        </PackageInstall.CopyTrigger>
+        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core" label="Copy Bun command" />
       </PackageInstall.Panel>
     </PackageInstall.Root>
   )
@@ -37,7 +31,7 @@ export function Install() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -52,9 +46,7 @@ export function Install() {
       </PackageInstall.List>
       <PackageInstall.Panel value="bun">
         <PackageInstall.Command value="bun add @docs-sdk-dev/core" />
-        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core">
-          Copy Bun command
-        </PackageInstall.CopyTrigger>
+        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core" label="Copy Bun command" />
       </PackageInstall.Panel>
     </PackageInstall.Root>
   )
@@ -76,8 +68,10 @@ A native group takes `value` and `onValueChange` when the host owns manager sele
 
 Use an authored `<PackageInstall>` for literal published packages and Context-driven selection. Native parts let your application choose its command strings.
 
+The authored control remembers the package manager across pages on this site. To share specific commands, select a manager and copy the page URL.
+
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -92,7 +86,7 @@ Compose these React parts in a Client Component with `'use client'` when using N
 [`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
 

@@ -43,7 +43,7 @@ export function Commands() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -99,7 +99,7 @@ export function Commands() {
 在 MDX 中，`<CodeGroup>` 接受各自带标签的字面量代码围栏，编写渲染器提供可读后备内容。原生组合需要复制或折叠时，为每个面板提供自己的 `CodeBlock` 行为。
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
 
@@ -114,7 +114,7 @@ export function Commands() {
 [`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
 

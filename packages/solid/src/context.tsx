@@ -1,5 +1,5 @@
 import { createMemo } from "solid-js"
-import { dynamic } from "@solidjs/web"
+import { dynamic, type JSX } from "@solidjs/web"
 import type { DimensionPreferenceProps } from "@docs-sdk-dev/web/dimension"
 import type { EditionPart } from "@docs-sdk-dev/core"
 
@@ -26,7 +26,7 @@ export function DimensionOption(props: { part: EditionPart }) {
   })
   return <>{rendered()}</>
 }
-function Preference(props: DimensionPreferenceProps) {
+function Preference(props: DimensionPreferenceProps & { leading?: JSX.Element }) {
   const drawer = () => props.placement === "drawer"
   return (
     <nav
@@ -51,6 +51,7 @@ function Preference(props: DimensionPreferenceProps) {
           .filter((choice) => choice.current)
           .map((choice) => (
             <li>
+              {props.leading}
               <span data-slot="edition-choice" data-unavailable={choice.available ? undefined : ""}>
                 {props.valueLabel?.(choice.value) ?? choice.value}
               </span>
