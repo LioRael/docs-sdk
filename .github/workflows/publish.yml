@@ -74,6 +74,8 @@ jobs:
           name: npm-release-candidate
           path: .docs-sdk/release/
       - run: node scripts/release-artifacts.mjs verify .docs-sdk/release
+      - name: Build workspace helpers for installed-host tests
+        run: bun run build:packages
       - run: bunx playwright install --with-deps chromium
       - run: node --import tsx scripts/test-framework-pack.ts
       - run: node --import tsx scripts/test-vite-pack.ts

@@ -2,6 +2,7 @@ import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { islandsRules, islandsStyleBoundary } from "./islands-style.js"
+import { compileGeneratedStyle } from "./style-graph.js"
 import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
 import type { SiteStyleFeature } from "@docs-sdk-dev/node/internal/site-build"
 
@@ -83,14 +84,15 @@ export async function themeStyles(
     | "docked-outline"
     | "chrome-controls"
     | "repository"
+    | "sidebar-disclosure"
   const sharedFeatures = new Map<Feature, string[]>()
   const islandsFeatures = new Map<Feature, string[]>()
   function split(css: string, collect: Map<Feature, string[]>) {
     if (!splitFeatures || fumadocs) return css
     const marker =
-      /\/\* docs:(?:end-)?(?:examples|media|article|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository) \*\//
+      /\/\* docs:(?:end-)?(?:examples|media|article|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|sidebar-disclosure) \*\//
     const shell = css.replace(
-      /\/\* docs:(examples|media|article|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
+      /\/\* docs:(examples|media|article|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|sidebar-disclosure) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
       (_, feature: Feature, block: string) => {
         if (marker.test(block)) throw new Error("Site feature styles must be separate blocks.")
         if (feature === "search-overlay" && !includeIslands) return block
@@ -198,7 +200,7 @@ ${responsive}
 }
 `
   }
-  const features: { feature: SiteStyleFeature; css: string }[] = [
+  const features: { feature: SiteStyleFeature | "sidebar-disclosure"; css: string }[] = [
     ...new Set([...sharedFeatures.keys(), ...islandsFeatures.keys()]),
   ].map((feature) => {
     const common = sharedFeatures.get(feature)?.join("\n")
@@ -215,7 +217,10 @@ ${responsive}
         islandsRules(scoped, islandsLayout.mobileBreakpoint, islandsLayout.narrowBreakpoint) +
         "}"
       : ""
-    return { feature, css: css + islandsCss }
+    return {
+      feature,
+      css: compileGeneratedStyle(css) + compileGeneratedStyle(islandsCss, { scopedNesting: true }),
+    }
   })
   const baseDimensions = features.find(({ feature }) => feature === "dimensions")
   const animatedDimensions = features.find(({ feature }) => feature === "dimension-motion")
@@ -235,7 +240,10 @@ ${responsive}
   }
   return {
     base: styles(),
-    features,
+    features: features.flatMap(({ feature, css }) =>
+      feature === "sidebar-disclosure" ? [] : [{ feature, css }],
+    ),
+    sidebarDisclosure: features.find(({ feature }) => feature === "sidebar-disclosure")?.css,
     islands,
     documentComponents: documentComponents && styles(documentComponents),
     codeLines: "@layer docs.components { " + codeLines + " }",
