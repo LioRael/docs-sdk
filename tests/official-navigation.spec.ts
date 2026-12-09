@@ -941,10 +941,17 @@ test("vertical sections follow the sidebar controls on desktop and mobile", asyn
   await section.hover()
   await expect(page.locator(".nav-desktop .islands-hover-indicator[data-visible]")).toBeVisible()
 
-  await page.locator("html").evaluate((root) => root.setAttribute("data-docs-header", "top"))
+  await page.locator("html").evaluate((root) => {
+    root.setAttribute("data-docs-header", "top")
+    // A published top-header config defaults to horizontal. An explicit reader override can be vertical.
+    root.setAttribute("data-docs-sections", "horizontal")
+  })
   await expect(horizontal).toBeVisible()
   await expect(vertical).toBeHidden()
-  await page.locator("html").evaluate((root) => root.removeAttribute("data-docs-header"))
+  await page.locator("html").evaluate((root) => {
+    root.removeAttribute("data-docs-header")
+    root.setAttribute("data-docs-sections", "vertical")
+  })
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole("button", { name: "Menu", exact: true }).click()
@@ -1223,11 +1230,23 @@ test("official reading settings change the existing chrome without changing dime
   expect(groupBox.y + groupBox.height).toBeLessThanOrEqual(searchBox.y)
   expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(sectionBox.y)
 
-  const header = settings.getByRole("switch", { name: "Header", exact: true })
+  const header = settings.getByRole("switch", { name: "Page header", exact: true })
+  const bar = page.locator("header.bar")
+  const rail = page.locator(".layout > .ui-sidebar-rail")
+  await expect(header).not.toBeChecked()
+  const railHeader = (await bar.boundingBox())!
   await header.click()
-  await expect(page.locator("header.bar")).toBeHidden()
+  await expect(root).toHaveAttribute("data-docs-header", "top")
+  await expect.poll(async () => (await bar.boundingBox())!.width).toBeGreaterThan(1200)
+  expect((await bar.boundingBox())!.y + (await bar.boundingBox())!.height).toBeLessThanOrEqual(
+    (await rail.boundingBox())!.y,
+  )
+  await expect(sectionNavigation).toBeVisible()
+  await expect(page.locator("header.bar .search")).toBeVisible()
   await header.click()
-  await expect(page.locator("header.bar")).toBeVisible()
+  await expect(root).not.toHaveAttribute("data-docs-header")
+  await expect.poll(async () => (await bar.boundingBox())!.width).toBeCloseTo(railHeader.width)
+  await expect(page.locator("header.bar .search")).toBeVisible()
   await settings.getByRole("switch", { name: "Footer", exact: true }).click()
   const footer = page.locator("footer.site-footer")
   await expect(footer).toBeVisible()
@@ -1243,11 +1262,15 @@ test("official reading settings change the existing chrome without changing dime
   await settings.getByRole("radio", { name: "Dark", exact: true }).click()
   await expect(root).toHaveAttribute("data-docs-theme", "dark")
   await expect(nativeAppearance.locator('[data-slot="select-value"]')).toHaveText("Dark")
+  await header.click()
+  await expect(root).toHaveAttribute("data-docs-header", "top")
   await page.keyboard.press("Escape")
   await expect(settings).toBeHidden()
   await expect(launcher).toBeFocused()
 
   await page.reload()
+  await expect(root).toHaveAttribute("data-docs-header", "top")
+  await expect.poll(async () => (await bar.boundingBox())!.width).toBeGreaterThan(1200)
   await expect(root).toHaveAttribute("data-docs-selector-style", "group")
   await expect(root).toHaveAttribute("data-docs-reader-theme", "uisdk")
   await expect(root).toHaveAttribute("data-docs-sections", "vertical")
@@ -1259,6 +1282,8 @@ test("official reading settings change the existing chrome without changing dime
   await expect(root).toHaveAttribute("data-docs-selector-style", "separate")
   await expect(page.locator("footer.site-footer")).toBeHidden()
   await expect(root).not.toHaveAttribute("data-docs-reader-theme")
+  await expect(root).not.toHaveAttribute("data-docs-header")
+  await expect.poll(async () => (await bar.boundingBox())!.width).toBeCloseTo(railHeader.width)
 })
 
 test("phone reading settings group the drawer selectors without hiding access to the menu", async ({
@@ -1286,9 +1311,104 @@ test("phone reading settings group the drawer selectors without hiding access to
   await expect(drawer.locator(".docs-sidebar-sections")).toBeVisible()
   await menu.click()
   await page.getByRole("button", { name: "Appearance", exact: true }).click()
-  await settings.getByRole("switch", { name: "Header", exact: true }).click()
-  await expect(page.locator("header.bar > .docs-product-brand")).toBeHidden()
+  await expect(settings.getByRole("switch", { name: "Page header", exact: true })).toHaveCount(0)
   await page.keyboard.press("Escape")
+  await expect(page.locator("header.bar .search [data-slot=dialog-trigger]")).toBeVisible()
   await menu.click()
   await expect(drawer).toBeVisible()
 })
+
+for (const width of [1440, 390]) {
+  test(
+    "grouped dimension controls reflow when Integration changes at " + width + "px",
+    async ({ page }) => {
+      const mobile = width === 390
+      await page.setViewportSize({ width, height: 900 })
+      await page.emulateMedia({ reducedMotion: "reduce" })
+      await openSite(page, "/get-started/quick-start/")
+      const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
+      const launcher = page.getByRole("button", { name: "Appearance", exact: true })
+      const menu = page.getByRole("button", { name: "Menu", exact: true })
+      await launcher.click()
+      await settings.getByRole("switch", { name: "Group dimension selectors" }).click()
+      await expect(page.locator("html")).toHaveAttribute("data-docs-selector-style", "group")
+      await page.keyboard.press("Escape")
+      const product = page.getByRole("combobox", { name: "Docs Site product" })
+      await product.click()
+      await page.getByRole("option", { name: /Docs Framework/ }).click()
+      await expect(page).toHaveURL(/\/framework\//)
+      const ensureDrawer = async () => {
+        if (mobile && (await menu.getAttribute("aria-expanded")) !== "true") await menu.click()
+      }
+      await ensureDrawer()
+      const controls = page.locator(mobile ? ".docs-drawer-dimensions" : ".docs-header-dimensions")
+      const language = controls.getByRole("combobox", { name: "Language", exact: true })
+      const framework = controls.getByRole("combobox", { name: "Framework", exact: true })
+      const integration = controls.getByRole("combobox", { name: "Integration", exact: true })
+      const next = page.locator(
+        mobile ? ".docs-mobile-menu-panel .nav-group" : ".bar .search [data-slot=dialog-trigger]",
+      ).first()
+      const check = async (withIntegration: boolean) => {
+        await expect(language).toBeVisible()
+        await expect(framework).toBeVisible()
+        if (withIntegration) await expect(integration).toBeVisible()
+        else await expect(integration).toBeHidden()
+        await expect
+          .poll(async () => {
+            const rows = [await language.boundingBox(), await framework.boundingBox()]
+            if (withIntegration) rows.push(await integration.boundingBox())
+            const box = await next.boundingBox()
+            if (!box || rows.some((row) => !row)) return false
+            for (let i = 1; i < rows.length; i++) {
+              const gap = rows[i]!.y - (rows[i - 1]!.y + rows[i - 1]!.height)
+              if (gap < -1 || gap > 4) return false
+            }
+            const last = rows.at(-1)!
+            const gap = box.y - (last.y + last.height)
+            return gap >= (mobile ? 4 : 6) && gap <= 23
+          })
+          .toBe(true)
+        return (await next.boundingBox())!.y
+      }
+      const solid = await check(false)
+      await framework.click()
+      await page.getByRole("option", { name: "React", exact: true }).click()
+      await ensureDrawer()
+      const react = await check(true)
+      expect(react - solid).toBeCloseTo((await integration.boundingBox())!.height, 0)
+      await framework.click()
+      await page.getByRole("option", { name: "SolidJS", exact: true }).click()
+      await ensureDrawer()
+      const back = await check(false)
+      expect(back).toBeCloseTo(solid, 0)
+
+      if (mobile) await menu.click()
+      const before = mobile ? undefined : (await language.boundingBox())?.y
+      await launcher.click()
+      await settings.getByRole("radio", { name: "Vertical", exact: true }).click()
+      await page.keyboard.press("Escape")
+      await ensureDrawer()
+      const vertical = page.locator(
+        mobile
+          ? ".docs-mobile-menu-panel .docs-sidebar-sections"
+          : ".nav-desktop .docs-sidebar-sections",
+      )
+      await expect(vertical).toBeVisible()
+      if (!mobile) {
+        expect(before! - (await language.boundingBox())!.y).toBeGreaterThanOrEqual(40)
+        await expect
+          .poll(async () => {
+            const search = await next.boundingBox()
+            const list = await vertical.boundingBox()
+            return (
+              !!search &&
+              !!list &&
+              list.y - (search.y + search.height) <= 20 &&
+              list.y >= search.y + search.height
+            )
+          })
+          .toBe(true)
+      }
+    },
+  )
+}

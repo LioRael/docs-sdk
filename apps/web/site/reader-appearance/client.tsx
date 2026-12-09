@@ -13,7 +13,7 @@ const attrs = [
 ] as const
 export type Choices = {
   theme?: "islands" | "uisdk"
-  header?: boolean
+  pageHeader?: boolean
   footer?: boolean
   group?: boolean
   sections?: "horizontal" | "vertical"
@@ -25,7 +25,7 @@ function read(storage: Storage): Choices {
     const value = stored as Record<string, unknown>
     return {
       theme: value.theme === "islands" || value.theme === "uisdk" ? value.theme : undefined,
-      header: typeof value.header === "boolean" ? value.header : undefined,
+      pageHeader: typeof value.pageHeader === "boolean" ? value.pageHeader : undefined,
       footer: typeof value.footer === "boolean" ? value.footer : undefined,
       group: typeof value.group === "boolean" ? value.group : undefined,
       sections:
@@ -56,7 +56,7 @@ const copy = {
     system: "System",
     light: "Light",
     dark: "Dark",
-    header: "Header",
+    header: "Page header",
     footer: "Footer",
     group: "Group dimension selectors",
     sections: "Section navigation",
@@ -75,7 +75,7 @@ const copy = {
     system: "跟随系统",
     light: "浅色",
     dark: "深色",
-    header: "页眉",
+    header: "顶部页眉",
     footer: "页脚",
     group: "维度选择器分组",
     sections: "二级导航",
@@ -142,7 +142,7 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   const applyWhenReady = (value: Choices) => {
     const request = ++application
     if (
-      value.header === undefined &&
+      value.pageHeader === undefined &&
       value.footer === undefined &&
       !value.group &&
       value.sections !== "vertical"
@@ -165,13 +165,13 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     } else delete root.dataset.docsReaderTheme
     set(
       0,
-      value.header === undefined
+      value.pageHeader === undefined
         ? initial[0]!
-        : value.header
-          ? initial[0] === "hidden"
-            ? "top"
-            : initial[0]!
-          : "hidden",
+        : value.pageHeader
+          ? "top"
+          : initial[0] === "top"
+            ? "sidebar"
+            : initial[0]!,
     )
     for (const index of [1, 2])
       set(index, value.footer === undefined ? initial[index]! : value.footer ? "fixed" : "hidden")

@@ -26,11 +26,12 @@ export function mount(signal: AbortSignal) {
     if (
       header &&
       (root.dataset.docsSections === "vertical" ||
+        root.dataset.docsSelectorStyle === "group" ||
         root.dataset.docsAppearancePlacement === "header") &&
       root.dataset.docsHeader !== "top" &&
       root.dataset.docsHeader !== "hidden"
     )
-      layout.style.setProperty("--islands-sidebar-header-space", `${header.offsetHeight + 20}px`)
+      layout.style.setProperty("--islands-sidebar-header-space", `${header.offsetHeight + 10}px`)
     else layout.style.removeProperty("--islands-sidebar-header-space")
     const frame = layout.getBoundingClientRect()
     place(articleEdges, article, frame)
@@ -66,6 +67,7 @@ export function mount(signal: AbortSignal) {
     "abort",
     () => {
       resize.disconnect()
+      layout.style.removeProperty("--islands-sidebar-header-space")
       articleEdges.remove()
       sidebarEdges.remove()
     },
