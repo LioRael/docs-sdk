@@ -1,5 +1,26 @@
 # @docs-sdk-dev/cli
 
+## 0.6.0
+
+### Minor Changes
+
+- e059914: Remove `defineView` from `@docs-sdk-dev/core/authoring` and `@docs-sdk-dev/reader/collection`. Use `defineSourceView` to query Source records and `defineDocumentView` to place a query over published documents. Compose document bodies with an Include in an authored document, or pass a `ContentView` from `@docs-sdk-dev/reader` to `docs.compose(view)`. Headless hosts that supply records under a source name use `defineQueryView` from `@docs-sdk-dev/reader/collection`.
+
+  Remove the legacy `provider` value reference, `value.provider(...)` and `values.providers`. Register trusted calculations in `values.computed` and read them with `{{compute.name}}` or `value.compute(name)`. The trusted computation type is now `ValueComputation`.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [9b896bd]
+- Updated dependencies [e059914]
+- Updated dependencies [66b0356]
+  - @docs-sdk-dev/core@0.6.0
+  - @docs-sdk-dev/node@0.6.0
+  - @docs-sdk-dev/site@0.6.0
+  - @docs-sdk-dev/reader@0.6.0
+  - create-docs-sdk@0.6.0
+  - @docs-sdk-dev/linker@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

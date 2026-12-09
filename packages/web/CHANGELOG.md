@@ -1,5 +1,19 @@
 # @docs-sdk-dev/web
 
+## 0.6.0
+
+### Patch Changes
+
+- Use a shared card for static publications when one is available, and render built-in automatic Open Graph images on demand on the Node Site host. If your static deployment needs a generated card for each page, set `mode: "static"` in the image generation descriptor.
+
+  Reuse identical heading slices and shared syntax colors in static output. Custom code palettes continue to use their own colors.
+
+- 9b896bd: Collapse unused sidebar rows in the default Site theme and hide the redundant header link for a single section. On smaller screens, find Open as Markdown in the collapsible page outline, even when the page has no headings.
+- Updated dependencies
+- Updated dependencies [e059914]
+  - @docs-sdk-dev/core@0.6.0
+  - @docs-sdk-dev/reader@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

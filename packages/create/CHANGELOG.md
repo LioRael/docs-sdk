@@ -1,5 +1,11 @@
 # create-docs-sdk
 
+## 0.6.0
+
+### Patch Changes
+
+- 66b0356: Use TypeScript 7.0.2 for type checking in newly created Docs Site and Docs Framework projects. This does not change the SDK packages’ compiler API dependencies.
+
 ## 0.5.0
 
 ### Patch Changes

@@ -37,9 +37,9 @@ Substitute the package you plan to use for Reader in the first command. For a pa
 
 ## Compare the published and source contracts [#release-behavior]
 
-The current npm release of Core, CLI, and Site is 0.5.0. The source packages also declare 0.5.0. The checkout can contain changes newer than the registry tarballs. Select all runtime packages from one distribution and check the exports of the package you installed.
+The current npm release of Core, CLI, and Site is 0.5.0. The source packages also declare 0.6.0. The source comparison below applies only to the listed scenarios, not to API compatibility in general. Select all runtime packages from one distribution and check the exports of the package you installed.
 
-| Task                        | npm 0.3.0                                                           | npm 0.4.0                                                            | npm 0.5.0 and source                    |
+| Task                        | npm 0.3.0                                                           | npm 0.4.0                                                            | npm 0.5.0 / 0.6.0 source comparison     |
 | --------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------- |
 | Edit a Markdown draft       | Use `@docs-sdk-dev/core/edit` with a ContentStore.                  | The same entry supports the checked edit and revision-conflict flow. | Same as 0.4.0.                          |
 | Read a publication          | Use an available Reader entry such as `@docs-sdk-dev/core/reader`.  | Use the standalone `@docs-sdk-dev/reader`.                           | Same as 0.4.0.                          |

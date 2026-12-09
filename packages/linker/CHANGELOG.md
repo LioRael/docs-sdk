@@ -1,5 +1,12 @@
 # @docs-sdk-dev/linker
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [e059914]
+  - @docs-sdk-dev/reader@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
