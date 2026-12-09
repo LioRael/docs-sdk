@@ -199,6 +199,16 @@ jobs:
       - run: bun run build:packages
       - run: node apps/web/deployment/skills.mjs
       - run: node packages/cli/dist/cli.js check --root apps/web
+      - name: Check documentation diagnostics
+        run: node packages/cli/dist/cli.js diagnostics --root apps/web --json
+  docs-coverage:
+    name: Official docs coverage
+    needs: publications
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/restore-ci-publications
       - name: Verify official capability coverage
         run: bun run docs:coverage
       - name: Archive the documentation coverage report
@@ -209,8 +219,7 @@ jobs:
           path: .docs-sdk/official-coverage/
           include-hidden-files: true
           if-no-files-found: ignore
-      - name: Check documentation diagnostics
-        run: node packages/cli/dist/cli.js diagnostics --root apps/web --json
+
   docs:
     needs: [plan, publications]
     if: ${{ !cancelled() && needs.publications.result == 'success' }}
