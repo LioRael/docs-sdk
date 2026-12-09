@@ -1230,7 +1230,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   const created = join(scratch, "created-docs")
   assert.match(
     run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch),
-    /npx docs dev/,
+    /npm run dev/,
   )
   const createdPackage = JSON.parse(await readFile(join(created, "package.json"), "utf8")) as {
     dependencies: Record<string, string>
