@@ -52,6 +52,7 @@ export function planPageResources(
     chrome?.footerAgentResources === "on" ||
     chrome?.titleNavigation === "off" ||
     chrome?.bottomNavigation === "off" ||
+    chrome?.openAsMarkdown === "off" ||
     chrome?.selectorStyle === "group" ||
     chrome?.search === "off" ||
     (chrome?.appearance && chrome.appearance !== "auto" && chrome.appearance !== "footer")

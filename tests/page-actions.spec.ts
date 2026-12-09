@@ -75,3 +75,34 @@ test("without scripts the assistant link stays and Copy page, which needs one, i
   await expect(page.getByRole("link", { name: "Open in Claude" })).toBeVisible()
   await context.close()
 })
+
+test("mobile places Markdown in the compact outline with or without headings", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, "/guide/start/")
+  const outline = page.locator(".islands-compact-outline")
+  const markdown = outline.getByRole("link", { name: "Open as Markdown" })
+  await expect(markdown).toBeHidden()
+  await outline.locator("summary").click()
+  await expect(markdown).toHaveAttribute("href", "/content/guide/start/index.md")
+  await expect(markdown).toBeVisible()
+
+  await page.getByRole("link", { name: "the next step" }).click()
+  await expect(page).toHaveURL(/\/guide\/next\/$/)
+  await expect(outline.locator("summary")).toHaveText("On this page")
+  await expect(outline.locator("[data-docs-toc]")).toHaveCount(0)
+  await expect(outline.locator("[data-docs-open-markdown]")).toHaveAttribute(
+    "href",
+    "/content/guide/next/index.md",
+  )
+  await expect(markdown).toBeHidden()
+  await outline.locator("summary").click()
+  await expect(markdown).toBeVisible()
+  await markdown.hover()
+  await expect(markdown).toHaveCSS("text-decoration-line", "none")
+  const row = (await markdown.boundingBox())!
+  const icon = (await markdown.locator("svg").boundingBox())!
+  expect(row.x + row.width - icon.x - icon.width).toBeLessThan(16)
+  await outline.locator("summary").click()
+  await expect(markdown).toBeHidden()
+  await expect(page.locator("main [data-docs-open-markdown]")).toHaveCount(0)
+})

@@ -460,9 +460,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       inset-inline: var(--islands-gap) auto;
       display: grid;
       inline-size: var(--islands-rail-width);
-      block-size: 198px;
+      block-size: 118px;
       grid-template-columns: minmax(0, 1fr) 32px;
-      grid-template-rows: 48px 44px 36px 0 32px;
+      grid-template-rows: 48px 0 0 0 32px;
       align-content: start;
       justify-content: normal;
       gap: 0 8px;
@@ -471,6 +471,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
       > .ui-header-actions {
         display: contents;
+      }
+
+      > .brand {
+        align-self: start;
+        line-height: 32px;
       }
 
       .ui-repository {
@@ -529,7 +534,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      padding: var(--islands-sidebar-header-space, 208px) 24px 12px;
+      padding: var(--islands-sidebar-header-space, 128px) 24px 12px;
     }
 
     .layout :is(.sidebar, .outline) {
@@ -815,6 +820,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   }
 
   @media (width <= /* islands narrow */ 1120px) {
+    [data-docs-article-actions="wide"] {
+      display: none;
+    }
+
     .islands-compact-outline {
       display: block;
       grid-row: 1;
@@ -866,7 +875,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
 
     .islands-compact-outline > nav a {
-      display: block;
+      display: flex;
+      align-items: center;
+      text-decoration: none;
     }
 
     @supports (interpolate-size: allow-keywords) {
@@ -3786,7 +3797,19 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   @media (width > /* islands mobile */ 760px) {
     :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
       :is(body, [data-docs-islands-shell]):has(> .bar .docs-header-preferences) {
-      --islands-sidebar-header-space: calc(208px + var(--islands-sidebar-preference-row, 0px));
+      --islands-sidebar-header-size: calc(
+        118px + var(--islands-sidebar-sections-row, 0px) +
+          var(--islands-sidebar-language-row, 0px) + var(--islands-sidebar-preference-row, 0px)
+      );
+      --islands-sidebar-header-space: calc(var(--islands-sidebar-header-size) + 10px);
+
+      &:has(> .bar > .docs-product-sections:not(:empty)) {
+        --islands-sidebar-sections-row: 44px;
+      }
+
+      &:has(> .bar .docs-language-picker > :not([hidden])) {
+        --islands-sidebar-language-row: 36px;
+      }
 
       &:has(> .bar .docs-header-preferences > :not([hidden])) {
         --islands-sidebar-preference-row: 44px;
@@ -3809,8 +3832,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       )
       :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
       > .bar:has(.docs-header-preferences) {
-      grid-template-rows: 48px 44px 36px var(--islands-sidebar-preference-row, 0px) 32px;
-      block-size: calc(198px + var(--islands-sidebar-preference-row, 0px));
+      block-size: var(--islands-sidebar-header-size);
+      grid-template-rows:
+        48px var(--islands-sidebar-sections-row, 0px) var(--islands-sidebar-language-row, 0px)
+        var(--islands-sidebar-preference-row, 0px) 32px;
 
       .docs-header-preferences {
         align-self: stretch;
@@ -3943,6 +3968,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   /* docs:end-repository */
 
   /* docs:chrome-controls */
+  :scope[data-docs-open-as-markdown="off"]
+    .islands-compact-outline:not(:has([data-docs-toc], a:not([data-docs-open-markdown]), button)) {
+    display: none;
+  }
 
   :is(body, [data-docs-islands-shell]) > .site-footer {
     position: relative;
@@ -4164,7 +4193,12 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       ) {
       .bar {
         block-size: auto;
-        grid-template-rows: 32px auto 32px var(--islands-sidebar-preference-row, 32px) 32px;
+        grid-template-rows:
+          32px auto var(--islands-sidebar-language-row, 0px) var(
+            --islands-sidebar-preference-row,
+            0px
+          )
+          32px;
         row-gap: 4px;
       }
 
