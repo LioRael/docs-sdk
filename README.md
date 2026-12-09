@@ -1,10 +1,14 @@
 # Docs SDK
 
-Publish documentation from Markdown, structured records and source declarations. Docs Site publishes static HTML or renders the same routes on demand with its Node server. Applications and agents can read the same publication as Markdown, resolve an edition and trace a section to its source.
+Build a documentation site, embed guides in an app, or publish source-backed Markdown that tools and agents can read.
 
-## Start a project
+[Documentation](https://docs-sdk.dev/) · [Examples](examples) · [Use with a coding agent](skills/product-docs/SKILL.md)
 
-Use Node.js 22.12 or later. The published starter creates a project in a new or empty directory.
+[![Docs SDK — Documentation for the agent era.](.github/assets/readme.svg)](https://docs-sdk.dev/)
+
+## Quick start
+
+Use Node.js 22.12 or later to create and preview a Docs Site.
 
 ```sh
 npm create docs-sdk@latest handbook
@@ -13,40 +17,19 @@ npm install
 npm run dev
 ```
 
-To build or improve product documentation with a coding agent, run `npx skills@latest add LioRael/docs-sdk --skill product-docs`. The [product-docs Skill](skills/product-docs/SKILL.md) covers the work from product discovery to a verified publication. Add [docs-site](skills/docs-site/SKILL.md), [docs-framework](skills/docs-framework/SKILL.md) or [docs-sdk](skills/docs-sdk/SKILL.md) for technical guidance as needed.
+Add a Markdown page under `content/`. Run `npm run build` to generate the site.
 
-## Choose a layer
+## Choose a starting point
 
-| What you want to build                                | Start here                                         |
-| ----------------------------------------------------- | -------------------------------------------------- |
-| A documentation site, from Markdown to deployment     | [Docs Site](apps/web/content/pages/site)           |
-| A documentation experience inside an existing app     | [Docs Framework](apps/web/content/pages/framework) |
-| A documentation producer or a reader for another tool | [Docs SDK](apps/web/content/pages/sdk)             |
+- [Docs Site](https://docs-sdk.dev/site/development/) for a standalone documentation site with static or server rendering.
+- [Docs Framework](https://docs-sdk.dev/framework/overview/) to render documentation inside an existing app.
+- [Docs SDK](https://docs-sdk.dev/sdk/overview/) to compile or read documentation from another tool.
 
-## Work on this repository
-
-Use Bun with Node.js 22.18+ on the Node 22 line, 24.11+ on the Node 24 line, or 26 and later.
+## Develop locally
 
 ```sh
 bun install --frozen-lockfile
 bun run dev
 ```
 
-The official application lives in [apps/web](apps/web). [apps/playground](apps/playground) exercises components, editions and themes. [examples](examples) contains runnable consumers. Package source lives under [packages](packages).
-
-```sh
-bun run check
-bun run test
-bun run build
-bunx playwright install chromium
-bun run test:browser
-bun run test:pack
-```
-
-Run `bun run watch:packages` to keep JavaScript and declarations current while editing the SDK. Use `bun run build:packages` for a one-time build.
-
-When changing a public API, update the relevant guide and its examples in the same change. Run `bun run guide` for CLI command changes and `bun run docs:package` for changes to the guides shipped by SDK packages. Install the official Skills from this repository. See [AGENTS.md](AGENTS.md) for development commands and architecture boundaries.
-
-## Release packages
-
-Include a changeset with changes to published packages. On the release branch, run `bun run release:version` and review the versions, lockfile and regenerated guides together. The **Publish Docs SDK** workflow validates and packs the release from `main`. Its publish option uses the `npm-release` environment. Verify installation from the public registry after publishing.
+The official site lives in [apps/web](apps/web). See [AGENTS.md](AGENTS.md) for workspace requirements and verification commands.
