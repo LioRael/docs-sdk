@@ -4,7 +4,7 @@ import "../../../site/landing-transition.css"
 const github = "https://github.com/LioRael/docs-sdk"
 const copy = {
   en: {
-    tagline: ["Write in Markdown.", "Publish anywhere."],
+    tagline: ["Write once.", "Adapt to context."],
     read: "Read the docs",
     publishing: "Publishing options",
     formats: ["A site, an app,", "or a portable package."],
@@ -31,7 +31,7 @@ const copy = {
     api: "Documentation API",
   },
   "zh-CN": {
-    tagline: ["用 Markdown 写作。", "随处发布。"],
+    tagline: ["一次编写。", "随场景而变。"],
     read: "阅读文档",
     publishing: "发布方式",
     formats: ["独立站点、应用，", "或可移植的文档包。"],
