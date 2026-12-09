@@ -34,14 +34,14 @@ try {
               return [specifier, "file:" + tarballs.get(specifier)!]
             }),
           ),
-          vite: "8.3.8",
+          vite: "8.4.2",
           typescript: "6.0.3",
           ...(framework === "solid"
             ? {
                 "@solidjs/vite-plugin": "3.0.1",
-                "@solidjs/web": "2.0.3",
+                "@solidjs/web": "2.0.5",
                 "@ui-sdk/solid": "0.1.0-beta.24",
-                "solid-js": "2.0.3",
+                "solid-js": "2.0.5",
               }
             : {
                 react: "19.3.1",

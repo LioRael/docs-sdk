@@ -7,8 +7,8 @@
     "@docs-sdk-dev/reader": "0.4.0",
     "@docs-sdk-dev/core": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
-    "@solidjs/web": "2.0.3",
-    "solid-js": "2.0.3",
+    "@solidjs/web": "2.0.5",
+    "solid-js": "2.0.5",
     "@ui-sdk/solid": "0.1.0-beta.24"
   }
 }

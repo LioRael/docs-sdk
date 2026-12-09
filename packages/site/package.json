@@ -83,7 +83,7 @@
     "@zbsearch/static": "4.0.4",
     "katex": "0.19.1",
     "lightningcss": "1.33.0",
-    "vite": "8.3.8",
+    "vite": "8.4.2",
     "parse5": "8.1.1",
     "@docs-sdk-dev/web": "0.4.0",
     "@docs-sdk-dev/typescript": "0.4.0",
@@ -99,9 +99,9 @@
     "mermaid": "12.4.0",
     "@docs-sdk-dev/solid": "0.4.0",
     "@solidjs/vite-plugin": "3.0.1",
-    "@solidjs/web": "2.0.3",
+    "@solidjs/web": "2.0.5",
     "@ui-sdk/solid": "0.1.0-beta.24",
-    "solid-js": "2.0.3"
+    "solid-js": "2.0.5"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/react": {

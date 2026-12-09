@@ -177,9 +177,9 @@ try {
           ? [
               "@types/node@22.20.5",
               "@solidjs/vite-plugin@3.0.1",
-              "@solidjs/web@2.0.3",
+              "@solidjs/web@2.0.5",
               "@ui-sdk/solid@0.1.0-beta.24",
-              "solid-js@2.0.3",
+              "solid-js@2.0.5",
             ]
           : []),
       ],
