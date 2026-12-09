@@ -6,18 +6,12 @@ For existing Astro projects, see [Astro integration](https://docs-sdk.dev/framew
 
 ## Quick start
 
-This Next.js adapter is available from the source workspace. Pack one Docs SDK checkout and use its starter and tarballs together.
+Docs SDK 0.4.0 publishes the Next.js host and its starter. Start in a new directory:
 
 ```sh
-bun install --frozen-lockfile
-bundle=$(mktemp -d)
-bun run release:pack "$bundle"
-node packages/create/dist/cli.js handbook --framework next
+npm create docs-sdk@latest handbook -- --framework next
 cd handbook
-npm install "$bundle"/create-docs-sdk-*.tgz "$bundle"/docs-sdk-dev-cli-*.tgz \
-  "$bundle"/docs-sdk-dev-core-*.tgz "$bundle"/docs-sdk-dev-reader-*.tgz \
-  "$bundle"/docs-sdk-dev-web-*.tgz "$bundle"/docs-sdk-dev-node-*.tgz \
-  "$bundle"/docs-sdk-dev-react-*.tgz "$bundle"/docs-sdk-dev-next-*.tgz
+npm install
 npm run typecheck
 npm run build
 npm run start
@@ -41,7 +35,7 @@ Set `DOCS_SDK_PROJECTION_CACHE=on` to persist compatible Markdown projections. S
 
 Set `DOCS_SDK_ASSEMBLY_CACHE=on` to share compiled pages between compatible Site and native Web builds. Standalone pages follow their inputs and rendering plan. Local declarative Includes and JSON templates follow the complete captured snapshot. Protected projects and executable composition use the host compiler.
 
-Use packages from the same Docs SDK release or source checkout. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
+Use packages from the same Docs SDK release or source checkout. This page follows the source tree, so confirm a host API in the installed package's exports before you use it. [Package compatibility](https://docs-sdk.dev/reference/compatibility/#release-behavior) lists capabilities that are newer than 0.4.0. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
 
 ## Compose a document
 

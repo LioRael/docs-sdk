@@ -6,18 +6,12 @@
 
 ## 快速启动
 
-Next.js 适配器的本页 API 来自源码工作区。使用同一个 Docs SDK 源码快照打包并生成项目，然后在独立目录安装这些包。
+Docs SDK 0.4.0 已发布 Next.js 宿主及其起始项目。在新目录中运行：
 
 ```sh
-bun install --frozen-lockfile
-bundle=$(mktemp -d)
-bun run release:pack "$bundle"
-node packages/create/dist/cli.js handbook --framework next
+npm create docs-sdk@latest handbook -- --framework next
 cd handbook
-npm install "$bundle"/create-docs-sdk-*.tgz "$bundle"/docs-sdk-dev-cli-*.tgz \
-  "$bundle"/docs-sdk-dev-core-*.tgz "$bundle"/docs-sdk-dev-reader-*.tgz \
-  "$bundle"/docs-sdk-dev-web-*.tgz "$bundle"/docs-sdk-dev-node-*.tgz \
-  "$bundle"/docs-sdk-dev-react-*.tgz "$bundle"/docs-sdk-dev-next-*.tgz
+npm install
 npm run typecheck
 npm run build
 npm run start
@@ -41,7 +35,7 @@ Next 入门项目为公开原生页面生成 App Router 入口，使某个页面
 
 设置 `DOCS_SDK_ASSEMBLY_CACHE=on` 后，兼容的 Site 和原生 Web 构建可以共享页面编译结果。独立页面随输入和渲染计划失效。本地声明式 Include 和 JSON 模板随完整快照失效。受保护项目和可执行的组合内容由宿主编译。
 
-安装同一个 Docs SDK 发布版本或源码快照的包。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
+安装同一个 Docs SDK 发布版本或源码快照的包。本页跟随源代码更新，使用宿主 API 前请先在已安装包的导出中确认。[软件包兼容性](https://docs-sdk.dev/zh-CN/reference/compatibility/#release-behavior)列出了晚于 0.4.0 的功能。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
 
 ## 组合文档
 
