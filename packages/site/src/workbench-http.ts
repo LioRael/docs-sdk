@@ -1,6 +1,7 @@
 import { isDocsError, operationDiagnostic } from "@docs-sdk-dev/core"
 import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { join, posix } from "node:path"
+import { newDocument } from "@docs-sdk-dev/node/internal/authoring"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { previewScaffold } from "@docs-sdk-dev/node/internal/registry"
@@ -141,6 +142,8 @@ export function workbenchHandler(root: string) {
         case "/config-save":
           result = await saveDevConfig(root, input)
           break
+        case "/sidebar-create-preview":
+        case "/sidebar-create-apply":
         case "/inline-source":
         case "/pages": {
           const manifest: Manifest = JSON.parse(
@@ -160,11 +163,76 @@ export function workbenchHandler(root: string) {
                   layer === "entry" && /^content\/.+\.(?:mdx?|doc\.json)$/.test(source),
               )?.source,
           }))
-          if (url.pathname === path + "/inline-source") {
+          if (url.pathname.startsWith(path + "/sidebar-create-")) {
+            const matches = pages.filter(({ route }) => route === input.route)
+            const page = matches.length === 1 && matches[0]
+            const file = page && page.file
+            if (!file || !page || Object.keys(page.identity.dimensions).length)
+              throw new Error("Choose a locally authored page without edition dimensions.")
+            await inlineWorkbenchSource(root, file, page.title)
+            const folder = posix.dirname(file)
+            const relative =
+              folder === "content/pages" || folder === "content"
+                ? ""
+                : folder.replace(/^content\/(?:pages\/)?/, "")
+            if (!file.startsWith("content/") || relative !== page.identity.scope)
+              throw new Error("This document’s navigation scope differs from its source folder.")
+            const { slug, title, review } = input
+            if (
+              typeof slug !== "string" ||
+              !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+              slug.length > 70
+            )
+              throw new Error("Use a page name with lowercase letters, digits and single hyphens.")
+            if (
+              slug === "index" ||
+              typeof title !== "string" ||
+              !title.trim() ||
+              title.length > 200 ||
+              /[\r\n<>`]|#\s*$/.test(title)
+            )
+              throw new Error("Use a new page name and a single line of plain title text.")
+            const applying = url.pathname === path + "/sidebar-create-apply"
+            if (applying && (typeof review !== "string" || !/^[0-9a-f]{64}$/.test(review)))
+              throw new Error("Review the new page before creating it.")
+            const address = relative ? relative + "/" + slug : slug
+            const created = await newDocument(
+              root,
+              {
+                path: address,
+                title: title.trim(),
+                format: "markdown",
+                ...(applying && { review }),
+              },
+              folder + "/" + slug + ".md",
+            )
+            result =
+              "route" in created
+                ? { ...created, route: (manifest.basePath ?? "") + created.route }
+                : created
+          } else if (url.pathname === path + "/inline-source") {
             const matches = pages.filter(({ route }) => route === input.route)
             const page = matches.length === 1 && matches[0]
             if (!page || !page.file) throw new Error("This route has no unambiguous local source.")
-            result = await inlineWorkbenchSource(root, page.file, page.title)
+            const source = await inlineWorkbenchSource(root, page.file, page.title)
+            const document = manifest.documents.find(({ key }) => key === page.key)
+            const bodySections =
+              document?.mode === "markdown" &&
+              !document.template &&
+              !document.contextVariants?.length &&
+              document.origin?.kind !== "generated" &&
+              document.origin?.kind !== "overlay"
+                ? document.sections
+                    .filter(
+                      ({ provenance }) =>
+                        provenance.some(
+                          ({ source: entry, revision }) =>
+                            entry === page.file && revision === source.revision,
+                        ) && provenance.every(({ source: entry }) => entry === page.file),
+                    )
+                    .map(({ id }) => id)
+                : []
+            result = { ...source, bodySections }
           } else result = pages
           break
         }

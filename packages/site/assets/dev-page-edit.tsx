@@ -1,16 +1,16 @@
+import { mountSidebarEditor } from "./dev-sidebar-edit.tsx"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
-import { Field, FieldLabel } from "@ui-sdk/solid/field"
-import { Input } from "@ui-sdk/solid/input"
-import { Textarea } from "@ui-sdk/solid/textarea"
 import { createMemo, createSignal, onCleanup, Show } from "solid-js"
 
+type ProseTarget = { range: readonly [number, number]; depth?: number; value: string }
 type FieldTarget = { range: readonly [number, number]; value: string; syntax: "yaml" | "heading" }
 interface EditSource {
   file: string
   source: string
   revision: string
-  bodyStart: number
+  prose: ProseTarget[]
+  bodySections: string[]
   title?: FieldTarget
   description?: FieldTarget
 }
@@ -20,6 +20,11 @@ export function openPageEditor(request: Request, close: () => void) {
   const article = document.querySelector("#main")
   if (!article) return
   const route = location.pathname
+  const disposeSidebar = mountSidebarEditor(request, route, () => {
+    const title = article.querySelector<HTMLElement>('[role="textbox"][aria-label="Title"]')
+    title?.focus()
+    return title !== null
+  })
   const container = document.createElement("div")
   container.className = "docs-dev-tools docs-dev-page-edit"
   article.prepend(container)
@@ -67,9 +72,10 @@ export function openPageEditor(request: Request, close: () => void) {
     ),
     container,
   )
-  container.querySelector("h2")?.focus()
+  container.querySelector<HTMLElement>("#docs-dev-page-edit-title")?.focus()
   container.scrollIntoView({ block: "nearest" })
   return () => {
+    disposeSidebar?.()
     reanchor.disconnect()
     guard.abort()
     dispose()
@@ -95,7 +101,15 @@ function inlineField(
       node.textContent === target.value,
   )
   if (matches.length !== 1) return
-  const node = matches[0]!
+  return inlineNode(matches[0]!, key, label, update)
+}
+
+function inlineNode(
+  node: HTMLElement,
+  key: string,
+  label: string,
+  update: (value: string) => void,
+) {
   node.dataset.docsEditorField = key
   const original = Array.from(node.childNodes, (child) => child.cloneNode(true))
   node.contentEditable = "plaintext-only"
@@ -110,6 +124,8 @@ function inlineField(
     },
     { signal },
   )
+  if (node instanceof HTMLAnchorElement)
+    node.addEventListener("click", (event) => event.preventDefault(), { signal })
   node.addEventListener("input", () => update((node.innerText ?? "").replace(/[\r\n]+/g, " ")), {
     signal,
   })
@@ -123,6 +139,92 @@ function inlineField(
   }
 }
 
+function mountProse(
+  article: Element,
+  targets: ProseTarget[],
+  bodySections: string[],
+  change: (target: ProseTarget, value: string) => void,
+) {
+  const cleanups: (() => void)[] = []
+  const allowed = new Set(bodySections)
+  const sections = Array.from(article.querySelectorAll<HTMLElement>(":scope > section[id]")).filter(
+    (section) => allowed.has(section.id),
+  )
+  const counts = new Map<string, number>()
+  const identity = (target: ProseTarget) => `${target.depth ?? 0}:${target.value}`
+  for (const target of targets)
+    counts.set(identity(target), (counts.get(identity(target)) ?? 0) + 1)
+  for (const target of targets) {
+    // Match only unique literal source/DOM pairs. Generated prose and MDX
+    // components must never borrow an authored range based on repeated text.
+    if (counts.get(identity(target)) !== 1) continue
+    const elements = sections.flatMap((section) => {
+      if (target.depth === undefined)
+        return Array.from(section.querySelectorAll<HTMLElement>(":scope > .prose > p"))
+      const headings = Array.from(
+        section.querySelectorAll<HTMLElement>(`:scope > .prose > h${target.depth}`),
+      )
+      if (target.depth === 2) {
+        const heading = section.querySelector<HTMLElement>(":scope > h2[id]")
+        if (heading?.id && heading.id === section.getAttribute("aria-labelledby"))
+          headings.push(heading)
+      }
+      return headings
+    })
+    const matches = elements.flatMap((element) => {
+      if (element.children.length === 0 && element.textContent === target.value)
+        return [{ element, node: element }]
+      const link = target.depth && element.querySelector<HTMLAnchorElement>(':scope > a[href^="#"]')
+      return link && !link.children.length && link.textContent === target.value
+        ? [{ element, node: link }]
+        : []
+    })
+    if (matches.length !== 1) continue
+    const { element, node } = matches[0]!
+    const href =
+      target.depth &&
+      (node.getAttribute("href") ??
+        (element.id
+          ? "#" + element.id
+          : element.closest("section[id]")?.id
+            ? "#" + element.closest("section[id]")!.id
+            : undefined))
+    const toc = href
+      ? Array.from(
+          document.querySelectorAll<HTMLAnchorElement>(
+            '[data-docs-toc] a[href], [data-slot="docs-outline"] a[href], .outline a[href], [data-fumadocs-toc] a[href], .docs-outline-list a[href]',
+          ),
+        ).flatMap((link) => {
+          // Change the label only. Existing anchors remain usable until the
+          // reviewed source regenerates the actual section IDs on save.
+          const label =
+            link.childNodes.length === 1 && link.firstChild?.nodeType === Node.TEXT_NODE
+              ? link.firstChild
+              : Array.from(link.childNodes).find(
+                  (item) => item.nodeType === Node.TEXT_NODE && item.textContent === target.value,
+                )
+          return link.getAttribute("href") === href && label?.textContent === target.value
+            ? [label]
+            : []
+        })
+      : []
+    const dispose = inlineNode(
+      node,
+      target.depth ? "heading" : "paragraph",
+      target.value,
+      (value) => {
+        change(target, value)
+        for (const label of toc) label.textContent = value
+      },
+    )
+    cleanups.push(() => {
+      dispose()
+      for (const label of toc) label.textContent = target.value
+    })
+  }
+  return cleanups
+}
+
 function PageEditor(props: {
   article: Element
   request: Request
@@ -131,58 +233,54 @@ function PageEditor(props: {
   finish(): void
 }) {
   const [source, setSource] = createSignal<EditSource>()
-  const [inlineTitle, setInlineTitle] = createSignal(false)
-  const [inlineDescription, setInlineDescription] = createSignal(false)
-  const inlineCleanup: (() => void)[] = []
+  const [changes, setChanges] = createSignal<
+    Record<
+      number,
+      { range: readonly [number, number]; syntax: "yaml" | "heading" | "prose"; text: string }
+    >
+  >({})
+  const [status, setStatus] = createSignal("Loading local source…")
+  const [busy, setBusy] = createSignal(false)
+  const [editable, setEditable] = createSignal(0)
+  const cleanups: (() => void)[] = []
   let closed = false
   onCleanup(() => {
     closed = true
-    for (const cleanup of inlineCleanup) cleanup()
+    for (const cleanup of cleanups) cleanup()
   })
-  const [title, setTitle] = createSignal("")
-  const [description, setDescription] = createSignal("")
-  const [body, setBody] = createSignal("")
-  const [status, setStatus] = createSignal("Loading local source…")
-  const [busy, setBusy] = createSignal(false)
-  const originalBody = () => source()?.source.slice(source()?.bodyStart) ?? ""
-  const normalize = (text: string) => text.replace(/\r\n/g, "\n")
-  const canEditBody = () =>
-    !originalBody().replace(/\r\n/g, "").includes("\r") &&
-    !(originalBody().includes("\r\n") && originalBody().replace(/\r\n/g, "").includes("\n"))
-
-  const isDirty = createMemo(
-    () =>
-      !!source() &&
-      (title() !== (source()?.title?.value ?? "") ||
-        description() !== (source()?.description?.value ?? "") ||
-        body() !== normalize(originalBody())),
-  )
+  const isDirty = createMemo(() => Object.keys(changes()).length > 0)
   props.dirty.current = isDirty
+
+  function draft(target: FieldTarget | ProseTarget, text: string) {
+    const syntax = "syntax" in target ? target.syntax : "prose"
+    const key = target.range[0]
+    setChanges((edits) => {
+      const next = { ...edits }
+      if (text === target.value) delete next[key]
+      else next[key] = { range: target.range, syntax, text }
+      return next
+    })
+  }
   function failure(error: unknown) {
     setStatus(error instanceof Error ? error.message : String(error))
   }
 
   void props.request<EditSource>("inline-source", { route: props.route }).then((current) => {
     if (closed) return
-    setTitle(current.title?.value ?? "")
-    setDescription(current.description?.value ?? "")
-    setBody(normalize(current.source.slice(current.bodyStart)))
-    const restoreTitle = inlineField(props.article, "title", "Title", current.title, (value) => {
-      setTitle(value)
-    })
-    const restoreDescription = inlineField(
-      props.article,
-      "description",
-      "Description",
-      current.description,
-      (value) => {
-        setDescription(value)
-      },
-    )
-    if (restoreTitle) inlineCleanup.push(restoreTitle)
-    if (restoreDescription) inlineCleanup.push(restoreDescription)
-    setInlineTitle(restoreTitle !== undefined)
-    setInlineDescription(restoreDescription !== undefined)
+    for (const key of ["title", "description"] as const) {
+      const target = current[key]
+      if (!target) continue
+      const dispose = inlineField(
+        props.article,
+        key,
+        key === "title" ? "Title" : "Description",
+        target,
+        (value) => draft(target, value),
+      )
+      if (dispose) cleanups.push(dispose)
+    }
+    cleanups.push(...mountProse(props.article, current.prose, current.bodySections, draft))
+    setEditable(cleanups.length)
     setSource(current)
     setStatus("")
   }, failure)
@@ -194,34 +292,20 @@ function PageEditor(props: {
       setStatus("Return to the edited page before saving this draft.")
       return
     }
-    const fields = [
-      { target: current.title, text: title() },
-      { target: current.description, text: description() },
-    ].flatMap(({ target, text }) =>
-      target && text !== target.value ? [{ range: target.range, text, syntax: target.syntax }] : [],
-    )
     let candidate = current.source
-    if (canEditBody() && body() !== normalize(originalBody())) {
-      const text = originalBody().includes("\r\n") ? body().replace(/\n/g, "\r\n") : body()
-      const prefix = candidate.slice(0, current.bodyStart)
-      const separator =
-        text && prefix && !prefix.endsWith("\n") && !text.startsWith("\n")
-          ? prefix.includes("\r\n")
-            ? "\r\n"
-            : "\n"
-          : ""
-      candidate = prefix + separator + text
-    }
     for (const {
       range: [from, to],
       text,
       syntax,
-    } of fields.sort((a, b) => b.range[0] - a.range[0])) {
-      if (syntax === "heading" && (!text.trim() || /[`\r\n]|#\s*$/.test(text))) {
-        setStatus("Use a plain-text title without backticks or a trailing hash.")
+    } of Object.values(changes()).sort((a, b) => b.range[0] - a.range[0])) {
+      if (
+        syntax !== "yaml" &&
+        (!text.trim() || /[\r\n`*_<>\[\]\\{}#&]|^\s*(?:[=~+-]|\d+[.)]\s)/.test(text))
+      ) {
+        setStatus("Use plain text for inline edits. For Markdown formatting, open Workbench.")
         return
       }
-      const replacement = syntax === "heading" ? text.trim() : JSON.stringify(text)
+      const replacement = syntax === "yaml" ? JSON.stringify(text) : text.trim()
       candidate = candidate.slice(0, from) + replacement + candidate.slice(to)
     }
     const edit = { file: current.file, expected: current.revision, candidate }
@@ -244,81 +328,33 @@ function PageEditor(props: {
   }
 
   return (
-    <section class="docs-dev-page-editor" aria-labelledby="docs-dev-page-edit-title">
-      <header>
-        <h2 id="docs-dev-page-edit-title" tabindex={-1}>
-          Edit page
-        </h2>
-        <Show when={source()}>{(current) => <small>{current().file}</small>}</Show>
-      </header>
-      <Show when={source()}>
-        <Show when={inlineTitle() || inlineDescription()}>
-          <p>
-            Click the{" "}
-            {inlineTitle() && inlineDescription()
-              ? "title or description"
-              : inlineTitle()
-                ? "title"
-                : "description"}{" "}
-            below to edit it in place.
-          </p>
+    <section aria-label="Edit page" class="docs-dev-page-editor">
+      <div class="docs-dev-page-edit-heading">
+        <span id="docs-dev-page-edit-title" tabindex={-1}>
+          Editing page
+        </span>
+        <Show when={source()}>
+          <small>
+            {editable()
+              ? "Click text to edit. Complex blocks stay read-only."
+              : "This page has no editable plain text."}{" "}
+            <Show when={!isDirty() && !editable()}>
+              <a href="/__docs/workbench"> Open Workbench</a>
+            </Show>
+          </small>
         </Show>
-        <Show when={source()?.title && !inlineTitle()}>
-          <Field class="docs-dev-field">
-            <FieldLabel>Title</FieldLabel>
-            <Input
-              value={title()}
-              readonly={busy()}
-              onValueChange={(value) => {
-                setTitle(value)
-              }}
-            />
-          </Field>
-        </Show>
-        <Show when={source()?.description && !inlineDescription()}>
-          <Field class="docs-dev-field">
-            <FieldLabel>Description</FieldLabel>
-            <Input
-              value={description()}
-              readonly={busy()}
-              onValueChange={(value) => {
-                setDescription(value)
-              }}
-            />
-          </Field>
-        </Show>
-        <Show
-          when={canEditBody()}
-          fallback={
-            <p>
-              Mixed line endings: edit the body in <a href="/__docs/workbench">Workbench</a> to
-              preserve formatting.
-            </p>
-          }
-        >
-          <Field class="docs-dev-field">
-            <FieldLabel>Markdown body</FieldLabel>
-            <Textarea
-              value={body()}
-              rows={9}
-              readonly={busy()}
-              spellcheck={false}
-              onValueChange={(value) => {
-                setBody(value)
-              }}
-            />
-          </Field>
-        </Show>
-      </Show>
+      </div>
       <div class="docs-dev-page-edit-actions">
         <Button disabled={busy()} onClick={props.finish}>
-          {isDirty() ? "Discard draft" : "Close"}
+          {isDirty() ? "Discard" : "Close"}
         </Button>
         <Button data-variant="solid" disabled={busy() || !isDirty()} onClick={() => void save()}>
           Save page
         </Button>
       </div>
-      <p role="status">{status()}</p>
+      <Show when={status()}>
+        <p role="status">{status()}</p>
+      </Show>
     </section>
   )
 }

@@ -1,5 +1,9 @@
 import { isScalar, LineCounter, parseDocument } from "yaml"
+import { parseMdx } from "./markdown-mdx.js"
+import { markdownParser } from "./markdown-parser.js"
 import { DocsError } from "./model.js"
+
+const pageMarkdownParser = markdownParser()
 
 const fail = (message: string, source: string, extra: { line?: number } = {}): never => {
   throw new DocsError("DOCS_PAGE_INVALID", message, { source, ...extra })
@@ -93,4 +97,24 @@ export function inspectPageFrontmatter(lines: string[], source: string) {
       return "---\n" + document.toString() + "---"
     },
   }
+}
+
+/** Find literal one-line text in top-level prose without crossing syntax or MDX component boundaries. */
+export function pageProseSpans(source: string, bodyStart: number, file: string) {
+  const body = source.slice(bodyStart)
+  const tree = file.endsWith(".mdx") ? parseMdx(body) : pageMarkdownParser.parse(body)
+  return tree.children.flatMap((block) => {
+    if (block.type !== "paragraph" && block.type !== "heading") return []
+    const [text] = block.children
+    if (block.children.length !== 1 || text?.type !== "text" || !text.position) return []
+    const start = text.position.start.offset!
+    const end = text.position.end.offset!
+    const raw = body.slice(start, end)
+    if (raw !== text.value || !raw.trim() || /[\r\n{}]/.test(raw)) return []
+    // Preserve non-ATX syntax (for example underline headings) in Workbench only.
+    const prefix = body.slice(block.position!.start.offset!, start)
+    const depth = block.type === "heading" ? block.depth : undefined
+    if (depth !== undefined && (depth < 2 || !/^#{2,6}[ \t]+$/.test(prefix))) return []
+    return [{ range: [bodyStart + start, bodyStart + end] as const, depth, value: raw }]
+  })
 }

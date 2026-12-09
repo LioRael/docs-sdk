@@ -804,17 +804,24 @@
 }
 
 .docs-dev-page-editor {
-  display: grid;
-  gap: 12px;
-  margin-block-end: 24px;
-  padding: 16px;
-  border: 1px solid var(--dev-border);
-  border-radius: calc(var(--dev-control-radius) + 6px);
-  background: var(--dev-surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-block-end: 20px;
+  padding-block: 8px;
+  border-block-end: 1px solid var(--dev-divider);
 }
 
-.docs-dev-page-editor h2,
+.docs-dev-page-edit-heading {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
 .docs-dev-page-editor p {
+  flex-basis: 100%;
   margin: 0;
 }
 
@@ -824,39 +831,91 @@
   overflow-wrap: anywhere;
 }
 
-.docs-dev-page-editor [role="status"]:empty {
-  display: none;
-}
-
-.docs-dev-page-editor input,
-.docs-dev-page-editor textarea {
-  box-sizing: border-box;
-  inline-size: 100%;
-  padding: 8px;
+.docs-dev-page-editor a {
   color: inherit;
-  background: var(--dev-control);
-  border: 1px solid var(--dev-border);
-  border-radius: var(--dev-control-radius);
-}
-
-.docs-dev-page-editor textarea {
-  resize: vertical;
-  font-family: ui-monospace, monospace;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .docs-dev-page-edit-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
+}
+
+.docs-dev-tools
+  :is(.docs-dev-page-edit-actions, .docs-dev-sidebar-actions, .docs-dev-sidebar-form)
+  button {
+  appearance: none;
+  padding: 4px 8px;
+  box-shadow: none;
+  border: 1px solid transparent;
+  border-radius: var(--dev-control-radius);
+  background: transparent;
+}
+
+.docs-dev-tools
+  :is(.docs-dev-page-edit-actions, .docs-dev-sidebar-actions, .docs-dev-sidebar-form)
+  button:hover:not(:disabled) {
+  background: var(--dev-hover);
+}
+
+.docs-dev-tools
+  :is(.docs-dev-page-edit-actions, .docs-dev-sidebar-actions, .docs-dev-sidebar-form)
+  button[data-variant="solid"] {
+  background: var(--dev-control);
+  border-color: var(--dev-border);
+}
+
+.docs-dev-tools
+  :is(.docs-dev-page-edit-actions, .docs-dev-sidebar-actions, .docs-dev-sidebar-form)
+  button:disabled {
+  opacity: 0.5;
 }
 
 [data-docs-editor-field][contenteditable="plaintext-only"] {
-  outline: 1px dashed var(--docs-color-border, GrayText);
-  outline-offset: 4px;
-  border-radius: 3px;
   cursor: text;
+  border-radius: 5px;
+}
+
+[data-docs-editor-field][contenteditable="plaintext-only"]:is(:hover, :focus) {
+  background: color-mix(in srgb, var(--docs-color-focus, Highlight) 8%, transparent);
 }
 
 [data-docs-editor-field][contenteditable="plaintext-only"]:focus-visible {
-  outline: 2px solid var(--docs-color-accent, Highlight);
+  outline: 2px solid var(--docs-color-focus, Highlight);
+  outline-offset: 3px;
+}
+
+.docs-dev-sidebar-edit {
+  display: block;
+  margin-block-end: 12px;
+  padding-block: 4px 8px;
+  border-block-end: 1px solid var(--dev-divider);
+  overflow-wrap: anywhere;
+}
+
+.docs-dev-sidebar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.docs-dev-sidebar-form {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+.docs-dev-sidebar-edit p {
+  margin-block: 4px;
+}
+
+.docs-dev-sidebar-form input {
+  inline-size: 100%;
+  box-sizing: border-box;
+  background: var(--dev-control);
+  color: inherit;
+  border: 1px solid var(--dev-border);
+  border-radius: var(--dev-control-radius);
+  padding: 6px;
 }

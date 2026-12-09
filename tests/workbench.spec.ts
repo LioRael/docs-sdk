@@ -445,12 +445,13 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
   const dir = join(root, "content/pages")
   const file = join(dir, "start.md")
   const original =
-    '---\r\n# Keep this comment 🏀\r\ntitle: "First page" # inline note\r\ndescription: Original intro\r\n---\r\n\r\nA **bold** word.\r\n\r\n## Old section\r\n\r\nFirst paragraph.\r\n'
+    '---\r\n# Keep this comment 🏀\r\ntitle: "First page" # inline note\r\ndescription: Original intro\r\n---\r\n\r\nA **bold** word.\r\n\r\n## Old section\r\n\r\nFirst paragraph.\r\n\r\n## Second section\r\n\r\nMore prose.\r\n'
   await mkdir(dir, { recursive: true })
   await writeFile(file, original)
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const headingFile = join(dir, "heading.md")
-  const originalHeading = "# A heading ##\n\nOriginal copy.\n"
+  const headingFile = join(dir, "heading.mdx")
+  const originalHeading =
+    "# A heading ##\n\nOriginal copy.\n\n<Callout>\n\n## Read-only heading\n\nRead-only note.\n\n</Callout>\n"
   await writeFile(headingFile, originalHeading)
   const server = await startWorkbench(root, info)
   async function openEditor() {
@@ -463,7 +464,12 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await openEditor()
     const title = page.getByRole("textbox", { name: "Title", exact: true })
     const description = page.getByRole("textbox", { name: "Description", exact: true })
-    const body = page.getByRole("textbox", { name: "Markdown body" })
+    const heading = page.getByRole("textbox", { name: "Old section", exact: true })
+    const tocLabel = page.locator('[data-docs-toc] a[href="#old-section"]').first()
+    await expect(page.locator(".docs-dev-page-editor textarea")).toHaveCount(0)
+    await expect(page.locator(".prose p", { hasText: "A bold word." })).not.toHaveAttribute(
+      "contenteditable",
+    )
     await expect(title).toHaveText("First page")
     await expect(description).toHaveText("Original intro")
     await title.press("End")
@@ -472,7 +478,8 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await expect(title).toHaveText("First page")
     await title.fill("Revised page")
     await description.fill("Revised intro")
-    await body.fill((await body.inputValue()).replace("Old section", "New section"))
+    await heading.fill("New section")
+    await expect(tocLabel).toHaveText("New section")
     expect(await readFile(file, "utf8")).toBe(original)
     await page.getByRole("button", { name: "Save page" }).click()
     await expect(page.getByRole("heading", { name: "Revised page" })).toBeVisible({
@@ -491,7 +498,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await page.getByRole("button", { name: "Save page" }).click()
     await expect(page.getByRole("status")).toContainText("source changed")
     await expect(description).toHaveText("Keep this draft")
-    await expect(page.getByRole("button", { name: "Discard draft" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Discard" })).toBeVisible()
     expect(await readFile(file, "utf8")).toContain("Third-party update.")
     const foreign = await page.request.post(
       new URL("/__docs/workbench/inline-source", server.url).href,
@@ -505,17 +512,94 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     expect(published).not.toContain("/__docs/workbench")
     expect(published).not.toContain("data-docs-editor-field")
     expect(published).not.toContain('contenteditable="plaintext-only"')
-    await page.getByRole("button", { name: "Discard draft" }).click()
+    await page.getByRole("button", { name: "Discard" }).click()
     await page.goto(new URL("/heading/", server.url).href)
     await openEditor()
     await expect(title).toHaveText("A heading")
+    await expect(page.getByText("Read-only note.")).not.toHaveAttribute("contenteditable")
+    await expect(page.getByRole("heading", { name: "Read-only heading" })).not.toHaveAttribute(
+      "contenteditable",
+    )
     await title.fill("A revised heading")
-    await body.fill((await body.inputValue()).replace("Original copy.", "Updated copy."))
+    await page.getByRole("textbox", { name: "Original copy.", exact: true }).fill("Updated copy.")
     await page.getByRole("button", { name: "Save page" }).click()
     await expect(page.getByRole("heading", { name: "A revised heading" })).toBeVisible({
       timeout: 20_000,
     })
-    expect(await readFile(headingFile, "utf8")).toBe("# A revised heading ##\n\nUpdated copy.\n")
+    expect(await readFile(headingFile, "utf8")).toBe(
+      originalHeading
+        .replace("A heading", "A revised heading")
+        .replace("Original copy.", "Updated copy."),
+    )
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools sidebar reviews and creates a sibling and renames its title without moving the URL", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/dev-sidebar-"))
+  const dir = join(root, "content/pages/guides")
+  const file = join(dir, "start.md")
+  const sibling = join(dir, "walkthrough.md")
+  await mkdir(dir, { recursive: true })
+  await writeFile(file, "# Start\n")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const origin = new URL(server.url).origin
+  const request = (operation: string, data: unknown, requestOrigin = origin) =>
+    page.request.post(origin + "/__docs/workbench/sidebar-create-" + operation, {
+      headers: { origin: requestOrigin },
+      data,
+    })
+  const payload = { route: "/guides/start/", title: "Walkthrough", slug: "walkthrough" }
+  const open = async () => {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    if (await launch.isVisible()) await launch.click()
+    await page.getByRole("button", { name: "Edit page", exact: true }).click()
+  }
+  try {
+    expect((await request("preview", { ...payload, slug: "../outside" })).status()).toBe(400)
+    expect((await request("apply", payload)).status()).toBe(400)
+    expect((await request("preview", payload, "https://example.test")).status()).toBe(403)
+    await page.goto(origin + payload.route)
+    await open()
+    const editor = page.getByRole("region", { name: "Edit sidebar" })
+    await editor.getByRole("button", { name: "New page", exact: true }).click()
+    await editor.getByRole("textbox", { name: "New page title" }).fill(payload.title)
+    await editor.getByRole("textbox", { name: "Page URL name" }).fill(payload.slug)
+    await editor.getByRole("button", { name: "Review new page" }).click()
+    await expect(editor.getByText("content/pages/guides/walkthrough.md")).toBeVisible()
+    await expect(editor.getByText("/guides/walkthrough/")).toBeVisible()
+    await expect(readFile(sibling, "utf8")).rejects.toMatchObject({ code: "ENOENT" })
+    await editor.getByRole("button", { name: "Create page", exact: true }).click()
+    await expect(editor.getByRole("status")).toContainText("Page created")
+    expect(await readFile(sibling, "utf8")).toBe("# Walkthrough\n")
+    const duplicate = await request("preview", payload)
+    expect(duplicate.status()).toBe(400)
+    expect((await duplicate.json()).error).toContain("already exists")
+
+    await page.getByRole("button", { name: "Close", exact: true }).click()
+    const link = page.getByRole("link", { name: "Walkthrough", exact: true })
+    await expect(link).toBeVisible({ timeout: 20_000 })
+    await link.click()
+    await expect(page).toHaveURL(origin + "/guides/walkthrough/")
+    await open()
+    await editor.getByRole("button", { name: "Rename title" }).click()
+    const title = page.getByRole("textbox", { name: "Title", exact: true })
+    await expect(title).toBeFocused()
+    await title.fill("First walkthrough")
+    await page.getByRole("button", { name: "Save page" }).click()
+    await expect(page.getByRole("heading", { name: "First walkthrough" })).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect(page).toHaveURL(origin + "/guides/walkthrough/")
+    expect(await readFile(sibling, "utf8")).toBe("# First walkthrough\n")
+    const published = await readFile(join(root, "dist/site/guides/walkthrough/index.html"), "utf8")
+    expect(published).not.toContain("docs-dev-sidebar-edit")
+    expect(published).not.toContain("/__docs/workbench")
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
