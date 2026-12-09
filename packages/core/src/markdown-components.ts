@@ -644,17 +644,19 @@ export function packageInstall(node: Jsx): Jsx | undefined {
   if (!packages.every((name) => registryPackage.test(name))) return
   const commands = packageInstallCommands(packages)
   const labels = { npm: "npm", pnpm: "pnpm", yarn: "Yarn", bun: "Bun" } as const
-  return codeGroup({
+  return {
     ...node,
-    name: "CodeGroup",
+    name: "Tabs",
     attributes: [],
     children: Object.entries(commands).map(([manager, command]) => ({
-      type: "code",
-      lang: "sh",
-      meta: `title="${labels[manager as keyof typeof commands]}"`,
-      value: command,
+      type: "mdxJsxFlowElement",
+      name: "Tab",
+      attributes: [
+        { type: "mdxJsxAttribute", name: "value", value: labels[manager as keyof typeof commands] },
+      ],
+      children: [{ type: "code", lang: "sh", value: command }],
     })),
-  })
+  }
 }
 
 export function semanticMedia(
