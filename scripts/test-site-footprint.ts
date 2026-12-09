@@ -116,6 +116,7 @@ async function observe(
   multi: boolean,
   used: readonly Framework[],
   mixed: boolean,
+  reactSite: boolean,
 ) {
   const requests: { path: string; type: string; at: number; transfer: number; status: number }[] =
     []
@@ -215,6 +216,10 @@ async function observe(
     )
     await expect.poll(() => pending.size === 0 && Date.now() - activity >= 500).toBe(true)
     navigationEnd = requests.length
+    if (reactSite) {
+      await expect(page.locator("article pre code")).toHaveText("echo ready")
+      await expect(page.locator('[data-docs-toc] a[href="#sample-command"]').first()).toBeAttached()
+    }
     for (const framework of used) {
       if (mixed && framework === "svelte") {
         await page.getByRole("link", { name: "French edition", exact: true }).click()
@@ -383,6 +388,7 @@ ${dimensions}export default defineConfig({ ${mixed ? "dimensions, " : ""}compone
       await writeFile(
         join(project, "content/target" + (used.length ? ".mdx" : ".md")),
         "# Footprint target\n\n## Target section\n\nAnother document.\n\n" +
+          (reactSite ? "## Sample command\n\n```sh\necho ready\n```\n\n" : "") +
           (mixed
             ? tags.slice(0, -1).join("\n\n") + "\n\n[French edition](/locale/fr/target/)\n"
             : tags.join("\n\n")),
@@ -457,6 +463,7 @@ ${dimensions}export default defineConfig({ ${mixed ? "dimensions, " : ""}compone
           multi,
           used,
           mixed,
+          reactSite,
         )
         const startup = [...evidence.cold, ...evidence.afterIdle]
         function totalsFor(filter: RegExp) {

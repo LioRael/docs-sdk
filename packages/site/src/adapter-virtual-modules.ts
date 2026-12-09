@@ -289,7 +289,10 @@ const featureEntries = {
 export type ClientFeature = keyof typeof featureEntries
 export const clientFeaturesOption: unique symbol = Symbol()
 
-export function clientFeaturesPlugin(enabled: readonly ClientFeature[] | undefined): Plugin {
+export function clientFeaturesPlugin(
+  enabled: readonly ClientFeature[] | undefined,
+  framework: "solid" | "react",
+): Plugin {
   const specifier = "virtual:docs-client-features"
   const id = "\0" + specifier
   return {
@@ -302,8 +305,10 @@ export function clientFeaturesPlugin(enabled: readonly ClientFeature[] | undefin
           const target = module.startsWith("@")
             ? module
             : fileURLToPath(new URL("../assets/" + module, import.meta.url))
+          // React mounts its own controls; only the shared outline consumes this registry.
+          const available = framework === "solid" || feature === "outlineRange"
           const loader =
-            !enabled || enabled.includes(feature as ClientFeature)
+            available && (!enabled || enabled.includes(feature as ClientFeature))
               ? `() => import(${JSON.stringify(target)})`
               : "undefined"
           return `export const ${feature} = ${loader}`
