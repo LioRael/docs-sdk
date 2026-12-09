@@ -13,6 +13,7 @@ export function planPageResources(
     inlineExamples: boolean
     dimensions?: boolean
     integratedDimensions?: boolean
+    sidebarHeaderControls?: boolean
     outlineRange?: boolean
     repository?: boolean
     sidebarDisclosure?: boolean
@@ -107,7 +108,10 @@ export function planPageResources(
       }
     }
 
-  if (options.integratedDimensions && availableFeatures.includes("dimension-motion")) {
+  if (
+    (options.integratedDimensions || options.sidebarHeaderControls) &&
+    availableFeatures.includes("dimension-motion")
+  ) {
     features.delete("dimensions")
     features.add("dimension-motion")
   }

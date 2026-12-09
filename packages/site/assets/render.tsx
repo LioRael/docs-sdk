@@ -449,6 +449,16 @@ function defaultHtmlPage(
   const hasCompactOutline = hasOutlineRail && toc && outline.length > 0
   const hasCompactActions =
     islandsSite && applicable && document.key !== "404" && !hasCompactOutline && hasOutlineActions
+  if (!homePages.has(documents))
+    homePages.set(documents, documents.find((page) => page.presentation?.layout === "home") ?? null)
+  const homePage = homePages.get(documents)
+  const quickstartActions: unknown =
+    uiSdk && homePage?.presentation?.layout === "home" ? homePage.presentation.actions : undefined
+  const quickstartHref =
+    Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
+      ? quickstartActions[0].href
+      : undefined
+  const automaticHeader = !fumadocs && (!islands || navigation.sections.length > 1)
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
     customRenderers: !!(
@@ -473,6 +483,7 @@ function defaultHtmlPage(
     wideArticleActions: hasCompactActions && !hasOutlineRail ? true : undefined,
     chrome,
     dimensions: !!(manifest || products || editionState.dimensions.length),
+    sidebarHeaderControls: islandsSite && !!(quickstartHref || headerView || automaticHeader),
     integratedDimensions,
   })
   const resourcePlan = pageResources.islands
@@ -710,15 +721,6 @@ function defaultHtmlPage(
         )}
       </div>
     )
-  if (!homePages.has(documents))
-    homePages.set(documents, documents.find((page) => page.presentation?.layout === "home") ?? null)
-  const homePage = homePages.get(documents)
-  const quickstartActions: unknown =
-    uiSdk && homePage?.presentation?.layout === "home" ? homePage.presentation.actions : undefined
-  const quickstartHref =
-    Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
-      ? quickstartActions[0].href
-      : undefined
   const productBrand = (mobile = false) =>
     products && (
       <div
@@ -823,8 +825,7 @@ function defaultHtmlPage(
           <NavigationTree state={headerView} icon={navigationIcon} />
         </nav>
       ) : (
-        !fumadocs &&
-        (!islands || navigation.sections.length > 1) && (
+        automaticHeader && (
           <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
             {siblings(navigation.sections, activeNode, (section) => (
               <a aria-current={section.active ? "true" : undefined} href={firstRoute(section)}>
