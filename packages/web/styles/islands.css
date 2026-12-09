@@ -3646,22 +3646,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         background: var(--islands-hover);
       }
     }
-
-    :is(body, [data-docs-islands-shell]):has(> .bar .docs-header-preferences > :not([hidden])) {
-      --islands-sidebar-preference-row: 44px;
-      --islands-sidebar-header-space: 252px;
-    }
-
-    :scope:not(
-        [data-docs-header="top"],
-        [data-docs-header="hidden"],
-        [data-docs-sections="vertical"]
-      )
-      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
-      > .bar:has(.docs-header-preferences) {
-      grid-template-rows: 48px 44px 36px var(--islands-sidebar-preference-row, 0px) 32px;
-      block-size: calc(198px + var(--islands-sidebar-preference-row, 0px));
-    }
   }
   /* docs:end-dimensions */
 
@@ -3687,6 +3671,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       :is(body, [data-docs-islands-shell]):has(> .bar .docs-header-preferences) {
       --islands-sidebar-header-space: calc(208px + var(--islands-sidebar-preference-row, 0px));
 
+      &:has(> .bar .docs-header-preferences > :not([hidden])) {
+        --islands-sidebar-preference-row: 44px;
+      }
+
       &:has(> .bar .docs-header-preferences > :not([hidden]) ~ :not([hidden])) {
         --islands-sidebar-preference-row: 80px;
 
@@ -3704,6 +3692,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       )
       :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
       > .bar:has(.docs-header-preferences) {
+      grid-template-rows: 48px 44px 36px var(--islands-sidebar-preference-row, 0px) 32px;
+      block-size: calc(198px + var(--islands-sidebar-preference-row, 0px));
+
       .docs-header-preferences {
         align-self: stretch;
         align-items: start;
