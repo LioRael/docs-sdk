@@ -1307,11 +1307,17 @@ for (const width of [820, 1440]) {
     await expect(integration).toBeVisible()
 
     const check = async (react: boolean) => {
-      const controls = react ? [language, framework, integration, search] : [language, framework, search]
+      const controls = react
+        ? [language, framework, integration, search]
+        : [language, framework, search]
       const headerBackground = await bar.evaluate((node) => getComputedStyle(node).backgroundColor)
       const style = await language.evaluate((node) => {
         const s = getComputedStyle(node)
-        return { backgroundColor: s.backgroundColor, borderRadius: s.borderRadius, height: s.height }
+        return {
+          backgroundColor: s.backgroundColor,
+          borderRadius: s.borderRadius,
+          height: s.height,
+        }
       })
       expect(style.backgroundColor).not.toBe(headerBackground)
       expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
@@ -1409,9 +1415,11 @@ for (const width of [1440, 390]) {
       const language = controls.getByRole("combobox", { name: "Language", exact: true })
       const framework = controls.getByRole("combobox", { name: "Framework", exact: true })
       const integration = controls.getByRole("combobox", { name: "Integration", exact: true })
-      const next = page.locator(
-        mobile ? ".docs-mobile-menu-panel .nav-group" : ".bar .search [data-slot=dialog-trigger]",
-      ).first()
+      const next = page
+        .locator(
+          mobile ? ".docs-mobile-menu-panel .nav-group" : ".bar .search [data-slot=dialog-trigger]",
+        )
+        .first()
       const check = async (withIntegration: boolean) => {
         await expect(language).toBeVisible()
         await expect(framework).toBeVisible()
