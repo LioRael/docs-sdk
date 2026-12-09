@@ -34,7 +34,7 @@ try {
               return [specifier, "file:" + tarballs.get(specifier)!]
             }),
           ),
-          vite: "8.4.2",
+          vite: "8.3.8",
           typescript: "6.0.3",
           ...(framework === "solid"
             ? {
