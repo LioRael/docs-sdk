@@ -15,7 +15,12 @@ test("the official Site serves crawler metadata and a shared PNG card from its s
     const coverHash = createHash("sha256").update(cover).digest("hex")
     const coverPath = "/resource-assets/metadata/images/" + coverHash + ".png"
     const canonicals = new Set<string>()
-    for (const route of ["/", "/get-started/installation/", "/site/deploy/"]) {
+    for (const route of [
+      "/",
+      "/get-started/introduction/",
+      "/get-started/installation/",
+      "/site/deploy/",
+    ]) {
       const response = await request.get(new URL(route, preview.url).href, {
         headers: { "user-agent": "Twitterbot/1.0" },
       })
@@ -32,12 +37,10 @@ test("the official Site serves crawler metadata and a shared PNG card from its s
         )
       expect(head).toContain('name="twitter:image" content="' + og + '"')
       const canonical = head.match(/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/)?.[1]
-      expect(canonical).toBe(
-        new URL(route === "/" ? "/get-started/introduction/" : route, "https://docs-sdk.dev").href,
-      )
+      expect(canonical).toBe(new URL(route, "https://docs-sdk.dev").href)
       canonicals.add(canonical!)
     }
-    expect(canonicals.size).toBe(3)
+    expect(canonicals.size).toBe(4)
     const image = await request.get(new URL(coverPath, preview.url).href)
     expect(image.status()).toBe(200)
     expect(image.headers()["content-type"]).toBe("image/png")
