@@ -268,7 +268,9 @@ test("package installs project literal registry specs to all four managers", asy
   )
   for (const command of ["npm install", "pnpm add", "yarn add", "bun add"])
     assert.ok(result.markdown.includes(command + " react@next @scope/lib@1.2.3-beta.1"))
-  assert.match(result.html, /data-docs-tabs="panels"/)
+  assert.match(result.html, /data-docs-tabs="panels" data-docs-package-install/)
+  assert.match(result.html, /<strong>pnpm<\/strong>/)
+  assert.doesNotMatch(result.html, /<figcaption>/)
   assert.deepEqual(parseContentMdx(source, { file: "install.mdx" }).losses, result.losses)
   for (const element of [
     'packages=""',
