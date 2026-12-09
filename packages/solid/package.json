@@ -224,8 +224,8 @@
     "@docs-sdk-dev/web": "0.6.0"
   },
   "peerDependencies": {
-    "solid-js": "2.0.3",
-    "@solidjs/web": "2.0.3",
+    "solid-js": "2.0.5",
+    "@solidjs/web": "2.0.5",
     "@ui-sdk/solid": "0.1.0-beta.24",
     "@docs-sdk-dev/typescript": "0.6.0",
     "@ui-sdk/core": "0.1.0-beta.24"

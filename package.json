@@ -78,7 +78,7 @@
     "@docs-sdk-dev/core": "workspace:*",
     "@docs-sdk-dev/openapi": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
-    "@solidjs/web": "2.0.3",
+    "@solidjs/web": "2.0.5",
     "@ui-sdk/solid": "0.1.0-beta.24",
     "@docs-sdk-dev/node": "workspace:*",
     "@docs-sdk-dev/site": "workspace:*"
@@ -88,7 +88,7 @@
     "@changesets/cli": "3.0.3",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@playwright/test": "1.65.1",
-    "@solidjs/compiler": "2.0.2",
+    "@solidjs/compiler": "2.0.4",
     "@sveltejs/vite-plugin-svelte": "7.3.2",
     "@types/node": "22.20.5",
     "@types/react": "19.3.3",

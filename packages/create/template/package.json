@@ -16,8 +16,8 @@
     "@docs-sdk-dev/cli": "{{version}}",
     "@docs-sdk-dev/core": "{{version}}",
     "@docs-sdk-dev/solid": "{{version}}",
-    "@solidjs/web": "2.0.3",
-    "solid-js": "2.0.3",
+    "@solidjs/web": "2.0.5",
+    "solid-js": "2.0.5",
     "@solidjs/vite-plugin": "3.0.1",
     "@ui-sdk/solid": "0.1.0-beta.24"
   },

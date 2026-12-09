@@ -106,7 +106,7 @@ async function prepareStarter(directory: string, name: string, options: StarterO
       react: "19.3.1",
       "react-dom": "19.3.1",
       ...(framework === "next"
-        ? { "@docs-sdk-dev/next": "{{version}}", next: "16.4.6" }
+        ? { "@docs-sdk-dev/next": "{{version}}", next: "16.5.1" }
         : { "@docs-sdk-dev/node": "{{version}}" }),
     }
     manifest.devDependencies = {

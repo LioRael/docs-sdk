@@ -100,9 +100,9 @@
     "mermaid": "12.4.0",
     "@docs-sdk-dev/solid": "0.6.0",
     "@solidjs/vite-plugin": "3.0.1",
-    "@solidjs/web": "2.0.3",
+    "@solidjs/web": "2.0.5",
     "@ui-sdk/solid": "0.1.0-beta.24",
-    "solid-js": "2.0.3"
+    "solid-js": "2.0.5"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/react": {
