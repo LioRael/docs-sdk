@@ -819,7 +819,7 @@ function defaultHtmlPage(
         </button>
       )}
       {products ? (
-        productSections(false)
+        productSections("header")
       ) : headerView ? (
         <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
           <NavigationTree state={headerView} icon={navigationIcon} />
@@ -915,14 +915,17 @@ function defaultHtmlPage(
         </div>
       ) : (
         <nav data-slot="docs-sidebar" class="sidebar" aria-label={labels.documentationNavigation}>
-          <div class="nav-desktop">{groups(true)}</div>
+          <div class="nav-desktop">
+            {islandsSite && productSections("sidebar")}
+            {groups(true)}
+          </div>
           {islandsSite && appearanceSlot("sidebar")}
           <details class="nav-mobile">
             <summary>
               {uiSdk ? <span class="visually-hidden">{labels.menu}</span> : labels.menu}
             </summary>
             <div class="drawer-content">
-              {groups(false)}
+              {groups(false, islandsSite)}
               {integratedDimensions && filters("drawer")}
               {islandsSite && appearanceSlot("drawer")}
             </div>

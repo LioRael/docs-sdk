@@ -135,14 +135,23 @@ export function createNavigationRenderer({
   const railSections = scopedRail && activeSection ? [activeSection] : navigation.sections
   const scopedUiSidebar = uiSdk && sidebar === undefined
   const sidebarSections = scopedUiSidebar && activeSection ? [activeSection] : railSections
-  const productSections = (mobile: boolean) =>
-    products && (
+  const productSections = (placement: "header" | "drawer" | "sidebar" | "drawer-vertical") => {
+    const vertical = placement === "sidebar" || placement === "drawer-vertical"
+    if (!products || (vertical && !products.sections.length)) return
+    return (
       <nav
         aria-label={labels.documentationSections}
-        class={mobile ? "docs-mobile-sections" : "docs-product-sections"}
-        {...(mobile ? {} : docsChrome.primaryNavigation)}
+        class={
+          vertical
+            ? "docs-sidebar-sections"
+            : placement === "drawer"
+              ? "docs-mobile-sections"
+              : "docs-product-sections"
+        }
+        data-docs-nav={placement === "sidebar" ? "sidebar-sections" : undefined}
+        {...(placement === "header" ? docsChrome.primaryNavigation : {})}
       >
-        {mobile && <p class="docs-mobile-menu-label">{labels.menu}</p>}
+        {placement === "drawer" && <p class="docs-mobile-menu-label">{labels.menu}</p>}
         {products.sections.map((section) => (
           <a
             href={section.route}
@@ -154,11 +163,13 @@ export function createNavigationRenderer({
         ))}
       </nav>
     )
-  const groups = (desktop: boolean) =>
+  }
+  const groups = (desktop: boolean, verticalSections = false) =>
     products ? (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
-        {!desktop && productSections(true)}
+        {!desktop && productSections("drawer")}
         {!desktop && mobileSwitchers()}
+        {!desktop && verticalSections && productSections("drawer-vertical")}
         {products.state.nodes.map((node) => (
           <div class="nav-group" data-docs-nav-key={node.id}>
             {node.children && (
