@@ -712,7 +712,11 @@ function defaultHtmlPage(
           <summary
             class="docs-header-menu-trigger"
             aria-label={fill(labels.productNavigation, { name: products.product.title })}
-            data-docs-product-prefix={mobile ? undefined : products.prefix}
+            data-docs-product-prefix={
+              !mobile && canonicalDocument.route !== products.products[0]?.route
+                ? products.prefix
+                : undefined
+            }
           >
             {!mobile && products.prefix
               ? products.product.title.slice(products.prefix.length + 1)
