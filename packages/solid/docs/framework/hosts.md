@@ -19,25 +19,25 @@ For an existing app, install the adapter in the app's workspace.
 
 * **npm**
 
-  ```sh title="npm"
+  ```sh
   npm install @docs-sdk-dev/solid
   ```
 
 * **pnpm**
 
-  ```sh title="pnpm"
+  ```sh
   pnpm add @docs-sdk-dev/solid
   ```
 
 * **Yarn**
 
-  ```sh title="Yarn"
+  ```sh
   yarn add @docs-sdk-dev/solid
   ```
 
 * **Bun**
 
-  ```sh title="Bun"
+  ```sh
   bun add @docs-sdk-dev/solid
   ```
 
