@@ -148,10 +148,11 @@ async function mountPage(initial = false, refresh = false) {
         if (!signal.aborted) module?.mountTheme?.(document, signal)
       })
       .catch(report)
-  const plugins = themePluginClients?.length
+  const pluginClients = themePluginClients
+  const plugins = pluginClients?.length
     ? import("./theme-plugin-client.ts")
         .then(({ mountThemePlugins }) => {
-          if (!signal.aborted) return mountThemePlugins(themePluginClients, signal, refresh, report)
+          if (!signal.aborted) return mountThemePlugins(pluginClients, signal, refresh, report)
         })
         .catch(report)
     : undefined
