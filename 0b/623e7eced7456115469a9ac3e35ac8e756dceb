@@ -1,0 +1,55 @@
+apps/web/content/pages/reference/@locale=zh-CN/cli.data.json
+  s_7480fdf63e61e1::t_81fd7945a014fc 208-217,328-332
+apps/web/content/pages/site/@locale=zh-CN/editions.md
+  s_7480fdf63e61e1::t_8cffa9f4a37fc9 82-83
+apps/web/content/pages/site/editions.md
+  s_7480fdf63e61e1::t_590a4fde127e36 83-84
+apps/web/docs.derivations.json
+  s_7480fdf63e61e1::t_70670ceeb6700a 920
+packages/cli/src/operations-derivations.ts
+  s_7480fdf63e61e1::t_b8c866771a33b2 79-88
+packages/cli/src/reference.ts
+  s_7480fdf63e61e1::t_546b18e399deb8 114-117,132,144-149,183,206-211
+packages/core/src/access-view.ts
+  s_7480fdf63e61e1::t_ad818ba2dc2102 777
+packages/core/src/content-derivation.ts
+  s_7480fdf63e61e1::t_b1be7bd7f006ce 40-49,66-67,289-290,299-312,319
+packages/core/src/contracts.ts
+  s_7480fdf63e61e1::t_dc893255d25b18 1-6,334,344-345,348-360,371-374
+packages/core/src/dimension-data.ts
+  s_7480fdf63e61e1::t_44460fb63bd549 11,88-122,132,148,167,174,176-177,184,206,220,225-226,245-246,274,287
+packages/core/src/index.ts
+  s_7480fdf63e61e1::t_91ff4d6ecf5f60 81
+packages/core/src/metadata-authoring.ts
+  s_7480fdf63e61e1::t_b9bdd192dd185d 54
+packages/core/src/model.ts
+  s_7480fdf63e61e1::t_799e93e4a3cebf 251-252,385-386
+packages/core/src/template.ts
+  s_7480fdf63e61e1::t_19c804d72c1e86 1567,1652
+packages/node/src/derivations.ts
+  s_7480fdf63e61e1::t_08e136ce9d63bf 202,204
+packages/openapi/src/index.ts
+  s_7480fdf63e61e1::t_8da8b50a3fb75a 1918,1953,1956,1976,1983,2004-2018,2026-2028
+packages/typescript/src/module-reference.ts
+  s_7480fdf63e61e1::t_92974a91b8741d 256,335-348,369-371
+tests/content-derivation.test.ts
+  s_7480fdf63e61e1::t_7b22b843b6ed75 9,17,221-316
+tests/derivations-workflow.test.ts
+  s_7480fdf63e61e1::t_f36fea266cad43 266-326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0b623e7eced7456115469a9ac3e35ac8e756dceb",
+  "prompts": {},
+  "sessions": {
+    "s_7480fdf63e61e1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b68aca4c-4785-4c46-a3fe-2a664f669eac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
