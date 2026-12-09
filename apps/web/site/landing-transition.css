@@ -1,0 +1,134 @@
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  html:active-view-transition {
+    .landing-intro {
+      view-transition-name: docs-entry-navigation;
+    }
+
+    .landing-stage-desktop {
+      view-transition-name: docs-entry-article;
+    }
+
+    .landing-stage-mobile {
+      view-transition-name: docs-entry-outline;
+    }
+
+    &:has(link[rel="canonical"][href$="/get-started/quick-start/"]) {
+      .layout > .ui-sidebar-rail {
+        view-transition-name: docs-entry-navigation;
+      }
+
+      .layout > main {
+        view-transition-name: docs-entry-article;
+      }
+
+      .layout > .ui-outline-rail,
+      .layout .islands-compact-outline {
+        view-transition-name: docs-entry-outline;
+      }
+
+      > body > .bar {
+        view-transition-name: docs-entry-header;
+      }
+    }
+
+    @media (width <= 760px) {
+      .landing-stage-mobile {
+        view-transition-name: docs-entry-article;
+      }
+
+      &:has(link[rel="canonical"][href$="/get-started/quick-start/"]) > body > .bar {
+        view-transition-name: docs-entry-navigation;
+      }
+    }
+  }
+
+  ::view-transition-group(docs-entry-navigation),
+  ::view-transition-group(docs-entry-article),
+  ::view-transition-group(docs-entry-outline) {
+    overflow: clip;
+    border-radius: var(--docs-shape-panel-radius, 14px);
+    animation-duration: 420ms;
+    animation-timing-function: var(--islands-ease-out, ease-out);
+  }
+
+  ::view-transition-image-pair(docs-entry-navigation),
+  ::view-transition-image-pair(docs-entry-article),
+  ::view-transition-image-pair(docs-entry-outline) {
+    background-color: var(--docs-color-elevated);
+    isolation: isolate;
+  }
+
+  ::view-transition-image-pair(docs-entry-article) {
+    animation: 330ms ease-out both landing-stage-tone;
+  }
+
+  @media (width > 1120px) {
+    ::view-transition-image-pair(docs-entry-outline) {
+      animation: 330ms ease-out both landing-stage-tone;
+    }
+  }
+
+  html:has(.landing)::view-transition-image-pair(docs-entry-article),
+  html:has(.landing)::view-transition-image-pair(docs-entry-outline) {
+    animation-direction: reverse;
+  }
+
+  ::view-transition-old(docs-entry-navigation),
+  ::view-transition-new(docs-entry-navigation),
+  ::view-transition-old(docs-entry-article),
+  ::view-transition-new(docs-entry-article),
+  ::view-transition-old(docs-entry-outline),
+  ::view-transition-new(docs-entry-outline) {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: top left;
+  }
+
+  ::view-transition-old(docs-entry-navigation),
+  ::view-transition-old(docs-entry-article),
+  ::view-transition-old(docs-entry-outline) {
+    animation: 155ms ease-in both landing-frame-out;
+  }
+
+  ::view-transition-new(docs-entry-navigation),
+  ::view-transition-new(docs-entry-article),
+  ::view-transition-new(docs-entry-outline) {
+    animation: 275ms 120ms var(--islands-ease-out, ease-out) both landing-frame-in;
+  }
+
+  ::view-transition-group(docs-entry-header) {
+    animation-duration: 420ms;
+    animation-timing-function: var(--islands-ease-out, ease-out);
+  }
+
+  ::view-transition-new(docs-entry-header):only-child {
+    animation: 240ms 135ms var(--islands-ease-out, ease-out) both landing-frame-in;
+  }
+
+  ::view-transition-old(docs-entry-header):only-child {
+    animation: 155ms ease-in both landing-frame-out;
+  }
+
+  @keyframes landing-stage-tone {
+    from {
+      background-color: #293b30;
+    }
+  }
+
+  @keyframes landing-frame-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes landing-frame-out {
+    to {
+      opacity: 0;
+    }
+  }
+}

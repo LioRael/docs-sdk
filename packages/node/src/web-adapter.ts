@@ -39,6 +39,8 @@ export type SiteStyleFeature =
   | "docked-outline"
   | "chrome-controls"
   | "repository"
+  | "sidebar-theme"
+  | "sidebar-document-components"
 
 export type SiteAssets = {
   islandResources?: {

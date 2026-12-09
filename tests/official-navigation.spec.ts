@@ -9,7 +9,43 @@ const contentTypes: Record<string, string> = {
   ".js": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
+  ".md": "text/markdown",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
 }
+
+test("the three desktop Landing Islands persist into Quick Start", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.addInitScript(() => {
+    window.addEventListener("pagereveal", (event) => {
+      void (event as PageRevealEvent).viewTransition?.ready.then(
+        () => {
+          const snapshots = document
+            .getAnimations()
+            .flatMap((animation) =>
+              animation.effect instanceof KeyframeEffect ? [animation.effect.pseudoElement] : [],
+            )
+          document.documentElement.dataset.transitionSnapshots = JSON.stringify(snapshots)
+        },
+        () => {},
+      )
+    })
+  })
+  await openSite(page, "/")
+  await page.getByRole("link", { name: "Read the docs", exact: true }).click()
+  await expect(page).toHaveURL(origin + "/get-started/quick-start/")
+  const root = page.locator("html")
+  await expect(root).toHaveAttribute("data-transition-snapshots", /docs-entry/)
+  const snapshots: string[] = JSON.parse(
+    (await root.getAttribute("data-transition-snapshots")) ?? "[]",
+  )
+  for (const region of ["navigation", "article", "outline"]) {
+    for (const frame of ["old", "new"]) {
+      expect(snapshots).toContain(`::view-transition-${frame}(docs-entry-${region})`)
+    }
+  }
+})
 
 async function openSite(page: Page, path: string) {
   await page.route(origin + "/**", async (route) => {
@@ -31,6 +67,159 @@ async function openSite(page: Page, path: string) {
 }
 
 for (const width of [390, 1440]) {
+  test(`the Islands sidebar shows and expands a nested group at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await openSite(page, "/reference/cli/")
+    const mobile = width < 760
+    if (mobile) await page.getByRole("button", { name: "Menu", exact: true }).click()
+    const sidebar = page.locator(mobile ? ".sidebar .nav-mobile" : ".sidebar .nav-desktop")
+    const trigger = sidebar.getByRole("button", { name: "CLI commands", exact: true })
+    const catalog = sidebar.getByRole("link", { name: "Command catalog", exact: true })
+    const chevron = () => trigger.evaluate((node) => getComputedStyle(node, "::after").rotate)
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await expect(catalog).toBeHidden()
+    expect(await chevron()).toBe("-90deg")
+
+    await trigger.focus()
+    await trigger.press("Enter")
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await expect(catalog).toBeVisible()
+    expect(await chevron()).toBe("0deg")
+    const branch = sidebar
+      .locator(".nav-folder > [data-slot=collapsible] > [data-slot=collapsible-panel] > div")
+      .filter({ hasText: "Command catalog" })
+    expect(await branch.evaluate((node) => getComputedStyle(node, "::before").width)).toBe("1px")
+    expect((await catalog.boundingBox())!.x).toBeGreaterThan((await trigger.boundingBox())!.x)
+
+    await trigger.press("Space")
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await expect(catalog).toBeHidden()
+  })
+
+  test(`the official sidebar scrolls through every public API entry at ${width}px`, async ({
+    page,
+  }) => {
+    const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as {
+      documents: {
+        route: string
+        identity: { dimensions: Record<string, string> }
+        origin?: { collection?: string }
+      }[]
+    }
+    const routes = manifest.documents
+      .filter(
+        (document) =>
+          document.origin?.collection === "reference/api" &&
+          document.identity.dimensions.locale === "en",
+      )
+      .map((document) => document.route)
+      .sort()
+
+    await page.setViewportSize({ width, height: 844 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await openSite(page, "/sdk/sdk-validation/")
+    await expect(page.locator('link[data-docs-page-style^="sidebar-"]')).toHaveCount(1)
+    const mobile = width < 760
+    const menu = page.getByRole("button", { name: "Menu", exact: true })
+    const sidebar = page.locator(mobile ? ".sidebar .nav-mobile" : ".sidebar .nav-desktop")
+    const group = sidebar.locator(".nav-folder").filter({ hasText: "Public package entries" })
+    const trigger = group.getByRole("button", { name: "Public package entries", exact: true })
+    if (mobile) await menu.click()
+    await trigger.click()
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+
+    const links = group.getByRole("link")
+    const scrollRoot = page.locator(mobile ? ".docs-mobile-menu-panel > div" : ".sidebar")
+    await expect(links).toHaveCount(routes.length)
+    const ordered = await links.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("href")!),
+    )
+    expect([...ordered].sort()).toEqual(routes)
+
+    for (const index of [Math.floor(ordered.length / 2), ordered.length - 1]) {
+      const link = links.nth(index)
+      await scrollRoot.hover()
+      const initialScroll = await scrollRoot.evaluate((node) => node.scrollTop)
+      await page.mouse.wheel(0, 520)
+      await expect
+        .poll(() => scrollRoot.evaluate((node) => node.scrollTop))
+        .toBeGreaterThan(initialScroll)
+      await link.scrollIntoViewIfNeeded()
+      await expect(link).toBeInViewport()
+      await link.click()
+      await expect(page).toHaveURL(origin + ordered[index])
+      if (mobile) await menu.click()
+      await expect(trigger).toHaveAttribute("aria-expanded", "true")
+      await expect(links).toHaveCount(routes.length)
+      await expect(links.nth(index)).toHaveAttribute("aria-current", "page")
+    }
+  })
+
+  test(`the landing page opens Quick Start and the published Markdown at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await openSite(page, "/")
+    await expect(
+      page.locator(".landing-footer").getByRole("link", { name: "简体中文" }),
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("heading", { name: "Docs SDK", exact: true, level: 1 }),
+    ).toBeVisible()
+    const mobile = width < 760
+    const preview = page.getByRole("img", {
+      name: mobile
+        ? "Quick Start in the mobile documentation layout"
+        : "Quick Start in the desktop documentation layout",
+    })
+    await expect(preview).toBeVisible()
+    const previewAsset = mobile ? "quick-start-mobile" : "quick-start-desktop"
+    await expect(preview).toHaveCSS("background-image", new RegExp(previewAsset + "\\.webp"))
+    expect(
+      await preview.evaluate(async (element) => {
+        const image = new Image()
+        image.src = getComputedStyle(element).backgroundImage.slice(5, -2)
+        await image.decode()
+        return image.naturalWidth
+      }),
+    ).toBeGreaterThan(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    const islands = page.locator(".landing-hero > :visible")
+    expect((await islands.first().boundingBox())?.y).toBe(6)
+    const landingBoxes = await islands.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect()
+        return [x, y, width, height]
+      }),
+    )
+    await page.getByRole("combobox", { name: "Appearance" }).click()
+    await page.getByRole("option", { name: "Dark", exact: true }).click()
+    await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "dark")
+    await expect(preview).toHaveCSS("background-image", new RegExp(previewAsset + "-dark\\.webp"))
+    await page.getByRole("link", { name: "Read the docs", exact: true }).click()
+    await expect(page).toHaveURL(origin + "/get-started/quick-start/")
+    await expect(
+      page.getByRole("heading", { name: "Quick Start", exact: true, level: 1 }),
+    ).toBeVisible()
+    await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "dark")
+    if (!mobile) {
+      const docsBoxes = await page
+        .locator(".layout > :is(.ui-sidebar-rail, main, .ui-outline-rail)")
+        .evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const { x, y, width, height } = node.getBoundingClientRect()
+            return [x, y, width, height]
+          }),
+        )
+      expect(docsBoxes).toEqual(landingBoxes)
+    }
+    await page.goBack()
+    await page.getByRole("link", { name: "Open the Quick Start Markdown" }).click()
+    await expect(page).toHaveURL(origin + "/content/get-started/quick-start/index.md")
+  })
+
   test(`rapid component navigation retains the framework picker at ${width}px`, async ({
     page,
   }) => {
@@ -86,9 +275,8 @@ for (const width of [390, 1440]) {
       })
       try {
         const page = await context.newPage()
-        await openSite(page, "/")
+        await openSite(page, "/get-started/introduction/")
         for (const [route, product] of [
-          ["/", "Site"],
           ["/get-started/introduction/", "Site"],
           ["/get-started/installation/", "Site"],
           ["/framework/overview/", "Framework"],
@@ -682,6 +870,84 @@ test("the default header keeps desktop controls and uses a compact mobile toolba
   expect(Math.abs(searchBox!.y - menuBox!.y)).toBeLessThan(1)
 })
 
+test("the compact outline keeps its padding and collapses the hidden return-to-top row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await openSite(page, "/framework/surfaces/")
+  const outline = page.locator(".islands-compact-outline")
+  const panel = outline.locator(":scope > nav")
+  const markdown = panel.getByRole("link", { name: "Open as Markdown" })
+  const backToTop = panel.locator("[data-docs-scroll-top-action]")
+  await outline.locator("summary").click()
+  await expect(panel).toHaveCSS("padding-block-start", "8px")
+  await expect(panel).toHaveCSS("padding-block-end", "8px")
+  await expect(markdown).toBeVisible()
+  await expect(backToTop).toHaveCSS("height", "0px")
+  const compact = (await panel.boundingBox())!
+  const lastAction = (await markdown.boundingBox())!
+  expect(compact.y + compact.height - lastAction.y - lastAction.height).toBeLessThanOrEqual(10)
+
+  const article = page.locator(".layout > main")
+  await article.evaluate((node) => (node.scrollTop = 180))
+  await expect(backToTop).toHaveAttribute("data-visible", "")
+  await expect(backToTop).toBeInViewport()
+  await expect.poll(async () => (await panel.boundingBox())!.height).toBeGreaterThan(compact.height)
+
+  await article.evaluate((node) => (node.scrollTop = 0))
+  await expect(backToTop).not.toHaveAttribute("data-visible")
+  await expect.poll(async () => (await panel.boundingBox())!.height).toBe(compact.height)
+})
+
+test("mobile menu hover stays within the current navigation item", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 })
+  await openSite(page, "/get-started/quick-start/")
+  const search = page.locator(".bar .search [data-slot=dialog-trigger]")
+  const menu = page.getByRole("button", { name: "Menu", exact: true })
+  await search.hover()
+  const hoverColor = await search.evaluate(async (node) => {
+    await Promise.all(node.getAnimations().map((animation) => animation.finished))
+    return getComputedStyle(node).backgroundColor
+  })
+  expect(hoverColor).not.toBe("rgba(0, 0, 0, 0)")
+  await menu.hover()
+  await expect(menu).toHaveCSS("background-color", hoverColor)
+  await menu.click()
+
+  const panel = page.locator(".docs-mobile-menu-panel")
+  const navigation = panel.locator('[data-docs-nav="mobile-sidebar"]')
+  const marker = navigation.locator(".islands-hover-indicator[data-visible]")
+  const horizontalLayout = () =>
+    navigation.evaluate((node) => {
+      const drawer = node.closest(".docs-mobile-menu-panel")!.firstElementChild!
+      const left = drawer.getBoundingClientRect().left
+      return {
+        firstTab:
+          node.querySelector(".docs-mobile-sections a")!.getBoundingClientRect().left - left,
+        language: node.querySelector(".docs-language-picker")!.getBoundingClientRect().left - left,
+        groupLabel: node.querySelector(".nav-group p")!.getBoundingClientRect().left - left,
+        horizontalOverflow: drawer.scrollWidth - drawer.clientWidth,
+      }
+    })
+  const initial = await horizontalLayout()
+  expect(initial).toEqual({ firstTab: 16, language: 16, groupLabel: 16, horizontalOverflow: 0 })
+  for (const label of ["Authoring", "Introduction"]) {
+    const item = navigation.getByRole("link", { name: label, exact: true })
+    await item.hover()
+    await expect
+      .poll(async () => {
+        const [highlight, row] = await Promise.all([marker.boundingBox(), item.boundingBox()])
+        return highlight && row ? Math.abs(highlight.height - row.height) : Infinity
+      })
+      .toBeLessThan(1)
+  }
+  expect(await horizontalLayout()).toEqual(initial)
+  const choice = panel.getByRole("combobox", { name: "Appearance" })
+  const [drawer, appearance] = await Promise.all([panel.boundingBox(), choice.boundingBox()])
+  expect(drawer!.x + drawer!.width - appearance!.x - appearance!.width).toBeCloseTo(16, 0)
+})
+
 test("mobile menu appearance and search respond on the first interaction", async ({ browser }) => {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -772,7 +1038,7 @@ test("the default Islands appearance stays available without a footer", async ({
   await expect(footer).toBeHidden()
 })
 
-test("an explicit product choice updates the neutral homepage entry", async ({ page }) => {
+test("an explicit product choice updates the documentation brand link", async ({ page }) => {
   await openSite(page, "/get-started/introduction/")
   await page.getByRole("combobox", { name: "Docs Site product" }).click()
   await page
@@ -780,14 +1046,14 @@ test("an explicit product choice updates the neutral homepage entry", async ({ p
     .getByRole("option", { name: /Docs Framework/ })
     .click()
   await expect(page).toHaveURL(/\/framework\/overview\/$/)
-  await page.goto(origin + "/")
+  await page.goto(origin + "/get-started/introduction/")
   await expect(page.locator("[data-docs-resume-product]")).toHaveAttribute(
     "href",
     "/framework/overview/",
   )
   await page.goto(origin + "/sdk/overview/")
   await expect(page.getByRole("combobox", { name: "Docs SDK product" })).toBeVisible()
-  await page.goto(origin + "/")
+  await page.goto(origin + "/get-started/introduction/")
   await expect(page.locator("[data-docs-resume-product]")).toHaveAttribute(
     "href",
     "/framework/overview/",
@@ -827,7 +1093,7 @@ test("a language choice is remembered without overriding an explicit edition lin
 
   await page.goto(origin + "/get-started/installation/")
   await expect(page.locator("html")).toHaveAttribute("lang", "en")
-  await page.goto(origin + "/")
+  await page.goto(origin + "/get-started/introduction/")
   const brand = header.locator("[data-docs-resume-product]")
   await expect(brand).toHaveAttribute("href", "/zh-CN/get-started/introduction/")
   // The combined product trigger visually replaces the standalone brand.
@@ -837,8 +1103,22 @@ test("a language choice is remembered without overriding an explicit edition lin
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(origin + "/")
+  await page.goto(origin + "/get-started/introduction/")
   const mobileBrand = header.locator("[data-docs-mobile-resume-product]")
   await expect(mobileBrand).toHaveAttribute("href", "/zh-CN/get-started/introduction/")
   await expect(header.getByRole("combobox", { name: "Docs Site product" })).toBeVisible()
+})
+
+test("the Simplified Chinese landing page opens its Quick Start", async ({ page }) => {
+  await openSite(page, "/zh-CN/")
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
+  await expect(page.locator(".landing-footer").getByRole("link", { name: "English" })).toHaveCount(
+    0,
+  )
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    "href",
+    "https://docs-sdk.dev/",
+  )
+  await page.getByRole("link", { name: "阅读文档", exact: true }).click()
+  await expect(page).toHaveURL(origin + "/zh-CN/get-started/quick-start/")
 })
