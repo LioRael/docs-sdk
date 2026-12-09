@@ -1721,6 +1721,14 @@ function defaultHtmlPage(
       >
         <head>
           <meta charset="utf-8" />
+          {theme.blockPaintUntilDocumentReady && (
+            <link
+              rel="expect"
+              href="#docs-document-ready"
+              blocking="render"
+              media="(prefers-reduced-motion: no-preference)"
+            />
+          )}
           {assets.script && (
             <script
               type="application/json"
@@ -1864,6 +1872,7 @@ function defaultHtmlPage(
             themeLayoutContent?.()
           )}
           {restoreReading && <script innerHTML={placeReadingScript} />}
+          {theme.blockPaintUntilDocumentReady && <span hidden id="docs-document-ready" />}
         </body>
       </html>
     </NoHydration>
