@@ -336,10 +336,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       grid-template-columns: var(--islands-rail-width) minmax(0, 1fr);
     }
 
-    :is(body, [data-docs-islands-shell]):has(> .bar .docs-header-preferences > :not([hidden])) {
-      --islands-sidebar-preference-row: 44px;
-    }
-
     :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
       :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
       > .bar {
@@ -348,9 +344,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       inset-inline: var(--islands-gap) auto;
       display: grid;
       inline-size: var(--islands-rail-width);
-      block-size: calc(198px + var(--islands-sidebar-preference-row, 0px));
+      block-size: 198px;
       grid-template-columns: minmax(0, 1fr) 32px;
-      grid-template-rows: 48px 44px 36px var(--islands-sidebar-preference-row, 0px) 32px;
+      grid-template-rows: 48px 44px 36px 0 32px;
       align-content: start;
       justify-content: normal;
       gap: 0 8px;
@@ -417,11 +413,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      padding: var(
-          --islands-sidebar-header-space,
-          calc(208px + var(--islands-sidebar-preference-row, 0px))
-        )
-        24px 12px;
+      padding: var(--islands-sidebar-header-space, 208px) 24px 12px;
     }
 
     .layout :is(.sidebar, .outline) {
@@ -3653,6 +3645,22 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       .docs-product-sections a:is(:hover, [aria-current]) {
         background: var(--islands-hover);
       }
+    }
+
+    :is(body, [data-docs-islands-shell]):has(> .bar .docs-header-preferences > :not([hidden])) {
+      --islands-sidebar-preference-row: 44px;
+      --islands-sidebar-header-space: 252px;
+    }
+
+    :scope:not(
+        [data-docs-header="top"],
+        [data-docs-header="hidden"],
+        [data-docs-sections="vertical"]
+      )
+      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
+      > .bar:has(.docs-header-preferences) {
+      grid-template-rows: 48px 44px 36px var(--islands-sidebar-preference-row, 0px) 32px;
+      block-size: calc(198px + var(--islands-sidebar-preference-row, 0px));
     }
   }
   /* docs:end-dimensions */
