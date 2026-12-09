@@ -1553,3 +1553,28 @@ for (const width of [1440, 390]) {
     expect(inner.radius + outer.padding).toBe(outer.radius)
   })
 }
+
+test("mobile menu group labels align with the text of their links", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await openSite(page, "/get-started/quick-start/")
+  await page.getByRole("button", { name: "Menu", exact: true }).click()
+  const groups = page.locator(".nav-mobile .nav-group:visible")
+  await expect(groups).toHaveCount(3)
+  const offsets = await groups.evaluateAll((nodes) => {
+    const textStart = (element: Element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return range.getBoundingClientRect().left
+    }
+    return nodes.map((group) => {
+      const title = group.querySelector(":scope > p")!
+      const links = group.querySelectorAll(":scope > ul > li > a")
+      return Array.from(links, (link) => textStart(link) - textStart(title))
+    })
+  })
+  for (const group of offsets) {
+    expect(group.length).toBeGreaterThan(0)
+    for (const difference of group) expect(Math.abs(difference)).toBeLessThan(1)
+  }
+})
