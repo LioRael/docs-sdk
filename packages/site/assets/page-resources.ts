@@ -15,6 +15,7 @@ export function planPageResources(
     integratedDimensions?: boolean
     outlineRange?: boolean
     repository?: boolean
+    sidebarDisclosure?: boolean
     chrome?: SiteThemeChrome
   },
 ) {
@@ -32,6 +33,8 @@ export function planPageResources(
       feature !== "chrome-controls" &&
       feature !== "home" &&
       feature !== "repository" &&
+      feature !== "sidebar-theme" &&
+      feature !== "sidebar-document-components" &&
       feature !== "search-overlay",
   )
   let diagram = false
@@ -118,12 +121,20 @@ export function planPageResources(
     features.add("article-rich")
   }
 
+  const theme = features.has("document-components") ? "document-components" : "theme"
+  const sidebarTheme = theme === "theme" ? "sidebar-theme" : "sidebar-document-components"
+  const themeStyle =
+    options.sidebarDisclosure && availableFeatures.includes(sidebarTheme) ? sidebarTheme : theme
+
   return {
     styles: assets.styles.flatMap((href) => {
       const feature = assets.featureStyles?.[href]
       const enabled =
-        feature === "theme"
-          ? !features.has("document-components")
+        feature === "theme" ||
+        feature === "document-components" ||
+        feature === "sidebar-theme" ||
+        feature === "sidebar-document-components"
+          ? feature === themeStyle
           : !feature || feature === "islands" || features.has(feature)
       const canDefer =
         feature === "search-overlay" ||

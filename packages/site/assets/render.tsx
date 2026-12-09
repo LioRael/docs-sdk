@@ -54,7 +54,7 @@ import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { createComponent } from "solid-js"
 import { DocsError, pageOutline, type Artifact, type Document } from "@docs-sdk-dev/core"
 import { editionParts, scopeBreadcrumbs } from "@docs-sdk-dev/core"
-import { type NavigationItem } from "@docs-sdk-dev/reader"
+import type { NavigationItem, NavigationPlacement } from "@docs-sdk-dev/reader"
 import baseTheme, { localLayout, localPage, scopedThemes } from "virtual:docs-theme"
 import {
   createScopedThemes,
@@ -104,7 +104,14 @@ export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
     revision,
     assets: {
       ...assets,
-      styles: assets.styles.filter((href) => assets.featureStyles?.[href] !== "theme"),
+      styles: assets.styles.filter((href) => {
+        const feature = assets.featureStyles?.[href]
+        return (
+          feature !== "theme" &&
+          feature !== "sidebar-theme" &&
+          feature !== "sidebar-document-components"
+        )
+      }),
     },
     site,
     renderDefault: () => defaultHtmlPage(...args),
@@ -416,6 +423,19 @@ function defaultHtmlPage(
         : pageOutline({ ...document, sections: outlineSections })
       : baseOutline
   const outlineRange = islandsSite && toc && outline.length > 1
+  function hasDisclosure(nodes: readonly NavigationPlacement[]): boolean {
+    return nodes.some(
+      (node) => node.children && (node.collapsible !== false || hasDisclosure(node.children)),
+    )
+  }
+  const sidebarDisclosure =
+    islands &&
+    (!!theme.Sidebar ||
+      (products
+        ? products.state.nodes.some((group) => hasDisclosure(group.children ?? [group]))
+        : sidebarView
+          ? hasDisclosure(sidebarView.nodes)
+          : navigation.sections.some((section) => section.children.length > 0)))
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
     customRenderers: !!(
@@ -436,6 +456,7 @@ function defaultHtmlPage(
     inlineExamples: fumadocs,
     outlineRange,
     repository: islandsSite && !!repository,
+    sidebarDisclosure,
     chrome,
     dimensions: !!(manifest || products || editionState.dimensions.length),
     integratedDimensions,

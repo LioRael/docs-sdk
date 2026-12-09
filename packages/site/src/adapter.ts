@@ -589,20 +589,25 @@ export async function buildSiteAssets(
       splitFeatures: !options.liveThemeStyles,
       islands: !react,
     })
-    const combined = !options.liveThemeStyles && !react && theme.islands ? theme.islands : ""
-    await stylesheet(
-      compileGeneratedStyle(theme.base + combined),
-      theme.documentComponents ? "theme" : undefined,
-    )
-    if (theme.documentComponents)
-      await stylesheet(
-        compileGeneratedStyle(theme.documentComponents + combined),
-        "document-components",
-      )
+    const combined =
+      !options.liveThemeStyles && !react && theme.islands
+        ? compileGeneratedStyle(theme.islands, { scopedNesting: true })
+        : ""
+    const baseCss = compileGeneratedStyle(theme.base) + combined
+    await stylesheet(baseCss, theme.documentComponents ? "theme" : undefined)
+    if (theme.sidebarDisclosure) {
+      await stylesheet(baseCss + theme.sidebarDisclosure, "sidebar-theme")
+    }
+    if (theme.documentComponents) {
+      const componentCss = compileGeneratedStyle(theme.documentComponents) + combined
+      await stylesheet(componentCss, "document-components")
+      if (theme.sidebarDisclosure) {
+        await stylesheet(componentCss + theme.sidebarDisclosure, "sidebar-document-components")
+      }
+    }
     await stylesheet(compileGeneratedStyle(theme.codeLines), "code-lines")
     if (theme.islands && !react && !combined) await stylesheet(theme.islands, "islands")
-    for (const { feature, css: featureCss } of theme.features)
-      await stylesheet(compileGeneratedStyle(featureCss), feature)
+    for (const { feature, css: featureCss } of theme.features) await stylesheet(featureCss, feature)
   }
   if (design.cssMode === "replace-skin")
     await stylesheet(compileGeneratedStyle(themeTokenStyles(design)))
