@@ -150,7 +150,9 @@ export function planPageResources(
           ? feature === themeStyle
           : !feature || feature === "islands" || features.has(feature)
       const canDefer =
-        feature === "search-overlay" || (feature === "dimensions" && !animatedDimensions)
+        feature === "search-overlay" ||
+        (feature === "dimensions" && !animatedDimensions) ||
+        (feature === "chrome-controls" && chrome?.selectorStyle === "separate")
       return enabled || canDefer ? [{ href, feature, deferred: !enabled && canDefer }] : []
     }),
     nativeStyles: options.native ? assets.nativeStyles?.[options.native.module] : undefined,

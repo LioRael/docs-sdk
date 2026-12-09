@@ -1768,6 +1768,9 @@ function defaultHtmlPage(
               )}
               {feature === "search-overlay" && <link data-docs-search-style href={href} />}
               {feature === "dimensions" && deferred && <link data-docs-control-style href={href} />}
+              {feature === "chrome-controls" && chrome?.selectorStyle === "separate" && (
+                <link data-docs-chrome-style href={href} />
+              )}
             </>
           ))}
           {scopedStylesheets(scopedTheme?.paths, assets.scopedStyles).map((href) => (

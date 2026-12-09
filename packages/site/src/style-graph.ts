@@ -103,6 +103,23 @@ export function partitionRendererStylesheet(
   return parts
 }
 
+/** Keep the conservative shell CSS behavior for undeclared custom client dependencies. */
+export function needsWholeRendererStyles(options: {
+  vite?: unknown
+  local?: { client?: boolean }
+  themeClientPackage?: string
+  themePlugins?: readonly { client?: string; clientStyles?: "self-contained" }[]
+}) {
+  return !!(
+    options.vite ||
+    options.local?.client ||
+    options.themeClientPackage ||
+    options.themePlugins?.some(
+      ({ client, clientStyles }) => client && clientStyles !== "self-contained",
+    )
+  )
+}
+
 type RendererChunk = StaticChunk & { isEntry?: boolean; dynamicImports?: readonly string[] }
 
 export function rendererStylePlan(

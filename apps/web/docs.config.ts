@@ -50,7 +50,7 @@ export default defineConfig({
     })),
   ),
   site: {
-    theme: { chrome: { footer: "hidden" } },
+    theme: { chrome: { footer: "hidden", selectorStyle: "separate" } },
     title: "Docs SDK",
     agent: true,
     persistenceId: "dev.docs-sdk",

@@ -5,6 +5,7 @@ import { planPageResources } from "../packages/site/assets/page-resources.ts"
 import {
   compileGeneratedStyle,
   featureRuleOwners,
+  needsWholeRendererStyles,
   partitionRendererStylesheet,
   rendererStylePlan,
 } from "../packages/site/src/style-graph.ts"
@@ -195,5 +196,42 @@ test("ordered stylesheet partitions preserve foreign rules and only select recog
   assert.equal(
     partitionRendererStylesheet(scope.replace("red", "blue"), owners)[0]?.feature,
     undefined,
+  )
+})
+
+test("an explicit separate dimension style defers optional chrome rules", () => {
+  const featureStyles = { "/chrome.css": "chrome-controls" } as const
+  const assets = { featureStyles, styles: ["/chrome.css"] }
+  const plan = (selectorStyle?: "separate" | "group") =>
+    planPageResources({ sections: [] } as unknown as Document, assets, {
+      customRenderers: false,
+      inlineExamples: false,
+      restricted: false,
+      chrome: { selectorStyle },
+    }).styles
+  assert.deepEqual(plan(), [])
+  assert.deepEqual(plan("separate"), [
+    { href: "/chrome.css", feature: "chrome-controls", deferred: true },
+  ])
+  assert.deepEqual(plan("group"), [
+    { href: "/chrome.css", feature: "chrome-controls", deferred: false },
+  ])
+})
+
+test("only self-contained plugin clients allow route-scoped renderer styles", () => {
+  const selfContained = { client: "site/reader.ts", clientStyles: "self-contained" } as const
+  assert.equal(needsWholeRendererStyles({}), false)
+  assert.equal(needsWholeRendererStyles({ themePlugins: [selfContained] }), false)
+  assert.equal(needsWholeRendererStyles({ themePlugins: [{ client: "site/custom.ts" }] }), true)
+  const themePlugins = [selfContained, { client: "site/custom.ts" }]
+  assert.equal(needsWholeRendererStyles({ themePlugins }), true)
+  assert.equal(needsWholeRendererStyles({ themePlugins: [selfContained], vite: {} }), true)
+  assert.equal(
+    needsWholeRendererStyles({ themePlugins: [selfContained], local: { client: true } }),
+    true,
+  )
+  assert.equal(
+    needsWholeRendererStyles({ themePlugins: [selfContained], themeClientPackage: "theme/client" }),
+    true,
   )
 })
