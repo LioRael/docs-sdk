@@ -665,6 +665,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       border: 0;
       pointer-events: auto;
 
+      &:is(:hover, :focus-visible, [aria-expanded="true"]) {
+        background: var(--islands-hover);
+      }
+
       &::before,
       &::after {
         content: "";
@@ -716,7 +720,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
 
     .layout .nav-mobile .nav-groups {
-      position: static;
+      position: relative;
+      inset: auto;
       block-size: auto;
       overflow: visible;
       padding: 16px;
@@ -3893,7 +3898,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
     [data-docs-appearance-location="drawer"]:has(> .appearance:not([hidden])) {
       --docs-appearance-slot-display: flex;
+      justify-content: end;
       margin-block-start: 12px;
+      padding: 0 16px 16px;
     }
   }
 
