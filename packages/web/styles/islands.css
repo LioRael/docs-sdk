@@ -1647,7 +1647,14 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   }
 
   :is(
-    .prose button[data-slot="button"],
+    .prose
+      button:is(
+        [data-slot="button"],
+        [data-slot="menu-trigger"],
+        [data-slot="popover-trigger"],
+        [data-slot="tooltip-trigger"],
+        [data-slot="select-trigger"]
+      ),
     button[data-docs-reference-trigger],
     [data-docs-inline-reference] [data-slot="collapsible-trigger"],
     [data-docs-reference-preview] button[data-slot="popover-close"],
@@ -1749,9 +1756,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
-  .prose
-    [data-docs-api-endpoint]
-    [data-slot="field-control"]:not([type="checkbox"], [type="radio"], [type="range"]) {
+  .prose [data-slot="field-control"]:not([type="checkbox"], [type="radio"], [type="range"]) {
     max-inline-size: 100%;
     border: 1px solid transparent;
     border-radius: var(--islands-component-radius);

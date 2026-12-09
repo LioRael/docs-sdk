@@ -774,6 +774,52 @@ test("the Code Block copies exact source and preserves collapsed and selected st
   await expect(toggle).toHaveAttribute("aria-expanded", "true")
 })
 
+test("plain headless article controls use the Islands surface without changing the other preset", async ({
+  page,
+}) => {
+  await page.goto(base + components + "references/api-reference/")
+  const field = page.locator("#main .prose").first()
+  await field.evaluate((prose) => {
+    // Exercise the author-facing slot contract independently of specialized demos.
+    const controls = document.createElement("div")
+    controls.id = "islands-article-control-fixture"
+    for (const slot of [
+      "button",
+      "menu-trigger",
+      "popover-trigger",
+      "tooltip-trigger",
+      "select-trigger",
+    ]) {
+      const button = document.createElement("button")
+      button.type = "button"
+      button.dataset.slot = slot
+      button.textContent = slot
+      controls.append(button)
+    }
+    const input = document.createElement("input")
+    input.dataset.slot = "field-control"
+    controls.append(input)
+    prose.prepend(controls)
+  })
+  const fixture = page.locator("#islands-article-control-fixture")
+  for (const button of await fixture.getByRole("button").all()) {
+    await expect(button).toHaveCSS("border-radius", "10px")
+    await expect(button).toHaveCSS("box-shadow", "none")
+  }
+  const input = fixture.getByRole("textbox")
+  await expect(input).toHaveCSS("border-radius", "8px")
+  await expect(input).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)")
+  await input.fill("Request label")
+  await expect(input).toHaveValue("Request label")
+
+  await page.locator("html").evaluate((root) => root.setAttribute("data-docs-preset", "uisdk"))
+  await expect(fixture.getByRole("button", { name: "menu-trigger", exact: true })).toHaveCSS(
+    "border-radius",
+    "0px",
+  )
+  await expect(input).toHaveCSS("border-radius", "0px")
+})
+
 test("Islands Package Install keeps its rounded surface behind Copy", async ({ context, page }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   for (const [width, scheme, manager] of [
