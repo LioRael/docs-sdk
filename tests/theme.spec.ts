@@ -30,6 +30,16 @@ test("the default starter sidebar only reserves rows for visible controls", asyn
     await expect(sidebar.getByRole("link", { name: "Introduction" })).toBeVisible()
     const links = await sidebar.boundingBox()
     expect(links!.y - brand!.y - brand!.height).toBeCloseTo(64)
+    const textStart = (element: ReturnType<typeof plain.locator>) =>
+      element.evaluate((node) => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        return range.getBoundingClientRect().left
+      })
+    expect(await textStart(header.getByRole("link", { name: "Documentation" }))).toBeCloseTo(
+      await textStart(sidebar.getByRole("link", { name: "Introduction" })),
+      0,
+    )
     await sidebar.getByRole("link", { name: "Writing pages" }).click()
     await expect(plain.getByRole("heading", { level: 1 })).toHaveText("Writing pages")
 
