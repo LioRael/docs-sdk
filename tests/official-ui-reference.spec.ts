@@ -820,6 +820,56 @@ test("plain headless article controls use the Islands surface without changing t
   await expect(input).toHaveCSS("border-radius", "0px")
 })
 
+test("unadorned Islands portal menus use rounded options without changing the alternate preset", async ({
+  page,
+}) => {
+  await page.goto(base + "/framework/hosts/")
+  await page.evaluate(() => {
+    for (const kind of ["menu", "select"]) {
+      const popup = document.createElement("div")
+      popup.id = "portal-fixture-" + kind
+      popup.dataset.slot = kind + "-content"
+      for (const [text, state] of [
+        ["Overview", "selected"],
+        ["Reference", "highlighted"],
+        ["Unavailable", "disabled"],
+      ]) {
+        const option = document.createElement("div")
+        option.dataset.slot = kind + "-item"
+        option.textContent = text!
+        if (state === "selected") {
+          if (kind === "select") option.setAttribute("aria-selected", "true")
+        } else if (state) option.dataset[state] = ""
+        popup.append(option)
+      }
+      document.body.append(popup)
+    }
+  })
+  for (const kind of ["menu", "select"]) {
+    const popup = page.locator("#portal-fixture-" + kind)
+    const option = popup.getByText("Reference", { exact: true })
+    await expect(popup).toHaveCSS("border-radius", "14px")
+    await expect(option).toHaveCSS("border-radius", "10px")
+    await expect(option).toHaveCSS("box-shadow", "none")
+    if (kind === "select")
+      await expect(popup.getByText("Unavailable", { exact: true })).toHaveCSS("opacity", "0.5")
+    await expect
+      .poll(() =>
+        option.evaluate(
+          (element) =>
+            getComputedStyle(element).backgroundColor !==
+            getComputedStyle(element.previousElementSibling!).backgroundColor,
+        ),
+      )
+      .toBe(true)
+  }
+  await page.locator("html").evaluate((root) => root.setAttribute("data-docs-preset", "uisdk"))
+  await expect(page.locator("#portal-fixture-menu [data-highlighted]")).toHaveCSS(
+    "border-radius",
+    "0px",
+  )
+})
+
 test("Islands Package Install keeps its rounded surface behind Copy", async ({ context, page }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   for (const [width, scheme, manager] of [

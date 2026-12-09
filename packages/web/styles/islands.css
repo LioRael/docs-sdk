@@ -934,8 +934,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
   /* docs:article */
   .prose {
-    --islands-disclosure-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-
     :is(table, .table-scroll, [data-docs-api-endpoint], [data-docs-file-list], [data-slot="tree"]) {
       border: 0;
       border-radius: var(--islands-component-radius);
@@ -1021,7 +1019,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
           inline-size: var(--islands-reading-icon-size);
           block-size: var(--islands-reading-icon-size);
           background: currentColor;
-          mask: var(--islands-disclosure-chevron) center / contain no-repeat;
+          mask: var(--islands-chevron) center / contain no-repeat;
           rotate: -90deg;
           pointer-events: none;
           content: "";
@@ -1164,7 +1162,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
         &:not(:has(> svg))::before {
           clip-path: none;
-          mask: var(--islands-disclosure-chevron) center / contain no-repeat;
+          mask: var(--islands-chevron) center / contain no-repeat;
         }
 
         &:is([aria-expanded="true"], details[open] > summary) {
@@ -1595,13 +1593,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
 
     [data-slot="button"] {
-      min-block-size: 32px;
-      padding: 4px 10px;
-      border: 0;
-      border-radius: var(--islands-control-radius);
-      background: var(--docs-color-surface);
-      box-shadow: none;
-      color: var(--fg);
+      padding-block: 4px;
 
       &:is(:hover, :active):not(:disabled) {
         background: var(--islands-hover);
