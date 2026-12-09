@@ -276,17 +276,12 @@ jobs:
       - name: Run affected browser checks
         shell: bash
         run: |
-          run_browser_checks() {
-            bunx playwright test "$1" --fully-parallel --shard="$SHARD" --reporter=dot,github
-          }
-
-          # Official pages read a prebuilt site; the other specs build their own fixtures.
-          status=0
-          run_browser_checks 'tests/official-.*\.spec\.ts$' || status=$?
-          if [[ "$SITE_ONLY" != true ]]; then
-            run_browser_checks 'tests/(?!official-.*\.spec\.ts$).*\.spec\.ts$' || status=$?
+          specs=()
+          # The official-* suite consumes apps/web; other suites test separate fixtures.
+          if [[ "$SITE_ONLY" == true ]]; then
+            specs+=('tests/official-.*\.spec\.ts$')
           fi
-          exit "$status"
+          bunx playwright test "${specs[@]}" --fully-parallel --shard="$SHARD" --reporter=dot,github
 
   impact:
     if: github.event_name == 'pull_request'
