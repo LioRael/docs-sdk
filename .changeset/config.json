@@ -13,6 +13,7 @@
       "@docs-sdk-dev/cli",
       "create-docs-sdk",
       "@docs-sdk-dev/site",
+      "@docs-sdk-dev/editor",
       "@docs-sdk-dev/web",
       "@docs-sdk-dev/react",
       "@docs-sdk-dev/next",

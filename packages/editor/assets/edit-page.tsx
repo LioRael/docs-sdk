@@ -1,4 +1,4 @@
-import { mountSidebarEditor } from "./dev-sidebar-edit.tsx"
+import { mountSidebarEditor } from "./edit-sidebar.tsx"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { createMemo, createSignal, onCleanup, Show, untrack } from "solid-js"

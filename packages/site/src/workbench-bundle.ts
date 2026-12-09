@@ -1,10 +1,11 @@
-import { readFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
+import { buildClient } from "./workbench-compile.js"
 
 /** Read the client bundle shipped with the local development server. */
 export function buildWorkbench(): Promise<string> {
-  return readFile(new URL("../dist/workbench-client.js", import.meta.url), "utf8")
+  return buildClient(fileURLToPath(new URL("../assets/workbench.tsx", import.meta.url)))
 }
 
 export function buildDevToolbar(): Promise<string> {
-  return readFile(new URL("../dist/dev-toolbar-client.js", import.meta.url), "utf8")
+  return buildClient(fileURLToPath(new URL("../assets/dev-toolbar.tsx", import.meta.url)))
 }

@@ -46,6 +46,7 @@ const packages = [
   "web",
   "solid",
   "site",
+  "editor",
 ]
 
 function run(command: string, args: string[], cwd: string) {
@@ -131,9 +132,17 @@ try {
         "package.json",
         ...(pkg.name === "@docs-sdk-dev/web"
           ? ["dist/runtime.js", "dist/runtime.d.ts"]
-          : ["dist/index.js", "dist/index.d.ts"]),
+          : pkg.name === "@docs-sdk-dev/editor"
+            ? ["assets/edit-page.tsx", "assets/editor.css"]
+            : ["dist/index.js", "dist/index.d.ts"]),
       ])
         assert.ok(paths.includes(path))
+      if (pkg.name === "@docs-sdk-dev/site") {
+        assert.ok(!paths.some((path) => /dist\/(?:workbench|dev-toolbar)-client\./.test(path)))
+      }
+      if (pkg.name === "@docs-sdk-dev/editor") {
+        assert.ok(!paths.some((path) => path.startsWith("dist/")))
+      }
       assert.ok(paths.every((path) => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
       return [pkg.name.split("/")[1]!, pkg.file] as const
     }),
@@ -1284,6 +1293,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
       const page = await fetch(new URL("guide/writing/", url))
       assert.equal(page.status, 200)
       assert.match(await page.text(), /<h1>Writing pages<\/h1>/)
+      assert.equal((await fetch(new URL("/__docs/workbench/editor.js", url))).status, 404)
       served = true
       break
     }
@@ -1300,6 +1310,22 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     dev.kill()
     await closed
   }
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+    import assert from "node:assert/strict"
+    import { buildDevToolbar } from "@docs-sdk-dev/site/workbench-bundle"
+    // The installed package can compile the local toolbar without a published client bundle.
+    const toolbar = await buildDevToolbar()
+    assert.ok(toolbar.includes("/editor.js"))
+    assert.doesNotMatch(toolbar, /Loading local source/)
+  `,
+    ],
+    created,
+  )
   run(
     process.execPath,
     [

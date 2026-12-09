@@ -50,7 +50,7 @@
   },
   "wireit": {
     "build:package-artifacts": {
-      "command": "tsdown && node scripts/build-workbench.mjs && bun --silent run build:types",
+      "command": "tsdown && bun --silent run build:types",
       "files": [
         "package.json",
         "tsconfig.package.json",
@@ -60,15 +60,7 @@
         "packages/*/tsconfig.json",
         "packages/*/tsdown.config.ts",
         "packages/node/config-*.d.mts",
-        "packages/*/src/**",
-        "packages/site/assets/workbench.tsx",
-        "packages/site/assets/dev-toolbar.tsx",
-        "packages/site/assets/dev-page-edit.tsx",
-        "packages/site/assets/dev-sidebar-edit.tsx",
-        "packages/site/assets/appearance-placement.ts",
-        "packages/site/assets/preview-transition.ts",
-        "packages/site/assets/site-reading.ts",
-        "scripts/build-workbench.mjs"
+        "packages/*/src/**"
       ],
       "output": [
         "packages/*/dist/**"

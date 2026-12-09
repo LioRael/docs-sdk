@@ -1,7 +1,9 @@
 import { test, expect, type TestInfo } from "@playwright/test"
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { serveDev } from "../packages/cli/dist/dev.js"
+import { execFileSync } from "node:child_process"
+import { serveSite } from "@docs-sdk-dev/site/server"
+import { serveDev, servePreview } from "../packages/cli/dist/dev.js"
 
 async function startWorkbench(root: string, info: TestInfo) {
   const startup = 120_000
@@ -454,6 +456,11 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     "# A heading ##\n\nOriginal copy.\n\n<Callout>\n\n## Read-only heading\n\nRead-only note.\n\n</Callout>\n"
   await writeFile(headingFile, originalHeading)
   const server = await startWorkbench(root, info)
+  const editorRequests: string[] = []
+  page.on("request", (request) => {
+    if (/\/__docs\/workbench\/editor\.(?:js|css)$/.test(request.url()))
+      editorRequests.push(new URL(request.url()).pathname)
+  })
   async function openEditor() {
     const launch = page.getByRole("button", { name: "Open Docs DevTools" })
     if (await launch.isVisible()) await launch.click()
@@ -461,7 +468,15 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
   }
   try {
     await page.goto(new URL("/start/", server.url).href)
+    await page.getByRole("button", { name: "Open Docs DevTools" }).click()
+    await expect(page.getByRole("button", { name: "Edit page", exact: true })).toBeVisible()
+    expect(editorRequests).toEqual([])
     await openEditor()
+    await expect(page.getByRole("textbox", { name: "Title", exact: true })).toBeVisible()
+    expect(editorRequests.sort()).toEqual([
+      "/__docs/workbench/editor.css",
+      "/__docs/workbench/editor.js",
+    ])
     const title = page.getByRole("textbox", { name: "Title", exact: true })
     const description = page.getByRole("textbox", { name: "Description", exact: true })
     const heading = page.getByRole("textbox", { name: "Old section", exact: true })
@@ -627,5 +642,60 @@ test("DevTools sidebar reviews and creates a sibling and renames its title witho
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("production Site builds and servers do not include local editing code", async () => {
+  test.setTimeout(90_000)
+  await mkdir(".docs-sdk", { recursive: true })
+  for (const ssr of [false, true]) {
+    const root = await mkdtemp(resolve(".docs-sdk/editor-boundary-"))
+    try {
+      await mkdir(join(root, "content/pages"), { recursive: true })
+      await writeFile(join(root, "content/pages/start.md"), "# Start\n\nProduction reading.\n")
+      await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+      execFileSync(process.execPath, [
+        resolve("packages/cli/dist/cli.js"),
+        "build",
+        "--root",
+        root,
+        ...(ssr ? ["--ssr"] : []),
+      ])
+      const output = join(root, "dist")
+      const files = await readdir(output, { recursive: true })
+      for (const file of files.filter((path) => /\.(?:html|css|m?js)$/.test(path))) {
+        const contents = await readFile(join(output, file), "utf8")
+        if (file.endsWith(".html")) expect(contents, file).not.toContain('id="docs-dev-toolbar"')
+        expect(contents, file).not.toMatch(
+          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|Loading local source|inline-source/,
+        )
+      }
+      const server = ssr
+        ? await serveSite(root, { host: "127.0.0.1", port: 0 })
+        : await servePreview(root, { port: 0 })
+      try {
+        const page = await fetch(new URL("/start/", server.url))
+        expect(page.ok).toBe(true)
+        expect(await page.text()).toContain("Production reading.")
+        for (const route of [
+          "/__docs/workbench/toolbar.js",
+          "/__docs/workbench/editor.js",
+          "/__docs/workbench/editor.css",
+        ]) {
+          expect((await fetch(new URL(route, server.url))).status).toBe(404)
+        }
+        const authority = new URL(server.url).origin
+        const write = await fetch(new URL("/__docs/workbench/apply", server.url), {
+          method: "POST",
+          headers: { origin: authority, "content-type": "application/json" },
+          body: "{}",
+        })
+        expect([404, 405]).toContain(write.status)
+      } finally {
+        await server.close()
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   }
 })

@@ -1,4 +1,3 @@
-import { openPageEditor } from "./dev-page-edit.tsx"
 import { syncHeadingPermalinks } from "./heading-permalinks.ts"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import {
@@ -379,19 +378,53 @@ function DevToolbar(props: { canInspect: boolean }) {
     height: 480,
   })
   const [editingPage, setEditingPage] = createSignal(false)
+  const [loadingEditor, setLoadingEditor] = createSignal(false)
+  const [editorError, setEditorError] = createSignal("")
   let disposePageEditor: (() => void) | undefined
-  function editPage() {
+  let toolbarDisposed = false
+  async function editPage() {
     if (editingPage()) {
       document.getElementById("docs-dev-page-edit-title")?.focus()
       return
     }
-    setView(undefined)
-    disposePageEditor = openPageEditor(request, () => {
-      disposePageEditor?.()
-      disposePageEditor = undefined
-      setEditingPage(false)
-    })
-    setEditingPage(disposePageEditor !== undefined)
+    if (loadingEditor()) return
+    setEditorError("")
+    setLoadingEditor(true)
+    const locationAtLaunch = location.href
+    let style = document.querySelector<HTMLLinkElement>("link[data-docs-dev-editor]")
+    try {
+      const url = "/__docs/workbench/editor.js"
+      const stylesheet = style
+        ? Promise.resolve()
+        : new Promise<void>((resolve, reject) => {
+            style = document.createElement("link")
+            style.rel = "stylesheet"
+            style.href = "/__docs/workbench/editor.css"
+            style.dataset.docsDevEditor = ""
+            style.onload = () => resolve()
+            style.onerror = () => reject(new Error("Could not load the editor styles."))
+            document.head.append(style)
+          })
+      const [editor] = await Promise.all([
+        import(/* @vite-ignore */ url) as Promise<typeof import("@docs-sdk-dev/editor/browser")>,
+        stylesheet,
+      ])
+      if (toolbarDisposed || location.href !== locationAtLaunch) return
+      setView(undefined)
+      disposePageEditor = editor.openPageEditor(request, () => {
+        disposePageEditor?.()
+        disposePageEditor = undefined
+        setEditingPage(false)
+      })
+      setEditingPage(disposePageEditor !== undefined)
+    } catch (cause) {
+      style?.remove()
+      if (!toolbarDisposed) {
+        setEditorError(cause instanceof Error ? cause.message : "Could not load the editor.")
+      }
+    } finally {
+      if (!toolbarDisposed) setLoadingEditor(false)
+    }
   }
   const [view, setView] = createSignal<View>()
   const [inspection, setInspection] = createSignal<Inspection>()
@@ -669,6 +702,7 @@ function DevToolbar(props: { canInspect: boolean }) {
     if (!disposed && frame && expandedPanel) disposeDock = observeDock()
   })
   onCleanup(() => {
+    toolbarDisposed = true
     disposePageEditor?.()
     disposed = true
     inspectionRequest?.abort()
@@ -1204,9 +1238,12 @@ function DevToolbar(props: { canInspect: boolean }) {
               <ToolbarButton
                 data-current={editingPage() || undefined}
                 aria-pressed={editingPage() ? "true" : "false"}
-                onClick={editPage}
+                disabled={loadingEditor()}
+                title={editorError() || undefined}
+                onClick={() => void editPage()}
               >
-                <Icon name="code" /> <span>Edit page</span>
+                <Icon name="code" />{" "}
+                <span>{loadingEditor() ? "Loading editor…" : "Edit page"}</span>
               </ToolbarButton>
               <ToolbarButton
                 class="docs-dev-inspect-icon"
@@ -1400,9 +1437,9 @@ function DevToolbar(props: { canInspect: boolean }) {
                 </Tabs>
               </Show>
             </Show>
-            <Show when={error()}>
+            <Show when={editorError() || error()}>
               <p class="docs-dev-error" role="alert">
-                {error()}
+                {editorError() || error()}
               </p>
             </Show>
             <div class="docs-dev-footer">

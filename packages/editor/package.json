@@ -1,0 +1,31 @@
+{
+  "name": "@docs-sdk-dev/editor",
+  "description": "On-demand document editing for Docs SDK DevTools",
+  "version": "0.6.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LioRael/docs-sdk.git",
+    "directory": "packages/editor"
+  },
+  "files": [
+    "assets"
+  ],
+  "exports": {
+    "./browser": "./assets/edit-page.tsx",
+    "./editor.css": "./assets/editor.css"
+  },
+  "dependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.3",
+    "@ui-sdk/solid": "0.1.0-beta.24",
+    "solid-js": "2.0.3"
+  }
+}
