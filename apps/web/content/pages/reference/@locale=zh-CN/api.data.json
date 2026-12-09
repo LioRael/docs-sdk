@@ -772,6 +772,16 @@
       "value": "声明构建时使用的语义资源引用。"
     },
     {
+      "path": ["descriptions", "symbol:reference/core/DerivationOverlay"],
+      "from": "The review record of a generated edition whose translated text comes from a field overlay. The build verifies\neach overlay field's `from` value against the source edition's generated text, so a changed source string fails\nthe build. `pending` lists the source text fields the edition reads that have no verified overlay field yet.",
+      "value": "由字段覆写提供译文的生成版本的审阅记录。构建时会逐字段核对 `from` 是否与源版本的生成文本一致；源文本变动会导致构建失败。`pending` 列出该版本使用但尚未有通过核对的覆写项的源文本字段。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/DerivationOverlay::property:source"],
+      "from": "The overlay file that records the reviewed fields.",
+      "value": "记录已审阅字段的覆写文件。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/core/describeOperations"],
       "from": "What an Agent or CLI needs to choose and call an operation, without its implementation.",
       "value": "Agent 或 CLI 选择并调用操作所需的信息，仅包含契约。"
@@ -4431,6 +4441,11 @@
       "value": "提供方为此条目提取的类型化实体，例如组件及其属性。"
     },
     {
+      "path": ["descriptions", "symbol:reference/core-authoring/Entry::property:derivationOverlay"],
+      "from": "A producer's field overlay that records the review of this generated edition.",
+      "value": "生产端的字段覆写，用于记录对此生成版本的审阅。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/core-authoring/ExampleDefinition::property:files"],
       "from": "Project-relative files readers can inspect alongside the running example.",
       "value": "读者可在运行中的示例旁查看的项目相对路径文件。"
@@ -6018,6 +6033,11 @@
       "value": "产物内的标题，按顺序排列，并附其渲染时使用的锚点 ID。章节以自己的 ID 作为锚点。"
     },
     {
+      "path": ["descriptions", "symbol:reference/core/Artifact::property:conditionalHeadings"],
+      "from": "Headings inside document State branches that start hidden. Only the Web outline includes them. `index` counts the\n`headings` that precede each one.",
+      "value": "文档 State 分支中初始隐藏的标题。只有 Web 目录会包含这些标题。`index` 表示每个此类标题之前已有多少个 `headings` 项。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/core/Artifact::property:anchors"],
       "from": "Additional fragment targets emitted in the web projection.",
       "value": "在 Web 投影中额外输出的片段目标。"
@@ -6096,6 +6116,11 @@
       "path": ["descriptions", "symbol:reference/core/ComponentDefinition::property:web"],
       "from": "A project-relative module whose default export renders the component on the web.",
       "value": "项目相对模块，其默认导出在 Web 上渲染该组件。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ComponentDefinition::property:framework"],
+      "from": "The framework `web` is written for: `solid` (the default), `react` (needs `react` and `react-dom` installed),\n`vue` (a `.vue` module; needs `vue` and `@vitejs/plugin-vue`) or `svelte` (a `.svelte` module; needs `svelte`\nand `@sveltejs/vite-plugin-svelte`).",
+      "value": "编写 `web` 模块所用的框架：`solid`（默认）、`react`（需安装 `react` 和 `react-dom`）、`vue`（使用 `.vue` 模块，需安装 `vue` 和 `@vitejs/plugin-vue`），或 `svelte`（使用 `.svelte` 模块，需安装 `svelte` 和 `@sveltejs/vite-plugin-svelte`）。"
     },
     {
       "path": ["descriptions", "symbol:reference/core/ComponentDefinition::property:activation"],
@@ -14946,6 +14971,14 @@
       "value": "代码块从中导入 `node_modules` 的文件夹。默认为当前工作目录。"
     },
     {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-plugin-twoslash/twoslash::property:().options.compilerOptions"
+      ],
+      "from": "Compiler options for every block, on top of Twoslash's defaults (strict, ESNext). When the project has\n`@types/node`, blocks also see Node's types. A block can override them with a Twoslash compiler-option comment, such as one that sets `jsx` to `react-jsx`.",
+      "value": "在 Twoslash 的默认设置（strict、ESNext）之外，为所有代码块指定编译器选项。项目安装了 `@types/node` 时，代码块也可以使用 Node 的类型。单个代码块可用 Twoslash 编译器选项注释覆写这些设置，例如将 `jsx` 设为 `react-jsx`。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/site-theme-plugins/SiteThemePlugin"],
       "from": "An opt-in Site theme layer with an optional list of required local plugin names.",
       "value": "可选启用的 Site 主题层，可附带所需本地插件名称的列表。"
@@ -16908,6 +16941,14 @@
       ],
       "from": "Headings inside the artifact, in order, with the anchor IDs they render with. Sections are anchored by their own ID.",
       "value": "产物内的标题，按顺序排列，附带其渲染时使用的锚点 ID。章节以各自的 ID 作为锚点。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-content-anchors/checkRenderedContent::property:().artifact.conditionalHeadings"
+      ],
+      "from": "Headings inside document State branches that start hidden. Only the Web outline includes them. `index` counts the\n`headings` that precede each one.",
+      "value": "文档 State 分支中初始隐藏的标题。只有 Web 目录会包含这些标题。`index` 表示每个此类标题之前已有多少个 `headings` 项。"
     },
     {
       "path": [

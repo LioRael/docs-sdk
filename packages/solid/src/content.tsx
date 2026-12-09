@@ -17,6 +17,7 @@ export {
 } from "./native-page.js"
 export { CodeBlock, createCodeBlockBehavior, type CodeSource } from "./code-block.js"
 export * from "./choices.js"
+export { Callout } from "./callout.js"
 export {
   createReferenceBehavior,
   classifyLink,
@@ -43,17 +44,6 @@ export const Table = {
 export const TypeTable: typeof Table = {
   ...Table,
   Root: (props) => <table data-docs-type-table="" {...props} />,
-}
-export const Callout = {
-  Root(props: { children: JSX.Element; class?: string }) {
-    return (
-      <aside role="note" data-docs-callout="" class={props.class}>
-        {props.children}
-      </aside>
-    )
-  },
-  Title: dynamic(() => "strong" as const),
-  Content: dynamic(() => "div" as const),
 }
 export const Steps = {
   Root: (props: Parameters<ElementPart<"ol">>[0]) => <ol data-docs-steps="" {...props} />,

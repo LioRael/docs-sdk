@@ -1,4 +1,4 @@
-import { Callout } from "@docs-sdk-dev/solid/content"
+import { Callout } from "@docs-sdk-dev/solid/content/callout"
 
 export default function CalloutExample() {
   return (

@@ -179,6 +179,11 @@
       "types": "./dist/native-page.d.ts",
       "default": "./dist/native-page.js"
     },
+    "./content/callout": {
+      "types": "./dist/callout.d.ts",
+      "browser": "./dist/callout.browser.js",
+      "default": "./dist/callout.js"
+    },
     "./content/code-block": {
       "types": "./dist/code-block.d.ts",
       "default": "./dist/code-block.js"

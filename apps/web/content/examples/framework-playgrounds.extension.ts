@@ -16,7 +16,6 @@ export default defineExtension({
   examples: defineExampleSet({
     prefix: "framework-",
     modules: module("framework-steps"),
-    sharedFiles: ["content/examples/_playgrounds/framework-steps.css"],
     frameworkAliases: { next: "react" },
     contexts: hostContexts,
     defaults: Object.fromEntries(
