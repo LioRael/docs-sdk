@@ -97,7 +97,10 @@ export interface ExampleVerificationSummary {
 export interface ExampleSetup {
   /** The environment these sources expect, including the host where necessary. */
   environment: string
-  /** Unpinned registry names. A verification receipt records tested versions separately. */
+  /**
+   * Unpinned registry names. A verification receipt records tested versions separately. A producer
+   * replaces an empty list with the packages the example's files import.
+   */
   packages: readonly string[]
   installCommands: ReturnType<typeof import("./package-install.js").packageInstallCommands>
 }
@@ -248,6 +251,8 @@ interface EntryMetadata {
   description?: string
   metadata?: import("./metadata.js").MetadataInput
   derivedFrom?: import("./content-derivation.js").ContentDerivation
+  /** A producer's field overlay that records the review of this generated edition. */
+  derivationOverlay?: import("./content-derivation.js").DerivationOverlay
   slug?: string
   dimensions?: Record<string, string>
   dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
@@ -303,6 +308,11 @@ export interface Artifact {
   links?: { url: string; line?: number; image?: true; media?: true }[]
   /** Headings inside the artifact, in order, with the anchor IDs they render with. Sections are anchored by their own ID. */
   headings?: { id: string; text: string; depth: number }[]
+  /**
+   * Headings inside document State branches that start hidden. Only the Web outline includes them. `index` counts the
+   * `headings` that precede each one.
+   */
+  conditionalHeadings?: { id: string; text: string; depth: number; index: number }[]
   headingIndexes?: MarkdownHeadingIndexes
   /** Additional fragment targets emitted in the web projection. */
   anchors?: string[]
@@ -380,6 +390,8 @@ export interface Document {
   metadataSource?: string
   /** Authoring declaration; kept out of presentation and resolved against the compiled edition graph. */
   derivedFrom?: import("./content-derivation.js").ContentDerivation
+  /** Field-level review record of a generated edition, kept out of presentation. */
+  derivationOverlay?: import("./content-derivation.js").DerivationOverlay
   /** Applicable revision policies captured by the project compiler for this identity. */
   derivationDimensions?: readonly Pick<
     import("@docs-sdk-dev/reader").RegisteredDimension,

@@ -78,6 +78,7 @@ export {
   type DerivationEndpoint,
   type DerivationFilter,
   type DerivationOptions,
+  type DerivationOverlay,
   type DerivationRow,
   type DerivationSource,
   type DerivationStatus,

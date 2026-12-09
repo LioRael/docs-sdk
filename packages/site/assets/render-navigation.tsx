@@ -69,7 +69,9 @@ export function createNavigationRenderer({
             <ul class="sidebar-contents" data-docs-toc>
               {sectionOutline.map((heading) => (
                 <li>
-                  <a href={anchorHref(heading.anchor)}>{heading.text}</a>
+                  <a href={anchorHref(heading.anchor)} hidden={heading.hidden}>
+                    {heading.text}
+                  </a>
                 </li>
               ))}
             </ul>

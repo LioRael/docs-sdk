@@ -51,6 +51,7 @@ const reservedFields = new Set<string>([
   "contentRevision",
   "buildRevision",
   "derivationDimensions",
+  "derivationOverlay",
   "acknowledgedRevision",
   "tracking",
   "trackingState",

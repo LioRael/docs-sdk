@@ -37,7 +37,7 @@ test("the three desktop Landing Islands persist into Quick Start", async ({ page
   await expect(page).toHaveURL(origin + "/get-started/quick-start/")
   const root = page.locator("html")
   await expect(root).toHaveAttribute("data-transition-snapshots", /docs-entry/)
-  const snapshots: string[] = JSON.parse(
+  const snapshots: unknown = JSON.parse(
     (await root.getAttribute("data-transition-snapshots")) ?? "[]",
   )
   for (const region of ["navigation", "article", "outline"]) {
@@ -399,7 +399,7 @@ test("a mobile drawer exposes the active product's sections and their groups", a
   const example = page.locator("main [data-docs-example-frame]")
   await example.getByRole("tab", { name: "Code", exact: true }).click()
   await expect(example.getByRole("combobox", { name: "Example source" })).toHaveText(
-    "controls.solid.tsx",
+    "framework-tabs.solid.tsx",
   )
   await menu.click()
   await expect(menu).toHaveAttribute("aria-expanded", "true")

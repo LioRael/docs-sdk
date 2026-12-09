@@ -1,0 +1,9 @@
+.framework-demo .code-demo-actions {
+  padding: 8px var(--docs-spacing-code-inset, 16px);
+  border-block-start: 1px solid var(--docs-reference-divider);
+}
+
+.framework-demo .copy-icon:not([data-copy-status="copied"]) [data-copy-confirm],
+.framework-demo .copy-icon[data-copy-status="copied"] [data-copy-idle] {
+  display: none;
+}

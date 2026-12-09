@@ -235,31 +235,21 @@ function mountDocumentState(
   })
 }
 
+/** The compiled outline lists every State branch. Show each entry with its heading. */
 function updateOutline(element: HTMLElement) {
   const page = element.closest("[data-docs-page]") ?? element.ownerDocument
-  const outlines = page.querySelectorAll<HTMLElement>("[data-docs-toc]")
-  const headings = element.querySelectorAll<HTMLElement>("[data-docs-conditional-heading][id]")
-  for (const outline of outlines) {
-    for (const heading of headings) {
-      const href = "#" + encodeURIComponent(heading.id)
-      const existing = [...outline.querySelectorAll<HTMLAnchorElement>("a[href^='#']")].find(
-        (link) => link.getAttribute("href") === href,
-      )
-      const hidden = !!heading.closest("[data-docs-when][hidden]")
-      if (existing) {
-        if (hidden && existing.hasAttribute("data-docs-conditional-link")) existing.remove()
-        else {
-          existing.hidden = hidden
-          existing.style.display = hidden ? "none" : ""
-        }
-      } else if (!hidden) {
-        const link = element.ownerDocument.createElement("a")
-        link.href = href
-        link.dataset.level = "1"
-        link.dataset.docsConditionalLink = ""
-        link.textContent = heading.textContent
-        outline.append(link)
-      }
+  const headings = new Map(
+    [...element.querySelectorAll<HTMLElement>("[data-docs-conditional-heading][id]")].map(
+      (heading) => [
+        "#" + encodeURIComponent(heading.id),
+        !!heading.closest("[data-docs-when][hidden]"),
+      ],
+    ),
+  )
+  for (const outline of page.querySelectorAll<HTMLElement>("[data-docs-toc]")) {
+    for (const link of outline.querySelectorAll<HTMLAnchorElement>("a[href^='#']")) {
+      const hidden = headings.get(link.getAttribute("href")!)
+      if (hidden !== undefined) link.hidden = hidden
     }
     if (outline.hasAttribute("data-docs-conditional-outline"))
       outline.hidden = !outline.querySelector("a[href^='#']:not([hidden])")

@@ -73,12 +73,22 @@ export async function installedUniversalCatalog(root: string, packageName: strin
   return { directory: installed.directory, path }
 }
 
+/** Open the package-declared Docs SDK catalog. A package that declares only a universal Registry file has no entries here. */
 export async function openRegistry(root: string, input: RegistryLocation) {
   const result = await resolveRegistry(root, input)
   const source = input.package ?? input.registry!
   if (!result)
     throw new DocsError("DOCS_REGISTRY_RESOURCE", "Missing registry package.", { source })
-  return { directory: result.directory, ...readRegistryCatalog(result.manifest, source) }
+  const { manifest } = result
+  const universalOnly =
+    input.package !== undefined &&
+    manifest.docsSdkRegistryFile !== undefined &&
+    manifest.docsSdkRegistry === undefined &&
+    manifest.docsSdkTemplates === undefined
+  return {
+    directory: result.directory,
+    ...readRegistryCatalog(universalOnly ? { ...manifest, docsSdkRegistry: {} } : manifest, source),
+  }
 }
 
 export async function listCatalog(root: string, input: RegistryLocation) {

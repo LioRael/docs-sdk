@@ -89,11 +89,11 @@ export default inlineSource(({ routeParameters }) => {
 })
 ```
 
-When a Source already lists complete combinations, add `"routeTuples": { "source": "./source.ts" }` to the leaf folder’s `_meta.json`. Each record supplies all the path parameters in `data.params` as stable strings or objects with `key` and `slug`. The same combinations apply to the pages under that folder. Use either tuples or separate declarations for a parameter.
+When a Source already lists complete combinations, add `"routeTuples": { "source": "./source.ts" }` to the leaf folder’s `_meta.json`. Each record supplies all the path parameters in `data.params` as stable strings or objects with `key` and `slug`. The same combinations apply to the pages under that folder. Tuples enumerate every parameter in the path, so `params` cannot also list values or a Source for those parameters.
 
 Run `docs typegen --project > docs.generated.d.ts` and use type-only imports to check document links, anchors, dynamic route parameters, scoped Values, and template and Source data. Component props, templates, and Sources use an explicit portable JSON Schema or a compatible Standard JSON Schema converter. The generated types distinguish authored component props and template inputs from validated template data and Source records. A configured Source can validate and transform the raw records returned by its loader. Convention-discovered TypeScript resources can also keep the types from a runtime validator or a typed Source. Use `DocumentValues<"/guide/install/">` and `DocumentTemplate<"/guide/install/">` for the effective Values and template on that route. Use `DocumentSourceBinding` and `DocumentSourceData` with a bound route to get the selected Source and record or its data type. Document links check anchors against their own route and edition. Use `RouteParameters<"/catalog/ui/v1/">` for that route's exact parameter types. If `ui` is the URL alias for the stable key `kit`, the parameter type remains `kit`.
 
-To use a route parameter as an edition, specify the declared dimension in that parameter's configuration. For example, `"release": { "dimension": "version", "values": ["v1", "v2"] }` uses the parameter in the URL and the `version` dimension in the document identity. Ordinary parameters continue to distinguish separate documents.
+To use a route parameter as an edition, specify the declared dimension in that parameter's configuration. For example, `"release": { "dimension": "version", "values": ["v1", "v2"] }` uses the parameter in the URL and the `version` dimension in the document identity. Ordinary parameters continue to distinguish separate documents. When route tuples supply the values, declare only the dimension, such as `"params": { "release": { "dimension": "version" } }` beside `routeTuples` or in an ancestor folder's `_meta.json`.
 
 Put `index.md` inside the folder for its landing page, or add a named page such as `installation.md`. An empty Source result publishes no pages for that binding. In Markdown, `{{resource.route#params.product}}` reads the current stable product key. Relative links between pages in the same binding resolve to their generated URLs. The physical source file and nearby Values, templates and metadata still control authoring.
 
@@ -114,14 +114,14 @@ For a callout, start a blockquote with `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`
 
 Download the archive for the release you want to restore.
 
-For a page that uses a template, name a nearby file with the document's stem and the section ID. For example, `recovery.setup.section.mdx` replaces the `setup` section of `recovery.md`. The companion is part of the document and uses its own path to resolve links and assets. An explicit `replace` or `omit` in the document's section configuration takes precedence. To add a section the template does not declare, give it a `position` beside an existing section.
-
 ## Check the archive
 
 Compare its SHA-256 digest with the checksum in the release notes.
 ```
 
 The second heading links to `/guide/recovery/#check-the-archive`. Add a `description` in frontmatter to supply a search summary. Use a supported MDX block when readers need a callout or a set of steps. Keep shared assets in `public/` and link to them with site-root paths such as `/images/restore.png`.
+
+For a page that uses a template, name a nearby file with the document's stem and the section ID. For example, `recovery.setup.section.mdx` (or `.section.md`) replaces the `setup` section of `recovery.md`. The companion is part of the document and uses its own path to resolve links and assets. An explicit `replace` or `omit` in the document's section configuration takes precedence. To add a section the template does not declare, give it a `position` beside an existing section.
 
 Custom frontmatter such as `author` or `difficulty` is available to templates and structured queries. Select fields with `showMetadata` when readers should see them. Use [content derivation](/site/editions/) for documents that follow another source, and [metadata](/site/metadata/) for presentation and custom fields.
 

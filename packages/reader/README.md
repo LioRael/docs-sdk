@@ -74,10 +74,10 @@ The receipt identifies the package, version, inventory and public export of each
 
 ### Query a collection
 
-`defineView` from `@docs-sdk-dev/reader/collection` filters, sorts and groups records by typed fields. Supply records from your collection or read published facts with `docs.entities(type, project, subjectPrefix)`. The projection receives the provider's data and entity ID. The prefix limits shard reads. Each record retains its edition, revision and provenance.
+`defineQueryView` from `@docs-sdk-dev/reader/collection` filters, sorts and groups records by typed fields. It reads records that the host supplies under a source name; project configuration uses `defineSourceView` and `defineDocumentView` from `@docs-sdk-dev/core/authoring` instead. Supply records from your collection or read published facts with `docs.entities(type, project, subjectPrefix)`. The projection receives the provider's data and entity ID. The prefix limits shard reads. Each record retains its edition, revision and provenance.
 
 ```ts
-const directory = defineView<{ title: string; deprecated: boolean }>({
+const directory = defineQueryView<{ title: string; deprecated: boolean }>({
   id: "deprecated-apis",
   from: "apis",
   where: { deprecated: true },
@@ -95,4 +95,4 @@ The result includes stable IDs, navigation and portable content. After a source 
 
 A host can compose local sections with named document exports from other verified publications. Pass the opened modules to `openDocs({ revision, host, packages: [module] })`, then call `docs.compose([doc("guide/start"), packageDoc("controls", "install")])`. Import `doc` and `packageDoc` from `@docs-sdk-dev/reader`. Results retain the requested order and the current reading context. An external result carries its software version, inventory revision, identity, source provenance and projection losses. The host selects one publication per package. An undeclared export reports missing, while an unsupplied package raises `DOCS_REFERENCE_DENIED`.
 
-To reuse a named composition, declare `defineView({ id: "integration", content: [include(doc("guide/start")), include(packageDoc("controls", "install"))] })` with the authoring helpers. Pass the resulting view to `docs.compose(view)`. Headless consumers can import `defineView` from `@docs-sdk-dev/reader/collection` and the reference helpers from `@docs-sdk-dev/reader`.
+To reuse a named composition, pass a `ContentView` such as `{ id: "integration", content: [include(doc("guide/start")), include(packageDoc("controls", "install"))] }` to `docs.compose(view)`. Import `include`, `doc`, `packageDoc` and the `ContentView` type from `@docs-sdk-dev/reader`. To publish a composition as a page, include the same documents from an authored document.

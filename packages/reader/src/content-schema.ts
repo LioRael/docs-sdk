@@ -90,16 +90,7 @@ export type JsonValue =
   null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 export interface ValueReference {
   kind:
-    | "value"
-    | "param"
-    | "context"
-    | "data"
-    | "props"
-    | "state"
-    | "entity"
-    | "resource"
-    | "provider"
-    | "compute"
+    "value" | "param" | "context" | "data" | "props" | "state" | "entity" | "resource" | "compute"
   key: string
   select?: string
   args?: JsonValue
@@ -134,7 +125,6 @@ export function isValueReference(value: unknown): value is ValueReference {
       "state",
       "entity",
       "resource",
-      "provider",
       "compute",
     ].includes(value.kind) &&
     typeof value.key === "string" &&

@@ -17,7 +17,7 @@ export interface ValueResult {
   provenance?: readonly Provenance[]
   entities?: readonly string[]
 }
-export type ValueProvider = (
+export type ValueComputation = (
   reference: ValueReference,
   read: (reference: ValueReference) => JsonValue,
 ) => ValueResult
@@ -30,9 +30,8 @@ export interface ValueEnvironment {
   params?: Readonly<Record<string, JsonValue>>
   props?: Readonly<Record<string, JsonValue>>
   resources?: Readonly<Record<string, JsonValue>>
-  /** Legacy entries for existing `provider` references. Prefer `computed` for new computations. */
-  providers?: Readonly<Record<string, ValueProvider>>
-  computed?: Readonly<Record<string, ValueProvider>>
+  /** Trusted computations read through `compute` references. */
+  computed?: Readonly<Record<string, ValueComputation>>
 }
 type ComputeArgument =
   | JsonValue
@@ -59,7 +58,6 @@ export const value = {
   props: (key: string): ValueReference => ({ kind: "props", key }),
   entity: (key: string, select: string): ValueReference => ({ kind: "entity", key, select }),
   resource: (key: string, select?: string): ValueReference => ({ kind: "resource", key, select }),
-  provider: (key: string, select?: string): ValueReference => ({ kind: "provider", key, select }),
   compute: (key: string, args?: ComputeArgument): ValueReference => ({
     kind: "compute",
     key,
@@ -90,7 +88,7 @@ export function parseValueReference(expression: string): ValueReference | undefi
     }
   }
   const m =
-    /^(context|data|param|props|state|entity|resource|provider|compute)([.:])([^#\s{}]+)(?:#([^#\s{}]+))?$/.exec(
+    /^(context|data|param|props|state|entity|resource|compute)([.:])([^#\s{}]+)(?:#([^#\s{}]+))?$/.exec(
       expression.trim(),
     )
   if (m) return { kind: m[1] as Kind, key: m[3]!, ...(m[4] && { select: m[4] }) }
@@ -128,7 +126,7 @@ export function valueToken(ref: ValueReference) {
   )
 }
 const explicitTokens =
-  /\{\{(compute\((?:[^"()]|"(?:[^"\\]|\\.)*")*\)(?:#[^{}]*)?|(?:context|data|param|props|state|entity|resource|provider|compute)[.:][^{}]*?|compute\([^{}]*?)\}\}/g
+  /\{\{(compute\((?:[^"()]|"(?:[^"\\]|\\.)*")*\)(?:#[^{}]*)?|(?:context|data|param|props|state|entity|resource|compute)[.:][^{}]*?|compute\([^{}]*?)\}\}/g
 const allTokens = /\{\{\s*([A-Za-z_$][\w$-]*(?:#[a-zA-Z_][\w.-]*)?)\s*\}\}/g
 export const valueTokenPattern = (bare = false) =>
   new RegExp(bare ? explicitTokens.source + "|" + allTokens.source : explicitTokens.source, "g")
@@ -209,13 +207,10 @@ export function resolveValue(
         if (!entity)
           throw new DocsError("DOCS_VALUE_MISSING", "This host cannot resolve entity " + key, at)
         result = entity(key, select)
-      } else if (kind === "provider" || kind === "compute") {
-        const registry =
-          kind === "provider" && env.providers && Object.hasOwn(env.providers, key)
-            ? env.providers
-            : env.computed
+      } else if (kind === "compute") {
+        const registry = env.computed
         if (!registry || !Object.hasOwn(registry, key))
-          throw new DocsError("DOCS_VALUE_MISSING", "Unknown value provider " + key, at)
+          throw new DocsError("DOCS_VALUE_MISSING", "Unknown computation " + key, at)
         function argument(input: JsonValue): JsonValue {
           if (isValueReference(input)) return read(input)
           if (Array.isArray(input)) return input.map(argument)
@@ -227,12 +222,11 @@ export function resolveValue(
         }
         try {
           const invocation =
-            kind === "compute" && reference.args !== undefined
+            reference.args !== undefined
               ? { ...reference, args: argument(reference.args) }
               : reference
           result = registry[key]!(invocation, read)
         } catch (error) {
-          if (registry === env.providers) throw error
           if (error instanceof DocsError) {
             if (error.location.source) throw error
             throw new DocsError(

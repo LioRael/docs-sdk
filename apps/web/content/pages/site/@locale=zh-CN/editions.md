@@ -80,4 +80,6 @@ derivedFrom:
 
 默认的 `track: "revision"` 跟踪标题、描述、自定义元数据和可移植内容，包括生成的章节。只需跟踪来源正文时可以选用 `track: "authored"`，例如迁移原有的正文级翻译审核记录。确认文件按精确来源和目标变体记录最近审核的修订值、修订域与指纹版本。无法用原始快照核验的历史审核会标为 `unverifiable`。确认复核后由 SDK 更新。构建、开发预览、检查和报告都读取当前记录。
 
+通过[字段覆盖](/zh-CN/framework/generation/)翻译的生成版本由该覆盖文件记录审阅，无需确认。构建会将每个带 `from` 的覆盖字段与生成的来源文本比对，来源字符串变化时以 `DOCS_OVERLAY_STALE` 报错。版本展示的每个来源文本字段都有这样的覆盖字段时为 `current`，否则为 `untracked`。记录的 `overlay` 指出覆盖文件，并在 `pending` 中列出待补字段。请为每个字段补充 `from` 和 `value`。审阅计划不包含这些记录，因此 `docs.derivations.json` 只记录手写版本。TypeScript、CLI 和 OpenAPI 参考均以这种方式追踪翻译版本。
+
 用 `docs derivations --require-current` 配置严格的 CI 门禁，并以 `--context` 限定必须同步发布的版本。通过[契约配置](/zh-CN/sdk/contracts/)中的 `derivation-current` 调整对现有未追踪或过期文档的检查。[CLI 参考](/zh-CN/reference/cli/)介绍带类型的操作及 SDK 集成。

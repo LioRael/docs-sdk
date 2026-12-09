@@ -48,7 +48,17 @@ Fetch the article route with `curl` and look for a sentence from the article in 
 
 ## Bind a choice inside a guide
 
-Set `preferences.runtime` to `values: ["node", "browser"]` and bind related tabs to that key.
+Declare the choice as a reading preference in `docs.config.ts`. The Dimension publishes a Context key with the same name, and `Tabs` can read and update it.
+
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    runtime: { kind: "preference", values: ["node", "browser"], default: "node" },
+  },
+})
+```
 
 ```mdx
 <Tabs context="runtime">
@@ -65,7 +75,7 @@ Read the publication from its deployed URL.
 </Tabs>
 ```
 
-Use a dimension when the choice selects a distinct document edition. Use a context binding when several controls need to read or update a shared value. Declare writable keys and grant the participating components access with the [context API](/reference/api/core-context/).
+Use an edition dimension when the choice selects a distinct document edition. Set `contextKey` on the preference to bind it to an existing Context key instead. For a shared value that is not a reading preference, declare writable keys in `site.context` and grant the participating components access with the [context API](/reference/api/core-context/).
 
 ## Add interactivity
 

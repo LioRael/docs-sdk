@@ -47,7 +47,17 @@ export function embeddedHelp(manifest: Manifest, readText: (path: string) => Pro
 
 ## 绑定指南中的阅读选择 [#bind-a-choice-inside-a-guide]
 
-阅读偏好可以切换当前页内的说明。先声明可选值，再让相关选项卡使用同一个上下文键。例如，将 `preferences.runtime` 的 `values` 设为 `["node", "browser"]`。
+阅读偏好可以切换当前页内的说明。在 `docs.config.ts` 中把选择声明为阅读偏好。该维度会发布同名的上下文键，`Tabs` 可以读取并更新它。
+
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    runtime: { kind: "preference", values: ["node", "browser"], default: "node" },
+  },
+})
+```
 
 ```mdx
 <Tabs context="runtime">
@@ -64,7 +74,7 @@ Read the publication from its deployed URL.
 </Tabs>
 ```
 
-需要选择不同的文档版本时用维度。几个控件需要读取或更新同一个值时用上下文绑定。可以通过[上下文 API](/zh-CN/reference/api/core-context/)声明可写的键并授予相关组件访问权限。
+需要选择不同的文档版本时用版本维度。要绑定到已有的上下文键，在该偏好上设置 `contextKey`。共享值不属于阅读偏好时，在 `site.context` 中声明可写的键，并通过[上下文 API](/zh-CN/reference/api/core-context/)授予相关组件访问权限。
 
 ## 添加交互 [#add-interactivity]
 

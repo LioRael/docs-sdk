@@ -310,6 +310,13 @@
   padding: var(--docs-spacing-navigation-inset) 0;
 }
 
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-toc] a[hidden],
+:where([data-docs-theme-scope], html[data-docs-preset])
+  [data-docs-toc]
+  li:has(a[hidden]):not(:has(a:not([hidden]))) {
+  display: none !important;
+}
+
 :where([data-docs-theme-scope], html[data-docs-preset]) .sidebar a {
   padding-left: 0.55rem;
   border-radius: var(--docs-shape-panel-radius);
@@ -1137,6 +1144,7 @@
   }
 }
 
+/* docs:examples */
 :where([data-docs-theme-scope], html[data-docs-preset])
   [data-docs-example-frame]:has(.example-playground) {
   padding: 0;
@@ -1176,7 +1184,6 @@
   background: var(--docs-code-background, var(--bg));
 }
 
-/* docs:examples */
 /* Frame, tab and code spacing follow UI SDK's documentation examples. */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .playground-toolbar {

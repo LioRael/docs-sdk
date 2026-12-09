@@ -418,9 +418,7 @@ function defaultHtmlPage(
   const outlineView = document.outlineView === undefined ? site.outlineView : document.outlineView
   const outline =
     hasInstallation && outlineSections
-      ? outlineView
-        ? semanticOutline({ ...document, sections: outlineSections }, outlineView)
-        : pageOutline({ ...document, sections: outlineSections })
+      ? pageOutline({ ...document, sections: outlineSections }, outlineView ?? undefined)
       : baseOutline
   const outlineRange = islandsSite && toc && outline.length > 1
   function hasDisclosure(nodes: readonly NavigationPlacement[]): boolean {
@@ -1511,7 +1509,7 @@ function defaultHtmlPage(
                   aria-label={labels.onThisPage}
                   data-docs-outline-range={outlineRange ? "" : undefined}
                   data-docs-conditional-outline={conditionalOutline ? "" : undefined}
-                  hidden={conditionalOutline && outline.length === 0}
+                  hidden={conditionalOutline && outline.every((entry) => entry.hidden)}
                 >
                   <p>
                     {islands && <ContentsIcon />}

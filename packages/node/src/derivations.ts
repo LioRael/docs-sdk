@@ -199,8 +199,9 @@ function reviewable(state: Awaited<ReturnType<typeof inspect>>, selection: Deriv
       source: diagnostic.source,
       document: diagnostic.entity,
     })
+  // A field overlay is the review record of its edition; edit the overlay instead of acknowledging it.
   return selected.filter(
-    (row) => row.target.revision !== undefined && row.source.revision !== undefined,
+    (row) => !row.overlay && row.target.revision !== undefined && row.source.revision !== undefined,
   )
 }
 
