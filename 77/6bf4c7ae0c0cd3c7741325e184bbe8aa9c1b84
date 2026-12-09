@@ -1,0 +1,47 @@
+apps/web/content/contexts/framework.context.ts
+  s_285cddd02b189e::t_1b5c4473d9398f 17,23,31
+apps/web/content/examples/framework-examples.extension.ts
+  s_285cddd02b189e::t_28dc7eddb4ed63 49-58,63,87-93,264-270,289
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_285cddd02b189e::t_44cd0fc66e3416 2,96-135,230-235,271-276
+apps/web/content/pages/framework/hosts.mdx
+  s_285cddd02b189e::t_aa6b20b57cdab1 3,97-136,229-234,270-275
+apps/web/content/pages/get-started/@locale=zh-CN/agent-task.data.json
+  s_285cddd02b189e::t_ef5d3ca3d545bc 4-7,12-15,20-23,28-31,36-40,45-49,54-58,63-67,72-76,81-85,90-94,99-103,108-112,117-121,126-130,135-139,144-148,153-157,162-166,171-175,180-184,189-193,198-202,207-211,216-220,225-229,234-238,243-247,252-256,261-265,270-274,279-283,288-292,297-301,306-310,315-319,324-328,333-337,342-346,351-354,359-362,367-370,375-378,383-386,391-394,399-402,407-410,415-418,423-425,430-432,437-439,444-446,451-453,458-460,465-467,472-474,479-481,486-488,493-495,500-502,507-509,514-516,521-523,526-570
+apps/web/content/pages/get-started/agent-task.data.json
+  s_285cddd02b189e::t_414b3b42b9ed5b 60-66
+apps/web/content/pages/get-started/agent-task.template.ts
+  s_285cddd02b189e::t_b8cc7773805488 36,65,141,143-145
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_285cddd02b189e::t_ea316dc9f8a85a 261-273
+apps/web/content/pages/reference/api-modules.ts
+  s_285cddd02b189e::t_4e7ea4425cbb70 37-39
+apps/web/content/pages/reference/diagnostics.md
+  s_285cddd02b189e::t_96ff47642f3fe7 262-274
+apps/web/docs.derivations.json
+  s_285cddd02b189e::t_e9a98d3c7c0550 121,129,137,145,217,225,233,241,273,281,289,305,313,321,337,353,361,369,377,385,393,401,417,473,481,513,537,553,569
+scripts/package-docs.ts
+  s_285cddd02b189e::t_e53ce7816c88b5 31,81-83
+skills/docs-framework/SKILL.md
+  s_285cddd02b189e::t_3f18e163e0a5e8 3,12,28
+skills/docs-framework/references/integration.md
+  s_285cddd02b189e::t_c07d98461449f4 8
+tests/fixtures/official-documentation-registry.json
+  s_285cddd02b189e::t_4b2f8debc4fb10 527-531
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "776bf4c7ae0c0cd3c7741325e184bbe8aa9c1b84",
+  "prompts": {},
+  "sessions": {
+    "s_285cddd02b189e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ce8edff-408b-471b-9482-4c0f4088984e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
