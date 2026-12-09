@@ -29,7 +29,7 @@ export function Instructions() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -66,7 +66,7 @@ export function Instructions() {
 编写的 `<Tabs context="role">` 将获准控件绑定到同一阅读偏好。渲染器会在增强前保留可移植面板，并可揭示包含文章目标锚点的面板。原生部件遵循 UI SDK 的挂载和激活选项。
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
 
@@ -81,7 +81,7 @@ export function Instructions() {
 [`@docs-sdk-dev/solid/content/choices`](/zh-CN/reference/api/solid-content-choices/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
 

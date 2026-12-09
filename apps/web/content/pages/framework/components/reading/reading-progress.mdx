@@ -27,7 +27,7 @@ export function Progress(props: { article: HTMLElement; viewport: HTMLElement })
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -65,7 +65,7 @@ Scroll the inside panel to observe progress. In measured mode, calculations resp
 A controlled value can render on the server; element observation starts once the browser owns the scroll surface.
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -80,7 +80,7 @@ Compose these React parts in a Client Component with `'use client'` when using N
 [`@docs-sdk-dev/solid/reading`](/reference/api/solid-reading/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/reading`](/reference/api/react-reading/)
 

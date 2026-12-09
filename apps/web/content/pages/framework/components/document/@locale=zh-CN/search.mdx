@@ -27,7 +27,7 @@ export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: strin
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -79,7 +79,7 @@ export function GuideSearch({ navigate }: { navigate(route: string): void }) {
 ## 渲染与投影 [#rendering-and-projection]
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
 
@@ -96,7 +96,7 @@ export function GuideSearch({ navigate }: { navigate(route: string): void }) {
 [`@docs-sdk-dev/solid/search-ui`](/zh-CN/reference/api/solid-search-ui/) · [Solid SearchDialog](/zh-CN/reference/api/solid-search-dialog/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/search`](/zh-CN/reference/api/react-search/) · [React SearchDialog](/zh-CN/reference/api/react-search-dialog/)
 

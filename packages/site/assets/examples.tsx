@@ -43,8 +43,10 @@ import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
 import { ExampleInstallation } from "./example-installation.tsx"
 import { exampleSizeMotion } from "./example-size.ts"
+import { prepareSourceHighlight } from "./example-source-highlight.ts"
 import { encode, numberCodeLines } from "./code-lines.ts"
 import { ExampleResetIcon } from "./example-reset-icon.tsx"
+import { ExampleToolIcon } from "./example-tool-icon.tsx"
 import { fill, readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import "./example-trace.css"
 
@@ -182,14 +184,21 @@ function ExampleWorkspace(props: {
     (selected) => {
       if (!selected || preparedSources.has(selected)) return
       const lifetime = new AbortController()
-      void Promise.all([selected.load(lifetime.signal), import("./highlight.ts").catch(() => null)])
-        .then(([code, highlighter]) => {
+      void selected
+        .load(lifetime.signal)
+        .then(async (code) => {
           if (lifetime.signal.aborted) return
           const { docsSyntaxLight, docsSyntaxDark } = document.documentElement.dataset
-          const highlighted = highlighter?.highlightExampleSource(code, selected.file, {
-            light: docsSyntaxLight,
-            dark: docsSyntaxDark,
-          })
+          const highlighted = await prepareSourceHighlight(
+            code,
+            selected.file,
+            {
+              light: docsSyntaxLight,
+              dark: docsSyntaxDark,
+            },
+            lifetime.signal,
+          )
+          if (lifetime.signal.aborted) return
           const prepared = {
             source: selected,
             code,
@@ -235,6 +244,7 @@ function ExampleWorkspace(props: {
             {(editor) => (
               <div class="playground-editor-actions">
                 <ToggleGroup
+                  class="playground-panel-toggles"
                   aria-label={labels.exampleTraceTools}
                   value={panel()}
                   onValueChange={(value) => {
@@ -248,6 +258,7 @@ function ExampleWorkspace(props: {
                     aria-expanded={activePanel() === "props" ? "true" : "false"}
                     aria-controls={propsId}
                   >
+                    <ExampleToolIcon name="props" />
                     {labels.props}
                   </Toggle>
                   <Show when={editor().trace}>
@@ -257,6 +268,7 @@ function ExampleWorkspace(props: {
                       aria-expanded={activePanel() === "trace" ? "true" : "false"}
                       aria-controls={traceId}
                     >
+                      <ExampleToolIcon name="trace" />
                       {labels.exampleTrace}
                     </Toggle>
                   </Show>
@@ -279,20 +291,7 @@ function ExampleWorkspace(props: {
                   when={props.files.length > 1}
                   fallback={
                     <span class="playground-filename" title={title(selected().file)}>
-                      <svg
-                        aria-hidden="true"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                        <path d="M14 2v6h6" />
-                      </svg>
+                      <ExampleToolIcon name="file" />
                       <span>{title(selected().file)}</span>
                     </span>
                   }
@@ -308,9 +307,15 @@ function ExampleWorkspace(props: {
                       aria-label={labels.exampleSource}
                       class="playground-file-trigger"
                     >
-                      <SelectValue />
+                      <ExampleToolIcon name="file" />
+                      <SelectValue>{title(selected().file)}</SelectValue>
                     </SelectTrigger>
-                    <SelectContent class="playground-file-menu" align="end" sideOffset={6}>
+                    <SelectContent
+                      class="playground-file-menu"
+                      data-docs-select-options=""
+                      align="end"
+                      sideOffset={6}
+                    >
                       <SelectList />
                     </SelectContent>
                   </Select>
@@ -411,7 +416,11 @@ function ExampleWorkspace(props: {
                                   <SelectValue />
                                 </SelectTrigger>
                               </span>
-                              <SelectContent class="playground-select-panel" alignItemWithTrigger>
+                              <SelectContent
+                                class="playground-select-panel"
+                                data-docs-select-options=""
+                                alignItemWithTrigger
+                              >
                                 <For each={options}>
                                   {(option) => (
                                     <SelectItem value={option}>

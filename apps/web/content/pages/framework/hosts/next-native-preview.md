@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-availability: { framework: next }
+availability: { framework: react, integration: next }
 description: Run the Docs Framework example in Next.js to exercise the App Router, a Server Component, and a Server Action.
 ---
 

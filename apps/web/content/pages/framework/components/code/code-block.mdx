@@ -39,7 +39,7 @@ export function Source() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -90,7 +90,7 @@ Open **Code** in the preview to read the source it runs.
 An authored Markdown fence is already a code block and the publisher’s renderer manages its syntax presentation. The native `Content` part emits plain code text; pass decorated children to `Line` when your app owns a tokenizer. Native line numbers are opt-in with `LineNumbers` and `Line`; a published renderer can apply its own multiline gutter policy. The title is supplied by the host.
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -109,7 +109,7 @@ Target `[data-line]` and `[data-line][data-selected]` under your figure class. A
 [`@docs-sdk-dev/solid/content/code-block`](/reference/api/solid-content-code-block/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
 

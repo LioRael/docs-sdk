@@ -1,4 +1,5 @@
 import type { Document } from "@docs-sdk-dev/core"
+import type { SiteThemeChrome } from "@docs-sdk-dev/core/theme"
 import type { SitePageRenderInput, SiteStyleFeature } from "@docs-sdk-dev/node/internal/site-build"
 import { planIslands } from "./island-plan.ts"
 
@@ -11,8 +12,10 @@ export function planPageResources(
     restricted: boolean
     inlineExamples: boolean
     dimensions?: boolean
+    integratedDimensions?: boolean
     outlineRange?: boolean
     repository?: boolean
+    chrome?: SiteThemeChrome
   },
 ) {
   const features = new Set<SiteStyleFeature>()
@@ -20,6 +23,10 @@ export function planPageResources(
   const customFeatures = availableFeatures.filter(
     (feature) =>
       feature !== "code-lines" &&
+      feature !== "dimension-motion" &&
+      feature !== "article-controls" &&
+      feature !== "article-rich" &&
+      feature !== "article-tables" &&
       feature !== "docked-outline" &&
       feature !== "outline-range" &&
       feature !== "chrome-controls" &&
@@ -31,7 +38,7 @@ export function planPageResources(
   if (options.dimensions) features.add("dimensions")
   if (options.repository) features.add("repository")
   if (options.outlineRange) features.add("outline-range")
-  const chrome = assets.theme?.chrome
+  const chrome = options.chrome
   if (chrome?.mobileOutline === "header") features.add("docked-outline")
   if (
     chrome?.header === "top" ||
@@ -48,13 +55,24 @@ export function planPageResources(
   )
     features.add("chrome-controls")
   if (document.presentation?.layout === "home") features.add("home")
-  if (options.native || options.customRenderers)
+  function addNativeArticleStyles() {
+    features.add("article-controls")
+    features.add("article-tables")
+  }
+  if (options.native || options.customRenderers) {
     for (const feature of customFeatures) features.add(feature)
+    addNativeArticleStyles()
+  }
   if (availableFeatures.length || assets.diagramScript)
     for (const { artifacts } of document.sections) {
       for (const artifact of artifacts) {
-        if (artifact.islands?.length || artifact.example || artifact.embeddedExamples?.length)
+        const example = artifact.example || artifact.embeddedExamples?.length
+        if (artifact.islands?.length || example)
           for (const feature of customFeatures) features.add(feature)
+        if (example) addNativeArticleStyles()
+        if (/data-docs-api-(?:endpoint|request)/.test(artifact.html))
+          features.add("article-controls")
+        if (/<table[\s>]/i.test(artifact.html)) features.add("article-tables")
         if (artifact.html.includes("data-docs-decorated-code")) features.add("code-lines")
         if (
           /<(?:pre|code|table|figure|video|audio|details|blockquote|hr)(?:[\s>])|data-docs-(?:code-tabs|copy-page|package-install|api-endpoint|callout|cards|tabs|accordions|steps|file-list|section-search|appearance-options|feedback|reading-progress|breadcrumb|pagination|navigation-list)/i.test(
@@ -67,6 +85,8 @@ export function planPageResources(
           (assets.compileCode !== false && artifact.html.includes("<pre data-docs-twoslash"))
         )
           features.add("twoslash")
+        if (/<(?:img|picture|audio|video)[\s>]/i.test(artifact.html)) features.add("media")
+        if (artifact.html.includes('data-slot="docs-copy"')) features.add("examples")
         if (artifact.html.includes(" data-docs-image-zoom")) features.add("image-zoom")
         if (artifact.html.includes(" data-docs-page-actions")) features.add("page-actions")
         if (artifact.html.includes(" data-docs-ask-ai")) features.add("ask-ai")
@@ -81,6 +101,23 @@ export function planPageResources(
       }
     }
 
+  if (options.integratedDimensions && availableFeatures.includes("dimension-motion")) {
+    features.delete("dimensions")
+    features.add("dimension-motion")
+  }
+
+  if (
+    availableFeatures.includes("article-rich") &&
+    features.has("article") &&
+    features.has("article-controls") &&
+    features.has("article-tables")
+  ) {
+    features.delete("article")
+    features.delete("article-controls")
+    features.delete("article-tables")
+    features.add("article-rich")
+  }
+
   return {
     styles: assets.styles.flatMap((href) => {
       const feature = assets.featureStyles?.[href]
@@ -88,7 +125,9 @@ export function planPageResources(
         feature === "theme"
           ? !features.has("document-components")
           : !feature || feature === "islands" || features.has(feature)
-      const canDefer = feature === "search-overlay" || feature === "dimensions"
+      const canDefer =
+        feature === "search-overlay" ||
+        (feature === "dimensions" && !features.has("dimension-motion"))
       return enabled || canDefer ? [{ href, feature, deferred: !enabled && canDefer }] : []
     }),
     nativeStyles: options.native ? assets.nativeStyles?.[options.native.module] : undefined,

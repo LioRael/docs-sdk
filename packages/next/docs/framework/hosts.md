@@ -25,7 +25,7 @@ npm run start
 
 For an existing application, install the host adapter and its Docs SDK dependencies from the same bundle. If you already have a compiled publication, open it from the host. Adapter-only applications can consume that publication without installing the CLI.
 
-Run the [native App Router preview](https://docs-sdk.dev/framework/hosts/next-native-preview/?ctx.framework=next) to see a Server Action resolve a guide from the published runtime.
+Run the [native App Router preview](hosts/next-native-preview.md) to see a Server Action resolve a guide from the published runtime.
 
 The generated build compiles the Docs SDK publication and native routes before running `next build`. Run `npm run build` from the project root. Add an existing publication to an App Router project with `createDocs` and `publicPublication` from `@docs-sdk-dev/next/server`. Call `generateStaticParams` for public guides and `getMetadata` for their titles and canonical routes. Import `@docs-sdk-dev/next/styles.css` in the root layout for the default styles, including on webpack builds.
 
@@ -90,8 +90,12 @@ Pass the server-only file to `openAccessPublication(file, access)` in `@docs-sdk
 
 To combine generated native routes and an access-aware publication, pass `{ nativeRoutes, privateOutput }` to `buildPublication` and `buildNext`. The generated routes and registry contain public views. Supply a trusted server-only loader on the authorized publication for a protected View. The SDK selects it only after resolving the page for the request and checking the revision. When access filtering redacts the View's inputs, render the authorized semantic body instead. Keep protected values in Server Components and pass only public props to client controls.
 
+In a Node-hosted documentation app, call `openWebPublicationView(file, access, request, buildRevision)` from `@docs-sdk-dev/node/publication`. Pass the result to `createCompiledPublication` and use that publication with `createDocsRuntime`. The Solid publication entry and React server entry expose the same adapter. Keep the access module, the raw server file and the request runtime behind a server boundary. A standalone Reader consumes the authorized publication data with its usual API.
+
 ## Activate a component from an installed extension
 
 An extension can give a component a portable Markdown projection and a separate browser entry with `source.packageModule()`. Publish the client entry as JavaScript for its declared framework. Let the consumer install the matching framework runtime through the package's peer dependencies. The generated Solid Site, React and Next.js hosts register published package components automatically. Use the same activation file and MDX in each host.
 
 The browser entry loads according to the component's activation policy. With `activation: "interaction"`, readers see the portable projection and can open the interactive component on demand. Context access stays scoped to the host's grants. Components used exclusively in protected documents stay out of the public React and Next.js client registry and retain their portable projection in those hosts.
+
+In Next.js, `buildPublication()` generates the client registry when it prepares the build.

@@ -25,7 +25,7 @@ npm run start
 
 要接入已有应用，请将用到的适配器及其 Docs SDK 依赖一并安装到应用工作区。已经有编译发布物时，可直接在宿主中加载，运行时只需适配器及其依赖。
 
-运行[原生 App Router 预览](https://docs-sdk.dev/zh-CN/framework/hosts/next-native-preview/?ctx.framework=next)，查看 Server Action 如何通过已发布的运行时解析指南。
+运行[原生 App Router 预览](hosts/next-native-preview.md)，查看 Server Action 如何通过已发布的运行时解析指南。
 
 在项目根目录运行 `npm run build`。构建脚本会先编译 Docs SDK 发布物和原生路由，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `publicPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。在根布局导入 `@docs-sdk-dev/next/styles.css`，为包括 webpack 在内的构建加载默认样式。
 
@@ -92,10 +92,12 @@ docs prepare-web --private-output .docs-sdk/private-publication.json
 
 要将生成的原生路由与支持访问控制的发布物组合，向 `buildPublication` 和 `buildNext` 传入 `{ nativeRoutes, privateOutput }`。生成的路由及注册表只包含公开视图。受保护的 View 由授权发布物上的受信任服务端加载器提供。SDK 在解析请求对应的页面并检查修订版后，才会选择该加载器。如果访问过滤隐藏了视图所需的输入，便渲染授权的语义正文。把受保护的值留在服务端组件中，客户端控件只传公开属性。
 
+在 Node 托管的 文档应用中，从 `@docs-sdk-dev/node/publication` 调用 `openWebPublicationView(file, access, request, buildRevision)`。将结果传给 `createCompiledPublication`，然后用这份发布物调用 `createDocsRuntime`。Solid 的发布物入口与 React 的服务端入口公开同一适配器。访问模块、原始服务端文件和请求运行时必须留在服务端边界内。独立 Reader 仍通过通常的 API 使用授权发布数据。
+
 ## 激活已安装扩展中的组件
 
 扩展可以为一个组件提供可移植的 Markdown 投影，并通过 `source.packageModule()` 提供独立的浏览器入口。按声明的框架发布 JavaScript 客户端入口，让使用者通过包的 peer dependencies 安装兼容的运行时。生成的 Solid Site、React 和 Next.js 宿主会自动注册已发布的包组件。每种宿主可使用同一个激活文件和相同的 MDX。
 
 浏览器入口会遵循组件的激活策略加载。使用 `activation: "interaction"` 时，读者先看到可移植投影，需要时再打开交互组件。Context 访问受宿主授权范围限制。如果组件只在受保护文档中使用，它不会纳入 React 和 Next.js 的公开客户端注册表，这些宿主仍保留其可移植投影。
 
-在已有 React 宿主中，`@docs-sdk-dev/node` 的 `writePackageIslands()` 可从公开 Web 发布物生成客户端注册表。导入生成的 `PackageIslands`，传入 `DocsPage` 的 `islands` 插槽。Next 的 `buildPublication()` 会在准备构建时生成注册表。
+Next.js 的 `buildPublication()` 会在准备构建时生成客户端注册表。

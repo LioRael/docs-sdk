@@ -2,8 +2,9 @@ import { dynamic, type JSX } from "@solidjs/web"
 import { anchorHref, createHeadingBehavior } from "@docs-sdk-dev/web/anchor-navigation"
 import { packageInstallCommandParts } from "@docs-sdk-dev/web/code-block"
 import { Button } from "@ui-sdk/solid/button"
+import { CopyCodeIcon } from "@docs-sdk-dev/solid/internal/copy-icon"
 import { Field, FieldLabel, FieldControl } from "@ui-sdk/solid/field"
-import { ContentTabs } from "./choices.js"
+import { CodeGroup, type ContentTabs } from "./choices.js"
 import { CodeBlock } from "./code-block.js"
 import { CopyButton } from "./copy.js"
 
@@ -124,19 +125,41 @@ function Command(props: { value: string }) {
 }
 function CopyCommand(props: {
   value: string
-  children: JSX.Element
+  children?: JSX.Element
+  label?: string
+  copied?: string
+  failed?: string
   write?(value: string): Promise<void>
 }) {
+  const copied = () => props.copied ?? "Copied"
+  const failed = () => props.failed ?? "Copy failed"
   return (
-    <CopyButton text={props.value} write={props.write} copied="Copied" failed="Copy failed">
-      {props.children}
-    </CopyButton>
+    <>
+      {props.children === undefined ? (
+        <CopyCodeIcon
+          text={props.value}
+          label={props.label ?? "Copy command"}
+          copied={copied()}
+          failed={failed()}
+          write={props.write}
+        />
+      ) : (
+        <CopyButton text={props.value} write={props.write} copied={copied()} failed={failed()}>
+          {props.children}
+        </CopyButton>
+      )}
+    </>
   )
 }
 export const PackageInstall: typeof ContentTabs & {
   Command: typeof Command
   CopyTrigger: typeof CopyCommand
-} = { ...ContentTabs, Command, CopyTrigger: CopyCommand }
+} = {
+  ...CodeGroup,
+  Root: (props) => <CodeGroup.Root {...props} data-docs-package-install="" />,
+  Command,
+  CopyTrigger: CopyCommand,
+}
 export const Playground: {
   Preview: ElementPart<"div">
   Control: typeof Field
@@ -161,7 +184,7 @@ export const ApiReference: {
 } = {
   Endpoint: (props) => <section data-docs-api-endpoint="" {...props} />,
   Parameter: Field,
-  Request: dynamic(() => "form" as const),
+  Request: (props) => <form {...props} data-docs-api-request="" />,
   Control: FieldControl,
-  Response: dynamic(() => "output" as const),
+  Response: (props) => <output {...props} data-docs-api-response="" />,
 }

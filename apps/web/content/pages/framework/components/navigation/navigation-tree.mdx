@@ -28,7 +28,7 @@ export function Sidebar(props: { view: PublishedNavigation; documentKey: string 
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -61,7 +61,7 @@ The UI SDK tree handles arrow keys, typeahead, expansion and keyboard focus. The
 ## Rendering and projection
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -78,7 +78,7 @@ The disclosure tree uses native links and details, including when the interactiv
 [`@docs-sdk-dev/solid/navigation-tree`](/reference/api/solid-navigation-tree/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/navigation-tree`](/reference/api/react-navigation-tree/)
 

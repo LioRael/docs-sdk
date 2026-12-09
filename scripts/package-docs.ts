@@ -1,3 +1,4 @@
+import { hostContexts } from "../apps/web/content/contexts/framework.context.ts"
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join, posix, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -39,7 +40,7 @@ function installedMarkdown(
   return documentMarkdown(document).replace(
     /\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g,
     (_, route, fragment = "") => {
-      const target = paths.get(route)
+      const target = paths.get(route.split("?")[0]!)
       if (target && subset.has(target))
         return "](" + posix.relative(posix.dirname(path), target) + fragment + ")"
       return "](https://docs-sdk.dev" + route + fragment + ")"
@@ -75,10 +76,13 @@ export async function packagedManuals(root: string) {
     for (const doc of documents) {
       const path = paths.get(doc.route)!
       if (!selected.has(path)) continue
-      const framework =
-        owner === "solid" || owner === "react" || owner === "next" ? owner : undefined
+      const host =
+        owner === "solid" || owner === "react" || owner === "next" ? hostContexts[owner] : undefined
       const variant =
-        framework && doc.contextVariants?.find(({ context }) => context.framework === framework)
+        host &&
+        doc.contextVariants?.find(({ context }) =>
+          Object.entries(host).every(([key, value]) => context[key] === value),
+        )
       const edition = variant ? variant.document : doc
       manual.set(path, installedMarkdown(edition, path, paths, selected))
       guideIndex.push(`- [${edition.title}](./${path})`)

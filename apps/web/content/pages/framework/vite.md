@@ -55,7 +55,7 @@ export default defineConfig({
 ```
 
 </When>
-<When framework="react">
+<When framework="react" integration="react">
 
 Keep the application's existing React plugin, such as `@vitejs/plugin-react`, and add the Docs plugin to its `plugins` list.
 
@@ -72,7 +72,7 @@ export default defineConfig({
 ```
 
 </When>
-<When framework="next">
+<When framework="react" integration="next">
 
 Next.js App Router owns its build. Follow [host setup](/framework/hosts/) to prepare the publication.
 

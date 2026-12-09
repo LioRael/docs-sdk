@@ -64,7 +64,7 @@ export function ReferencePreview({
   const preview = useReferencePreview(endpoint, open, load)
   return createElement(
     Collapsible,
-    { open, onOpenChange: setOpen },
+    { open, onOpenChange: setOpen, ...{ "data-docs-inline-reference": "" } },
     createElement("a", { href }, title),
     createElement(CollapsibleTrigger, null, "Preview " + title),
     createElement(

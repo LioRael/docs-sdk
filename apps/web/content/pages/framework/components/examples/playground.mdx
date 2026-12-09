@@ -27,7 +27,7 @@ export function labelControls() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -68,7 +68,7 @@ Supported control kinds are string, text, number, boolean and select. Select val
 ## Rendering and projection
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -85,7 +85,7 @@ Register a portable fallback alongside the runnable module. The Web can enhance 
 [`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
 

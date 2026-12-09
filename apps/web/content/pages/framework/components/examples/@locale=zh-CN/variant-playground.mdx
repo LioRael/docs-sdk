@@ -14,7 +14,7 @@ description: "根据当前文档上下文选择可运行示例及对应控件。
 导入 `@docs-sdk-dev/solid/content/playground`.
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 导入 `@docs-sdk-dev/react/content/client`.
 
@@ -58,7 +58,7 @@ export const linkExample = defineExample({
 ## 渲染与投影 [#rendering-and-projection]
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
 
@@ -75,7 +75,7 @@ Next.js 示例变体用 React 客户端模块提供交互，由 Next.js 管理�
 [`@docs-sdk-dev/solid/content/playground`](/zh-CN/reference/api/solid-content-playground/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
 

@@ -3,6 +3,7 @@ import { render } from "@solidjs/web"
 import { Select } from "./control-select.ts"
 import { DimensionLabel } from "./dimension-label.tsx"
 import { scoped, watchPackageManager } from "./package-manager.ts"
+import { createSelectWidthTransition } from "./select-width.ts"
 import { retainHeaderMenu } from "./navigation-tree.ts"
 
 const retained = new Map<HTMLDetailsElement, { controller: AbortController; refresh(): void }>()
@@ -27,6 +28,7 @@ export function mountHeaderMenus(signal: AbortSignal) {
       return {
         label: summary?.getAttribute("aria-label") ?? "",
         title: summary?.textContent.trim() ?? "",
+        prefix: summary?.dataset.docsProductPrefix,
         options: Array.from(fallback.querySelectorAll<HTMLAnchorElement>("a[href]"), (link) => ({
           link,
           href: link.getAttribute("href")!,
@@ -104,6 +106,8 @@ export function mountHeaderMenus(signal: AbortSignal) {
           }))}
           defaultOpen={fallback.open}
           triggerClass="docs-header-menu-trigger"
+          displayValue={product ? menu().title : undefined}
+          triggerData={menu().prefix ? { "data-docs-product-prefix": menu().prefix! } : undefined}
           leading={labeled ? <DimensionLabel label={menu().label} locale /> : undefined}
           renderOption={
             product
@@ -132,11 +136,17 @@ export function mountHeaderMenus(signal: AbortSignal) {
     )
     fallback.hidden = true
     if (controller) {
+      const width = product && !inDrawer ? createSelectWidthTransition() : undefined
+      controller.signal.addEventListener("abort", () => width?.dispose(), { once: true })
       retainHeaderMenu(fallback, container)
       retained.set(fallback, {
         controller,
         refresh() {
-          setMenu(read())
+          const next = read()
+          const trigger = container.querySelector<HTMLElement>(".docs-header-menu-trigger")
+          if (width && trigger && untrack(menu).title !== next.title)
+            width.change([trigger], () => setMenu(next))
+          else setMenu(next)
           updateBrand?.()
         },
       })

@@ -44,7 +44,7 @@ export function Commands() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -100,7 +100,7 @@ The tab list owns focus semantics and accepts uncontrolled or controlled selecti
 In MDX, use `<CodeGroup>` with individually labelled literal fences. The authored renderer provides a readable fallback. In native composition, supply the `CodeBlock` behavior for each panel if the reader needs its copy or collapse features.
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -115,7 +115,7 @@ Compose these React parts in a Client Component with `'use client'` when using N
 [`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
 

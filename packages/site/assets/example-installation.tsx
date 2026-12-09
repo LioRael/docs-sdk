@@ -1,8 +1,6 @@
 import type { ExampleSetup } from "@docs-sdk-dev/core"
 import { PackageInstall } from "@docs-sdk-dev/solid/content"
-import { CopyCodeIcon } from "@docs-sdk-dev/solid/internal/copy-icon"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
-import { TabsIndicator } from "@ui-sdk/solid/tabs"
 
 type Manager = keyof ExampleSetup["installCommands"]
 const managers = [
@@ -37,9 +35,6 @@ export function ExampleInstallation(props: {
         )}
       </h2>
       <PackageInstall.Root
-        class="docs-tabs"
-        data-docs-code-tabs=""
-        data-docs-package-install=""
         activation="automatic"
         value={managers.find(({ value }) => value === props.manager)?.value ?? "npm"}
         onValueChange={(value, details) => {
@@ -54,13 +49,12 @@ export function ExampleInstallation(props: {
               {label}
             </PackageInstall.Trigger>
           ))}
-          <TabsIndicator />
         </PackageInstall.List>
         {managers.map(({ value }) => (
           <PackageInstall.Panel value={value}>
             <PackageInstall.Command value={props.setup.installCommands[value]} />
-            <CopyCodeIcon
-              text={props.setup.installCommands[value]}
+            <PackageInstall.CopyTrigger
+              value={props.setup.installCommands[value]}
               label={props.labels.copyCode}
               copied={props.labels.copied}
               failed={props.labels.copyFailed}

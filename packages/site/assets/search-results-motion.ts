@@ -1,11 +1,7 @@
 export function mountSearchResultsMotion(dialog: HTMLElement) {
-  const content = dialog.querySelector<HTMLElement>('[data-slot="command"]')
-  const results = content?.querySelector<HTMLElement>('[data-slot="command-list"]')
-  const status = content?.querySelector<HTMLElement>('[data-slot="command-empty"]')
-  if (!content || !results || !status) return
-  const command = content
-  const list = results
-  const empty = status
+  const commandElement = dialog.querySelector<HTMLElement>('[data-slot="command"]')
+  if (!commandElement) return
+  const command = commandElement
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)")
   const compact = matchMedia("(max-width: 760px)")
@@ -18,47 +14,29 @@ export function mountSearchResultsMotion(dialog: HTMLElement) {
   function resize() {
     pending = 0
     if (!dialog.hasAttribute("data-open") || dialog.hasAttribute("data-ending-style")) return
-    const previous = motion
-    const time = previous?.currentTime
-    const from = previous ? panel.offsetHeight : target
+    const from = motion ? panel.offsetHeight : target
     if (!from) return
 
-    if (command.hasAttribute("data-loading")) {
-      if (!reduced.matches) {
-        panel.style.blockSize = `${from}px`
-        motion?.cancel()
-        motion = undefined
-        target = from
-      }
+    if (command.hasAttribute("data-loading") && !reduced.matches) {
+      panel.style.blockSize = `${from}px`
+      motion?.cancel()
+      motion = undefined
+      target = from
       return
     }
 
+    // Measure the layout with its intrinsic size, including wrapped filters and insets.
+    const previous = motion
+    const time = previous?.currentTime
     previous?.cancel()
-    motion = undefined
-
-    // Measure the full list, including rows beyond the current scroll viewport.
-    panel.style.setProperty("block-size", "auto", "important")
-    const viewport = empty.offsetHeight ? empty : list
-    const height = compact.matches
-      ? Math.min(viewport.offsetTop + viewport.scrollHeight, dialog.clientHeight)
-      : Math.min(
-          Array.from(command.children).reduce(
-            (sum, child) =>
-              sum +
-              (child === viewport ? viewport.scrollHeight : (child as HTMLElement).offsetHeight),
-            0,
-          ),
-          Number.parseFloat(getComputedStyle(dialog).maxBlockSize),
-        )
-    panel.style.blockSize = `${height}px`
-    if (height === target) {
-      if (previous && time != null) {
-        previous.play()
-        previous.currentTime = time
-        motion = previous
-      }
+    panel.style.removeProperty("block-size")
+    const height = panel.offsetHeight
+    if (previous && height === target && time != null) {
+      previous.play()
+      previous.currentTime = time
       return
     }
+    motion = undefined
     target = height
     if (reduced.matches || from === height) return
 
@@ -86,6 +64,9 @@ export function mountSearchResultsMotion(dialog: HTMLElement) {
     schedule()
   }
 
+  const filterBar = command.querySelector(".search-filters")
+  const filterSize = filterBar && new ResizeObserver(schedule)
+  if (filterBar && filterSize) filterSize.observe(filterBar)
   const changes = new MutationObserver(schedule)
   changes.observe(command, {
     subtree: true,
@@ -101,6 +82,7 @@ export function mountSearchResultsMotion(dialog: HTMLElement) {
     window.removeEventListener("resize", reset)
     reduced.removeEventListener("change", reset)
     compact.removeEventListener("change", reset)
+    filterSize?.disconnect()
     changes.disconnect()
     cancelAnimationFrame(pending)
     motion?.cancel()

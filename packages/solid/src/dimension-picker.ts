@@ -47,6 +47,7 @@ export function DimensionSelect(props: {
     get children() {
       return [
         createComponent(SelectTrigger, {
+          ...{ "data-docs-select-trigger": "" },
           get "aria-label"() {
             return props.label
           },
@@ -55,6 +56,7 @@ export function DimensionSelect(props: {
           },
         }),
         createComponent(SelectContent, {
+          ...{ "data-docs-select-options": "" },
           get children() {
             return createComponent(SelectList, {})
           },

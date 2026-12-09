@@ -42,7 +42,7 @@ export function SupportTable() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx react
 import { Callout, Heading, Table } from "@docs-sdk-dev/react/content"
@@ -116,7 +116,7 @@ export function InstallExample() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx react
 "use client"

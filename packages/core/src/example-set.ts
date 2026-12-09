@@ -23,6 +23,8 @@ export function defineExampleSet(options: {
   modules: Readonly<Record<string, string>>
   defaults?: Readonly<Record<string, RuntimeDefaults>>
   frameworkAliases?: Readonly<Record<string, string>>
+  /** Select a module variant using document Context keys independently of its execution framework. */
+  contexts?: Readonly<Record<string, Record<string, string>>>
   sharedFiles?: readonly string[]
   members: Readonly<Record<string, Member>>
 }) {
@@ -57,7 +59,7 @@ export function defineExampleSet(options: {
         ...defaults,
         execution,
         ...member.configure?.({ framework, file }),
-        when: { framework },
+        when: options.contexts?.[framework] ?? { framework },
         source: source.module(file, { export: member.export }),
         files: [...new Set([file, ...(options.sharedFiles ?? []), ...(defaults?.files ?? [])])],
       }

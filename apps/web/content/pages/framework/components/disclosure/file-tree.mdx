@@ -30,7 +30,7 @@ export function Files() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -66,7 +66,7 @@ Right expands a branch and Left closes it or returns to its parent. Up and Down 
 ## Rendering and projection
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -83,7 +83,7 @@ When interactivity is unavailable, prefer the authored file-tree projection or n
 [`@docs-sdk-dev/solid/content/interactive`](/reference/api/solid-content-interactive/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
 

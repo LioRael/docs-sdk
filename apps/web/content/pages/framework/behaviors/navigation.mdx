@@ -61,7 +61,7 @@ Bind one explicitly scoped control to a Context controller with `contextDimensio
 Import from `@docs-sdk-dev/solid/outline`. Pass a marker accessor and optional `scrollRoot`, `onChange`, or `navigated` callbacks. The returned accessor reads the current anchor. The nearest document surface owns event handling, and the Solid effect aborts it on scope changes and unmount.
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 For the current framework, use [the matching behavior](#createscrollspybehavior).
 
@@ -71,7 +71,7 @@ For the current framework, use [the matching behavior](#createscrollspybehavior)
 ## useDimensionBehavior
 
 <ContextContent>
-<When framework="react next">
+<When framework="react">
 
 Import from `@docs-sdk-dev/react/dimension-picker` in a Client Component. Pass the manifest to memoize a `createDimensionBehavior` instance for that revision. Pass it to `DocumentDimensionPicker` to render choices and route through the host callback.
 

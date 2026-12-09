@@ -55,8 +55,8 @@ export function exampleSizeMotion(host: HTMLElement) {
         const pane = host.querySelector('.example-playground > [role="tabpanel"]:not([hidden])')
         reveal = pane?.animate(
           [
-            { opacity: 0.48, translate: "0 3px" },
-            { opacity: 1, translate: "none" },
+            { opacity: 0.48, transform: "translateY(3px)" },
+            { opacity: 1, transform: "none" },
           ],
           { duration: 200, easing },
         )

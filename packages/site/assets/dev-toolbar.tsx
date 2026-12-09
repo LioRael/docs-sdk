@@ -9,7 +9,7 @@ import {
 import { placeSiteAppearance } from "./appearance-placement.ts"
 import { resolveTheme, themeChromeAttributes, type SiteThemeChrome } from "@docs-sdk-dev/core/theme"
 import { Select } from "./control-select.ts"
-import { ContentTabs } from "@docs-sdk-dev/solid/content/choices"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 import { createSignal, For, onCleanup, Show, untrack } from "solid-js"
 import { render } from "@solidjs/web"
 import { bindDrag, dragThreshold } from "@ui-sdk/core"
@@ -45,7 +45,6 @@ type PreviewResult = Fields
 type EditorView = "theme" | "configuration" | "source"
 type View = EditorView | "inspection"
 type Inspection = { html: string } | { error: string }
-const { Root: Tabs, List: TabsList, Panel: TabsPanel, Trigger: TabsTab } = ContentTabs
 type Point = { x: number; y: number }
 
 const storageKey = "docs-sdk:dev-toolbar"

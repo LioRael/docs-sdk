@@ -27,7 +27,7 @@ export function Help({ runtime }: { runtime: DocsRuntime }) {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -50,7 +50,7 @@ export function Help({ runtime }: { runtime: DocsRuntime }) {
 </ContextContent>
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 For a Server Component, resolve the page on the server and pass it to `DocsPage` from `@docs-sdk-dev/react/server`.
 

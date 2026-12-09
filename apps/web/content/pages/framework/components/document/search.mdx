@@ -28,7 +28,7 @@ export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: strin
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -80,7 +80,7 @@ Name the input or dialog, keep status and results distinct, and pass the request
 ## Rendering and projection
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -97,7 +97,7 @@ Pass each result’s route, including the section fragment, to the host router. 
 [`@docs-sdk-dev/solid/search-ui`](/reference/api/solid-search-ui/) · [Solid SearchDialog](/reference/api/solid-search-dialog/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/search`](/reference/api/react-search/) · [React SearchDialog](/reference/api/react-search-dialog/)
 

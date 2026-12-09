@@ -55,7 +55,7 @@ export default defineConfig({
 ```
 
 </When>
-<When framework="react">
+<When framework="react" integration="react">
 
 保留应用现有的 React 插件（例如 `@vitejs/plugin-react`），把 Docs 插件加入已有的 `plugins` 列表。
 
@@ -72,7 +72,7 @@ export default defineConfig({
 ```
 
 </When>
-<When framework="next">
+<When framework="react" integration="next">
 
 App Router 管理 Next.js 构建。按[宿主接入](/zh-CN/framework/hosts/)的步骤准备发布物。
 

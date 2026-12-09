@@ -6,6 +6,7 @@ let site: Awaited<ReturnType<typeof servePreview>>
 const hosts = "/framework/hosts/"
 const nextPreview = hosts + "next-native-preview/"
 const selector = (page: Page) => page.getByRole("combobox", { name: "Framework", exact: true })
+const integration = (page: Page) => page.getByRole("combobox", { name: "Integration", exact: true })
 const selectedValue = (trigger: ReturnType<Page["getByRole"]>) =>
   trigger.locator('[data-slot="select-value"]')
 const article = (page: Page) => page.locator("main")
@@ -15,9 +16,10 @@ test.beforeAll(async () => {
 })
 test.afterAll(async () => site?.close())
 
-async function choose(page: Page, framework: string) {
-  await selector(page).click()
-  await page.getByRole("option", { name: framework, exact: true }).click()
+async function choose(page: Page, value: string) {
+  const control = value === "Next.js" || value === "Pure React" ? integration(page) : selector(page)
+  await control.click()
+  await page.getByRole("option", { name: value, exact: true }).click()
 }
 
 test("the official reading choice selects article, navigation, Markdown and share URL together", async ({
@@ -30,6 +32,7 @@ test("the official reading choice selects article, navigation, Markdown and shar
   await expect(
     selectedValue(header.getByRole("combobox", { name: "Framework", exact: true })),
   ).toHaveText("SolidJS")
+  await expect(integration(page)).toBeHidden()
   await expect(article(page)).toContainText("--framework solid")
   await expect(article(page)).not.toContainText("--framework react")
   await expect(page.getByRole("link", { name: "Next.js native preview", exact: true })).toHaveCount(
@@ -41,6 +44,10 @@ test("the official reading choice selects article, navigation, Markdown and shar
   await expect(article(page)).toContainText("--framework react")
   await expect(article(page)).not.toContainText("--framework solid")
   await expect(selector(page)).toBeFocused()
+  await expect(selectedValue(integration(page))).toHaveText("Pure React")
+  await selector(page).click()
+  await expect(page.getByRole("option")).toHaveText(["SolidJS", "React"])
+  await page.keyboard.press("Escape")
   const markdown = await article(page).getAttribute("data-docs-markdown")
   expect(markdown).toBeTruthy()
   const response = await page.request.get(new URL(markdown!, site.url).href)
@@ -79,6 +86,7 @@ test("the official reading choice selects article, navigation, Markdown and shar
   ).toBeVisible()
   await expect(article(page)).not.toContainText("Next.js sends a Server Action request")
   await expect(selectedValue(selector(page))).toHaveText("SolidJS")
+  await expect(integration(page)).toBeHidden()
 })
 
 test("a narrow viewport retains orthogonal language and framework choices", async ({ page }) => {
@@ -98,13 +106,21 @@ test("a narrow viewport retains orthogonal language and framework choices", asyn
   const location = new URL(page.url())
   expect(location.pathname).toBe("/zh-CN" + hosts)
   expect(location.searchParams.get("pm")).toBe("pnpm")
-  expect(location.searchParams.get("ctx.framework")).toBe("next")
+  expect(location.searchParams.get("ctx.framework")).toBe("react")
+  expect(location.searchParams.get("ctx.integration")).toBe("next")
   await page.goto(new URL("/sdk/overview/", site.url).href)
   await page.getByRole("button", { name: "Menu", exact: true }).click()
   await expect(selector(page)).toHaveCount(0)
   await page.goto(new URL(hosts, site.url).href)
   await page.getByRole("button", { name: "Menu", exact: true }).click()
-  await expect(selectedValue(selector(page))).toHaveText("Next.js")
+  await expect(selectedValue(selector(page))).toHaveText("SolidJS")
+  await expect(integration(page)).toBeHidden()
+  await choose(page, "React")
+  await expect(selectedValue(integration(page))).toHaveText("Next.js")
+  await expect(article(page)).toContainText("--framework next")
+  await choose(page, "Pure React")
+  await expect(selectedValue(selector(page))).toHaveText("React")
+  await expect(article(page)).toContainText("--framework react")
 })
 
 test("desktop product changes preserve the remembered framework and independent language", async ({
@@ -115,7 +131,7 @@ test("desktop product changes preserve the remembered framework and independent 
   await expect(selectedValue(selector(page))).toHaveText("React")
   await expect(article(page)).toContainText("--framework react")
   for (const route of ["/site/authoring/", "/sdk/overview/"]) {
-    await page.goto(new URL(route + "?ctx.framework=next", site.url).href)
+    await page.goto(new URL(route + "?ctx.framework=react&ctx.integration=next", site.url).href)
     await expect(selector(page)).toHaveCount(0)
     await expect(page.getByRole("combobox", { name: "Language", exact: true })).toBeVisible()
   }
@@ -132,7 +148,7 @@ for (const width of [1440, 390]) {
     const viewport = { width, height: 844 }
     const initialContext = await browser.newContext({ javaScriptEnabled: false, viewport })
     await page.emulateMedia({ reducedMotion: "reduce" })
-    const address = new URL(hosts, site.url).href
+    const address = new URL(hosts + "?ctx.framework=react", site.url).href
     // Compare server and enhanced controls with the same font. An optional face can legitimately
     // use the bundled font in one navigation and the local face in another.
     await initialContext.route(/\.woff2$/, (route) => route.abort())
@@ -149,9 +165,8 @@ for (const width of [1440, 390]) {
       }
 
       const header = (target: Page) => target.locator(width === 390 ? ".nav-mobile" : ".bar")
-      const preference = (target: Page) =>
-        header(target).locator('[data-docs-switcher="framework"]')
-      const fallback = preference(initialPage).locator(".docs-preference-fallback")
+      const preference = (target: Page, dimension: string) =>
+        header(target).locator(`[data-docs-switcher="${dimension}"]`)
       const adjacentTriggers = (target: Page) =>
         header(target).locator(
           ":is(.docs-product-brand, .docs-language-picker) .docs-header-menu-trigger",
@@ -162,7 +177,10 @@ for (const width of [1440, 390]) {
             .filter((node) => node.getBoundingClientRect().height)
             .map((node) => {
               const range = document.createRange()
-              range.selectNodeContents(node)
+              range.selectNodeContents(
+                node.querySelector('[data-slot="edition-choice"], [data-slot="select-value"]') ??
+                  node,
+              )
               const { y, width, height } = node.getBoundingClientRect()
               const arrow = getComputedStyle(node, "::after")
               return {
@@ -176,8 +194,6 @@ for (const width of [1440, 390]) {
             }),
         )
 
-      await expect(fallback).toBeVisible()
-      await expect(selector(page)).toBeVisible()
       await expect(adjacentTriggers(page).and(page.locator("button:visible"))).toHaveCount(
         width === 390 ? 1 : 2,
       )
@@ -194,19 +210,78 @@ for (const width of [1440, 390]) {
         // Native summary and button text shaping can round the product wordmark differently.
         expect(Math.abs(enhancedWidth - initialWidth)).toBeLessThanOrEqual(3)
       }
-      const initialFramework = await geometry(fallback)
-      expect(initialFramework).toMatchObject([{ arrow: "13px", content: '""' }])
-      expect(await geometry(selector(page))).toEqual(initialFramework)
-      await expect(preference(page).locator(".docs-preference-fallback")).toBeHidden()
-      const hostGeometry = (target: Page) =>
-        preference(target).evaluate((node) => {
-          const { y, width, height } = node.getBoundingClientRect()
-          return { y, width, height }
+      for (const [dimension, trigger] of [
+        ["framework", selector(page)],
+        ["integration", integration(page)],
+      ] as const) {
+        const server = preference(initialPage, dimension)
+        const fallback = server.locator(".docs-preference-fallback")
+        await expect(fallback).toBeVisible()
+        await expect(trigger).toBeVisible()
+        const initial = await geometry(fallback)
+        expect(initial).toMatchObject([{ arrow: "13px", content: '""' }])
+        expect(await geometry(trigger)).toEqual(initial)
+        // A generated chevron can have the correct size but still be clipped by the row.
+        const { reserved, needed, mask } = await fallback.evaluate((control) => {
+          const bounds = control.getBoundingClientRect()
+          const valueRow = control.querySelector("li")!.getBoundingClientRect()
+          const arrow = getComputedStyle(control, "::after")
+          const style = getComputedStyle(control)
+          return {
+            reserved: bounds.right - valueRow.right,
+            needed: parseFloat(arrow.width) + parseFloat(style.paddingRight),
+            mask: arrow.maskImage,
+          }
         })
-      expect(await hostGeometry(page)).toEqual(await hostGeometry(initialPage))
+        expect(mask).not.toBe("none")
+        expect(reserved).toBeGreaterThanOrEqual(needed)
+
+        const enhanced = preference(page, dimension)
+        await expect(enhanced.locator(".docs-preference-fallback")).toBeHidden()
+        const hostGeometry = (target: ReturnType<Page["locator"]>) =>
+          target.evaluate((node) => {
+            const { y, width, height } = node.getBoundingClientRect()
+            return { y, width, height }
+          })
+        expect(await hostGeometry(enhanced)).toEqual(await hostGeometry(server))
+      }
     } finally {
       await initialContext.close()
     }
+  })
+}
+
+for (const width of [1440, 390]) {
+  test(`conditional dimensions animate their row in both directions at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(new URL(hosts, site.url).href)
+    if (width === 390) await page.getByRole("button", { name: "Menu", exact: true }).click()
+    const stack = page.locator(width === 390 ? ".docs-drawer-dimensions" : ".bar")
+    await expect(stack).toBeVisible()
+    await stack.evaluate((element) => {
+      element.addEventListener("transitionrun", (event) => {
+        if (
+          event.target === element &&
+          event instanceof TransitionEvent &&
+          event.propertyName === "grid-template-rows"
+        )
+          document.body.dataset.animatedRows = String(
+            Number(document.body.dataset.animatedRows ?? 0) + 1,
+          )
+      })
+    })
+    await choose(page, "React")
+    await expect(integration(page)).toBeVisible()
+    await expect(page.locator("body")).toHaveAttribute("data-animated-rows", "1")
+    await expect(stack).toHaveCSS(
+      "grid-template-rows",
+      width === 390 ? "32px 36px 36px" : "48px 44px 36px 80px 32px",
+    )
+    await choose(page, "SolidJS")
+    await expect(integration(page)).toBeHidden()
+    await expect(page.locator("body")).toHaveAttribute("data-animated-rows", "2")
   })
 }
 
@@ -310,14 +385,33 @@ test("refreshing an explicit framework URL serves its own first frame", async ({
   await page.route(/\/assets\/client-[^/]+\.js$/, (route) => route.abort())
   const route = "/framework/components/disclosure/tabs/?ctx.framework=react"
   await page.goto(new URL(route, site.url).href)
-  const selection = page.locator(".docs-header-preferences .docs-preference-fallback")
-  await expect(selection).toHaveText("React")
+  const fallback = (name: string) =>
+    page.locator(
+      `.docs-header-preferences [data-docs-switcher="${name}"] .docs-preference-fallback`,
+    )
+  for (const [axis, label, selected] of [
+    ["framework", "Framework", "React"],
+    ["integration", "Integration", "Pure React"],
+  ]) {
+    const firstPaint = fallback(axis!)
+    await expect(firstPaint.locator(".islands-dimension-label")).toHaveText(label!)
+    await expect(firstPaint.locator(".islands-dimension-label svg")).toBeVisible()
+    await expect(firstPaint.locator('[data-slot="edition-choice"]')).toHaveText(selected!)
+  }
   await expect(article(page)).toContainText("@docs-sdk-dev/react/content/client")
   await expect(article(page).locator("[data-docs-example-prerender]")).toContainText(
     "Browse the published guide.",
   )
   await page.reload()
-  await expect(selection).toHaveText("React")
+  for (const [axis, label, selected] of [
+    ["framework", "Framework", "React"],
+    ["integration", "Integration", "Pure React"],
+  ]) {
+    const firstPaint = fallback(axis!)
+    await expect(firstPaint.locator(".islands-dimension-label")).toHaveText(label!)
+    await expect(firstPaint.locator(".islands-dimension-label svg")).toBeVisible()
+    await expect(firstPaint.locator('[data-slot="edition-choice"]')).toHaveText(selected!)
+  }
 })
 
 test("official search follows framework availability", async ({ page }) => {

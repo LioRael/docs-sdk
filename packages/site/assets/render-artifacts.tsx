@@ -21,6 +21,7 @@ import renderMath from "virtual:docs-math"
 import { defaultExamplePreview } from "./example-preview.tsx"
 import { ExampleInstallation } from "./example-installation.tsx"
 import { ExampleResetIcon } from "./example-reset-icon.tsx"
+import { ExampleToolIcon } from "./example-tool-icon.tsx"
 import { frameCodeHtml, highlightHtml } from "./highlight-html.ts"
 import {
   exampleInstallationOutline,
@@ -160,6 +161,8 @@ export function createArtifactRenderer({
         code={hasCode}
         controls={!!example.controls?.props.length}
         trace={!!example.controls?.trace}
+        propsIcon={<ExampleToolIcon name="props" />}
+        traceIcon={<ExampleToolIcon name="trace" />}
         resetIcon={<ExampleResetIcon />}
       />
     )

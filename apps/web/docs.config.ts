@@ -1,6 +1,6 @@
 import { defineDimensions, fromNavigation } from "@docs-sdk-dev/core"
 import { defineConfig } from "@docs-sdk-dev/site/config"
-import { frameworkDimension } from "./content/contexts/framework.context.js"
+import { frameworkDimension, integrationDimension } from "./content/contexts/framework.context.js"
 
 export default defineConfig({
   dimensions: defineDimensions({
@@ -24,6 +24,7 @@ export default defineConfig({
       persistence: "local",
     },
     framework: frameworkDimension,
+    integration: integrationDimension,
   }),
   urls: { editions: "values", omitDefaults: true },
   redirects: ["", "/zh-CN"].flatMap((locale) =>
@@ -49,6 +50,7 @@ export default defineConfig({
     })),
   ),
   site: {
+    theme: { chrome: { footer: "hidden" } },
     title: "Docs SDK",
     agent: true,
     persistenceId: "dev.docs-sdk",

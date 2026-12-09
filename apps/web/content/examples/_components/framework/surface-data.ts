@@ -28,7 +28,12 @@ export type PreviewContextProps = { docsContext?: ContextController }
 
 export function exampleContext(context?: ContextController) {
   const framework = context?.get("framework")
-  return typeof framework === "string" ? { ...exampleDimensions(), framework } : exampleDimensions()
+  const integration = context?.get("integration")
+  return {
+    ...exampleDimensions(),
+    ...(typeof framework === "string" && { framework }),
+    ...(typeof integration === "string" && { integration }),
+  }
 }
 
 export const view = {

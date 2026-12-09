@@ -211,7 +211,11 @@
 }
 
 /* docs:dimensions */
-.docs-control-menu {
+.docs-control-menu,
+:where(
+    html[data-docs-preset="default"]:is([data-docs-islands-site], :has([data-docs-islands-shell]))
+  )
+  [data-docs-select-options] {
   --docs-menu-inset: 5px;
   --docs-menu-item-radius: 5px;
   --docs-menu-radius: 8px;
@@ -303,7 +307,16 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .docs-control-menu[data-slot="select-content"] {
+  :is(
+    .docs-control-menu,
+    :where(
+        html[data-docs-preset="default"]:is(
+            [data-docs-islands-site],
+            :has([data-docs-islands-shell])
+          )
+      )
+      [data-docs-select-options]
+  )[data-slot="select-content"] {
     transform-origin: var(--transform-origin, center top);
     transition:
       opacity 180ms ease-out,

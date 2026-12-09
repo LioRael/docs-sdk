@@ -78,7 +78,7 @@
   "taskTitle": "Copy the task",
   "manualTitle": "Set up manually",
   "setup": "Use the existing lockfile's package manager. Use the commands below as npm equivalents.",
-  "useHostSelector": "For Framework, choose SolidJS, React or Next.js in the page header.",
+  "useHostSelector": "Choose SolidJS or React in Framework. For React, choose Pure React or Next.js in Integration.",
   "newProject": "New project",
   "existingProject": "Existing project",
   "inspect": "Inspect the existing manifest and scripts. Preserve installed versions, routes and scripts. Work in the package that owns the docs.",

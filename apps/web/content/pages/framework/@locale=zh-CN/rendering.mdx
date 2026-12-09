@@ -31,12 +31,12 @@ export function embeddedHelp(manifest: Manifest, readText: (path: string) => Pro
 [嵌入式 Solid 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid)的服务端入口在 `src/server.tsx`。`renderHelp` 将发布清单、文本读取函数和请求的文档标识交给 Solid 的 `renderToStream`。
 
 </When>
-<When framework="react">
+<When framework="react" integration="react">
 
 用 `docs prepare-web` 编译发布物。用宿主的[发布物运行时](/zh-CN/framework/application/)解析当前路由，再将页面传给 `@docs-sdk-dev/react/server` 的 `DocsPage`。宿主负责路由、授权以及返回 HTML。查看[宿主接入](/zh-CN/framework/hosts/)。
 
 </When>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 App Router 的服务端页面中调用 `docs.getPage(slug)`，再将返回的页面传给 `DocsPage`。用 `generateStaticParams` 枚举公开路由，并在 `generateMetadata` 中读取标题和规范 URL。查看[宿主接入](/zh-CN/framework/hosts/)。
 
@@ -168,7 +168,7 @@ export default function StorageEstimate(props: { dailyGB: number }) {
 在 MDX 页面写入 `<StorageEstimate dailyGB={8} />`。构建后禁用 JavaScript 检查，七天的估算仍应显示「56 GB」。重新启用 JavaScript，打开计算器并将天数改为三天，控件应显示「24 GB」。
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 注册一个示例并为实际运行的模块提供相应源码。展开下面预览的 **Code** 面板，查看当前示例运行的文件。
 
@@ -178,7 +178,7 @@ export default function StorageEstimate(props: { dailyGB: number }) {
 </ContextContent>
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 这里运行的是用于客户端控件的 React 变体。应用需要 App Router 服务端能力时，使用真实的 Next.js 宿主。
 

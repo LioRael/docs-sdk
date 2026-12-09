@@ -32,7 +32,7 @@ export function Helpful(props: { send(value: string): Promise<void> }) {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -74,7 +74,7 @@ Select **Helpful** to watch the submission status. Turn on **Reject writes** to 
 ## Rendering and projection
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -91,7 +91,7 @@ Configure submission and permission in the receiving host. A rendered document a
 [`@docs-sdk-dev/solid/feedback`](/reference/api/solid-feedback/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/feedback`](/reference/api/react-feedback/)
 

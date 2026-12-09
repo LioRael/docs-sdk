@@ -1,6 +1,14 @@
 "use client"
 
-import { Tabs, TabsList, TabsTab, TabsPanel, createTabsController } from "@ui-sdk/react/tabs"
+import { createElement, Fragment, type ComponentProps, type ReactNode } from "react"
+import {
+  Tabs,
+  TabsIndicator,
+  TabsList,
+  TabsTab,
+  TabsPanel,
+  createTabsController,
+} from "@ui-sdk/react/tabs"
 import {
   Accordion as Root,
   AccordionHeader,
@@ -15,8 +23,41 @@ export const ContentTabs: {
   List: typeof TabsList
   Trigger: typeof TabsTab
   Panel: typeof TabsPanel
-} = { Root: Tabs, List: TabsList, Trigger: TabsTab, Panel: TabsPanel }
-export const CodeGroup = ContentTabs
+} = {
+  Root<A extends string>(props: ComponentProps<typeof Tabs<A>>) {
+    return createElement(Tabs<A>, { ...props, ...{ "data-docs-content-tabs": "" } })
+  },
+  List({ children, ...props }) {
+    const withIndicator = (content: ReactNode) =>
+      createElement(
+        Fragment,
+        null,
+        content,
+        createElement(TabsIndicator, {
+          style: { position: "absolute" },
+        }),
+      )
+    return createElement(TabsList, {
+      ...props,
+      children:
+        typeof children === "function"
+          ? (state) => withIndicator(children(state))
+          : withIndicator(children),
+    })
+  },
+  Trigger: TabsTab,
+  Panel: TabsPanel,
+}
+export const CodeGroup: typeof ContentTabs = {
+  ...ContentTabs,
+  Root<A extends string>({ className, ...props }: ComponentProps<typeof Tabs<A>>) {
+    return createElement(ContentTabs.Root<A>, {
+      ...props,
+      ...{ "data-docs-code-tabs": "" },
+      className: className ? `docs-tabs ${className}` : "docs-tabs",
+    })
+  },
+}
 export const Accordion = {
   Root,
   Item: AccordionItem,

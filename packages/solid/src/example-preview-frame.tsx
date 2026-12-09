@@ -9,10 +9,12 @@ export function ExamplePreviewFrame(props: {
   controls?: boolean
   trace?: boolean
   resetIcon?: JSX.Element
+  propsIcon?: JSX.Element
+  traceIcon?: JSX.Element
 }) {
   return (
     <div data-docs-example-prerender="" inert aria-hidden="true">
-      {(props.code || props.controls) && (
+      {(props.code || props.controls || props.trace) && (
         <div class="playground-toolbar">
           {props.code && (
             <div class="playground-views">
@@ -22,10 +24,20 @@ export function ExamplePreviewFrame(props: {
               <span class="docs-frame-tab">{props.labels.exampleCode}</span>
             </div>
           )}
-          {props.controls && (
+          {(props.controls || props.trace) && (
             <div class="playground-editor-actions">
-              <span class="playground-tool">{props.labels.props}</span>
-              {props.trace && <span class="playground-tool">{props.labels.exampleTrace}</span>}
+              <div class="playground-panel-toggles">
+                <span class="playground-tool">
+                  {props.propsIcon}
+                  {props.labels.props}
+                </span>
+                {props.trace && (
+                  <span class="playground-tool">
+                    {props.traceIcon}
+                    {props.labels.exampleTrace}
+                  </span>
+                )}
+              </div>
               <span class="playground-tool">{props.resetIcon}</span>
             </div>
           )}

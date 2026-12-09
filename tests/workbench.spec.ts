@@ -255,6 +255,7 @@ test("DevTools previews the selected theme and header in place until Save", asyn
     await expect(bottomArrow).toBeVisible()
     const theme = page.getByRole("combobox", { name: "Switch theme" })
     await theme.click()
+    await expect(page.getByRole("option", { name: "Fumadocs", exact: true })).toHaveCount(0)
     await page.getByRole("option", { name: "UISDK", exact: true }).click()
     await expect(page.locator("html")).toHaveAttribute("data-docs-preset", "uisdk")
     await expect(pane).not.toHaveCSS("overflow-y", "auto")

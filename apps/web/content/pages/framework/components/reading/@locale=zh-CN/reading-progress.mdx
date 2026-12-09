@@ -26,7 +26,7 @@ export function Progress(props: { article: HTMLElement; viewport: HTMLElement })
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -64,7 +64,7 @@ export function Progress(props: {
 受控值可在服务端渲染，元素观察在浏览器接管滚动区域后开始。
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
 
@@ -79,7 +79,7 @@ export function Progress(props: {
 [`@docs-sdk-dev/solid/reading`](/zh-CN/reference/api/solid-reading/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/reading`](/zh-CN/reference/api/react-reading/)
 

@@ -27,7 +27,7 @@ export function Help({ runtime }: { runtime: DocsRuntime }) {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -50,7 +50,7 @@ export function Help({ runtime }: { runtime: DocsRuntime }) {
 </ContextContent>
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 在服务端组件中解析页面，再把它传给 `@docs-sdk-dev/react/server` 的 `DocsPage`。
 

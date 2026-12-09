@@ -11,7 +11,7 @@ description: "Choose document root, title, section, metadata, provenance and out
 Pass the current document identity to `@docs-sdk-dev/solid/document` under a publication runtime supplied by `DocsProvider`.
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 Pass the compiled document to `@docs-sdk-dev/react/document` on the server. The `@docs-sdk-dev/react/document/client` entry binds an identity to the client runtime.
 
@@ -50,7 +50,7 @@ export function CustomArticle({ identity }: { identity: Identity }) {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 import { Document } from "@docs-sdk-dev/react/document"

@@ -38,7 +38,7 @@ export function Source() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -89,7 +89,7 @@ export function Source() {
 Markdown 围栏本身就是代码块，语法样式由发布端渲染器管理。原生 `Content` 部件输出纯代码文本，应用自行分词时可将带样式的子元素传给 `Line`。原生行号由 `LineNumbers` 和 `Line` 显式启用，发布端渲染器则可自行决定多行代码的行号策略。标题由宿主提供。
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
 
@@ -108,7 +108,7 @@ Markdown 围栏本身就是代码块，语法样式由发布端渲染器管理�
 [`@docs-sdk-dev/solid/content/code-block`](/zh-CN/reference/api/solid-content-code-block/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
 

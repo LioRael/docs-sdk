@@ -76,68 +76,44 @@ export function readSearchFilterLayout(container: HTMLElement) {
 export function searchStartupFilters(container: HTMLElement, labels: ClientLabels) {
   const row = document.createElement("div")
   row.className = "search-filters"
+  row.setAttribute("aria-hidden", "true")
   const { docsSearchProduct: product, docsLocaleDimension } = container.dataset
   const locales = JSON.parse(container.dataset.docsSearchLocales ?? "[]") as string[]
   const context = JSON.parse(container.dataset.docsContext ?? "{}") as Record<string, string>
-  const products = readSearchProducts(container, labels.searchAllProducts)
-  function filter(label: string, options: FilterOption[], selected: string) {
-    const wrapper = document.createElement("label")
-    wrapper.className = "islands-search-native-filter"
-    const input = document.createElement("select")
-    input.setAttribute("aria-label", label)
-    const syncLabel = () => {
-      wrapper.dataset.label = input.selectedOptions[0]?.text ?? ""
-    }
-    input.addEventListener("change", syncLabel)
-    function update(options: FilterOption[], value: string) {
-      input.replaceChildren(...options.map((item) => new Option(item.label, item.value)))
-      input.value = value
-      syncLabel()
-    }
-    update(options, selected)
-    wrapper.append(input)
-    return { input, update, wrapper }
+  const selection = readSearchProducts(container, labels.searchAllProducts).find(
+    ({ value }) => value === product,
+  )
+  function filter(label: string, language = false) {
+    const wrapper = document.createElement("div")
+    wrapper.className = "search-language"
+    const trigger = document.createElement("span")
+    trigger.dataset.slot = "select-trigger"
+    if (language) trigger.dataset.docsSearchStartupLocale = ""
+    const value = document.createElement("span")
+    value.dataset.slot = "select-value"
+    value.textContent = label
+    trigger.append(value)
+    wrapper.append(trigger)
+    return wrapper
   }
 
-  const productFilter = product ? filter(labels.searchProductScope, products, product) : undefined
-  const section = productFilter ? filter(labels.searchSection, [], "") : undefined
-  if (section && productFilter) {
-    const syncSections = () => {
-      const options =
-        products.find(({ value }) => value === productFilter.input.value)?.sections ?? []
-      section.wrapper.hidden = options.length < 2
-      section.update([{ value: "", label: labels.searchAllSections }, ...options], "")
-    }
-    syncSections()
-    productFilter.input.addEventListener("change", syncSections)
-  }
   const locale = context[docsLocaleDimension ?? "locale"] ?? document.documentElement.lang
-  const language =
-    locales.length > 1
-      ? filter(
-          labels.searchLanguage,
-          locales.map((value) => ({ value, label: languageName(value) })),
-          locale,
-        )
-      : undefined
-  const filters = { product: productFilter, section, tags: undefined, locale: language }
+  const filters = {
+    product: selection && filter(selection.label),
+    section: (selection?.sections?.length ?? 0) > 1 && filter(labels.searchAllSections),
+    tags: undefined,
+    locale: locales.length > 1 && filter(languageName(locale), true),
+  }
   const layout = readSearchFilterLayout(container)
   for (const edge of searchFilterEdges) {
     const group = document.createElement("div")
     group.className = "islands-search-filter-group"
     group.dataset.region = edge
     for (const key of layout(edge)) {
-      const wrapper = filters[key]?.wrapper
+      const wrapper = filters[key]
       if (wrapper) group.append(wrapper)
     }
     if (group.childElementCount) row.append(group)
   }
-  return row.childElementCount
-    ? {
-        row,
-        product: () => productFilter?.input.value,
-        section: () => section?.input.value || undefined,
-        locale: () => language?.input.value,
-      }
-    : undefined
+  return row.childElementCount ? row : undefined
 }

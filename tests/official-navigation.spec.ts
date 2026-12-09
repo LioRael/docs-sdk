@@ -80,11 +80,25 @@ test("the brand menu uses keyboard navigation and follows the current product th
 }) => {
   await openSite(page, "/get-started/introduction/?ctx.framework=react")
   const trigger = page.getByRole("combobox", { name: "Docs Site product" })
+  await expect(trigger).toHaveText("Site")
+  const brand = page.getByRole("banner").getByRole("link", { name: "Docs", exact: true })
+  await expect(brand).toBeVisible()
+  expect(await trigger.evaluate((node) => getComputedStyle(node, "::before").content)).toBe("none")
+  await trigger.evaluate((node) => {
+    const measure = new MutationObserver(() => {
+      if (node.hasAttribute("data-select-resizing")) {
+        node.setAttribute("data-tested-width-transition", "")
+        measure.disconnect()
+      }
+    })
+    measure.observe(node, { attributes: true, attributeFilter: ["data-select-resizing"] })
+  })
   await trigger.focus()
   await trigger.press("ArrowDown")
   const popup = page.locator('.docs-product-brand [data-slot="select-content"]')
   const items = popup.getByRole("option")
   await expect(items).toHaveCount(3)
+  await expect(items.first()).toHaveAccessibleName("Docs Site")
   await expect(items.first()).toHaveAttribute("aria-selected", "true")
   await expect(trigger).toHaveAttribute(
     "aria-activedescendant",
@@ -100,7 +114,9 @@ test("the brand menu uses keyboard navigation and follows the current product th
   await expect(page).toHaveURL(/\/framework\/overview\/\?ctx\.framework=react$/)
   const framework = page.getByRole("combobox", { name: "Docs Framework product" })
   const sections = page.getByRole("navigation", { name: "Documentation sections" })
-  await expect(framework).toBeVisible()
+  await expect(framework.locator('[data-slot="select-value"]')).toHaveText("Framework")
+  await expect(framework).toHaveAttribute("data-docs-product-prefix", "Docs")
+  await expect(framework).toHaveAttribute("data-tested-width-transition", "")
   await expect(sections.getByRole("link", { name: "Overview" })).toHaveAttribute(
     "aria-current",
     "true",
@@ -120,7 +136,7 @@ test("the brand menu uses keyboard navigation and follows the current product th
     "true",
   )
   await page.goBack()
-  await expect(trigger).toBeVisible()
+  await expect(trigger).toHaveText("Site")
   await page.goForward()
   await expect(framework).toBeVisible()
   await page.reload()
@@ -235,6 +251,56 @@ test("search announces the current product and can search across products", asyn
   await expect.poll(height).toBeGreaterThan(emptyHeight)
   await query.fill("")
   await expect.poll(height).toBe(emptyHeight)
+})
+
+test("Islands search keeps both filter controls inside the panel after switching to all products", async ({
+  page,
+}) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    await openSite(page, "/zh-CN/framework/components/navigation/dimension-picker/")
+    await page.getByRole("button", { name: "搜索", exact: true }).click()
+    const dialog = page.locator(".islands-search-dialog[data-open]")
+    const scope = dialog.locator(".islands-search-product [role=combobox]")
+    const section = dialog.locator('.search-section button[role="combobox"]')
+    const sectionWidth = () => section.evaluate((node) => node.getBoundingClientRect().width)
+    const allSectionsWidth = await sectionWidth()
+    await section.evaluate((node) => {
+      const observer = new MutationObserver(() => {
+        if (!(node as HTMLElement).hasAttribute("data-select-resizing")) return
+        node.setAttribute("data-test-section-resized", "")
+        observer.disconnect()
+      })
+      observer.observe(node, { attributeFilter: ["data-select-resizing"] })
+    })
+    await section.click()
+    await page.getByRole("option", { name: "组件", exact: true }).click()
+    await expect(section).toHaveText("组件")
+    await expect(section).toHaveAttribute("data-test-section-resized", "")
+    await expect.poll(sectionWidth).toBeLessThan(allSectionsWidth)
+    await scope.click()
+    await page.getByRole("option", { name: "所有产品", exact: true }).click()
+    await expect(scope).toHaveText("所有产品")
+    const collapsed = dialog.locator(".search-section[data-collapsed]")
+    await expect(collapsed).toHaveCSS("block-size", "0px")
+    await expect
+      .poll(() =>
+        dialog.evaluate((panel) => {
+          const footer = panel.querySelector(".search-filters")!.getBoundingClientRect()
+          return [
+            ...panel.querySelectorAll(".search-filters [role=combobox]:not([inert] *)"),
+          ].every((item) => {
+            const box = item.getBoundingClientRect()
+            return (
+              box.height > 0 &&
+              box.bottom <= footer.bottom - 8 &&
+              footer.bottom <= panel.getBoundingClientRect().bottom + 1
+            )
+          })
+        }),
+      )
+      .toBe(true)
+  }
 })
 
 test("Islands search keeps its width and renders result details on desktop and mobile", async ({
@@ -414,6 +480,8 @@ test("the Chinese Framework workflow keeps host setup, rendering and layout in C
     .getByRole("banner")
     .getByRole("combobox", { name: "Framework", exact: true })
   await framework.click()
+  await page.getByRole("option", { name: "React", exact: true }).click()
+  await page.getByRole("combobox", { name: "Integration", exact: true }).click()
   await page.getByRole("option", { name: "Next.js", exact: true }).click()
   await expect(main).toContainText("--framework next")
   await framework.click()
@@ -540,6 +608,11 @@ test("the default header keeps desktop controls and uses a compact mobile toolba
   }
   await expect(framework).toHaveCount(0)
   await checkDesktop([language, search])
+  const [languageBox, searchWithoutFramework] = await Promise.all([
+    language.boundingBox(),
+    search.boundingBox(),
+  ])
+  expect(searchWithoutFramework!.y - languageBox!.y - languageBox!.height).toBeCloseTo(4)
   await openSite(page, "/zh-CN/framework/hosts/")
   await checkDesktop([language, framework, search])
   const dimensions = await Promise.all(
@@ -685,9 +758,12 @@ test("an explicit product choice updates the neutral homepage entry", async ({ p
 test("package installation shares remembered choices without saving an incoming URL", async ({
   page,
 }) => {
-  const path = "/framework/components/code/package-install/"
+  const path = "/framework/hosts/"
   await openSite(page, path)
-  const commands = page.locator("main [data-docs-package-install]").first().getByRole("tablist")
+  const commands = page
+    .locator("main .docs-tabs[data-docs-package-install]")
+    .first()
+    .getByRole("tablist")
   const pnpm = commands.getByRole("tab", { name: "pnpm", exact: true })
   await pnpm.click()
   await expect(page).toHaveURL(/\?pm=pnpm$/)

@@ -21,7 +21,7 @@ export function AppearanceOptions() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -47,7 +47,7 @@ The three options are mutually exclusive. System follows the host's color-scheme
 ## Rendering and projection
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -64,7 +64,7 @@ The boot script can read stored appearance before hydration. The preview shares 
 [`@docs-sdk-dev/solid/appearance`](/reference/api/solid-appearance/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/client`](/reference/api/react-client/)
 

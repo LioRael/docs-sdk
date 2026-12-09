@@ -1,3 +1,4 @@
+import { createComponent, merge } from "solid-js"
 import {
   Dialog,
   DialogTrigger,
@@ -56,4 +57,22 @@ export const ReferencePreview: {
   Trigger: typeof PopoverTrigger
   Content: typeof PopoverContent
   Close: typeof PopoverClose
-} = { Root: Popover, Trigger: PopoverTrigger, Content: PopoverContent, Close: PopoverClose }
+} = {
+  Root: Popover,
+  Trigger: (props) =>
+    createComponent(
+      PopoverTrigger,
+      merge(props, {
+        "data-docs-reference-trigger": "",
+      }),
+    ),
+  Content<Payload>(props: Parameters<typeof PopoverContent<Payload>>[0]) {
+    return createComponent(
+      PopoverContent<Payload>,
+      merge(props, {
+        "data-docs-reference-preview": "",
+      }),
+    )
+  },
+  Close: PopoverClose,
+}

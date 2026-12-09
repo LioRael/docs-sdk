@@ -293,7 +293,18 @@ function defaultHtmlPage(
           return [languageControl(placement)]
         return [editionControl(control.name)]
       }
-      return runtime ? [<DimensionSwitcher.Preference {...control.props} />] : []
+      return runtime
+        ? [
+            <DimensionSwitcher.Preference
+              {...control.props}
+              leading={
+                (placement === "header" || placement === "drawer") && (
+                  <DimensionLabel label={control.props.label} integration={key === "integration"} />
+                )
+              }
+            />,
+          ]
+        : []
     })
   const dimensionControls = (placement: string, name?: string) => controlsFor(placement, name)
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
@@ -323,7 +334,16 @@ function defaultHtmlPage(
   const uiSdk = !fumadocs
   const islandsSite = uiSdk && useBuiltInStyles && !customLayout
   const islands = islandsSite && assets.theme?.preset === "default"
-  const chrome = assets.theme?.chrome
+  const configuredChrome = assets.theme?.chrome
+  const chrome =
+    islands && configuredChrome
+      ? {
+          ...configuredChrome,
+          footer: configuredChrome.footer === "hidden" ? undefined : configuredChrome.footer,
+          mobileFooter:
+            configuredChrome.mobileFooter === "hidden" ? undefined : configuredChrome.mobileFooter,
+        }
+      : configuredChrome
   const integratedDimensions = islandsSite && !!products
   const appearanceControls = () => (
     <>
@@ -416,7 +436,9 @@ function defaultHtmlPage(
     inlineExamples: fumadocs,
     outlineRange,
     repository: islandsSite && !!repository,
+    chrome,
     dimensions: !!(manifest || products || editionState.dimensions.length),
+    integratedDimensions,
   })
   const resourcePlan = pageResources.islands
   const scrollToTop = islands ? (chrome?.scrollToTop ?? "auto") : "on"
@@ -433,6 +455,7 @@ function defaultHtmlPage(
               >
                 {dimensionControls("drawer", localeKey)}
                 {dimensionControls("drawer", "framework")}
+                {dimensionControls("drawer", "integration")}
               </div>
             </>
           )}
@@ -801,6 +824,7 @@ function defaultHtmlPage(
                 </div>
                 <div class="docs-header-preferences" data-docs-nav="header-preferences">
                   {integratedDimensions && dimensionControls("header", "framework")}
+                  {integratedDimensions && dimensionControls("header", "integration")}
                 </div>
               </div>
             )}
@@ -978,7 +1002,9 @@ function defaultHtmlPage(
         {controlsFor(
           "navigation.filters",
           undefined,
-          integratedDimensions ? [localeKey, "framework", "product", "packageManager"] : [],
+          integratedDimensions
+            ? [localeKey, "framework", "integration", "product", "packageManager"]
+            : [],
         )}
         {(!integratedDimensions ||
           editionState.dimensions.some(({ dimension }) => dimension !== localeKey)) &&
@@ -1646,7 +1672,7 @@ function defaultHtmlPage(
         data-docs-root="/"
         data-docs-islands-site={islandsSite ? "" : undefined}
         data-docs-islands-theme={islands ? "" : undefined}
-        {...themeChromeAttributes(assets.theme?.chrome)}
+        {...themeChromeAttributes(chrome)}
         data-lenso-docs={fumadocs ? "" : undefined}
         data-docs-appearance-default={appearance}
         data-docs-theme={appearance === "system" ? undefined : appearance}

@@ -4,8 +4,7 @@
  *
  * Keyboard readers reach the types through one Tab stop per code block, on its first typed identifier; the arrow
  * keys, Home and End move between identifiers, and the focused one shows its type and is described by the tooltip.
- * Pointer readers see the type while they point. The tooltip ignores the pointer, closes on Escape or when the
- * identifier loses the pointer and focus, and follows a focused identifier when the page scrolls.
+ * Pointer readers can move into the tooltip to select a type or read its documentation.
  */
 
 const blockSelector = "pre[data-docs-twoslash]"
@@ -46,6 +45,40 @@ function prepare(block: HTMLElement) {
   })
 }
 
+const tokenColor = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
+
+function writeType(code: HTMLElement, identifier: HTMLElement) {
+  const { docsType: text = "", docsTypeColors: encoded } = identifier.dataset
+  code.textContent = text
+  const palette = identifier
+    .closest<HTMLElement>(blockSelector)
+    ?.dataset.docsTypePalette?.split(";")
+  if (!encoded || !palette) return
+  const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+  const digits = encoded.match(/[0-9A-Za-z_-]|~[0-9]+\./g)
+  if (!digits || digits.length % 3 || digits.join("") !== encoded) return
+  const value = (digit: string) =>
+    digit[0] === "~" ? Number(digit.slice(1, -1)) : alphabet.indexOf(digit)
+  const fragment = code.ownerDocument.createDocumentFragment()
+  let offset = 0
+  for (let i = 0; i < digits.length; i += 3) {
+    const start = offset + value(digits[i]!)
+    const end = start + value(digits[i + 1]!)
+    const colors = palette[value(digits[i + 2]!)]
+    if (start < offset || end <= start || end > text.length || !colors) return
+    const [light = "", dark = ""] = colors.split(",")
+    fragment.append(text.slice(offset, start))
+    const token = code.ownerDocument.createElement("span")
+    token.style.setProperty("--docs-token-light", tokenColor.test(light) ? light : "currentColor")
+    token.style.setProperty("--docs-token-dark", tokenColor.test(dark) ? dark : "currentColor")
+    token.textContent = text.slice(start, end)
+    fragment.append(token)
+    offset = end
+  }
+  fragment.append(text.slice(offset))
+  code.replaceChildren(fragment)
+}
+
 function start(root: Document) {
   const controller = new AbortController()
   const { signal } = controller
@@ -56,10 +89,12 @@ function start(root: Document) {
   tooltip.hidden = true
   root.body.append(tooltip)
   let target: HTMLElement | undefined
+  let selecting = false
 
   const hide = () => {
     target?.removeAttribute("aria-describedby")
     target = undefined
+    selecting = false
     tooltip.hidden = true
   }
   const place = () => {
@@ -78,7 +113,7 @@ function start(root: Document) {
     hide()
     target = element
     const type = root.createElement("code")
-    type.textContent = element.dataset.docsType ?? ""
+    writeType(type, element)
     const nodes: Node[] = [type]
     if (element.dataset.docsTypeDocs) {
       const docs = root.createElement("p")
@@ -93,7 +128,22 @@ function start(root: Document) {
   const typed = (node: EventTarget | null) =>
     node instanceof Element ? node.closest<HTMLElement>(typeSelector) : null
 
+  function crossesGap(event: PointerEvent) {
+    if (!target) return false
+    const anchor = target.getBoundingClientRect()
+    const box = tooltip.getBoundingClientRect()
+    const [above, below] = box.top >= anchor.top ? [anchor, box] : [box, anchor]
+    return (
+      event.clientY >= above.bottom &&
+      event.clientY <= below.top &&
+      event.clientX >= Math.min(anchor.left, box.left) &&
+      event.clientX <= Math.max(anchor.right, box.right)
+    )
+  }
+  const inTooltip = (node: EventTarget | null) => node instanceof Node && tooltip.contains(node)
+  const overTooltip = () => tooltip.matches(":hover")
   const pointAt = (event: PointerEvent) => {
+    if (selecting || inTooltip(event.target) || crossesGap(event)) return
     const element = typed(event.target)
     if (element) show(element)
     else if (target && target !== root.activeElement) hide()
@@ -103,12 +153,29 @@ function start(root: Document) {
   root.addEventListener(
     "pointerout",
     (event) => {
-      if (
-        target &&
-        target !== root.activeElement &&
-        !(event.relatedTarget instanceof Node && target.contains(event.relatedTarget))
-      )
-        hide()
+      if (!event.relatedTarget && !selecting && target !== root.activeElement) hide()
+    },
+    { signal },
+  )
+  root.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (inTooltip(event.target)) selecting = true
+      else if (typed(event.target) !== target) hide()
+    },
+    { signal },
+  )
+  root.addEventListener(
+    "pointerup",
+    () => {
+      selecting = false
+    },
+    { signal },
+  )
+  root.addEventListener(
+    "pointercancel",
+    () => {
+      selecting = false
     },
     { signal },
   )
@@ -123,7 +190,7 @@ function start(root: Document) {
   root.addEventListener(
     "focusout",
     (event) => {
-      if (target && event.target === target) hide()
+      if (target && event.target === target && !selecting && !overTooltip()) hide()
     },
     { signal },
   )
@@ -155,8 +222,10 @@ function start(root: Document) {
   )
   root.defaultView!.addEventListener(
     "scroll",
-    () => {
-      if (target && (target === root.activeElement || target.matches(":hover"))) place()
+    (event) => {
+      if (inTooltip(event.target)) return
+      if (target && (target === root.activeElement || target.matches(":hover") || overTooltip()))
+        place()
       else hide()
     },
     { capture: true, passive: true, signal },

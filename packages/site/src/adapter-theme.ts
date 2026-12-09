@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { islandsRules, islandsStyleBoundary } from "./islands-style.js"
 import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
+import type { SiteStyleFeature } from "@docs-sdk-dev/node/internal/site-build"
 
 /** The standalone Site owns its document. Host integrations retain the subtree selectors in the source CSS. */
 function forWholeDocument(css: string) {
@@ -63,9 +64,13 @@ export async function themeStyles(
   ])
   type Feature =
     | "examples"
+    | "media"
     | "article"
+    | "article-controls"
+    | "article-tables"
     | "search-overlay"
     | "dimensions"
+    | "dimension-motion"
     | "home"
     | "outline-range"
     | "docked-outline"
@@ -76,9 +81,9 @@ export async function themeStyles(
   function split(css: string, collect: Map<Feature, string[]>) {
     if (!splitFeatures || fumadocs) return css
     const marker =
-      /\/\* docs:(?:end-)?(?:examples|article|search-overlay|dimensions|home|outline-range|docked-outline|chrome-controls|repository) \*\//
+      /\/\* docs:(?:end-)?(?:examples|media|article|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository) \*\//
     const shell = css.replace(
-      /\/\* docs:(examples|article|search-overlay|dimensions|home|outline-range|docked-outline|chrome-controls|repository) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
+      /\/\* docs:(examples|media|article|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
       (_, feature: Feature, block: string) => {
         if (marker.test(block)) throw new Error("Site feature styles must be separate blocks.")
         if (feature === "search-overlay" && !includeIslands) return block
@@ -186,25 +191,41 @@ ${responsive}
 }
 `
   }
-  const features = [...new Set([...sharedFeatures.keys(), ...islandsFeatures.keys()])].map(
-    (feature) => {
-      const common = sharedFeatures.get(feature)?.join("\n")
-      const scoped = islandsFeatures.get(feature)?.join("\n")
-      const css = common
-        ? "@layer docs.components {" +
-          forWholeDocument(common)
-            .replaceAll("/* mobile */560px", mobileBreakpoint)
-            .replaceAll("/* narrow */900px", narrowBreakpoint) +
-          "}"
-        : ""
-      const islandsCss = scoped
-        ? '@scope (html[data-docs-islands-site][data-docs-preset="default"]) {' +
-          islandsRules(scoped, islandsLayout.mobileBreakpoint, islandsLayout.narrowBreakpoint) +
-          "}"
-        : ""
-      return { feature, css: css + islandsCss }
-    },
-  )
+  const features: { feature: SiteStyleFeature; css: string }[] = [
+    ...new Set([...sharedFeatures.keys(), ...islandsFeatures.keys()]),
+  ].map((feature) => {
+    const common = sharedFeatures.get(feature)?.join("\n")
+    const scoped = islandsFeatures.get(feature)?.join("\n")
+    const css = common
+      ? "@layer docs.components {" +
+        forWholeDocument(common)
+          .replaceAll("/* mobile */560px", mobileBreakpoint)
+          .replaceAll("/* narrow */900px", narrowBreakpoint) +
+        "}"
+      : ""
+    const islandsCss = scoped
+      ? '@scope (html[data-docs-islands-site][data-docs-preset="default"]) {' +
+        islandsRules(scoped, islandsLayout.mobileBreakpoint, islandsLayout.narrowBreakpoint) +
+        "}"
+      : ""
+    return { feature, css: css + islandsCss }
+  })
+  const baseDimensions = features.find(({ feature }) => feature === "dimensions")
+  const animatedDimensions = features.find(({ feature }) => feature === "dimension-motion")
+  if (baseDimensions && animatedDimensions) {
+    animatedDimensions.css = baseDimensions.css + animatedDimensions.css
+  }
+  // Native examples can render any of these parts. Compress their common declarations together.
+  if (islandsFeatures.has("article-controls") && islandsFeatures.has("article-tables")) {
+    const css = features
+      .filter(
+        ({ feature }) =>
+          feature === "article" || feature === "article-controls" || feature === "article-tables",
+      )
+      .map(({ css }) => css)
+      .join("\n")
+    features.push({ feature: "article-rich", css })
+  }
   return {
     base: styles(),
     features,

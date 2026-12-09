@@ -323,8 +323,14 @@ export default defineConfig({ site: { title: "Docs" },
             0,
           ),
       )
-      expect(startupBytes, "Hydrated guide JavaScript budget in gzip bytes").toBeGreaterThan(0)
-      expect(startupBytes, "Hydrated guide JavaScript budget in gzip bytes").toBeLessThan(250_000)
+      expect(
+        startupBytes,
+        "Hydrated guide JavaScript transfer budget in encoded bytes",
+      ).toBeGreaterThan(0)
+      expect(
+        startupBytes,
+        "Hydrated guide JavaScript transfer budget in encoded bytes",
+      ).toBeLessThan(250_000)
       await page.getByRole("button", { name: "Copy code" }).first().click()
       await expect(page.getByRole("button", { name: "Copied" })).toBeVisible()
       await expect

@@ -30,7 +30,7 @@ export function ManifestEndpoint() {
 ```
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 ```tsx
 "use client"
@@ -66,7 +66,7 @@ Share the same endpoint identifier between generated facts and the page. Label f
 Use the OpenAPI provider for reference facts and Markdown output. The native parts compose a host-owned interface.
 
 <ContextContent>
-<When framework="next">
+<When framework="react" integration="next">
 
 Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
 
@@ -81,7 +81,7 @@ Compose these React parts in a Client Component with `'use client'` when using N
 [`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
 
 </When>
-<When framework="react next">
+<When framework="react">
 
 [`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
 

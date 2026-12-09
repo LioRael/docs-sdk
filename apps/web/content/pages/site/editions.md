@@ -46,7 +46,8 @@ Use `when` in frontmatter to make a document available under selected reading pr
 
 ```yaml
 when:
-  framework: [react, next]
+  framework: react
+  integration: next
 ```
 
 Set `defaults.when` in a folder's `_meta.json` to share a condition. Descendant folders, pages, and generated entries can add their own conditions. All inherited conditions must match. Use `[any, …]` to match one or more expressions, `[all, …]` to require each expression, and `[not, …]` to negate one expression. A match value of `null` checks that a reading choice is absent.
