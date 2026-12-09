@@ -7,3 +7,13 @@
 .framework-navigation-tree [role="treeitem"] {
   padding-block: 0.2rem;
 }
+
+/* Keep the portable summary for no-script and pending previews. */
+[data-docs-example-frame]:has(
+    > [data-docs-example-name="framework-navigation-tree"]
+      [data-docs-example-shared-fallback]
+      :is([data-docs-example-ready], [data-docs-mounted] [data-docs-component-root]:not(:empty))
+  )
+  > [data-docs-example-fallback] {
+  display: none;
+}

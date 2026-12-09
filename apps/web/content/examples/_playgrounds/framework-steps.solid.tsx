@@ -1,4 +1,5 @@
 import { Steps } from "@docs-sdk-dev/solid/content"
+import "./framework-steps.css"
 
 export function StepsExample(props: { start?: number; firstTitle?: string }) {
   return (
