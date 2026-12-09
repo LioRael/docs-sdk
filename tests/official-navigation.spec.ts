@@ -870,6 +870,36 @@ test("the default header keeps desktop controls and uses a compact mobile toolba
   expect(Math.abs(searchBox!.y - menuBox!.y)).toBeLessThan(1)
 })
 
+test("the compact outline keeps its padding and collapses the hidden return-to-top row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await openSite(page, "/framework/surfaces/")
+  const outline = page.locator(".islands-compact-outline")
+  const panel = outline.locator(":scope > nav")
+  const markdown = panel.getByRole("link", { name: "Open as Markdown" })
+  const backToTop = panel.locator("[data-docs-scroll-top-action]")
+  await outline.locator("summary").click()
+  await expect(panel).toHaveCSS("padding-block-start", "8px")
+  await expect(panel).toHaveCSS("padding-block-end", "8px")
+  await expect(markdown).toBeVisible()
+  await expect(backToTop).toHaveCSS("height", "0px")
+  const compact = (await panel.boundingBox())!
+  const lastAction = (await markdown.boundingBox())!
+  expect(compact.y + compact.height - lastAction.y - lastAction.height).toBeLessThanOrEqual(10)
+
+  const article = page.locator(".layout > main")
+  await article.evaluate((node) => (node.scrollTop = 180))
+  await expect(backToTop).toHaveAttribute("data-visible", "")
+  await expect(backToTop).toBeInViewport()
+  await expect.poll(async () => (await panel.boundingBox())!.height).toBeGreaterThan(compact.height)
+
+  await article.evaluate((node) => (node.scrollTop = 0))
+  await expect(backToTop).not.toHaveAttribute("data-visible")
+  await expect.poll(async () => (await panel.boundingBox())!.height).toBe(compact.height)
+})
+
 test("mobile menu hover stays within the current navigation item", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 })
   await openSite(page, "/get-started/quick-start/")
