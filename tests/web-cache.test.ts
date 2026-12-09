@@ -1,4 +1,3 @@
-import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
@@ -22,7 +21,7 @@ async function tree(directory: string): Promise<Record<string, string>> {
   return files
 }
 
-test("a fresh process validates nested CSS imports and URL assets before reusing a bundle", async (t) => {
+test("a fresh process checks CSS inputs, output and identity before reusing a bundle", async (t) => {
   const parent = resolve(".docs-sdk")
   await mkdir(parent, { recursive: true })
   const fixture = await mkdtemp(join(parent, "css-cache-"))
@@ -36,7 +35,7 @@ test("a fresh process validates nested CSS imports and URL assets before reusing
   const tile = join(fixture, "theme/tile.svg")
   await writeFile(tile, '<svg xmlns="http://www.w3.org/2000/svg"><title>first</title></svg>')
   await writeFile(tokens, css("green"))
-  const build = async () => {
+  const build = async (stylesheet = "body { color: red }") => {
     const { stdout } = await promisify(execFile)(
       process.execPath,
       [
@@ -47,48 +46,60 @@ test("a fresh process validates nested CSS imports and URL assets before reusing
       import { mkdtemp, readdir, readFile } from "node:fs/promises"
       import { join, resolve } from "node:path"
       const stage = await mkdtemp(resolve("stage-"))
-      const result = await buildSiteAssets(process.cwd(), stage, undefined, ["example.ts"], { directory: resolve("cache"), toolchain: "test" })
+      const result = await buildSiteAssets(process.cwd(), stage, process.argv[1], ["example.ts"], { directory: resolve("cache"), toolchain: "test" })
       const assets = join(stage, "public/assets")
       const styles = (await readdir(assets)).filter(name => name.endsWith(".css"))
-      console.log(JSON.stringify([result.cache, (await Promise.all(styles.map(file => readFile(join(assets, file), "utf8")))).join("")]))
+      console.log(JSON.stringify([result.cache, (await Promise.all(styles.map(file => readFile(join(assets, file), "utf8")))).join(""), result.identity]))
     `,
+        stylesheet,
       ],
       { cwd: fixture },
     )
-    return JSON.parse(stdout) as [string, string]
+    return JSON.parse(stdout) as [string, string, string]
   }
-  const [cold, first] = await build()
+  const [cold, first, firstIdentity] = await build()
   assert.equal(cold, "miss")
   assert.match(first, /--probe:green/)
-  assert.deepEqual(await build(), ["hit", first])
+  assert.deepEqual(await build(), ["hit", first, firstIdentity])
+  const [, newStyle, newStyleIdentity] = await build("body { color: blue }")
+  assert.match(newStyle, /color:\s*blue/)
+  assert.notEqual(newStyleIdentity, firstIdentity, "a different stylesheet is a different build")
   await writeFile(tokens, css("orange"))
   const [edited, second] = await build()
   assert.equal(edited, "miss")
   assert.match(second, /--probe:orange/)
   await writeFile(tile, '<svg xmlns="http://www.w3.org/2000/svg"><title>second</title></svg>')
-  const [assetEdit, third] = await build()
+  const [assetEdit, third, assetIdentity] = await build()
   assert.equal(assetEdit, "miss")
   assert.notEqual(third, second)
   await rm(tokens)
   await assert.rejects(build, /tokens\.css/)
   await writeFile(tokens, css("orange"))
-  assert.deepEqual(await build(), ["hit", third])
+  assert.deepEqual(await build(), ["hit", third, assetIdentity])
 })
 
 test("cold and warm previews replay captured example styles and environment files", async (t) => {
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/style-replay-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  await copyPlayground(root)
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await mkdir(join(root, "site/examples"), { recursive: true })
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const example = join(root, "site/examples/callout.tsx")
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
   await writeFile(
-    example,
-    'import "../theme/entry.css"\n' +
-      (await readFile(example, "utf8")).replace(
-        'title="Before publishing"',
-        "title={import.meta.env.VITE_DOCS_REPLAY_EDITION}",
-      ),
+    join(root, "docs.config.ts"),
+    `import { defineExample } from "@docs-sdk-dev/core"
+    export default { examples: [
+      defineExample({ id: "callout", source: "site/examples/callout.tsx", markdown: "Callout" }),
+    ] }`,
+  )
+  await writeFile(
+    join(root, "content/pages/start.mdx"),
+    '# Start\n\n<Playground ref="callout" />\n',
+  )
+  await writeFile(
+    join(root, "site/examples/callout.tsx"),
+    'import "../theme/entry.css"\nexport default () => <strong>{import.meta.env.VITE_DOCS_REPLAY_EDITION}</strong>\n',
   )
   const environment = join(root, ".env.production")
   await writeFile(environment, "VITE_DOCS_REPLAY_EDITION=CapturedSummer")
@@ -349,35 +360,6 @@ test("dotenv changes are attributed to web output without exposing private file 
       [".env.production", "removed", "projection"],
     ],
   )
-})
-
-test("a build's identity covers what it ships, so a changed adapter style or script is a new revision", async () => {
-  const { buildSiteAssets } = await import("@docs-sdk-dev/site/adapter")
-  const source = process.cwd()
-  await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
-  const root = await mkdtemp(resolve(source, ".docs-sdk/identity-"))
-  try {
-    const cache = { directory: join(root, "cache"), toolchain: "t" }
-    const build = async (css: string) => {
-      const stage = await mkdtemp(join(root, "stage-"))
-      return buildSiteAssets(source, stage, css, [], cache)
-    }
-    const first = await build("body { color: red }")
-    const again = await build("body { color: red }")
-    assert.deepEqual([first.cache, again.cache], ["miss", "hit"])
-    assert.equal(
-      again.identity,
-      first.identity,
-      "a cached build of the same inputs has the same identity",
-    )
-    assert.notEqual(
-      (await build("body { color: blue }")).identity,
-      first.identity,
-      "a different stylesheet is a different build",
-    )
-  } finally {
-    await rm(root, { recursive: true, force: true })
-  }
 })
 
 test("effective Vite environment and installed dependency bytes invalidate cached example chunks", async (t) => {
