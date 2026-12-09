@@ -58,6 +58,28 @@ test("native stylesheet closures stay route-local while unknown SSR branches ret
   })
 })
 
+test("the page plan bundles disclosure styles only with a sidebar that uses them", () => {
+  const featureStyles = {
+    "/theme.css": "theme",
+    "/components.css": "document-components",
+    "/sidebar.css": "sidebar-theme",
+    "/sidebar-components.css": "sidebar-document-components",
+  } as const
+  const assets = { featureStyles, styles: Object.keys(featureStyles) }
+  const plan = (html: string, sidebarDisclosure: boolean) =>
+    planPageResources({ sections: [{ artifacts: [{ html }] }] } as Document, assets, {
+      customRenderers: false,
+      inlineExamples: false,
+      restricted: false,
+      sidebarDisclosure,
+    }).styles.map(({ href }) => href)
+
+  assert.deepEqual(plan("", false), ["/theme.css"])
+  assert.deepEqual(plan("", true), ["/sidebar.css"])
+  assert.deepEqual(plan("<div data-docs-callout></div>", false), ["/components.css"])
+  assert.deepEqual(plan("<div data-docs-callout></div>", true), ["/sidebar-components.css"])
+})
+
 test("the page plan selects styles and optional runtime from compiled content", () => {
   const assets = {
     script: "/assets/bootstrap.js",

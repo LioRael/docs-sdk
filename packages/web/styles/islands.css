@@ -197,6 +197,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
+  /* docs:sidebar-disclosure */
   .layout .sidebar .nav-folder:not([data-collapsed]) {
     margin: 0;
 
@@ -309,6 +310,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       }
     }
   }
+
+  /* docs:end-sidebar-disclosure */
 
   .layout .outline [data-docs-toc] a {
     border-inline-start: 0;

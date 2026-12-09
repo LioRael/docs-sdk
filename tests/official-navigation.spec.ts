@@ -83,6 +83,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     await page.emulateMedia({ reducedMotion: "reduce" })
     await openSite(page, "/sdk/sdk-validation/")
+    await expect(page.locator('link[data-docs-page-style^="sidebar-"]')).toHaveCount(1)
     const mobile = width < 760
     const menu = page.getByRole("button", { name: "Menu", exact: true })
     const sidebar = page.locator(mobile ? ".sidebar .nav-mobile" : ".sidebar .nav-desktop")
