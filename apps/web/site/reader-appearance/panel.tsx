@@ -15,7 +15,7 @@ import {
 } from "@ui-sdk/solid/segmented-control"
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
 import { render } from "@solidjs/web"
-import { createSignal } from "solid-js"
+import { createSignal, Show } from "solid-js"
 import type { Choices, Labels } from "./client.js"
 
 type Update = (value: Choices, reset?: boolean) => void
@@ -114,15 +114,17 @@ export function openReaderPanel(
             </div>
           </div>
           <div class="reader-settings-options">
-            <label class="reader-settings-row">
-              {text.header}
-              <Switch
-                checked={settings().header ?? initial[0] !== "hidden"}
-                onCheckedChange={(header) => update({ ...settings(), header })}
-              >
-                <SwitchThumb />
-              </Switch>
-            </label>
+            <Show when={!mobile()}>
+              <label class="reader-settings-row">
+                {text.header}
+                <Switch
+                  checked={settings().pageHeader ?? initial[0] === "top"}
+                  onCheckedChange={(pageHeader) => update({ ...settings(), pageHeader })}
+                >
+                  <SwitchThumb />
+                </Switch>
+              </label>
+            </Show>
             <label class="reader-settings-row">
               {text.footer}
               <Switch

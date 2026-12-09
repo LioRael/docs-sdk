@@ -3853,7 +3853,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       --islands-sidebar-header-space: calc(var(--islands-sidebar-header-size) + 10px);
 
       &:has(> .bar > [data-docs-nav="primary"]:not(:empty)) {
-        --islands-sidebar-sections-row: 44px;
+        --islands-sidebar-sections-row: var(--islands-horizontal-section-size, 44px);
       }
 
       &:has(> .bar .ui-quickstart) {
@@ -4134,7 +4134,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
-  :scope[data-docs-sections="vertical"]:not([data-docs-header="top"], [data-docs-header="hidden"]) {
+  :scope[data-docs-sections="vertical"]:not([data-docs-header="hidden"]) {
     .layout .sidebar .docs-sidebar-sections {
       display: grid;
       gap: 2px;
@@ -4197,19 +4197,33 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         [data-docs-header="top"],
         [data-docs-header="hidden"]
       ) {
-      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail) > .bar {
-        .docs-header-dimensions:has(.docs-language-picker:not(:empty)):has(
-            .docs-header-preferences:not(:empty)
-          ) {
+      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
+        > .bar:has(.docs-language-picker > :not([hidden])):has(
+          .docs-header-preferences > :not([hidden])
+        ) {
+        --islands-sidebar-language-row: auto;
+        --islands-sidebar-preference-row: 0px;
+        block-size: auto;
+
+        .docs-header-dimensions {
           --docs-dimension-stack-display: grid;
-          grid-area: 3 / 1 / 5 / -1;
-          grid-auto-rows: 1fr;
+          grid-area: 3 / 1 / 4 / -1;
+          grid-auto-rows: max-content;
+          margin-block-end: 10px;
           border-radius: var(--islands-control-radius);
           background: var(--docs-color-surface);
 
           > * {
             grid-area: auto;
             min-inline-size: 0;
+          }
+
+          .docs-header-preferences {
+            display: contents;
+
+            > :not([hidden]) {
+              box-shadow: inset 0 1px color-mix(in srgb, var(--fg) 14%, transparent);
+            }
           }
         }
       }
@@ -4219,9 +4233,14 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   @media (width <= /* islands mobile */ 760px) {
     :scope[data-docs-selector-style="group"] .docs-drawer-dimensions:has(> :nth-child(2)) {
       --docs-dimension-stack-display: grid;
-      --drawer-preference-size: 32px;
+      grid-template-rows: none;
+      grid-auto-rows: max-content;
       border-radius: var(--islands-control-radius);
       background: var(--docs-color-surface);
+
+      > :is(.docs-language-picker, [data-docs-switcher]) {
+        grid-row: auto;
+      }
     }
   }
 
@@ -4272,6 +4291,23 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   @media (width > /* islands mobile */ 760px) {
     :scope[data-docs-header="top"] {
       --islands-header-block-size: var(--docs-layout-header-height);
+
+      :is(body, [data-docs-islands-shell]) > .bar {
+        .ui-header-actions,
+        .docs-header-preferences {
+          gap: 8px;
+        }
+
+        .docs-header-dimensions
+          :is(.docs-header-menu-trigger, [data-slot="select-trigger"], .docs-preference-fallback),
+        .search [data-slot="dialog-trigger"] {
+          background: var(--docs-color-surface);
+
+          &:is(:hover, :focus-visible, [aria-expanded="true"], [data-open]) {
+            background: var(--islands-hover);
+          }
+        }
+      }
     }
 
     :scope[data-docs-header="hidden"] :is(body, [data-docs-islands-shell]) > .bar {
@@ -4282,9 +4318,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       padding-block-start: 24px;
     }
 
-    :scope[data-docs-sections="vertical"]:not([data-docs-header="top"], [data-docs-header="hidden"])
+    :scope[data-docs-sections="vertical"]:not([data-docs-header="hidden"])
       :is(body, [data-docs-islands-shell]):has(> .layout .docs-sidebar-sections) {
-      --islands-sidebar-sections-row: 0px;
+      --islands-horizontal-section-size: 0px;
 
       > .bar > .docs-product-sections {
         display: none;
