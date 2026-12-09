@@ -2,7 +2,7 @@ import { readFile, readdir } from "node:fs/promises"
 import { createServer } from "node:http"
 import { extname, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
-import { gzipSync } from "node:zlib"
+import { brotliCompressSync, constants, gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
@@ -101,6 +101,10 @@ async function openRuntime() {
       type,
       body,
       gzip: type.startsWith("text/") ? gzipSync(body) : undefined,
+      br:
+        type === "text/javascript" && !dev
+          ? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } })
+          : undefined,
     })
   }
 
@@ -211,19 +215,20 @@ async function openRuntime() {
     if (pathname.startsWith("/resource-assets/")) return response.writeHead(404).end()
     const asset = assets.get(pathname)
     if (asset) {
-      const gzip =
-        asset.gzip &&
+      const accepts = (name) =>
         request.headers["accept-encoding"]?.split(",").some((part) => {
           const [encoding, weight] = part.split(";")
-          return encoding.trim() === "gzip" && (!weight || Number(weight.split("=")[1]) > 0)
+          return encoding.trim() === name && (!weight || Number(weight.split("=")[1]) > 0)
         })
+      const encoding =
+        asset.br && accepts("br") ? "br" : asset.gzip && accepts("gzip") ? "gzip" : undefined
       return response
         .writeHead(200, {
           "content-type": asset.type,
           ...(asset.gzip && { vary: "Accept-Encoding" }),
-          ...(gzip && { "content-encoding": "gzip" }),
+          ...(encoding && { "content-encoding": encoding }),
         })
-        .end(gzip ? asset.gzip : asset.body)
+        .end(encoding ? asset[encoding] : asset.body)
     }
 
     const route = pathname.endsWith("/") ? pathname : pathname + "/"

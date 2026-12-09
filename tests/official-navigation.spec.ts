@@ -81,11 +81,9 @@ test("the brand menu uses keyboard navigation and follows the current product th
   await openSite(page, "/get-started/introduction/?ctx.framework=react")
   const trigger = page.getByRole("combobox", { name: "Docs Site product" })
   await expect(trigger).toHaveText("Site")
-  await expect(trigger).toHaveAttribute("data-docs-product-prefix", "Docs")
-  await expect(page.getByRole("banner").locator("[data-docs-resume-product]")).toBeHidden()
-  expect(await trigger.evaluate((node) => getComputedStyle(node, "::before").content)).toBe(
-    '"Docs"',
-  )
+  const brand = page.getByRole("banner").getByRole("link", { name: "Docs", exact: true })
+  await expect(brand).toBeVisible()
+  expect(await trigger.evaluate((node) => getComputedStyle(node, "::before").content)).toBe("none")
   await trigger.evaluate((node) => {
     const measure = new MutationObserver(() => {
       if (node.hasAttribute("data-select-resizing")) {

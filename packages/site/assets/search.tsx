@@ -225,8 +225,9 @@ function Search(props: {
       if (scope) context.product = scope
       else delete context.product
     }
+    const useActiveLocale = props.islands && props.locales.length > 1
     const baseUrl =
-      scoped && !selectedLocale()
+      scoped && !selectedLocale() && !useActiveLocale
         ? new URL("../all/", new URL(props.baseUrl, document.baseURI)).pathname
         : language &&
             !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") &&
