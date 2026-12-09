@@ -45,7 +45,7 @@ const releasePins: readonly {
     },
   },
   {
-    version: "0.5.0",
+    version: "0.6.0",
     role: "current",
     config: "@docs-sdk-dev/node/config",
     rendererDependencies: [
@@ -56,17 +56,17 @@ const releasePins: readonly {
     ],
     integrity: {
       "@docs-sdk-dev/cli":
-        "sha512-DU+dcTbTpr8Eda4O0wsZAf9FMsrY3AFU3MceIl5DYxuPOjblRCTD45EFT4Z8z10TsnNwxtwAlQWK8B7fjyzzaQ==",
+        "sha512-VUriu4KAxsu0tIQ7vzrkKvK5S9JI6Nin1iTLFJh98J8m/1UytL2obzoa6YXGqyPMgEBe5a7FPpFuVemdn1RUfg==",
       "@docs-sdk-dev/core":
-        "sha512-PFkebKWsxF03s0dT5N2iUE20y1O0mzZs6Ze7mTkPCW5BQ8DPUwyY4kvaMJ/lhQrCQ5o4c5PA/iWZQiDkcivi0Q==",
+        "sha512-Vulkab+o+oopcEJXnQIhRMDBu1I/KqwwwqhasqqtsVgZIzHXs3BUPtdQfq55vD/cKUp38u6WEPMyJfZPCh9piQ==",
       "@docs-sdk-dev/node":
-        "sha512-2TFS5UBTiEbIaDKJVueb3Ps9NiDBevKMyq86bNeJNZnBA37HSWwjuLX2EA3TjS+gRRO4j+5P+1pxjncHfNy2XQ==",
+        "sha512-HomzowkatjooEhR6kOv0e6HMnzx/EmdFwtQ4nzllFAap+CosTmpgUdMVxMU8RZfLB9pM12ZM+lnR1hJBhMoEGg==",
       "@docs-sdk-dev/site":
-        "sha512-CxvirIzEqhg62wSe5X3kREOvDR/N4l12ofo+T69yX0cL3/8Xy7dY7wrgZH8dwMydxLL2xsU9ag1KYsj2MG+4fQ==",
+        "sha512-QvT6vq4Yn9kCz73M733uFqo4L7qvbGqzFuJjNgo4tVoLpqJUxNNqnslDeL79Ta9TDHyuCkvuLFc6w0+SlByTrA==",
       "@docs-sdk-dev/solid":
-        "sha512-B/4rQW3bmoS7DiLdzKKb//BXVGEuLsDz4Dp3umE6Hkc7B/AQDVzAVBqJCp1/Z5YzKDyJ03vvbYn65tZgAW7iAw==",
+        "sha512-gFnGDMW7WLeYTp2xolkX3PJURjxRpMf5xf8n7zNS84iw1/XmCWMIeDGWv1o7y1Gm9YR9VfyZG8fvb4RYWcK9bg==",
       "create-docs-sdk":
-        "sha512-4D31CeKJxt5niYZYffL17JdmUYnT6cXF13cOrQusF9g3JPJ5S+iO0UAg4ktarmveH40h+Z3jYJS6jaYM+8M3EQ==",
+        "sha512-1ZdSgUtuTUwzVRub/6A2e6PQOOjNqUJ4y8VgCJ46SSQSt9ph0UV/n4JO9DvfSPRmV1Tamg3QdH0JFLB/QUPczw==",
     },
   },
 ]
