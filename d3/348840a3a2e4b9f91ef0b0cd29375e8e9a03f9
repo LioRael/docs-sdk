@@ -1,0 +1,20 @@
+packages/site/assets/render.tsx
+  s_35a617958be516::t_1b9a80028df348 357,359-361
+  s_35a617958be516::t_cf0517f743514b 358,514,1041
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3348840a3a2e4b9f91ef0b0cd29375e8e9a03f9",
+  "prompts": {},
+  "sessions": {
+    "s_35a617958be516": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e00c679-0488-4750-a189-db6182bb31a2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
