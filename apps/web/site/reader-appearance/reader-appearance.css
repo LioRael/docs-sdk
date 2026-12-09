@@ -158,19 +158,6 @@
   }
 }
 
-/* Keep Search and the drawer reachable when the reader hides the mobile header branding. */
-@media (width <= 760px) {
-  html[data-docs-header="hidden"]:has([data-official-reader-settings]) {
-    --docs-mobile-header: 40px;
-  }
-  html[data-docs-header="hidden"]:has([data-official-reader-settings])
-    body
-    > .bar
-    > :is(.brand, .docs-product-brand, .docs-product-sections) {
-    display: none;
-  }
-}
-
 @media (width > 1120px) {
   html:has([data-docs-appearance-location="outline"] > [data-docs-appearance]:not([hidden]))
     [data-official-reader-settings] {
