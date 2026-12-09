@@ -164,7 +164,11 @@ export function workbenchHandler(root: string) {
               )?.source,
           }))
           if (url.pathname.startsWith(path + "/sidebar-create-")) {
-            const matches = pages.filter(({ route }) => route === input.route)
+            const body: unknown = input
+            if (typeof body !== "object" || body === null || Array.isArray(body))
+              throw new Error("Expected a page creation request.")
+            const { route: requestedRoute, slug, title, review } = body as Record<string, unknown>
+            const matches = pages.filter(({ route }) => route === requestedRoute)
             const page = matches.length === 1 && matches[0]
             const file = page && page.file
             if (!file || !page || Object.keys(page.identity.dimensions).length)
@@ -177,7 +181,6 @@ export function workbenchHandler(root: string) {
                 : folder.replace(/^content\/(?:pages\/)?/, "")
             if (!file.startsWith("content/") || relative !== page.identity.scope)
               throw new Error("This document’s navigation scope differs from its source folder.")
-            const { slug, title, review } = input
             if (
               typeof slug !== "string" ||
               !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
@@ -193,8 +196,11 @@ export function workbenchHandler(root: string) {
             )
               throw new Error("Use a new page name and a single line of plain title text.")
             const applying = url.pathname === path + "/sidebar-create-apply"
-            if (applying && (typeof review !== "string" || !/^[0-9a-f]{64}$/.test(review)))
-              throw new Error("Review the new page before creating it.")
+            const reviewed =
+              applying && typeof review === "string" && /^[0-9a-f]{64}$/.test(review)
+                ? { review }
+                : undefined
+            if (applying && !reviewed) throw new Error("Review the new page before creating it.")
             const address = relative ? relative + "/" + slug : slug
             const created = await newDocument(
               root,
@@ -202,7 +208,7 @@ export function workbenchHandler(root: string) {
                 path: address,
                 title: title.trim(),
                 format: "markdown",
-                ...(applying && { review }),
+                ...reviewed,
               },
               folder + "/" + slug + ".md",
             )

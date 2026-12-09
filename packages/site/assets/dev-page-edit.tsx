@@ -1,7 +1,7 @@
 import { mountSidebarEditor } from "./dev-sidebar-edit.tsx"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
-import { createMemo, createSignal, onCleanup, Show } from "solid-js"
+import { createMemo, createSignal, onCleanup, Show, untrack } from "solid-js"
 
 type ProseTarget = { range: readonly [number, number]; depth?: number; value: string }
 type FieldTarget = { range: readonly [number, number]; value: string; syntax: "yaml" | "heading" }
@@ -139,6 +139,15 @@ function inlineNode(
   }
 }
 
+function outlineHash(href: string | null) {
+  if (!href?.startsWith("#")) return undefined
+  try {
+    return decodeURIComponent(href)
+  } catch {
+    return href
+  }
+}
+
 function mountProse(
   article: Element,
   targets: ProseTarget[],
@@ -189,7 +198,8 @@ function mountProse(
           : element.closest("section[id]")?.id
             ? "#" + element.closest("section[id]")!.id
             : undefined))
-    const toc = href
+    const fragment = href ? outlineHash(href) : undefined
+    const toc = fragment
       ? Array.from(
           document.querySelectorAll<HTMLAnchorElement>(
             '[data-docs-toc] a[href], [data-slot="docs-outline"] a[href], .outline a[href], [data-fumadocs-toc] a[href], .docs-outline-list a[href]',
@@ -203,7 +213,8 @@ function mountProse(
               : Array.from(link.childNodes).find(
                   (item) => item.nodeType === Node.TEXT_NODE && item.textContent === target.value,
                 )
-          return link.getAttribute("href") === href && label?.textContent === target.value
+          return outlineHash(link.getAttribute("href")) === fragment &&
+            label?.textContent === target.value
             ? [label]
             : []
         })
@@ -249,7 +260,7 @@ function PageEditor(props: {
     for (const cleanup of cleanups) cleanup()
   })
   const isDirty = createMemo(() => Object.keys(changes()).length > 0)
-  props.dirty.current = isDirty
+  untrack(() => (props.dirty.current = isDirty))
 
   function draft(target: FieldTarget | ProseTarget, text: string) {
     const syntax = "syntax" in target ? target.syntax : "prose"
@@ -265,7 +276,10 @@ function PageEditor(props: {
     setStatus(error instanceof Error ? error.message : String(error))
   }
 
-  void props.request<EditSource>("inline-source", { route: props.route }).then((current) => {
+  const loadSource = untrack(() =>
+    props.request<EditSource>("inline-source", { route: props.route }),
+  )
+  void loadSource.then((current) => {
     if (closed) return
     for (const key of ["title", "description"] as const) {
       const target = current[key]
@@ -300,7 +314,9 @@ function PageEditor(props: {
     } of Object.values(changes()).sort((a, b) => b.range[0] - a.range[0])) {
       if (
         syntax !== "yaml" &&
-        (!text.trim() || /[\r\n`*_<>\[\]\\{}#&]|^\s*(?:[=~+-]|\d+[.)]\s)/.test(text))
+        (!text.trim() ||
+          /[\r\n`*_<>\[\]\\{}#]|^\s*(?:[=~+-]|\d+[.)]\s)/.test(text) ||
+          /&(?:[a-z][a-z\d]*|#(?:x[\da-f]+|\d+));/i.test(text))
       ) {
         setStatus("Use plain text for inline edits. For Markdown formatting, open Workbench.")
         return

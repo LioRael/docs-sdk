@@ -478,20 +478,34 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await expect(title).toHaveText("First page")
     await title.fill("Revised page")
     await description.fill("Revised intro")
-    await heading.fill("New section")
-    await expect(tocLabel).toHaveText("New section")
+    const revisedHeading = "研发与测试 / R&D"
+    await heading.fill(revisedHeading)
+    await expect(tocLabel).toHaveText(revisedHeading)
     expect(await readFile(file, "utf8")).toBe(original)
     await page.getByRole("button", { name: "Save page" }).click()
     await expect(page.getByRole("heading", { name: "Revised page" })).toBeVisible({
       timeout: 20_000,
     })
-    await expect(page.locator('a[href="#new-section"]').first()).toBeAttached()
+    const savedHeading = page.getByRole("heading", { name: revisedHeading, exact: true })
+    await expect(savedHeading).toBeVisible()
+    const headingId = await savedHeading.getAttribute("id")
+    expect(headingId).toBeTruthy()
+    const savedOutline = page
+      .locator("[data-docs-toc]")
+      .getByRole("link", { name: revisedHeading, exact: true })
+      .first()
+    await expect(savedOutline).toHaveAttribute("href", "#" + encodeURIComponent(headingId!))
     const updated = original
       .replace("First page", "Revised page")
       .replace("Original intro", '"Revised intro"')
-      .replace("Old section", "New section")
+      .replace("Old section", revisedHeading)
     expect(await readFile(file, "utf8")).toBe(updated)
     await openEditor()
+    const reopenedHeading = page.getByRole("textbox", { name: revisedHeading, exact: true })
+    await reopenedHeading.fill("研发与测试 / R&D 进阶")
+    await expect(
+      page.locator("[data-docs-toc]").getByRole("link", { name: "研发与测试 / R&D 进阶" }).first(),
+    ).toBeVisible()
     await description.fill("Keep this draft")
     await expect(page.getByRole("button", { name: "Save page" })).toBeEnabled()
     await writeFile(file, updated.replace("First paragraph.", "Third-party update."))
