@@ -75,6 +75,51 @@ for (const width of [390, 1440]) {
   })
 }
 
+for (const width of [390, 1440]) {
+  test(`the official product switcher uses one presentation on every product at ${width}px`, async ({
+    browser,
+    page,
+  }) => {
+    const staticContext = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width, height: 844 },
+    })
+    try {
+      const staticPage = await staticContext.newPage()
+      await page.setViewportSize({ width, height: 844 })
+      await openSite(staticPage, "/")
+      await openSite(page, "/")
+      for (const [route, product] of [
+        ["/", "Site"],
+        ["/get-started/introduction/", "Site"],
+        ["/get-started/installation/", "Site"],
+        ["/framework/overview/", "Framework"],
+        ["/sdk/overview/", "SDK"],
+      ]) {
+        const name = "Docs " + product + " product"
+        for (const target of [staticPage, page]) {
+          await target.goto(origin + route)
+          const header = target.getByRole("banner")
+          const brand = header.getByRole("link", { name: "Docs", exact: true })
+          const trigger =
+            target === staticPage
+              ? header.locator("[data-docs-products-fallback] summary")
+              : header.getByRole("combobox", { name, exact: true })
+          await expect(brand).toBeVisible()
+          await expect(trigger).toHaveAccessibleName(name)
+          await expect(trigger).toHaveText(product)
+          await expect(trigger).toHaveAttribute("data-docs-product-prefix", "Docs")
+          expect(await trigger.evaluate((node) => getComputedStyle(node, "::before").content)).toBe(
+            "none",
+          )
+        }
+      }
+    } finally {
+      await staticContext.close()
+    }
+  })
+}
+
 test("the brand menu uses keyboard navigation and follows the current product through history", async ({
   page,
 }) => {
@@ -752,6 +797,17 @@ test("an explicit product choice updates the neutral homepage entry", async ({ p
   await expect(page.locator("[data-docs-resume-product]")).toHaveAttribute(
     "href",
     "/framework/overview/",
+  )
+  await page.getByRole("combobox", { name: "Docs Site product" }).click()
+  // Choose the first product from another product, just like any other choice.
+  await page.getByRole("option", { name: "Docs SDK", exact: true }).click()
+  await page.getByRole("combobox", { name: "Docs SDK product" }).click()
+  await page.getByRole("option", { name: "Docs Site", exact: true }).click()
+  await expect(page).toHaveURL(/\/get-started\/introduction\/$/)
+  await page.goto(origin + "/")
+  await expect(page.locator("[data-docs-resume-product]")).toHaveAttribute(
+    "href",
+    "/get-started/introduction/",
   )
 })
 
