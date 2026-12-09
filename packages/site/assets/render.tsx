@@ -434,6 +434,29 @@ function defaultHtmlPage(
         : sidebarView
           ? hasDisclosure(sidebarView.nodes)
           : navigation.sections.some((section) => section.children.length > 0)))
+  const outlineMarkdown = islandsSite && document.key === "404" ? undefined : markdownHref
+  const outlineTop = toc && outline.length > 1
+  const hasOutlineActions =
+    showOutlineActions &&
+    (outlineMarkdown ||
+      outlineTop ||
+      edit ||
+      theme.OutlineActions ||
+      theme.slots?.["outline.actions"])
+  const hasOutlineRail = !full && !home && applicable && (!islandsSite || document.key !== "404")
+  const hasCompactOutline = hasOutlineRail && toc && outline.length > 0
+  const hasCompactActions =
+    islandsSite && applicable && document.key !== "404" && !hasCompactOutline && hasOutlineActions
+  if (!homePages.has(documents))
+    homePages.set(documents, documents.find((page) => page.presentation?.layout === "home") ?? null)
+  const homePage = homePages.get(documents)
+  const quickstartActions: unknown =
+    uiSdk && homePage?.presentation?.layout === "home" ? homePage.presentation.actions : undefined
+  const quickstartHref =
+    Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
+      ? quickstartActions[0].href
+      : undefined
+  const automaticHeader = !fumadocs && (!islands || navigation.sections.length > 1)
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
     customRenderers: !!(
@@ -455,8 +478,10 @@ function defaultHtmlPage(
     outlineRange,
     repository: islandsSite && !!repository,
     sidebarDisclosure,
+    wideArticleActions: hasCompactActions && !hasOutlineRail ? true : undefined,
     chrome,
     dimensions: !!(manifest || products || editionState.dimensions.length),
+    sidebarHeaderControls: islandsSite && !!(quickstartHref || headerView || automaticHeader),
     integratedDimensions,
   })
   const resourcePlan = pageResources.islands
@@ -694,15 +719,6 @@ function defaultHtmlPage(
         )}
       </div>
     )
-  if (!homePages.has(documents))
-    homePages.set(documents, documents.find((page) => page.presentation?.layout === "home") ?? null)
-  const homePage = homePages.get(documents)
-  const quickstartActions: unknown =
-    uiSdk && homePage?.presentation?.layout === "home" ? homePage.presentation.actions : undefined
-  const quickstartHref =
-    Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
-      ? quickstartActions[0].href
-      : undefined
   const productBrand = (mobile = false) =>
     products && (
       <div
@@ -807,7 +823,7 @@ function defaultHtmlPage(
           <NavigationTree state={headerView} icon={navigationIcon} />
         </nav>
       ) : (
-        !fumadocs && (
+        automaticHeader && (
           <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
             {siblings(navigation.sections, activeNode, (section) => (
               <a aria-current={section.active ? "true" : undefined} href={firstRoute(section)}>
@@ -1375,17 +1391,6 @@ function defaultHtmlPage(
         </PageNavigation.Root>
       </Pagination>
     )
-  const outlineMarkdown = markdownHref
-  const outlineTop = toc && outline.length > 1
-  const hasOutlineActions =
-    showOutlineActions &&
-    (outlineMarkdown ||
-      outlineTop ||
-      edit ||
-      theme.OutlineActions ||
-      theme.slots?.["outline.actions"])
-  const hasOutlineRail = !full && !home && applicable && (!islandsSite || document.key !== "404")
-  const hasCompactOutline = hasOutlineRail && toc && outline.length > 0
   const articleMetadata = pageContextAttributes(document, site, contextPage, markdownHref, snapshot)
   const article = () => (
     <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
@@ -1400,9 +1405,9 @@ function defaultHtmlPage(
       />
       {islandsSite && (
         <>
-          {!hasCompactOutline && hasOutlineActions && (
+          {!hasCompactOutline && hasOutlineActions && (!hasCompactActions || !hasOutlineRail) && (
             <div
-              data-docs-article-actions={hasOutlineRail ? "compact" : ""}
+              data-docs-article-actions={hasCompactActions ? "wide" : ""}
               style="margin-block-start:16px"
             >
               {outlineActions()}
@@ -1419,7 +1424,8 @@ function defaultHtmlPage(
         <Slot name="outline.actions">
           <OutlineActions {...region}>
             {outlineMarkdown && (
-              <a href={markdownHref} target="_blank" rel="noreferrer" data-docs-open-markdown>
+              <a href={outlineMarkdown} target="_blank" rel="noreferrer" data-docs-open-markdown>
+                {labels.openAsMarkdown}
                 <svg
                   width="16"
                   height="16"
@@ -1431,7 +1437,6 @@ function defaultHtmlPage(
                 >
                   <path d="M7 17 17 7M7 7h10v10" />
                 </svg>
-                {labels.openAsMarkdown}
               </a>
             )}
             {edit && (
@@ -1465,25 +1470,38 @@ function defaultHtmlPage(
         </Slot>
       </div>
     )
+  const compactOutline = () =>
+    (hasCompactActions ||
+      (hasCompactOutline && (islandsSite || theme.slots?.["outline.compact"]))) && (
+      <Slot name="outline.compact">
+        <IslandsOutline
+          label={labels.onThisPage}
+          actions={outlineActions()}
+          viewportRange={outlineRange}
+        >
+          {hasCompactOutline && outlineLinks()}
+        </IslandsOutline>
+      </Slot>
+    )
   const desktopOutline = () =>
-    hasOutlineRail && (
+    !hasOutlineRail ? (
+      hasCompactActions && (
+        <div
+          class={docsChrome.outlineRail.className}
+          style="display:contents"
+          data-docs-page-region="outline"
+        >
+          {compactOutline()}
+        </div>
+      )
+    ) : (
       <Outline {...region}>
         {uiSdk ? (
           <div
             class={docsChrome.outlineRail.className}
             data-docs-page-region={docsChrome.outlineRail["data-docs-page-region"]}
           >
-            {toc && outline.length > 0 && (islandsSite || theme.slots?.["outline.compact"]) && (
-              <Slot name="outline.compact">
-                <IslandsOutline
-                  label={labels.onThisPage}
-                  actions={outlineActions()}
-                  viewportRange={outlineRange}
-                >
-                  {outlineLinks()}
-                </IslandsOutline>
-              </Slot>
-            )}
+            {compactOutline()}
             <aside class="outline" data-slot="docs-outline">
               <Slot name="outline.before" />
               {toc && (outline.length > 1 || conditionalOutline) && (
@@ -1672,9 +1690,7 @@ function defaultHtmlPage(
                     <Slot name="outline.after" />
                   </Outline>
                 )
-              : full
-                ? () => null
-                : desktopOutline,
+              : desktopOutline,
           }}
         />
       )
