@@ -80,6 +80,35 @@ test("the page plan bundles disclosure styles only with a sidebar that uses them
   assert.deepEqual(plan("<div data-docs-callout></div>", true), ["/sidebar-components.css"])
 })
 
+test("the page plan shares one stylesheet when the header and outline both need motion", () => {
+  const featureStyles = {
+    "/dimensions.css": "dimensions",
+    "/header.css": "dimension-motion",
+    "/outline.css": "outline-range",
+    "/combined.css": "dimension-motion-outline",
+  } as const
+  const assets = { featureStyles, styles: Object.keys(featureStyles) }
+  const plan = (integratedDimensions: boolean, outlineRange: boolean) =>
+    planPageResources(
+      { identity: { scope: "fixture", id: "guide", dimensions: {} }, sections: [] },
+      assets,
+      {
+        customRenderers: false,
+        inlineExamples: false,
+        restricted: false,
+        integratedDimensions,
+        outlineRange,
+      },
+    ).styles.map(({ href, deferred }) => ({ href, deferred }))
+
+  assert.deepEqual(plan(true, true), [{ href: "/combined.css", deferred: false }])
+  assert.deepEqual(plan(true, false), [{ href: "/header.css", deferred: false }])
+  assert.deepEqual(plan(false, true), [
+    { href: "/dimensions.css", deferred: true },
+    { href: "/outline.css", deferred: false },
+  ])
+})
+
 test("the page plan selects styles and optional runtime from compiled content", () => {
   const assets = {
     script: "/assets/bootstrap.js",
