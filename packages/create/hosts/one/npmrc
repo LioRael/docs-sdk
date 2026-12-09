@@ -1,0 +1,3 @@
+# One provides React. Keep npm and pnpm from installing a second copy for peer dependencies.
+legacy-peer-deps=true
+auto-install-peers=false

@@ -14,7 +14,7 @@ const own = JSON.parse(await readFile(new URL("../package.json", import.meta.url
 const template = fileURLToPath(new URL("../template/", import.meta.url))
 
 const hosts = fileURLToPath(new URL("../hosts/", import.meta.url))
-export type StarterFramework = "solid" | "react" | "next"
+export type StarterFramework = "solid" | "react" | "next" | "one"
 export type SiteRenderer = "solid" | "react"
 
 export function starterArgs(args: readonly string[]): {
@@ -40,9 +40,10 @@ export function starterArgs(args: readonly string[]): {
     framework !== undefined &&
     framework !== "solid" &&
     framework !== "react" &&
-    framework !== "next"
+    framework !== "next" &&
+    framework !== "one"
   )
-    throw new Error("Expected --framework solid, react or next.")
+    throw new Error("Expected --framework solid, react, next or one.")
   if (renderer !== undefined && renderer !== "solid" && renderer !== "react")
     throw new Error("Expected --renderer solid or react.")
   if (framework && renderer) throw new Error("Choose --framework or --renderer.")
@@ -88,7 +89,8 @@ async function prepareStarter(directory: string, name: string, options: StarterO
   await cp(template, directory, { recursive: true })
   // npm never publishes a file named .gitignore, so the template carries it as gitignore.
   await rename(join(directory, "gitignore"), join(directory, ".gitignore"))
-  if (options.framework && options.framework !== "solid") {
+  if (options.framework === "one") await prepareOne(directory)
+  else if (options.framework && options.framework !== "solid") {
     const framework = options.framework
     await cp(join(hosts, framework), directory, { recursive: true })
     const packagePath = join(directory, "package.json")
@@ -126,7 +128,8 @@ async function prepareStarter(directory: string, name: string, options: StarterO
     await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")
     await writeFile(
       join(directory, "AGENTS.md"),
-      "# Documentation\n\nEdit content under `content/`. Place views and templates beside the pages they serve. Use `@dimension=value/` folders for edition data. Run `npm run check` and `npm run build` to verify changes.\n\n<!-- docs-framework:start -->\nFollow the docs-framework Skill. Use the host's native adapter and preserve its routing, layout, rendering and server/client boundaries. Run the host checks and build.\n<!-- docs-framework:end -->\n\nInstall the official Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-framework`. Use `product-docs` when writing or reviewing the product manual.\n",
+      "# Documentation\n\nEdit content under `content/`. Place views and templates beside the pages they serve. Use `@dimension=value/` folders for edition data. Run `npm run check` and `npm run build` to verify changes.\n\n" +
+        frameworkSkill,
     )
     if (framework === "next") {
       const ignore = join(directory, ".gitignore")
@@ -195,4 +198,45 @@ async function prepareStarter(directory: string, name: string, options: StarterO
   }
   await fill(directory)
   return written.sort()
+}
+
+const frameworkSkill =
+  "<!-- docs-framework:start -->\nFollow the docs-framework Skill. Use the host's native adapter and preserve its routing, layout, rendering and server/client boundaries. Run the host checks and build.\n<!-- docs-framework:end -->\n\nInstall the official Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-framework`. Use `product-docs` when writing or reviewing the product manual.\n"
+
+/** One bundles React and its toolchain, so the project installs only Docs SDK packages. */
+async function prepareOne(directory: string) {
+  await cp(join(hosts, "one"), directory, { recursive: true })
+  // npm never publishes a file named .npmrc, so the host carries it as npmrc.
+  await rename(join(directory, "npmrc"), join(directory, ".npmrc"))
+  const packagePath = join(directory, "package.json")
+  const manifest = JSON.parse(await readFile(packagePath, "utf8")) as {
+    dependencies: Record<string, string>
+    devDependencies: Record<string, string>
+    scripts: Record<string, string>
+  }
+  manifest.dependencies = {
+    "@docs-sdk-dev/cli": "{{version}}",
+    "@docs-sdk-dev/core": "{{version}}",
+    "@docs-sdk-dev/node": "{{version}}",
+    "@docs-sdk-dev/one": "{{version}}",
+    "@docs-sdk-dev/react": "{{version}}",
+    "@docs-sdk-dev/reader": "{{version}}",
+    "@ui-sdk/core": "0.1.0-beta.24",
+  }
+  manifest.devDependencies = { "@types/node": "22.20.5" }
+  manifest.scripts = {
+    dev: "node dev.mjs",
+    build: "node build.mjs",
+    start: "one serve",
+    check: "docs check && one check --target web",
+    verify: "one verify",
+  }
+  await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")
+  await writeFile(
+    join(directory, "AGENTS.md"),
+    "# Documentation\n\nEdit content under `content/`. Place views and templates beside the pages they serve. Use `@dimension=value/` folders for edition data.\n\nDocs SDK owns the documents, references, navigation, components and the publication. One owns routing, bundling, the server and the browser runtime. Run `npm run check` for both checks, `npm run build` to compile the publication and the One app, and `npm run verify` to audit the production build with One. One's own documentation is in `.one/docs/`, and `one mcp` serves it to an agent.\n\nOne provides React. Do not add `react` or `react-dom` to package.json. Pages are web-only, so browser code belongs in the route files and `lib/docs-page.tsx`, which `one check --target web` verifies.\n\n" +
+      frameworkSkill,
+  )
+  const ignore = join(directory, ".gitignore")
+  await writeFile(ignore, (await readFile(ignore, "utf8")) + "/routes/(docs-sdk-native)/\n")
 }

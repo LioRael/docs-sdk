@@ -1,0 +1,16 @@
+{
+  "extends": "./.one/types/tsconfig/web.json",
+  "compilerOptions": {
+    "typeRoots": ["./.one/types", "./node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": [
+    "routes",
+    "lib",
+    "site",
+    "content/**/*.ts",
+    "content/**/*.tsx",
+    "docs.config.ts",
+    "one.config.ts"
+  ]
+}

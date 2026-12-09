@@ -30,11 +30,11 @@
   "@docs-sdk-dev/linker": "SHA-256 a9ffff8f c2c2be5b 8e00e7bd 2f475c50 644eb8b8 ead74d78 fc533fa7 8bcf1d58",
   "@docs-sdk-dev/linker/lock": "SHA-256 9f176580 998733a8 2621492a 51db45ba 5b89e288 a13ca1fd 1f81c186 b0b53b5e",
   "@docs-sdk-dev/linker/upgrade": "SHA-256 6e04b8d1 f619edd7 fb0c50aa bcfad10d 1bd6456a dd4fa494 7fffdb95 7842713c",
-  "@docs-sdk-dev/next": "SHA-256 a61d5f8c 9426ba6f 232785a1 18348b6c 4cf36465 1c181299 c7713484 5927d61e",
+  "@docs-sdk-dev/next": "SHA-256 9604a0cc 64fff255 f097cc01 bfbfac21 9da9cfd5 7d0f8e44 d613ce29 cecdcec6",
   "@docs-sdk-dev/next/build": "SHA-256 d0bfb59d 562af4e8 f9fb0af6 de8e2a02 4597ef0a f2ee0166 d0fba48e 0dce1ffc",
   "@docs-sdk-dev/next/build-profile": "SHA-256 2016a78c a9d9542b 89e45155 484c3f61 5af44715 146f860c d3be856a fd6049ca",
   "@docs-sdk-dev/next/client": "SHA-256 ce4dba69 9e34d4bd c5fb7a69 59c964d3 910e49a8 e2aa80c9 1a7fe879 42b835df",
-  "@docs-sdk-dev/next/server": "SHA-256 a61d5f8c 9426ba6f 232785a1 18348b6c 4cf36465 1c181299 c7713484 5927d61e",
+  "@docs-sdk-dev/next/server": "SHA-256 9604a0cc 64fff255 f097cc01 bfbfac21 9da9cfd5 7d0f8e44 d613ce29 cecdcec6",
   "@docs-sdk-dev/next/styles.css": null,
   "@docs-sdk-dev/node": "SHA-256 82eabec6 62d625ed 5f168b1e c7398973 5c20c814 9492140d e3026ad7 bf206dee",
   "@docs-sdk-dev/node/assets": "SHA-256 e56f30fc f09a52d0 5213461f b0db5839 12131af5 10e2509e 87e3611e 943fe68b",
@@ -43,6 +43,9 @@
   "@docs-sdk-dev/node/meilisearch": "SHA-256 e7f4be43 342333ba cc81cb02 b571654e 70240a33 7bab62df 202df52b 1766af5b",
   "@docs-sdk-dev/node/publication": "SHA-256 916cf8fb c0d69e4c 0b7ca725 ba6a47f8 1365fea4 5c6882dd d0e77898 4a081d45",
   "@docs-sdk-dev/node/sources": "SHA-256 ccac9c62 79e1d25d 8b2c98c4 bc334c2e 2b5d32b4 ed834fdc 2d8a3e02 31e03221",
+  "@docs-sdk-dev/one/build": "SHA-256 f90a9212 fe9f1a57 a425ab28 0614f5d7 8982e934 e4f2b7cd 71193b46 d96c943e",
+  "@docs-sdk-dev/one/client": "SHA-256 b44b019b 733a011f 04f38046 a45f22d1 76f8f731 0f84d3c8 c2a7e3f3 09760b25",
+  "@docs-sdk-dev/one/server": "SHA-256 1e0db757 0b6a77ca 0409a4bc 569e3052 9b62090f a87ef0ff dd205dbd c50ce3e3",
   "@docs-sdk-dev/openapi": "SHA-256 f46e9e26 821ac64a 7f88ba25 29262c51 5c816b7a 40e5209b 9caa275b 8a22a4d3",
   "@docs-sdk-dev/openapi/asyncapi": "SHA-256 708b0213 a4e4bd3c 3918ab84 95aa791c 18fd293b 513c11c9 908abfd8 456f7ea9",
   "@docs-sdk-dev/openapi/graphql": "SHA-256 76c75717 f781a4f5 c8a257a6 8722c83c 241c00a2 ba117c20 1d95d785 21377765",
@@ -210,5 +213,5 @@
   "@docs-sdk-dev/web/ui-sdk-layout.css": null,
   "@docs-sdk-dev/web/verified-examples": "SHA-256 86ca5272 b9b7d32f 3df793f7 834ab3a3 9a463dbc d806c8a9 ad5cb977 f09d1360",
   "@docs-sdk-dev/web/verified-examples.css": null,
-  "create-docs-sdk": "SHA-256 a3db5b10 f31c1916 17fde772 bd78ecfd 39a40c9c b521784e 72a71793 565fc3e8"
+  "create-docs-sdk": "SHA-256 9fdfc98c 6646ec01 074dc993 2c74337e d2c0f231 d0952cce 1b1acc74 911735bf"
 }

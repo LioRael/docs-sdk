@@ -8,6 +8,7 @@
     "**/dist/**",
     "**/.next/**",
     "**/.docs-sdk/**",
+    "packages/create/hosts/one/**",
     "apps/playground/packages/**",
     "tests/fixtures/**"
   ],

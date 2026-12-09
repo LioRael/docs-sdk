@@ -5,7 +5,7 @@ try {
   const { target, framework, renderer } = starterArgs(process.argv.slice(2))
   if (!target)
     throw new Error(
-      "Usage: create-docs-sdk <folder> [--framework solid|react|next | --renderer solid|react]",
+      "Usage: create-docs-sdk <folder> [--framework solid|react|next|one | --renderer solid|react]",
     )
   await createProject(target, { framework, renderer })
   process.stdout.write(
