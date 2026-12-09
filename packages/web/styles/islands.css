@@ -4200,23 +4200,20 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       padding-block-start: 24px;
     }
 
-    :scope[data-docs-sections="vertical"]:not(
-        [data-docs-header="top"],
-        [data-docs-header="hidden"]
-      ) {
-      .bar {
-        block-size: auto;
-        grid-template-rows: 32px auto 32px var(--islands-sidebar-preference-row, 32px) 32px;
-        row-gap: 4px;
-      }
+    :scope[data-docs-sections="vertical"]:not([data-docs-header="top"], [data-docs-header="hidden"])
+      :is(body, [data-docs-islands-shell]):has(> .layout > .ui-sidebar-rail)
+      > .bar {
+      block-size: auto;
+      grid-template-rows: 36px auto 36px var(--islands-sidebar-preference-row, 0px) 32px;
+      row-gap: 4px;
 
-      .bar > .docs-product-sections {
+      > .docs-product-sections {
         display: grid;
         inline-size: 100%;
         max-block-size: 23dvh;
       }
 
-      .bar .docs-product-sections a {
+      .docs-product-sections a {
         inline-size: 100%;
         min-block-size: 28px;
       }

@@ -1122,3 +1122,87 @@ test("the Simplified Chinese landing page opens its Quick Start", async ({ page 
   await page.getByRole("link", { name: "阅读文档", exact: true }).click()
   await expect(page).toHaveURL(origin + "/zh-CN/get-started/quick-start/")
 })
+
+test("official reading settings change the existing chrome without changing dimension values", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" })
+  await openSite(page, "/framework/agent-quick-start/")
+  const root = page.locator("html")
+  const launcher = page.getByRole("button", { name: "Appearance", exact: true })
+  const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
+  const dimensions = page.locator(".docs-header-dimensions")
+  const values = () => dimensions.locator('[data-slot="select-value"]').allTextContents()
+  await expect(
+    dimensions.locator('[data-slot="select-value"]').filter({ hasText: "SolidJS" }),
+  ).toBeVisible()
+  const originalValues = await values()
+
+  await launcher.click()
+  await expect(settings).toBeVisible()
+  await settings.getByRole("switch", { name: "Group dimension selectors" }).click()
+  await expect(root).toHaveAttribute("data-docs-selector-style", "group")
+  await expect(dimensions).toHaveCSS("border-top-left-radius", "10px")
+  expect(await values()).toEqual(originalValues)
+  await settings.getByRole("radio", { name: "Vertical", exact: true }).click()
+  await expect(root).toHaveAttribute("data-docs-sections", "vertical")
+  const sectionNavigation = page.locator("header.bar > .docs-product-sections")
+  await expect(sectionNavigation).toHaveCSS("display", "grid")
+  const lastSection = sectionNavigation.getByRole("link").last()
+  await expect(lastSection).toBeInViewport()
+  const sectionBox = (await sectionNavigation.boundingBox())!
+  const groupBox = (await dimensions.boundingBox())!
+  const searchBox = (await page.locator("header.bar .search").boundingBox())!
+  expect(sectionBox.y + sectionBox.height).toBeLessThanOrEqual(groupBox.y)
+  expect(groupBox.y + groupBox.height).toBeLessThanOrEqual(searchBox.y)
+
+  const header = settings.getByRole("switch", { name: "Header", exact: true })
+  await header.click()
+  await expect(page.locator("header.bar")).toBeHidden()
+  await header.click()
+  await expect(page.locator("header.bar")).toBeVisible()
+  await settings.getByRole("switch", { name: "Footer", exact: true }).click()
+  const footer = page.locator("footer.site-footer")
+  await expect(footer).toBeVisible()
+  const footerAppearance = footer.locator('[data-docs-appearance-location="footer"]')
+  await expect(footerAppearance.locator("[data-docs-appearance]:visible")).toHaveCount(1)
+  await expect(footerAppearance.getByRole("radio", { name: "UI SDK", exact: true })).toBeVisible()
+  await expect(settings.getByRole("radio", { name: "UI SDK", exact: true })).toBeHidden()
+  await page.keyboard.press("Escape")
+  await expect(settings).toBeHidden()
+  await expect(launcher).toBeFocused()
+  await footer.getByRole("radio", { name: "UI SDK", exact: true }).click()
+  await expect(root).toHaveAttribute("data-docs-reader-theme", "uisdk")
+  await expect(root).toHaveCSS("--docs-color-canvas", "#f6f6f6")
+
+  await page.reload()
+  await expect(root).toHaveAttribute("data-docs-selector-style", "group")
+  await expect(root).toHaveAttribute("data-docs-reader-theme", "uisdk")
+  await expect(root).toHaveAttribute("data-docs-sections", "vertical")
+  await launcher.click()
+  await settings.getByRole("button", { name: "Reset", exact: true }).click()
+  await expect(root).toHaveAttribute("data-docs-selector-style", "separate")
+  await expect(page.locator("footer.site-footer")).toBeHidden()
+  await expect(root).not.toHaveAttribute("data-docs-reader-theme")
+})
+
+test("phone reading settings group the drawer selectors without hiding access to the menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openSite(page, "/framework/agent-quick-start/")
+  await page.getByRole("button", { name: "Appearance", exact: true }).click()
+  const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
+  await expect(settings).toBeVisible()
+  await settings.getByRole("switch", { name: "Group dimension selectors" }).click()
+  await settings.getByRole("radio", { name: "Vertical", exact: true }).click()
+  await settings.getByRole("switch", { name: "Header", exact: true }).click()
+  await expect(page.locator("header.bar > .docs-product-brand")).toBeHidden()
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: "Menu", exact: true }).click()
+  const group = page.locator(".docs-drawer-dimensions")
+  await expect(group).toBeVisible()
+  await expect(group).toHaveCSS("display", "grid")
+  await expect(page.locator(".docs-mobile-sections")).toHaveCSS("display", "grid")
+})

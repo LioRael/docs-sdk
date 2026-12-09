@@ -168,3 +168,20 @@ test("ordered stylesheet partitions preserve foreign rules and only select recog
     undefined,
   )
 })
+
+test("an explicit separate dimension style carries the optional Group rules", () => {
+  const featureStyles = { "/chrome.css": "chrome-controls" } as const
+  const assets = { featureStyles, styles: ["/chrome.css"] }
+  const plan = (selectorStyle?: "separate" | "group") =>
+    planPageResources({ sections: [] } as unknown as Document, assets, {
+      customRenderers: false,
+      inlineExamples: false,
+      restricted: false,
+      chrome: { selectorStyle },
+    }).styles
+  assert.deepEqual(plan(), [])
+  assert.deepEqual(plan("separate"), [
+    { href: "/chrome.css", feature: "chrome-controls", deferred: false },
+  ])
+  assert.deepEqual(plan("group"), plan("separate"))
+})

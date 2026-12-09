@@ -30,6 +30,17 @@ export function mountShellControls(
   if (CSS.supports("color", "light-dark(white, black)")) {
     placeSiteAppearance()
     window.addEventListener("resize", () => placeSiteAppearance(), { passive: true })
+    if (root.hasAttribute("data-docs-islands-site")) {
+      // The persistent appearance control follows changes to the live chrome as well as routes.
+      new MutationObserver(() => placeSiteAppearance()).observe(root, {
+        attributeFilter: [
+          "data-docs-appearance-placement",
+          "data-docs-footer",
+          "data-docs-mobile-footer",
+          "data-docs-islands-theme",
+        ],
+      })
+    }
     for (const host of document.querySelectorAll<HTMLElement>("[data-docs-appearance]")) {
       const compact = host.closest("[data-docs-appearance-select]")
       if (compact && host.matches(".footer-appearance")) {
