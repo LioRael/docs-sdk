@@ -96,7 +96,8 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   const root = document.documentElement
   if (signal.aborted || !root.hasAttribute("data-docs-islands-theme")) return
   if (!document.querySelector('[data-docs-plugin="reader-appearance"]')) return
-  if (document.querySelector("[data-official-reader-settings]")) return
+  const appearance = document.querySelector("[data-docs-appearance][data-docs-appearance-select]")
+  if (!appearance || appearance.querySelector("[data-official-reader-settings]")) return
 
   const initial = defaults.get(document) ?? attrs.map((name) => root.getAttribute(name))
   defaults.set(document, initial)
@@ -111,7 +112,7 @@ export function mountTheme(document: Document, signal: AbortSignal) {
       tokens.textContent = swatchCss
       document.head.append(tokens)
     }))
-  document.body.append(host)
+  appearance.append(host)
   const set = (index: number, value: string | null) => {
     const name = attrs[index]!
     if (value === null) root.removeAttribute(name)
@@ -179,11 +180,6 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     set(4, value.footer ? "on" : initial[4]!)
     set(5, value.sections ?? initial[5]!)
     set(6, value.footer ? "outline" : initial[6]!)
-    root.toggleAttribute("data-docs-reader-footer", value.footer ?? visibleFooter())
-  }
-  const visibleFooter = () => {
-    const value = initial[matchMedia("(width <= 760px)").matches ? 2 : 1]
-    return value === "fixed" || value === "scroll"
   }
   const [settings, setSettings] = createSignal<Choices>(preferences())
   const [mobile, setMobile] = createSignal(matchMedia("(width <= 760px)").matches)

@@ -284,7 +284,16 @@ export default defineConfig({ site: { title: "Docs" },
             await react.goto(origin! + "/guide/introduction/")
             await expect(react.locator("[data-docs-layout]")).toBeVisible()
             await expect(site.locator("[data-docs-layout]")).toBeVisible()
-            expect(await readStyles(react)).toEqual(await readStyles(site))
+            const expected = await readStyles(site)
+            // The Site shows reading preferences in its sidebar header; the React host keeps them in the
+            // navigation filters, so the header height only matches when the sidebar shows none.
+            if (await site.locator(".docs-header-preferences > :visible").count()) {
+              const actual = await readStyles(react)
+              expect(actual[1][0]).toEqual(expected[1][0])
+              expect([actual[0], ...actual.slice(2)]).toEqual([expected[0], ...expected.slice(2)])
+            } else {
+              expect(await readStyles(react)).toEqual(expected)
+            }
           }
         } finally {
           await context.close()

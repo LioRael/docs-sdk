@@ -1,25 +1,24 @@
-[data-official-reader-settings] {
-  position: fixed;
-  z-index: 10;
-  inset-inline-end: max(16px, env(safe-area-inset-right));
-  inset-block-end: max(12px, env(safe-area-inset-bottom));
-}
-[data-docs-reader-footer] [data-official-reader-settings] {
-  --reader-footer-offset: 60px;
-  inset-block-end: calc(72px + env(safe-area-inset-bottom));
+:where(html[data-docs-preset="default"]:not([data-docs-appearance-placement="hidden"]))
+  [data-docs-appearance-select]:not([hidden]):has(> [data-official-reader-settings]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .reader-settings-trigger {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-block-size: 36px;
-  padding: 0 11px;
+  min-block-size: 32px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--islands-control-radius);
   color: var(--docs-color-text);
-  background: var(--docs-color-elevated);
-  box-shadow: inset 0 0 0 1px var(--docs-color-border);
-  font: 550 12px/1 var(--docs-typography-body);
+  background: var(--docs-color-surface);
+  font: 400 13px/16px var(--docs-typography-body);
+}
+.reader-settings-trigger svg {
+  flex: none;
+  color: var(--docs-color-control);
 }
 .reader-settings-panel[data-slot="popover-content"] {
   inline-size: min(322px, calc(100vw - 24px));
@@ -135,10 +134,12 @@
   justify-content: flex-end;
   padding: 4px 2px 0;
 }
-.reader-settings-trigger:is(:hover, [aria-expanded="true"]),
 .reader-settings-panel :is(.reader-settings-close, .reader-settings-reset):hover {
   color: var(--docs-color-text);
   background: var(--docs-color-surface);
+}
+.reader-settings-trigger:is(:hover, [aria-expanded="true"]) {
+  background: var(--islands-hover);
 }
 .reader-settings-trigger:focus-visible,
 .reader-settings-panel :is(button, [role="radio"], [role="switch"]):focus-visible {
@@ -146,29 +147,11 @@
   outline-offset: 2px;
 }
 @media (width <= 760px) {
-  .reader-settings-trigger {
-    min-block-size: 40px;
-  }
   .reader-settings-row {
     min-block-size: 43px;
   }
   .reader-settings-panel .reader-settings-close {
     min-block-size: 34px;
     inline-size: 34px;
-  }
-}
-
-@media (width > 1120px) {
-  html:has([data-docs-appearance-location="outline"] > [data-docs-appearance]:not([hidden]))
-    [data-official-reader-settings] {
-    inset-block-end: calc(
-      max(58px, env(safe-area-inset-bottom)) + var(--reader-footer-offset, 0px)
-    );
-  }
-}
-
-@media (width <= 760px) {
-  html:has(.docs-mobile-menu-trigger[aria-expanded="true"]) [data-official-reader-settings] {
-    display: none;
   }
 }
