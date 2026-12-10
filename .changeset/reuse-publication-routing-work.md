@@ -1,6 +1,6 @@
 ---
 "@docs-sdk-dev/next": minor
-"@docs-sdk-dev/create": patch
+"create-docs-sdk": patch
 "@docs-sdk-dev/node": patch
 ---
 
