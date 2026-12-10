@@ -267,6 +267,7 @@ async function writeRuntime(
   directory: string,
   pages: Record<string, DeploymentPage>,
   manifest: Manifest,
+  publication: string,
 ) {
   await writeFile(join(directory, "pages.mjs"), "export default " + json(pages))
   await cp(
@@ -279,9 +280,13 @@ async function writeRuntime(
     join(directory, "agent-delivery.mjs"),
     source.replaceAll("./markdown-delivery.js", "./markdown-delivery.mjs"),
   )
+  const metadata = await readFile(join(publication, "metadata.json"), "utf8").catch((error) => {
+    if (!missing(error)) throw error
+  })
   await writeFile(
     join(directory, "agent-data.mjs"),
-    "export default " + json(agentDeliveryData(manifest)),
+    "export default " +
+      json(agentDeliveryData(manifest, metadata ? JSON.parse(metadata) : undefined)),
   )
 }
 
@@ -383,7 +388,7 @@ async function prepareVercel(
   if (hybrid) {
     const fn = join(output, "functions", functionPath.slice(1) + ".func")
     await mkdir(fn, { recursive: true })
-    await writeRuntime(fn, pages, layout.manifest)
+    await writeRuntime(fn, pages, layout.manifest, layout.publication)
     for (const asset of new Set([
       ...Object.values(pages).flatMap((page) => [page.html, page.markdown]),
       ...(agent
@@ -550,7 +555,7 @@ async function prepareCloudflare(
   }
   await writeFile(join(staging, "wrangler.jsonc"), json(config))
   if (!hybrid) return
-  await writeRuntime(staging, pages, layout.manifest)
+  await writeRuntime(staging, pages, layout.manifest, layout.publication)
   await writeFile(
     join(staging, "worker.mjs"),
     `import pages from "./pages.mjs"

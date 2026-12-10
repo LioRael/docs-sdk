@@ -9,7 +9,10 @@ const skillRoot = ".well-known/agent-skills/"
 const skillsIndex = skillRoot + "index.json"
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n"
 
-export function agentDeliveryData(manifest: Manifest): AgentDelivery {
+export function agentDeliveryData(
+  manifest: Manifest,
+  metadata?: Readonly<Record<string, { metadata?: { canonical?: string } }>>,
+): AgentDelivery {
   const base = manifest.basePath ?? ""
   const documents = manifest.documents.map((page) => ({
     route: base + page.route,
@@ -25,6 +28,18 @@ export function agentDeliveryData(manifest: Manifest): AgentDelivery {
     documents,
     home: documents.find((page) => page.route === base + "/") ?? documents[0],
     indexes: [...(manifest.agent?.indexes ?? [])],
+    ...(metadata && {
+      canonicalPages: Object.fromEntries(
+        manifest.documents.flatMap((page) => {
+          const canonical = metadata[page.key]?.metadata?.canonical
+          if (!canonical || /[<>\r\n]/.test(canonical)) return []
+          const url = URL.parse(canonical)
+          return url && (url.protocol === "https:" || url.protocol === "http:")
+            ? [[base + page.route, url.href]]
+            : []
+        }),
+      ),
+    }),
   }
 }
 
