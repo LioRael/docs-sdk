@@ -299,9 +299,23 @@ async function buildWeb(
       dimensionInputs.dimensions ||
       dimensionInputs.editions ||
       documents.some(({ dimensionDeclarations }) => dimensionDeclarations?.length)
+    const motionInputs =
+      dimensionInputs?.dimensionDeclarations?.length ||
+      dimensionInputs?.dimensions ||
+      dimensionInputs?.editions ||
+      site?.context ||
+      documents.some(
+        ({ dimensionDeclarations, identity }) =>
+          dimensionDeclarations?.length || Object.keys(identity.dimensions).length > 0,
+      ) ||
+      hasExamples ||
+      artifacts.some(({ html }) => html.includes("data-docs-package-install"))
     function clientFeatures(customMarkup: boolean) {
       const features = new Set<ClientFeature>()
-      if (documents.some((document) => document.presentation?.motion ?? site?.motion)) {
+      if (
+        (site?.motion !== false && (motionInputs || customMarkup)) ||
+        documents.some((document) => document.presentation?.motion ?? site?.motion)
+      ) {
         features.add("documentMotion")
       }
       if (hasExamples || customMarkup) features.add("examples")

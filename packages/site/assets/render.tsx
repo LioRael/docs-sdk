@@ -1736,6 +1736,7 @@ function defaultHtmlPage(
         data-docs-root="/"
         data-docs-islands-site={islandsSite ? "" : undefined}
         data-docs-islands-theme={islands ? "" : undefined}
+        data-docs-ui-motion-off={site.motion === false ? "" : undefined}
         {...themeChromeAttributes(chrome)}
         data-lenso-docs={fumadocs ? "" : undefined}
         data-docs-appearance-default={appearance}

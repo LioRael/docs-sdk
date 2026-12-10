@@ -226,11 +226,11 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
   )
 }
 
-export function startNavigationHover(initial: PointerEvent) {
+export function startNavigationHover(initial: PointerEvent, enabled: () => boolean) {
   const root = document.documentElement
   let lifetime: AbortController | undefined
   function sync(first?: PointerEvent) {
-    if (!root.hasAttribute("data-docs-islands-theme")) {
+    if (!enabled()) {
       lifetime?.abort()
       lifetime = undefined
     } else if (!lifetime) {
@@ -239,7 +239,9 @@ export function startNavigationHover(initial: PointerEvent) {
     }
   }
   const observer = new MutationObserver(() => sync())
-  observer.observe(root, { attributeFilter: ["data-docs-islands-theme"] })
+  observer.observe(root, {
+    attributeFilter: ["data-docs-islands-theme", "data-docs-preset", "data-docs-ui-motion-off"],
+  })
   window.addEventListener("pagehide", (event) => {
     if (event.persisted) return
     observer.disconnect()

@@ -23,7 +23,7 @@ If an application already owns the shell, use its [native adapter](/framework/ho
 
 ## Configure document motion [#configure-document-motion]
 
-Enable page transitions with `presentation.motion`. Site respects the system reduced-motion setting.
+Islands uses sliding hover feedback by default. Dimension switches give changed content a short local transition; package-manager switches animate the command tokens. Unchanged content, and changes to the document structure, do not animate by default. Site respects the system reduced-motion setting.
 
 ```yaml
 presentation:
@@ -35,9 +35,9 @@ presentation:
 
 Use `context` for preference switches, `template-navigation` between pages that share a template, and `preview-update` for `docs dev` edits. Omit `sections` or `content` to cover all sections or content types. Choose from `code`, `prose`, and `preview`.
 
-With `context` and `code` enabled, Package Install and the installation controls below examples animate changes to command tokens.
+Package Install and installation controls below examples animate command changes by default. A custom `context` policy can limit the effect to specific sections or content. Turning on a structural transition does not require re-enabling this feedback.
 
-Set defaults through `site.motion` or `motion` in `defineTemplate`. Page policy overrides the template, then Site defaults. Use `false` to disable motion. Keep a stable section ID to animate content added with an entry's `before` or `after` override.
+Opt into structural transitions with `presentation.motion` on a page or `motion` in `defineTemplate`. Page policy overrides the template, then Site defaults. Set `site.motion: false` to turn off default feedback across the site, including the sliding highlight, or `presentation.motion: false` to disable article motion on one page. Keep a stable section ID to animate content added with an entry's `before` or `after` override.
 
 ## Configure the Islands layout
 
