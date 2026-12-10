@@ -4,7 +4,7 @@ Keep this repository product-focused. Do not commit internal plans, RFCs, implem
 
 ## Build and verify
 
-Use the Node range in `package.json` for the workspace. CI uses Node 22 and Bun 1.4.4. Published packages support Node 22.12+. Pin dependency versions exactly and use `bun install --frozen-lockfile`. If release-age policy blocks installation, ask before changing it.
+Use Bun 1.4.4 for workspace tooling and the Node range in `package.json` for project-loader verification. Published packages support Node 22.12+. Pin dependency versions exactly and use `bun install --frozen-lockfile`. If release-age policy blocks installation, ask before changing it.
 
 - Run `bun run format:check`, `bun run format:snippets`, `bun run check`, `bun run check:packages`, `bun run lint`, and `bun run test`. Format selected files with `bun fmt <paths>` and preserve Twoslash caret columns. Use local formatter ignores only when exact bytes are contractual. Reduce the limits in `scripts/unsafe-types.json` as unsafe-type debt is removed.
 - Use `bun run watch:packages` to rebuild JavaScript and declarations together during development, or `bun run build:packages` for a one-time build.
