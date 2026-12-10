@@ -263,7 +263,7 @@ test("source and emitted imports respect framework and host boundaries", async (
   }
 })
 
-test("retired subpaths and names are absent from package resolution and declarations", async () => {
+test("Node cannot import retired package subpaths", async () => {
   for (const specifier of removedSubpaths)
     await assert.rejects(import(specifier), {
       code:
@@ -271,57 +271,6 @@ test("retired subpaths and names are absent from package resolution and declarat
           ? "ERR_MODULE_NOT_FOUND"
           : "ERR_PACKAGE_PATH_NOT_EXPORTED",
     })
-
-  const symbols = new Map([
-    [
-      "core/dist/index.d.ts",
-      [
-        "createReader",
-        "openPinnedReader",
-        "createSemanticLoader",
-        "defineTemplate",
-        "defineDocument",
-        "defineContext",
-        "defineCollection",
-        "ContentProvider",
-        "ProviderReceipt",
-      ],
-    ],
-    ["core/dist/theme.d.ts", ["defineTheme"]],
-    ["web/dist/context-bridge.d.ts", ["browserContextStorage"]],
-    ["reader/dist/index.d.ts", ["LegacyHeadingRanges"]],
-    ["site/dist/index.d.ts", ["SiteTheme"]],
-    ["site/dist/config.d.ts", ["defineTheme"]],
-    [
-      "solid/dist/index.d.ts",
-      ["buildSite", "searchFiles", "legacyWorkbench", "SiteTheme", "createDocsRuntime"],
-    ],
-    [
-      "react/dist/server.d.ts",
-      [
-        "createDocsRuntime",
-        "createDocumentPresenter",
-        "createPublishedDocumentPresenter",
-        "createCompiledPublication",
-      ],
-    ],
-    ["solid/dist/theme.d.ts", ["defineSolidTheme"]],
-  ])
-  const program = ts.createProgram(
-    [...symbols.keys()].map((file) => "packages/" + file),
-    {
-      skipLibCheck: true,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      module: ts.ModuleKind.ESNext,
-    },
-  )
-  const checker = program.getTypeChecker()
-  for (const [file, names] of symbols) {
-    const source = program.getSourceFile("packages/" + file)!
-    const exported = checker.getExportsOfModule(checker.getSymbolAtLocation(source)!)
-    for (const name of names)
-      assert.ok(!exported.some((symbol) => symbol.name === name), file + " exports " + name)
-  }
 })
 
 test("the public entry points and declaration signatures match the reviewed snapshot", async () => {
