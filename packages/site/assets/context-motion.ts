@@ -220,6 +220,17 @@ export function contextMotion(
       window.addEventListener(event, release, input)
     signal.addEventListener("abort", release, { once: true, signal: guard.signal })
     const observer = new ResizeObserver(alignReading)
+    // A live preview may replace its static markup before the next resize notification.
+    const previewChanges = new MutationObserver(alignReading)
+    previewChanges.observe(destination, {
+      childList: true,
+      subtree: true,
+      attributeFilter: [
+        "data-docs-example-ready",
+        "data-docs-example-settled",
+        "data-docs-mounted",
+      ],
+    })
     // Lazy examples above the anchor can finish after the route shell has mounted.
     for (
       let ancestor: Element | null = anchor.target;
@@ -239,6 +250,7 @@ export function contextMotion(
       "abort",
       () => {
         observer.disconnect()
+        previewChanges.disconnect()
         window.clearTimeout(timer)
       },
       { once: true },
