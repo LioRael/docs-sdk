@@ -9,6 +9,7 @@ import {
   decodeFragment,
   fragmentFile,
   type CompactNode,
+  type StaticManifest,
 } from "@zbsearch/static"
 import { search } from "../packages/site/assets/search-index.ts"
 
@@ -202,10 +203,15 @@ test("stored search payload omits index text without removing body matches", asy
   }
   const files = await searchFiles([record])
   assert.deepEqual(files, await searchFiles([record]))
-  const decode = (target: typeof files, path: string) =>
-    JSON.parse(Buffer.from(target.get(path)!).toString("utf8"))
-  const { buildId, dictionary } = decode(files, "manifest.json")
-  assert.equal(decode(files, dictionary.file).buildId, buildId)
+  const decode = (target: typeof files, path: string): unknown => {
+    const bytes = target.get(path)
+    assert(bytes)
+    return JSON.parse(Buffer.from(bytes).toString("utf8")) as unknown
+  }
+  const manifest = (target: typeof files) =>
+    decode(target, "manifest.json") as Pick<StaticManifest, "buildId" | "dictionary">
+  const { buildId, dictionary } = manifest(files)
+  assert.equal((decode(files, dictionary.file) as { buildId?: string }).buildId, buildId)
   assert.equal(files.get(dictionary.file)?.byteLength, dictionary.bytes)
   const fragment = fragmentFile(0, buildId)
   const [stored] = Object.values(decodeFragment(files.get(fragment)!))
@@ -221,7 +227,7 @@ test("stored search payload omits index text without removing body matches", asy
   const found = await client.search({ term: "exclusivebodykeyword", properties: [...searchFields] })
   assert.equal(found.hits[0]?.document.route, record.route)
   const changed = await searchFiles([{ ...record, snippet: "Updated result" }])
-  assert.notEqual(decode(changed, "manifest.json").buildId, buildId)
+  assert.notEqual(manifest(changed).buildId, buildId)
   assert.equal(changed.has(fragment), false)
   assert.deepEqual(await searchFiles([]), await searchFiles([]))
 })
