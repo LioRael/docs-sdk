@@ -1192,6 +1192,21 @@ test("a language choice is remembered without overriding an explicit edition lin
   await expect(header.getByRole("combobox", { name: "Docs Site product" })).toBeVisible()
 })
 
+test("component reference pages lead with their preview and keep their metadata", async ({
+  page,
+}) => {
+  for (const prefix of ["", "/zh-CN"]) {
+    await openSite(page, prefix + "/framework/components/navigation/dimension-picker/")
+    const description = page.locator("#main > .article-lead")
+    await expect(description).toBeHidden()
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S/)
+    await expect(page.locator("#interactive-preview")).toBeVisible()
+    await expect(page.locator("#main h1")).toHaveText("Dimension Picker")
+  }
+  await openSite(page, "/framework/hosts/")
+  await expect(page.locator("#main > .article-lead")).toBeVisible()
+})
+
 test("the Simplified Chinese landing page opens its Quick Start", async ({ page }) => {
   await openSite(page, "/zh-CN/")
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
