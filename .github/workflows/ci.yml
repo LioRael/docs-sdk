@@ -15,36 +15,28 @@ concurrency:
 jobs:
   plan:
     name: Plan verification
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     outputs:
       site-only: ${{ steps.scope.outputs.site-only }}
+      prose-only: ${{ steps.scope.outputs.prose-only }}
+      watch-inputs: ${{ steps.scope.outputs.watch-inputs }}
+      installers: ${{ steps.scope.outputs.installers }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
-      - id: scope
-        name: Detect changes limited to the official Site
+      - name: Check verification scope rules
         shell: bash
-        run: |
-          # Compare the PR's tested merge commit to its first parent (the base).
-          # Do not restrict this check by workflow paths or GitHub's changed-file limits.
-          if ! git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/verify-paths"; then
-            echo "site-only=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          site_only=false
-          while IFS= read -r -d '' path; do
-            case "$path" in
-              */package.json|*/bun.lock|*/bun.lockb|*/package-lock.json|*/pnpm-lock.yaml|*/yarn.lock|*/.[^/]*) site_only=false; break ;;
-              apps/web/content/*|apps/web/public/*|apps/web/site/*|apps/web/docs.config.ts|apps/web/docs.derivations.json) site_only=true ;;
-              *) site_only=false; break ;;
-            esac
-          done < "$RUNNER_TEMP/verify-paths"
-          echo "site-only=$site_only" >> "$GITHUB_OUTPUT"
+        run: bash .github/scripts/verify-scope.test.sh
+      - id: scope
+        name: Select verification for the tested merge commit
+        shell: bash
+        run: bash .github/scripts/verify-scope.sh "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
 
   tests:
+    needs: plan
+    if: needs.plan.outputs.prose-only != 'true'
     name: Node tests (${{ matrix.shard }})
     runs-on: ubuntu-latest
     strategy:
@@ -59,7 +51,7 @@ jobs:
 
   watch-inputs:
     needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.site-only != 'true' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.site-only != 'true' && needs.plan.outputs.watch-inputs == 'true' }}
     name: Project input watcher (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -73,6 +65,7 @@ jobs:
       - run: node --import tsx --test tests/watch-inputs.test.ts
 
   packages:
+    needs: plan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,20 +75,25 @@ jobs:
       - run: bun run check
       - run: bun run check:packages
       - run: bun run lint
+      - name: Check the guide and example contracts without unrelated SDK test shards
+        if: needs.plan.outputs.prose-only == 'true'
+        run: node --import tsx --test tests/official-guides.test.ts tests/official-examples.test.ts
       - name: Verify common authoring workflows fit their step and file budgets
+        if: needs.plan.outputs.prose-only != 'true'
         run: node --import tsx scripts/eval-authoring.ts dx
       - name: Verify version-matched manuals, skills and packed installations
+        if: needs.plan.outputs.prose-only != 'true'
         run: node --import tsx scripts/test-pack.ts
 
   installed-hosts:
     needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.site-only != 'true' }}
+    if: needs.plan.outputs.site-only != 'true'
     name: Installed hosts (${{ matrix.installer }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        installer: [npm, pnpm, bun]
+        installer: ${{ fromJSON(needs.plan.outputs.installers) }}
     env:
       DOCS_PACK_INSTALLER: ${{ matrix.installer }}
       DOCS_FRAMEWORK_BROWSER: "1"

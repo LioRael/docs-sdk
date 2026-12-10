@@ -8,7 +8,11 @@ import {
   type ComponentOptions,
 } from "./components.js"
 import { extractSdkExports, type SdkExport } from "./sdk-exports.js"
-import { moduleReference, type SdkModuleReferenceOptions } from "./module-reference.js"
+import {
+  moduleReference,
+  type SdkModuleReferenceOptions,
+  type SdkPackageReferenceOptions,
+} from "./module-reference.js"
 
 export function componentLibrary({
   scope = "components",
@@ -37,8 +41,10 @@ export interface SdkEntryReferenceOptions {
 }
 
 /** Generate public declarations from a project entry or from installed package exports. */
-export function sdkReference(options: SdkEntryReferenceOptions | SdkModuleReferenceOptions) {
-  if ("modules" in options) return moduleReference(options)
+export function sdkReference(
+  options: SdkEntryReferenceOptions | SdkModuleReferenceOptions | SdkPackageReferenceOptions,
+) {
+  if ("packages" in options || "modules" in options) return moduleReference(options)
   const scope = options.scope ?? "sdk"
   const template = defineTemplate<{ symbol: string; value: SdkExport }>({
     id: "sdk-export",
