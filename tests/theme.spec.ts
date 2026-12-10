@@ -45,6 +45,9 @@ test("the default starter sidebar only reserves rows for visible controls", asyn
 
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(server.url)
+    await expect(
+      page.locator('[data-docs-plugin="reader-appearance"], [data-official-reader-settings]'),
+    ).toHaveCount(0)
     const search = page.getByRole("button", { name: "Search", exact: true })
     const title = page.getByRole("banner").getByRole("link", { name: "Documentation" })
     await expect(search).toBeVisible()
@@ -66,6 +69,67 @@ test("the default starter sidebar only reserves rows for visible controls", asyn
   } finally {
     await plain.close()
     await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("the shared Solid dimension control restores its server fallback after disposal", async ({
+  page,
+}) => {
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/dimension-control-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
+  try {
+    await writeFile(
+      resolve(root, "index.html"),
+      '<nav aria-label="Preference"><ul><li>Static choice</li></ul></nav>' +
+        '<button id="toggle">Toggle choices</button><button id="dispose">Dispose</button>' +
+        '<script type="module" src="/main.ts"></script>',
+    )
+    await writeFile(
+      resolve(root, "main.ts"),
+      `
+        import { createComponent } from "solid-js"
+        import { mountDimensionControl } from "@docs-sdk-dev/solid/internal/dimension-control"
+        import { DimensionSelect } from "@docs-sdk-dev/solid/dimension-picker"
+        const host = document.querySelector("nav")
+        const controller = new AbortController()
+        let enabled = true
+        const refresh = mountDimensionControl(host, {
+          choices: () => enabled ? [
+            {value: "one", label: "One", available: true, current: true},
+            {value: "two", label: "Two", available: true, current: false},
+          ] : [],
+          subscribe: () => {},
+          control: (choices) => createComponent(DimensionSelect, {
+            label: "Choice",
+            get choices() { return choices() },
+            select() {},
+          }),
+        }, controller.signal)
+        document.querySelector("#toggle").onclick = () => { enabled = !enabled; refresh() }
+        document.querySelector("#dispose").onclick = () => controller.abort()
+      `,
+    )
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    const list = page.getByRole("navigation", { name: "Preference" })
+    await expect(list.getByRole("combobox", { name: "Choice" })).toHaveText("One")
+    await expect(page.getByText("Static choice")).toBeHidden()
+    await page.getByRole("button", { name: "Toggle choices" }).click()
+    await expect(list).toBeHidden()
+    await page.getByRole("button", { name: "Dispose" }).click()
+    await expect(page.getByText("Static choice")).toBeVisible()
+    await expect(list.getByRole("combobox")).toHaveCount(0)
+    await page.getByRole("button", { name: "Toggle choices" }).click()
+    await expect(page.getByText("Static choice")).toBeVisible()
+  } finally {
+    await server.close()
     await rm(root, { recursive: true, force: true })
   }
 })
