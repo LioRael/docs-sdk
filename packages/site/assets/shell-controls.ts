@@ -16,7 +16,7 @@ export function mountShellControls(
         !root.hasAttribute("data-docs-islands-theme") ||
         !(event.target instanceof Element) ||
         !event.target.closest(
-          ".bar nav, .sidebar, .outline, .islands-compact-outline, .docs-control-menu",
+          '.bar nav, .sidebar, .outline, .islands-compact-outline, .docs-control-menu, .prose [role="tablist"]',
         )
       )
         return

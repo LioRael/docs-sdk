@@ -280,6 +280,7 @@ const featureEntries = {
   codeCopy: "copy.tsx",
   dimensions: "scoped-context.ts",
   dimensionControls: "dimension-controls.tsx",
+  documentMotion: "context-motion.ts",
   persistence: "browser-persistence.ts",
   contextBridge: "context-bridge.ts",
   outlineRange: "outline-range.ts",
@@ -305,8 +306,8 @@ export function clientFeaturesPlugin(
           const target = module.startsWith("@")
             ? module
             : fileURLToPath(new URL("../assets/" + module, import.meta.url))
-          // React mounts its own controls; only the shared outline consumes this registry.
-          const available = framework === "solid" || feature === "outlineRange"
+          const available =
+            framework === "solid" || feature === "outlineRange" || feature === "documentMotion"
           const loader =
             available && (!enabled || enabled.includes(feature as ClientFeature))
               ? `() => import(${JSON.stringify(target)})`

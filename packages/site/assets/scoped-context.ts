@@ -42,7 +42,7 @@ export async function loadScopedContext(root: string, response: Response) {
   const localeKey = runtime.registry.localeKey
   runtime.subscribe(() => window.dispatchEvent(new Event("docs-package-manager-change")))
   let locks: Values | undefined
-  let transitionChoice: ((url: URL, commit: () => void) => boolean) | undefined
+  let transitionChoice: ((url: URL, commit: () => void, animate: boolean) => boolean) | undefined
   function current(url = new URL(location.href)) {
     const identity = pages.get(url.pathname)
     if (!identity) return
@@ -107,7 +107,7 @@ export async function loadScopedContext(root: string, response: Response) {
       window.dispatchEvent(new Event("docs-package-manager-change"))
     }
   }
-  function choose(name: string, value: string) {
+  function choose(name: string, value: string, animate = false) {
     const page = current()
     if (!page || Object.hasOwn(locks ?? {}, name)) return
     const choice = runtime
@@ -127,10 +127,14 @@ export async function loadScopedContext(root: string, response: Response) {
     const url = new URL(location.href)
     url.searchParams.set(contextParameter(name), value)
     if (
-      transitionChoice?.(url, () => {
-        remember()
-        window.dispatchEvent(new Event("docs-package-manager-change"))
-      })
+      transitionChoice?.(
+        url,
+        () => {
+          remember()
+          window.dispatchEvent(new Event("docs-package-manager-change"))
+        },
+        animate,
+      )
     )
       return
     remember()

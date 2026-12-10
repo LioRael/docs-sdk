@@ -6,20 +6,6 @@ import { moveSiteReading, siteReadingPane, siteReadingPosition } from "./site-re
 import { readReadingPosition, saveReadingPosition } from "./reading-position.ts"
 
 const loadTransition = () => import("./route-transition.ts")
-const shellStylesheets = "link[data-docs-style]:not([data-docs-page-style])"
-const buildMeta = 'meta[name="docs-build"]'
-const clientScript = (page: Document) =>
-  page.querySelector("script[data-docs-client]")?.getAttribute("src")
-const styleHrefs = (page: Document) =>
-  JSON.stringify(
-    Array.from(page.head.querySelectorAll(shellStylesheets), (link) => link.getAttribute("href")),
-  )
-const identity = (page: Document) =>
-  JSON.stringify([
-    page.querySelector<HTMLMetaElement>(buildMeta)?.content,
-    clientScript(page),
-    styleHrefs(page),
-  ])
 
 /** How a page change treats history: a new entry, a browser traversal, or the displayed page updated in place. */
 type ChangeMode = "push" | "traversal" | "refresh" | "context"
@@ -69,7 +55,6 @@ export function mountRoutes(options: {
       syncContext: async () => false,
     }
 
-  let build = identity(document)
   const scrollPositions = new Map<string, [number, number]>()
   const stateKey = "docsSdkEntry"
   const newEntry = () => `${Date.now()}-${Math.random()}`
@@ -131,6 +116,7 @@ export function mountRoutes(options: {
     url: URL,
     mode: ChangeMode,
     commitChoice?: () => void,
+    animate = false,
   ): Promise<string | undefined> {
     const refresh = mode === "refresh"
     const contextChange = mode === "context"
@@ -170,10 +156,16 @@ export function mountRoutes(options: {
       }
       const html = await response.text()
       if (controller.signal.aborted) return
-      const { prepareRoute, restoreFocus } = await transition
+      const { prepareRoute } = await transition
       if (controller.signal.aborted) return
-      const route = await prepareRoute(html, layout!, url, controller.signal, preserve, (next) =>
-        refresh ? clientScript(next) === clientScript(document) : identity(next) === build,
+      const route = await prepareRoute(
+        html,
+        layout!,
+        url,
+        controller.signal,
+        mode,
+        displayed.pathname,
+        animate,
       )
       if (controller.signal.aborted) return
       if (!route) {
@@ -194,21 +186,16 @@ export function mountRoutes(options: {
       main.tabIndex = -1
       commitChoice?.()
       if (state) {
-        const revision = next.querySelector<HTMLMetaElement>(buildMeta)?.content
-        const meta = document.head.querySelector<HTMLMetaElement>(buildMeta)
-        if (meta && revision !== undefined) meta.content = revision
-        build = identity(next)
-        const restoreScroll = () => moveSiteReading(state.scroll)
-        restoreScroll()
+        const { revision, restore: restoreReading } = route.preserveReading()
         await options.afterChange(searchChanged || contextChange, refresh)
         if (controller.signal.aborted) return revision
         // Enhancers replace server markup, so focus and scroll return once they finish.
-        restoreFocus(layout!, state.focus)
-        restoreScroll()
+        restoreReading()
         return revision
       }
       main.focus({ preventScroll: true })
       restore(url, mode === "traversal", true)
+      route.play()
       void options.afterChange(searchChanged, false)
     } catch (error) {
       if (controller.signal.aborted) return
@@ -221,8 +208,8 @@ export function mountRoutes(options: {
   }
 
   let running: Promise<unknown> | undefined
-  function run(url: URL, mode: ChangeMode, commitChoice?: () => void) {
-    const task = change(url, mode, commitChoice)
+  function run(url: URL, mode: ChangeMode, commitChoice?: () => void, animate = false) {
+    const task = change(url, mode, commitChoice, animate)
     running = task
     void task
       .catch(() => {})
@@ -349,10 +336,10 @@ export function mountRoutes(options: {
       if (pendingContext === selection) pendingContext = undefined
     }
   }
-  scoped?.setChoiceTransition((url, commit) => {
+  scoped?.setChoiceTransition((url, commit, animate) => {
     const main = layout.querySelector("main")
     if (!main || scoped?.contextPage(url) === main.dataset.docsContextPage) return false
-    void run(url, "context", commit).catch((error) =>
+    void run(url, "context", commit, animate).catch((error) =>
       console.error("Could not load the selected reading context.", error),
     )
     return true
