@@ -529,7 +529,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     // remove or rewrite it. Neither endpoint is relocated to a different form.
     await page.evaluate(() => {
       const before = document.querySelector('[data-docs-editor-field="description"]')!
-      const next = document.querySelector('[data-docs-editor-field="heading"] a')!
+      const next = document.querySelector('[data-docs-editor-field="heading"]')!
       const range = document.createRange()
       range.setStart(before.firstChild!, 2)
       range.setEnd(next.firstChild!, 2)
@@ -591,6 +591,9 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await replace(title, "Revised page")
     await replace(description, "Revised intro")
     const revisedHeading = "研发与测试 / R&D"
+    const finalHeading = revisedHeading + " 指南"
+    await expect(heading.locator("a")).toHaveCount(0)
+    await expect(heading).toHaveAttribute("data-docs-editor-heading-link", "")
     await heading.selectText()
     const ime = await page.context().newCDPSession(page)
     try {
@@ -602,29 +605,33 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
       await ime.detach()
     }
     await expect(tocLabel).toHaveText(revisedHeading)
+    await page.keyboard.press("End")
+    await page.keyboard.insertText(" 指南")
+    await expect(heading).toHaveText(finalHeading)
+    await expect(tocLabel).toHaveText(finalHeading)
     expect(await readFile(file, "utf8")).toBe(original)
     await page.keyboard.press("Meta+s")
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     await expect(page.getByRole("heading", { name: "Revised page" })).toBeVisible({
       timeout: 20_000,
     })
-    const savedHeading = page.getByRole("heading", { name: revisedHeading, exact: true })
+    const savedHeading = page.getByRole("heading", { name: finalHeading, exact: true })
     await expect(savedHeading).toBeVisible()
     const headingId = await savedHeading.getAttribute("id")
     expect(headingId).toBeTruthy()
     const savedOutline = page
       .locator("[data-docs-toc]")
-      .getByRole("link", { name: revisedHeading, exact: true })
+      .getByRole("link", { name: finalHeading, exact: true })
       .first()
     await expect(savedOutline).toHaveAttribute("href", "#" + encodeURIComponent(headingId!))
     const updated = original
       .replace("First page", "Revised page")
       .replace("Original intro", '"Revised intro"')
-      .replace("Old section", revisedHeading)
+      .replace("Old section", finalHeading)
       .replace("First paragraph.\r\n\r\nAdjacent paragraph.", "First\r\n\r\nmiddleacent paragraph.")
     expect(await readFile(file, "utf8")).toBe(updated)
     await openEditor()
-    const reopenedHeading = page.getByRole("heading", { name: revisedHeading, exact: true })
+    const reopenedHeading = page.getByRole("heading", { name: finalHeading, exact: true })
     await replace(reopenedHeading, "研发与测试 / R&D 进阶")
     await expect(
       page.locator("[data-docs-toc]").getByRole("link", { name: "研发与测试 / R&D 进阶" }).first(),

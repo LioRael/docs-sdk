@@ -25,6 +25,9 @@ const markupMessage =
 const editableTag = /^(?:P|H[2-6])$/
 const editorField = "data-docs-editor-field"
 const editorBlock = "data-docs-editor-block"
+const editorHeadingLink = "data-docs-editor-heading-link"
+const generatedHeadingLink = ":scope > a[data-docs-heading-anchor]:not([data-docs-heading-permalink])"
+
 
 function dataText(value: string) {
   return value.replace(/\u00a0/g, " ").trim()
@@ -92,7 +95,7 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
   const keys = new Map<HTMLElement, string>()
   for (const node of ordered) {
     if (!node || !editableTag.test(node.tagName)) continue
-    const headingLink = node.tagName !== "P" && node.querySelector(':scope > a[href^="#"]')
+    const headingLink = node.tagName !== "P" && node.querySelector(generatedHeadingLink)
     const text = headingLink || node
     if (text.children.length || (headingLink && node.children.length !== 1)) continue
     const key = id(
@@ -217,6 +220,7 @@ export function mountDocumentSurface(
 ) {
   const doc = article.ownerDocument
   const bookmarks: Array<() => void> = []
+  const wrappedHeadings: Array<{ node: HTMLElement; anchor: HTMLAnchorElement }> = []
   const protectedNodes = new Set<Element>()
   const attributes = [
     "contenteditable",
@@ -250,9 +254,16 @@ export function mountDocumentSurface(
       node.setAttribute(editorField, target.depth ? "heading" : "paragraph")
       nodes.add(node)
       if (!target.depth) continue
-      const hash =
-        node.querySelector(':scope > a[href^="#"]')?.getAttribute("href") ??
-        (node.id ? "#" + node.id : "")
+      const anchor = node.querySelector<HTMLAnchorElement>(generatedHeadingLink)
+      const linked = anchor?.getAttribute("href")
+      const hash = linked ?? (node.id ? "#" + node.id : "")
+      if (anchor?.parentElement === node && node.children.length === 1) {
+        // A generated permalink wraps reading text. It must not create a
+        // separate caret boundary while editing this native heading.
+        wrappedHeadings.push({ node, anchor })
+        anchor.replaceWith(...Array.from(anchor.childNodes))
+        if (linked) node.setAttribute(editorHeadingLink, "")
+      }
       if (!hash) continue
       for (const link of doc.querySelectorAll(
         "[data-docs-toc] a[href], .outline a[href], .docs-outline-list a[href]",
@@ -455,9 +466,17 @@ export function mountDocumentSurface(
           region.end.remove()
         }
       }
-      for (const node of article.querySelectorAll(`[${editorField}], [${editorBlock}]`)) {
+      for (const { node, anchor } of wrappedHeadings) {
+        if (!article.contains(node)) continue
+        anchor.replaceChildren(...Array.from(node.childNodes))
+        node.append(anchor)
+      }
+      for (const node of article.querySelectorAll(
+        `[${editorField}], [${editorBlock}], [${editorHeadingLink}]`,
+      )) {
         node.removeAttribute(editorField)
         node.removeAttribute(editorBlock)
+        node.removeAttribute(editorHeadingLink)
       }
       for (const [node, value] of originalAtomAttributes) {
         if (value === null) node.removeAttribute("contenteditable")
