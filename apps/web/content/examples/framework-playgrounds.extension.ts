@@ -1,8 +1,7 @@
 import { defineExampleSet } from "@docs-sdk-dev/core/authoring"
 import { schema } from "@docs-sdk-dev/core"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
-import { hostContexts } from "../contexts/framework.context.js"
-import { frameworkSetup } from "./_shared/setup.js"
+import { frameworkExampleVariants, frameworkSetup } from "./_shared/setup.js"
 
 // Discovered examples cannot declare editable props, so these previews register their controls here.
 const module = (id: string) => ({
@@ -16,8 +15,7 @@ export default defineExtension({
   examples: defineExampleSet({
     prefix: "framework-",
     modules: module("framework-steps"),
-    frameworkAliases: { next: "react" },
-    contexts: hostContexts,
+    ...frameworkExampleVariants,
     defaults: Object.fromEntries(
       Object.entries(frameworkSetup).map(([framework, value]) => [
         framework,

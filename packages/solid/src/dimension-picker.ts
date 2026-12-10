@@ -1,4 +1,3 @@
-import { render } from "@solidjs/web"
 import { createComponent, createEffect, createMemo, createSignal, Show, untrack } from "solid-js"
 import {
   Select,
@@ -20,6 +19,7 @@ import { englishEditionText, type EditionSwitcher, type EditionText } from "@doc
 import { type Manifest } from "@docs-sdk-dev/reader"
 import type { ContextController } from "@docs-sdk-dev/core/context"
 import { DimensionSwitcher } from "./context.js"
+import { mountDimensionControl } from "./dimension-control.js"
 
 export {
   createDimensionBehavior,
@@ -217,42 +217,20 @@ export function mountDimensionPreference(
   },
   signal: AbortSignal,
 ) {
-  if (signal.aborted) return
-  const fallback = host.querySelector("ul")
-  const container = host.ownerDocument.createElement("div")
-  host.append(container)
-  const dispose = render(() => {
-    const initial = choices()
-    const [current, update] = createSignal(initial)
-    subscribe(() => {
-      const next = choices()
-      host.hidden = !next.length
-      update(next)
-    }, signal)
-    host.hidden = !initial.length
-    return Show({
-      get when() {
-        return current().length > 0
-      },
-      get children() {
-        return createComponent(DimensionSelect, {
+  mountDimensionControl(
+    host,
+    {
+      choices,
+      subscribe,
+      control: (current) =>
+        createComponent(DimensionSelect, {
           label,
           get choices() {
             return current()
           },
           select,
-        })
-      },
-    })
-  }, container)
-  if (fallback) fallback.hidden = true
-  signal.addEventListener(
-    "abort",
-    () => {
-      dispose()
-      container.remove()
-      if (fallback) fallback.hidden = false
+        }),
     },
-    { once: true },
+    signal,
   )
 }

@@ -80,7 +80,7 @@ export function splitDocumentMetadata(authored: Readonly<Record<string, unknown>
   if (settings !== undefined && settings !== null && !validPresentation(settings))
     throw new DocsError(
       "DOCS_PAGE_INVALID",
-      "Use a boolean toc or outlineActions setting or a named sidebar.",
+      "Use a boolean toc or outlineActions setting, a named sidebar, or a document motion policy.",
       {
         source,
         field: "presentation",

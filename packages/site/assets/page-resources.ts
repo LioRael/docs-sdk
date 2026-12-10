@@ -80,12 +80,26 @@ export function planPageResources(
         if (example) addNativeArticleStyles()
         if (/data-docs-api-(?:endpoint|request)/.test(artifact.html))
           features.add("article-controls")
-        if (/<table[\s>]/i.test(artifact.html)) features.add("article-tables")
+        // Render kinds are compiler facts. HTML may also contain opaque or combined output
+        // (for example inactive contextual tabs), so missing kinds still use the legacy fallback.
+        const kinds = artifact.renderKinds
+        const hasTable = kinds?.includes("table")
+        if (!features.has("article-tables") && (hasTable || /<table[\s>]/i.test(artifact.html)))
+          features.add("article-tables")
         if (artifact.html.includes("data-docs-decorated-code")) features.add("code-lines")
         if (
-          /<(?:pre|code|table|figure|video|audio|details|blockquote|hr)(?:[\s>])|data-docs-(?:code-tabs|copy-page|package-install|api-endpoint|callout|cards|tabs|accordions|steps|file-list|section-search|appearance-options|feedback|reading-progress|breadcrumb|pagination|navigation-list)/i.test(
-            artifact.html,
-          )
+          !features.has("article") &&
+          (hasTable ||
+            kinds?.some(
+              (kind) =>
+                kind === "codeBlock" ||
+                kind === "inlineCode" ||
+                kind === "blockquote" ||
+                kind === "media",
+            ) ||
+            /<(?:pre|code|table|figure|video|audio|details|blockquote|hr)(?:[\s>])|data-docs-(?:code-tabs|copy-page|package-install|api-endpoint|callout|cards|tabs|accordions|steps|file-list|section-search|appearance-options|feedback|reading-progress|breadcrumb|pagination|navigation-list)/i.test(
+              artifact.html,
+            ))
         )
           features.add("article")
         if (
@@ -93,7 +107,12 @@ export function planPageResources(
           (assets.compileCode !== false && artifact.html.includes("<pre data-docs-twoslash"))
         )
           features.add("twoslash")
-        if (/<(?:img|picture|audio|video)[\s>]/i.test(artifact.html)) features.add("media")
+        if (
+          !features.has("media") &&
+          (kinds?.some((kind) => kind === "image" || kind === "media") ||
+            /<(?:img|picture|audio|video)[\s>]/i.test(artifact.html))
+        )
+          features.add("media")
         if (artifact.html.includes('data-slot="docs-copy"')) features.add("examples")
         if (artifact.html.includes(" data-docs-image-zoom")) features.add("image-zoom")
         if (artifact.html.includes(" data-docs-page-actions")) features.add("page-actions")

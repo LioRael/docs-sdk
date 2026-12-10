@@ -70,7 +70,7 @@ import {
 } from "./model.js"
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
 import { contentAccessSegments, markdownAccessSegments, sectionAccess } from "./access-content.js"
-import type { ScopedDefaultOrigin } from "./folder-defaults.js"
+import { validDocumentMotion, type ScopedDefaultOrigin } from "./folder-defaults.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import { parsePageFrontmatter } from "./pages.js"
 import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
@@ -347,6 +347,11 @@ export function resolveTemplateDefinition<Data>(
     id: metadata.id ?? inferred.id,
     source: metadata.source ?? inferred.source,
   }
+  if (info.motion !== undefined && !validDocumentMotion(info.motion))
+    throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Invalid document motion policy.", {
+      source: info.source,
+      field: "motion",
+    })
   if (base) {
     const parent = resolveBase ? resolveBase(base) : hasTemplateIdentity(base) ? base : undefined
     if (!parent)
@@ -2070,6 +2075,10 @@ export function createCompiler(
               })
             const common = {
               ...base,
+              ...(base.presentation?.motion === undefined &&
+                template.motion !== undefined && {
+                  presentation: { ...base.presentation, motion: template.motion },
+                }),
               ...(accessOrigins.length && { accessOrigins }),
               binding: collection.id,
               template: { id: template.id, revision: options.definitionRevision },

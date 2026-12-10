@@ -1015,8 +1015,14 @@ test("mobile menu hover stays within the current navigation item", async ({ page
   }
   expect(await horizontalLayout()).toEqual(initial)
   const choice = panel.getByRole("combobox", { name: "Appearance" })
-  const [drawer, appearance] = await Promise.all([panel.boundingBox(), choice.boundingBox()])
-  expect(drawer!.x + drawer!.width - appearance!.x - appearance!.width).toBeCloseTo(16, 0)
+  const settings = panel.getByRole("button", { name: "Appearance", exact: true })
+  const [drawer, appearance, launcher] = await Promise.all([
+    panel.boundingBox(),
+    choice.boundingBox(),
+    settings.boundingBox(),
+  ])
+  expect(drawer!.x + drawer!.width - launcher!.x - launcher!.width).toBeCloseTo(16, 0)
+  expect(launcher!.x - appearance!.x - appearance!.width).toBeCloseTo(6, 0)
 })
 
 test("mobile menu appearance and search respond on the first interaction", async ({ browser }) => {
@@ -1088,6 +1094,9 @@ test("the default Islands appearance stays available without a footer", async ({
   const appearance = page.getByRole("combobox", { name: "Appearance" })
   await expect(footer).toBeHidden()
   await expect(slot("outline").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  const settings = (location: string) =>
+    slot(location).getByRole("button", { name: "Appearance", exact: true })
+  await expect(settings("outline")).toBeVisible()
   await appearance.click()
   await page.getByRole("option", { name: "Dark", exact: true }).click()
   await expect(appearance).toHaveText("Dark")
@@ -1098,12 +1107,15 @@ test("the default Islands appearance stays available without a footer", async ({
     .click()
   await expect(page.getByRole("heading", { level: 1, name: "Type Table" })).toBeVisible()
   await expect(appearance).toHaveText("Dark")
+  await expect(settings("outline")).toBeVisible()
   expect(await appearance.evaluate((node, original) => node === original, control)).toBe(true)
 
   await page.setViewportSize({ width: 900, height: 850 })
   await expect(slot("article-end").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  await expect(settings("article-end")).toBeVisible()
   await page.setViewportSize({ width: 1440, height: 850 })
   await expect(slot("outline").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  await expect(settings("outline")).toBeVisible()
   await page.goto(origin + "/404.html")
   await expect(slot("article-end").getByRole("combobox", { name: "Appearance" })).toBeVisible()
   await expect(footer).toBeHidden()
@@ -1152,6 +1164,25 @@ test("package installation shares remembered choices without saving an incoming 
   await expect(pnpm).toHaveAttribute("aria-selected", "true")
 })
 
+test("package installation keeps the desktop command frame in place across all managers", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSite(page, "/framework/hosts/?pm=npm#quick-start")
+  const install = page.locator("main .docs-tabs[data-docs-package-install]").first()
+  await expect(install.locator("[data-docs-install-motion-panel]")).toHaveCount(4)
+  await install.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }))
+  const frame = install.locator('[role="tabpanel"][data-selected] pre')
+  const position = () => frame.evaluate((node) => node.getBoundingClientRect().top)
+  const top = await position()
+  for (const name of ["pnpm", "Yarn", "Bun", "npm"]) {
+    const tab = install.getByRole("tab", { name, exact: true })
+    await tab.click()
+    await expect(tab).toHaveAttribute("aria-selected", "true")
+    expect(Math.abs((await position()) - top)).toBeLessThanOrEqual(0.5)
+  }
+})
+
 test("a language choice is remembered without overriding an explicit edition link", async ({
   page,
 }) => {
@@ -1178,6 +1209,41 @@ test("a language choice is remembered without overriding an explicit edition lin
   const mobileBrand = header.locator("[data-docs-mobile-resume-product]")
   await expect(mobileBrand).toHaveAttribute("href", "/zh-CN/get-started/introduction/")
   await expect(header.getByRole("combobox", { name: "Docs Site product" })).toBeVisible()
+})
+
+test("component references keep the page introduction and omit the duplicate live preview text", async ({
+  page,
+  browser,
+}) => {
+  const route = "/framework/components/content/callout/"
+  for (const prefix of ["", "/zh-CN"]) {
+    await openSite(page, prefix + route + "?ctx.framework=solid#interactive-preview")
+    const description = page.locator("#main > .article-lead")
+    const preview = page.locator("#interactive-preview[data-docs-example-frame]")
+    await expect(description).toBeVisible()
+    await expect(description).toHaveText(/\S/)
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S/)
+    await expect(page.locator("#main h1")).toHaveText("Callout")
+    await preview.scrollIntoViewIfNeeded()
+    await expect(preview.locator("[data-docs-example-ready]").first()).toBeVisible()
+    const fallback = preview.locator(":scope > [data-docs-example-fallback]")
+    await expect(fallback).toHaveText(/\S/)
+    await expect(fallback).toBeHidden()
+  }
+  await openSite(page, "/framework/hosts/")
+  await expect(page.locator("#main > .article-lead")).toBeVisible()
+
+  const noScripts = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const staticPage = await noScripts.newPage()
+    await openSite(staticPage, route)
+    await expect(staticPage.locator("#main > .article-lead")).toBeVisible()
+    await expect(
+      staticPage.locator("#interactive-preview > [data-docs-example-fallback]"),
+    ).toBeVisible()
+  } finally {
+    await noScripts.close()
+  }
 })
 
 test("the Simplified Chinese landing page opens its Quick Start", async ({ page }) => {
@@ -1353,13 +1419,66 @@ for (const width of [820, 1440]) {
   })
 }
 
+for (const [width, colorScheme] of [
+  [1440, "light"],
+  [390, "dark"],
+] as const) {
+  test(`dimension popup paint follows the active reader preset at ${width}px`, async ({ page }) => {
+    const mobile = width === 390
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" })
+    await openSite(page, "/framework/agent-quick-start/")
+    const drawer = page.locator(".docs-mobile-menu-panel")
+    const menu = page.getByRole("button", { name: "Menu", exact: true })
+    const launcher = (mobile ? drawer : page).getByRole("button", {
+      name: "Appearance",
+      exact: true,
+    })
+    const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
+    const framework = page
+      .locator(mobile ? ".docs-drawer-dimensions" : ".docs-header-dimensions")
+      .getByRole("combobox", { name: "Framework", exact: true })
+    const popup = page.locator('[data-slot="select-content"].docs-control-menu--dimension:visible')
+    const expectPaint = async (panelRadius: string, optionRadius: string) => {
+      if (mobile && !(await drawer.isVisible())) await menu.click()
+      await framework.click()
+      await expect(popup).toHaveCSS("border-radius", panelRadius)
+      await expect(popup.getByRole("option", { name: "React", exact: true })).toHaveCSS(
+        "border-radius",
+        optionRadius,
+      )
+      await page.keyboard.press("Escape")
+      await expect(popup).toBeHidden()
+      await expect(framework).toBeFocused()
+    }
+    const selectPreset = async (name: string) => {
+      if (mobile && !(await drawer.isVisible())) await menu.click()
+      await launcher.click()
+      await settings.getByRole("radio", { name, exact: true }).click()
+      await page.keyboard.press("Escape")
+      await expect(settings).toBeHidden()
+    }
+
+    await expectPaint("15px", "10px")
+    await selectPreset("UI SDK")
+    await expectPaint("8px", "5px")
+    await selectPreset("Islands")
+    await expectPaint("15px", "10px")
+  })
+}
+
 test("phone reading settings group the drawer selectors without hiding access to the menu", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
   await openSite(page, "/framework/agent-quick-start/")
-  await page.getByRole("button", { name: "Appearance", exact: true }).click()
+  const menu = page.getByRole("button", { name: "Menu", exact: true })
+  const drawer = page.locator(".docs-mobile-menu-panel")
+  const launcher = drawer.getByRole("button", { name: "Appearance", exact: true })
+  await expect(launcher).toBeHidden()
+  await menu.click()
+  await launcher.click()
   const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
   await expect(settings).toBeVisible()
   await settings.getByRole("switch", { name: "Footer", exact: true }).click()
@@ -1370,19 +1489,18 @@ test("phone reading settings group the drawer selectors without hiding access to
   await settings.getByRole("switch", { name: "Group dimension selectors" }).click()
   await settings.getByRole("radio", { name: "Vertical", exact: true }).click()
   await page.keyboard.press("Escape")
-  const menu = page.getByRole("button", { name: "Menu", exact: true })
-  await menu.click()
-  const drawer = page.locator(".docs-mobile-menu-panel")
+  await expect(settings).toBeHidden()
+  await expect(launcher).toBeFocused()
   await expect(drawer.locator(".docs-drawer-dimensions")).toHaveCSS("display", "grid")
   await expect(drawer.locator(".docs-mobile-sections")).toBeHidden()
   await expect(drawer.locator(".docs-sidebar-sections")).toBeVisible()
-  await menu.click()
-  await page.getByRole("button", { name: "Appearance", exact: true }).click()
+  await launcher.click()
   await expect(settings.getByRole("switch", { name: "Page header", exact: true })).toHaveCount(0)
   await page.keyboard.press("Escape")
-  await expect(page.locator("header.bar .search [data-slot=dialog-trigger]")).toBeVisible()
-  await menu.click()
   await expect(drawer).toBeVisible()
+  await menu.click()
+  await expect(drawer).toBeHidden()
+  await expect(page.locator("header.bar .search [data-slot=dialog-trigger]")).toBeVisible()
 })
 
 for (const width of [1440, 390]) {
@@ -1396,10 +1514,12 @@ for (const width of [1440, 390]) {
       const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
       const launcher = page.getByRole("button", { name: "Appearance", exact: true })
       const menu = page.getByRole("button", { name: "Menu", exact: true })
+      if (mobile) await menu.click()
       await launcher.click()
       await settings.getByRole("switch", { name: "Group dimension selectors" }).click()
       await expect(page.locator("html")).toHaveAttribute("data-docs-selector-style", "group")
       await page.keyboard.press("Escape")
+      if (mobile) await menu.click()
       const product = page.getByRole("combobox", { name: "Docs Site product" })
       await product.click()
       await page.getByRole("option", { name: /Docs Framework/ }).click()
@@ -1451,7 +1571,6 @@ for (const width of [1440, 390]) {
       const back = await check(false)
       expect(back).toBeCloseTo(solid, 0)
 
-      if (mobile) await menu.click()
       const before = mobile ? undefined : (await language.boundingBox())?.y
       await launcher.click()
       await settings.getByRole("radio", { name: "Vertical", exact: true }).click()
@@ -1520,6 +1639,8 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
     await openSite(page, "/get-started/quick-start/")
+    const menu = page.getByRole("button", { name: "Menu", exact: true })
+    if (mobile) await menu.click()
     const launcher = page.getByRole("button", { name: "Appearance", exact: true })
     await launcher.click()
     await page
@@ -1527,7 +1648,6 @@ for (const width of [1440, 390]) {
       .getByRole("switch", { name: "Group dimension selectors" })
       .click()
     await page.keyboard.press("Escape")
-    if (mobile) await page.getByRole("button", { name: "Menu", exact: true }).click()
 
     const group = page.locator(mobile ? ".docs-drawer-dimensions" : ".docs-header-dimensions")
     const language = group.getByRole("combobox", { name: "Language", exact: true })

@@ -21,6 +21,24 @@ For a reusable set of tokens, export a preset with `defineTokens`. For structura
 
 If an application already owns the shell, use its [native adapter](/framework/hosts/). To offer an appearance control, import `ThemeSwitcher` from `@docs-sdk-dev/solid/appearance` or `@docs-sdk-dev/react/client`. The control follows the operating system until the reader chooses Light or Dark, and shares the Site's saved preference. Render `appearanceScript` from the adapter's `/theme` entry as an inline script in the document head before the stylesheets. It applies a saved choice before the first paint. If the host hydrates the root `html` element with React, set `suppressHydrationWarning` there because the script may update its theme attribute.
 
+## Configure document motion [#configure-document-motion]
+
+Enable page transitions with `presentation.motion`. Site respects the system reduced-motion setting.
+
+```yaml
+presentation:
+  motion:
+    on: [context]
+    sections: [install]
+    content: [code, prose]
+```
+
+Use `context` for preference switches, `template-navigation` between pages that share a template, and `preview-update` for `docs dev` edits. Omit `sections` or `content` to cover all sections or content types. Choose from `code`, `prose`, and `preview`.
+
+With `context` and `code` enabled, Package Install and the installation controls below examples animate changes to command tokens.
+
+Set defaults through `site.motion` or `motion` in `defineTemplate`. Page policy overrides the template, then Site defaults. Use `false` to disable motion. Keep a stable section ID to animate content added with an entry's `before` or `after` override.
+
 ## Configure the Islands layout
 
 Islands is the default for Solid Site projects. Its layout uses `site.theme.chrome`. Set `header` to `"sidebar"`, `"top"`, or `"hidden"` on desktop. The full-width header keeps the section selector horizontal. With the sidebar header, set `sections` to `"horizontal"` or `"vertical"`.

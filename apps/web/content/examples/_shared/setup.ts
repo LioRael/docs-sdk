@@ -1,3 +1,10 @@
+import { hostContexts } from "../../contexts/framework.context.js"
+
+export const frameworkExampleVariants = {
+  frameworkAliases: { next: "react" },
+  contexts: hostContexts,
+} as const
+
 const release =
   ". Use matching Docs SDK workspace or tarball packages if your registry release does not export these entries."
 

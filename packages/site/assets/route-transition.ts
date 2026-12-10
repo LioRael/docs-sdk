@@ -1,7 +1,53 @@
 import { clientLabelsSource } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { placeSiteAppearance } from "./appearance-placement.ts"
 import { patchChildren } from "./navigation-tree.ts"
-import { siteReadingPosition } from "./site-reading.ts"
+import { moveSiteReading, siteReadingPosition } from "./site-reading.ts"
+import { documentMotion } from "virtual:docs-client-features"
+
+const activeMotion = new WeakMap<HTMLElement, () => void>()
+const builds = new WeakMap<HTMLElement, string>()
+
+async function prepareRouteMotion(
+  layout: HTMLElement,
+  mode: "push" | "traversal" | "refresh" | "context",
+  differentPage: boolean,
+  animate: boolean,
+) {
+  if (!documentMotion) return
+  const trigger =
+    mode === "refresh"
+      ? "preview-update"
+      : mode === "context"
+        ? "context"
+        : differentPage
+          ? "template-navigation"
+          : undefined
+  if (!trigger) return
+  const motion = await documentMotion()
+  return (next: Document, request: AbortSignal) => {
+    const effect = motion.contextMotion(
+      layout.querySelector("main"),
+      next.querySelector("[data-docs-layout] > main"),
+      trigger,
+      trigger !== "context" || animate,
+    )
+    if (!effect) return
+    const controller = new AbortController()
+    const signal = AbortSignal.any([request, controller.signal])
+    return {
+      stop: () => controller.abort(),
+      align: effect.alignReading,
+      play(preserve: boolean) {
+        if (preserve) {
+          effect.alignReading()
+          effect.trackReading(signal)
+        }
+        effect.play(signal)
+        if (preserve) return siteReadingPosition()
+      },
+    }
+  }
+}
 
 const pageRegion = ":scope > [data-docs-page-region]"
 const externalControls = (page: Document) =>
@@ -13,6 +59,18 @@ const metadata =
 const stylesheets =
   "link[data-docs-style], link[data-docs-native-style], link[data-docs-example-style], link[data-docs-scoped-style]"
 const nativeHeadStylesheets = "link[data-docs-native-head-style]"
+const shellStylesheets = "link[data-docs-style]:not([data-docs-page-style])"
+const buildMeta = 'meta[name="docs-build"]'
+const client = (page: Document) =>
+  page.querySelector("script[data-docs-client]")?.getAttribute("src")
+const identity = (page: Document) =>
+  JSON.stringify([
+    page.querySelector<HTMLMetaElement>(buildMeta)?.content,
+    client(page),
+    ...Array.from(page.head.querySelectorAll(shellStylesheets), (link) =>
+      link.getAttribute("href"),
+    ),
+  ])
 const styleHrefs = (page: Document, selector = stylesheets) =>
   JSON.stringify(
     Array.from(page.head.querySelectorAll(selector), (link) => link.getAttribute("href")),
@@ -23,10 +81,14 @@ export async function prepareRoute(
   layout: HTMLElement,
   url: URL,
   signal: AbortSignal,
-  preserve: boolean,
-  matchesBuild: (next: Document) => boolean,
+  mode: Parameters<typeof prepareRouteMotion>[1],
+  previousPath: string,
+  animate: boolean,
 ) {
   const next = new DOMParser().parseFromString(html, "text/html")
+  const preserve = mode === "refresh" || mode === "context"
+  const build = builds.get(layout) ?? identity(document)
+  builds.set(layout, build)
   const incoming = next.querySelector<HTMLElement>("[data-docs-layout]")
   const nextSearch = next.querySelector("[data-docs-search]")
   const search = document.querySelector("[data-docs-search]")
@@ -45,7 +107,7 @@ export async function prepareRoute(
     next.documentElement.dataset.docsScopedShell !==
       document.documentElement.dataset.docsScopedShell ||
     styleHrefs(next, nativeHeadStylesheets) !== styleHrefs(document, nativeHeadStylesheets) ||
-    !matchesBuild(next) ||
+    (mode === "refresh" ? client(next) !== client(document) : identity(next) !== build) ||
     clientLabelsSource(next) !== clientLabelsSource(document) ||
     externalControls(document) ||
     externalControls(next) ||
@@ -67,10 +129,39 @@ export async function prepareRoute(
     commitStyles()
   }
 
+  const prepareMotion = layout.querySelector("main[data-docs-motion]")
+    ? await prepareRouteMotion(layout, mode, previousPath !== url.pathname, animate).catch(
+        () => undefined,
+      )
+    : undefined
+  if (signal.aborted) return
+  const motion = prepareMotion?.(next, signal)
   return {
     next,
     state,
+    preserveReading() {
+      const revision = next.querySelector<HTMLMetaElement>(buildMeta)?.content
+      const meta = document.head.querySelector<HTMLMetaElement>(buildMeta)
+      if (meta && revision !== undefined) meta.content = revision
+      builds.set(layout, identity(next))
+      moveSiteReading(state!.scroll)
+      const position = motion?.play(true) ?? state!.scroll
+      return {
+        revision,
+        restore() {
+          restoreFocus(layout, state!.focus)
+          moveSiteReading(position)
+          motion?.align()
+        },
+      }
+    },
+    play() {
+      motion?.play(false)
+    },
     commit() {
+      activeMotion.get(layout)?.()
+      activeMotion.delete(layout)
+      if (motion) activeMotion.set(layout, motion.stop)
       for (const node of currentNav)
         patchChildren(node, Array.from(nextNav.get(node.dataset.docsNav)!.childNodes))
       // A rebuild may have changed the search index under the same URL.

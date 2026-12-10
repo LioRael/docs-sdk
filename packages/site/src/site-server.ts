@@ -55,7 +55,7 @@ export async function openSiteFetchHandler(
     )
   const base = manifest.basePath ?? ""
   const byRoute = new Map(manifest.documents.map((page) => [page.route, page]))
-  const metadata =
+  const metadata: unknown =
     manifest.agent && Object.hasOwn(inventory.files, "metadata.json")
       ? JSON.parse(await readFile(join(directory, "metadata.json"), "utf8"))
       : undefined

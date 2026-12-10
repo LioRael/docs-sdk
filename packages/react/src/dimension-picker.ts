@@ -113,7 +113,7 @@ export function DimensionSelect({
 }: {
   label: string
   choices: readonly DimensionSelectChoice[]
-  select(value: string): void
+  select(value: string, source: string): void
 }): ReactNode {
   const model = useMemo(() => createDimensionSelectModel(choices), [choices])
   return createElement(
@@ -121,8 +121,8 @@ export function DimensionSelect({
     {
       items: model.items,
       value: model.value,
-      onValueChange(value: string | null) {
-        model.select(value, select)
+      onValueChange(value: string | null, details: { source: string }) {
+        model.select(value, (selected) => select(selected, details.source))
       },
     },
     createElement(

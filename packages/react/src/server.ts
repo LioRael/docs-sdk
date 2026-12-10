@@ -56,6 +56,7 @@ import {
   type ReactDocsTheme,
 } from "./theme.js"
 import { ContextSurface, type ContextSurfaceProps } from "./context.js"
+import { SidebarPreferences, type SidebarPreferenceProps } from "./sidebar-preference.js"
 import { ProtectedPage } from "./protected-page.js"
 import { IslandResourceHints, eagerResourcePreviews } from "./island-resources.js"
 import { DocsAccess, type DocsAccessProps } from "./access-status.js"
@@ -174,6 +175,30 @@ interface PageOptions {
   islandPreviews?: IslandPreviews
 }
 
+/** The product menu and package manager tabs choose their own dimensions, so the sidebar shows the other preferences. */
+function sidebarPreferences(
+  contract: PublishedContext | undefined,
+  text: ReturnType<typeof editionTextFor>,
+): Omit<SidebarPreferenceProps, "placement">[] {
+  if (!contract) return []
+  const selection = contract.dimensionSelection
+  return contract.keys.flatMap(({ id }) => {
+    if (!Object.hasOwn(contract.dimensionBindings ?? {}, id) || contract.locked?.includes(id))
+      return []
+    const name = selection?.names[id] ?? id
+    const axis = selection?.policy?.dimensions[name]
+    if (axis?.kind !== "preference" || name === "product" || name === "packageManager") return []
+    return [
+      {
+        name,
+        contextKey: id,
+        label: axis.label ?? text.dimension(name),
+        valueLabels: axis.presentation?.valueLabels,
+      },
+    ]
+  })
+}
+
 function documentShell({
   page,
   theme,
@@ -276,6 +301,17 @@ function documentShell({
   const sidebar =
     sidebarSetting === false ? undefined : navigation.views?.[sidebarSetting ?? "sidebar"]
   const header = navigation.views?.header
+  // As in the Docs Site, the sidebar controls area holds each reading preference unless a theme replaces that area or
+  // the host supplies its own dimension controls.
+  const preferences =
+    hostIslandsShell &&
+    !dimensionControls &&
+    sidebarSetting !== false &&
+    nativeLayout !== "full" &&
+    theme.slots?.["navigation.filters"] === undefined &&
+    theme.slots?.["header.end"] === undefined
+      ? sidebarPreferences(page.context, editionTextFor(labels))
+      : []
   const Icon = theme.NavigationIcon
   const icon = Icon ? (name: string) => createElement(Icon, { name }) : undefined
   const region = { document, navigation, locale, labels, siteTitle, dimensionControls }
@@ -438,13 +474,26 @@ function documentShell({
                           : createElement(Link, { ...docsChrome.brand, children: siteTitle }),
                         namedSlot("brand.after"),
                         primaryNavigation(),
-                        (headerSearch || headerActions || theme.slots?.["header.end"]) &&
+                        (preferences.length > 0 ||
+                          headerSearch ||
+                          headerActions ||
+                          theme.slots?.["header.end"]) &&
                           createElement(
                             "div",
                             docsChrome.headerActions,
                             namedSlot(
                               "header.end",
-                              createElement(Fragment, null, headerSearch, headerActions),
+                              createElement(
+                                Fragment,
+                                null,
+                                preferences.length > 0 &&
+                                  createElement(SidebarPreferences, {
+                                    placement: "header",
+                                    preferences,
+                                  }),
+                                headerSearch,
+                                headerActions,
+                              ),
                             ),
                           ),
                         access && createElement(DocsAccess, { ...access, labels, theme }),
@@ -527,6 +576,8 @@ function documentShell({
                           null,
                           productMenu(true),
                           namedSlot("navigation.drawer"),
+                          preferences.length > 0 &&
+                            createElement(SidebarPreferences, { placement: "drawer", preferences }),
                           productSections(true),
                         ),
                       }),

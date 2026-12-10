@@ -160,7 +160,7 @@ for (const [mode, restricted] of [
           await expectReferenceTabs(page)
           await expectReferenceMetadata(page)
           await page.getByRole("button", { name: /search/i }).click()
-          await page.getByRole("combobox").fill("anemometer")
+          await page.getByRole("combobox", { name: "Search documentation" }).fill("anemometer")
           await expect(page.getByRole("option", { name: /Alpine station/i }).first()).toBeVisible()
           await expect(page.getByRole("option", { name: /Coastal station/i }).first()).toBeVisible()
           await expectReferencePackageManager(page, base)

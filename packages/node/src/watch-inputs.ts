@@ -55,6 +55,12 @@ export function watchInputs(
         if (windows) observed.set(directory, stat)
         const previous = watchers.get(directory)
         if (!previous || !sameDirectory(previous.stat, stat)) {
+          // Close the stale path subscription before subscribing to its replacement.
+          // Runtimes can share native subscriptions for concurrent watches of the same path.
+          if (previous) {
+            watchers.delete(directory)
+            previous.watcher.close()
+          }
           const recursive = windows && directory === ""
           const watcher = watch(path, { recursive }, (kind, name) => {
             if (closed) return
@@ -75,7 +81,6 @@ export function watchInputs(
             schedule(true)
           })
           watchers.set(directory, { watcher, stat })
-          previous?.watcher.close()
         }
         const entries = readdirSync(path, { withFileTypes: true })
         seen.add(directory)

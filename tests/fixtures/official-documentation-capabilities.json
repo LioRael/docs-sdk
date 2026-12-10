@@ -1245,6 +1245,10 @@
       "guide": "/site/appearance/"
     },
     {
+      "name": "site.motion",
+      "guide": "/site/appearance/#configure-document-motion"
+    },
+    {
       "name": "site.navigation",
       "guide": "/site/navigation/"
     },

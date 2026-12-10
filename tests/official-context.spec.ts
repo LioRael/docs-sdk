@@ -89,6 +89,151 @@ test("the official reading choice selects article, navigation, Markdown and shar
   await expect(integration(page)).toBeHidden()
 })
 
+test("a framework switch transitions changed tokens while keeping the code frame in place", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto(new URL("/framework/components/disclosure/tabs/", site.url).href)
+  await page.getByRole("button", { name: "Appearance", exact: true }).click()
+  await expect(page.getByRole("switch", { name: "Document motion", exact: true })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  const usage = page
+    .locator("main pre code.language-tsx")
+    .filter({ hasText: "import { ContentTabs }" })
+  const framework = selector(page)
+  await expect(page.locator("main [data-docs-example-ready]").first()).toBeVisible()
+  const trace = await page.evaluateHandle(() => {
+    const animate = Element.prototype.animate
+    const entering: string[] = []
+    const exiting: string[] = []
+    Element.prototype.animate = function (this: Element, ...args) {
+      const frames = args[0]
+      if (Array.isArray(frames)) {
+        if (this.matches("pre [data-docs-token]") && frames[0]?.opacity === 0)
+          entering.push(this.textContent ?? "")
+        if (
+          this.parentElement?.matches("[data-docs-token-motion-layer]") &&
+          frames.at(-1)?.opacity === 0
+        )
+          exiting.push(this.textContent ?? "")
+      }
+      return animate.apply(this, args)
+    }
+    return { entering, exiting }
+  })
+  const position = () => usage.evaluate((code) => code.closest("pre")!.getBoundingClientRect().top)
+  await usage.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }))
+  const top = await position()
+  const frames = await page.evaluateHandle(() => {
+    const positions: number[] = []
+    let frame = 0
+    let afterPaint = 0
+    function sample() {
+      // Sample after ResizeObserver has aligned the frame for this render.
+      afterPaint = window.setTimeout(() => {
+        const usage = Array.from(document.querySelectorAll("main pre code.language-tsx")).find(
+          (code) => code.textContent?.includes("import { ContentTabs }"),
+        )
+        if (usage) positions.push(usage.closest("pre")!.getBoundingClientRect().top)
+      })
+      frame = requestAnimationFrame(sample)
+    }
+    frame = requestAnimationFrame(sample)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(afterPaint)
+      return positions
+    }
+  })
+
+  await choose(page, "React")
+  await expect(usage).toContainText("@docs-sdk-dev/react/content/client")
+  await expect.poll(async () => Math.abs((await position()) - top)).toBeLessThanOrEqual(1)
+  const forward = await trace.jsonValue()
+  expect(forward.entering).toContain('"@docs-sdk-dev/react/content/client"')
+  expect(forward.entering).not.toContain("Reader")
+
+  await choose(page, "SolidJS")
+  await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
+  await expect.poll(async () => Math.abs((await position()) - top)).toBeLessThanOrEqual(1)
+  const reverse = await trace.jsonValue()
+  expect(reverse.entering).toContain('"@docs-sdk-dev/solid/content/choices"')
+  expect(reverse.exiting).toContain('"@docs-sdk-dev/react/content/client"')
+  expect(reverse.entering).not.toContain("Reader")
+  await expect(page.locator("[data-docs-token-motion-layer]")).toHaveCount(0)
+  const samples = await frames.evaluate((stop) => stop())
+  expect(samples.length).toBeGreaterThan(1)
+  expect(Math.max(...samples.map((y) => Math.abs(y - top)))).toBeLessThanOrEqual(1)
+  await frames.dispose()
+
+  await expect(framework).toBeFocused()
+  await framework.press("Enter")
+  await page.keyboard.press("End")
+  await page.keyboard.press("Enter")
+  await expect(usage).toContainText("@docs-sdk-dev/react/content/client")
+  expect(await trace.jsonValue()).toEqual(reverse)
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await choose(page, "SolidJS")
+  await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
+  expect(await trace.jsonValue()).toEqual(reverse)
+  await expect(page.locator("[data-docs-token-motion-layer]")).toHaveCount(0)
+  await trace.dispose()
+})
+
+for (const width of [1440, 390]) {
+  test(`Integration clears Framework throughout expansion at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await page.goto(new URL("/zh-CN/framework/overview/", site.url).href)
+    const mobile = width === 390
+    if (mobile) await page.getByRole("button", { name: "菜单", exact: true }).click()
+    const stackSelector = mobile ? ".docs-drawer-dimensions" : ".bar .docs-header-preferences"
+    const expandedHeight = mobile ? 104 : 80
+    await expect(selector(page)).toBeVisible()
+    await expect(integration(page)).toBeHidden()
+
+    const frames = await page.evaluateHandle((selector) => {
+      const stack = document.querySelector(selector)!
+      const samples: { height: number; gap: number }[] = []
+      let frame: number
+      function sample() {
+        const framework = stack.querySelector('[data-docs-switcher="framework"] [role="combobox"]')
+        const integration = stack.querySelector(
+          '[data-docs-switcher="integration"]:not([hidden]) [role="combobox"]',
+        )
+        if (framework && integration) {
+          samples.push({
+            height: stack.getBoundingClientRect().height,
+            gap: integration.getBoundingClientRect().top - framework.getBoundingClientRect().bottom,
+          })
+        }
+        frame = requestAnimationFrame(sample)
+      }
+      frame = requestAnimationFrame(sample)
+      return {
+        stop() {
+          cancelAnimationFrame(frame)
+          return samples
+        },
+      }
+    }, stackSelector)
+
+    await choose(page, "React")
+    await expect(integration(page)).toBeVisible()
+    await expect(page.locator(stackSelector)).toHaveCSS("height", `${expandedHeight}px`)
+    const samples = await frames.evaluate((trace) => trace.stop())
+    await frames.dispose()
+    expect(samples.some(({ height }) => height < expandedHeight)).toBe(true)
+    expect(Math.min(...samples.map(({ gap }) => gap))).toBeGreaterThanOrEqual(0)
+
+    await choose(page, "SolidJS")
+    await expect(integration(page)).toBeHidden()
+    await expect(selectedValue(selector(page))).toHaveText("SolidJS")
+  })
+}
+
 test("a narrow viewport retains orthogonal language and framework choices", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(new URL("/zh-CN" + hosts + "?ctx.framework=react&pm=pnpm", site.url).href)

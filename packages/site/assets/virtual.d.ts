@@ -125,6 +125,7 @@ declare module "virtual:docs-client-features" {
   export const dimensions: (() => Promise<typeof import("./scoped-context.ts")>) | undefined
   export const dimensionControls:
     (() => Promise<typeof import("./dimension-controls.tsx")>) | undefined
+  export const documentMotion: (() => Promise<typeof import("./context-motion.ts")>) | undefined
   export const persistence: (() => Promise<typeof import("./browser-persistence.ts")>) | undefined
   export const contextBridge: (() => Promise<typeof import("./context-bridge.ts")>) | undefined
   export const outlineRange: (() => Promise<typeof import("./outline-range.ts")>) | undefined

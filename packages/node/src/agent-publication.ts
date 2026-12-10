@@ -9,11 +9,9 @@ const skillRoot = ".well-known/agent-skills/"
 const skillsIndex = skillRoot + "index.json"
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n"
 
-export function agentDeliveryData(
-  manifest: Manifest,
-  metadata?: Readonly<Record<string, { metadata?: { canonical?: string } }>>,
-): AgentDelivery {
+export function agentDeliveryData(manifest: Manifest, metadata?: unknown): AgentDelivery {
   const base = manifest.basePath ?? ""
+  const pageMetadata = record(metadata) ? metadata : undefined
   const documents = manifest.documents.map((page) => ({
     route: base + page.route,
     title: page.title,
@@ -28,11 +26,13 @@ export function agentDeliveryData(
     documents,
     home: documents.find((page) => page.route === base + "/") ?? documents[0],
     indexes: [...(manifest.agent?.indexes ?? [])],
-    ...(metadata && {
+    ...(pageMetadata && {
       canonicalPages: Object.fromEntries(
         manifest.documents.flatMap((page) => {
-          const canonical = metadata[page.key]?.metadata?.canonical
-          if (!canonical || /[<>\r\n]/.test(canonical)) return []
+          const pageEntry = pageMetadata[page.key]
+          const seo = record(pageEntry) ? pageEntry.metadata : undefined
+          const canonical = record(seo) ? seo.canonical : undefined
+          if (typeof canonical !== "string" || !canonical || /[<>\r\n]/.test(canonical)) return []
           const url = URL.parse(canonical)
           return url && (url.protocol === "https:" || url.protocol === "http:")
             ? [[base + page.route, url.href]]

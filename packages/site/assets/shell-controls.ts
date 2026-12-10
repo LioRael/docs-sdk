@@ -16,7 +16,7 @@ export function mountShellControls(
         !root.hasAttribute("data-docs-islands-theme") ||
         !(event.target instanceof Element) ||
         !event.target.closest(
-          ".bar nav, .sidebar, .outline, .islands-compact-outline, .docs-control-menu",
+          '.bar nav, .sidebar, .outline, .islands-compact-outline, .docs-control-menu, .prose [role="tablist"]',
         )
       )
         return
@@ -33,7 +33,9 @@ export function mountShellControls(
     for (const host of document.querySelectorAll<HTMLElement>("[data-docs-appearance]")) {
       const compact = host.closest("[data-docs-appearance-select]")
       if (compact && host.matches(".footer-appearance")) {
-        mountCompactAppearanceEntry(host, report)
+        const control = host.querySelector<HTMLElement>("[data-docs-appearance-control]") ?? host
+        mountCompactAppearanceEntry(control, report)
+        host.hidden = false
         continue
       }
       if (!compact && host.matches(".footer-appearance:not([data-docs-appearance-eager])")) {

@@ -902,6 +902,7 @@ export async function writeOutputs(
         title,
         labels,
         persistenceId: site?.persistenceId,
+        motion: site?.motion,
         editUrl,
         githubUrl,
         exampleVerifications: exampleVerifications(document),
@@ -1892,6 +1893,7 @@ export async function publish(
         url: site.url,
         theme: site.theme,
         persistenceId: site.persistenceId,
+        motion: site.motion,
         ...(!plan.siteRestricted && {
           title: site.title,
           searchCode: site.searchCode,

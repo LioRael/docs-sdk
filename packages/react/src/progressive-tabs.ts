@@ -20,6 +20,7 @@ export function ProgressiveTabs({
   scope,
   identity,
   code,
+  install,
   fallback,
 }: {
   panels: readonly Panel[]
@@ -27,6 +28,7 @@ export function ProgressiveTabs({
   scope?: ContentScope
   identity?: ContextScopeIdentity
   code?: boolean
+  install?: boolean
   fallback: ReactNode
 }): ReactNode {
   const surface = useRef<HTMLDivElement>(null)
@@ -81,6 +83,7 @@ export function ProgressiveTabs({
       className: "docs-tabs",
       ref: surface,
       "data-docs-code-tabs": enhanced && code ? "" : undefined,
+      "data-docs-package-install": enhanced && install ? "" : undefined,
     },
     enhanced
       ? createElement(

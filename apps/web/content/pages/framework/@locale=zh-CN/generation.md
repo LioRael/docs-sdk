@@ -38,6 +38,8 @@ export default sdkReference({
 
 每个入口生成一篇页面，包含声明及可追溯的符号事实。`modules: ["@docs-sdk-dev/reader"]` 会纳入该入口的所有导出。显式指定 `id` 可以在修改入口后保持页面和符号标识稳定。找不到入口或选定导出时构建会失败。用 `sdkReference({ entry: "src/index.ts" })` 可以为自有源码的每个导出生成一篇页面。要记录组件属性，则用 `componentLibrary`。参阅[生成的 API 参考](/zh-CN/reference/api/)。
 
+如果一个包有很多入口，使用 `sdkReference({ packages: ["@example/client"] })` 从已安装包的清单发现带类型的导出入口。只有需要自定义标题、保留现有路由 ID 或排除入口（`false`）时，才用 `modules` 覆写。包使用通配导出时，请通过 `modules` 显式列出需要的入口。
+
 要根据已安装的 Docs SDK CLI 发布命令表，在扩展资源中默认导出 `cliReference()`。该预设读取与 CLI 相同的注册表，收录实用命令、接受的参数形式和操作摘要。参阅[生成的命令目录](/zh-CN/reference/cli/commands/)。
 
 在 `modules` 用法中设置 `includeMembers: true`，可在声明下列出解析后的公开成员。默认参考保留编译输出的签名。成员列表保留重载顺序，并标出可选属性及已注明的默认值。

@@ -1,0 +1,15 @@
+[data-docs-package-install] [role="tabpanel"][data-docs-install-motion-panel]:not([data-selected]) {
+  position: absolute;
+  block-size: 0;
+  min-block-size: 0;
+  pointer-events: none;
+}
+
+[data-docs-install-motion-panel]:not([data-selected], [hidden]) {
+  visibility: hidden;
+}
+
+[data-docs-install-motion-word] {
+  display: inline-block;
+  white-space: pre;
+}

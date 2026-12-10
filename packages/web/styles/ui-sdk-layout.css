@@ -58,14 +58,14 @@
   opacity: 0.55;
 }
 
-/* Shared popup styling for the documented UI SDK parts. */
+/* Fallback visual tokens for the shared popup structure. Islands owns its own values. */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) {
   --docs-control-surface: light-dark(white, #1a1a19);
   --docs-control-shadow:
     inset 0 0 0 1px var(--docs-popup-text), 0 2px 3px -1px light-dark(#17171729, #0009);
   --docs-popup-surface: var(--docs-color-elevated, light-dark(white, #212120));
-  --docs-popup-hover: var(--islands-hover, light-dark(#f4f4f3, #262625));
+  --docs-popup-hover: light-dark(#f4f4f3, #262625);
   --docs-popup-text: var(--docs-color-text, light-dark(#171717, #dedcd7));
   --docs-popup-border: var(--docs-color-border, light-dark(#a2a2a0, #6f6e6b));
   --docs-popup-shadow:
@@ -134,6 +134,7 @@
 
 :where([data-docs-theme-scope], html[data-docs-preset])
   :where([data-slot="popover-content"], [data-slot="tooltip-content"]) {
+  border-radius: var(--docs-popup-item-radius, var(--docs-shape-panel-radius, 0));
   box-shadow:
     0 0 0 1px var(--docs-popup-border),
     var(--docs-popup-shadow);
@@ -164,7 +165,7 @@
   box-sizing: border-box;
   min-block-size: 32px;
   padding: 6px 30px 6px var(--docs-select-item-inset, 10px);
-  border-radius: var(--islands-control-radius, 0);
+  border-radius: var(--docs-popup-item-radius, 0);
   color: var(--docs-popup-text);
   font: inherit;
   text-decoration: none;
@@ -180,7 +181,7 @@
 
 :where([data-docs-theme-scope], html[data-docs-preset])
   [data-slot="select-item"][data-highlighted] {
-  box-shadow: inset 0 0 0 1px var(--docs-popup-text);
+  box-shadow: var(--docs-popup-highlight-shadow, inset 0 0 0 1px var(--docs-popup-text));
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset])
@@ -216,23 +217,14 @@
     html[data-docs-preset="default"]:is([data-docs-islands-site], :has([data-docs-islands-shell]))
   )
   [data-docs-select-options] {
-  --docs-menu-inset: 5px;
-  --docs-menu-item-radius: 5px;
-  --docs-menu-radius: 8px;
-
-  :where(:root[data-docs-preset="default"]) & {
-    --docs-menu-item-radius: var(--islands-control-radius, 10px);
-    --docs-menu-radius: calc(var(--docs-menu-item-radius) + var(--docs-menu-inset));
-  }
-
   &:is([data-slot], .docs-header-menu .docs-header-menu-panel) {
-    padding: var(--docs-menu-inset);
+    padding: 5px;
     border: 0;
-    border-radius: var(--docs-menu-radius);
+    border-radius: calc(var(--docs-popup-item-radius, 3px) + 5px);
     corner-shape: var(--docs-menu-corner-shape, round);
     background: var(--docs-color-canvas);
     color: var(--docs-color-text);
-    box-shadow: 0 2px 10px light-dark(#1d211e1a, #0005);
+    box-shadow: var(--docs-popup-shadow);
     font: 400 13px/16px var(--docs-typography-body, system-ui);
   }
 
@@ -245,7 +237,7 @@
     :is(.docs-header-menu-link, [data-slot="select-item"]) {
     min-block-size: 31px;
     padding: 0 28px 0 8px;
-    border-radius: var(--docs-menu-item-radius);
+    border-radius: var(--docs-popup-item-radius, 5px);
     corner-shape: var(--docs-menu-corner-shape, round);
     color: inherit;
     font: inherit;
