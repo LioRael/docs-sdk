@@ -29,7 +29,7 @@ import {
 import { visitProductDocuments } from "@docs-sdk-dev/web/navigation"
 import type { SearchIndex } from "@docs-sdk-dev/reader/search"
 import ts from "typescript"
-import { apiModules } from "../apps/web/content/pages/reference/api-modules.js"
+import { apiModuleOverrides } from "../apps/web/content/pages/reference/api-modules.js"
 import { sdkMembers } from "../packages/typescript/src/sdk-members.js"
 import matrix from "../tests/fixtures/official-documentation-capabilities.json" with { type: "json" }
 import registry from "../tests/fixtures/official-documentation-registry.json" with { type: "json" }
@@ -216,7 +216,6 @@ const paths = workspace.flatMap((candidate) => {
   }))
 })
 
-const moduleIds = new Map(Object.entries(apiModules))
 const program = ts.createProgram(
   entries.map(({ source }) => source),
   compiler,
@@ -248,7 +247,25 @@ for (const entry of entries) {
     if (!text.includes(name)) faults.push(`Public ambient declaration is undocumented: ${name}`)
   }
 }
+// The expected surface comes from the consumer's TypeScript program, not
+// from the preset's discovered list. Keep checking every published declaration.
+const historicalIds = new Map(
+  Object.entries(apiModuleOverrides).flatMap(([specifier, options]) =>
+    options && "id" in options ? [[specifier, options.id] as const] : [],
+  ),
+)
 const { exported } = packageExportCoverage(program, namedEntries, [])
+const moduleIds = new Map(
+  exported.map(({ specifier }) => [
+    specifier,
+    {
+      id:
+        historicalIds.get(specifier) ??
+        specifier.replace(/^@docs-sdk-dev\//, "").replaceAll("/", "-"),
+    },
+  ]),
+)
+
 const check = program.getTypeChecker()
 const sourceOf = new Map(entries.map(({ specifier, source }) => [specifier, source]))
 const modules = new Map<string, Map<string, string>>()
@@ -624,7 +641,7 @@ for (const skill of skills)
   if (!(skillsText.includes(skill) || migrationText.includes(skill)))
     faults.push(`Installed skill missing from the official manual: ${skill}`)
 
-const configModule = apiModules["@docs-sdk-dev/site/config"].id
+const configModule = moduleIds.get("@docs-sdk-dev/site/config")?.id
 const configFact = await semantic.resolve(`symbol:reference/${configModule}/DocsConfig`)
 const declaration =
   configFact.status === "exact" && (configFact.value.data as { declaration: string }).declaration

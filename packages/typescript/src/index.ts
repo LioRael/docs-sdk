@@ -478,6 +478,7 @@ export { typescriptDeclarations } from "./declarations.js"
 export { componentLibrary, sdkReference, type SdkEntryReferenceOptions } from "./presets.js"
 export type {
   SdkModuleReferenceOptions,
+  SdkPackageReferenceOptions,
   SdkReferenceModule,
   SdkReferenceModuleData,
 } from "./module-reference.js"
