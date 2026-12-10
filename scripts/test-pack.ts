@@ -1317,8 +1317,12 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
       "-e",
       `
     import assert from "node:assert/strict"
+    import { createRequire } from "node:module"
     import { buildDevToolbar } from "@docs-sdk-dev/site/workbench-bundle"
-    // The installed package can compile the local toolbar without a published client bundle.
+    // The normal starter can compile DevTools without installing the inline editor.
+    assert.throws(() => createRequire(import.meta.url).resolve("@docs-sdk-dev/editor/browser"), {
+      code: "MODULE_NOT_FOUND",
+    })
     const toolbar = await buildDevToolbar()
     assert.ok(toolbar.includes("/editor.js"))
     assert.doesNotMatch(toolbar, /Loading local source/)

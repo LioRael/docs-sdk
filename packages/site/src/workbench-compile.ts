@@ -1,22 +1,45 @@
 import { createRequire } from "node:module"
-import { dirname } from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
+import { dirname, resolve } from "node:path"
+import { pathToFileURL } from "node:url"
 
-const editorEntry = import.meta.resolve("@docs-sdk-dev/editor/browser")
-const resolveEditor = createRequire(editorEntry).resolve
+function projectRequire(root: string) {
+  return createRequire(resolve(root, "package.json"))
+}
 
-export async function buildClient(entry: string): Promise<string> {
-  // The local authoring handler is the only caller. Neither package builds nor
-  // the public Site compiler should invoke the browser compiler for DevTools.
+function optionalEditorAsset(root: string, asset: "browser" | "editor.css") {
+  try {
+    return projectRequire(root).resolve("@docs-sdk-dev/editor/" + asset)
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "MODULE_NOT_FOUND")
+      return
+    throw error
+  }
+}
+
+export function resolveEditorAsset(root: string, asset: "browser" | "editor.css") {
+  const file = optionalEditorAsset(root, asset)
+  if (!file) {
+    throw new Error(
+      "Inline editing requires the matching @docs-sdk-dev/editor as a project dev dependency.",
+    )
+  }
+  return file
+}
+
+export async function buildClient(entry: string, root: string): Promise<string> {
+  // Resolve editor dependencies only on local authoring routes, not Site
+  // import, package installation, or production builds.
+  const owner = optionalEditorAsset(root, "browser")
+  const resolveToolchain = owner ? createRequire(owner).resolve : projectRequire(root).resolve
   const [{ build }, { default: solid }] = await Promise.all([
     import("vite"),
-    import(pathToFileURL(resolveEditor("@solidjs/vite-plugin")).href) as Promise<
+    import(pathToFileURL(resolveToolchain("@solidjs/vite-plugin")).href) as Promise<
       typeof import("@solidjs/vite-plugin")
     >,
   ])
   const result = await build({
-    root: dirname(fileURLToPath(editorEntry)),
-    // The local editor owns these dependencies, even in a React-only Site.
+    root: owner ? dirname(owner) : root,
+    // Prefer the opted-in editor's toolchain for authoring a React site.
     resolve: { dedupe: ["@solidjs/web", "@ui-sdk/solid", "solid-js"] },
     configFile: false,
     envFile: false,

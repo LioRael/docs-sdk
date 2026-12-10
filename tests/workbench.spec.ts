@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:
 import { join, resolve } from "node:path"
 import { execFileSync } from "node:child_process"
 import { serveSite } from "@docs-sdk-dev/site/server"
+import { build as buildVite } from "vite"
 import { serveDev, servePreview } from "../packages/cli/dist/dev.js"
 
 async function startWorkbench(root: string, info: TestInfo) {
@@ -525,6 +526,14 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
         }
       }),
     ).toEqual({ focused: true, native: true, offset: 6 })
+    const caretCue = page.locator(".docs-dev-caret-cue")
+    await expect(caretCue).toBeVisible()
+    await expect(caretCue).toHaveCSS("pointer-events", "none")
+    expect(await page.evaluate(() => getSelection()?.anchorOffset)).toBe(6)
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await expect(caretCue).toBeHidden()
+    expect(await page.evaluate(() => getSelection()?.anchorOffset)).toBe(6)
+    await page.emulateMedia({ reducedMotion: "no-preference" })
     // A native selection can span an opaque Markdown node, but an edit cannot
     // remove or rewrite it. Neither endpoint is relocated to a different form.
     await page.evaluate(() => {
@@ -814,7 +823,7 @@ test("production Site builds and servers do not include local editing code", asy
         const contents = await readFile(join(output, file), "utf8")
         if (file.endsWith(".html")) expect(contents, file).not.toContain('id="docs-dev-toolbar"')
         expect(contents, file).not.toMatch(
-          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|Loading local source|inline-source/,
+          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|docs-dev-caret-cue|Loading local source|inline-source/,
         )
       }
       const server = ssr
@@ -844,5 +853,94 @@ test("production Site builds and servers do not include local editing code", asy
     } finally {
       await rm(root, { recursive: true, force: true })
     }
+  }
+})
+
+test("the React adapter uses the same opt-in native document surface", async ({ page }) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const fixture = await mkdtemp(resolve(".docs-sdk/react-document-editor-"))
+  try {
+    const headless = resolve("packages/editor/assets/react.ts")
+    const entry = join(fixture, "adapter.ts")
+    await writeFile(
+      entry,
+      String.raw`
+import { createElement as h, StrictMode, useState } from "react"
+import { createRoot } from "react-dom/client"
+import { useDocumentSurface } from ${JSON.stringify(headless)}
+
+const first = "First paragraph."
+const second = "Second paragraph."
+const source = {
+  file: "sandbox.md", revision: "fixture", source: first + "\n\n" + second + "\n",
+  bodySections: ["body"],
+  prose: [
+    { range:[0,first.length], blockRange:[0,first.length], value:first },
+    { range:[first.length+2,first.length+2+second.length], blockRange:[first.length+2,first.length+2+second.length], value:second },
+  ],
+}
+const article = document.querySelector("main")
+function Controls() {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState("")
+  const surface = useDocumentSurface(article, editing ? source : undefined, {
+    busy: () => false, change() {}, notice(message) { setDraft(message) },
+  })
+  return h("div", null,
+    h("button", { onClick: () => setEditing(!editing) }, editing ? "Close editor" : "Open editor"),
+    h("button", { disabled: !surface.active, onClick: () => setDraft(surface.draft() || "") }, "Read draft"),
+    h("output", { role:"status" }, draft),
+  )
+}
+createRoot(document.querySelector("#controls")).render(h(StrictMode, null, h(Controls)))
+`,
+    )
+    const compiled = await buildVite({
+      configFile: false,
+      logLevel: "silent",
+      define: { "process.env.NODE_ENV": JSON.stringify("development") },
+      build: {
+        write: false,
+        lib: { entry, formats: ["es"], fileName: "adapter" },
+        rolldownOptions: { output: { codeSplitting: false } },
+      },
+    })
+    const bundle = (Array.isArray(compiled) ? compiled : [compiled])
+      .flatMap((item) => ("output" in item ? item.output : []))
+      .find((item) => item.type === "chunk" && item.isEntry)
+    if (!bundle || bundle.type !== "chunk") throw new Error("React editor bundle is missing")
+    await page.route("https://react-editor.test/**", async (route) => {
+      if (new URL(route.request().url()).pathname === "/adapter.js") {
+        await route.fulfill({ contentType: "text/javascript", body: bundle.code })
+        return
+      }
+      await route.fulfill({
+        contentType: "text/html",
+        body: '<main><section id="body"><div class="prose"><p>First paragraph.</p><p>Second paragraph.</p></div></section></main><div id="controls"></div><script type="module" src="/adapter.js"></script>',
+      })
+    })
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    await page.goto("https://react-editor.test/")
+    await expect
+      .poll(
+        async () =>
+          errors[0] ??
+          ((await page.getByRole("button", { name: "Open editor" }).count()) ? "ready" : "loading"),
+      )
+      .toBe("ready")
+    await expect(page.locator("main")).not.toHaveAttribute("contenteditable")
+    await page.getByRole("button", { name: "Open editor" }).click()
+    await expect(page.getByRole("textbox", { name: "Edit document", exact: true })).toHaveCount(1)
+    const first = page.getByText("First paragraph.", { exact: true })
+    await first.click()
+    await page.keyboard.press("End")
+    await page.keyboard.insertText(" Added.")
+    await page.getByRole("button", { name: "Read draft" }).click()
+    await expect(page.getByRole("status")).toHaveText("First paragraph. Added. Second paragraph.")
+    await page.getByRole("button", { name: "Close editor" }).click()
+    await expect(page.locator("main")).not.toHaveAttribute("contenteditable")
+  } finally {
+    await rm(fixture, { recursive: true, force: true })
   }
 })

@@ -26,8 +26,8 @@ const editableTag = /^(?:P|H[2-6])$/
 const editorField = "data-docs-editor-field"
 const editorBlock = "data-docs-editor-block"
 const editorHeadingLink = "data-docs-editor-heading-link"
-const generatedHeadingLink = ":scope > a[data-docs-heading-anchor]:not([data-docs-heading-permalink])"
-
+const generatedHeadingLink =
+  ":scope > a[data-docs-heading-anchor]:not([data-docs-heading-permalink])"
 
 function dataText(value: string) {
   return value.replace(/\u00a0/g, " ").trim()

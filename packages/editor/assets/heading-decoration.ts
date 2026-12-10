@@ -59,14 +59,22 @@ export function mountEditingHeadingDecoration(article: HTMLElement) {
     if (!frame) frame = win?.requestAnimationFrame(draw) ?? 0
   }
 
-  article.addEventListener("pointerover", (event) => {
-    hover = heading(event.target instanceof Node ? event.target : null)
-    adorn()
-  }, { signal })
-  article.addEventListener("pointerout", (event) => {
-    hover = heading(event.relatedTarget instanceof Node ? event.relatedTarget : null)
-    adorn()
-  }, { signal })
+  article.addEventListener(
+    "pointerover",
+    (event) => {
+      hover = heading(event.target instanceof Node ? event.target : null)
+      adorn()
+    },
+    { signal },
+  )
+  article.addEventListener(
+    "pointerout",
+    (event) => {
+      hover = heading(event.relatedTarget instanceof Node ? event.relatedTarget : null)
+      adorn()
+    },
+    { signal },
+  )
   article.addEventListener("input", adorn, { signal })
   doc.addEventListener("selectionchange", adorn, { signal })
   doc.addEventListener("scroll", adorn, { signal, capture: true, passive: true })

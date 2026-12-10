@@ -168,7 +168,6 @@
   padding: 6px;
 }
 
-
 /* Painted at the last glyph of the real heading, outside the editing surface. */
 .docs-dev-heading-link-indicator {
   position: fixed;
@@ -181,5 +180,36 @@
 }
 
 .docs-dev-heading-link-indicator[hidden] {
+  display: none;
+}
+
+/* A quiet idle pulse; the browser still paints the real caret at all times. */
+.docs-dev-caret-cue {
+  position: fixed;
+  z-index: 1;
+  inline-size: 6px;
+  translate: -2px;
+  border-radius: 3px;
+  pointer-events: none;
+  background: var(--docs-color-focus, currentColor);
+  opacity: 0;
+  animation: docs-dev-caret-pulse 1200ms ease-in-out 2;
+}
+
+@keyframes docs-dev-caret-pulse {
+  50% {
+    opacity: 0.17;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .docs-dev-caret-cue {
+    display: none;
+  }
+}
+
+html[data-docs-motion-reduced] .docs-dev-caret-cue,
+html[data-docs-preset="uisdk"] .docs-dev-caret-cue,
+.docs-dev-caret-cue[hidden] {
   display: none;
 }

@@ -87,8 +87,7 @@
     "parse5": "8.1.1",
     "@docs-sdk-dev/web": "0.6.0",
     "@docs-sdk-dev/typescript": "0.6.0",
-    "@docs-sdk-dev/node": "0.6.0",
-    "@docs-sdk-dev/editor": "0.6.0"
+    "@docs-sdk-dev/node": "0.6.0"
   },
   "bin": {
     "docs-site": "./dist/cli.js"
