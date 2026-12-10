@@ -275,7 +275,28 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/restore-ci-publications
-      - run: bunx playwright install --with-deps chromium
+      - name: Resolve Playwright version
+        id: browser-version
+        run: echo "version=$(node -p 'require("playwright-core/package.json").version')" >> "$GITHUB_OUTPUT"
+      - name: Restore Chromium headless shell
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: docs-ubuntu2404-${{ runner.arch }}-chromium-headless-${{ steps.browser-version.outputs.version }}
+      - name: Prepare Chromium headless shell
+        shell: bash
+        run: |
+          root="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
+          # A cache hit avoids downloads; Playwright still verifies its exact shell revision.
+          bunx playwright install --only-shell chromium
+          executable=$(find "$root" -name chrome-headless-shell -type f -print -quit)
+          test -n "$executable"
+          libraries=$(ldd "$executable")
+          if grep -q '=> not found' <<< "$libraries" || ! command -v fc-list ||
+            ! fc-list ':lang=zh' | grep -c . >/dev/null ||
+            ! fc-list 'Noto Color Emoji' | grep -c . >/dev/null; then
+            bunx playwright install-deps chromium
+          fi
       - name: Run affected browser checks
         shell: bash
         run: |
@@ -284,7 +305,16 @@ jobs:
           if [[ "$SITE_ONLY" == true ]]; then
             specs+=('tests/official-.*\.spec\.ts$')
           fi
-          bunx playwright test "${specs[@]}" --fully-parallel --shard="$SHARD" --reporter=dot,github
+          bunx playwright test "${specs[@]}" --fully-parallel --shard="$SHARD" --reporter=dot,github,./scripts/playwright-timings.mjs
+        env:
+          DOCS_PLAYWRIGHT_TIMINGS: ${{ runner.temp }}/chromium-timings.json
+      - name: Archive test timing data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromium-times-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/chromium-timings.json
+          if-no-files-found: ignore
 
   impact:
     if: github.event_name == 'pull_request'

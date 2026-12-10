@@ -464,6 +464,10 @@ for (const renderer of ["solid", "react"] as const) {
       await expect(page.locator("html")).toHaveCSS("--docs-color-accent", "#765432")
       await expect(page.getByRole("combobox", { name: "Runtime" })).toHaveCount(0)
 
+      // Site's stylesheet assembly and Web's scoped token policy are shared. Keep both
+      // browser renderers above, but run this identical CSS-mode matrix on one host.
+      if (renderer === "solid") return
+
       await host.close()
       host = undefined
       await mkdir(join(root, "site"), { recursive: true })

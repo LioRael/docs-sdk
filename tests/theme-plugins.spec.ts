@@ -212,22 +212,9 @@ test("Twoslash shows types in code blocks without changing the code readers copy
   )
 })
 
-test("Twoslash uses published annotations in a request-time renderer", async ({ page }) => {
-  const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
-  try {
-    const response = await page.goto(new URL("/guide/types/", server.url).href)
-    expect(response?.status()).toBe(200)
-    const block = page.locator("pre[data-docs-twoslash]").first()
-    await expect(block).toContainText("^ const greeting: string")
-    await expect(block).toHaveAttribute("data-docs-code-types", "")
-    await block.locator('[data-docs-type="const user: User"]').first().hover()
-    await expect(page.getByRole("tooltip")).toHaveText("const user: User")
-  } finally {
-    await server.close()
-  }
-})
-
-test("Twoslash keeps pointer intent while its enhancer downloads", async ({ page }) => {
+test("request-time Twoslash keeps its published annotations and pointer intent while the enhancer downloads", async ({
+  page,
+}) => {
   const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
   let release!: () => void
   const download = new Promise<void>((resolve) => {
@@ -250,6 +237,7 @@ test("Twoslash keeps pointer intent while its enhancer downloads", async ({ page
     await block.locator('[data-docs-type="const user: User"]').first().hover()
     release()
     await expect(page.getByRole("tooltip")).toHaveText("const user: User")
+    await expect(block).toHaveAttribute("data-docs-code-types", "")
   } finally {
     release()
     await server.close()
