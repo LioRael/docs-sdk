@@ -225,6 +225,13 @@ export default defineConfig({
             const searchBox = (await search.boundingBox())!
             expect(searchBox.y).toBeGreaterThan(styling!.y + styling!.height)
             expect(styling!.width).toBeCloseTo(searchBox.width, 0)
+            const framework = header.getByRole("combobox", { name: "Framework", exact: true })
+            await framework.click()
+            const popup = page.locator('[data-slot="select-content"].docs-control-menu:visible')
+            await expect(popup).toHaveCSS("border-radius", "15px")
+            await expect(popup.getByRole("option").first()).toHaveCSS("border-radius", "10px")
+            await page.keyboard.press("Escape")
+            await expect(framework).toBeFocused()
           }
         } finally {
           await page.close()
