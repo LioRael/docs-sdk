@@ -214,6 +214,13 @@ export interface Manifest {
       layout?: string | false
       actions?: readonly { text: string; href: string }[]
       rendererProfile?: string
+      motion?:
+        | false
+        | {
+            on: readonly ("context" | "template-navigation" | "preview-update")[]
+            sections?: readonly string[]
+            content?: readonly ("code" | "prose" | "preview")[]
+          }
     }
     origin?: {
       kind: "generated" | "overlay" | "authored"

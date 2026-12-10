@@ -21,6 +21,24 @@ For a reusable set of tokens, export a preset with `defineTokens`. For structura
 
 If an application already owns the shell, use its [native adapter](/framework/hosts/). To offer an appearance control, import `ThemeSwitcher` from `@docs-sdk-dev/solid/appearance` or `@docs-sdk-dev/react/client`. The control follows the operating system until the reader chooses Light or Dark, and shares the Site's saved preference. Render `appearanceScript` from the adapter's `/theme` entry as an inline script in the document head before the stylesheets. It applies a saved choice before the first paint. If the host hydrates the root `html` element with React, set `suppressHydrationWarning` there because the script may update its theme attribute.
 
+## Configure document motion [#let-readers-enable-document-motion]
+
+Set `presentation.motion` to enable transitions in a page. The author selects when the effect runs and which parts of the document it covers. Site respects the reader's system reduced-motion setting.
+
+```yaml
+presentation:
+  motion:
+    on: [context]
+    sections: [install]
+    content: [code, prose]
+```
+
+Use `context` for a reader changing a preference such as the framework or model. Use `template-navigation` for navigation between pages that share a template, or `preview-update` for edits applied to the open page by `docs dev`. Omit `sections` or `content` to include all sections or content types respectively. The content types are `code`, `prose`, and `preview`.
+
+With `context` and `code` enabled, `PackageInstall` animates the command words when readers select a different package manager. Shared tokens follow their positions in the new command, including package names. The same policy applies to the installation controls below examples.
+
+Set the same policy on `site.motion` for the whole Site or on `motion` in `defineTemplate` for pages using that template. A page's `presentation.motion` takes precedence, followed by the template and Site defaults. Set it to `false` to disable an inherited policy. A template's stable section ID lets the Site track new content added by an entry's `before` or `after` override. The first visit displays the composed page immediately.
+
 ## Configure the Islands layout
 
 Islands is the default for Solid Site projects. Its layout uses `site.theme.chrome`. Set `header` to `"sidebar"`, `"top"`, or `"hidden"` on desktop. The full-width header keeps the section selector horizontal. With the sidebar header, set `sections` to `"horizontal"` or `"vertical"`.

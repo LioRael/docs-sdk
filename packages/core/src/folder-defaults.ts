@@ -20,6 +20,29 @@ export interface PagePresentation {
   toc?: boolean
   sidebar?: string | false
   outlineActions?: boolean
+  motion?: NonNullable<Document["presentation"]>["motion"]
+}
+
+export function validDocumentMotion(
+  value: unknown,
+): value is Exclude<PagePresentation["motion"], undefined> {
+  const list = (items: unknown, accepts: (item: unknown) => boolean) =>
+    Array.isArray(items) &&
+    items.length > 0 &&
+    new Set(items).size === items.length &&
+    items.every(accepts)
+  return (
+    value === false ||
+    (object(value) &&
+      Object.keys(value).every((key) => ["on", "sections", "content"].includes(key)) &&
+      list(
+        value.on,
+        (item) => item === "context" || item === "template-navigation" || item === "preview-update",
+      ) &&
+      (value.sections === undefined || list(value.sections, text)) &&
+      (value.content === undefined ||
+        list(value.content, (item) => item === "code" || item === "prose" || item === "preview")))
+  )
 }
 
 export interface FolderDefaults {
@@ -103,10 +126,13 @@ function invalid(source: string, field: string, message: string): never {
 export function validPresentation(setting: unknown): setting is PagePresentation {
   return (
     object(setting) &&
-    Object.keys(setting).every((field) => ["toc", "sidebar", "outlineActions"].includes(field)) &&
+    Object.keys(setting).every((field) =>
+      ["toc", "sidebar", "outlineActions", "motion"].includes(field),
+    ) &&
     (setting.toc === undefined || typeof setting.toc === "boolean") &&
     (setting.sidebar === undefined || setting.sidebar === false || text(setting.sidebar)) &&
-    (setting.outlineActions === undefined || typeof setting.outlineActions === "boolean")
+    (setting.outlineActions === undefined || typeof setting.outlineActions === "boolean") &&
+    (setting.motion === undefined || validDocumentMotion(setting.motion))
   )
 }
 

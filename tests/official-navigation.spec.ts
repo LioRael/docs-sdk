@@ -1164,6 +1164,25 @@ test("package installation shares remembered choices without saving an incoming 
   await expect(pnpm).toHaveAttribute("aria-selected", "true")
 })
 
+test("package installation keeps the desktop command frame in place across all managers", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSite(page, "/framework/hosts/?pm=npm#quick-start")
+  const install = page.locator("main .docs-tabs[data-docs-package-install]").first()
+  await expect(install.locator("[data-docs-install-motion-panel]")).toHaveCount(4)
+  await install.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }))
+  const frame = install.locator('[role="tabpanel"][data-selected] pre')
+  const position = () => frame.evaluate((node) => node.getBoundingClientRect().top)
+  const top = await position()
+  for (const name of ["pnpm", "Yarn", "Bun", "npm"]) {
+    const tab = install.getByRole("tab", { name, exact: true })
+    await tab.click()
+    await expect(tab).toHaveAttribute("aria-selected", "true")
+    expect(Math.abs((await position()) - top)).toBeLessThanOrEqual(0.5)
+  }
+})
+
 test("a language choice is remembered without overriding an explicit edition link", async ({
   page,
 }) => {

@@ -20,6 +20,24 @@ export default defineConfig({
 
 如果应用已有页面框架，可使用对应的[原生适配器](/zh-CN/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
 
+## 配置文档动效 [#let-readers-enable-document-motion]
+
+为页面设置 `presentation.motion` 即可启用动效。作者可以指定触发时机和文档范围。Site 遵循读者系统的「减少动态效果」设置。
+
+```yaml
+presentation:
+  motion:
+    on: [context]
+    sections: [install]
+    content: [code, prose]
+```
+
+读者切换框架或模型等阅读偏好时，用 `context`。在使用同一模板的页面之间导航时，用 `template-navigation`。用 `docs dev` 向打开的页面应用编辑时，用 `preview-update`。省略 `sections` 或 `content` 时，分别包含所有章节或内容类型。内容类型有 `code`、`prose` 和 `preview`。
+
+启用 `context` 和 `code` 后，读者在 `PackageInstall` 中切换包管理器时，变化的命令词会淡入淡出，保留的 token（包括包名）会移到新命令中的实际位置。示例下方的安装区也继承同一设置。
+
+用 `site.motion` 设置全站策略，或在 `defineTemplate` 中设置 `motion`，供使用该模板的页面继承。页面的 `presentation.motion` 优先，然后是模板和站点的默认值。设为 `false` 可关闭继承的策略。通过条目的 `before` 或 `after` 在模板章节插入内容时，Site 用稳定的章节 ID 识别新增内容。首次打开页面时直接显示组合后的正文。
+
 ## 配置 Islands 布局
 
 Solid Site 默认使用 Islands，布局通过 `site.theme.chrome` 配置。桌面端的 `header` 可以设为 `"sidebar"`、`"top"` 或 `"hidden"`。使用全宽 Header 时，栏目固定横排。Header 位于侧栏时，用 `sections` 选择 `"horizontal"` 或 `"vertical"`。

@@ -4,6 +4,7 @@ import { fragment } from "./fragment.ts"
 import { moveSiteReading, siteReadingPane, siteReadingPosition } from "./site-reading.ts"
 
 import { readReadingPosition, saveReadingPosition } from "./reading-position.ts"
+import { documentMotion as loadDocumentMotion } from "virtual:docs-client-features"
 
 const loadTransition = () => import("./route-transition.ts")
 const shellStylesheets = "link[data-docs-style]:not([data-docs-page-style])"
@@ -78,6 +79,7 @@ export function mountRoutes(options: {
     displayed = new URL(location.href)
   })
   let request: AbortController | undefined
+  let contentMotion: AbortController | undefined
   let entry = markEntry()
   history.scrollRestoration = "manual"
 
@@ -131,6 +133,7 @@ export function mountRoutes(options: {
     url: URL,
     mode: ChangeMode,
     commitChoice?: () => void,
+    animate = false,
   ): Promise<string | undefined> {
     const refresh = mode === "refresh"
     const contextChange = mode === "context"
@@ -154,6 +157,20 @@ export function mountRoutes(options: {
         : url.href
       const transition = loadTransition()
       void transition.catch(() => {})
+      const motionTrigger =
+        loadDocumentMotion && layout!.querySelector("main[data-docs-motion]")
+          ? refresh
+            ? "preview-update"
+            : contextChange
+              ? "context"
+              : displayed.pathname !== url.pathname
+                ? "template-navigation"
+                : undefined
+          : undefined
+      const motion =
+        motionTrigger && loadDocumentMotion
+          ? loadDocumentMotion().catch(() => undefined)
+          : undefined
       const response = await fetch(address, {
         signal: controller.signal,
         headers: { Accept: "text/html" },
@@ -170,7 +187,7 @@ export function mountRoutes(options: {
       }
       const html = await response.text()
       if (controller.signal.aborted) return
-      const { prepareRoute, restoreFocus } = await transition
+      const [{ prepareRoute, restoreFocus }, motionModule] = await Promise.all([transition, motion])
       if (controller.signal.aborted) return
       const route = await prepareRoute(html, layout!, url, controller.signal, preserve, (next) =>
         refresh ? clientScript(next) === clientScript(document) : identity(next) === build,
@@ -181,8 +198,22 @@ export function mountRoutes(options: {
         return
       }
       const { next, state } = route
+      const animateContent = motionTrigger
+        ? motionModule?.contextMotion(
+            layout!.querySelector("main"),
+            next.querySelector("[data-docs-layout] > main"),
+            motionTrigger,
+            motionTrigger !== "context" || animate,
+          )
+        : undefined
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
+      contentMotion?.abort()
+      const motionController = animateContent ? new AbortController() : undefined
+      contentMotion = motionController
+      const motionSignal = motionController
+        ? AbortSignal.any([controller.signal, motionController.signal])
+        : undefined
       options.beforeChange(preserve)
       if (mode === "push") history.pushState({ [stateKey]: newEntry() }, "", url.href)
       else if ((refresh || commitChoice) && url.href !== location.href)
@@ -198,17 +229,24 @@ export function mountRoutes(options: {
         const meta = document.head.querySelector<HTMLMetaElement>(buildMeta)
         if (meta && revision !== undefined) meta.content = revision
         build = identity(next)
-        const restoreScroll = () => moveSiteReading(state.scroll)
-        restoreScroll()
+        moveSiteReading(state.scroll)
+        animateContent?.alignReading()
+        if (motionSignal) {
+          animateContent?.trackReading(motionSignal)
+          animateContent?.play(motionSignal)
+        }
+        const readingPosition = animateContent ? siteReadingPosition() : state.scroll
         await options.afterChange(searchChanged || contextChange, refresh)
         if (controller.signal.aborted) return revision
         // Enhancers replace server markup, so focus and scroll return once they finish.
         restoreFocus(layout!, state.focus)
-        restoreScroll()
+        moveSiteReading(readingPosition)
+        animateContent?.alignReading()
         return revision
       }
       main.focus({ preventScroll: true })
       restore(url, mode === "traversal", true)
+      if (motionSignal) animateContent?.play(motionSignal)
       void options.afterChange(searchChanged, false)
     } catch (error) {
       if (controller.signal.aborted) return
@@ -221,8 +259,8 @@ export function mountRoutes(options: {
   }
 
   let running: Promise<unknown> | undefined
-  function run(url: URL, mode: ChangeMode, commitChoice?: () => void) {
-    const task = change(url, mode, commitChoice)
+  function run(url: URL, mode: ChangeMode, commitChoice?: () => void, animate = false) {
+    const task = change(url, mode, commitChoice, animate)
     running = task
     void task
       .catch(() => {})
@@ -349,10 +387,10 @@ export function mountRoutes(options: {
       if (pendingContext === selection) pendingContext = undefined
     }
   }
-  scoped?.setChoiceTransition((url, commit) => {
+  scoped?.setChoiceTransition((url, commit, animate) => {
     const main = layout.querySelector("main")
     if (!main || scoped?.contextPage(url) === main.dataset.docsContextPage) return false
-    void run(url, "context", commit).catch((error) =>
+    void run(url, "context", commit, animate).catch((error) =>
       console.error("Could not load the selected reading context.", error),
     )
     return true
