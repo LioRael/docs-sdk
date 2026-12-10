@@ -22,7 +22,7 @@ export default defineConfig({
 
 ## 配置文档动效 [#configure-document-motion]
 
-Islands 默认开启滑动高亮。切换 Dimension 时，只有实际变化的局部内容会短暂过渡；切换包管理器时，只有安装命令的变化会播放动效。没变的内容和正文结构默认不动。Site 遵循系统的「减少动态效果」设置。
+Islands 默认开启滑动高亮。切换 Dimension 时只有变化的局部内容会过渡，切换包管理器时只动安装命令。Site 遵循系统的「减少动态效果」设置。
 
 ```yaml
 presentation:
@@ -32,11 +32,7 @@ presentation:
     content: [code, prose]
 ```
 
-切换阅读偏好用 `context`，在同模板页面之间导航用 `template-navigation`，用 `docs dev` 编辑预览用 `preview-update`。省略 `sections` 或 `content` 时，分别涵盖所有章节或内容类型。内容类型可选 `code`、`prose` 和 `preview`。
-
-Package Install 和示例下方的安装控件默认会对变化的命令播放动效。可通过自定义 `context` 策略限定章节或内容。开启正文结构动效不需要重新启用这类反馈。
-
-用页面的 `presentation.motion` 或 `defineTemplate` 的 `motion` 主动开启正文结构动效。页面策略优先，其次是模板和站点默认值。设 `site.motion: false` 可关闭站点的默认反馈（包括滑动高亮），设 `presentation.motion: false` 可关闭单页的正文动效。保留稳定的章节 ID，即可为条目通过 `before` 或 `after` 插入的内容播放动效。
+用 `context` 缩小默认范围；用 `template-navigation` 开启同模板页面之间的动效，或用 `preview-update` 开启开发预览更新动效。页面策略覆盖模板和 Site 默认值。`site.motion: false` 关闭站点默认反馈；`presentation.motion: false` 只关闭当前文章的动效。需要对插入内容播放动效时，保留稳定的章节 ID。
 
 ## 配置 Islands 布局
 

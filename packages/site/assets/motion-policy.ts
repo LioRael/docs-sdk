@@ -21,3 +21,8 @@ export function motionPolicy(page: HTMLElement, trigger: Trigger): Policy | unde
   if (trigger === "context" && !page.hasAttribute("data-docs-default-context-motion-off"))
     return defaultContextMotion
 }
+
+// Only emitted when the author explicitly disables Site motion. Keep this override
+// out of the default theme stylesheet and leave ordinary hover/focus styles intact.
+export const controlMotionOffStyles =
+  ":root[data-docs-ui-motion-off] :is(.bar,.docs-drawer-dimensions,.ui-sidebar-rail){transition:none!important}"

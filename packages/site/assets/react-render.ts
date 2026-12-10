@@ -1,3 +1,4 @@
+import { controlMotionOffStyles } from "./motion-policy.ts"
 import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
 import { DimensionSwitcher } from "@docs-sdk-dev/react/dimension-picker"
 import { createElement as element, Fragment } from "react"
@@ -212,6 +213,7 @@ function renderPage(
         "head",
         null,
         element("meta", { charSet: "utf-8" }),
+        site.motion === false && element("style", null, controlMotionOffStyles),
         assets.script &&
           element("script", {
             type: "application/json",

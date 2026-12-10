@@ -3851,9 +3851,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   /* docs:end-dimensions */
 
   /* docs:dimension-motion */
-  :scope[data-docs-ui-motion-off] {
-    --docs-dimension-motion-duration: 0ms;
-  }
   :is(.docs-header-dimensions, .docs-drawer-dimensions) .docs-preference-fallback:not([hidden]) {
     box-sizing: border-box;
     block-size: 32px;
@@ -3939,15 +3936,14 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
       @media (prefers-reduced-motion: no-preference) {
         transition:
-          grid-template-rows var(--docs-dimension-motion-duration, 240ms) var(--islands-ease-out),
-          block-size var(--docs-dimension-motion-duration, 240ms) var(--islands-ease-out);
+          grid-template-rows 240ms var(--islands-ease-out),
+          block-size 240ms var(--islands-ease-out);
       }
     }
 
     @media (prefers-reduced-motion: no-preference) {
       :scope:not([data-docs-header="top"], [data-docs-header="hidden"]) .layout > .ui-sidebar-rail {
-        transition: padding-block-start var(--docs-dimension-motion-duration, 240ms)
-          var(--islands-ease-out);
+        transition: padding-block-start 240ms var(--islands-ease-out);
       }
     }
   }
@@ -4015,8 +4011,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       }
 
       @media (prefers-reduced-motion: no-preference) {
-        transition: grid-template-rows var(--docs-dimension-motion-duration, 240ms)
-          var(--islands-ease-out);
+        transition: grid-template-rows 240ms var(--islands-ease-out);
       }
     }
   }

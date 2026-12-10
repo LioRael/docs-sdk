@@ -23,7 +23,7 @@ If an application already owns the shell, use its [native adapter](/framework/ho
 
 ## Configure document motion [#configure-document-motion]
 
-Islands uses sliding hover feedback by default. Dimension switches give changed content a short local transition; package-manager switches animate the command tokens. Unchanged content, and changes to the document structure, do not animate by default. Site respects the system reduced-motion setting.
+Islands enables sliding hover by default. Switching dimensions animates changed content in place, and Package Install animates changed command tokens. Site honors reduced motion.
 
 ```yaml
 presentation:
@@ -33,11 +33,7 @@ presentation:
     content: [code, prose]
 ```
 
-Use `context` for preference switches, `template-navigation` between pages that share a template, and `preview-update` for `docs dev` edits. Omit `sections` or `content` to cover all sections or content types. Choose from `code`, `prose`, and `preview`.
-
-Package Install and installation controls below examples animate command changes by default. A custom `context` policy can limit the effect to specific sections or content. Turning on a structural transition does not require re-enabling this feedback.
-
-Opt into structural transitions with `presentation.motion` on a page or `motion` in `defineTemplate`. Page policy overrides the template, then Site defaults. Set `site.motion: false` to turn off default feedback across the site, including the sliding highlight, or `presentation.motion: false` to disable article motion on one page. Keep a stable section ID to animate content added with an entry's `before` or `after` override.
+Use `context` to narrow the default effect. Opt into `template-navigation` for pages sharing a template or `preview-update` for dev edits. A page overrides its template and Site policy. Use `site.motion: false` to disable default feedback site-wide, or `presentation.motion: false` for one article. Keep stable section IDs when animating inserted content.
 
 ## Configure the Islands layout
 

@@ -1,3 +1,4 @@
+import { controlMotionOffStyles } from "./motion-policy.ts"
 import { ContentsIcon, IslandsOutline } from "./islands-outline.tsx"
 import { themeChromeAttributes } from "@docs-sdk-dev/core/theme"
 import { placeReadingScript, prepareReadingScript } from "./reading-restore.ts"
@@ -1753,6 +1754,7 @@ function defaultHtmlPage(
       >
         <head>
           <meta charset="utf-8" />
+          {site.motion === false && <style>{controlMotionOffStyles}</style>}
           {theme.blockPaintUntilDocumentReady && (
             <link
               rel="expect"
