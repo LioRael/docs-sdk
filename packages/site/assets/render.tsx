@@ -362,7 +362,9 @@ function defaultHtmlPage(
           data-docs-appearance-preset="default"
           data-docs-appearance-eager
           hidden
-        />
+        >
+          <div data-docs-appearance-control />
+        </div>
       )}
       <div
         class={uiSdk ? "appearance footer-appearance" : "appearance"}
