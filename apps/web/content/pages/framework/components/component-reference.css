@@ -1,0 +1,7 @@
+/* Keep the description in the publication, but let a leading preview introduce the component. */
+#main:has(
+    > section:first-of-type > .prose > #interactive-preview[data-docs-example-frame]:first-child
+  )
+  > :is(.article-lead, .intro) {
+  display: none;
+}
