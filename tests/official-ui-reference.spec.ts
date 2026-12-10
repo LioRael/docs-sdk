@@ -844,7 +844,17 @@ test("unadorned Islands portal menus use rounded options without changing the al
       }
       document.body.append(popup)
     }
+    for (const kind of ["popover", "tooltip"]) {
+      const popup = document.createElement("div")
+      popup.id = "portal-fixture-" + kind
+      popup.dataset.slot = kind + "-content"
+      popup.textContent = kind
+      document.body.append(popup)
+    }
   })
+  for (const kind of ["popover", "tooltip"]) {
+    await expect(page.locator("#portal-fixture-" + kind)).toHaveCSS("border-radius", "10px")
+  }
   for (const kind of ["menu", "select"]) {
     const popup = page.locator("#portal-fixture-" + kind)
     const option = popup.getByText("Reference", { exact: true })
@@ -864,10 +874,12 @@ test("unadorned Islands portal menus use rounded options without changing the al
       .toBe(true)
   }
   await page.locator("html").evaluate((root) => root.setAttribute("data-docs-preset", "uisdk"))
-  await expect(page.locator("#portal-fixture-menu [data-highlighted]")).toHaveCSS(
-    "border-radius",
-    "0px",
-  )
+  const highlighted = page.locator("#portal-fixture-select [data-highlighted]")
+  await expect(highlighted).toHaveCSS("border-radius", "0px")
+  await expect(highlighted).not.toHaveCSS("box-shadow", "none")
+  await page.locator("html").evaluate((root) => root.setAttribute("data-docs-preset", "default"))
+  await expect(highlighted).toHaveCSS("border-radius", "10px")
+  await expect(highlighted).toHaveCSS("box-shadow", "none")
 })
 
 test("Islands Package Install keeps its rounded surface behind Copy", async ({ context, page }) => {
@@ -899,6 +911,13 @@ test("the installation Copy icon holds its hover pose after feedback clears", as
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   await page.setViewportSize({ width: 1440, height: 850 })
   await page.goto(base + components + "content/table/")
+  // The live example replaces the static installation controls. Wait for that layout before
+  // holding the pointer over Copy, otherwise startup can move the button under the pointer.
+  await page.locator("[data-docs-example-frame]").scrollIntoViewIfNeeded()
+  await expect(page.locator("[data-docs-example-variant-context] .framework-demo")).toBeVisible()
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
   const copy = page.locator("[data-docs-example-installation] .copy-icon:visible")
   const front = copy.locator(".copy-glyph-idle .copy-glyph-front")
   const check = copy.locator(".copy-glyph-confirm")

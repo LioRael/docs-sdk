@@ -1380,6 +1380,54 @@ for (const width of [820, 1440]) {
   })
 }
 
+for (const [width, colorScheme] of [
+  [1440, "light"],
+  [390, "dark"],
+] as const) {
+  test(`dimension popup paint follows the active reader preset at ${width}px`, async ({ page }) => {
+    const mobile = width === 390
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" })
+    await openSite(page, "/framework/agent-quick-start/")
+    const drawer = page.locator(".docs-mobile-menu-panel")
+    const menu = page.getByRole("button", { name: "Menu", exact: true })
+    const launcher = (mobile ? drawer : page).getByRole("button", {
+      name: "Appearance",
+      exact: true,
+    })
+    const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
+    const framework = page
+      .locator(mobile ? ".docs-drawer-dimensions" : ".docs-header-dimensions")
+      .getByRole("combobox", { name: "Framework", exact: true })
+    const popup = page.locator('[data-slot="select-content"].docs-control-menu--dimension:visible')
+    const expectPaint = async (panelRadius: string, optionRadius: string) => {
+      if (mobile && !(await drawer.isVisible())) await menu.click()
+      await framework.click()
+      await expect(popup).toHaveCSS("border-radius", panelRadius)
+      await expect(popup.getByRole("option", { name: "React", exact: true })).toHaveCSS(
+        "border-radius",
+        optionRadius,
+      )
+      await page.keyboard.press("Escape")
+      await expect(popup).toBeHidden()
+      await expect(framework).toBeFocused()
+    }
+    const selectPreset = async (name: string) => {
+      if (mobile && !(await drawer.isVisible())) await menu.click()
+      await launcher.click()
+      await settings.getByRole("radio", { name, exact: true }).click()
+      await page.keyboard.press("Escape")
+      await expect(settings).toBeHidden()
+    }
+
+    await expectPaint("15px", "10px")
+    await selectPreset("UI SDK")
+    await expectPaint("8px", "5px")
+    await selectPreset("Islands")
+    await expectPaint("15px", "10px")
+  })
+}
+
 test("phone reading settings group the drawer selectors without hiding access to the menu", async ({
   page,
 }) => {
