@@ -1,7 +1,7 @@
-/* Keep the description in the publication, but let a leading preview introduce the component. */
-#main:has(
-    > section:first-of-type > .prose > #interactive-preview[data-docs-example-frame]:first-child
-  )
-  > :is(.article-lead, .intro) {
+/* Once the component is interactive, its fallback is no longer a second introduction.
+   Keep it available when scripts are unavailable or the demo has not mounted. */
+#main
+  [data-docs-example-frame]:has(> [data-docs-example-variants] [data-docs-example-ready])
+  > [data-docs-example-fallback] {
   display: none;
 }

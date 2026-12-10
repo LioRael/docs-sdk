@@ -1211,19 +1211,39 @@ test("a language choice is remembered without overriding an explicit edition lin
   await expect(header.getByRole("combobox", { name: "Docs Site product" })).toBeVisible()
 })
 
-test("component reference pages lead with their preview and keep their metadata", async ({
+test("component references keep the page introduction and omit the duplicate live preview text", async ({
   page,
+  browser,
 }) => {
+  const route = "/framework/components/content/callout/"
   for (const prefix of ["", "/zh-CN"]) {
-    await openSite(page, prefix + "/framework/components/navigation/dimension-picker/")
+    await openSite(page, prefix + route + "?ctx.framework=solid#interactive-preview")
     const description = page.locator("#main > .article-lead")
-    await expect(description).toBeHidden()
+    const preview = page.locator("#interactive-preview[data-docs-example-frame]")
+    await expect(description).toBeVisible()
+    await expect(description).toHaveText(/\S/)
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S/)
-    await expect(page.locator("#interactive-preview")).toBeVisible()
-    await expect(page.locator("#main h1")).toHaveText("Dimension Picker")
+    await expect(page.locator("#main h1")).toHaveText("Callout")
+    await preview.scrollIntoViewIfNeeded()
+    await expect(preview.locator("[data-docs-example-ready]").first()).toBeVisible()
+    const fallback = preview.locator(":scope > [data-docs-example-fallback]")
+    await expect(fallback).toHaveText(/\S/)
+    await expect(fallback).toBeHidden()
   }
   await openSite(page, "/framework/hosts/")
   await expect(page.locator("#main > .article-lead")).toBeVisible()
+
+  const noScripts = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const staticPage = await noScripts.newPage()
+    await openSite(staticPage, route)
+    await expect(staticPage.locator("#main > .article-lead")).toBeVisible()
+    await expect(
+      staticPage.locator("#interactive-preview > [data-docs-example-fallback]"),
+    ).toBeVisible()
+  } finally {
+    await noScripts.close()
+  }
 })
 
 test("the Simplified Chinese landing page opens its Quick Start", async ({ page }) => {

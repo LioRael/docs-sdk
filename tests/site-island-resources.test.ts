@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { Document } from "@docs-sdk-dev/core"
+import { compileMarkdown } from "../packages/core/src/markdown.ts"
 import { planPageResources } from "../packages/site/assets/page-resources.ts"
 import {
   compileGeneratedStyle,
@@ -234,4 +235,59 @@ test("only self-contained plugin clients allow route-scoped renderer styles", ()
     needsWholeRendererStyles({ themePlugins: [selfContained], themeClientPackage: "theme/client" }),
     true,
   )
+})
+
+test("compiler render kinds declare article resources while opaque HTML still works", () => {
+  const assets = {
+    styles: ["/article.css", "/tables.css", "/media.css"],
+    featureStyles: {
+      "/article.css": "article",
+      "/tables.css": "article-tables",
+      "/media.css": "media",
+    } as const,
+  }
+  const options = { customRenderers: false, restricted: false, inlineExamples: false }
+  const plan = (
+    html: string,
+    renderKinds?: Document["sections"][number]["artifacts"][number]["renderKinds"],
+  ) =>
+    planPageResources(
+      {
+        identity: { dimensions: {} },
+        sections: [{ artifacts: [{ html, renderKinds }] }],
+      } as Document,
+      assets,
+      options,
+    ).styles.map(({ href }) => href)
+  const compileKinds = (markdown: string) => {
+    const compiled = compileMarkdown(
+      markdown,
+      "resources.md",
+      undefined,
+      1,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    )
+    return "renderKinds" in compiled ? compiled.renderKinds : undefined
+  }
+
+  // A future renderer may emit a different representation of these same semantic nodes.
+  const placeholder = "<p>Rendered without recognizable tags.</p>"
+  assert.deepEqual(plan(placeholder, compileKinds("| column |\n| --- |\n| cell |")), [
+    "/article.css",
+    "/tables.css",
+  ])
+  assert.deepEqual(plan(placeholder, compileKinds("> A quote with `inline code`.")), [
+    "/article.css",
+  ])
+  assert.deepEqual(plan(placeholder, compileKinds("![Alt text](/image.png)")), ["/media.css"])
+  assert.deepEqual(plan(placeholder, compileKinds("Ordinary prose.")), [])
+  assert.deepEqual(plan("<table></table><picture></picture>", compileKinds("Opaque content.")), [
+    "/article.css",
+    "/tables.css",
+    "/media.css",
+  ])
 })
