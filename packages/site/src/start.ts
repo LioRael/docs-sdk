@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { toUSVString } from "node:util"
 
 const assets = new URL("../assets/", import.meta.url)
 const entry = fileURLToPath(new URL("start-server.ts", assets))
@@ -107,7 +108,7 @@ export async function openStart(
       )
     if (html === undefined) return response.text()
     // Match the UTF-8 conversion and leading BOM handling of Response.text().
-    const normalized = html.toWellFormed()
+    const normalized = toUSVString(html)
     return normalized.charCodeAt(0) === 0xfeff ? normalized.slice(1) : normalized
   }
 }
