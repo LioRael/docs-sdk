@@ -208,6 +208,10 @@
       "types": "./dist/sandbox-preview.d.ts",
       "default": "./dist/sandbox-preview.js"
     },
+    "./internal/dimension-control": {
+      "types": "./dist/dimension-control.d.ts",
+      "default": "./dist/dimension-control.js"
+    },
     "./internal/copy-icon": {
       "types": "./dist/copy-icon.d.ts",
       "browser": "./dist/copy-icon.browser.js",
