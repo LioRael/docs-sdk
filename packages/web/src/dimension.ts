@@ -196,6 +196,14 @@ export function dimensionControlNames(
   ]
 }
 
+/** Icons beside a labeled sidebar selector, drawn as a 24px stroked path in every renderer. */
+export const dimensionIconPaths = {
+  locale: "m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m6 19 5-11 5 11m-8-4h6",
+  integration:
+    "m10 13 4-4m-6 6-1 1a3 3 0 0 1-4-4l5-5a3 3 0 0 1 4 0m0 10a3 3 0 0 0 4 0l5-5a3 3 0 0 0-4-4l-1 1",
+  preference: "M12 3 3 8l9 5 9-5-9-5ZM3 12l9 5 9-5",
+} as const
+
 export interface DimensionPreferenceProps {
   name: string
   label: string
