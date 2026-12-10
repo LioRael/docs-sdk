@@ -470,7 +470,7 @@
         "variant": "document:framework/generation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "c261340bd1ff7d7bdf70730da66241806a538470bda3c3933a651a66312aeb3c"
+        "revision": "1d60f70b79e1e2f3f59786623aec0a82ef018690cb75a837c72c814736825470"
       }
     },
     "document:framework/hosts/astro@locale=zh-CN": {

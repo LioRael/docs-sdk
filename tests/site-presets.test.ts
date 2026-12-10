@@ -160,3 +160,60 @@ export default { extensions: [sdkReference({ scope: "reference", modules: {
     /DOCS_TYPESCRIPT_REFERENCE.*Missing public export/,
   )
 })
+
+test("the package reference discovers typed exports and tracks changes to the installed manifest", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/sdk-package-reference-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pkg = join(root, "node_modules", "@fixture", "client")
+  await mkdir(pkg, { recursive: true })
+  const declaration = (name: string) =>
+    writeFile(join(pkg, name + ".d.ts"), `export declare const ${name}: number`)
+  await Promise.all(["client", "retry", "hidden", "later", "manual"].map(declaration))
+  await writeFile(join(pkg, "styles.d.ts"), "export {}")
+  const manifest = (later = false) =>
+    writeFile(
+      join(pkg, "package.json"),
+      JSON.stringify({
+        name: "@fixture/client",
+        type: "module",
+        exports: {
+          ".": { types: "./client.d.ts" },
+          "./retry": { import: { types: "./retry.d.ts", default: "./retry.js" } },
+          "./internal/hidden": { types: "./hidden.d.ts" },
+          "./manual": { types: "./manual.d.ts" },
+          "./styles.css": { types: "./styles.d.ts", default: "./styles.css" },
+          "./logo.svg": "./logo.svg",
+          ...(later && { "./later": { types: "./later.d.ts" } }),
+        },
+      }),
+    )
+  await manifest()
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `import { sdkReference } from "@docs-sdk-dev/typescript"
+export default { extensions: [sdkReference({
+  packages: ["@fixture/client"],
+  modules: { "@fixture/client": { id: "public-client", title: "Public API" }, "@fixture/client/manual": false },
+})] }`,
+  )
+  const page = (id: string) => readFile(join(root, "dist/site/content/sdk", id, "index.md"), "utf8")
+  const build = async () => {
+    const built = await execute(root, { operation: "docs.build" })
+    assert.equal(built.status, "ok", JSON.stringify(built.diagnostics))
+  }
+  await build()
+  assert.match(await page("public-client"), /# Public API[\s\S]+client: number/)
+  assert.match(await page("client-retry"), /retry: number/)
+  for (const id of [
+    "client-internal-hidden",
+    "client-manual",
+    "client-styles-css",
+    "client-logo-svg",
+    "client-later",
+  ])
+    await assert.rejects(page(id), { code: "ENOENT" })
+  await manifest(true)
+  await build()
+  assert.match(await page("client-later"), /later: number/)
+})
