@@ -36,7 +36,7 @@ jobs:
 
   tests:
     needs: plan
-    if: needs.plan.outputs.prose-only != 'true'
+    if: needs.plan.outputs.site-only != 'true'
     name: Node tests (${{ matrix.shard }})
     runs-on: ubuntu-latest
     strategy:
@@ -76,13 +76,13 @@ jobs:
       - run: bun run check:packages
       - run: bun run lint
       - name: Check the guide and example contracts without unrelated SDK test shards
-        if: needs.plan.outputs.prose-only == 'true'
+        if: needs.plan.outputs.site-only == 'true'
         run: node --import tsx --test tests/official-guides.test.ts tests/official-examples.test.ts
       - name: Verify common authoring workflows fit their step and file budgets
-        if: needs.plan.outputs.prose-only != 'true'
+        if: needs.plan.outputs.site-only != 'true'
         run: node --import tsx scripts/eval-authoring.ts dx
       - name: Verify version-matched manuals, skills and packed installations
-        if: needs.plan.outputs.prose-only != 'true'
+        if: needs.plan.outputs.site-only != 'true'
         run: node --import tsx scripts/test-pack.ts
 
   # Pin Playwright jobs to a stable image so font packages do not drift with ubuntu-latest.
@@ -256,16 +256,16 @@ jobs:
         run: node packages/cli/dist/cli.js eval --root .docs-sdk/playground-tests
 
   browser:
-    name: Chromium (${{ matrix.shard }})
+    name: Chromium ${{ matrix.lane }} (${{ matrix.shard }})
     needs: [plan, publications]
     if: ${{ !cancelled() && needs.publications.result == 'success' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.site-only == 'true' && '["1/2","2/2"]' || '["1/4","2/4","3/4","4/4"]') }}
+        include: ${{ fromJSON(needs.plan.outputs.site-only == 'true' && '[{"lane":"official","shard":"1/2"},{"lane":"official","shard":"2/2"}]' || '[{"lane":"published","shard":"1/1"},{"lane":"integration","shard":"1/3"},{"lane":"integration","shard":"2/3"},{"lane":"integration","shard":"3/3"}]') }}
     env:
-      SITE_ONLY: ${{ needs.plan.outputs.site-only }}
+      DOCS_BROWSER_LANE: ${{ matrix.lane }}
       SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
@@ -273,14 +273,7 @@ jobs:
       - uses: ./.github/actions/restore-ci-publications
       - run: bunx playwright install --with-deps chromium
       - name: Run affected browser checks
-        shell: bash
-        run: |
-          specs=()
-          # The official-* suite consumes apps/web; other suites test separate fixtures.
-          if [[ "$SITE_ONLY" == true ]]; then
-            specs+=('tests/official-.*\.spec\.ts$')
-          fi
-          bunx playwright test "${specs[@]}" --fully-parallel --shard="$SHARD" --reporter=dot,github
+        run: bunx playwright test --fully-parallel --shard="$SHARD" --reporter=dot,github
 
   impact:
     if: github.event_name == 'pull_request'

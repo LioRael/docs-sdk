@@ -21,6 +21,7 @@ if [[ "${1:-}" == pull_request ]]; then
         */package.json|*/bun.lock|*/bun.lockb|*/package-lock.json|*/pnpm-lock.yaml|*/yarn.lock|*/.[^/]*)
           site_only=false; prose_only=false ;;
         apps/web/content/pages/*.md) ;;
+        tests/official-*.spec.ts) prose_only=false ;;
         apps/web/content/*|apps/web/public/*|apps/web/site/*|apps/web/docs.config.ts|apps/web/docs.derivations.json)
           prose_only=false ;;
         *) site_only=false; prose_only=false ;;

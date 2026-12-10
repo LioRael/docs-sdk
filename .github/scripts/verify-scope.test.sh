@@ -46,6 +46,10 @@ fixture 'apps/web/content/pages/interactive.mdx'
 check pull_request true false false "$npm"
 fixture apps/web/content/pages/guide.md apps/web/site/theme.tsx
 check pull_request true false false "$npm"
+fixture apps/web/content/pages/framework/components/component-reference.css tests/official-navigation.spec.ts
+check pull_request true false false "$npm"
+fixture apps/web/content/pages/guide.md tests/theme.spec.ts
+check pull_request false false false "$npm"
 fixture apps/web/content/pages/guide.md packages/typescript/src/presets.ts
 check pull_request false false false "$npm"
 fixture packages/core/src/source.ts
