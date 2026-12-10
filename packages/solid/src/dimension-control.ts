@@ -19,8 +19,9 @@ export function mountDimensionControl(
   const container = host.ownerDocument.createElement("div")
   host.append(container)
 
-  const [choices, setChoices] = createSignal(options.choices())
-  host.hidden = !choices().length
+  const initial = options.choices()
+  const [choices, setChoices] = createSignal(initial)
+  host.hidden = !initial.length
   const refresh = () => {
     if (signal.aborted) return
     const next = options.choices()
