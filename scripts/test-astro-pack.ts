@@ -45,6 +45,15 @@ try {
   assert.match(html, /<h1[^>]*>Installation<\/h1>/)
   assert.match(html, /https:\/\/example.test\/handbook\/guide\/install\//)
   assert.doesNotMatch(html, /<astro-island|<script\b(?!\s+type="application\/ld\+json")/)
+  const sessionHtml = await readFile(
+    join(project, "dist/guide/document-session/index.html"),
+    "utf8",
+  )
+  const componentUrl = /<astro-island[^>]*component-url="\/handbook\/(_astro\/[^"]+\.js)"/.exec(
+    sessionHtml,
+  )?.[1]
+  assert.ok(componentUrl, "The packed Astro document session must emit a client island.")
+  assert.ok((await stat(join(project, "dist", componentUrl))).isFile())
   assert.match(markdown, /Choose the output directory/)
   const agent = JSON.parse(await readFile(join(project, "dist/agent/guide/install.json"), "utf8"))
   assert.match(agent.buildRevision, /^[a-f0-9]{64}$/)

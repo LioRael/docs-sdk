@@ -91,7 +91,8 @@ test("a pinned Reader, static HTML and live variants share the declared example 
     const choice = page.getByRole("main").getByRole("combobox", { name: "framework" })
     const filter = page.getByRole("combobox", { name: "Framework", exact: true })
     await choice.selectOption("vue")
-    await expect(filter).toHaveText("vue")
+    // The sidebar selector names itself and shows its label beside the value, like the product Site.
+    await expect(filter.locator('[data-slot="select-value"]')).toHaveText("vue")
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     await expect(page.locator("strong").filter({ hasText: "verdigris" })).toBeVisible()
     await expect(page.getByText("Prismatic contour", { exact: true })).toHaveCount(0)
