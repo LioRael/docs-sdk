@@ -45,8 +45,17 @@ export interface SdkReferenceModuleText {
   >
 }
 
+type ExplicitModules = readonly string[] | Readonly<Record<string, SdkReferenceModule>>
+
+/** Discover typed public entries of these installed packages. */
+export interface SdkPackageReferenceOptions extends Omit<SdkModuleReferenceOptions, "modules"> {
+  packages: readonly string[]
+  /** Override metadata or omit an entry that has its own guide. */
+  modules?: Readonly<Record<string, SdkReferenceModule | false>>
+}
+
 export interface SdkModuleReferenceOptions {
-  modules: readonly string[] | Readonly<Record<string, SdkReferenceModule>>
+  modules: ExplicitModules
   scope?: string
   /** Change only the entity namespace, for example to retain IDs from a previous publication. */
   symbolScope?: string
@@ -168,6 +177,86 @@ const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
   },
 })
 
+function moduleId(specifier: string) {
+  return specifier
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+}
+
+function packageModules(
+  packages: readonly string[],
+  overrides: Readonly<Record<string, SdkReferenceModule | false>>,
+  read: SourceContext["readDeclaration"],
+): [string, SdkReferenceModule][] {
+  const found = new Map<string, SdkReferenceModule>()
+  for (const name of packages) {
+    if (!/^(?:@[a-z0-9_][a-z0-9._-]*\/)?[a-z0-9_][a-z0-9._-]*$/i.test(name))
+      throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Expected an installed package name.", {
+        source: name,
+      })
+    const input = read?.(`/node_modules/${name}/package.json`)
+    if (!input)
+      throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Install the package before documenting it.", {
+        source: name,
+      })
+    const manifest = ts.parseConfigFileTextToJson(`${name}/package.json`, input.text)
+    const entries = manifest.config as { exports?: unknown } | undefined
+    if (manifest.error)
+      throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Unable to read package exports.", {
+        source: name,
+      })
+    const exports = entries?.exports
+    const map = exports && typeof exports === "object" ? Object.entries(exports) : []
+    const candidates = map.some(([key]) => key.startsWith(".")) ? map : ([[".", exports]] as const)
+    for (const [key, target] of candidates) {
+      if (key.startsWith("./internal/") || (!key.startsWith("./") && key !== ".")) continue
+      const specifier = key === "." ? name : name + key.slice(1)
+      const override = Object.hasOwn(overrides, specifier) ? overrides[specifier] : undefined
+      if (override === false || (!override && !typedExport(target))) continue
+      if (key.includes("*"))
+        throw new DocsError(
+          "DOCS_TYPESCRIPT_ENTRY",
+          "List concrete entries with modules (or exclude this pattern) to document wildcard exports.",
+          { source: specifier },
+        )
+      const unscoped = specifier.replace(/^@[^/]+\//, "")
+      found.set(specifier, { id: moduleId(unscoped), ...override })
+    }
+  }
+  for (const [specifier, override] of Object.entries(overrides)) {
+    if (override !== false && !found.has(specifier))
+      throw new DocsError(
+        "DOCS_TYPESCRIPT_ENTRY",
+        "Module override does not match a package export.",
+        {
+          source: specifier,
+        },
+      )
+  }
+  const result = [...found.entries()].sort(([a], [b]) => (a < b ? -1 : a === b ? 0 : 1))
+  if (
+    !result.length ||
+    new Set(result.map(([specifier, config]) => config.id ?? moduleId(specifier))).size !==
+      result.length
+  )
+    throw new DocsError(
+      "DOCS_TYPESCRIPT_ENTRY",
+      "Discover at least one module and give modules with colliding IDs distinct overrides.",
+      { source: provider },
+    )
+  return result
+}
+
+function typedExport(target: unknown): boolean {
+  if (typeof target === "string") return /\.d\.[cm]?ts$/.test(target)
+  return (
+    !!target &&
+    typeof target === "object" &&
+    Object.entries(target).some(([key, value]) => key !== "require" && typedExport(value))
+  )
+}
+
 async function extract(
   modules: readonly [string, SdkReferenceModule][],
   context: SourceContext,
@@ -179,12 +268,7 @@ async function extract(
     context,
   )
   return modules.map(([specifier, configuration]) => {
-    const id =
-      configuration.id ??
-      specifier
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")
+    const id = configuration.id ?? moduleId(specifier)
     const entry = captured.modules.get(specifier)!
     const facts = extractSdkExports(
       captured.program,
@@ -232,50 +316,68 @@ function localizedFacts(
   })
 }
 
-export function moduleReference({
-  modules,
-  scope = "sdk",
-  symbolScope = scope,
-  template = groupedTemplate,
-  locale,
-  messages,
-  includeMembers = false,
-}: SdkModuleReferenceOptions) {
-  const declarations: [string, SdkReferenceModule][] = Array.isArray(modules)
-    ? modules.map((specifier) => [specifier, {}])
-    : Object.entries(modules)
+export function moduleReference(options: SdkModuleReferenceOptions | SdkPackageReferenceOptions) {
+  const {
+    scope = "sdk",
+    symbolScope = scope,
+    template = groupedTemplate,
+    locale,
+    messages,
+    includeMembers = false,
+  } = options
+  const packages = "packages" in options ? options.packages : undefined
+  const overrides = "packages" in options ? (options.modules ?? {}) : {}
+  const declarations: [string, SdkReferenceModule][] =
+    "packages" in options
+      ? []
+      : Array.isArray(options.modules)
+        ? options.modules.map((specifier) => [specifier, {}])
+        : Object.entries(options.modules)
   const specifiers = declarations.map(([specifier]) => specifier)
-  if (!specifiers.length || new Set(specifiers).size !== specifiers.length)
+  if (
+    packages
+      ? !packages.length || new Set(packages).size !== packages.length
+      : !specifiers.length || new Set(specifiers).size !== specifiers.length
+  )
     throw new DocsError(
       "DOCS_TYPESCRIPT_ENTRY",
-      "List one or more distinct public package entries.",
+      "List one or more distinct packages or public entries.",
       { source: provider },
     )
   const from = defineSource({
     cache: {
-      version: "5",
+      version: "6",
       inputs: "context",
-      options: { declarations, symbolScope, locale, messages, includeMembers },
+      options: { declarations, packages, overrides, symbolScope, locale, messages, includeMembers },
     },
     async load(context: SourceContext) {
-      const originals = context.memoizeDeclarations
+      const extractModules = (readDeclaration: SourceContext["readDeclaration"]) =>
+        extract(
+          packages ? packageModules(packages, overrides, readDeclaration) : declarations,
+          { ...context, readDeclaration },
+          symbolScope,
+          includeMembers,
+        )
+      const extracted = context.memoizeDeclarations
         ? await context.memoizeDeclarations(
             JSON.stringify([
-              "sdk-module-reference-v1",
+              "sdk-module-reference-v2",
               ts.version,
               declarations,
+              packages,
+              overrides,
               symbolScope,
               includeMembers,
             ]),
-            (readDeclaration) =>
-              extract(declarations, { ...context, readDeclaration }, symbolScope, includeMembers),
+            extractModules,
           )
-        : await extract(declarations, context, symbolScope, includeMembers)
+        : await extractModules(context.readDeclaration)
+      const originals = packages ? extracted.filter(({ facts }) => facts.length > 0) : extracted
       const defaults: SdkReferenceModuleText = {
         exportsTitle: "Exports",
         introduction: "Import from `{specifier}`.",
         moduleDescription: "Public declarations for {exports} from {specifier}.",
-        titles: Object.fromEntries(specifiers.map((specifier) => [specifier, specifier])),
+        titles: Object.fromEntries(originals.map(({ specifier }) => [specifier, specifier])),
         descriptions: Object.fromEntries(
           originals.flatMap(({ facts }) =>
             facts.flatMap(({ id, data }) => [
