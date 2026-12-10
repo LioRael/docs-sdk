@@ -284,17 +284,40 @@ export default defineConfig({ site: { title: "Docs" },
             await react.goto(origin! + "/guide/introduction/")
             await expect(react.locator("[data-docs-layout]")).toBeVisible()
             await expect(site.locator("[data-docs-layout]")).toBeVisible()
-            const expected = await readStyles(site)
-            // The Site shows reading preferences in its sidebar header; the React host keeps them in the
-            // navigation filters, so the header height only matches when the sidebar shows none.
-            if (await site.locator(".docs-header-preferences > :visible").count()) {
-              const actual = await readStyles(react)
-              expect(actual[1][0]).toEqual(expected[1][0])
-              expect([actual[0], ...actual.slice(2)]).toEqual([expected[0], ...expected.slice(2)])
-            } else {
-              expect(await readStyles(react)).toEqual(expected)
-            }
+            expect(await readStyles(react)).toEqual(await readStyles(site))
           }
+          // Both hosts show reading preferences in the sidebar controls area.
+          const preference = (surface: typeof page) =>
+            surface.locator(".docs-header-preferences").getByRole("combobox", {
+              name: "InspectionMode",
+            })
+          await site.setViewportSize({ width: 1440, height: 800 })
+          await react.setViewportSize({ width: 1440, height: 800 })
+          await site.goto("http://docs-site.test/guide/introduction/")
+          await react.goto(origin! + "/guide/introduction/")
+          await expect(preference(site)).toBeVisible()
+          await expect(preference(react)).toBeVisible()
+          expect(await preference(react).boundingBox()).toEqual(
+            await preference(site).boundingBox(),
+          )
+          await preference(react).click()
+          await react.getByRole("option", { name: "field" }).click()
+          await expect(react).toHaveURL(/[?&]ctx\.inspectionMode=field/)
+          await expect(
+            react.locator(".docs-header-preferences").getByRole("combobox", {
+              name: "InspectionDetail",
+            }),
+          ).toBeVisible()
+          await site.goto("http://docs-site.test/guide/introduction/?ctx.inspectionMode=field")
+          await expect(
+            site.locator(".docs-header-preferences").getByRole("combobox", {
+              name: "InspectionDetail",
+            }),
+          ).toBeVisible()
+          // The sidebar header grows to fit the second selector on both hosts.
+          await expect
+            .poll(async () => [(await readStyles(react))[1][1], (await readStyles(site))[1][1]])
+            .toEqual(["242px", "242px"])
         } finally {
           await context.close()
         }
@@ -336,10 +359,12 @@ export default defineConfig({ site: { title: "Docs" },
         startupBytes,
         "Hydrated guide JavaScript transfer budget in encoded bytes",
       ).toBeGreaterThan(0)
+      // UI SDK's core renderer imports the Select parts, so any Select, including the lazily loaded sidebar
+      // preference selector, keeps them in the startup chunks.
       expect(
         startupBytes,
         "Hydrated guide JavaScript transfer budget in encoded bytes",
-      ).toBeLessThan(250_000)
+      ).toBeLessThan(260_000)
       await page.getByRole("button", { name: "Copy code" }).first().click()
       await expect(page.getByRole("button", { name: "Copied" })).toBeVisible()
       await expect
