@@ -115,6 +115,17 @@ export function pageProseSpans(source: string, bodyStart: number, file: string) 
     const prefix = body.slice(block.position!.start.offset!, start)
     const depth = block.type === "heading" ? block.depth : undefined
     if (depth !== undefined && (depth < 2 || !/^#{2,6}[ \t]+$/.test(prefix))) return []
-    return [{ range: [bodyStart + start, bodyStart + end] as const, depth, value: raw }]
+    const blockPosition = block.position!
+    return [
+      {
+        range: [bodyStart + start, bodyStart + end] as const,
+        blockRange: [
+          bodyStart + blockPosition.start.offset!,
+          bodyStart + blockPosition.end.offset!,
+        ] as const,
+        depth,
+        value: raw,
+      },
+    ]
   })
 }

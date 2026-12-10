@@ -113,14 +113,18 @@
   opacity: 0.5;
 }
 
-[data-docs-editor-field][contenteditable="plaintext-only"] {
+[data-docs-editor-surface] {
   cursor: text;
+  white-space: normal;
   caret-color: var(--docs-color-focus, currentColor);
-  white-space: inherit;
 }
 
-[data-docs-editor-field][contenteditable="plaintext-only"]:focus {
+[data-docs-editor-surface]:focus {
   outline: none;
+}
+
+[data-docs-editor-surface] [contenteditable="false"] {
+  cursor: auto;
 }
 
 .docs-dev-sidebar-edit {

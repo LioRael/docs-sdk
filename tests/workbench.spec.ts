@@ -447,7 +447,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
   const dir = join(root, "content/pages")
   const file = join(dir, "start.md")
   const original =
-    '---\r\n# Keep this comment 🏀\r\ntitle: "First page" # inline note\r\ndescription: Original intro\r\n---\r\n\r\nA **bold** word.\r\n\r\n## Old section\r\n\r\nFirst paragraph.\r\n\r\n## Second section\r\n\r\nMore prose.\r\n'
+    '---\r\n# Keep this comment 🏀\r\ntitle: "First page" # inline note\r\ndescription: Original intro\r\n---\r\n\r\nA **bold** word.\r\n\r\n## Old section\r\n\r\nFirst paragraph.\r\n\r\nAdjacent paragraph.\r\n\r\n## Second section\r\n\r\nMore prose.\r\n'
   await mkdir(dir, { recursive: true })
   await writeFile(file, original)
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
@@ -486,24 +486,27 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
       })
     const beforeEdit = await geometry()
     await openEditor()
-    await expect(page.getByRole("textbox", { name: "Title", exact: true })).toBeVisible()
+    await expect(page.locator('[data-docs-editor-field="title"]')).toBeVisible()
     expect(editorRequests.sort()).toEqual([
       "/__docs/workbench/editor.css",
       "/__docs/workbench/editor.js",
     ])
-    const title = page.getByRole("textbox", { name: "Title", exact: true })
-    const description = page.getByRole("textbox", { name: "Description", exact: true })
-    const heading = page.getByRole("textbox", { name: "Old section", exact: true })
+    const title = page.locator('[data-docs-editor-field="title"]')
+    const description = page.locator('[data-docs-editor-field="description"]')
+    const heading = page.locator('#main [data-docs-editor-field="heading"]').first()
     const tocLabel = page.locator('[data-docs-toc] a[href="#old-section"]').first()
     await expect(page.locator(".docs-dev-page-editor textarea")).toHaveCount(0)
-    await expect(page.locator(".prose p", { hasText: "A bold word." })).not.toHaveAttribute(
+    await expect(page.locator(".prose p", { hasText: "A bold word." })).toHaveAttribute(
       "contenteditable",
+      "false",
     )
+    await expect(page.locator('#main [contenteditable="true"]')).toHaveCount(0)
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toHaveCount(1)
     await expect(title).toHaveText("First page")
     await expect(description).toHaveText("Original intro")
     expect(await geometry()).toEqual(beforeEdit)
     await expect(page.getByRole("button", { name: "Edit page", exact: true })).toBeFocused()
-    const paragraphAtStart = page.getByRole("textbox", { name: "First paragraph.", exact: true })
+    const paragraphAtStart = page.locator(".prose p", { hasText: "First paragraph." })
     const point = await paragraphAtStart.evaluate((node) => {
       const range = document.createRange()
       range.setStart(node.firstChild!, 6)
@@ -516,18 +519,77 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
       await paragraphAtStart.evaluate((node) => {
         const selection = getSelection()
         return {
-          focused: document.activeElement === node,
+          focused: document.activeElement === node.closest("#main"),
           native: selection?.isCollapsed && selection.anchorNode === node.firstChild,
           offset: selection?.anchorOffset,
         }
       }),
     ).toEqual({ focused: true, native: true, offset: 6 })
-    await title.press("End")
-    await title.pressSequentially(" edited")
-    await title.press("Control+z")
-    await expect(title).toHaveText("First page")
-    await title.fill("Revised page")
-    await description.fill("Revised intro")
+    // A native selection can span an opaque Markdown node, but an edit cannot
+    // remove or rewrite it. Neither endpoint is relocated to a different form.
+    await page.evaluate(() => {
+      const before = document.querySelector('[data-docs-editor-field="description"]')!
+      const next = document.querySelector('[data-docs-editor-field="heading"] a')!
+      const range = document.createRange()
+      range.setStart(before.firstChild!, 2)
+      range.setEnd(next.firstChild!, 2)
+      const selection = getSelection()!
+      selection.removeAllRanges()
+      selection.addRange(range)
+    })
+    await page.keyboard.press("Backspace")
+    await expect(page.getByRole("status")).toContainText("protected document content")
+    await expect(page.locator(".prose p strong")).toHaveText("bold")
+    await page.mouse.click(point.x, point.y)
+    async function replace(node: typeof title, value: string) {
+      await node.selectText()
+      await page.keyboard.insertText(value)
+    }
+    await page.keyboard.press("Enter")
+    await expect(page.locator(".prose > :is(p, div)", { hasText: /^First\s*$/ })).toBeVisible()
+    await expect(page.locator(".prose > :is(p, div)", { hasText: /^paragraph\.$/ })).toBeVisible()
+    await page.keyboard.press("Control+z")
+    await expect(paragraphAtStart).toHaveText("First paragraph.")
+    const adjacent = page.locator(".prose p", { hasText: "Adjacent paragraph." })
+    await adjacent.click()
+    await page.keyboard.press("Home")
+    await page.keyboard.press("Backspace")
+    await expect(
+      page.locator(".prose p", { hasText: "First paragraph.Adjacent paragraph." }),
+    ).toBeVisible()
+    await page.keyboard.press("Control+z")
+    await expect(adjacent).toHaveText("Adjacent paragraph.")
+    const dragEnd = await adjacent.evaluate((node) => {
+      const paragraph = node as HTMLElement
+      paragraph.style.color = "rgb(120, 42, 21)"
+      const range = document.createRange()
+      range.setStart(node.firstChild!, 3)
+      range.setEnd(node.firstChild!, 4)
+      const { x, y, width, height } = range.getBoundingClientRect()
+      return { x: x + width * 0.25, y: y + height / 2 }
+    })
+    await page.mouse.move(point.x, point.y)
+    await page.mouse.down()
+    await page.mouse.move(dragEnd.x, dragEnd.y, { steps: 8 })
+    await page.mouse.up()
+    expect(await page.evaluate(() => getSelection()?.toString())).toMatch(/paragraph\.\s+Adj/)
+    await page.keyboard.insertText("middle")
+    await expect(
+      page.locator(".prose p", { hasText: "First middleacent paragraph." }),
+    ).toBeVisible()
+    await page.keyboard.press("Control+z")
+    await expect(paragraphAtStart).toHaveText("First paragraph.")
+    // Keep one native cross-paragraph replacement in the saved source, not
+    // just the live DOM. Chromium can wrap the surviving tail to preserve paint.
+    await page.mouse.move(point.x, point.y)
+    await page.mouse.down()
+    await page.mouse.move(dragEnd.x, dragEnd.y, { steps: 8 })
+    await page.mouse.up()
+    await page.keyboard.insertText("middle")
+    await page.mouse.click(point.x, point.y)
+    await page.keyboard.press("Enter")
+    await replace(title, "Revised page")
+    await replace(description, "Revised intro")
     const revisedHeading = "研发与测试 / R&D"
     await heading.selectText()
     const ime = await page.context().newCDPSession(page)
@@ -541,7 +603,8 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     }
     await expect(tocLabel).toHaveText(revisedHeading)
     expect(await readFile(file, "utf8")).toBe(original)
-    await heading.press("Meta+s")
+    await page.keyboard.press("Meta+s")
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     await expect(page.getByRole("heading", { name: "Revised page" })).toBeVisible({
       timeout: 20_000,
     })
@@ -558,16 +621,17 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
       .replace("First page", "Revised page")
       .replace("Original intro", '"Revised intro"')
       .replace("Old section", revisedHeading)
+      .replace("First paragraph.\r\n\r\nAdjacent paragraph.", "First\r\n\r\nmiddleacent paragraph.")
     expect(await readFile(file, "utf8")).toBe(updated)
     await openEditor()
-    const reopenedHeading = page.getByRole("textbox", { name: revisedHeading, exact: true })
-    await reopenedHeading.fill("研发与测试 / R&D 进阶")
+    const reopenedHeading = page.getByRole("heading", { name: revisedHeading, exact: true })
+    await replace(reopenedHeading, "研发与测试 / R&D 进阶")
     await expect(
       page.locator("[data-docs-toc]").getByRole("link", { name: "研发与测试 / R&D 进阶" }).first(),
     ).toBeVisible()
-    await description.fill("Keep this draft")
+    await replace(description, "Keep this draft")
     await expect(page.getByRole("button", { name: "Save page" })).toBeEnabled()
-    await writeFile(file, updated.replace("First paragraph.", "Third-party update."))
+    await writeFile(file, updated.replace("middleacent paragraph.", "Third-party update."))
     await page.getByRole("button", { name: "Save page" }).click()
     await expect(page.getByRole("status")).toContainText("source changed")
     await expect(description).toHaveText("Keep this draft")
@@ -593,10 +657,11 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await expect(page.getByRole("heading", { name: "Read-only heading" })).not.toHaveAttribute(
       "contenteditable",
     )
-    await title.fill("A revised heading")
-    const paragraph = page.getByRole("textbox", { name: "Original copy.", exact: true })
-    await paragraph.fill("Updated copy.")
-    await paragraph.press("Control+s")
+    await replace(title, "A revised heading")
+    const paragraph = page.locator(".prose p", { hasText: "Original copy." })
+    await replace(paragraph, "Updated copy.")
+    await page.keyboard.press("Control+s")
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     await expect(page.getByRole("heading", { name: "A revised heading" })).toBeVisible({
       timeout: 20_000,
     })
@@ -665,10 +730,12 @@ test("DevTools sidebar reviews and creates a sibling and renames its title witho
     await open()
     await sidebarTools.click()
     await editor.getByRole("button", { name: "Rename title" }).click()
-    const title = page.getByRole("textbox", { name: "Title", exact: true })
-    await expect(title).toBeFocused()
-    await title.fill("First walkthrough")
+    const title = page.locator('[data-docs-editor-field="title"]')
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
+    await title.selectText()
+    await page.keyboard.insertText("First walkthrough")
     await page.getByRole("button", { name: "Save page" }).click()
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     await expect(page.getByRole("heading", { name: "First walkthrough" })).toBeVisible({
       timeout: 20_000,
     })
