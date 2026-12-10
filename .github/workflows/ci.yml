@@ -85,11 +85,12 @@ jobs:
         if: needs.plan.outputs.prose-only != 'true'
         run: node --import tsx scripts/test-pack.ts
 
+  # Pin Playwright jobs to a stable image so font packages do not drift with ubuntu-latest.
   installed-hosts:
     needs: plan
     if: needs.plan.outputs.site-only != 'true'
     name: Installed hosts (${{ matrix.installer }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -118,7 +119,7 @@ jobs:
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.site-only != 'true' }}
     name: Packed Site startup budgets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DOCS_PACK_INSTALLER: npm
       DOCS_FRAMEWORK_BROWSER: "1"
@@ -258,7 +259,7 @@ jobs:
     name: Chromium (${{ matrix.shard }})
     needs: [plan, publications]
     if: ${{ !cancelled() && needs.publications.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

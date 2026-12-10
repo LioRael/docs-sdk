@@ -16647,6 +16647,43 @@
       "value": "将 SDK 拥有的参数和成员与输出的签名分开列出。"
     },
     {
+      "path": ["descriptions", "symbol:reference/typescript/SdkPackageReferenceOptions"],
+      "from": "Discover typed public entries of these installed packages.",
+      "value": "发现这些已安装包中带类型的公开入口。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript/SdkPackageReferenceOptions::property:modules"
+      ],
+      "from": "Override metadata or omit an entry that has its own guide.",
+      "value": "覆写入口的元数据，或排除已有独立指南的入口。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript/SdkPackageReferenceOptions::property:symbolScope"
+      ],
+      "from": "Change only the entity namespace, for example to retain IDs from a previous publication.",
+      "value": "仅更改实体命名空间，例如为保留之前发布内容中的 ID。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript/SdkPackageReferenceOptions::property:includeMembers"
+      ],
+      "from": "List SDK-owned parameters and members separately from emitted signatures.",
+      "value": "将 SDK 拥有的参数和成员与输出的声明签名分开列出。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript/sdkReference::property:().options.modules"
+      ],
+      "from": "Override metadata or omit an entry that has its own guide.",
+      "value": "覆写入口的元数据，或排除已有独立指南的入口。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/typescript/SdkReferenceModule::property:id"],
       "from": "Preserve a route and its symbol IDs when the package entry changes.",
       "value": "包入口变化时，保留路由及其符号 ID。"
