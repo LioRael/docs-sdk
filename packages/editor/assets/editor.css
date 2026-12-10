@@ -169,25 +169,17 @@
 }
 
 
-/* One decorative trailing glyph for the whole heading, never a caret target. */
-[data-docs-islands-theme] [data-docs-editor-surface] [data-docs-editor-heading-link]::after {
-  --docs-editor-heading-icon-size: clamp(14px, 0.75em, 18px);
-  content: "";
-  display: inline-block;
-  inline-size: var(--docs-editor-heading-icon-size);
-  block-size: 0.85em;
-  margin-inline-start: 0.25em;
-  vertical-align: -0.12em;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10.25 8H7a4 4 0 0 0 0 8h3.25m3.5-8H17a4 4 0 0 1 0 8h-3.25M8 12h8' fill='none' stroke='%23737b73' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E")
-    right center / var(--docs-editor-heading-icon-size) no-repeat;
-  opacity: 0;
+/* Painted at the last glyph of the real heading, outside the editing surface. */
+.docs-dev-heading-link-indicator {
+  position: fixed;
+  inline-size: var(--docs-editor-link-size);
+  block-size: var(--docs-editor-link-size);
+  z-index: 68;
   pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10.25 8H7a4 4 0 0 0 0 8h3.25m3.5-8H17a4 4 0 0 1 0 8h-3.25M8 12h8' fill='none' stroke='%23737b73' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
-[data-docs-islands-theme] [data-docs-editor-surface] [data-docs-editor-heading-link]:dir(rtl)::after {
-  background-position: left center;
-}
-
-[data-docs-islands-theme] [data-docs-editor-surface] [data-docs-editor-heading-link]:hover::after {
-  opacity: 1;
+.docs-dev-heading-link-indicator[hidden] {
+  display: none;
 }

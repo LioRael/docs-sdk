@@ -594,6 +594,24 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     const finalHeading = revisedHeading + " 指南"
     await expect(heading.locator("a")).toHaveCount(0)
     await expect(heading).toHaveAttribute("data-docs-editor-heading-link", "")
+    const iconPlacement = () =>
+      heading.evaluate((node) => {
+        const terminal = node.lastChild!
+        const length = terminal.textContent!.trimEnd().length
+        const glyph = document.createRange()
+        glyph.setStart(terminal, length - 1)
+        glyph.setEnd(terminal, length)
+        const letter = glyph.getBoundingClientRect()
+        const icon = document.querySelector(".docs-dev-heading-link-indicator")
+        if (!icon || !icon.getClientRects().length) return undefined
+        const rect = icon.getBoundingClientRect()
+        return {
+          gap: Math.round(rect.left - letter.right),
+          centerOffset: Math.round((rect.top + rect.bottom - letter.top - letter.bottom) / 2),
+        }
+      })
+    await heading.hover()
+    await expect.poll(iconPlacement).toEqual({ gap: 5, centerOffset: 0 })
     await heading.selectText()
     const ime = await page.context().newCDPSession(page)
     try {
@@ -609,6 +627,23 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await page.keyboard.insertText(" 指南")
     await expect(heading).toHaveText(finalHeading)
     await expect(tocLabel).toHaveText(finalHeading)
+    await heading.evaluate((node) => {
+      const element = node as HTMLElement
+      element.style.maxInlineSize = "5.2em"
+    })
+    await heading.hover()
+    expect(
+      await heading.evaluate((node) => {
+        const all = document.createRange()
+        all.selectNodeContents(node)
+        return new Set(Array.from(all.getClientRects(), (rect) => Math.round(rect.top))).size
+      }),
+    ).toBeGreaterThan(1)
+    await expect.poll(iconPlacement).toEqual({ gap: 5, centerOffset: 0 })
+    await heading.evaluate((node) => {
+      const element = node as HTMLElement
+      element.style.removeProperty("max-inline-size")
+    })
     expect(await readFile(file, "utf8")).toBe(original)
     await page.keyboard.press("Meta+s")
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })

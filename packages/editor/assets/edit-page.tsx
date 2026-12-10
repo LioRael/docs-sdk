@@ -4,6 +4,7 @@ import { Button } from "@ui-sdk/solid/button"
 import { createSignal, onCleanup, Show, untrack } from "solid-js"
 
 import { mountDocumentSurface, type EditSource } from "./document-surface.ts"
+import { mountEditingHeadingDecoration } from "./heading-decoration.ts"
 
 type Request = <T>(operation: string, payload: unknown) => Promise<T>
 
@@ -73,9 +74,11 @@ function PageEditor(props: {
   const [busy, setBusy] = createSignal(false)
   const [editable, setEditable] = createSignal(false)
   let surface: ReturnType<typeof mountDocumentSurface>
+  let disposeHeadingDecoration: (() => void) | undefined
   let closed = false
   onCleanup(() => {
     closed = true
+    disposeHeadingDecoration?.()
     surface?.dispose()
   })
   untrack(() => (props.dirty.current = isDirty))
@@ -94,6 +97,7 @@ function PageEditor(props: {
       notice: setStatus,
       busy,
     })
+    if (surface) disposeHeadingDecoration = mountEditingHeadingDecoration(props.article)
     setEditable(!!surface)
     setSource(current)
     setStatus("")
