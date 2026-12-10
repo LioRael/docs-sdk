@@ -1,5 +1,6 @@
 import { playCode, snapshotCode } from "./code-motion.ts"
 import { motionPolicy } from "./motion-policy.ts"
+import "./install-motion.css"
 
 const installation = "[data-docs-package-install]:not(ul)"
 const panelSelector = '[role="tabpanel"]'

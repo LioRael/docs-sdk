@@ -2225,11 +2225,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
           overflow-wrap: anywhere;
         }
 
-        @media (hover: hover) and (pointer: fine) {
-          &:hover:not([aria-selected="true"], :disabled, [aria-disabled="true"]) {
-            background: var(--islands-hover);
-            color: var(--fg);
-          }
+        &:hover:not([aria-selected="true"], :disabled) {
+          background: var(--islands-hover);
+          color: var(--fg);
         }
 
         &[aria-selected="true"] {
@@ -2303,16 +2301,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
     > div > [data-docs-code-frame] {
       margin-block: 0;
-    }
-  }
-
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    :scope:not([data-docs-motion-reduced])
-      .prose
-      :is([data-docs-content-tabs], .docs-tabs > [data-slot="tabs"])
-      > [role="tablist"]
-      > [role="tab"] {
-      transition: color 120ms var(--islands-ease-out);
     }
   }
 
@@ -2702,12 +2690,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       :is(.outline [data-docs-toc], .islands-compact-outline [data-docs-toc]):has(
           [data-hover-indicator-target]:is([data-viewport-active], [aria-current="location"])
         )
-        > .islands-hover-indicator {
-        opacity: 0;
-      }
-
-      .prose
-        [role="tablist"]:has(> [data-hover-indicator-target][aria-selected="true"])
         > .islands-hover-indicator {
         opacity: 0;
       }

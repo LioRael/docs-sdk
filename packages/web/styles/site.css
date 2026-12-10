@@ -596,22 +596,6 @@
   font-size: var(--docs-typography-code-size);
 }
 
-[data-docs-package-install] [role="tabpanel"][data-docs-install-motion-panel]:not([data-selected]) {
-  position: absolute;
-  block-size: 0;
-  min-block-size: 0;
-  pointer-events: none;
-}
-
-[data-docs-install-motion-panel]:not([data-selected], [hidden]) {
-  visibility: hidden;
-}
-
-[data-docs-install-motion-word] {
-  display: inline-block;
-  white-space: pre;
-}
-
 /* Keep these shared light/dark pairs in sync with the Site highlighter. */
 [data-docs-token="0"] {
   --docs-token-light: #6f42c1;

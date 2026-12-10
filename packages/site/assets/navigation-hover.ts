@@ -1,3 +1,5 @@
+import "./navigation-hover.css"
+
 const menuSurfaceSelector = '[data-slot="select-content"][data-open] [data-slot="select-list"]'
 const tabSurfaceSelector =
   ':is(.prose [data-docs-content-tabs], .prose .docs-tabs > [data-slot="tabs"]) > [role="tablist"]'

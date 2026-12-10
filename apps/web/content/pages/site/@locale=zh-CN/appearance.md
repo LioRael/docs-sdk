@@ -22,7 +22,7 @@ export default defineConfig({
 
 ## 配置文档动效 [#configure-document-motion]
 
-为页面设置 `presentation.motion` 即可启用动效。作者可以指定触发时机和文档范围。Site 遵循读者系统的「减少动态效果」设置。
+用 `presentation.motion` 启用页面动效。Site 遵循系统的「减少动态效果」设置。
 
 ```yaml
 presentation:
@@ -32,11 +32,11 @@ presentation:
     content: [code, prose]
 ```
 
-读者切换框架或模型等阅读偏好时，用 `context`。在使用同一模板的页面之间导航时，用 `template-navigation`。用 `docs dev` 向打开的页面应用编辑时，用 `preview-update`。省略 `sections` 或 `content` 时，分别包含所有章节或内容类型。内容类型有 `code`、`prose` 和 `preview`。
+切换阅读偏好用 `context`，在同模板页面之间导航用 `template-navigation`，用 `docs dev` 编辑预览用 `preview-update`。省略 `sections` 或 `content` 时，分别涵盖所有章节或内容类型。内容类型可选 `code`、`prose` 和 `preview`。
 
-启用 `context` 和 `code` 后，读者在 `PackageInstall` 中切换包管理器时，变化的命令词会淡入淡出，保留的 token（包括包名）会移到新命令中的实际位置。示例下方的安装区也继承同一设置。
+启用 `context` 和 `code` 后，Package Install 和示例下方的安装区都会为变化的命令 token 播放过渡。
 
-用 `site.motion` 设置全站策略，或在 `defineTemplate` 中设置 `motion`，供使用该模板的页面继承。页面的 `presentation.motion` 优先，然后是模板和站点的默认值。设为 `false` 可关闭继承的策略。通过条目的 `before` 或 `after` 在模板章节插入内容时，Site 用稳定的章节 ID 识别新增内容。首次打开页面时直接显示组合后的正文。
+用 `site.motion` 或 `defineTemplate` 的 `motion` 设置默认策略。页面策略优先，其次是模板和站点默认值。设为 `false` 可关闭动效。保留稳定的章节 ID，即可为条目通过 `before` 或 `after` 插入的内容播放动效。
 
 ## 配置 Islands 布局
 

@@ -23,7 +23,7 @@ If an application already owns the shell, use its [native adapter](/framework/ho
 
 ## Configure document motion [#configure-document-motion]
 
-Set `presentation.motion` to enable transitions in a page. The author selects when the effect runs and which parts of the document it covers. Site respects the reader's system reduced-motion setting.
+Enable page transitions with `presentation.motion`. Site respects the system reduced-motion setting.
 
 ```yaml
 presentation:
@@ -33,11 +33,11 @@ presentation:
     content: [code, prose]
 ```
 
-Use `context` for a reader changing a preference such as the framework or model. Use `template-navigation` for navigation between pages that share a template, or `preview-update` for edits applied to the open page by `docs dev`. Omit `sections` or `content` to include all sections or content types respectively. The content types are `code`, `prose`, and `preview`.
+Use `context` for preference switches, `template-navigation` between pages that share a template, and `preview-update` for `docs dev` edits. Omit `sections` or `content` to cover all sections or content types. Choose from `code`, `prose`, and `preview`.
 
-With `context` and `code` enabled, `PackageInstall` animates the command words when readers select a different package manager. Shared tokens follow their positions in the new command, including package names. The same policy applies to the installation controls below examples.
+With `context` and `code` enabled, Package Install and the installation controls below examples animate changes to command tokens.
 
-Set the same policy on `site.motion` for the whole Site or on `motion` in `defineTemplate` for pages using that template. A page's `presentation.motion` takes precedence, followed by the template and Site defaults. Set it to `false` to disable an inherited policy. A template's stable section ID lets the Site track new content added by an entry's `before` or `after` override. The first visit displays the composed page immediately.
+Set defaults through `site.motion` or `motion` in `defineTemplate`. Page policy overrides the template, then Site defaults. Use `false` to disable motion. Keep a stable section ID to animate content added with an entry's `before` or `after` override.
 
 ## Configure the Islands layout
 
