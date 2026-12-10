@@ -1,12 +1,59 @@
+.docs-dev-editor-host {
+  position: fixed;
+  z-index: 69;
+  inset-inline: 12px;
+  inset-block-start: 64px;
+  display: grid;
+  justify-items: end;
+  pointer-events: none;
+}
+
+.docs-dev-editor-host[hidden] {
+  display: none;
+}
+
+.docs-dev-editor-host[data-dock-row="bottom"] {
+  inset-block: auto 64px;
+}
+
+.docs-dev-page-edit {
+  box-sizing: border-box;
+  inline-size: min(100%, 380px);
+  max-block-size: calc(100dvh - 86px);
+  overflow: auto;
+  pointer-events: auto;
+  background: var(--dev-surface);
+  border: 1px solid var(--dev-border);
+  border-radius: 12px;
+  box-shadow: var(--dev-shadow);
+  animation: docs-dev-editor-enter 135ms ease-out both;
+}
+
+@keyframes docs-dev-editor-enter {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-dev-page-edit {
+    animation: none;
+  }
+}
+
 .docs-dev-page-editor {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.docs-dev-page-edit-summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  margin-block-end: 20px;
-  padding-block: 8px;
-  border-block-end: 1px solid var(--dev-divider);
+  gap: 8px;
 }
 
 .docs-dev-page-edit-heading {
@@ -16,7 +63,6 @@
 }
 
 .docs-dev-page-editor p {
-  flex-basis: 100%;
   margin: 0;
 }
 
@@ -69,24 +115,27 @@
 
 [data-docs-editor-field][contenteditable="plaintext-only"] {
   cursor: text;
-  border-radius: 5px;
+  caret-color: var(--docs-color-focus, currentColor);
+  white-space: inherit;
 }
 
-[data-docs-editor-field][contenteditable="plaintext-only"]:is(:hover, :focus) {
-  background: color-mix(in srgb, var(--docs-color-focus, Highlight) 8%, transparent);
-}
-
-[data-docs-editor-field][contenteditable="plaintext-only"]:focus-visible {
-  outline: 2px solid var(--docs-color-focus, Highlight);
-  outline-offset: 3px;
+[data-docs-editor-field][contenteditable="plaintext-only"]:focus {
+  outline: none;
 }
 
 .docs-dev-sidebar-edit {
   display: block;
-  margin-block-end: 12px;
-  padding-block: 4px 8px;
-  border-block-end: 1px solid var(--dev-divider);
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--dev-divider);
   overflow-wrap: anywhere;
+}
+
+.docs-dev-sidebar-editor summary {
+  cursor: pointer;
+}
+
+.docs-dev-sidebar-editor section {
+  padding-block-start: 6px;
 }
 
 .docs-dev-sidebar-actions {

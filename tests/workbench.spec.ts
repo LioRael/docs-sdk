@@ -471,6 +471,20 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await page.getByRole("button", { name: "Open Docs DevTools" }).click()
     await expect(page.getByRole("button", { name: "Edit page", exact: true })).toBeVisible()
     expect(editorRequests).toEqual([])
+    const geometry = () =>
+      page.evaluate(() => {
+        const main = document.querySelector("#main")!
+        const section = Array.from(main.querySelectorAll("p")).find(
+          (paragraph) => paragraph.textContent === "First paragraph.",
+        )!
+        const rects = [main, main.querySelector("h1")!, section].map((node) =>
+          node.getBoundingClientRect().toJSON(),
+        )
+        const scroll = (node: Element | null): number[] =>
+          node ? [node.scrollTop, ...scroll(node.parentElement)] : []
+        return { rects, scroll: scroll(section) }
+      })
+    const beforeEdit = await geometry()
     await openEditor()
     await expect(page.getByRole("textbox", { name: "Title", exact: true })).toBeVisible()
     expect(editorRequests.sort()).toEqual([
@@ -487,6 +501,27 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     )
     await expect(title).toHaveText("First page")
     await expect(description).toHaveText("Original intro")
+    expect(await geometry()).toEqual(beforeEdit)
+    await expect(page.getByRole("button", { name: "Edit page", exact: true })).toBeFocused()
+    const paragraphAtStart = page.getByRole("textbox", { name: "First paragraph.", exact: true })
+    const point = await paragraphAtStart.evaluate((node) => {
+      const range = document.createRange()
+      range.setStart(node.firstChild!, 6)
+      range.setEnd(node.firstChild!, 7)
+      const { x, y, width, height } = range.getBoundingClientRect()
+      return { x: x + width * 0.25, y: y + height / 2 }
+    })
+    await page.mouse.click(point.x, point.y)
+    expect(
+      await paragraphAtStart.evaluate((node) => {
+        const selection = getSelection()
+        return {
+          focused: document.activeElement === node,
+          native: selection?.isCollapsed && selection.anchorNode === node.firstChild,
+          offset: selection?.anchorOffset,
+        }
+      }),
+    ).toEqual({ focused: true, native: true, offset: 6 })
     await title.press("End")
     await title.pressSequentially(" edited")
     await title.press("Control+z")
@@ -606,6 +641,8 @@ test("DevTools sidebar reviews and creates a sibling and renames its title witho
     await page.goto(origin + payload.route)
     await open()
     const editor = page.getByRole("region", { name: "Edit sidebar" })
+    const sidebarTools = page.locator("summary").filter({ hasText: /^Sidebar$/ })
+    await sidebarTools.click()
     await editor.getByRole("button", { name: "New page", exact: true }).click()
     await editor.getByRole("textbox", { name: "New page title" }).fill(payload.title)
     await editor.getByRole("textbox", { name: "Page URL name" }).fill(payload.slug)
@@ -626,6 +663,7 @@ test("DevTools sidebar reviews and creates a sibling and renames its title witho
     await link.click()
     await expect(page).toHaveURL(origin + "/guides/walkthrough/")
     await open()
+    await sidebarTools.click()
     await editor.getByRole("button", { name: "Rename title" }).click()
     const title = page.getByRole("textbox", { name: "Title", exact: true })
     await expect(title).toBeFocused()

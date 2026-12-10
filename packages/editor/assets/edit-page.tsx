@@ -1,4 +1,4 @@
-import { mountSidebarEditor } from "./edit-sidebar.tsx"
+import { SidebarEditor } from "./edit-sidebar.tsx"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { createMemo, createSignal, onCleanup, Show, untrack } from "solid-js"
@@ -16,25 +16,15 @@ interface EditSource {
 }
 type Request = <T>(operation: string, payload: unknown) => Promise<T>
 
-export function openPageEditor(request: Request, close: () => void) {
+export function openPageEditor(request: Request, close: () => void, host: HTMLElement) {
   const article = document.querySelector("#main")
   if (!article) return
   const route = location.pathname
-  const disposeSidebar = mountSidebarEditor(request, route, () => {
-    const title = article.querySelector<HTMLElement>('[role="textbox"][aria-label="Title"]')
-    title?.focus()
-    return title !== null
-  })
   const container = document.createElement("div")
-  container.className = "docs-dev-tools docs-dev-page-edit"
-  article.prepend(container)
-  let deferred = false
-  const reanchor = new MutationObserver(() => {
-    const main = document.querySelector("#main")
-    if (main && container.parentElement !== main) main.prepend(container)
-  })
-  reanchor.observe(document.body, { subtree: true, childList: true })
+  container.className = "docs-dev-page-edit"
+  host.append(container)
   const dirty = { current: () => false }
+  let deferred = false
   const guard = new AbortController()
   const { signal } = guard
   window.addEventListener(
@@ -72,11 +62,7 @@ export function openPageEditor(request: Request, close: () => void) {
     ),
     container,
   )
-  container.querySelector<HTMLElement>("#docs-dev-page-edit-title")?.focus()
-  container.scrollIntoView({ block: "nearest" })
   return () => {
-    disposeSidebar?.()
-    reanchor.disconnect()
     guard.abort()
     dispose()
     container.remove()
@@ -92,7 +78,7 @@ function inlineField(
 ) {
   if (!target) return
   // Match the existing title/lead region. A custom layout or home hero can
-  // render different data, so fall back to the dedicated inputs if ambiguous.
+  // render different data, so leave it read-only if the match is ambiguous.
   const selector = key === "title" ? "h1" : '.article-lead, [data-slot="docs-title"] .intro'
   const matches = Array.from(article.querySelectorAll<HTMLElement>(selector)).filter(
     (node) =>
@@ -110,8 +96,14 @@ function inlineNode(
   label: string,
   update: (value: string) => void,
 ) {
+  const originalText = node.textContent
+  const originalAttributes = Object.fromEntries(
+    ["contenteditable", "role", "aria-label", "data-docs-editor-field"].map((name) => [
+      name,
+      node.getAttribute(name),
+    ]),
+  )
   node.dataset.docsEditorField = key
-  const original = Array.from(node.childNodes, (child) => child.cloneNode(true))
   node.contentEditable = "plaintext-only"
   node.setAttribute("role", "textbox")
   node.setAttribute("aria-label", label)
@@ -157,11 +149,11 @@ function inlineNode(
   )
   return () => {
     controller.abort()
-    delete node.dataset.docsEditorField
-    node.removeAttribute("contenteditable")
-    node.removeAttribute("role")
-    node.removeAttribute("aria-label")
-    node.replaceChildren(...original)
+    for (const [name, value] of Object.entries(originalAttributes)) {
+      if (value === null) node.removeAttribute(name)
+      else node.setAttribute(name, value)
+    }
+    if (node.textContent !== originalText || node.childElementCount) node.textContent = originalText
   }
 }
 
@@ -394,31 +386,48 @@ function PageEditor(props: {
 
   return (
     <section aria-label="Edit page" class="docs-dev-page-editor">
-      <div class="docs-dev-page-edit-heading">
-        <span id="docs-dev-page-edit-title" tabindex={-1}>
-          Editing page
-        </span>
-        <Show when={source()}>
-          <small>
-            {editable()
-              ? "Click text to edit. Complex blocks stay read-only."
-              : "This page has no editable plain text."}{" "}
-            <Show when={!isDirty() && !editable()}>
-              <a href="/__docs/workbench"> Open Workbench</a>
-            </Show>
-          </small>
-        </Show>
-      </div>
-      <div class="docs-dev-page-edit-actions">
-        <Button disabled={busy()} onClick={props.finish}>
-          {isDirty() ? "Discard" : "Close"}
-        </Button>
-        <Button data-variant="solid" disabled={busy() || !isDirty()} onClick={() => void save()}>
-          Save page
-        </Button>
+      <div class="docs-dev-page-edit-summary">
+        <div class="docs-dev-page-edit-heading">
+          <span>Editing page</span>
+          <Show when={source()}>
+            <small>
+              {editable()
+                ? "Click text to edit. Complex blocks stay read-only."
+                : "This page has no editable plain text."}{" "}
+              <Show when={!isDirty() && !editable()}>
+                <a href="/__docs/workbench"> Open Workbench</a>
+              </Show>
+            </small>
+          </Show>
+        </div>
+        <div class="docs-dev-page-edit-actions">
+          <Button disabled={busy()} onClick={props.finish}>
+            {isDirty() ? "Discard" : "Close"}
+          </Button>
+          <Button data-variant="solid" disabled={busy() || !isDirty()} onClick={() => void save()}>
+            Save page
+          </Button>
+        </div>
       </div>
       <Show when={status()}>
         <p role="status">{status()}</p>
+      </Show>
+      <Show
+        when={Array.from(document.querySelectorAll('[data-docs-nav="sidebar"]')).some((node) =>
+          node.querySelector('a[aria-current="page"]'),
+        )}
+      >
+        <SidebarEditor
+          request={props.request}
+          route={props.route}
+          rename={() => {
+            const title = props.article.querySelector<HTMLElement>(
+              '[role="textbox"][aria-label="Title"]',
+            )
+            title?.focus()
+            return title !== null
+          }}
+        />
       </Show>
     </section>
   )

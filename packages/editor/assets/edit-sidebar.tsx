@@ -1,4 +1,3 @@
-import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
@@ -7,25 +6,7 @@ import { createSignal, Show } from "solid-js"
 type Request = <T>(operation: string, payload: unknown) => Promise<T>
 type Creation = { review: string; file: string; route: string }
 
-export function mountSidebarEditor(request: Request, route: string, rename: () => boolean) {
-  const sidebar = Array.from(document.querySelectorAll('[data-docs-nav="sidebar"]')).find((node) =>
-    node.querySelector('a[aria-current="page"]'),
-  )
-  if (!sidebar) return
-  const container = document.createElement("div")
-  container.className = "docs-dev-tools docs-dev-sidebar-edit"
-  sidebar.prepend(container)
-  const dispose = render(
-    () => <SidebarEditor request={request} route={route} rename={rename} />,
-    container,
-  )
-  return () => {
-    dispose()
-    container.remove()
-  }
-}
-
-function SidebarEditor(props: { request: Request; route: string; rename(): boolean }) {
+export function SidebarEditor(props: { request: Request; route: string; rename(): boolean }) {
   const [open, setOpen] = createSignal(false)
   const [title, setTitle] = createSignal("")
   const [slug, setSlug] = createSignal("")
@@ -71,59 +52,64 @@ function SidebarEditor(props: { request: Request; route: string; rename(): boole
   }
 
   return (
-    <section aria-label="Edit sidebar">
-      <div class="docs-dev-sidebar-actions">
-        <Button
-          aria-expanded={open() ? "true" : "false"}
-          disabled={busy()}
-          onClick={() => {
-            setOpen(!open())
-            setNotice("")
-            setReviewed(undefined)
-          }}
-        >
-          {open() ? "Cancel new page" : "New page"}
-        </Button>
-        <Button
-          disabled={busy()}
-          onClick={() => {
-            if (!props.rename())
-              setNotice("This page does not have an editable title. Open its source in Workbench.")
-          }}
-        >
-          Rename title
-        </Button>
-      </div>
-      <Show when={open()}>
-        <div class="docs-dev-sidebar-form">
-          <p>Create a Markdown page in the current page’s group.</p>
-          <Field class="docs-dev-field">
-            <FieldLabel>New page title</FieldLabel>
-            <Input value={title()} readonly={busy()} onValueChange={updateTitle} />
-          </Field>
-          <Field class="docs-dev-field">
-            <FieldLabel>Page URL name</FieldLabel>
-            <Input value={slug()} readonly={busy()} onValueChange={updateSlug} />
-          </Field>
-          <Show when={reviewed()}>
-            {(plan) => (
-              <p>
-                Creates <code>{plan().file}</code> at <code>{plan().route}</code>.
-              </p>
-            )}
-          </Show>
+    <details class="docs-dev-sidebar-edit docs-dev-sidebar-editor">
+      <summary>Sidebar</summary>
+      <section aria-label="Edit sidebar">
+        <div class="docs-dev-sidebar-actions">
           <Button
-            data-variant="solid"
-            disabled={busy() || !slug().trim() || !title().trim()}
-            onClick={() => void create()}
+            aria-expanded={open() ? "true" : "false"}
+            disabled={busy()}
+            onClick={() => {
+              setOpen(!open())
+              setNotice("")
+              setReviewed(undefined)
+            }}
           >
-            {reviewed() ? "Create page" : "Review new page"}
+            {open() ? "Cancel new page" : "New page"}
+          </Button>
+          <Button
+            disabled={busy()}
+            onClick={() => {
+              if (!props.rename())
+                setNotice(
+                  "This page does not have an editable title. Open its source in Workbench.",
+                )
+            }}
+          >
+            Rename title
           </Button>
         </div>
-      </Show>
-      <Show when={notice()}>
-        <p role="status">{notice()}</p>
-      </Show>
-    </section>
+        <Show when={open()}>
+          <div class="docs-dev-sidebar-form">
+            <p>Create a Markdown page in the current page’s group.</p>
+            <Field class="docs-dev-field">
+              <FieldLabel>New page title</FieldLabel>
+              <Input value={title()} readonly={busy()} onValueChange={updateTitle} />
+            </Field>
+            <Field class="docs-dev-field">
+              <FieldLabel>Page URL name</FieldLabel>
+              <Input value={slug()} readonly={busy()} onValueChange={updateSlug} />
+            </Field>
+            <Show when={reviewed()}>
+              {(plan) => (
+                <p>
+                  Creates <code>{plan().file}</code> at <code>{plan().route}</code>.
+                </p>
+              )}
+            </Show>
+            <Button
+              data-variant="solid"
+              disabled={busy() || !slug().trim() || !title().trim()}
+              onClick={() => void create()}
+            >
+              {reviewed() ? "Create page" : "Review new page"}
+            </Button>
+          </div>
+        </Show>
+        <Show when={notice()}>
+          <p role="status">{notice()}</p>
+        </Show>
+      </section>
+    </details>
   )
 }

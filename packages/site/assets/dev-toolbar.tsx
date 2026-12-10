@@ -382,9 +382,12 @@ function DevToolbar(props: { canInspect: boolean }) {
   const [editorError, setEditorError] = createSignal("")
   let disposePageEditor: (() => void) | undefined
   let toolbarDisposed = false
+  let editorHost: HTMLDivElement | undefined
   async function editPage() {
     if (editingPage()) {
-      document.getElementById("docs-dev-page-edit-title")?.focus()
+      editorHost?.querySelector<HTMLElement>(".docs-dev-page-edit-actions button")?.focus({
+        preventScroll: true,
+      })
       return
     }
     if (loadingEditor()) return
@@ -409,13 +412,17 @@ function DevToolbar(props: { canInspect: boolean }) {
         import(/* @vite-ignore */ url) as Promise<typeof import("@docs-sdk-dev/editor/browser")>,
         stylesheet,
       ])
-      if (toolbarDisposed || location.href !== locationAtLaunch) return
+      if (toolbarDisposed || !editorHost || location.href !== locationAtLaunch) return
       setView(undefined)
-      disposePageEditor = editor.openPageEditor(request, () => {
-        disposePageEditor?.()
-        disposePageEditor = undefined
-        setEditingPage(false)
-      })
+      disposePageEditor = editor.openPageEditor(
+        request,
+        () => {
+          disposePageEditor?.()
+          disposePageEditor = undefined
+          setEditingPage(false)
+        },
+        editorHost,
+      )
       setEditingPage(disposePageEditor !== undefined)
     } catch (cause) {
       style?.remove()
@@ -1154,6 +1161,14 @@ function DevToolbar(props: { canInspect: boolean }) {
     <div class="docs-dev-tools">
       <div
         ref={(node) => {
+          editorHost = node
+        }}
+        class="docs-dev-editor-host"
+        hidden={!editingPage()}
+        data-dock-row={dock() < 3 ? "top" : "bottom"}
+      />
+      <div
+        ref={(node) => {
           docking = node
         }}
         class="docs-dev-docking"
@@ -1238,7 +1253,7 @@ function DevToolbar(props: { canInspect: boolean }) {
               <ToolbarButton
                 data-current={editingPage() || undefined}
                 aria-pressed={editingPage() ? "true" : "false"}
-                disabled={loadingEditor()}
+                aria-disabled={loadingEditor() ? "true" : undefined}
                 title={editorError() || undefined}
                 onClick={() => void editPage()}
               >
