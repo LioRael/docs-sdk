@@ -171,6 +171,10 @@ export async function devNext(
   }
 }
 
+async function readPublicationManifest(file: string): Promise<WebPublication["manifest"]> {
+  return (JSON.parse(await readFile(file, "utf8")) as Pick<WebPublication, "manifest">).manifest
+}
+
 function redirectsFor(manifest: Pick<WebPublication["manifest"], "redirects">) {
   return (manifest.redirects ?? []).map(({ from, to }) => ({
     source: from.replace(/\/$/, "") || "/",
@@ -180,21 +184,19 @@ function redirectsFor(manifest: Pick<WebPublication["manifest"], "redirects">) {
 }
 
 export async function publicationRedirects(file: string) {
-  const { manifest }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  const manifest = await readPublicationManifest(file)
   return redirectsFor(manifest)
 }
 
 /** Mount the App Router at the public documentation URL declared by the compiled project. */
 export async function publicationBasePath(file: string) {
-  const { manifest }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  const manifest = await readPublicationManifest(file)
   return manifest.basePath ?? ""
 }
 
 /** Load the base path and redirects for this Next config from one publication snapshot. */
 export async function publicationRouting(file: string) {
-  const {
-    manifest: { basePath, redirects },
-  }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  const { basePath, redirects } = await readPublicationManifest(file)
   const routing = { redirects }
   return { basePath: basePath ?? "", redirects: async () => redirectsFor(routing) }
 }
