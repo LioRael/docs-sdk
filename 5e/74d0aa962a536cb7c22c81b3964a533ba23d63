@@ -1,0 +1,19 @@
+packages/site/assets/context-motion.ts
+  s_c4731bcf6b9d28::t_309f142d318f16 223-233,253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5e74d0aa962a536cb7c22c81b3964a533ba23d63",
+  "prompts": {},
+  "sessions": {
+    "s_c4731bcf6b9d28": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ffd-8a5b-7b33-be65-02a9d1434193",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
