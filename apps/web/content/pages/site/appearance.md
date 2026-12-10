@@ -21,7 +21,7 @@ For a reusable set of tokens, export a preset with `defineTokens`. For structura
 
 If an application already owns the shell, use its [native adapter](/framework/hosts/). To offer an appearance control, import `ThemeSwitcher` from `@docs-sdk-dev/solid/appearance` or `@docs-sdk-dev/react/client`. The control follows the operating system until the reader chooses Light or Dark, and shares the Site's saved preference. Render `appearanceScript` from the adapter's `/theme` entry as an inline script in the document head before the stylesheets. It applies a saved choice before the first paint. If the host hydrates the root `html` element with React, set `suppressHydrationWarning` there because the script may update its theme attribute.
 
-## Configure document motion [#let-readers-enable-document-motion]
+## Configure document motion [#configure-document-motion]
 
 Set `presentation.motion` to enable transitions in a page. The author selects when the effect runs and which parts of the document it covers. Site respects the reader's system reduced-motion setting.
 

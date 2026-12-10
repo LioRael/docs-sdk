@@ -20,7 +20,7 @@ export default defineConfig({
 
 如果应用已有页面框架，可使用对应的[原生适配器](/zh-CN/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
 
-## 配置文档动效 [#let-readers-enable-document-motion]
+## 配置文档动效 [#configure-document-motion]
 
 为页面设置 `presentation.motion` 即可启用动效。作者可以指定触发时机和文档范围。Site 遵循读者系统的「减少动态效果」设置。
 

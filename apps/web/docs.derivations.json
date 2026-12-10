@@ -710,7 +710,7 @@
         "variant": "document:reference/configuration@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "3e707d40e5a8758d860857308c6cb56b1f47fac4552371790934cb64119fa95c"
+        "revision": "a32fd9fed2d744015675946366cbe725f345daa4dae888f4ba962b434b44f2d5"
       }
     },
     "document:reference/diagnostics@locale=zh-CN": {
