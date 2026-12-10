@@ -910,11 +910,16 @@ test("the installation Copy icon holds its hover pose after feedback clears", as
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   await page.setViewportSize({ width: 1440, height: 850 })
-  await page.goto(base + components + "content/table/")
+  await page.goto(
+    base + components + "content/table/?" + hostQuery("solid") + "#interactive-preview",
+  )
   // The live example replaces the static installation controls. Wait for that layout before
   // holding the pointer over Copy, otherwise startup can move the button under the pointer.
-  await page.locator("[data-docs-example-frame]").scrollIntoViewIfNeeded()
-  await expect(page.locator("[data-docs-example-variant-context] .framework-demo")).toBeVisible()
+  const table = page.locator('[data-docs-example-name="framework-table"]')
+  await expect(table.locator("[data-docs-example-variant-context]")).toHaveAttribute(
+    "data-docs-example-variant-context",
+    JSON.stringify(hostContext("solid")),
+  )
   await page.evaluate(async () => {
     await document.fonts.ready
   })
