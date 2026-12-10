@@ -171,8 +171,7 @@ export async function devNext(
   }
 }
 
-export async function publicationRedirects(file: string) {
-  const { manifest }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+function redirectsFor(manifest: Pick<WebPublication["manifest"], "redirects">) {
   return (manifest.redirects ?? []).map(({ from, to }) => ({
     source: from.replace(/\/$/, "") || "/",
     destination: to,
@@ -180,10 +179,24 @@ export async function publicationRedirects(file: string) {
   }))
 }
 
+export async function publicationRedirects(file: string) {
+  const { manifest }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  return redirectsFor(manifest)
+}
+
 /** Mount the App Router at the public documentation URL declared by the compiled project. */
 export async function publicationBasePath(file: string) {
   const { manifest }: WebPublication = JSON.parse(await readFile(file, "utf8"))
   return manifest.basePath ?? ""
+}
+
+/** Load the base path and redirects for this Next config from one publication snapshot. */
+export async function publicationRouting(file: string) {
+  const {
+    manifest: { basePath, redirects },
+  }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  const routing = { redirects }
+  return { basePath: basePath ?? "", redirects: async () => redirectsFor(routing) }
 }
 
 /** Give App Router discovery assets their public URLs after any host-owned files. */
