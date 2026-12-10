@@ -223,7 +223,6 @@ export function contextMotion(
     // A live preview may replace its static markup before the next resize notification.
     const previewChanges = new MutationObserver(alignReading)
     previewChanges.observe(destination, {
-      childList: true,
       subtree: true,
       attributeFilter: [
         "data-docs-example-ready",
