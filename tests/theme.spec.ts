@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page } from "@playwright/test"
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
@@ -65,6 +65,135 @@ test("the default starter sidebar only reserves rows for visible controls", asyn
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Writing pages")
   } finally {
     await plain.close()
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("a Site without products shows its preferences as sidebar selectors", async ({ browser }) => {
+  test.setTimeout(90_000)
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/theme-preferences-"))
+  let server: Awaited<ReturnType<typeof servePreview>> | undefined
+  try {
+    await createProject(root)
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      `import { defineDimension } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+const preference = (label: string, values: string[]) =>
+  defineDimension({ kind: "preference", values, default: values[0], persistence: "local", label })
+
+export default defineConfig({
+  dimensions: {
+    framework: preference("Framework", ["react", "solid"]),
+    styling: preference("Styling", ["css", "tailwind"]),
+  },
+})
+`,
+    )
+    execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "build", "--root", root])
+    server = await servePreview(root, { port: 0 })
+    const textStart = (element: ReturnType<Page["locator"]>) =>
+      element.evaluate((node) => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        return range.getBoundingClientRect().left
+      })
+    const contentStart = (element: ReturnType<Page["locator"]>) =>
+      element.evaluate(
+        (node) =>
+          node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).paddingInlineStart),
+      )
+    const expectStacked = async (
+      container: ReturnType<Page["locator"]>,
+      groupLabel: ReturnType<Page["locator"]>,
+      tolerance: number,
+    ) => {
+      const selectors = ["Framework", "Styling"].map((name) =>
+        container
+          .getByRole("navigation", { name, exact: true })
+          .locator(':is([data-slot="select-trigger"], .docs-preference-fallback):visible'),
+      )
+      const boxes = []
+      for (const selector of selectors) {
+        await expect(selector).toHaveCSS("border-radius", "10px")
+        await expect(selector).toHaveCSS("border-top-width", "0px")
+        await expect(selector).toHaveCSS("background-color", /^rgb\(/)
+        await expect
+          .poll(async () =>
+            Math.abs((await contentStart(selector)) - (await textStart(groupLabel))),
+          )
+          .toBeLessThanOrEqual(tolerance)
+        boxes.push((await selector.boundingBox())!)
+      }
+      expect(boxes[0]!.width).toBeCloseTo(boxes[1]!.width, 0)
+      expect(boxes[1]!.y - boxes[0]!.y - boxes[0]!.height).toBeCloseTo(4, 0)
+      return boxes
+    }
+
+    for (const javaScriptEnabled of [true, false]) {
+      for (const colorScheme of ["light", "dark"] as const) {
+        const page = await browser.newPage({
+          javaScriptEnabled,
+          colorScheme,
+          viewport: { width: 1440, height: 900 },
+        })
+        try {
+          await page.goto(server.url)
+          const header = page.getByRole("banner")
+          await expect(page.locator('[data-docs-nav="reading-filters"]')).toBeHidden()
+          const groupLabel = page.locator(".nav-desktop .nav-group > p").first()
+          const [, styling] = await expectStacked(header, groupLabel, 0.5)
+          const title = header.getByRole("link", { name: "Documentation" })
+          expect(await textStart(title)).toBeCloseTo(await textStart(groupLabel), 0)
+          const backgrounds = await header
+            .locator(':is([data-slot="select-trigger"], .docs-preference-fallback):visible')
+            .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor))
+          expect(new Set(backgrounds).size).toBe(1)
+          expect(backgrounds[0]).not.toBe("rgba(0, 0, 0, 0)")
+          const sidebar = (await page.locator(".nav-desktop").boundingBox())!
+          expect(sidebar.y).toBeGreaterThan(styling!.y + styling!.height)
+          if (javaScriptEnabled) {
+            const search = header.locator('.search [data-slot="dialog-trigger"]')
+            await expect(search).toHaveCSS("background-color", backgrounds[0]!)
+            const searchBox = (await search.boundingBox())!
+            expect(searchBox.y).toBeGreaterThan(styling!.y + styling!.height)
+            expect(styling!.width).toBeCloseTo(searchBox.width, 0)
+          }
+        } finally {
+          await page.close()
+        }
+      }
+    }
+
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    try {
+      await mobile.goto(server.url)
+      await mobile.getByRole("button", { name: "Menu", exact: true }).click()
+      const drawer = mobile.locator(".nav-mobile")
+      await expect(drawer.locator(".nav-group > p").first()).toBeVisible()
+      await mobile.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+            .map((animation) => animation.finished),
+        ),
+      )
+      // The drawer keeps the product Site's 8px selector inset beside its 9px navigation inset.
+      await expectStacked(drawer, drawer.locator(".nav-group > p").first(), 1)
+      // Only the drawer copy shows on a phone.
+      await expect(mobile.getByRole("combobox", { name: "Framework" })).toHaveCount(1)
+      const styling = drawer.getByRole("navigation", { name: "Styling", exact: true })
+      await styling.locator('[data-slot="select-trigger"]').click()
+      await mobile.getByRole("option", { name: "tailwind" }).click()
+      await expect(styling.locator('[data-slot="select-trigger"]')).toContainText("tailwind")
+    } finally {
+      await mobile.close()
+    }
+  } finally {
     await server?.close()
     await rm(root, { recursive: true, force: true })
   }

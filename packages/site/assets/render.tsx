@@ -352,6 +352,25 @@ function defaultHtmlPage(
         }
       : configuredChrome
   const integratedDimensions = islandsSite && !!products
+  // The Islands sidebar controls area holds each reading preference, with or without a product menu. The product
+  // menu, package manager tabs and integrated language menu choose their own dimensions. Without a product menu,
+  // preferences stay in navigation.filters on pages without a sidebar or when a theme replaces that slot.
+  const ownedDimensions = [
+    "product",
+    "packageManager",
+    ...(integratedDimensions ? [localeKey] : []),
+  ]
+  const sidebarPreferences =
+    integratedDimensions ||
+    (islandsSite &&
+      !full &&
+      sidebarSetting !== false &&
+      theme?.slots?.["navigation.filters"] === undefined)
+      ? dimensionState.definitions.flatMap((axis) =>
+          axis.kind === "preference" && !ownedDimensions.includes(axis.name) ? [axis.name] : [],
+        )
+      : []
+  const sidebarDimensions = integratedDimensions || sidebarPreferences.length > 0
   const appearanceControls = () => (
     <>
       {islandsSite && (
@@ -484,7 +503,7 @@ function defaultHtmlPage(
     chrome,
     dimensions: !!(manifest || products || editionState.dimensions.length),
     sidebarHeaderControls: islandsSite && !!(quickstartHref || headerView || automaticHeader),
-    integratedDimensions,
+    integratedDimensions: sidebarDimensions,
   })
   const resourcePlan = pageResources.islands
   const scrollToTop = islands ? (chrome?.scrollToTop ?? "auto") : "on"
@@ -500,12 +519,19 @@ function defaultHtmlPage(
                 style="display:var(--docs-dimension-stack-display,contents)"
               >
                 {dimensionControls("drawer", localeKey)}
-                {dimensionControls("drawer", "framework")}
-                {dimensionControls("drawer", "integration")}
+                {sidebarPreferences.flatMap((name) => dimensionControls("drawer", name))}
               </div>
             </>
           )}
         </Slot>
+        {!integratedDimensions && sidebarDimensions && (
+          <div
+            class="docs-drawer-dimensions"
+            style="display:var(--docs-dimension-stack-display,contents)"
+          >
+            {sidebarPreferences.flatMap((name) => dimensionControls("drawer", name))}
+          </div>
+        )}
       </div>
     )
   const {
@@ -856,8 +882,7 @@ function defaultHtmlPage(
                   {integratedDimensions && dimensionControls("header", localeKey)}
                 </div>
                 <div class="docs-header-preferences" data-docs-nav="header-preferences">
-                  {integratedDimensions && dimensionControls("header", "framework")}
-                  {integratedDimensions && dimensionControls("header", "integration")}
+                  {sidebarPreferences.flatMap((name) => dimensionControls("header", name))}
                 </div>
               </div>
             )}
@@ -1039,8 +1064,8 @@ function defaultHtmlPage(
           "navigation.filters",
           undefined,
           integratedDimensions
-            ? [localeKey, "framework", "integration", "product", "packageManager"]
-            : [],
+            ? [localeKey, ...sidebarPreferences, "product", "packageManager"]
+            : sidebarPreferences,
         )}
         {(!integratedDimensions ||
           editionState.dimensions.some(({ dimension }) => dimension !== localeKey)) &&
