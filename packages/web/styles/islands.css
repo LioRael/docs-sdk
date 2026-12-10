@@ -3888,16 +3888,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       }
 
       /* Each visible preference adds a 32px selector and a 4px gap. */
-      --islands-sidebar-preference-row: calc(
-        var(--islands-sidebar-preferences, 0) * 36px +
-          min(var(--islands-sidebar-preferences, 0), 1) * 8px
-      );
-
       &:has(> .bar .docs-header-preferences > :not([hidden])) {
-        --islands-sidebar-preferences: 1;
+        --islands-sidebar-preference-row: calc(var(--islands-sidebar-preferences, 1) * 36px + 8px);
       }
 
-      &:has(> .bar .docs-header-preferences > :not([hidden]) ~ :not([hidden])) {
+      &:has(> .bar .docs-header-preferences > :nth-child(2 of :not([hidden]))) {
         --islands-sidebar-preferences: 2;
 
         .docs-header-preferences {
@@ -3906,18 +3901,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         }
       }
 
-      &:has(> .bar .docs-header-preferences > :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) {
+      &:has(> .bar .docs-header-preferences > :nth-child(3 of :not([hidden]))) {
         --islands-sidebar-preferences: 3;
       }
 
-      &:has(
-        > .bar
-          .docs-header-preferences
-          > :not([hidden])
-          ~ :not([hidden])
-          ~ :not([hidden])
-          ~ :not([hidden])
-      ) {
+      &:has(> .bar .docs-header-preferences > :nth-child(4 of :not([hidden]))) {
         --islands-sidebar-preferences: 4;
       }
     }
@@ -4001,7 +3989,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         grid-template-rows: none;
         grid-auto-rows: var(--drawer-preference-size, 36px);
 
-        > :is(.docs-language-picker, [data-docs-switcher]) {
+        > * {
           grid-row: auto;
         }
       }
