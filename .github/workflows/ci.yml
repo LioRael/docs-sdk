@@ -37,17 +37,21 @@ jobs:
   tests:
     needs: plan
     if: needs.plan.outputs.prose-only != 'true'
-    name: Node tests (${{ matrix.shard }})
+    name: ${{ matrix.label }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/4", "2/4", "3/4", "4/4"]
+        include:
+          - { runtime: bun, shard: "1/1", label: "Bun tests" }
+          - { runtime: node, shard: "1/3", label: "Loader and integration tests (1/3)" }
+          - { runtime: node, shard: "2/3", label: "Loader and integration tests (2/3)" }
+          - { runtime: node, shard: "3/3", label: "Loader and integration tests (3/3)" }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
       - run: bun run test:prepare
-      - run: node --import tsx --test --test-shard=${{ matrix.shard }} tests/*.test.ts
+      - run: bun scripts/run-test-suite.mjs ${{ matrix.runtime }} ${{ matrix.shard }}
 
   watch-inputs:
     needs: plan
