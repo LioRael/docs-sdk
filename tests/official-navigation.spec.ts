@@ -1015,8 +1015,14 @@ test("mobile menu hover stays within the current navigation item", async ({ page
   }
   expect(await horizontalLayout()).toEqual(initial)
   const choice = panel.getByRole("combobox", { name: "Appearance" })
-  const [drawer, appearance] = await Promise.all([panel.boundingBox(), choice.boundingBox()])
-  expect(drawer!.x + drawer!.width - appearance!.x - appearance!.width).toBeCloseTo(16, 0)
+  const settings = panel.getByRole("button", { name: "Appearance", exact: true })
+  const [drawer, appearance, launcher] = await Promise.all([
+    panel.boundingBox(),
+    choice.boundingBox(),
+    settings.boundingBox(),
+  ])
+  expect(drawer!.x + drawer!.width - launcher!.x - launcher!.width).toBeCloseTo(16, 0)
+  expect(launcher!.x - appearance!.x - appearance!.width).toBeCloseTo(6, 0)
 })
 
 test("mobile menu appearance and search respond on the first interaction", async ({ browser }) => {
@@ -1088,6 +1094,9 @@ test("the default Islands appearance stays available without a footer", async ({
   const appearance = page.getByRole("combobox", { name: "Appearance" })
   await expect(footer).toBeHidden()
   await expect(slot("outline").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  const settings = (location: string) =>
+    slot(location).getByRole("button", { name: "Appearance", exact: true })
+  await expect(settings("outline")).toBeVisible()
   await appearance.click()
   await page.getByRole("option", { name: "Dark", exact: true }).click()
   await expect(appearance).toHaveText("Dark")
@@ -1098,12 +1107,15 @@ test("the default Islands appearance stays available without a footer", async ({
     .click()
   await expect(page.getByRole("heading", { level: 1, name: "Type Table" })).toBeVisible()
   await expect(appearance).toHaveText("Dark")
+  await expect(settings("outline")).toBeVisible()
   expect(await appearance.evaluate((node, original) => node === original, control)).toBe(true)
 
   await page.setViewportSize({ width: 900, height: 850 })
   await expect(slot("article-end").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  await expect(settings("article-end")).toBeVisible()
   await page.setViewportSize({ width: 1440, height: 850 })
   await expect(slot("outline").getByRole("combobox", { name: "Appearance" })).toBeVisible()
+  await expect(settings("outline")).toBeVisible()
   await page.goto(origin + "/404.html")
   await expect(slot("article-end").getByRole("combobox", { name: "Appearance" })).toBeVisible()
   await expect(footer).toBeHidden()
@@ -1359,7 +1371,12 @@ test("phone reading settings group the drawer selectors without hiding access to
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
   await openSite(page, "/framework/agent-quick-start/")
-  await page.getByRole("button", { name: "Appearance", exact: true }).click()
+  const menu = page.getByRole("button", { name: "Menu", exact: true })
+  const drawer = page.locator(".docs-mobile-menu-panel")
+  const launcher = drawer.getByRole("button", { name: "Appearance", exact: true })
+  await expect(launcher).toBeHidden()
+  await menu.click()
+  await launcher.click()
   const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
   await expect(settings).toBeVisible()
   await settings.getByRole("switch", { name: "Footer", exact: true }).click()
@@ -1370,19 +1387,18 @@ test("phone reading settings group the drawer selectors without hiding access to
   await settings.getByRole("switch", { name: "Group dimension selectors" }).click()
   await settings.getByRole("radio", { name: "Vertical", exact: true }).click()
   await page.keyboard.press("Escape")
-  const menu = page.getByRole("button", { name: "Menu", exact: true })
-  await menu.click()
-  const drawer = page.locator(".docs-mobile-menu-panel")
+  await expect(settings).toBeHidden()
+  await expect(launcher).toBeFocused()
   await expect(drawer.locator(".docs-drawer-dimensions")).toHaveCSS("display", "grid")
   await expect(drawer.locator(".docs-mobile-sections")).toBeHidden()
   await expect(drawer.locator(".docs-sidebar-sections")).toBeVisible()
-  await menu.click()
-  await page.getByRole("button", { name: "Appearance", exact: true }).click()
+  await launcher.click()
   await expect(settings.getByRole("switch", { name: "Page header", exact: true })).toHaveCount(0)
   await page.keyboard.press("Escape")
-  await expect(page.locator("header.bar .search [data-slot=dialog-trigger]")).toBeVisible()
-  await menu.click()
   await expect(drawer).toBeVisible()
+  await menu.click()
+  await expect(drawer).toBeHidden()
+  await expect(page.locator("header.bar .search [data-slot=dialog-trigger]")).toBeVisible()
 })
 
 for (const width of [1440, 390]) {
@@ -1396,10 +1412,12 @@ for (const width of [1440, 390]) {
       const settings = page.getByRole("dialog", { name: "Reading settings", exact: true })
       const launcher = page.getByRole("button", { name: "Appearance", exact: true })
       const menu = page.getByRole("button", { name: "Menu", exact: true })
+      if (mobile) await menu.click()
       await launcher.click()
       await settings.getByRole("switch", { name: "Group dimension selectors" }).click()
       await expect(page.locator("html")).toHaveAttribute("data-docs-selector-style", "group")
       await page.keyboard.press("Escape")
+      if (mobile) await menu.click()
       const product = page.getByRole("combobox", { name: "Docs Site product" })
       await product.click()
       await page.getByRole("option", { name: /Docs Framework/ }).click()
@@ -1451,7 +1469,6 @@ for (const width of [1440, 390]) {
       const back = await check(false)
       expect(back).toBeCloseTo(solid, 0)
 
-      if (mobile) await menu.click()
       const before = mobile ? undefined : (await language.boundingBox())?.y
       await launcher.click()
       await settings.getByRole("radio", { name: "Vertical", exact: true }).click()
@@ -1520,6 +1537,8 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
     await openSite(page, "/get-started/quick-start/")
+    const menu = page.getByRole("button", { name: "Menu", exact: true })
+    if (mobile) await menu.click()
     const launcher = page.getByRole("button", { name: "Appearance", exact: true })
     await launcher.click()
     await page
@@ -1527,7 +1546,6 @@ for (const width of [1440, 390]) {
       .getByRole("switch", { name: "Group dimension selectors" })
       .click()
     await page.keyboard.press("Escape")
-    if (mobile) await page.getByRole("button", { name: "Menu", exact: true }).click()
 
     const group = page.locator(mobile ? ".docs-drawer-dimensions" : ".docs-header-dimensions")
     const language = group.getByRole("combobox", { name: "Language", exact: true })
