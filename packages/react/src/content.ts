@@ -488,6 +488,7 @@ export function renderArtifact(
           scope,
           identity: { section: context.section.id },
           code: install || Object.hasOwn(attrs, "data-docs-code-tabs"),
+          install,
           binding: typeof binding === "string" ? binding : undefined,
           panels: panels.map(({ label, value, content }) => ({ label, value, content })),
           fallback: element(panels.map((panel) => panel.fallback)),

@@ -128,6 +128,7 @@ export interface DocsConfig {
     context?: import("@docs-sdk-dev/core/context").PublishedContext
     /** Stable project identity used for reading preferences across base path changes. */
     persistenceId?: string
+    motion?: NonNullable<import("@docs-sdk-dev/core").Document["presentation"]>["motion"]
     theme?: ThemeConfig
     url?: string
     title?: string

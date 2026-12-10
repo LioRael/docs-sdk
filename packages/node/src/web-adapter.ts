@@ -87,6 +87,7 @@ export type SiteRender = (
     auth?: SiteAuthPresentation
     saveData?: boolean
     persistenceId?: string
+    motion?: NonNullable<Document["presentation"]>["motion"]
     /** Materialized reading context for this delivery, independent of the document edition. */
     renderContext?: Record<string, string>
     contextPage?: string

@@ -301,6 +301,9 @@ async function buildWeb(
       documents.some(({ dimensionDeclarations }) => dimensionDeclarations?.length)
     function clientFeatures(customMarkup: boolean) {
       const features = new Set<ClientFeature>()
+      if (documents.some((document) => document.presentation?.motion ?? site?.motion)) {
+        features.add("documentMotion")
+      }
       if (hasExamples || customMarkup) features.add("examples")
       if (hasOutlineRange || hasExamples || customMarkup) features.add("outlineRange")
       if (hasIslands || customMarkup) features.add("islands")

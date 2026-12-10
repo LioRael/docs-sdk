@@ -163,6 +163,7 @@ These fields apply to the source distribution. Arrays can register trusted resou
 | `site.vite`               | Configures Site plugins, the dev proxy and phase-specific [Vite options](/framework/vite/).                        |
 | `site.persistenceId`      | Sets the stable project identity used for preferences. The project package name is the fallback.                   |
 | `site.theme`              | Selects the theme and its presentation settings.                                                                   |
+| `site.motion`             | Sets the default [document motion policy](/site/appearance/#configure-document-motion).                            |
 | `site.labels`             | Overrides built-in or discovered interface labels programmatically.                                                |
 | `site.searchCode`         | Includes code in, or excludes it from, the search projection.                                                      |
 | `site.outline`            | Sets the publication's default outline view.                                                                       |

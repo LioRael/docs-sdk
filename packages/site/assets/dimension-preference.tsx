@@ -37,7 +37,15 @@ export function mountPreference(
                 : "docs-control-menu",
               sideOffset: 4,
             }}
-            onValueChange={(value) => model().select(value, (next) => context.choose(name, next))}
+            onValueChange={(value, source) =>
+              model().select(value, (next) =>
+                context.choose(
+                  name,
+                  next,
+                  source === "mouse" || source === "touch" || source === "pen",
+                ),
+              )
+            }
           />
         )
       },

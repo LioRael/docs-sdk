@@ -21,7 +21,7 @@
     "framework-media-zoom": "Open the Docs SDK cover to inspect it at a larger size.",
     "framework-navigation-tree": "The example tree has a Framework branch and links to Code Block and Tabs.",
     "framework-outline": "The outline link points to the Publication manifest heading.",
-    "framework-package-install": "Choose npm or Bun and copy the exact install command for that manager.",
+    "framework-package-install": "Choose npm, pnpm, Yarn, or Bun and copy the install command.",
     "framework-reading-density": "Comfortable is the default. Choose Compact to update the host. The host disables Wide.",
     "framework-reading-preference": "Quick mode shows a summary. Detailed mode also shows which artifacts are published.",
     "framework-reading-progress": "Scroll the sample article to measure reading progress from 0 to 100.",

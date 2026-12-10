@@ -1375,6 +1375,113 @@ async function expectMovingTabs(tab: Locator) {
   await expect(tab).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
 }
 
+async function expectTabsHover(tab: Locator, page: Page) {
+  await page.mouse.move(4, 4)
+  await expect(tab).toHaveAttribute("aria-selected", "false")
+  const list = tab.locator("xpath=ancestor::*[@role='tablist'][1]")
+  const selected = list.getByRole("tab", { selected: true })
+  const indicator = list.locator(':scope > [data-slot="tabs-indicator"][data-visible]')
+  const hover = list.locator(":scope > .islands-hover-indicator[data-visible]")
+  await selected.hover()
+  await expect(hover).toHaveCount(1)
+  await expect(hover).toHaveCSS("opacity", "0")
+  const origin = (await hover.boundingBox())!.x
+  const target = (await tab.boundingBox())!.x
+  const motion = await list.evaluateHandle((element) => {
+    const tabs = [
+      ...element.querySelectorAll(':scope > [role="tab"], :scope > [data-slot="tabs-indicator"]'),
+    ]
+    const marker = element.querySelector(":scope > .islands-hover-indicator")!
+    const bounds = (node: Element) => {
+      const { x, y, width, height } = node.getBoundingClientRect()
+      return [x, y, width, height]
+    }
+    const initial = tabs.map(bounds)
+    const markerInitial = bounds(marker)
+    const positions: number[] = []
+    let drift = 0
+    let verticalDrift = 0
+    let exit: number[] | undefined
+    let fadeDrift = 0
+    let fadeFrames = 0
+    let frame = 0
+    element.addEventListener(
+      "pointerleave",
+      () => {
+        exit = bounds(marker)
+      },
+      { once: true },
+    )
+    function sample() {
+      tabs.forEach((tab, index) => {
+        bounds(tab).forEach((value, axis) => {
+          drift = Math.max(drift, Math.abs(value - initial[index]![axis]!))
+        })
+      })
+      const [x, y, , height] = bounds(marker)
+      positions.push(x!)
+      verticalDrift = Math.max(
+        verticalDrift,
+        Math.abs(y! - markerInitial[1]!),
+        Math.abs(height! - markerInitial[3]!),
+      )
+      if (
+        exit &&
+        !marker.hasAttribute("data-visible") &&
+        Number(getComputedStyle(marker).opacity) > 0.01
+      ) {
+        fadeFrames++
+        bounds(marker).forEach((value, axis) => {
+          fadeDrift = Math.max(fadeDrift, Math.abs(value - exit![axis]!))
+        })
+      }
+      frame = requestAnimationFrame(sample)
+    }
+    frame = requestAnimationFrame(sample)
+    return () => {
+      cancelAnimationFrame(frame)
+      return { drift, verticalDrift, positions, exit, fadeDrift, fadeFrames }
+    }
+  })
+  await tab.hover()
+  await expect(hover).toHaveCSS("opacity", "1")
+  await expect
+    .poll(async () => Math.abs((await hover.boundingBox())!.x - target))
+    .toBeLessThanOrEqual(1)
+  await expect(tab).toHaveAttribute("aria-selected", "false")
+  await expect(selected).toHaveAttribute("aria-selected", "true")
+  expect(Math.abs((await indicator.boundingBox())!.x - origin)).toBeLessThanOrEqual(1)
+  await selected.hover()
+  await expect
+    .poll(async () => Math.abs((await hover.boundingBox())!.x - origin))
+    .toBeLessThanOrEqual(0.5)
+  const trigger = (await tab.boundingBox())!
+  await page.mouse.move(trigger.x + trigger.width / 2, trigger.y + trigger.height / 2)
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  )
+  await page.mouse.move(4, 4)
+  await expect(hover).toHaveCount(0)
+  await expect(list.locator(":scope > .islands-hover-indicator")).toHaveCSS("opacity", "0")
+  const { drift, verticalDrift, positions, exit, fadeDrift, fadeFrames } = await motion.evaluate(
+    (stop) => stop(),
+  )
+  const low = Math.min(origin, target)
+  const high = Math.max(origin, target)
+  expect(positions.some((x) => x > low + 1 && x < high - 1)).toBe(true)
+  expect(exit?.[0]).toBeGreaterThan(low + 1)
+  expect(exit?.[0]).toBeLessThan(high - 1)
+  expect(fadeFrames).toBeGreaterThan(0)
+  expect(fadeDrift).toBeLessThanOrEqual(0.5)
+  expect(drift).toBeLessThanOrEqual(0.5)
+  expect(verticalDrift).toBeLessThanOrEqual(0.5)
+  await motion.dispose()
+  await expect(selected).toHaveAttribute("aria-selected", "true")
+}
+
 const demoChecks: Record<string, DemoCheck> = {
   "framework-code-block": async (demo) => {
     await demo.getByRole("button", { name: "Show line 3" }).click()
@@ -1384,8 +1491,9 @@ const demoChecks: Record<string, DemoCheck> = {
     await expect(disclosure).toHaveAttribute("aria-expanded", "false")
     await expect(demo.locator('[data-line="3"]')).toBeHidden()
   },
-  "framework-code-group": async (demo) => {
+  "framework-code-group": async (demo, _frame, page) => {
     const build = demo.getByRole("tab", { name: "Build" })
+    await expectTabsHover(build, page)
     await build.click()
     await expectMovingTabs(build)
     const panel = demo.getByRole("tabpanel", { name: "Build", exact: true })
@@ -1400,17 +1508,44 @@ const demoChecks: Record<string, DemoCheck> = {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://docs-sdk.dev/")
   },
   "framework-package-install": async (demo, frame, page) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" })
     const group = demo.locator("[data-docs-package-install]")
     await expect(group).toHaveCSS("border-top-left-radius", "16px")
-    await expect(group.getByRole("tab")).toHaveText(["npm", "Bun"])
+    await expect(group.getByRole("tab")).toHaveText(["npm", "pnpm", "Yarn", "Bun"])
+    await expectTabsHover(group.getByRole("tab", { name: "pnpm", exact: true }), page)
+    await expect(group.locator("[data-docs-install-motion-word]")).toHaveCount(12)
     await expect(
       page.locator(
         "[data-docs-package-install]:not([data-docs-example-frame] *, [data-docs-example-installation] *)",
       ),
     ).toHaveCount(0)
     await expect(group.getByRole("tabpanel")).toHaveCSS("border-top-width", "0px")
+    const departures = await page.evaluateHandle(() => {
+      const animate = Element.prototype.animate
+      const words: string[] = []
+      Element.prototype.animate = function (this: Element, ...args) {
+        const frames = args[0]
+        if (
+          this.parentElement?.matches("[data-docs-token-motion-layer]") &&
+          Array.isArray(frames) &&
+          frames[0]?.opacity === 0.9
+        )
+          words.push(this.textContent ?? "")
+        return animate.apply(this, args)
+      }
+      return words
+    })
+    await group.getByRole("tab", { name: "npm", exact: true }).press("ArrowRight")
+    await page.keyboard.press("Enter")
+    await expect(group.getByRole("tab", { name: "pnpm", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect.poll(() => departures.jsonValue()).toEqual(["npm", "install"])
     const bun = group.getByRole("tab", { name: "Bun" })
     await bun.click()
+    await expect.poll(() => departures.jsonValue()).toEqual(["npm", "install", "pnpm"])
+    await departures.dispose()
     await expectMovingTabs(bun)
     const copy = group.getByRole("button", { name: "Copy Bun command" })
     await expect(copy).toHaveClass(/copy-icon/)
@@ -1424,6 +1559,40 @@ const demoChecks: Record<string, DemoCheck> = {
       .getByRole("tab", { name: "Code", exact: true })
     await source.click()
     await expectMovingTabs(source)
+    const installation = page.locator(
+      "[data-docs-example-installation] [data-docs-package-install]",
+    )
+    await installation.scrollIntoViewIfNeeded()
+    await expectTabsHover(installation.getByRole("tab", { name: "Bun", exact: true }), page)
+    const command = installation.locator("[data-selected][role='tabpanel'] code")
+    await expect(
+      command.locator("[data-docs-install-motion-word]").filter({ hasText: /^npm$/ }),
+    ).toHaveCount(1)
+    const position = await installation.boundingBox()
+    const lower = await page.evaluateHandle(() => {
+      const animate = Element.prototype.animate
+      const moved: string[] = []
+      Element.prototype.animate = function (this: Element, ...args) {
+        const frames = args[0]
+        if (
+          this.parentElement?.matches("[data-docs-token-motion-layer]") &&
+          Array.isArray(frames) &&
+          frames.at(-1)?.opacity === undefined
+        )
+          moved.push(this.textContent ?? "")
+        return animate.apply(this, args)
+      }
+      return moved
+    })
+    await installation.getByRole("tab", { name: "Bun", exact: true }).click()
+    await expect(command).toContainText("bun add")
+    await expect
+      .poll(() => lower.jsonValue())
+      .toEqual(expect.arrayContaining([expect.stringMatching(/^@docs-sdk-dev\//)]))
+    const next = await installation.boundingBox()
+    expect(next?.height).toBeCloseTo(position!.height, 0)
+    expect(next?.y).toBeCloseTo(position!.y, 0)
+    await lower.dispose()
   },
   "framework-file-list": async (demo) => {
     await expect(demo.getByText("docs.config.ts")).toBeVisible()
@@ -1490,9 +1659,10 @@ const demoChecks: Record<string, DemoCheck> = {
     await expect(trigger.locator("img")).not.toHaveAttribute("data-docs-zoom-source", "")
     await expect(trigger).toBeFocused()
   },
-  "framework-tabs": async (demo) => {
+  "framework-tabs": async (demo, _frame, page) => {
     const reader = demo.getByRole("tab", { name: "Reader" })
     const author = demo.getByRole("tab", { name: "Author" })
+    await expectTabsHover(author, page)
     await reader.press("ArrowRight")
     await expect(reader).toHaveAttribute("aria-selected", "true")
     await author.press("Enter")

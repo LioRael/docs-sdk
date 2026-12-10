@@ -164,6 +164,7 @@ export default defineConfig(({ environment }) => ({
 | `site.vite`               | 通过 [Vite 集成](/zh-CN/framework/vite/) 配置 Site 插件、开发代理和按阶段生效的选项。       |
 | `site.persistenceId`      | 设置偏好使用的稳定项目标识，默认回退到项目包名。                                            |
 | `site.theme`              | 选择主题及呈现设置。                                                                        |
+| `site.motion`             | 设置站点默认的[文档动效策略](/zh-CN/site/appearance/#configure-document-motion)。           |
 | `site.labels`             | 程序化覆盖内置或自动发现的界面文案。                                                        |
 | `site.searchCode`         | 将代码纳入或排除出搜索投影。                                                                |
 | `site.outline`            | 设置发布物的默认目录视图。                                                                  |

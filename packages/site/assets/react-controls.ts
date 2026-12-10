@@ -63,7 +63,12 @@ export function mountDimensions(signal: AbortSignal) {
             ? createElement(DimensionSelect, {
                 label,
                 choices,
-                select: (value) => context.choose(name, value),
+                select: (value, source) =>
+                  context.choose(
+                    name,
+                    value,
+                    source === "mouse" || source === "touch" || source === "pen",
+                  ),
               })
             : null,
         )

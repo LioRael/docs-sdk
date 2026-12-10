@@ -17,6 +17,8 @@ export function mountTabs(signal: AbortSignal, bridge?: IslandContext) {
     if (!host.isConnected) list.replaceWith(host)
     host.classList.add("docs-tabs")
     if (code) host.setAttribute("data-docs-code-tabs", "")
+    if (list.hasAttribute("data-docs-package-install"))
+      host.setAttribute("data-docs-package-install", "")
     const root = createRoot(host)
     const containers = new Map<string, HTMLElement>()
     function PanelList() {

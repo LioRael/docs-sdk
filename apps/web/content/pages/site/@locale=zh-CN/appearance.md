@@ -20,6 +20,24 @@ export default defineConfig({
 
 如果应用已有页面框架，可使用对应的[原生适配器](/zh-CN/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
 
+## 配置文档动效 [#configure-document-motion]
+
+用 `presentation.motion` 启用页面动效。Site 遵循系统的「减少动态效果」设置。
+
+```yaml
+presentation:
+  motion:
+    on: [context]
+    sections: [install]
+    content: [code, prose]
+```
+
+切换阅读偏好用 `context`，在同模板页面之间导航用 `template-navigation`，用 `docs dev` 编辑预览用 `preview-update`。省略 `sections` 或 `content` 时，分别涵盖所有章节或内容类型。内容类型可选 `code`、`prose` 和 `preview`。
+
+启用 `context` 和 `code` 后，Package Install 和示例下方的安装区都会为变化的命令 token 播放过渡。
+
+用 `site.motion` 或 `defineTemplate` 的 `motion` 设置默认策略。页面策略优先，其次是模板和站点默认值。设为 `false` 可关闭动效。保留稳定的章节 ID，即可为条目通过 `before` 或 `after` 插入的内容播放动效。
+
 ## 配置 Islands 布局
 
 Solid Site 默认使用 Islands，布局通过 `site.theme.chrome` 配置。桌面端的 `header` 可以设为 `"sidebar"`、`"top"` 或 `"hidden"`。使用全宽 Header 时，栏目固定横排。Header 位于侧栏时，用 `sections` 选择 `"horizontal"` 或 `"vertical"`。

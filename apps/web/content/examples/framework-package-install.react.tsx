@@ -3,24 +3,29 @@
 
 import { PackageInstall } from "@docs-sdk-dev/react/content/client"
 
+const commands = [
+  ["npm", "npm", "npm install @docs-sdk-dev/core"],
+  ["pnpm", "pnpm", "pnpm add @docs-sdk-dev/core"],
+  ["yarn", "Yarn", "yarn add @docs-sdk-dev/core"],
+  ["bun", "Bun", "bun add @docs-sdk-dev/core"],
+] as const
+
 export default function InstallExample() {
   return (
     <PackageInstall.Root defaultValue="npm">
       <PackageInstall.List aria-label="Package manager">
-        <PackageInstall.Trigger value="npm">npm</PackageInstall.Trigger>
-        <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
+        {commands.map(([manager, label]) => (
+          <PackageInstall.Trigger value={manager} key={manager}>
+            {label}
+          </PackageInstall.Trigger>
+        ))}
       </PackageInstall.List>
-      <PackageInstall.Panel value="npm">
-        <PackageInstall.Command value="npm install @docs-sdk-dev/core" />
-        <PackageInstall.CopyTrigger
-          value="npm install @docs-sdk-dev/core"
-          label="Copy npm command"
-        />
-      </PackageInstall.Panel>
-      <PackageInstall.Panel value="bun">
-        <PackageInstall.Command value="bun add @docs-sdk-dev/core" />
-        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core" label="Copy Bun command" />
-      </PackageInstall.Panel>
+      {commands.map(([manager, label, command]) => (
+        <PackageInstall.Panel value={manager} key={manager} keepMounted>
+          <PackageInstall.Command value={command} />
+          <PackageInstall.CopyTrigger value={command} label={`Copy ${label} command`} />
+        </PackageInstall.Panel>
+      ))}
     </PackageInstall.Root>
   )
 }

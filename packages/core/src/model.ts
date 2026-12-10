@@ -202,6 +202,7 @@ export interface Template<Data> {
   revision?: string
   ancestors?: readonly { id: string; source: string; revision?: string }[]
   contract?: TemplateContract
+  motion?: NonNullable<Document["presentation"]>["motion"]
   sections: readonly {
     id: string
     title?: string | ((input: { data: Data; source: string }) => string)
