@@ -1,0 +1,42 @@
+tests/site-navigation-composition.spec.ts
+  s_92777d87db4e5f::t_e3c5284e398c17 33-36,50-53,56-71
+  s_92777d87db4e5f::t_b92ee1d2360d01 48-49,54-55,72
+examples/solid-reading-themes/src/config.ts
+  s_92777d87db4e5f::t_4472caaf14c88c 4
+packages/site/assets/render.tsx
+  s_92777d87db4e5f::t_e47555c1dc5431 629-634,1213-1218
+packages/web/styles/default-theme.css
+  s_92777d87db4e5f::t_bd06da4c95273d 150-156,341-351,353-355,943
+packages/web/styles/islands.css
+  s_92777d87db4e5f::t_139870b6a24710 465,834,850,854,3560-3585
+tests/document-motion.spec.ts
+  s_92777d87db4e5f::t_a97ecbae396a3b 114-123
+tests/example-projections.spec.ts
+  s_92777d87db4e5f::t_c69d6be239446a 23-29
+tests/fixtures/event-observer-site/docs.config.ts
+  s_92777d87db4e5f::t_f0d63a94bce3c2 5
+tests/notion-button.spec.ts
+  s_92777d87db4e5f::t_7d5ae15f7c1c41 168
+tests/react-starter.spec.ts
+  s_92777d87db4e5f::t_6828c5c18f3ade 115,127-134,250-256
+tests/reading-layouts.spec.ts
+  s_92777d87db4e5f::t_1f8d1cc29565de 110
+tests/workbench.spec.ts
+  s_92777d87db4e5f::t_3aec0bbda5a99d 169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b8462ea083bbb1d97961d49f3c8c29b02230e3ce",
+  "prompts": {},
+  "sessions": {
+    "s_92777d87db4e5f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a264e2-cbea-77f2-b827-d5d23c05d0e8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
