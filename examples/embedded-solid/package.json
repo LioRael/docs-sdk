@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@docs-sdk-dev/web": "workspace:*",
-    "@docs-sdk-dev/reader": "0.7.1",
+    "@docs-sdk-dev/reader": "0.8.0",
     "@docs-sdk-dev/core": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
     "@solidjs/web": "2.0.5",
