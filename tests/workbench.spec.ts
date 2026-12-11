@@ -816,6 +816,71 @@ test("DevTools edits only the selected copy of repeated source text", async ({ p
   }
 })
 
+test("DevTools preserves editable literal punctuation after a cross-paragraph paste and save", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-literal-"))
+  const file = join(root, "content/pages/start.md")
+  const original =
+    "# Start\r\n\r\nFirst paragraph.\r\n\r\nSecond paragraph.\r\n\r\nAlready &amp; still exact.\r\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const paragraphs = page.locator("#main .prose > p")
+  async function openEditor() {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+  }
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await openEditor()
+    await expect(paragraphs.first()).toHaveAttribute("data-docs-editor-block")
+    await paragraphs.first().click()
+    await page.evaluate(() => {
+      const [first, second] = document.querySelectorAll("#main .prose > p")
+      getSelection()!.setBaseAndExtent(first!.firstChild!, 6, second!.firstChild!, 7)
+      const clipboardData = new DataTransfer()
+      clipboardData.setData("text/plain", "*中文*\r\n{literal} ")
+      first!.dispatchEvent(
+        new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }),
+      )
+    })
+    await expect(paragraphs.first()).toHaveText("First *中文*")
+    await expect(paragraphs.nth(1)).toHaveText("{literal} paragraph.")
+    await page.keyboard.press("Control+z")
+    await expect(paragraphs.nth(1)).toHaveText("Second paragraph.")
+    await page.keyboard.press("Control+Shift+z")
+    await expect(paragraphs.nth(1)).toHaveText("{literal} paragraph.")
+    const save = page.getByRole("button", { name: "Save page" })
+    await save.click()
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
+    const saved = original.replace(
+      "First paragraph.\r\n\r\nSecond paragraph.",
+      "First \\*中文\\*\r\n\r\n\\{literal\\} paragraph.",
+    )
+    expect(await readFile(file, "utf8")).toBe(saved)
+    await expect(paragraphs.first()).toHaveText("First *中文*")
+    await openEditor()
+    await expect(paragraphs.first()).toHaveAttribute("data-docs-editor-block")
+    await expect(paragraphs.nth(1)).toHaveAttribute("data-docs-editor-block")
+    await expect(paragraphs.nth(2)).toHaveAttribute("data-docs-editor-block")
+    await paragraphs.nth(1).selectText()
+    await page.keyboard.insertText("修订后的第二段。")
+    await save.click()
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
+    expect(await readFile(file, "utf8")).toBe(
+      saved.replace("\\{literal\\} paragraph.", "修订后的第二段。"),
+    )
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools sidebar reviews and creates a sibling and renames its title without moving the URL", async ({
   page,
 }, info) => {

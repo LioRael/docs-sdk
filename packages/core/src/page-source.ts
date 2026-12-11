@@ -111,7 +111,10 @@ export function pageProseSpans(source: string, bodyStart: number, file: string) 
     const start = text.position.start.offset!
     const end = text.position.end.offset!
     const raw = body.slice(start, end)
-    if (raw !== text.value || !raw.trim() || /[\r\n{}]/.test(raw)) return []
+    // A plain AST text node can include escaped punctuation and entities. The
+    // editor writes these escapes itself; rejecting them would lock the block
+    // the next time it opens. Keep unescaped template syntax out of this path.
+    if (!text.value.trim() || /[\r\n]/.test(raw) || /(?:^|[^\\])(?:\\\\)*[{}]/.test(raw)) return []
     // Preserve non-ATX syntax (for example underline headings) in Workbench only.
     const prefix = body.slice(block.position!.start.offset!, start)
     const depth = block.type === "heading" ? block.depth : undefined
@@ -126,7 +129,7 @@ export function pageProseSpans(source: string, bodyStart: number, file: string) 
           bodyStart + blockPosition.end.offset!,
         ] as const,
         depth,
-        value: raw,
+        value: text.value,
       },
     ]
   })

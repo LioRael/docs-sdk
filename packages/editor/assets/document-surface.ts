@@ -189,7 +189,9 @@ function bodyReplacement(
     if (block.id) seen.add(block.id)
     const compatible = original?.depth === block.depth && original
     const value =
-      compatible && compatible.value === block.value ? compatible.value : literal(block.value)
+      compatible && compatible.value === block.value
+        ? source.source.slice(...compatible.range)
+        : literal(block.value)
     const prefix = compatible
       ? source.source.slice(compatible.blockRange[0], compatible.range[0])
       : block.depth
