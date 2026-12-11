@@ -71,12 +71,16 @@ function dataText(value: string) {
 }
 
 function literal(value: string) {
-  return value
-    .replace(/[\\`*_[\]<>#{}|~]/g, "\\$&")
-    .replace(/&(?=(?:[a-z][a-z\d]*|#(?:x[\da-f]+|\d+));)/gi, "\\&")
-    .replace(/^(?:[+\-=]|\d+[.)])(?=\s|$)/, (marker) =>
-      marker.length === 1 ? "\\" + marker : marker.slice(0, -1) + "\\" + marker.slice(-1),
-    )
+  return (
+    value
+      .replace(/[\\`*_[\]<>#{}|~]/g, "\\$&")
+      .replace(/&(?=(?:[a-z][a-z\d]*|#(?:x[\da-f]+|\d+));)/gi, "\\&")
+      // A pasted line of hyphens is text, not a thematic break.
+      .replace(/^-(?=(?:[ \t]*-){2,}[ \t]*$)/, "\\-")
+      .replace(/^(?:[+\-=]|\d+[.)])(?=\s|$)/, (marker) =>
+        marker.length === 1 ? "\\" + marker : marker.slice(0, -1) + "\\" + marker.slice(-1),
+      )
+  )
 }
 
 function contains(range: Range, node: Node, offset: number) {
@@ -509,7 +513,7 @@ function listReplacement(article: HTMLElement, source: EditSource, list: ListReg
     const parts = readInline(paragraph)
     if (parts.some((part) => part.mark)) throw new Error(markupMessage)
     const text = dataText(parts.map((part) => part.value).join(""))
-    return text ? [literal(text).replace(/^-(?=[ -]*$)/, "\\-")] : []
+    return text ? [literal(text)] : []
   })
   return [value, ...prose].join(list.eol + list.eol)
 }
