@@ -5,7 +5,7 @@ import { canonicalJson, documentMarkdown, DocsError, pageBodyOffset } from "@doc
 import {
   inspectPageFrontmatter,
   markdownPageTitleSpan,
-  pageProseSpans,
+  pageEditorialSpans,
 } from "@docs-sdk-dev/core/internal/page-source"
 import { capture, captureExpected, digest, replaceSnapshotInput, projectPath } from "./project.js"
 import { withSourceLock } from "./source-write.js"
@@ -71,13 +71,13 @@ export async function inlineWorkbenchSource(root: string, file: string, displaye
     }
   }
   const description = field("description")
-  let prose: ReturnType<typeof pageProseSpans> = []
+  let editorial: ReturnType<typeof pageEditorialSpans> = { prose: [], listItems: [] }
   try {
-    prose = pageProseSpans(source, bodyStart, file)
+    editorial = pageEditorialSpans(source, bodyStart, file)
   } catch {
     // Hosts may accept source extensions outside the literal prose editor.
   }
-  return { file, source, revision: input.revision, title, description, prose }
+  return { file, source, revision: input.revision, title, description, ...editorial }
 }
 
 function workbenchTemplates(

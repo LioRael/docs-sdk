@@ -20,12 +20,13 @@ type ProseTarget = {
   value: string
   inline?: SourceInline[]
 }
-type FieldTarget = { range: Span; value: string; syntax: "yaml" | "heading" }
+type FieldTarget = { range: Span; value: string; syntax: "yaml" | "heading" | "list" }
 export interface EditSource {
   file: string
   source: string
   revision: string
   prose: ProseTarget[]
+  listItems?: (FieldTarget & { line: number })[]
   bodySections: string[]
   title?: FieldTarget
   description?: FieldTarget
@@ -455,6 +456,35 @@ export function mountDocumentSurface(
     nodes.add(node)
     regions.push({ kind: "field", node, target })
   }
+  const allowedSections = new Set(source.bodySections)
+  const listByStamp = new Map(
+    source.listItems?.map((item) => [`${source.revision}:${item.line}`, item]),
+  )
+  const items = Array.from(
+    article.querySelectorAll<HTMLElement>(
+      ":scope > section[id] > .prose > :is(ul,ol) > li[data-docs-editor-source]",
+    ),
+  )
+  const counts = new Map<string, number>()
+  for (const item of items) {
+    const stamp = item.getAttribute("data-docs-editor-source")!
+    counts.set(stamp, (counts.get(stamp) ?? 0) + 1)
+  }
+  for (const item of items) {
+    const stamp = item.getAttribute("data-docs-editor-source")!
+    const target = listByStamp.get(stamp)
+    const section = item.closest("section[id]")
+    if (!target || counts.get(stamp) !== 1 || !section || !allowedSections.has(section.id)) continue
+    const node = !item.children.length
+      ? item
+      : item.children.length === 1 && item.firstElementChild?.matches("p")
+        ? (item.firstElementChild as HTMLElement)
+        : undefined
+    if (!node || node.childElementCount || dataText(node.textContent) !== target.value) continue
+    node.setAttribute(editorField, "list-item")
+    nodes.add(node)
+    regions.push({ kind: "field", node, target })
+  }
   for (const blocks of bodyGroups) {
     const first = blocks[0]!.node
     const last = blocks.at(-1)!.node
@@ -544,7 +574,12 @@ export function mountDocumentSurface(
           throw new Error(markupMessage)
         const value = dataText(region.node.textContent)
         if (value === region.target.value) continue
-        if (!value) throw new Error("A title or description must contain text.")
+        if (!value)
+          throw new Error(
+            region.target.syntax === "list"
+              ? "A list item must contain text."
+              : "A title or description must contain text.",
+          )
         changes.push({
           span: region.target.range,
           value: region.target.syntax === "yaml" ? JSON.stringify(value) : literal(value),
@@ -618,6 +653,26 @@ export function mountDocumentSurface(
     )
   }
 
+  function atListBoundary(
+    field: FieldTarget,
+    node: HTMLElement,
+    edit: Range | undefined,
+    action: string,
+  ) {
+    if (
+      field.syntax !== "list" ||
+      !edit?.collapsed ||
+      !/^delete.*(?:Backward|Forward)$/.test(action)
+    )
+      return false
+    if (!node.contains(edit.startContainer)) return true
+    const edge = doc.createRange()
+    edge.selectNodeContents(node)
+    if (action.endsWith("Backward")) edge.setEnd(edit.startContainer, edit.startOffset)
+    else edge.setStart(edit.endContainer, edit.endOffset)
+    return !edge.toString().trim()
+  }
+
   function guard(event: InputEvent) {
     if (replacingLink || (formatting && /^(?:formatBold|formatItalic)$/.test(event.inputType)))
       return
@@ -649,7 +704,9 @@ export function mountDocumentSurface(
     if (
       !allowed ||
       /^format|^insert(?:OrderedList|UnorderedList|FromDrop|LineBreak)$/.test(event.inputType) ||
-      (allowed.kind === "field" && event.inputType === "insertParagraph")
+      (allowed.kind === "field" &&
+        (event.inputType === "insertParagraph" ||
+          atListBoundary(allowed.target, allowed.node, selected, event.inputType)))
     ) {
       event.preventDefault()
       options.notice(atomMessage)

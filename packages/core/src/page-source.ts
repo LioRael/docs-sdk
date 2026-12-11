@@ -1,4 +1,4 @@
-import { editorialLinkSuffix } from "./markdown-editorial.js"
+import { editorialLinkSuffix, literalListLabels } from "./markdown-editorial.js"
 import { isScalar, LineCounter, parseDocument } from "yaml"
 import { parseMdx } from "./markdown-mdx.js"
 import { markdownParser } from "./markdown-parser.js"
@@ -108,11 +108,23 @@ type EditorialInline = {
 }
 
 /** Locate editable one-line prose without rewriting protected inline or MDX content. */
-export function pageProseSpans(source: string, bodyStart: number, file: string) {
+export function pageEditorialSpans(source: string, bodyStart: number, file: string) {
   const body = source.slice(bodyStart)
   const precedingLines = source.slice(0, bodyStart).split("\n").length - 1
   const tree = file.endsWith(".mdx") ? parseMdx(body) : pageMarkdownParser.parse(body)
-  return tree.children.flatMap((block) => {
+  const listItems = file.endsWith(".mdx")
+    ? []
+    : tree.children.flatMap((block) =>
+        block.type === "list"
+          ? literalListLabels(body, block).map(({ start, range, value }) => ({
+              line: precedingLines + start.line,
+              range: [bodyStart + range[0], bodyStart + range[1]] as const,
+              value,
+              syntax: "list" as const,
+            }))
+          : [],
+      )
+  const prose = tree.children.flatMap((block) => {
     if (block.type !== "paragraph" && block.type !== "heading") return []
     const start = block.children[0]?.position?.start.offset
     const end = block.children.at(-1)?.position?.end.offset
@@ -159,4 +171,5 @@ export function pageProseSpans(source: string, bodyStart: number, file: string) 
       },
     ]
   })
+  return { prose, listItems }
 }

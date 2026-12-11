@@ -24,7 +24,7 @@ import type { ProjectedOutline } from "@docs-sdk-dev/reader"
 import { visibleMarkdownText, projectedHeadings, treeHeadingPositions } from "./markdown-parser.js"
 import { planWebContent } from "./render-plan.js"
 import { nodeRange } from "./markdown-block-edits.js"
-import { editorialLinkSuffix } from "./markdown-editorial.js"
+import { editorialLinkSuffix, literalListLabels } from "./markdown-editorial.js"
 import { type MdxSourceOptions } from "./markdown-mdx.js"
 import type { LiteralBlock, AnnotationProjection, BlockOrigin } from "./content.js"
 export { inspectMdx, markdownFileReferences, type MdxConstruct } from "./markdown-inspection.js"
@@ -95,6 +95,11 @@ export function compileMarkdown(
     editorRevision && !preparedTree
       ? new Map(
           tree.children.flatMap((node) => {
+            if (!isMdx && node.type === "list")
+              return literalListLabels(text, node).map(
+                ({ start }) =>
+                  [start.offset!, { tag: "li", stamp: editorRevision + ":" + start.line }] as const,
+              )
             if (node.type !== "paragraph" && node.type !== "heading") return []
             const start = node.position?.start
             if (
@@ -481,13 +486,19 @@ function prepareProjection(
       const hast = html.runSync(tree)
       // Stamp only the actual top-level HTML element produced from a literal authored node.
       // Apply after sanitization, so source HTML cannot supply an editor stamp itself.
-      if (editorialOrigins?.size)
-        for (const node of (hast as HastNode).children ?? []) {
+      if (editorialOrigins?.size) {
+        function stamp(node: HastNode) {
           const offset = node.position?.start.offset
-          const origin = offset === undefined ? undefined : editorialOrigins.get(offset)
+          const origin = offset === undefined ? undefined : editorialOrigins!.get(offset)
           if (origin && node.type === "element" && node.tagName === origin.tag)
             node.properties = { ...node.properties, dataDocsEditorSource: origin.stamp }
         }
+        for (const node of (hast as HastNode).children ?? []) {
+          stamp(node)
+          if (node.type === "element" && (node.tagName === "ul" || node.tagName === "ol"))
+            for (const item of node.children ?? []) stamp(item)
+        }
+      }
       const { semanticEntries, headingSourceIndexes, ...anchors } = anchorElements(
         hast as HastNode,
         custom,
