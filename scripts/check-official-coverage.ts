@@ -890,7 +890,7 @@ try {
     }
     const statement =
       role === "current"
-        ? `The current npm release of Core, CLI, and Site is ${version}.`
+        ? `The npm baseline verified here for Core, CLI, and Site is ${version}.`
         : `| npm ${version}`
     if (!compatibilityText.includes(statement))
       faults.push(`Update the compatibility guide for the ${role} npm release ${version}.`)

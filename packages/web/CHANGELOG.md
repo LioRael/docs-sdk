@@ -1,5 +1,15 @@
 # @docs-sdk-dev/web
 
+## 0.7.0
+
+### Patch Changes
+
+- 81c3f6a: Restore saved dimension grouping before the first paint, keep the sidebar links in place as controls initialize, and keep row dividers visible on hover. Give Reading Settings the same trigger, popup surface, and motion as the color mode selector while retaining its grouped form.
+- Updated dependencies [8828dcc]
+- Updated dependencies [4f1136d]
+  - @docs-sdk-dev/core@0.7.0
+  - @docs-sdk-dev/reader@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

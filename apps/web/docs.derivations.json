@@ -702,7 +702,7 @@
         "variant": "document:reference/compatibility@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "b9b54db08aa42ecb703ace3780849713711c5c6228bf37455bde8142f5a18f10"
+        "revision": "8d9f909d88f3735d929d6ca89afbabdb67a4a1e3f0e1f26776cc2d33a06c58e1"
       }
     },
     "document:reference/configuration@locale=zh-CN": {

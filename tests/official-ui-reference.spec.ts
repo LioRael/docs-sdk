@@ -2037,18 +2037,25 @@ test("initial fragment positioning gives way to reading before the document fini
     const url = base + components + "content/table/#usage-and-source-code"
     await page.goto(url, { waitUntil: "commit" })
     const paper = page.locator("main")
-    const fragment = page.locator("#usage-and-source-code")
     await expect(page.locator("html")).not.toHaveAttribute("data-docs-reading-pending", "")
+    await expect(paper).toHaveAttribute("data-docs-restoring-reading", "")
     await expect.poll(() => paper.evaluate((pane) => pane.scrollTop)).toBeGreaterThan(100)
     const read = await paper.evaluate(async (pane) => {
       window.dispatchEvent(new Event("wheel"))
       const top = pane.scrollTop + 145
-      pane.scrollTop = top
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      // Wait for the actual scroll notification, rather than assuming the next
+      // frame delivered it, before modeling a late browser fragment scroll.
+      await new Promise<void>((resolve) => {
+        pane.addEventListener("scroll", () => resolve(), { once: true })
+        pane.scrollTo({ top, behavior: "instant" })
+      })
+      if (Math.abs(pane.scrollTop - top) >= 4 || !pane.hasAttribute("data-docs-restoring-reading"))
+        throw new Error("Initial fragment guard did not observe the new reading position.")
+      const fragment = document.getElementById("usage-and-source-code")
+      if (!fragment) throw new Error("Missing the initial fragment target.")
+      fragment.scrollIntoView({ behavior: "instant" })
       return top
     })
-    // Model the browser reapplying the original hash during the first document load.
-    await fragment.evaluate((element) => element.scrollIntoView({ behavior: "instant" }))
     await expect
       .poll(async () => Math.abs((await paper.evaluate((pane) => pane.scrollTop)) - read))
       .toBeLessThan(4)

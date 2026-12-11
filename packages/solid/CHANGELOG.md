@@ -1,5 +1,17 @@
 # @docs-sdk-dev/solid
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [8828dcc]
+- Updated dependencies [4f1136d]
+- Updated dependencies [81c3f6a]
+  - @docs-sdk-dev/core@0.7.0
+  - @docs-sdk-dev/web@0.7.0
+  - @docs-sdk-dev/typescript@0.7.0
+  - @docs-sdk-dev/reader@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

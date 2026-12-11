@@ -1,5 +1,33 @@
 # @docs-sdk-dev/site
 
+## 0.7.0
+
+### Minor Changes
+
+- f099465: Add a configurable Islands landing hero with optional desktop and mobile previews. New standalone Sites include a customizable homepage; existing roots and application-host starters are unchanged.
+
+  Desktop previews keep their aspect ratio and stay centered when the viewport limits their height. Set `entrance: true` to animate the visible panels on direct entry or reload above 760px. The entrance defaults to static and respects reduced motion.
+
+### Patch Changes
+
+- 5d83148: Let authors opt into token and content transitions for document context switches, navigation between pages that share a template, and preview updates. Package Install can animate commands across package managers, and Islands article tabs share a sliding hover indicator.
+- b4e73de: Enable local Dimension and package-manager transitions and shared hover feedback by default. Keep structural document transitions opt-in, and respect reduced motion and site or page opt-outs.
+- 8828dcc: Allow a project to opt in to a native parser for plain Markdown builds. Reuse heading and search evidence when reopening a verified compiled-page cache, and reduce static search and code-highlight markup without changing rendered content.
+- 6c37d7e: Avoid encoding and decoding an internal HTTP response body when rendering static Solid Site pages. Preserve Solid Start's request context and leave request-time rendering unchanged.
+- 81c3f6a: Restore saved dimension grouping before the first paint, keep the sidebar links in place as controls initialize, and keep row dividers visible on hover. Give Reading Settings the same trigger, popup surface, and motion as the color mode selector while retaining its grouped form.
+- Updated dependencies [0b568a8]
+- Updated dependencies [8828dcc]
+- Updated dependencies [4f1136d]
+- Updated dependencies [bf64356]
+- Updated dependencies [81c3f6a]
+  - @docs-sdk-dev/react@0.7.0
+  - @docs-sdk-dev/core@0.7.0
+  - @docs-sdk-dev/node@0.7.0
+  - @docs-sdk-dev/web@0.7.0
+  - @docs-sdk-dev/solid@0.7.0
+  - @docs-sdk-dev/typescript@0.7.0
+  - @docs-sdk-dev/reader@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

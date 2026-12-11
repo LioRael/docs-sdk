@@ -1,5 +1,18 @@
 # create-docs-sdk
 
+## 0.7.0
+
+### Minor Changes
+
+- f099465: Add a configurable Islands landing hero with optional desktop and mobile previews. New standalone Sites include a customizable homepage; existing roots and application-host starters are unchanged.
+
+  Desktop previews keep their aspect ratio and stay centered when the viewport limits their height. Set `entrance: true` to animate the visible panels on direct entry or reload above 760px. The entrance defaults to static and respects reduced motion.
+
+### Patch Changes
+
+- 50d650c: Use the generated project's `dev` and `build` scripts in the quickstart instructions.
+- bf64356: Reuse one publication read for Next routing configuration and index document sections once when generating project declarations.
+
 ## 0.6.0
 
 ### Patch Changes
