@@ -13,7 +13,15 @@ import {
   projectedCodeBlocks,
   type ProjectedCodeBlock,
 } from "@docs-sdk-dev/node/internal/web-serving"
-import { defaults, encode, highlight, pieceHtml, tokenize, type Piece } from "./highlight.ts"
+import {
+  defaults,
+  encode,
+  highlight,
+  highlightLine,
+  pieceHtml,
+  tokenize,
+  type Piece,
+} from "./highlight.ts"
 
 const attribute = (text: string) => encode(text).replaceAll('"', "&quot;")
 
@@ -119,10 +127,7 @@ export function highlightHtml(
       const result: string[] = []
       let cursor = start
       for (const [index, line] of lines.entries()) {
-        result.push(
-          html.slice(cursor, line.start),
-          tokens[index]!.map((piece) => pieceHtml(piece, piece.text, sharedPalette)).join(""),
-        )
+        result.push(html.slice(cursor, line.start), highlightLine(tokens[index]!, sharedPalette))
         cursor = line.end
       }
       result.push(html.slice(cursor, end))

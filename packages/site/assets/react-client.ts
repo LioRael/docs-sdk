@@ -4,6 +4,7 @@ import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 import { preference, syncAppearance } from "./preference.ts"
 import { loadThemeClient, themePluginClients } from "virtual:docs-theme-client"
 import { mountRoutes } from "./routes.ts"
+import { mountNavigationHoverEntry } from "./navigation-hover-entry.ts"
 import { documentMotion } from "virtual:docs-client-features"
 
 let lifetime = new AbortController()
@@ -16,6 +17,7 @@ function report(error: unknown) {
 }
 
 async function start() {
+  mountNavigationHoverEntry(report)
   await loadDimensions(() => import("./scoped-context.ts")).catch(report)
   const routes = mountRoutes({
     beforeChange() {
@@ -32,7 +34,12 @@ async function start() {
     if (signal.aborted) return
     session?.activate()
     const jobs = []
-    if (documentMotion && document.querySelector("main[data-docs-motion]"))
+    if (
+      documentMotion &&
+      document.querySelector(
+        "main[data-docs-motion]:has([data-docs-package-install], [data-docs-example])",
+      )
+    )
       jobs.push(documentMotion().then(({ mountInstallMotion }) => mountInstallMotion(signal)))
     if (loadThemeClient)
       jobs.push(
