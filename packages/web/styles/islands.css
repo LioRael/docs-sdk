@@ -4015,14 +4015,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   }
   /* docs:end-dimension-motion */
 
-  :is(.docs-header-dimensions, .docs-drawer-dimensions) {
-    display: var(--docs-dimension-stack-display, contents);
-  }
-
-  [data-docs-appearance-location] {
-    display: var(--docs-appearance-slot-display, contents);
-  }
-
   @media (width > /* islands mobile */ 760px) {
     :scope[data-docs-islands-site]:not([data-docs-footer]) body > .site-footer {
       display: none;

@@ -53,6 +53,7 @@ import { Outline as OutlineParts, OutlineLink } from "@docs-sdk-dev/solid/outlin
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { createComponent } from "solid-js"
+import { minifySync } from "vite"
 import { DocsError, pageOutline, type Artifact, type Document } from "@docs-sdk-dev/core"
 import { editionParts, scopeBreadcrumbs } from "@docs-sdk-dev/core"
 import type { NavigationItem, NavigationPlacement } from "@docs-sdk-dev/reader"
@@ -88,6 +89,12 @@ export const nativeThemeMarkup =
 export const nativeThemeTokens = baseTheme.tokens
 export const nativeThemeAnnotator = baseTheme.annotateCode
 const themeFor = createScopedThemes(baseTheme, scopedThemes, composeThemes)
+
+// This bootstrap runs on parsed markup before the runtime can restore the reading position.
+const readingRestore = minifySync("reading-restore.js", placeReadingScript, {
+  compress: true,
+  mangle: true,
+}).code.replaceAll(/<\/script/gi, "<\\/script")
 
 const homePages = new WeakMap<readonly Document[], Document | null>()
 
@@ -400,7 +407,7 @@ function defaultHtmlPage(
   ) => (
     <div
       data-docs-appearance-location={position}
-      style={islands ? undefined : "display:var(--docs-appearance-slot-display,contents)"}
+      style="display:var(--docs-appearance-slot-display,contents)"
     >
       {position === "footer" && appearanceControls()}
     </div>
@@ -517,7 +524,7 @@ function defaultHtmlPage(
             <>
               <div
                 class="docs-drawer-dimensions"
-                style={islands ? undefined : "display:var(--docs-dimension-stack-display,contents)"}
+                style="display:var(--docs-dimension-stack-display,contents)"
               >
                 {dimensionControls("drawer", localeKey)}
                 {sidebarPreferences.flatMap((name) => dimensionControls("drawer", name))}
@@ -528,7 +535,7 @@ function defaultHtmlPage(
         {!integratedDimensions && sidebarDimensions && (
           <div
             class="docs-drawer-dimensions"
-            style={islands ? undefined : "display:var(--docs-dimension-stack-display,contents)"}
+            style="display:var(--docs-dimension-stack-display,contents)"
           >
             {sidebarPreferences.flatMap((name) => dimensionControls("drawer", name))}
           </div>
@@ -873,7 +880,7 @@ function defaultHtmlPage(
             {islandsSite && (
               <div
                 class="docs-header-dimensions"
-                style={islands ? undefined : "display:var(--docs-dimension-stack-display,contents)"}
+                style="display:var(--docs-dimension-stack-display,contents)"
               >
                 <div
                   class="docs-header-menu docs-language-picker"
@@ -1909,7 +1916,7 @@ function defaultHtmlPage(
           ) : (
             themeLayoutContent?.()
           )}
-          {restoreReading && <script innerHTML={placeReadingScript} />}
+          {restoreReading && <script innerHTML={readingRestore} />}
           {theme.blockPaintUntilDocumentReady && <span hidden id="docs-document-ready" />}
         </body>
       </html>
