@@ -74,6 +74,7 @@ export async function themeStyles(
     | "examples"
     | "media"
     | "article"
+    | "callout"
     | "article-controls"
     | "article-tables"
     | "search-overlay"
@@ -90,9 +91,9 @@ export async function themeStyles(
   function split(css: string, collect: Map<Feature, string[]>) {
     if (!splitFeatures || fumadocs) return css
     const marker =
-      /\/\* docs:(?:end-)?(?:examples|media|article|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|sidebar-disclosure) \*\//
+      /\/\* docs:(?:end-)?(?:examples|media|article|callout|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|sidebar-disclosure) \*\//
     const shell = css.replace(
-      /\/\* docs:(examples|media|article|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|sidebar-disclosure) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
+      /\/\* docs:(examples|media|article|callout|article-controls|article-tables|search-overlay|dimensions|dimension-motion|home|outline-range|docked-outline|chrome-controls|repository|sidebar-disclosure) \*\/([\s\S]*?)\/\* docs:end-\1 \*\//g,
       (_, feature: Feature, block: string) => {
         if (marker.test(block)) throw new Error("Site feature styles must be separate blocks.")
         if (feature === "search-overlay" && !includeIslands) return block
@@ -108,6 +109,7 @@ export async function themeStyles(
   const controls = split(sharedControls, sharedFeatures)
   const components = split(componentSource, sharedFeatures)
   const presetStyles = split(presetSource, sharedFeatures)
+  const documentStyles = documentComponents && split(documentComponents, sharedFeatures)
   const fontFiles = ["Geist", "Geist-Latin", "Geist-Mono", "Geist-Mono-Latin"]
   const fonts =
     theme.skin === "default"
@@ -244,6 +246,8 @@ ${responsive}
       .map(({ css }) => css)
       .join("\n")
     features.push({ feature: "article-rich", css })
+    const callout = features.find(({ feature }) => feature === "callout")
+    if (callout) features.push({ feature: "article-rich-callout", css: css + callout.css })
   }
   return {
     base: styles(),
@@ -252,7 +256,7 @@ ${responsive}
     ),
     sidebarDisclosure: features.find(({ feature }) => feature === "sidebar-disclosure")?.css,
     islands,
-    documentComponents: documentComponents && styles(documentComponents),
+    documentComponents: documentStyles && styles(documentStyles),
     codeLines: "@layer docs.components { " + codeLines + " }",
   }
 }

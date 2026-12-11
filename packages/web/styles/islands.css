@@ -945,6 +945,16 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
+  /* docs:callout */
+  .prose [data-docs-callout] {
+    border-radius: var(--islands-component-radius);
+    background: var(--islands-block);
+    color: var(--muted);
+    box-shadow: none;
+    font: 400 13px/1.6 var(--docs-typography-body);
+  }
+  /* docs:end-callout */
+
   /* docs:article */
   .prose {
     :is(table, .table-scroll, [data-docs-api-endpoint], [data-docs-file-list], [data-slot="tree"]) {
@@ -978,14 +988,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       box-shadow: none;
       font: 400 13px/1.6 var(--docs-typography-body);
       overflow-wrap: anywhere;
-    }
-
-    [data-docs-callout] {
-      --docs-callout-radius: var(--islands-component-radius);
-      --docs-callout-body: var(--muted);
-      --docs-callout-shadow: none;
-      --docs-callout-font-size: 13px;
-      font-family: var(--docs-typography-body);
     }
 
     [data-docs-cards] {

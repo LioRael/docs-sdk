@@ -30,6 +30,7 @@ export function planPageResources(
       feature !== "dimension-motion-outline" &&
       feature !== "article-controls" &&
       feature !== "article-rich" &&
+      feature !== "article-rich-callout" &&
       feature !== "article-tables" &&
       feature !== "docked-outline" &&
       feature !== "outline-range" &&
@@ -117,10 +118,10 @@ export function planPageResources(
         if (artifact.html.includes(" data-docs-image-zoom")) features.add("image-zoom")
         if (artifact.html.includes(" data-docs-page-actions")) features.add("page-actions")
         if (artifact.html.includes(" data-docs-ask-ai")) features.add("ask-ai")
+        if (artifact.html.includes(" data-docs-callout"))
+          features.add(availableFeatures.includes("callout") ? "callout" : "document-components")
         if (
-          /\sdata-docs-(?:api-endpoint|callout|cards|steps|table|type-table)(?:[\s=>])/.test(
-            artifact.html,
-          )
+          /\sdata-docs-(?:api-endpoint|cards|steps|table|type-table)(?:[\s=>])/.test(artifact.html)
         )
           features.add("document-components")
         if (assets.diagramScript && artifact.html.includes('<pre><code class="language-mermaid">'))
@@ -150,7 +151,10 @@ export function planPageResources(
     features.delete("article")
     features.delete("article-controls")
     features.delete("article-tables")
-    features.add("article-rich")
+    if (features.has("callout") && availableFeatures.includes("article-rich-callout")) {
+      features.delete("callout")
+      features.add("article-rich-callout")
+    } else features.add("article-rich")
   }
 
   const theme = features.has("document-components") ? "document-components" : "theme"
