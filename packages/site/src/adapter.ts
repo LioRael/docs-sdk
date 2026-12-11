@@ -561,7 +561,9 @@ export async function buildSiteAssets(
     nativeThemeAnnotator?: import("@docs-sdk-dev/core").CodeAnnotator
   } = await import(rendererModule)
   const startRevision = !react ? digest(await readFile(join(server, startFile))) : undefined
-  const start = startRevision ? await openStart(server, startRevision) : undefined
+  const start = startRevision
+    ? await openStart(server, startRevision, { captureHtml: true })
+    : undefined
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find((chunk) => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Site client entry in the Vite manifest.")

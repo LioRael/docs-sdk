@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { toUSVString } from "node:util"
 
 const assets = new URL("../assets/", import.meta.url)
 const entry = fileURLToPath(new URL("start-server.ts", assets))
@@ -72,17 +73,27 @@ export async function prepareStart(directory: string) {
   await writeFile(join(directory, startFile), code)
 }
 
-export async function openStart(directory: string, revision: string) {
+export async function openStart(
+  directory: string,
+  revision: string,
+  { captureHtml = false }: { captureHtml?: boolean } = {},
+) {
   const url = pathToFileURL(join(directory, startFile))
   url.searchParams.set("revision", revision)
   const { handleRequest } = (await import(url.href)) as { handleRequest: StartHandler }
   return async (request: Request, renderPage: () => string) => {
     let failure: { error: unknown } | undefined
+    let html: string | undefined
     const response = await handleRequest(request, {
       context: {
         renderPage() {
           try {
-            return renderPage()
+            const rendered = renderPage()
+            if (!captureHtml) return rendered
+            // Keep Start's request scope, but avoid encoding and decoding a body
+            // that will only be written to a static artifact by this process.
+            html = rendered
+            return ""
           } catch (error) {
             failure = { error }
             throw error
@@ -95,6 +106,9 @@ export async function openStart(directory: string, revision: string) {
       throw new Error(
         `Solid Start could not render ${new URL(request.url).pathname}: ${response.status}`,
       )
-    return response.text()
+    if (html === undefined) return response.text()
+    // Match the UTF-8 conversion and leading BOM handling of Response.text().
+    const normalized = toUSVString(html)
+    return normalized.charCodeAt(0) === 0xfeff ? normalized.slice(1) : normalized
   }
 }
