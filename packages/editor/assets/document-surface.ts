@@ -1071,17 +1071,16 @@ export function mountDocumentSurface(
       const selection = doc.getSelection()
       const edit = selection?.rangeCount ? selection.getRangeAt(0) : undefined
       if (!value || !edit || options.busy()) return
-      if (linkBoundary(edit, /[\r\n]/.test(value))) return options.notice(linkBoundaryMessage)
+      const multiline = /[\r\n]/.test(value)
+      if (linkBoundary(edit, multiline)) return options.notice(linkBoundaryMessage)
       if (
         !regions.some((region) => {
-          if (region.kind === "list" && !/[\r\n]/.test(value)) {
-            if (listExitParagraphFor(region, [edit])) return true
-          }
+          if (region.kind === "list" && listExitParagraphFor(region, [edit])) return true
           const range = regionRange(doc, region)
           return (
             contains(range, edit.startContainer, edit.startOffset) &&
             contains(range, edit.endContainer, edit.endOffset) &&
-            (region.kind === "body" || !/[\r\n]/.test(value))
+            (region.kind === "body" || !multiline)
           )
         })
       )
