@@ -340,6 +340,8 @@ function authoredPanels(
   if (createContentTabsModel(panels)) return panels
 }
 
+const tableStructure = new Set(["table", "thead", "tbody", "tfoot", "tr", "colgroup"])
+
 export function renderArtifact(
   artifact: RenderableArtifact,
   context: ContentRenderContext,
@@ -446,7 +448,18 @@ export function renderArtifact(
   }
 
   function render(node: Html.ChildNode, key: number): ReactNode {
-    if ("value" in node) return node.value
+    if ("value" in node) {
+      const parent = node.parentNode
+      // React cannot hydrate whitespace text directly in table structure.
+      if (
+        parent &&
+        "tagName" in parent &&
+        tableStructure.has(parent.tagName) &&
+        /^[\t\n\f\r ]*$/.test(node.value)
+      )
+        return null
+      return node.value
+    }
     if (!("tagName" in node)) return null
     const childNodes =
       "content" in node ? (node as Html.Template).content.childNodes : node.childNodes

@@ -894,7 +894,7 @@
         "variant": "document:site/appearance@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "d1248f46493425e737a771bc20d7d1352599ac443602645d35b54461d6a79729"
+        "revision": "abbd7fb9edb0580c19c4f4c639469f753ca8ac04e79e70dc44c37c16860c685f"
       }
     },
     "document:site/authoring@locale=zh-CN": {

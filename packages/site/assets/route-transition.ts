@@ -22,11 +22,13 @@ async function prepareRouteMotion(
         : differentPage
           ? "template-navigation"
           : undefined
-  if (!trigger) return
+  const current = layout.querySelector<HTMLElement>("main[data-docs-motion]")
+  if (!trigger || !current) return
+  if (current.dataset.docsMotion === "context" && (trigger !== "context" || !animate)) return
   const motion = await documentMotion()
   return (next: Document, request: AbortSignal) => {
     const effect = motion.contextMotion(
-      layout.querySelector("main"),
+      current,
       next.querySelector("[data-docs-layout] > main"),
       trigger,
       trigger !== "context" || animate,
