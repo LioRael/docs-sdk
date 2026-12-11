@@ -53,7 +53,6 @@ import { Outline as OutlineParts, OutlineLink } from "@docs-sdk-dev/solid/outlin
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { createComponent } from "solid-js"
-import { minifySync } from "vite"
 import { DocsError, pageOutline, type Artifact, type Document } from "@docs-sdk-dev/core"
 import { editionParts, scopeBreadcrumbs } from "@docs-sdk-dev/core"
 import type { NavigationItem, NavigationPlacement } from "@docs-sdk-dev/reader"
@@ -90,11 +89,7 @@ export const nativeThemeTokens = baseTheme.tokens
 export const nativeThemeAnnotator = baseTheme.annotateCode
 const themeFor = createScopedThemes(baseTheme, scopedThemes, composeThemes)
 
-// This bootstrap runs on parsed markup before the runtime can restore the reading position.
-const readingRestore = minifySync("reading-restore.js", placeReadingScript, {
-  compress: true,
-  mangle: true,
-}).code.replaceAll(/<\/script/gi, "<\\/script")
+export { placeReadingScript } from "./reading-restore.ts"
 
 const homePages = new WeakMap<readonly Document[], Document | null>()
 
@@ -1916,7 +1911,7 @@ function defaultHtmlPage(
           ) : (
             themeLayoutContent?.()
           )}
-          {restoreReading && <script innerHTML={readingRestore} />}
+          {restoreReading && <script innerHTML={assets.readingRestore ?? placeReadingScript} />}
           {theme.blockPaintUntilDocumentReady && <span hidden id="docs-document-ready" />}
         </body>
       </html>
