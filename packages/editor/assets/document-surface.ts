@@ -1,7 +1,15 @@
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
 type Span = readonly [number, number]
-type ProseTarget = { line: number; range: Span; blockRange: Span; depth?: number; value: string }
+type InlinePart = { value: string; mark?: "strong" | "emphasis" }
+type ProseTarget = {
+  line: number
+  range: Span
+  blockRange: Span
+  depth?: number
+  value: string
+  inline?: (InlinePart & { raw: string })[]
+}
 type FieldTarget = { range: Span; value: string; syntax: "yaml" | "heading" }
 export interface EditSource {
   file: string
@@ -68,6 +76,91 @@ function matches(article: HTMLElement, key: "title" | "description", target: Fie
   return found.length === 1 ? found[0] : undefined
 }
 
+function readInline(node: Element, reading = false, heading = false) {
+  const parts: InlinePart[] = []
+  function visit(parent: ParentNode, mark?: InlinePart["mark"]) {
+    for (const child of parent.childNodes) {
+      if (child.nodeType === 3) {
+        const value = child.textContent ?? ""
+        if (!value) continue
+        const previous = parts.at(-1)
+        if (previous && previous.mark === mark) previous.value += value
+        else parts.push({ value, mark })
+        continue
+      }
+      if (!(child instanceof Element)) throw new Error(markupMessage)
+      if (!reading && child.matches("br") && parent === node && child === node.lastChild) continue
+      if (!reading && child.matches("span[style]") && child.attributes.length === 1) {
+        // Chromium sometimes adds an inline paint wrapper when two blocks join.
+        visit(child, mark)
+      } else if (!reading && heading && child.matches('a[href^="#"]') && !child.children.length) {
+        visit(child, mark)
+      } else if (
+        !heading &&
+        !mark &&
+        !child.attributes.length &&
+        child.matches("strong, b, em, i")
+      ) {
+        visit(child, child.matches("strong, b") ? "strong" : "emphasis")
+      } else throw new Error(markupMessage)
+    }
+  }
+  visit(node)
+  return parts
+}
+
+function sameInline(a: readonly InlinePart[], b: readonly InlinePart[]) {
+  return (
+    a.length === b.length &&
+    a.every((part, i) => part.value === b[i]?.value && part.mark === b[i]?.mark)
+  )
+}
+
+function inlineBoundary(value: string | undefined, atEnd: boolean) {
+  const character = Array.from(value ?? "").at(atEnd ? -1 : 0)
+  if (!character || /\s/.test(character)) return "space"
+  return /[\p{P}\p{S}]/u.test(character) ? "punctuation" : "word"
+}
+
+function writeInline(parts: readonly InlinePart[], original?: ProseTarget["inline"]) {
+  return parts
+    .map((part, index) => {
+      const existing = original?.[index]
+      const left = inlineBoundary(parts[index - 1]?.value, true)
+      const right = inlineBoundary(parts[index + 1]?.value, false)
+      if (
+        part.value === existing?.value &&
+        part.mark === existing.mark &&
+        (!part.mark ||
+          (left === inlineBoundary(original?.[index - 1]?.value, true) &&
+            right === inlineBoundary(original?.[index + 1]?.value, false)))
+      )
+        return existing.raw
+      if (!part.mark) return literal(part.value)
+      // Spaces selected at the edge of a mark belong outside the Markdown
+      // delimiters, otherwise the text comes back unstyled on the next render.
+      const text = part.value.trim()
+      if (!text) return part.value
+      const marker = part.mark === "strong" ? "**" : "*"
+      const before = part.value.slice(0, part.value.length - part.value.trimStart().length)
+      const after = part.value.slice(part.value.trimEnd().length)
+      const escaped = literal(text)
+      // Do not silently turn a style into visible asterisks when punctuation
+      // or touching marks make this delimiter sequence invalid or ambiguous.
+      if (
+        (!before &&
+          (parts[index - 1]?.mark ||
+            (left === "word" && inlineBoundary(escaped, false) === "punctuation"))) ||
+        (!after &&
+          (parts[index + 1]?.mark ||
+            (right === "word" && inlineBoundary(escaped, true) === "punctuation")))
+      )
+        throw new Error(markupMessage)
+      return before + marker + escaped + marker + after
+    })
+    .join("")
+}
+
 function bodyPlan(article: HTMLElement, source: EditSource) {
   const allowed = new Set(source.bodySections)
   const byStamp = new Map(
@@ -98,13 +191,18 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
     const headingLink = node.tagName !== "P" && node.querySelector(generatedHeadingLink)
     const text = headingLink || node
     const depth = node.tagName === "P" ? undefined : Number(node.tagName.slice(1))
-    if (
-      text.children.length ||
-      (headingLink && node.children.length !== 1) ||
-      target.depth !== depth ||
-      target.value !== text.textContent
-    )
+    if ((headingLink && node.children.length !== 1) || target.depth !== depth) continue
+    try {
+      if (
+        !sameInline(
+          readInline(text, true, depth !== undefined),
+          target.inline ?? [{ value: target.value }],
+        )
+      )
+        continue
+    } catch {
       continue
+    }
     matchesByNode.set(node, { stamp, target })
   }
   const groups: Block[][] = []
@@ -131,7 +229,7 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
 }
 
 function extractBlocks(fragment: DocumentFragment) {
-  const result: { id: string | null; depth?: number; value: string }[] = []
+  const result: { id: string | null; depth?: number; value: string; inline: InlinePart[] }[] = []
   function visit(parent: ParentNode) {
     for (const child of parent.childNodes) {
       if (child.nodeType === 8 || (child.nodeType === 3 && !child.textContent?.trim())) continue
@@ -141,29 +239,18 @@ function extractBlocks(fragment: DocumentFragment) {
         continue
       }
       if (!child.matches("p, h2, h3, h4, h5, h6, div")) throw new Error(markupMessage)
-      const inline = Array.from(child.children)
-      if (
-        inline.some(
-          (el) =>
-            !(
-              el.matches("br") ||
-              // Chromium may insert a text-only span with inline style when
-              // joining differently painted paragraphs. It isn't source markup.
-              (el.matches("span[style]") && el.attributes.length === 1 && !el.children.length) ||
-              (child.matches("h2,h3,h4,h5,h6") && el.matches('a[href^="#"]') && !el.children.length)
-            ),
-        )
-      )
-        throw new Error(markupMessage)
-      // A single trailing BR is the browser's placeholder for an empty line.
-      if (inline.some((el) => el.matches("br") && el !== child.lastChild))
-        throw new Error(markupMessage)
-      if (/[\r\n]/.test(child.textContent)) throw new Error(markupMessage)
-      result.push({
-        id: child.getAttribute(editorBlock),
-        depth: child.tagName.startsWith("H") ? Number(child.tagName.slice(1)) : undefined,
-        value: dataText(child.textContent),
-      })
+      const depth = child.tagName.startsWith("H") ? Number(child.tagName.slice(1)) : undefined
+      const inline = readInline(child, false, depth !== undefined)
+      for (const part of inline) part.value = part.value.replace(/\u00a0/g, " ")
+      while (inline.length && !inline[0]!.value.trim()) inline.shift()
+      while (inline.length && !inline.at(-1)!.value.trim()) inline.pop()
+      if (inline.length) {
+        inline[0]!.value = inline[0]!.value.trimStart()
+        inline.at(-1)!.value = inline.at(-1)!.value.trimEnd()
+      }
+      const value = inline.map((part) => part.value).join("")
+      if (/[\r\n]/.test(value)) throw new Error(markupMessage)
+      result.push({ id: child.getAttribute(editorBlock), depth, value, inline })
     }
   }
   visit(fragment)
@@ -189,9 +276,9 @@ function bodyReplacement(
     if (block.id) seen.add(block.id)
     const compatible = original?.depth === block.depth && original
     const value =
-      compatible && compatible.value === block.value
+      compatible && sameInline(block.inline, compatible.inline ?? [{ value: compatible.value }])
         ? source.source.slice(...compatible.range)
-        : literal(block.value)
+        : writeInline(block.inline, compatible ? compatible.inline : undefined)
     const prefix = compatible
       ? source.source.slice(compatible.blockRange[0], compatible.range[0])
       : block.depth

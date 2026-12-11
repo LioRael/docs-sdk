@@ -448,7 +448,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
   const dir = join(root, "content/pages")
   const file = join(dir, "start.md")
   const original =
-    '---\r\n# Keep this comment 🏀\r\ntitle: "First page" # inline note\r\ndescription: Original intro\r\n---\r\n\r\nA **bold** word.\r\n\r\n## Old section\r\n\r\nFirst paragraph.\r\n\r\nAdjacent paragraph.\r\n\r\n## Second section\r\n\r\nMore prose.\r\n'
+    '---\r\n# Keep this comment 🏀\r\ntitle: "First page" # inline note\r\ndescription: Original intro\r\n---\r\n\r\nA [**bold**](/start/) word.\r\n\r\n## Old section\r\n\r\nFirst paragraph.\r\n\r\nAdjacent paragraph.\r\n\r\n## Second section\r\n\r\nMore prose.\r\n'
   await mkdir(dir, { recursive: true })
   await writeFile(file, original)
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
@@ -738,7 +738,7 @@ test("DevTools edits only the selected copy of repeated source text", async ({ p
     "",
     "重复文案。",
     "",
-    "**重复文案。**",
+    "[重复文案。](/start/)",
     "",
     "重复文案。",
     "",
@@ -803,7 +803,7 @@ test("DevTools edits only the selected copy of repeated source text", async ({ p
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     await expect(paragraph).toHaveText(edited)
     expect(await readFile(file, "utf8")).toBe(
-      original.replace("**重复文案。**\n\n重复文案。", "**重复文案。**\n\n" + edited),
+      original.replace("[重复文案。](/start/)\n\n重复文案。", "[重复文案。](/start/)\n\n" + edited),
     )
     await page.goto(url)
     await open()
@@ -875,6 +875,75 @@ test("DevTools preserves editable literal punctuation after a cross-paragraph pa
     expect(await readFile(file, "utf8")).toBe(
       saved.replace("\\{literal\\} paragraph.", "修订后的第二段。"),
     )
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools edits inline emphasis in place and joins the next paragraph", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-marks-"))
+  const file = join(root, "content/pages/start.md")
+  const original =
+    "# Start\r\n\r\nKeep **bold** and _italic_ here.\r\n\r\nSecond paragraph.\r\n\r\n[Leave this link alone](/start/).\r\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const paragraphs = page.locator("#main .prose > p")
+  const first = paragraphs.first()
+  const bold = first.locator("strong")
+  const italic = first.locator("em")
+  async function openEditor() {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    await expect(first).toHaveAttribute("data-docs-editor-block")
+  }
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await openEditor()
+    await expect(paragraphs.nth(2)).toHaveAttribute("contenteditable", "false")
+    await bold.click()
+    expect(await bold.evaluate((node) => node.contains(getSelection()?.anchorNode ?? null))).toBe(
+      true,
+    )
+    await bold.selectText()
+    await page.keyboard.insertText("粗体")
+    await expect(bold).toHaveText("粗体")
+    await page.keyboard.press("Control+z")
+    await expect(bold).toHaveText("bold")
+    await page.keyboard.press("Control+Shift+z")
+    await expect(bold).toHaveText("粗体")
+    await expect(italic).toHaveText("italic")
+    await page.evaluate(() => {
+      const [first, second] = document.querySelectorAll("#main .prose > p")
+      getSelection()!.setBaseAndExtent(first!.lastChild!, 1, second!.firstChild!, 7)
+    })
+    await page.keyboard.insertText("new ")
+    await expect(first).toHaveText("Keep 粗体 and italic new paragraph.")
+    await expect(paragraphs).toHaveCount(2)
+    const save = page.getByRole("button", { name: "Save page" })
+    await save.click()
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
+    const saved = original.replace(
+      "**bold** and _italic_ here.\r\n\r\nSecond",
+      "**粗体** and _italic_ new",
+    )
+    expect(await readFile(file, "utf8")).toBe(saved)
+    await expect(first).toHaveText("Keep 粗体 and italic new paragraph.")
+    await openEditor()
+    await italic.selectText()
+    await page.keyboard.insertText("斜体")
+    await expect(italic).toHaveText("斜体")
+    await save.click()
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
+    expect(await readFile(file, "utf8")).toBe(saved.replace("_italic_", "*斜体*"))
+    await expect(italic).toHaveText("斜体")
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })

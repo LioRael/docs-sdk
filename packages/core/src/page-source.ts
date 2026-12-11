@@ -99,22 +99,37 @@ export function inspectPageFrontmatter(lines: string[], source: string) {
   }
 }
 
-/** Find literal one-line text in top-level prose without crossing syntax or MDX component boundaries. */
+type EditorialInline = { value: string; mark?: "strong" | "emphasis"; raw: string }
+
+/** Locate editable one-line prose without crossing a link or MDX component boundary. */
 export function pageProseSpans(source: string, bodyStart: number, file: string) {
   const body = source.slice(bodyStart)
   const precedingLines = source.slice(0, bodyStart).split("\n").length - 1
   const tree = file.endsWith(".mdx") ? parseMdx(body) : pageMarkdownParser.parse(body)
   return tree.children.flatMap((block) => {
     if (block.type !== "paragraph" && block.type !== "heading") return []
-    const [text] = block.children
-    if (block.children.length !== 1 || text?.type !== "text" || !text.position) return []
-    const start = text.position.start.offset!
-    const end = text.position.end.offset!
+    const start = block.children[0]?.position?.start.offset
+    const end = block.children.at(-1)?.position?.end.offset
+    if (start === undefined || end === undefined) return []
     const raw = body.slice(start, end)
-    // A plain AST text node can include escaped punctuation and entities. The
-    // editor writes these escapes itself; rejecting them would lock the block
-    // the next time it opens. Keep unescaped template syntax out of this path.
-    if (!text.value.trim() || /[\r\n]/.test(raw) || /(?:^|[^\\])(?:\\\\)*[{}]/.test(raw)) return []
+    // Keep unescaped template syntax and multiline source outside this surface.
+    if (/[\r\n]/.test(raw) || /(?:^|[^\\])(?:\\\\)*[{}]/.test(raw)) return []
+    const inline: EditorialInline[] = []
+    for (const child of block.children) {
+      const marked = child.type === "strong" || child.type === "emphasis"
+      if (marked && (block.type !== "paragraph" || child.children.length !== 1)) return []
+      const text = marked ? child.children[0] : child
+      const from = child.position?.start.offset
+      const to = child.position?.end.offset
+      if (text?.type !== "text" || from === undefined || to === undefined) return []
+      inline.push({
+        value: text.value,
+        mark: marked ? child.type : undefined,
+        raw: body.slice(from, to),
+      })
+    }
+    const value = inline.map((part) => part.value).join("")
+    if (!value.trim()) return []
     // Preserve non-ATX syntax (for example underline headings) in Workbench only.
     const prefix = body.slice(block.position!.start.offset!, start)
     const depth = block.type === "heading" ? block.depth : undefined
@@ -129,7 +144,8 @@ export function pageProseSpans(source: string, bodyStart: number, file: string) 
           bodyStart + blockPosition.end.offset!,
         ] as const,
         depth,
-        value: text.value,
+        value,
+        ...(inline.some((part) => part.mark) ? { inline } : {}),
       },
     ]
   })

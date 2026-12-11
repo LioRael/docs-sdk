@@ -95,9 +95,19 @@ export function compileMarkdown(
       ? new Map(
           tree.children.flatMap((node) => {
             if (node.type !== "paragraph" && node.type !== "heading") return []
-            const [child] = node.children
             const start = node.position?.start
-            if (start?.offset === undefined || node.children.length !== 1 || child?.type !== "text")
+            if (
+              start?.offset === undefined ||
+              !node.children.length ||
+              !node.children.every(
+                (child) =>
+                  child.type === "text" ||
+                  (node.type === "paragraph" &&
+                    (child.type === "strong" || child.type === "emphasis") &&
+                    child.children.length === 1 &&
+                    child.children[0]?.type === "text"),
+              )
+            )
               return []
             const tag = node.type === "paragraph" ? "p" : `h${node.depth}`
             return [[start.offset, { tag, stamp: editorRevision + ":" + start.line }] as const]
