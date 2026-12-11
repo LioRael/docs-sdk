@@ -1050,6 +1050,66 @@ test("DevTools shares keyboard formatting and rich paragraph edits in one undo h
   }
 })
 
+test("DevTools formats adjacent paragraphs and exposes a mixed state", async ({ page }, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-mixed-style-"))
+  const file = join(root, "content/pages/start.md")
+  const original =
+    "# Start\r\n\r\nRead **this bit**.\r\n\r\nContinue here.\r\n\r\n## Keep the heading\r\n\r\nLeave this.\r\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const lines = page.locator("#main .prose > p")
+  const bold = page.getByRole("button", { name: "Bold", exact: true })
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await page.getByRole("button", { name: "Open Docs DevTools" }).click()
+    await page.getByRole("button", { name: "Edit page", exact: true }).click()
+    await expect(lines.first()).toHaveAttribute("data-docs-editor-block")
+    await lines.first().click()
+    await page.evaluate(() => {
+      const [first, , third] = document.querySelectorAll("#main .prose > p")
+      getSelection()!.setBaseAndExtent(first!.firstChild!, 0, third!.firstChild!, 5)
+    })
+    await expect(bold).toBeDisabled()
+    await page.keyboard.press("Control+b")
+    await expect(page.getByRole("status")).toContainText("adjacent editable paragraphs")
+    await page.evaluate(() => {
+      const [first, second] = document.querySelectorAll("#main .prose > p")
+      getSelection()!.setBaseAndExtent(second!.firstChild!, 8, first!.firstChild!, 0)
+    })
+    await expect(bold).toHaveAttribute("aria-pressed", "mixed")
+    await bold.click()
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
+    await expect(bold).toHaveAttribute("aria-pressed", "true")
+    await expect(lines.first().locator("b,strong").first()).toContainText("Read")
+    await expect(lines.nth(1).locator("b,strong")).toHaveText("Continue")
+    await page.keyboard.press("Control+b")
+    await expect(bold).toHaveAttribute("aria-pressed", "false")
+    await expect(lines.first().locator("b,strong")).toHaveCount(0)
+    await expect(lines.nth(1).locator("b,strong")).toHaveCount(0)
+    await page.keyboard.press("Control+z")
+    await expect(bold).toHaveAttribute("aria-pressed", "true")
+    await page.keyboard.press("Control+z")
+    await expect(lines.first().locator("strong")).toHaveText("this bit")
+    await expect(lines.nth(1).locator("b,strong")).toHaveCount(0)
+    await page.keyboard.press("Control+Shift+z")
+    const reload = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await reload
+    expect(await readFile(file, "utf8")).toBe(
+      original.replace(
+        "Read **this bit**.\r\n\r\nContinue",
+        "**Read this bit.**\r\n\r\n**Continue**",
+      ),
+    )
+    await expect(lines.nth(1).locator("strong")).toHaveText("Continue")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools edits literal link labels without changing their destination", async ({
   page,
 }, info) => {

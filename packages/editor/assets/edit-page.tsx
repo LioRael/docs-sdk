@@ -211,7 +211,9 @@ function PageEditor(props: {
             >
               <Button
                 aria-label="Bold"
-                aria-pressed={formats().bold ? "true" : "false"}
+                aria-pressed={
+                  formats().bold === "mixed" ? "mixed" : formats().bold ? "true" : "false"
+                }
                 aria-keyshortcuts="Meta+B Control+B"
                 title="Bold (⌘B / Ctrl+B)"
                 disabled={busy() || formats().bold === undefined}
@@ -224,7 +226,9 @@ function PageEditor(props: {
               </Button>
               <Button
                 aria-label="Italic"
-                aria-pressed={formats().italic ? "true" : "false"}
+                aria-pressed={
+                  formats().italic === "mixed" ? "mixed" : formats().italic ? "true" : "false"
+                }
                 aria-keyshortcuts="Meta+I Control+I"
                 title="Italic (⌘I / Ctrl+I)"
                 disabled={busy() || formats().italic === undefined}

@@ -2,7 +2,8 @@
 // history and composition; these spans only determine which source a draft may replace.
 type Span = readonly [number, number]
 export type FormatAction = "bold" | "italic"
-export type FormatState = Readonly<Partial<Record<FormatAction, boolean>>>
+type InlineFormat = boolean | "mixed"
+export type FormatState = Readonly<Partial<Record<FormatAction, InlineFormat>>>
 type InlinePart = { value: string; mark?: "strong" | "emphasis" | "link"; linkId?: string }
 type SourceInline = InlinePart & { raw: string; linkSuffix?: string }
 type BoundLink = {
@@ -674,22 +675,64 @@ export function mountDocumentSurface(
     updateFormat()
   }
 
-  function formatParagraph(range: Range | undefined) {
+  function formatParagraphs(range: Range | undefined) {
     if (!range || (!range.collapsed && !range.toString().trim())) return
-    const start =
-      range.startContainer instanceof Element
-        ? range.startContainer
-        : range.startContainer.parentElement
-    const paragraph = start?.closest(`p[${editorBlock}]`)
-    if (paragraph && article.contains(paragraph) && paragraph.contains(range.endContainer))
-      return paragraph
+    const paragraph = (node: Node) =>
+      (node instanceof Element ? node : node.parentElement)?.closest(`p[${editorBlock}]`)
+    const first = paragraph(range.startContainer)
+    const last = paragraph(range.endContainer)
+    if (!first || !last || !article.contains(first) || first.parentElement !== last.parentElement)
+      return
+    if (
+      first !== last &&
+      !regions.some((region) => {
+        if (region.kind !== "body" || !region.start.isConnected || !region.end.isConnected)
+          return false
+        const editable = regionRange(doc, region)
+        return (
+          contains(editable, range.startContainer, range.startOffset) &&
+          contains(editable, range.endContainer, range.endOffset)
+        )
+      })
+    )
+      return
+    const blocks = []
+    for (let node: Element | null = first; node; node = node.nextElementSibling) {
+      // Never format through a heading, component, or protected prose atom.
+      if (!node.matches(`p[${editorBlock}]`) || node.closest('[contenteditable="false"]')) return
+      blocks.push(node)
+      if (node === last) return blocks
+    }
   }
 
-  function isFormatAllowed(kind: FormatAction, paragraph: Element, range: Range) {
+  function isFormatAllowed(kind: FormatAction, paragraphs: Element[], range: Range) {
     const opposite = kind === "bold" ? "em, i" : "strong, b"
-    return !Array.from(paragraph.querySelectorAll(`${opposite}, [${editorLink}]`)).some((mark) =>
-      range.intersectsNode(mark),
+    return !paragraphs.some((paragraph) =>
+      Array.from(paragraph.querySelectorAll(`${opposite}, [${editorLink}]`)).some((mark) =>
+        range.intersectsNode(mark),
+      ),
     )
+  }
+
+  function markState(kind: FormatAction, paragraphs: Element[], range: Range): InlineFormat {
+    if (range.collapsed) return doc.queryCommandState(kind)
+    const selector = kind === "bold" ? "strong, b" : "em, i"
+    let marked = false
+    let plain = false
+    for (const paragraph of paragraphs) {
+      const walker = doc.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
+      for (let leaf = walker.nextNode(); leaf; leaf = walker.nextNode()) {
+        if (!range.intersectsNode(leaf)) continue
+        const value = leaf.textContent ?? ""
+        const start = leaf === range.startContainer ? range.startOffset : 0
+        const end = leaf === range.endContainer ? range.endOffset : value.length
+        if (!value.slice(start, end).trim()) continue
+        if (leaf.parentElement?.closest(selector)) marked = true
+        else plain = true
+        if (marked && plain) return "mixed"
+      }
+    }
+    return marked
   }
 
   let formatFrame: number | undefined
@@ -704,11 +747,11 @@ export function mountDocumentSurface(
       if (doc.activeElement?.closest("[data-docs-editor-format]")) return
       const selection = doc.getSelection()
       const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined
-      const paragraph = formatParagraph(range)
+      const paragraphs = formatParagraphs(range)
       const active = doc.activeElement === article && !composing
-      const state: Partial<Record<FormatAction, boolean>> = {}
+      const state: Partial<Record<FormatAction, InlineFormat>> = {}
       bookmark = undefined
-      if (active && paragraph && range && selection?.anchorNode && selection.focusNode) {
+      if (active && paragraphs && range && selection?.anchorNode && selection.focusNode) {
         bookmark = {
           anchor: selection.anchorNode,
           anchorOffset: selection.anchorOffset,
@@ -716,7 +759,8 @@ export function mountDocumentSurface(
           focusOffset: selection.focusOffset,
         }
         for (const kind of ["bold", "italic"] as const)
-          if (isFormatAllowed(kind, paragraph, range)) state[kind] = doc.queryCommandState(kind)
+          if (isFormatAllowed(kind, paragraphs, range))
+            state[kind] = markState(kind, paragraphs, range)
       }
       if (state.bold === lastFormat.bold && state.italic === lastFormat.italic) return
       lastFormat = state
@@ -739,10 +783,10 @@ export function mountDocumentSurface(
       selection.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset)
     }
     const range = selection.rangeCount ? selection.getRangeAt(0) : undefined
-    const paragraph = formatParagraph(range)
-    if (!paragraph || !range)
-      return options.notice("Place the caret or select text in one editable paragraph.")
-    if (!isFormatAllowed(kind, paragraph, range))
+    const paragraphs = formatParagraphs(range)
+    if (!paragraphs || !range)
+      return options.notice("Place the caret or select text in adjacent editable paragraphs.")
+    if (!isFormatAllowed(kind, paragraphs, range))
       return options.notice("Select plain text to change its formatting.")
     // Use the same native transaction for shortcuts and visible controls.
     formatting = true

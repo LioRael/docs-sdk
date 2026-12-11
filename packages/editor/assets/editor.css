@@ -135,6 +135,11 @@
   border-color: var(--dev-border);
 }
 
+.docs-dev-tools .docs-dev-page-edit-actions .docs-dev-editor-format button[aria-pressed="mixed"] {
+  border-color: var(--dev-border);
+  background: color-mix(in srgb, var(--dev-control) 45%, transparent);
+}
+
 [data-docs-editor-surface] {
   cursor: text;
   white-space: normal;
