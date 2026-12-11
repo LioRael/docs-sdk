@@ -7,31 +7,13 @@
 .reader-settings-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-block-size: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--islands-control-radius);
-  color: var(--docs-color-text);
-  background: var(--docs-color-surface);
-  font: 400 13px/16px var(--docs-typography-body);
 }
-.reader-settings-trigger svg {
-  flex: none;
-  color: var(--docs-color-control);
+.reader-settings-trigger:focus-visible {
+  outline: 2px solid var(--docs-color-focus);
+  outline-offset: 2px;
 }
 .reader-settings-panel[data-slot="popover-content"] {
-  inline-size: min(322px, calc(100vw - 24px));
-  max-block-size: min(var(--available-height, 430px), 430px);
-  padding: 7px;
-  border: 0;
-  border-radius: 15px;
-  background: var(--docs-color-elevated);
-  color: var(--docs-color-text);
-  box-shadow:
-    0 0 0 1px var(--docs-color-border),
-    0 6px 24px rgb(0 0 0 / 0.09);
-  font: 500 13px/1.35 var(--docs-typography-body);
+  inline-size: 322px;
 }
 .reader-settings-heading {
   display: flex;
@@ -74,8 +56,6 @@
   justify-content: space-between;
   gap: 6px;
   min-inline-size: 0;
-}
-.reader-settings-row {
   min-block-size: 38px;
   padding-inline: 10px 6px;
 }
@@ -138,15 +118,17 @@
   color: var(--docs-color-text);
   background: var(--docs-color-surface);
 }
-.reader-settings-trigger:is(:hover, [aria-expanded="true"]) {
-  background: var(--islands-hover);
-}
-.reader-settings-trigger:focus-visible,
 .reader-settings-panel :is(button, [role="radio"], [role="switch"]):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 @media (width <= 760px) {
+  .layout .nav-mobile .footer-appearance .reader-settings-trigger {
+    padding: 5px 9px;
+    background: var(--islands-block);
+    font-size: 14px;
+    line-height: 20px;
+  }
   .reader-settings-row {
     min-block-size: 43px;
   }

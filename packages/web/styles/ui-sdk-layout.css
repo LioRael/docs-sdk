@@ -299,16 +299,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(
-    .docs-control-menu,
-    :where(
-        html[data-docs-preset="default"]:is(
-            [data-docs-islands-site],
-            :has([data-docs-islands-shell])
-          )
-      )
-      [data-docs-select-options]
-  )[data-slot="select-content"] {
+  .docs-control-menu,
+  :where(
+      html[data-docs-preset="default"]:is([data-docs-islands-site], :has([data-docs-islands-shell]))
+    )
+    [data-docs-select-options][data-slot="select-content"] {
     transform-origin: var(--transform-origin, center top);
     transition:
       opacity 180ms ease-out,
