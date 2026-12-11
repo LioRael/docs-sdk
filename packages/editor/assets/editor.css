@@ -113,6 +113,28 @@
   opacity: 0.5;
 }
 
+.docs-dev-editor-format {
+  display: inline-flex;
+  gap: 2px;
+  padding-inline-end: 6px;
+  border-inline-end: 1px solid var(--dev-divider);
+}
+
+.docs-dev-page-edit-actions .docs-dev-editor-format button {
+  min-inline-size: 28px;
+  padding-inline: 4px;
+}
+
+.docs-dev-editor-format i {
+  font-family: ui-serif, Georgia, serif;
+  font-weight: 600;
+}
+
+.docs-dev-tools .docs-dev-page-edit-actions .docs-dev-editor-format button[aria-pressed="true"] {
+  background: var(--dev-control);
+  border-color: var(--dev-border);
+}
+
 [data-docs-editor-surface] {
   cursor: text;
   white-space: normal;

@@ -683,6 +683,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     expect(await readFile(file, "utf8")).toBe(updated)
     await openEditor()
     const reopenedHeading = page.getByRole("heading", { name: finalHeading, exact: true })
+    await expect(reopenedHeading).toHaveAttribute("data-docs-editor-field", "heading")
     await replace(reopenedHeading, "研发与测试 / R&D 进阶")
     await expect(
       page.locator("[data-docs-toc]").getByRole("link", { name: "研发与测试 / R&D 进阶" }).first(),
@@ -975,6 +976,8 @@ test("DevTools shares keyboard formatting and rich paragraph edits in one undo h
   const server = await startWorkbench(root, info)
   const lines = page.locator("#main .prose > p")
   const lead = lines.first()
+  const boldControl = page.getByRole("button", { name: "Bold", exact: true })
+  const italicControl = page.getByRole("button", { name: "Italic", exact: true })
   try {
     await page.goto(new URL("/start/", server.url).href)
     await page.getByRole("button", { name: "Open Docs DevTools" }).click()
@@ -986,6 +989,7 @@ test("DevTools shares keyboard formatting and rich paragraph edits in one undo h
       getSelection()!.collapse(text, text.textContent!.length)
     })
     await page.keyboard.press("Control+b")
+    await expect(boldControl).toHaveAttribute("aria-pressed", "true")
     await expect(page.getByRole("button", { name: "Save page" })).toBeDisabled()
     await page.keyboard.insertText(" bold")
     await expect(lines.nth(1).locator("b, strong")).toHaveText("bold")
@@ -995,7 +999,10 @@ test("DevTools shares keyboard formatting and rich paragraph edits in one undo h
       const t = document.querySelector("#main .prose > p")!.firstChild!
       getSelection()!.setBaseAndExtent(t, 4, t, 14)
     })
-    await page.keyboard.press("Control+b")
+    await expect(boldControl).toBeEnabled()
+    await boldControl.click()
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
+    await expect(boldControl).toHaveAttribute("aria-pressed", "true")
     await expect(lead.locator("b, strong")).toHaveText("bold words")
     await lead.locator("b, strong").selectText()
     await page.keyboard.press("Meta+i")
@@ -1005,7 +1012,11 @@ test("DevTools shares keyboard formatting and rich paragraph edits in one undo h
       const t = document.querySelector("#main .prose > p")!.lastChild!
       getSelection()!.setBaseAndExtent(t, 5, t, 16)
     })
-    await page.keyboard.press("Meta+i")
+    await expect(italicControl).toBeEnabled()
+    await italicControl.focus()
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
+    await expect(italicControl).toHaveAttribute("aria-pressed", "true")
     await expect(lead.locator("i, em")).toHaveText("tilted text")
     await page.keyboard.press("Control+z")
     await expect(lead.locator("i, em")).toHaveCount(0)

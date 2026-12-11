@@ -4,7 +4,7 @@ import { Button } from "@ui-sdk/solid/button"
 import { createSignal, onCleanup, Show, untrack } from "solid-js"
 
 import { mountIslandsCaret } from "./caret-presentation.ts"
-import { mountDocumentSurface, type EditSource } from "./headless.ts"
+import { mountDocumentSurface, type EditSource, type FormatState } from "./headless.ts"
 import { mountEditingHeadingDecoration } from "./heading-decoration.ts"
 
 type Request = <T>(operation: string, payload: unknown) => Promise<T>
@@ -78,6 +78,7 @@ function PageEditor(props: {
   const [status, setStatus] = createSignal("Loading local source…")
   const [busy, setBusy] = createSignal(false)
   const [editable, setEditable] = createSignal(false)
+  const [formats, setFormats] = createSignal<FormatState>({})
   let surface: ReturnType<typeof mountDocumentSurface>
   let disposeCaret: (() => void) | undefined
   let disposeHeadingDecoration: (() => void) | undefined
@@ -103,6 +104,7 @@ function PageEditor(props: {
       change: setDirty,
       notice: setStatus,
       busy,
+      formatState: setFormats,
     })
     if (surface) {
       disposeHeadingDecoration = mountEditingHeadingDecoration(props.article)
@@ -124,7 +126,21 @@ function PageEditor(props: {
     try {
       candidate = surface?.draft()
     } catch (error) {
-      failure(error)
+      // A stale rendered draft can fail local serialization as well. If the
+      // source moved, report that conflict first and leave the draft in place.
+      setBusy(true)
+      try {
+        const latest = await props.request<Pick<EditSource, "revision">>("inline-source", {
+          route: props.route,
+        })
+        if (latest.revision !== current.revision)
+          setStatus("The source changed. Reload it before editing.")
+        else failure(error)
+      } catch {
+        failure(error)
+      } finally {
+        setBusy(false)
+      }
       return
     }
     if (candidate === undefined) return
@@ -186,6 +202,41 @@ function PageEditor(props: {
           </Show>
         </div>
         <div class="docs-dev-page-edit-actions">
+          <Show when={editable()}>
+            <div
+              class="docs-dev-editor-format"
+              role="group"
+              aria-label="Text formatting"
+              data-docs-editor-format=""
+            >
+              <Button
+                aria-label="Bold"
+                aria-pressed={formats().bold ? "true" : "false"}
+                aria-keyshortcuts="Meta+B Control+B"
+                title="Bold (⌘B / Ctrl+B)"
+                disabled={busy() || formats().bold === undefined}
+                onPointerDown={(event) => {
+                  if (event.button === 0) event.preventDefault()
+                }}
+                onClick={() => surface?.toggleFormat("bold")}
+              >
+                <b aria-hidden="true">B</b>
+              </Button>
+              <Button
+                aria-label="Italic"
+                aria-pressed={formats().italic ? "true" : "false"}
+                aria-keyshortcuts="Meta+I Control+I"
+                title="Italic (⌘I / Ctrl+I)"
+                disabled={busy() || formats().italic === undefined}
+                onPointerDown={(event) => {
+                  if (event.button === 0) event.preventDefault()
+                }}
+                onClick={() => surface?.toggleFormat("italic")}
+              >
+                <i aria-hidden="true">I</i>
+              </Button>
+            </div>
+          </Show>
           <Button disabled={busy()} onClick={() => props.finish(isDirty())}>
             {isDirty() ? "Discard" : "Close"}
           </Button>

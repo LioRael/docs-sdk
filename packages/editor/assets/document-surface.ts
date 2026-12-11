@@ -1,6 +1,8 @@
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
 type Span = readonly [number, number]
+export type FormatAction = "bold" | "italic"
+export type FormatState = Readonly<Partial<Record<FormatAction, boolean>>>
 type InlinePart = { value: string; mark?: "strong" | "emphasis" | "link"; linkId?: string }
 type SourceInline = InlinePart & { raw: string; linkSuffix?: string }
 type BoundLink = {
@@ -417,7 +419,12 @@ function titleProseBlock(article: HTMLElement, source: EditSource, first: Block 
 export function mountDocumentSurface(
   article: HTMLElement,
   source: EditSource,
-  options: { change(dirty: boolean): void; notice(text: string): void; busy(): boolean },
+  options: {
+    change(dirty: boolean): void
+    notice(text: string): void
+    busy(): boolean
+    formatState?(state: FormatState): void
+  },
 ) {
   const doc = article.ownerDocument
   const bookmarks: Array<() => void> = []
@@ -664,6 +671,87 @@ export function mountDocumentSurface(
     // serialized only on save, never while native typing or IME is active.
     options.change(true)
     options.notice("")
+    updateFormat()
+  }
+
+  function formatParagraph(range: Range | undefined) {
+    if (!range || (!range.collapsed && !range.toString().trim())) return
+    const start =
+      range.startContainer instanceof Element
+        ? range.startContainer
+        : range.startContainer.parentElement
+    const paragraph = start?.closest(`p[${editorBlock}]`)
+    if (paragraph && article.contains(paragraph) && paragraph.contains(range.endContainer))
+      return paragraph
+  }
+
+  function isFormatAllowed(kind: FormatAction, paragraph: Element, range: Range) {
+    const opposite = kind === "bold" ? "em, i" : "strong, b"
+    return !Array.from(paragraph.querySelectorAll(`${opposite}, [${editorLink}]`)).some((mark) =>
+      range.intersectsNode(mark),
+    )
+  }
+
+  let formatFrame: number | undefined
+  let lastFormat: FormatState = {}
+  let bookmark: { anchor: Node; anchorOffset: number; focus: Node; focusOffset: number } | undefined
+  const view = doc.defaultView
+  function updateFormat() {
+    if (!options.formatState || !view || formatFrame !== undefined) return
+    formatFrame = view.requestAnimationFrame(() => {
+      formatFrame = undefined
+      // Moving focus to the controls must not clear the selection they apply to.
+      if (doc.activeElement?.closest("[data-docs-editor-format]")) return
+      const selection = doc.getSelection()
+      const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined
+      const paragraph = formatParagraph(range)
+      const active = doc.activeElement === article && !composing
+      const state: Partial<Record<FormatAction, boolean>> = {}
+      bookmark = undefined
+      if (active && paragraph && range && selection?.anchorNode && selection.focusNode) {
+        bookmark = {
+          anchor: selection.anchorNode,
+          anchorOffset: selection.anchorOffset,
+          focus: selection.focusNode,
+          focusOffset: selection.focusOffset,
+        }
+        for (const kind of ["bold", "italic"] as const)
+          if (isFormatAllowed(kind, paragraph, range)) state[kind] = doc.queryCommandState(kind)
+      }
+      if (state.bold === lastFormat.bold && state.italic === lastFormat.italic) return
+      lastFormat = state
+      options.formatState?.(state)
+    })
+  }
+
+  function toggleFormat(kind: FormatAction) {
+    if (options.busy() || composing) return
+    const selection = doc.getSelection()
+    if (!selection) return
+    if (doc.activeElement !== article) {
+      if (!doc.activeElement?.closest("[data-docs-editor-format]") || !bookmark) return
+      const { anchor, anchorOffset, focus, focusOffset } = bookmark
+      if (!article.contains(anchor) || !article.contains(focus)) return
+      const indexValid = (node: Node, offset: number) =>
+        offset <= (node.nodeType === 3 ? (node.textContent?.length ?? 0) : node.childNodes.length)
+      if (!indexValid(anchor, anchorOffset) || !indexValid(focus, focusOffset)) return
+      article.focus({ preventScroll: true })
+      selection.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset)
+    }
+    const range = selection.rangeCount ? selection.getRangeAt(0) : undefined
+    const paragraph = formatParagraph(range)
+    if (!paragraph || !range)
+      return options.notice("Place the caret or select text in one editable paragraph.")
+    if (!isFormatAllowed(kind, paragraph, range))
+      return options.notice("Select plain text to change its formatting.")
+    // Use the same native transaction for shortcuts and visible controls.
+    formatting = true
+    try {
+      doc.execCommand(kind)
+    } finally {
+      formatting = false
+      updateFormat()
+    }
   }
 
   article.addEventListener(
@@ -682,41 +770,21 @@ export function mountDocumentSurface(
       )
         return
       event.preventDefault()
-      if (options.busy() || event.repeat) return
-      const selection = doc.getSelection()
-      const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined
-      if (!range || (!range.collapsed && !range.toString().trim())) return
-      const start =
-        range.startContainer instanceof Element
-          ? range.startContainer
-          : range.startContainer.parentElement
-      const paragraph = start?.closest(`p[${editorBlock}]`)
-      if (!paragraph || !article.contains(paragraph) || !paragraph.contains(range.endContainer))
-        return options.notice("Place the caret or select text in one editable paragraph.")
-      const opposite = key === "b" ? "em, i" : "strong, b"
-      if (
-        Array.from(paragraph.querySelectorAll(`${opposite}, [${editorLink}]`)).some((mark) =>
-          range.intersectsNode(mark),
-        )
-      )
-        return options.notice("Select plain text to change its formatting.")
-      // Keep formatting in the same browser history as typing and paragraph edits.
-      // Allow only a validated shortcut through the beforeinput formatting guard.
-      formatting = true
-      try {
-        doc.execCommand(key === "b" ? "bold" : "italic")
-      } finally {
-        formatting = false
-      }
+      if (!event.repeat) toggleFormat(key === "b" ? "bold" : "italic")
     },
     { signal },
   )
+  if (options.formatState) {
+    doc.addEventListener("selectionchange", updateFormat, { signal })
+    doc.addEventListener("focusin", updateFormat, { signal })
+  }
 
   article.addEventListener("beforeinput", guard, { signal })
   article.addEventListener(
     "compositionstart",
     () => {
       composing = true
+      updateFormat()
     },
     { signal },
   )
@@ -771,6 +839,7 @@ export function mountDocumentSurface(
   article.addEventListener("auxclick", suppressNavigation, { signal })
 
   return {
+    toggleFormat,
     draft() {
       return composing ? undefined : draft()
     },
@@ -782,6 +851,7 @@ export function mountDocumentSurface(
     },
     dispose() {
       controller.abort()
+      if (formatFrame !== undefined) view?.cancelAnimationFrame(formatFrame)
       for (const region of regions) {
         if (region.kind === "body") {
           region.start.remove()
