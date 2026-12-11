@@ -1,5 +1,17 @@
 # @docs-sdk-dev/web
 
+## 0.8.0
+
+### Minor Changes
+
+- 1d455b8: Compose Site navigation and edition controls in theme slots. Named header and sidebar views appear in their declared regions. The default theme leaves undeclared navigation and edition controls empty. The sidebar and products presets provide opt-in layouts for authored sites.
+
+### Patch Changes
+
+- Updated dependencies [1d455b8]
+  - @docs-sdk-dev/core@0.8.0
+  - @docs-sdk-dev/reader@0.8.0
+
 ## 0.7.1
 
 ### Patch Changes

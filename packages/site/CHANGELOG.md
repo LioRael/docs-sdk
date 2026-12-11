@@ -1,5 +1,24 @@
 # @docs-sdk-dev/site
 
+## 0.8.0
+
+### Minor Changes
+
+- 1d455b8: Compose Site navigation and edition controls in theme slots. Named header and sidebar views appear in their declared regions. The default theme leaves undeclared navigation and edition controls empty. The sidebar and products presets provide opt-in layouts for authored sites.
+
+### Patch Changes
+
+- 1d455b8: Use the native Dimension picker with the shared theme styling for documents with multiple same-language versions. Show language switches for available translations of the current version, with navigable links before hydration. Solid Dimension pickers accept a leading element, popup styling and an initial open state.
+- Updated dependencies [1d455b8]
+- Updated dependencies [1d455b8]
+  - @docs-sdk-dev/core@0.8.0
+  - @docs-sdk-dev/node@0.8.0
+  - @docs-sdk-dev/web@0.8.0
+  - @docs-sdk-dev/solid@0.8.0
+  - @docs-sdk-dev/react@0.8.0
+  - @docs-sdk-dev/typescript@0.8.0
+  - @docs-sdk-dev/reader@0.8.0
+
 ## 0.7.1
 
 ### Patch Changes
