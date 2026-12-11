@@ -942,9 +942,32 @@ test("DevTools inserts and reopens a native line break in a Markdown paragraph",
     await expect(first.locator("br")).toHaveCount(1)
     await edit()
     await first.evaluate((p) => getSelection()!.setPosition(p.firstChild!, "First line".length))
+    await page.keyboard.press("Delete")
+    await expect(first.locator("br")).toHaveCount(0)
+    await expect(first).toHaveText("First lineSecond line.")
+    await page.keyboard.press("Control+z")
+    await expect(first.locator("br")).toHaveCount(1)
+    await first.locator("br").evaluate((br) => {
+      const next = br.nextSibling!
+      getSelection()!.setPosition(next, next.textContent?.startsWith("\n") ? 1 : 0)
+    })
+    await page.keyboard.press("Backspace")
+    await expect(first.locator("br")).toHaveCount(0)
+    await expect(first).toHaveText("First lineSecond line.")
+    await page.keyboard.press("Control+z")
+    await expect(first.locator("br")).toHaveCount(1)
+    await first.evaluate((p) => getSelection()!.setPosition(p.firstChild!, "First line".length))
     await page.keyboard.insertText(" revised")
     await save()
     expect(await readFile(file, "utf8")).toBe(saved.replace("First line", "First line revised"))
+    await edit()
+    await first.evaluate((p) =>
+      getSelection()!.setPosition(p.firstChild!, "First line revised".length),
+    )
+    await page.keyboard.press("Delete")
+    await expect(first.locator("br")).toHaveCount(0)
+    await save()
+    expect(await readFile(file, "utf8")).toBe(original.replace("First line", "First line revised"))
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
@@ -1874,6 +1897,15 @@ createRoot(document.querySelector("#controls")).render(h(StrictMode, null, h(Con
     await page.keyboard.insertText(" Added.")
     await page.getByRole("button", { name: "Read draft" }).click()
     await expect(page.getByRole("status")).toHaveText("First paragraph. Added. Second paragraph.")
+    const paragraph = page.locator("main .prose p").first()
+    await paragraph.click()
+    await paragraph.evaluate((p) => getSelection()!.setPosition(p.firstChild!, 9))
+    await page.keyboard.press("Shift+Enter")
+    await expect(paragraph.locator("br")).toHaveCount(1)
+    await page.getByRole("button", { name: "Read draft" }).click()
+    expect(await page.getByRole("status").textContent()).toBe(
+      "First par\\\nagraph. Added.\n\nSecond paragraph.\n",
+    )
     await page.getByRole("button", { name: "Close editor" }).click()
     await expect(page.locator("main")).not.toHaveAttribute("contenteditable")
   } finally {
