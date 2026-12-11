@@ -7,6 +7,7 @@
 - 7869d51: Keep Site edition switching free of stale status messages and position static edition menus next to their triggers. Let sites opt into edition entry links from shared pages.
 
   Keep the product menu out of single-product navigation, group adjacent sidebar links, and collapse inactive return-to-top actions in the default theme.
+
 - Updated dependencies [7869d51]
   - @docs-sdk-dev/web@0.8.1
   - @docs-sdk-dev/node@0.8.1
