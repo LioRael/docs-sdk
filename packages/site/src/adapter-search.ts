@@ -1,8 +1,15 @@
 import {
+  buildIdFor,
   buildStaticIndex,
+  decodeFragment,
   DICTIONARY_FILE,
   encodeCompactDictionary,
+  encodeFragment,
+  fragmentFile,
+  MANIFEST_FILE,
+  shardFile,
   type CompactNode,
+  type StaticManifest,
 } from "@zbsearch/static"
 import { segmentSearchText } from "@docs-sdk-dev/reader/search"
 import { searchFields } from "@docs-sdk-dev/web/search-contract"
@@ -11,7 +18,7 @@ import { type SearchRecord } from "@docs-sdk-dev/core"
 import { scopeLabel } from "@docs-sdk-dev/reader"
 
 // Advance when the emitted sidecar bytes change for the same input records.
-export const searchWriterRevision = "ordered-edges-v1"
+export const searchWriterRevision = "stored-fields-v2"
 
 /**
  * The site's search index for a set of search records, as Lenso Docs builds it: ZBSearch's static shards, so the search
@@ -22,7 +29,7 @@ export async function searchFiles(
   records: readonly SiteSearchRecord[],
   options: { labels?: Readonly<Record<string, string>>; localeDimension?: string } = {},
 ) {
-  const { files } = await buildStaticIndex({
+  const { manifest, files } = await buildStaticIndex({
     records: records.map((record) => {
       const segment = (text: string) =>
         segmentSearchText(text, record.context[options.localeDimension ?? "locale"])
@@ -50,34 +57,79 @@ export async function searchFiles(
     }),
     schema: Object.fromEntries(searchFields.map((field) => [field, "string" as const])),
   })
-  orderDictionaryEdges(files)
-  const filters = searchFilters(records, options.labels)
-  if (filters) {
-    // The search box reads the manifest before its first query anyway, so the filters cost no request of their own.
-    const manifest: unknown = JSON.parse(new TextDecoder().decode(files.get("manifest.json")))
-    if (!record(manifest)) throw new Error("The search compiler returned an invalid manifest.")
-    files.set(
-      "manifest.json",
-      new TextEncoder().encode(JSON.stringify({ ...manifest, docsFilters: filters })),
-    )
-  }
-  return files
+  return compactSearchFiles(manifest, files, searchFilters(records, options.labels))
 }
 
-/** Group similar edge labels for compression without changing terms, postings or the build ID. */
-function orderDictionaryEdges(files: Map<string, Uint8Array>) {
-  const bytes = files.get(DICTIONARY_FILE)
-  if (!bytes) throw new Error("The search compiler did not emit a dictionary.")
-  const { buildId, props } = JSON.parse(new TextDecoder().decode(bytes)) as {
-    buildId: string
-    props: Parameters<typeof encodeCompactDictionary>[0]
+const storedFields = new Set([
+  "id",
+  "document",
+  "title",
+  "heading",
+  "route",
+  "snippet",
+  "context",
+  "projection",
+  "subheadings",
+  "tags",
+  "products",
+  "productSections",
+])
+
+/** Keep postings intact while publishing only the fields needed after ranking. */
+async function compactSearchFiles(
+  source: StaticManifest,
+  files: ReadonlyMap<string, Uint8Array>,
+  docsFilters?: SearchFilterOptions,
+) {
+  const read = (path: string) => {
+    const bytes = files.get(path)
+    if (!bytes) throw new Error("The search compiler did not emit " + path)
+    return bytes
+  }
+  const encoder = new TextEncoder()
+  const encode = (value: unknown) => encoder.encode(JSON.stringify(value))
+  const { props } = JSON.parse(new TextDecoder().decode(read(DICTIONARY_FILE))) as {
+    props: Record<string, CompactNode>
   }
   function sort(node: CompactNode) {
     node[2].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
     for (const child of node[2]) sort(child)
   }
   for (const node of Object.values(props)) sort(node)
-  files.set(DICTIONARY_FILE, encodeCompactDictionary(props, buildId))
+  const postings = source.shards.map(({ file }) => read(file))
+  const fragments = Array.from({ length: source.fragments.count }, (_, index) => {
+    const docs = decodeFragment(read(fragmentFile(index, source.buildId)))
+    for (const [id, doc] of Object.entries(docs)) {
+      if (!record(doc)) throw new Error("The search compiler emitted an invalid stored record.")
+      docs[Number(id)] = Object.fromEntries(
+        Object.entries(doc).filter(([name]) => storedFields.has(name)),
+      )
+    }
+    return encodeFragment(docs)
+  })
+  const { buildId: _oldId, dictionary: _dictionary, shards, ...options } = source
+  const metadata = docsFilters ? { ...options, docsFilters } : options
+  const shardMetadata = shards.map(({ file: _file, ...shard }) => shard)
+  // Derive the new ID before filling the filenames that refer to it.
+  const buildId = await buildIdFor([
+    encode({ revision: searchWriterRevision, metadata, shards: shardMetadata }),
+    encodeCompactDictionary(props, ""),
+    ...postings,
+    ...fragments,
+  ])
+  const dictionary = encodeCompactDictionary(props, buildId)
+  const manifest = {
+    ...metadata,
+    buildId,
+    dictionary: { file: DICTIONARY_FILE, bytes: dictionary.length },
+    shards: shardMetadata.map((shard, index) => ({ ...shard, file: shardFile(index, buildId) })),
+  }
+  return new Map([
+    [MANIFEST_FILE, encode(manifest)],
+    [DICTIONARY_FILE, dictionary],
+    ...postings.map((bytes, index) => [shardFile(index, buildId), bytes] as const),
+    ...fragments.map((bytes, index) => [fragmentFile(index, buildId), bytes] as const),
+  ])
 }
 
 /** A search record as the site indexes it: the page's `tags` frontmatter, when it declares any, narrows results. */
