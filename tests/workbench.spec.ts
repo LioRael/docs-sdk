@@ -1509,16 +1509,36 @@ for (const { marker, tag, name } of [
       await items.nth(1).evaluate((item) => getSelection()!.setPosition(item.firstChild!, 0))
       await page.keyboard.insertText("New ")
       await expect(items.nth(1)).toHaveText("New Second part")
+      const exit = page.locator(`#main .prose > ${tag} + :is(div, p)`).first()
+      await items
+        .last()
+        .evaluate((item) => getSelection()!.setPosition(item.firstChild!, item.textContent!.length))
+      await page.keyboard.press("Enter")
+      await expect(items).toHaveCount(4)
+      await page.keyboard.press("Enter")
+      await expect(items).toHaveCount(3)
+      await expect(exit).toHaveText("")
+      await page.keyboard.press("Control+z")
+      await expect(items).toHaveText(["First part", "New Second part", "Leave this item."])
+      await expect(exit).toHaveText("Following paragraph.")
+      await page.keyboard.press("Control+Shift+z")
+      await expect(items).toHaveCount(3)
+      await expect(exit).toHaveText("")
+      await page.keyboard.insertText("New paragraph.")
+      await expect(exit).toHaveText("New paragraph.")
       const reload = workbenchDocumentReload(page)
       await page.getByRole("button", { name: "Save page" }).click()
       await reload
       expect(await readFile(file, "utf8")).toBe(
-        original.replace(
-          `${marker} First part Second part`,
-          `${marker} First part\r\n${marker} New Second part`,
-        ),
+        original
+          .replace(
+            `${marker} First part Second part`,
+            `${marker} First part\r\n${marker} New Second part`,
+          )
+          .replace("Following paragraph.", "New paragraph.\r\n\r\nFollowing paragraph."),
       )
       await openEditor()
+      await expect(exit).toHaveText("New paragraph.")
       await expect(items.nth(1)).toHaveAttribute("data-docs-editor-field", "list-item")
       await expect(items.nth(1)).toHaveText("New Second part")
       if (tag === "ol") await expect(list).toHaveAttribute("start", "7")

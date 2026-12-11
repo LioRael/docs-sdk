@@ -45,6 +45,7 @@ type ListRegion = {
   marker: string
   eol: string
   items: ReadonlyMap<string, FieldTarget>
+  end?: Comment
 }
 type Region =
   | { kind: "body"; start: Comment; end: Comment; blocks: Block[] }
@@ -458,6 +459,18 @@ function literalListRegion(
   return { kind: "list", node: list, range: [first, end], marker, eol, items }
 }
 
+function listExitParagraph(list: ListRegion) {
+  const node = list.node.nextSibling
+  if (
+    list.end?.isConnected &&
+    node instanceof HTMLElement &&
+    node.nextSibling === list.end &&
+    !node.attributes.length &&
+    node.matches("div, p")
+  )
+    return node
+}
+
 function listReplacement(article: HTMLElement, source: EditSource, list: ListRegion) {
   if (
     !article.contains(list.node) ||
@@ -468,7 +481,7 @@ function listReplacement(article: HTMLElement, source: EditSource, list: ListReg
   )
     throw new Error(markupMessage)
   const seen = new Set<string>()
-  return Array.from(list.node.children, (item) => {
+  const value = Array.from(list.node.children, (item) => {
     if (!item.matches("li")) throw new Error(markupMessage)
     const parts = readInline(item)
     if (parts.some((part) => part.mark)) throw new Error(markupMessage)
@@ -481,6 +494,13 @@ function listReplacement(article: HTMLElement, source: EditSource, list: ListReg
       original?.value === value ? source.source.slice(...original.range) : literal(value)
     return list.marker + label
   }).join(list.eol)
+  if (!list.end || list.node.nextSibling === list.end) return value
+  const paragraph = listExitParagraph(list)
+  if (!paragraph) throw new Error(markupMessage)
+  const parts = readInline(paragraph)
+  if (parts.some((part) => part.mark)) throw new Error(markupMessage)
+  const text = dataText(parts.map((part) => part.value).join(""))
+  return text ? value + list.eol + list.eol + literal(text).replace(/^-(?=[ -]*$)/, "\\-") : value
 }
 
 export function mountDocumentSurface(
@@ -558,7 +578,16 @@ export function mountDocumentSurface(
       if (!nativeLists.has(list)) {
         const region = literalListRegion(source.source, list, listFields)
         nativeLists.set(list, region)
-        if (region) regions.push(region)
+        if (region) {
+          // Reserve an adjacent slot only at a source boundary that already
+          // separates this list from a following block (or ends the source).
+          const tail = source.source.slice(region.range[1])
+          if (!tail.trim() || /^(?:\r?\n)[ \t]*(?:\r?\n)/.test(tail)) {
+            region.end = doc.createComment("docs editor list end")
+            list.after(region.end)
+          }
+          regions.push(region)
+        }
       }
       if (nativeLists.get(list)) continue
     }
@@ -754,7 +783,16 @@ export function mountDocumentSurface(
         : edit.startContainer.parentElement
     const item = anchor?.closest("li")
     if (!(item instanceof HTMLElement) || item.parentElement !== list.node) return true
-    if (action === "insertParagraph") return !dataText(item.textContent)
+    if (action === "insertParagraph") {
+      if (dataText(item.textContent)) return false
+      return !(
+        edit.collapsed &&
+        item === list.node.lastElementChild &&
+        list.node.childElementCount > 1 &&
+        list.end?.isConnected &&
+        list.node.nextSibling === list.end
+      )
+    }
     if (
       (action.endsWith("Backward") && item === list.node.firstElementChild) ||
       (action.endsWith("Forward") && item === list.node.lastElementChild)
@@ -778,6 +816,36 @@ export function mountDocumentSurface(
       ...targetRanges,
       ...(selected && (!selected.collapsed || !targetRanges.length) ? [selected] : []),
     ]
+    // The browser creates this paragraph in the same native undo history.
+    // Keep selections for it separate from the list and from existing prose.
+    let exit: HTMLElement | undefined
+    for (const region of regions) {
+      if (region.kind !== "list") continue
+      const paragraph = listExitParagraph(region)
+      if (
+        paragraph &&
+        affected.length &&
+        affected.every(
+          (range) =>
+            paragraph.contains(range.startContainer) && paragraph.contains(range.endContainer),
+        )
+      ) {
+        exit = paragraph
+        break
+      }
+    }
+    if (exit) {
+      if (
+        atListBoundary(exit, selected, event.inputType) ||
+        /^format|^insert(?:Paragraph|OrderedList|UnorderedList|FromDrop|LineBreak)$/.test(
+          event.inputType,
+        )
+      ) {
+        event.preventDefault()
+        options.notice(atomMessage)
+      }
+      return
+    }
     const allowed = regions.find((region) => {
       if (region.kind === "body" && (!region.start.isConnected || !region.end.isConnected))
         return false
@@ -1007,6 +1075,11 @@ export function mountDocumentSurface(
       if (linkBoundary(edit, /[\r\n]/.test(value))) return options.notice(linkBoundaryMessage)
       if (
         !regions.some((region) => {
+          if (region.kind === "list" && !/[\r\n]/.test(value)) {
+            const paragraph = listExitParagraph(region)
+            if (paragraph?.contains(edit.startContainer) && paragraph.contains(edit.endContainer))
+              return true
+          }
           const range = regionRange(doc, region)
           return (
             contains(range, edit.startContainer, edit.startOffset) &&
@@ -1049,7 +1122,7 @@ export function mountDocumentSurface(
         if (region.kind === "body") {
           region.start.remove()
           region.end.remove()
-        }
+        } else if (region.kind === "list") region.end?.remove()
       }
       for (const { node, anchor } of wrappedHeadings) {
         if (!article.contains(node)) continue
