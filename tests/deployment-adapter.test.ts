@@ -108,7 +108,13 @@ test("local deployment adapters pin one publication and keep secured assets on N
   )
   assert.equal(privatePage.status, 404)
   assert.equal(privatePage.headers.get("content-type"), "application/problem+json")
-  assert.match(await (await fetch(site.url + "docs/guide/welcome.md")).text(), /plan a visit/)
+  const canonical = '<https://example.test/docs/guide/welcome/>; rel="canonical"'
+  const aliasPath = "docs/guide/welcome.md"
+  const nodeAlias = await fetch(site.url + aliasPath)
+  assert.equal(nodeAlias.headers.get("link"), canonical)
+  assert.match(await nodeAlias.text(), /plan a visit/)
+  assert.equal(markdown.headers.get("link"), null)
+  assert.equal(markdown.headers.get("x-robots-tag"), null)
   assert.match(
     await readFile(join(staticSite.publicDirectory, "llms.txt"), "utf8"),
     /\/docs\/guide\/llms.txt/,
@@ -196,6 +202,10 @@ test("local deployment adapters pin one publication and keep secured assets on N
   const functionBase = "http://127.0.0.1:" + address.port + "/__docs_sdk_markdown"
   const vercelCatalog = await fetch(functionBase + "?__docs_agent=/docs/api/v1/docs")
   assert.equal(await vercelCatalog.text(), catalog)
+  const vercelAlias = await fetch(functionBase + "?__docs_agent=/" + aliasPath, { method: "HEAD" })
+  assert.equal(vercelAlias.status, 200)
+  assert.equal(vercelAlias.headers.get("link"), canonical)
+  assert.equal(await vercelAlias.text(), "")
   const vercelMissing = await fetch(functionBase + "?__docs_missing=/docs/absent", {
     headers: markdownHeaders,
   })
@@ -241,6 +251,8 @@ test("local deployment adapters pin one publication and keep secured assets on N
   assert.equal(await (await workerRequest("docs/api/v1/docs")).text(), catalog)
   const workerAlias = await workerRequest("docs/guide/welcome.md")
   assert.equal(workerAlias.headers.get("content-type"), "text/markdown; charset=utf-8")
+  assert.equal(workerAlias.headers.get("link"), canonical)
+  assert.equal(workerMarkdown.headers.get("link"), null)
   assert.match(await workerAlias.text(), /plan a visit/)
   const workerMissing = await workerRequest("docs/absent", { headers: markdownHeaders })
   assert.equal(workerMissing.status, 404)
