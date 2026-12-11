@@ -170,7 +170,7 @@ export interface OperationResponse<Output = unknown> {
   status: "ok" | "invalid" | "denied" | "error"
   result?: Output
   diagnostics: Diagnostic[]
-  audit: { request: string; durationMs: number }
+  audit: { request: string; durationMs: number; persistence?: "failed" }
 }
 
 export interface AuditRecord {
@@ -191,7 +191,7 @@ export function describeOperations(registry: readonly Operation[]) {
 /**
  * Validate, authorize, run and record one operation. Failures become structured diagnostics in the envelope, never
  * thrown errors, so every caller handles one shape. Operations that change state are reported to `onAudit` however
- * the request ends.
+ * the request ends. A failed audit callback is reported separately from the operation result.
  */
 export async function executeOperation<Host>(
   registry: readonly Operation<any, any, Host>[],
@@ -239,17 +239,23 @@ export async function executeOperation<Host>(
       }),
     ])
   // State-changing operations are recorded however they end, including denied and rejected requests.
-  const finish = async (response: OperationResponse) => {
-    if (operation.changes.length && options.onAudit)
-      await options.onAudit({
-        operation: operation.id,
-        version: operation.version,
-        effect: operation.effect,
-        changes: operation.changes,
-        request: requestDigest,
-        status: response.status,
-        diagnostics: response.diagnostics.map((item) => item.code),
-      })
+  const finish = async (response: OperationResponse): Promise<OperationResponse> => {
+    if (operation.changes.length && options.onAudit) {
+      try {
+        await options.onAudit({
+          operation: operation.id,
+          version: operation.version,
+          effect: operation.effect,
+          changes: operation.changes,
+          request: requestDigest,
+          status: response.status,
+          diagnostics: response.diagnostics.map((item) => item.code),
+        })
+      } catch {
+        // The audit transport must not hide a known mutation, failure, or denial.
+        return { ...response, audit: { ...response.audit, persistence: "failed" } }
+      }
+    }
     return response
   }
   if (request.version !== undefined && request.version !== operation.version)
