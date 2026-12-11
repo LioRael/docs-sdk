@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@docs-sdk-dev/reader": "0.6.0",
+    "@docs-sdk-dev/reader": "0.7.0",
     "@docs-sdk-dev/core": "workspace:*",
     "@solidjs/vite-plugin": "3.0.1",
     "@solidjs/web": "2.0.5",

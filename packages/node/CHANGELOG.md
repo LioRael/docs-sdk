@@ -1,5 +1,19 @@
 # @docs-sdk-dev/node
 
+## 0.7.0
+
+### Patch Changes
+
+- 8828dcc: Allow a project to opt in to a native parser for plain Markdown builds. Reuse heading and search evidence when reopening a verified compiled-page cache, and reduce static search and code-highlight markup without changing rendered content.
+- bf64356: Reuse one publication read for Next routing configuration and index document sections once when generating project declarations.
+- Updated dependencies [8828dcc]
+- Updated dependencies [4f1136d]
+- Updated dependencies [81c3f6a]
+  - @docs-sdk-dev/core@0.7.0
+  - @docs-sdk-dev/web@0.7.0
+  - @docs-sdk-dev/linker@0.7.0
+  - @docs-sdk-dev/reader@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

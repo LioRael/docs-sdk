@@ -1,5 +1,25 @@
 # @docs-sdk-dev/next
 
+## 0.7.0
+
+### Minor Changes
+
+- bf64356: Reuse one publication read for Next routing configuration and index document sections once when generating project declarations.
+
+### Patch Changes
+
+- 3031034: Keep unchanged native App Router entries stable during document edits in Next development while preserving native view hot updates and production publication checks.
+- Updated dependencies [0b568a8]
+- Updated dependencies [8828dcc]
+- Updated dependencies [4f1136d]
+- Updated dependencies [bf64356]
+- Updated dependencies [81c3f6a]
+  - @docs-sdk-dev/react@0.7.0
+  - @docs-sdk-dev/core@0.7.0
+  - @docs-sdk-dev/node@0.7.0
+  - @docs-sdk-dev/web@0.7.0
+  - @docs-sdk-dev/reader@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

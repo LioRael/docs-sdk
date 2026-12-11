@@ -1,4 +1,4 @@
-# Docs SDK guides (@docs-sdk-dev/linker 0.6.0)
+# Docs SDK guides (@docs-sdk-dev/linker 0.7.0)
 
 Read the guide for your task and verify API signatures in the installed package declarations.
 
