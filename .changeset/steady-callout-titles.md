@@ -5,4 +5,4 @@
 "@docs-sdk-dev/web": patch
 ---
 
-Align Callout icons and titles, normalize body spacing, and match tones to light and dark themes.
+Align Callout icons and titles, normalize body spacing, and distinguish variants with icons while keeping the existing neutral theme surface.

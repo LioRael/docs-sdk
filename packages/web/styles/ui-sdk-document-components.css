@@ -15,16 +15,12 @@
     padding-inline-start: calc(
       var(--callout-inset) + var(--callout-icon-size) + var(--callout-icon-gap)
     );
-    border: 1px solid color-mix(in srgb, var(--callout-tone) 24%, transparent);
+    border: 0;
     border-radius: var(--docs-callout-radius, var(--docs-shape-panel-radius, 8px));
-    background: color-mix(
-      in srgb,
-      var(--callout-tone) 7%,
-      var(--docs-callout-surface, var(--docs-reference-background))
-    );
-    color: var(--fg);
-    box-shadow: none;
-    font-size: 0.875rem;
+    background: var(--docs-reference-background);
+    color: var(--docs-callout-body, var(--docs-reference-ink));
+    box-shadow: var(--docs-callout-shadow, 0 0 0 1px var(--docs-reference-outline));
+    font-size: var(--docs-callout-font-size, inherit);
     line-height: 1.6;
     overflow-wrap: anywhere;
   }
@@ -72,7 +68,7 @@
   }
   [data-docs-callout] > [data-docs-callout-title] {
     display: block;
-    color: var(--callout-tone);
+    color: var(--fg);
     line-height: inherit;
     font-weight: 650;
   }
@@ -87,9 +83,6 @@
     line-height: inherit;
   }
   @media (forced-colors: active) {
-    [data-docs-callout] {
-      border-color: CanvasText;
-    }
     [data-docs-callout]::before {
       background: CanvasText;
       forced-color-adjust: none;

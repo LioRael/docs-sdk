@@ -981,8 +981,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
 
     [data-docs-callout] {
-      --docs-callout-surface: var(--islands-block);
       --docs-callout-radius: var(--islands-component-radius);
+      --docs-callout-body: var(--muted);
+      --docs-callout-shadow: none;
+      --docs-callout-font-size: 13px;
+      font-family: var(--docs-typography-body);
     }
 
     [data-docs-cards] {

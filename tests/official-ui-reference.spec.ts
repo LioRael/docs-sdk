@@ -464,7 +464,8 @@ test("Callouts align their first line and retain readable spacing in both themes
             clipped: node.scrollWidth > node.clientWidth,
             icon: icon.backgroundColor,
             surface: style.backgroundColor,
-            border: style.borderTopColor,
+            border: style.borderTopWidth,
+            shadow: style.boxShadow,
           }
         })
       const light = await inspect()
@@ -472,17 +473,24 @@ test("Callouts align their first line and retain readable spacing in both themes
       expect(light.titleGap).toBeCloseTo(4, 0)
       expect(light.paragraphGap).toBeCloseTo(8, 0)
       expect(light.clipped).toBe(false)
+      expect(light.border).toBe("0px")
+      expect(light.shadow).toBe("none")
 
       await page.emulateMedia({ colorScheme: "dark" })
       const dark = await inspect()
       expect(dark.icon).not.toBe(light.icon)
       expect(dark.surface).not.toBe(light.surface)
-      expect(dark.border).not.toBe(light.border)
       await page.emulateMedia({ colorScheme: "light" })
     }
     const tone = (box: Locator) =>
       box.evaluate((node) => getComputedStyle(node, "::before").backgroundColor)
     expect(await tone(authored)).not.toBe(await tone(tip))
+    const palette = (box: Locator) =>
+      box.evaluate((node) => ({
+        background: getComputedStyle(node).backgroundColor,
+        title: getComputedStyle(node.querySelector("[data-docs-callout-title]")!).color,
+      }))
+    expect(await palette(authored)).toEqual(await palette(tip))
   }
 })
 
