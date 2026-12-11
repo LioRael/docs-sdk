@@ -427,13 +427,14 @@ function titleProseBlock(article: HTMLElement, source: EditSource, first: Block 
   } satisfies Block
 }
 
-/** Restrict native list structure to contiguous authored, plain, tight bullets. */
+/** Restrict native list structure to contiguous, plain, tight lists with uniform markers. */
 function literalListRegion(
   source: string,
   list: HTMLElement,
   fields: ReadonlyMap<HTMLElement, FieldTarget>,
 ): ListRegion | undefined {
-  if (!list.matches("ul") || !list.children.length) return
+  if (!list.matches("ul, ol") || !list.children.length) return
+  const markerPattern = list.matches("ol") ? /^\d{1,9}[.)] $/ : /^[-+*] $/
   const items = new Map<string, FieldTarget>()
   const eol = source.includes("\r\n") ? "\r\n" : "\n"
   let marker: string | undefined
@@ -446,7 +447,7 @@ function literalListRegion(
     if (!field || !key || items.has(key)) return
     const start = source.lastIndexOf("\n", field.range[0] - 1) + 1
     const prefix = source.slice(start, field.range[0])
-    if (!/^[-+*] $/.test(prefix) || (marker !== undefined && marker !== prefix)) return
+    if (!markerPattern.test(prefix) || (marker !== undefined && marker !== prefix)) return
     if (end >= 0 && source.slice(end, start) !== eol) return
     if (first < 0) first = start
     marker = prefix
@@ -553,7 +554,7 @@ export function mountDocumentSurface(
   const nativeLists = new Map<HTMLElement, ListRegion | undefined>()
   for (const [node, target] of listFields) {
     const list = node.parentElement
-    if (list?.matches("ul")) {
+    if (list?.matches("ul, ol")) {
       if (!nativeLists.has(list)) {
         const region = literalListRegion(source.source, list, listFields)
         nativeLists.set(list, region)

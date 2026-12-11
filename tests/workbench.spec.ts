@@ -1458,67 +1458,75 @@ test("DevTools edits literal list labels without renumbering or restructuring th
   }
 })
 
-test("DevTools splits and rejoins a literal bullet list with native history", async ({
-  page,
-}, info) => {
-  const root = await mkdtemp(resolve(".docs-sdk/editor-native-list-"))
-  const file = join(root, "content/pages/start.md")
-  const original =
-    "# Start\r\n\r\nLead paragraph.\r\n\r\n+ First part Second part\r\n+ Leave this item.\r\n\r\nFollowing paragraph.\r\n"
-  await mkdir(join(root, "content/pages"), { recursive: true })
-  await writeFile(file, original)
-  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const server = await startWorkbench(root, info)
-  const list = page.locator("#main .prose > ul")
-  const items = list.locator(":scope > li")
-  async function openEditor() {
-    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
-    const edit = page.getByRole("button", { name: "Edit page", exact: true })
-    await expect(launch.or(edit).first()).toBeVisible()
-    if (await launch.isVisible()) await launch.click()
-    await edit.click()
-    await expect(items.first()).toHaveAttribute("data-docs-editor-field", "list-item")
-  }
-  try {
-    await page.goto(new URL("/start/", server.url).href)
-    await openEditor()
-    await items.first().click()
-    await items.first().evaluate((item) => getSelection()!.setPosition(item.firstChild!, 0))
-    await page.keyboard.press("Backspace")
-    await expect(list).toBeVisible()
-    await expect(items).toHaveCount(2)
-    await items.first().evaluate((item) => getSelection()!.setPosition(item.firstChild!, 11))
-    await page.keyboard.press("Enter")
-    await expect(items).toHaveText(["First part", "Second part", "Leave this item."])
-    expect(
-      await items.nth(1).evaluate((item) => item.contains(getSelection()?.anchorNode ?? null)),
-    ).toBe(true)
-    await page.keyboard.press("Backspace")
-    await expect(items).toHaveText(["First part Second part", "Leave this item."])
-    await page.keyboard.press("Control+z")
-    await expect(items).toHaveText(["First part", "Second part", "Leave this item."])
-    await page.keyboard.press("Control+Shift+z")
-    await expect(items).toHaveCount(2)
-    await page.keyboard.press("Control+z")
-    await expect(items).toHaveCount(3)
-    await items.nth(1).click()
-    await items.nth(1).evaluate((item) => getSelection()!.setPosition(item.firstChild!, 0))
-    await page.keyboard.insertText("New ")
-    await expect(items.nth(1)).toHaveText("New Second part")
-    const reload = workbenchDocumentReload(page)
-    await page.getByRole("button", { name: "Save page" }).click()
-    await reload
-    expect(await readFile(file, "utf8")).toBe(
-      original.replace("+ First part Second part", "+ First part\r\n+ New Second part"),
-    )
-    await openEditor()
-    await expect(items.nth(1)).toHaveAttribute("data-docs-editor-field", "list-item")
-    await expect(items.nth(1)).toHaveText("New Second part")
-  } finally {
-    await server.close()
-    await rm(root, { recursive: true, force: true })
-  }
-})
+for (const { marker, tag, name } of [
+  { marker: "+", tag: "ul", name: "bullet" },
+  { marker: "7)", tag: "ol", name: "uniform ordered" },
+])
+  test(`DevTools splits and rejoins a literal ${name} list with native history`, async ({
+    page,
+  }, info) => {
+    const root = await mkdtemp(resolve(".docs-sdk/editor-native-list-"))
+    const file = join(root, "content/pages/start.md")
+    const original = `# Start\r\n\r\nLead paragraph.\r\n\r\n${marker} First part Second part\r\n${marker} Leave this item.\r\n\r\nFollowing paragraph.\r\n`
+    await mkdir(join(root, "content/pages"), { recursive: true })
+    await writeFile(file, original)
+    await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+    const server = await startWorkbench(root, info)
+    const list = page.locator(`#main .prose > ${tag}`)
+    const items = list.locator(":scope > li")
+    async function openEditor() {
+      const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+      const edit = page.getByRole("button", { name: "Edit page", exact: true })
+      await expect(launch.or(edit).first()).toBeVisible()
+      if (await launch.isVisible()) await launch.click()
+      await edit.click()
+      await expect(items.first()).toHaveAttribute("data-docs-editor-field", "list-item")
+    }
+    try {
+      await page.goto(new URL("/start/", server.url).href)
+      await openEditor()
+      await items.first().click()
+      await items.first().evaluate((item) => getSelection()!.setPosition(item.firstChild!, 0))
+      await page.keyboard.press("Backspace")
+      await expect(list).toBeVisible()
+      await expect(items).toHaveCount(2)
+      if (tag === "ol") await expect(list).toHaveAttribute("start", "7")
+      await items.first().evaluate((item) => getSelection()!.setPosition(item.firstChild!, 11))
+      await page.keyboard.press("Enter")
+      await expect(items).toHaveText(["First part", "Second part", "Leave this item."])
+      expect(
+        await items.nth(1).evaluate((item) => item.contains(getSelection()?.anchorNode ?? null)),
+      ).toBe(true)
+      await page.keyboard.press("Backspace")
+      await expect(items).toHaveText(["First part Second part", "Leave this item."])
+      await page.keyboard.press("Control+z")
+      await expect(items).toHaveText(["First part", "Second part", "Leave this item."])
+      await page.keyboard.press("Control+Shift+z")
+      await expect(items).toHaveCount(2)
+      await page.keyboard.press("Control+z")
+      await expect(items).toHaveCount(3)
+      await items.nth(1).click()
+      await items.nth(1).evaluate((item) => getSelection()!.setPosition(item.firstChild!, 0))
+      await page.keyboard.insertText("New ")
+      await expect(items.nth(1)).toHaveText("New Second part")
+      const reload = workbenchDocumentReload(page)
+      await page.getByRole("button", { name: "Save page" }).click()
+      await reload
+      expect(await readFile(file, "utf8")).toBe(
+        original.replace(
+          `${marker} First part Second part`,
+          `${marker} First part\r\n${marker} New Second part`,
+        ),
+      )
+      await openEditor()
+      await expect(items.nth(1)).toHaveAttribute("data-docs-editor-field", "list-item")
+      await expect(items.nth(1)).toHaveText("New Second part")
+      if (tag === "ol") await expect(list).toHaveAttribute("start", "7")
+    } finally {
+      await server.close()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
 
 test("DevTools sidebar reviews and creates a sibling and renames its title without moving the URL", async ({
   page,
