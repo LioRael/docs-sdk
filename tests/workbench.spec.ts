@@ -2058,3 +2058,77 @@ test("DevTools keeps keyboard copy and cut in one native document surface", asyn
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("an in-flight dev refresh cannot replace a newly opened document draft", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-refresh-race-"))
+  const file = join(root, "content/pages/start.md")
+  const original = "# Original title\n\nOriginal paragraph.\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const url = new URL("/start/", server.url).href
+  let resume!: () => void
+  const release = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  let started!: () => void
+  const requestStarted = new Promise<void>((resolve) => {
+    started = resolve
+  })
+  const prose = page.locator("#main .prose > p")
+  try {
+    await page.goto(url)
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    await expect(launch).toBeVisible()
+    await page.route(url, async (route) => {
+      if (route.request().resourceType() !== "fetch") return route.continue()
+      started()
+      await release
+      await route.continue()
+    })
+    const result = page.evaluate(
+      () =>
+        new Promise<boolean>((resolve, reject) => {
+          const handled = !window.dispatchEvent(
+            new CustomEvent("docs:dev-update", {
+              cancelable: true,
+              detail: {
+                done(work: Promise<unknown>) {
+                  work.then(() => resolve(true), reject)
+                },
+              },
+            }),
+          )
+          if (!handled) resolve(false)
+        }),
+    )
+    await Promise.race([
+      requestStarted,
+      result.then(() => {
+        throw new Error("Refresh did not fetch the page")
+      }),
+    ])
+    await launch.click()
+    await page.getByRole("button", { name: "Edit page", exact: true }).click()
+    await expect(prose).toHaveAttribute("data-docs-editor-block")
+    await prose.selectText()
+    await page.keyboard.insertText("Unsaved draft.")
+    await expect(prose).toHaveText("Unsaved draft.")
+    resume()
+    expect(await result).toBe(true)
+    await expect(prose).toHaveText("Unsaved draft.")
+    expect(await readFile(file, "utf8")).toBe(original)
+    await Promise.all([
+      workbenchDocumentReload(page),
+      page.getByRole("button", { name: "Discard" }).click(),
+    ])
+    await expect(prose).toHaveText("Original paragraph.")
+  } finally {
+    resume()
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

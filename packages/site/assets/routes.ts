@@ -121,6 +121,8 @@ export function mountRoutes(options: {
     const refresh = mode === "refresh"
     const contextChange = mode === "context"
     const preserve = refresh || contextChange
+    const deferRefresh = () =>
+      refresh && !dispatchEvent(new Event("docs:before-dev-update-commit", { cancelable: true }))
     if (mode === "push") {
       remember()
       persist()
@@ -172,6 +174,9 @@ export function mountRoutes(options: {
         fallback()
         return
       }
+      // An editor can open while the refresh fetches or prepares the next
+      // page. Recheck immediately before replacing the live document.
+      if (deferRefresh()) return
       const { next, state } = route
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
@@ -199,7 +204,10 @@ export function mountRoutes(options: {
       void options.afterChange(searchChanged, false)
     } catch (error) {
       if (controller.signal.aborted) return
-      if (refresh) throw error
+      if (refresh) {
+        if (deferRefresh()) return
+        throw error
+      }
       console.error("Could not complete documentation navigation.", error)
       fallback()
     } finally {

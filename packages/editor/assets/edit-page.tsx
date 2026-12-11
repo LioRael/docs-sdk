@@ -46,6 +46,14 @@ export function openPageEditor(request: Request, close: () => void, host: HTMLEl
     },
     { capture: true, signal },
   )
+  window.addEventListener(
+    "docs:before-dev-update-commit",
+    (event) => {
+      event.preventDefault()
+      deferred = true
+    },
+    { signal },
+  )
   const dispose = render(
     () => (
       <PageEditor
