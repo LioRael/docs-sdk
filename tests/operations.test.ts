@@ -9,6 +9,7 @@ import {
   validateSchema,
   type AuditRecord,
   type JsonSchema,
+  type OperationResponse,
 } from "@docs-sdk-dev/core"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { resolve } from "node:path"
@@ -550,4 +551,65 @@ test("trusted extension operations use the same wire schemas, transforms and dis
     ),
   )
   assert.equal(result.result, 11)
+})
+
+test("the CLI preserves the operation outcome if writing the audit log fails", async (t) => {
+  const { readFile, writeFile } = await import("node:fs/promises")
+  const { spawnSync } = await import("node:child_process")
+  // Keep the fixture under the workspace so the trusted config can resolve its SDK imports.
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/audit-ops-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, ".docs-sdk/audit.jsonl"), { recursive: true })
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    `import { defineOperation, DocsError, schema } from "@docs-sdk-dev/core"
+    import { defineExtension } from "@docs-sdk-dev/core/extensions"
+    import { appendFile } from "node:fs/promises"
+    import { fileURLToPath } from "node:url"
+    export default {extensions:[defineExtension({id:"audit", version:"1", operations:[defineOperation({
+      id:"test.audit-write",version:1,summary:"Append a fixture record",effect:"write",changes:["sources"],projectCode:"required",idempotent:false,
+      input:schema.object({value:schema.string()}),output:{type:"object",required:["written"]},run:async ({value})=>{
+        if(value==="fail") throw new DocsError("DOCS_TEST_FAILED","Fixture handler failed.")
+        await appendFile(fileURLToPath(new URL("./writes.txt",import.meta.url)),value+"\\n")
+        return {written:true}
+      }})]})]}`,
+  )
+  const run = (value: string, allow: "read" | "write") =>
+    spawnSync(
+      process.execPath,
+      [
+        resolve("packages/cli/dist/cli.js"),
+        "--root",
+        root,
+        "op",
+        "test.audit-write",
+        JSON.stringify({ value }),
+        "--extensions",
+        "--allow",
+        allow,
+      ],
+      { encoding: "utf8" },
+    )
+  const auditFailure = "failed"
+  const denied = run("denied", "read")
+  assert.equal(denied.status, 1)
+  assert.match(denied.stdout, /"status": "denied"/, denied.stderr)
+  assert.match(denied.stdout, /DOCS_OPERATION_DENIED/)
+  assert.equal((JSON.parse(denied.stdout) as OperationResponse).audit.persistence, auditFailure)
+  await assert.rejects(readFile(resolve(root, "writes.txt")), { code: "ENOENT" })
+
+  const result = run("accepted", "write")
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /"status": "ok"/)
+  const envelope = JSON.parse(result.stdout) as OperationResponse
+  assert.equal(envelope.audit.persistence, auditFailure)
+  assert.deepEqual(envelope.result, { written: true })
+
+  const failure = run("fail", "write")
+  assert.equal(failure.status, 1)
+  assert.match(failure.stdout, /"status": "error"/, failure.stderr)
+  assert.match(failure.stdout, /DOCS_TEST_FAILED/)
+  assert.equal((JSON.parse(failure.stdout) as OperationResponse).audit.persistence, auditFailure)
+  assert.equal(await readFile(resolve(root, "writes.txt"), "utf8"), "accepted\n")
 })

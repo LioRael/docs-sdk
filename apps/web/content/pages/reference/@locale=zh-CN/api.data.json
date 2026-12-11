@@ -933,8 +933,8 @@
     },
     {
       "path": ["descriptions", "symbol:reference/core/executeOperation"],
-      "from": "Validate, authorize, run and record one operation. Failures become structured diagnostics in the envelope, never\nthrown errors, so every caller handles one shape. Operations that change state are reported to `onAudit` however\nthe request ends.",
-      "value": "验证、授权、执行并记录一次操作。失败以信封中的结构化诊断返回，调用者均可按同一结构处理。修改状态的操作无论结果如何均报告给 `onAudit`。"
+      "from": "Validate, authorize, run and record one operation. Failures become structured diagnostics in the envelope, never\nthrown errors, so every caller handles one shape. Operations that change state are reported to `onAudit` however\nthe request ends. A failed audit callback is reported separately from the operation result.",
+      "value": "验证、授权、执行并记录一次操作。失败以信封中的结构化诊断返回，调用者均可按同一结构处理。修改状态的操作无论结果如何均报告给 `onAudit`。审计回调失败会单独报告，不改变操作结果。"
     },
     {
       "path": ["descriptions", "symbol:reference/core/ExternalReference"],
