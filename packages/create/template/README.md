@@ -17,6 +17,8 @@ Add a `.ts` semantic document or a Solid `.tsx` view under `content`. This start
 
 ## Theme customization
 
+Edit `content/pages/index.tsx` to customize the Islands homepage. See [the homepage guide](https://docs-sdk.dev/site/authoring/#customize-the-islands-homepage) for optional desktop and mobile previews.
+
 Create `docs.config.ts` to set the site title or theme. Put additional CSS in `site/style.css`.
 
 ```ts

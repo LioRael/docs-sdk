@@ -30,6 +30,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./landing": {
+      "types": "./dist/landing.d.ts",
+      "default": "./dist/landing.js"
+    },
+    "./landing.css": {
+      "types": "./assets/landing.css.d.ts",
+      "default": "./assets/landing.css"
+    },
     "./config": {
       "types": "./dist/config.d.ts",
       "default": "./dist/config.js"
