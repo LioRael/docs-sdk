@@ -438,6 +438,10 @@ test("Callouts align their first line and retain readable spacing in both themes
     expect(articleInset).toBeLessThan(1)
 
     for (const box of [native, authored]) {
+      await expect(box).toBeVisible()
+      await expect
+        .poll(() => box.evaluate((node) => getComputedStyle(node, "::before").inlineSize))
+        .toBe("16px")
       const inspect = () =>
         box.evaluate((node) => {
           const title = node.querySelector("[data-docs-callout-title]")!
