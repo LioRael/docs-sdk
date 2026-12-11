@@ -1,7 +1,11 @@
+import "./navigation-hover.css"
+
 const menuSurfaceSelector = '[data-slot="select-content"][data-open] [data-slot="select-list"]'
-const surfaceSelector = `:is(.bar [data-docs-nav="primary"], .sidebar .nav-desktop, .sidebar [data-docs-nav="mobile-sidebar"], .outline [data-docs-toc], .islands-compact-outline [data-docs-toc], .outline-actions), ${menuSurfaceSelector}`
+const tabSurfaceSelector =
+  ':is(.prose [data-docs-content-tabs], .prose .docs-tabs > [data-slot="tabs"]) > [role="tablist"]'
+const surfaceSelector = `:is(.bar [data-docs-nav="primary"], .sidebar .nav-desktop, .sidebar [data-docs-nav="mobile-sidebar"], .outline [data-docs-toc], .islands-compact-outline [data-docs-toc], .outline-actions), ${menuSurfaceSelector}, ${tabSurfaceSelector}`
 const menuItemSelector = '[data-slot="select-item"]'
-const itemSelector = `a[href], summary, [data-slot="collapsible-trigger"], .outline-actions button, ${menuItemSelector}`
+const itemSelector = `a[href], summary, [data-slot="collapsible-trigger"], .outline-actions button, ${menuItemSelector}, [role="tab"]`
 const maximumSlidingOptions = 6
 
 type HoverAxis = { position: number; velocity: number; target: number }
@@ -29,67 +33,79 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
   marker.className = "islands-hover-indicator"
   marker.setAttribute("aria-hidden", "true")
   let item: HTMLElement | undefined
-  let headerMotion: { center: HoverAxis; width: HoverAxis } | undefined
-  let headerFrame = 0
-  let headerTime = 0
+  let horizontalMotion: { center: HoverAxis; width: HoverAxis } | undefined
+  let horizontalFrame = 0
+  let horizontalTime = 0
 
-  function paintHeaderMarker(center: number, width: number) {
+  function paintHorizontalMarker(center: number, width: number) {
     marker.style.transform = `translateX(${center - width / 2}px)`
     marker.style.width = `${width}px`
   }
 
-  function updateHeaderMarker(time: number) {
-    headerFrame = 0
-    if (!headerMotion) return
-    const elapsed = Math.max(0, time - headerTime)
-    headerTime = time
-    const centerSettled = advanceHoverAxis(headerMotion.center, elapsed)
-    const widthSettled = advanceHoverAxis(headerMotion.width, elapsed)
-    paintHeaderMarker(headerMotion.center.position, headerMotion.width.position)
+  function updateHorizontalMarker(time: number) {
+    horizontalFrame = 0
+    if (!horizontalMotion) return
+    const elapsed = Math.max(0, time - horizontalTime)
+    horizontalTime = time
+    const centerSettled = advanceHoverAxis(horizontalMotion.center, elapsed)
+    const widthSettled = advanceHoverAxis(horizontalMotion.width, elapsed)
+    paintHorizontalMarker(horizontalMotion.center.position, horizontalMotion.width.position)
     if (!centerSettled || !widthSettled)
-      headerFrame = window.requestAnimationFrame(updateHeaderMarker)
+      horizontalFrame = window.requestAnimationFrame(updateHorizontalMarker)
   }
 
-  function targetHeaderMarker(left: number, width: number) {
+  function targetHorizontalMarker(left: number, width: number) {
     const center = left + width / 2
     if (
-      headerMotion &&
+      horizontalMotion &&
       !marker.hasAttribute("data-visible") &&
       Number(getComputedStyle(marker).opacity) === 0
     )
-      resetHeaderMotion()
-    if (!headerMotion) {
-      headerMotion = {
+      resetHorizontalMotion()
+    if (!horizontalMotion) {
+      horizontalMotion = {
         center: { position: center, target: center, velocity: 0 },
         width: { position: width, target: width, velocity: 0 },
       }
-      paintHeaderMarker(center, width)
+      paintHorizontalMarker(center, width)
       return
     }
-    headerMotion.center.target = center
-    headerMotion.width.target = width
-    if (!headerFrame) {
-      headerTime = performance.now()
-      headerFrame = window.requestAnimationFrame(updateHeaderMarker)
+    horizontalMotion.center.target = center
+    horizontalMotion.width.target = width
+    if (!horizontalFrame) {
+      horizontalTime = performance.now()
+      horizontalFrame = window.requestAnimationFrame(updateHorizontalMarker)
     }
   }
 
-  function resetHeaderMotion() {
-    if (headerFrame) window.cancelAnimationFrame(headerFrame)
-    headerFrame = 0
-    headerMotion = undefined
+  function cancelHorizontalFrame() {
+    if (horizontalFrame) window.cancelAnimationFrame(horizontalFrame)
+    horizontalFrame = 0
+  }
+
+  function resetHorizontalMotion() {
+    cancelHorizontalFrame()
+    horizontalMotion = undefined
   }
 
   function hide() {
+    const surface = marker.parentElement
+    if (item && horizontalMotion && surface?.matches(tabSurfaceSelector)) {
+      cancelHorizontalFrame()
+      for (const axis of [horizontalMotion.center, horizontalMotion.width]) {
+        axis.target = axis.position
+        axis.velocity = 0
+      }
+    }
     item?.removeAttribute("data-hover-indicator-target")
     item = undefined
     marker.removeAttribute("data-visible")
-    if (marker.parentElement?.matches('[data-slot="select-list"]')) delete marker.dataset.moving
+    if (surface?.matches('[data-slot="select-list"]')) delete marker.dataset.moving
   }
 
   function dismiss() {
     hide()
-    resetHeaderMotion()
+    resetHorizontalMotion()
   }
 
   function aim(event: PointerEvent) {
@@ -98,12 +114,14 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
     const surface = event.target.closest<HTMLElement>(surfaceSelector)
     if (marker.parentElement !== surface) hide()
     const next = event.target.closest<HTMLElement>(itemSelector)
+    const tabs = surface?.matches(tabSurfaceSelector)
     if (
       !surface ||
       !next ||
       !surface.contains(next) ||
       next === item ||
-      next.closest("[hidden], [inert], [data-disabled], :disabled")
+      (tabs && next.closest('[role="tablist"]') !== surface) ||
+      next.closest('[hidden], [inert], [data-disabled], [aria-disabled="true"], :disabled')
     )
       return
 
@@ -120,7 +138,7 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
     }
 
     if (marker.parentElement !== surface) {
-      resetHeaderMotion()
+      resetHorizontalMotion()
       surface.append(marker)
     }
     const parent = surface.getBoundingClientRect()
@@ -128,8 +146,10 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
     const left = bounds.left - parent.left + surface.scrollLeft - surface.clientLeft
     const top = bounds.top - parent.top + surface.scrollTop - surface.clientTop
     const radius = getComputedStyle(next).borderRadius
-    const header = surface.matches('.bar > [data-docs-nav="primary"]')
-    const previous = !header && item && marker.getBoundingClientRect()
+    const horizontal =
+      surface.matches('.bar > [data-docs-nav="primary"]') ||
+      (tabs && surface.dataset.orientation !== "vertical")
+    const previous = !horizontal && item && marker.getBoundingClientRect()
     delete marker.dataset.moving
     if (previous) {
       const horizontal = bounds.left + bounds.width / 2 - previous.left - previous.width / 2
@@ -147,10 +167,10 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
     marker.style.top = `${top}px`
     marker.style.bottom = `${surface.clientHeight - top - bounds.height}px`
     marker.style.borderRadius = radius
-    if (header) {
+    if (horizontal) {
       marker.style.left = "0"
       marker.style.right = "auto"
-      targetHeaderMarker(left, bounds.width)
+      targetHorizontalMarker(left, bounds.width)
     } else {
       marker.style.left = `${left}px`
       marker.style.right = `${surface.clientWidth - left - bounds.width}px`

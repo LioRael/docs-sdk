@@ -4,6 +4,7 @@ import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 import { preference, syncAppearance } from "./preference.ts"
 import { loadThemeClient, themePluginClients } from "virtual:docs-theme-client"
 import { mountRoutes } from "./routes.ts"
+import { documentMotion } from "virtual:docs-client-features"
 
 let lifetime = new AbortController()
 window.addEventListener("pagehide", ({ persisted }) => {
@@ -31,6 +32,8 @@ async function start() {
     if (signal.aborted) return
     session?.activate()
     const jobs = []
+    if (documentMotion && document.querySelector("main[data-docs-motion]"))
+      jobs.push(documentMotion().then(({ mountInstallMotion }) => mountInstallMotion(signal)))
     if (loadThemeClient)
       jobs.push(
         loadThemeClient().then((theme) => {

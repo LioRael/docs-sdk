@@ -138,10 +138,14 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     const tab = (name: string) => page.getByRole("tab", { name, exact: true })
     const commands = page.getByRole("tabpanel").filter({ has: page.locator("code") })
     await expect(commands.getByText("pnpm add @acme/button-react", { exact: true })).toHaveCount(2)
-    const before = calls,
-      loaded = scripts.length
+    const before = calls
+    const npm = tab("npm").first()
+    // Let the pointer activate the lazy hover effect before measuring the choice.
+    await npm.hover()
+    await expect(npm).toHaveAttribute("data-hover-indicator-target", "")
+    const loaded = scripts.length
     await react.evaluate((el) => el.setAttribute("data-kept", "true"))
-    await tab("npm").first().click()
+    await npm.click()
     await expect(commands.getByText("npm install @acme/button-react", { exact: true })).toHaveCount(
       2,
     )
@@ -158,7 +162,7 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     expect(calls).toBe(before)
     const choiceScripts = scripts.length - loaded,
       choiceRequests = calls - before
-    expect(choiceScripts).toBe(0)
+    expect(scripts.slice(loaded)).toEqual([])
     await expect(react).toHaveAttribute("data-kept", "true")
     await tab("tailwind").click()
     const utility = page.getByRole("button", { name: "React utility button", exact: true })

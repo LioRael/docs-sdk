@@ -79,3 +79,12 @@ export default sdkReference({
 ```
 
 Use an array of specifiers to include every export, or pass `entry: "src/index.ts"` for one page per declaration from your project source. The installed-package form follows public TypeScript export conditions, records declaration and re-export locations, and retains complete overloads in the published symbol facts. Supply a template to customize the module pages while keeping those facts.
+
+For an SDK with many entry points, pass `packages: ["@example/client"]` instead
+of listing every subpath. The preset reads typed, concrete exports from the
+installed packages without importing their runtime code. Routes use the unscoped
+package name and subpath (for example, `client-server`). Use `modules` for
+individual titles or stable IDs, or set an entry to `false` when a separate
+guide covers it. Asset entries without exported declarations and
+`./internal/*` entries are not documented automatically. Use the explicit
+`modules` form for entry points exposed through wildcard exports.

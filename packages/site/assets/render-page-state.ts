@@ -202,6 +202,14 @@ export function pageContextAttributes(
     "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
     "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
     "data-docs-persistence-id": site.persistenceId,
+    "data-docs-motion":
+      (document.presentation?.motion ?? site.motion)
+        ? JSON.stringify(document.presentation?.motion ?? site.motion)
+        : undefined,
+    "data-docs-motion-template":
+      (document.presentation?.motion ?? site.motion) && document.template
+        ? document.template.id
+        : undefined,
     "data-docs-preferences":
       preferences && !hasInlinePreferences ? JSON.stringify(preferences) : undefined,
     "data-docs-edition": Object.keys(document.identity.dimensions).length

@@ -23,7 +23,7 @@ export interface SelectProps {
   items: readonly SelectOption[]
   value?: string | null
   displayValue?: string
-  onValueChange(value: string | null): void
+  onValueChange(value: string | null, source: string): void
   leading?: JSX.Element
   showLabel?: boolean
   triggerClass?: string
@@ -61,7 +61,7 @@ export function Select(props: SelectProps) {
     get value() {
       return props.value
     },
-    onValueChange: (value) => props.onValueChange(value),
+    onValueChange: (value, details) => props.onValueChange(value, details.source),
     get children() {
       return [
         props.showLabel &&
