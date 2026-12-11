@@ -344,10 +344,17 @@ for (const renderer of ["solid", "react"] as const) {
           "# Automatic filters\n\n## One\n\nFirst option.\n\n## Two\n\nSecond option.",
         "automatic.theme.tsx": `export default { slots: {
           "article.actions": () => <a href="#two">Jump to the second option</a>,
-          ${renderer === "solid" ? '"navigation.filters": ({ dimensionControls }) => dimensionControls?.("navigation.filters"),' : ""}
-          "navigation.drawer": () => <a href="#one">Jump to the first option</a>,
+          ${renderer === "solid" ? '"header.dimensions": ({ dimensionControls }) => dimensionControls?.("header", "runtime"),' : ""}
+          "navigation.drawer": ({ dimensionControls }) => <><a href="#one">Jump to the first option</a>
+            ${renderer === "solid" ? '{dimensionControls?.("drawer", "runtime")}' : ""}
+          </>,
         } }`,
         "full.md": "---\nlayout: full\n---\n\n# Full-width filters",
+        ...(renderer === "solid" && {
+          "full.theme.tsx": `export default { slots: { "navigation.filters": ({ dimensionControls }) =>
+            dimensionControls?.("navigation.filters", "runtime")
+          }}`,
+        }),
         "cleared.md": "---\ntheme: null\n---\n\n# Cleared theme",
         "named.md": "---\ntheme: secondary\n---\n\n# Selected theme",
         "cleared.theme.tsx":
@@ -440,7 +447,7 @@ for (const renderer of ["solid", "react"] as const) {
       await trigger.click()
       await expect(drawerAction).toBeVisible()
       await expect(drawer.locator('[data-reading-icon="compass"]')).toBeVisible()
-      // The Solid default theme shows reading preferences in the mobile menu, beside a theme's own drawer links.
+      // The Solid theme places its reading preference beside the drawer links.
       if (renderer === "react") await trigger.click()
       await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()
       await page.getByRole("combobox", { name: "Runtime" }).click()
