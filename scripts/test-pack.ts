@@ -1591,7 +1591,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   `,
   )
   const universal = docs(created, "build")
-  assert.equal(universal.documents, 6)
+  assert.equal(universal.documents, built.documents + 4)
   const universalPath = join(created, "dist/site")
   const universalHtml = await readFile(join(universalPath, "guide/native/index.html"), "utf8")
   assert.match(universalHtml, /data-installed-native/)

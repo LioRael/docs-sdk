@@ -362,10 +362,22 @@ try {
         handle.close()
       }
     }
+    const auditWarning =
+      response.audit.persistence === "failed"
+        ? [
+            {
+              code: "DOCS_OPERATION_AUDIT_FAILED",
+              severity: "warning",
+              message:
+                "Could not write the audit record. Inspect the operation result before retrying.",
+            },
+          ]
+        : []
     if (response.status !== "ok") {
-      printDiagnostics(response.diagnostics)
+      printDiagnostics([...response.diagnostics, ...auditWarning])
       process.exitCode = 1
     } else {
+      if (auditWarning.length) printDiagnostics(auditWarning)
       if (failed(response.result)) process.exitCode = 1
       if (request.operation === "docs.project-types") {
         if (explicit === "json") console.log(JSON.stringify(response.result, null, 2))
