@@ -1,5 +1,12 @@
 # @docs-sdk-dev/typescript
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [2003ce5]
+  - @docs-sdk-dev/core@0.7.1
+
 ## 0.7.0
 
 ### Patch Changes
