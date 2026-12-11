@@ -36,7 +36,7 @@ export default defineTheme({
 
 在独立包中加入下面的 `package.json` 和两份 Solid 文件。`react.mjs` 和 `react.d.mts` 改从 `@docs-sdk-dev/react/theme` 导入，声明类型改用 `ReactDocsTheme`。带有 JSX 的主题需要把各框架原生模块构建成 JavaScript 和类型声明，并让每个导出指向对应产物。运行 `npm pack`，在两个 Site starter 中分别安装压缩包并用各自的渲染器构建。验证两个使用方后，按常规 npm 流程发布。
 
-```json title="package.json"
+```json title="package.json" docs-values
 {
   "name": "@acme/reading-theme",
   "version": "0.1.0",
@@ -47,8 +47,8 @@ export default defineTheme({
   },
   "files": ["solid.mjs", "solid.d.mts", "react.mjs", "react.d.mts"],
   "peerDependencies": {
-    "@docs-sdk-dev/solid": "^0.4.0",
-    "@docs-sdk-dev/react": "^0.4.0"
+    "@docs-sdk-dev/solid": "{{docsThemePeers#solid}}",
+    "@docs-sdk-dev/react": "{{docsThemePeers#react}}"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/solid": { "optional": true },
