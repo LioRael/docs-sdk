@@ -31,7 +31,7 @@
   "@docs-sdk-dev/linker/lock": "SHA-256 9f176580 998733a8 2621492a 51db45ba 5b89e288 a13ca1fd 1f81c186 b0b53b5e",
   "@docs-sdk-dev/linker/upgrade": "SHA-256 6e04b8d1 f619edd7 fb0c50aa bcfad10d 1bd6456a dd4fa494 7fffdb95 7842713c",
   "@docs-sdk-dev/next": "SHA-256 eed469e4 b1bce7eb 1460f3da 717a8eee 7327f8ce 155543ee fde4b609 fd36947f",
-  "@docs-sdk-dev/next/build": "SHA-256 d0bfb59d 562af4e8 f9fb0af6 de8e2a02 4597ef0a f2ee0166 d0fba48e 0dce1ffc",
+  "@docs-sdk-dev/next/build": "SHA-256 112232a9 5b9bc89c a2d44140 a97953f2 0b787ab7 9314f2ed 39b93de9 00700012",
   "@docs-sdk-dev/next/build-profile": "SHA-256 2016a78c a9d9542b 89e45155 484c3f61 5af44715 146f860c d3be856a fd6049ca",
   "@docs-sdk-dev/next/client": "SHA-256 ce4dba69 9e34d4bd c5fb7a69 59c964d3 910e49a8 e2aa80c9 1a7fe879 42b835df",
   "@docs-sdk-dev/next/server": "SHA-256 eed469e4 b1bce7eb 1460f3da 717a8eee 7327f8ce 155543ee fde4b609 fd36947f",
