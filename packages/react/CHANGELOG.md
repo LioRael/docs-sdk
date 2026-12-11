@@ -1,5 +1,14 @@
 # @docs-sdk-dev/react
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [1d455b8]
+  - @docs-sdk-dev/core@0.8.0
+  - @docs-sdk-dev/web@0.8.0
+  - @docs-sdk-dev/reader@0.8.0
+
 ## 0.7.1
 
 ### Patch Changes

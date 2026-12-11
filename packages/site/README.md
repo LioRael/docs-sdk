@@ -10,6 +10,12 @@ A Node host can call `await buildSite(root)` for the same atomic publication, or
 
 Existing `docs-site` scripts forward to the installed CLI. Change them to `docs` when you update your project. Use `@docs-sdk-dev/site/build-profile` for Vite resource profiles.
 
+## Edition selectors
+
+Declare a `header` or `sidebar` navigation view to use its default region. Use `navigationView`, `dimensionControls`, and `editionList` in theme slots to choose the placement and presentation of each control. Edition pickers use `Dimension.Picker`, keep clickable links before JavaScript loads, and switch languages within the current release.
+
+Set `site.theme.navigationPreset: "products"` for a layout backed by an authored products view.
+
 ## Server-rendered island previews
 
 For a registered component, set `islandPreviews` in `defineTheme` in `site/theme.tsx`. The key is the same component name its MDX author uses. Each entry supplies its adapter ID, a revision, and a synchronous `render(props)` that returns passive HTML. That renderer runs while publishing or serving a public Site page. If it throws or cannot render the placement, Site uses the Markdown projection.

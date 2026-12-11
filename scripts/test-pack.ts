@@ -287,7 +287,7 @@ try {
   const previewHost = join(app, "context-preview")
   await createProject(previewHost)
   await mkdir(join(previewHost, "content/pages/guide"), { recursive: true })
-  await mkdir(join(previewHost, "site"))
+  await mkdir(join(previewHost, "site"), { recursive: true })
   await writeFile(
     join(previewHost, "site/counter.tsx"),
     "export default function Counter() { return <button>Installed preview</button> }",

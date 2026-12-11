@@ -31,6 +31,7 @@ export function createNavigationRenderer({
   home,
   icon,
   mobileSwitchers,
+  automatic,
 }: Pick<PageState, "navigation" | "outline" | "labels"> & {
   sidebar: SitePageRenderInput["site"]["sidebar"]
   sidebarView: ReturnType<typeof createNavigationBehavior> | undefined
@@ -42,6 +43,7 @@ export function createNavigationRenderer({
   home: boolean
   icon?: (name: string) => JSX.Element
   mobileSwitchers: () => JSX.Element
+  automatic: boolean
 }) {
   const link = (item: NavigationItem) => (
     <a aria-current={item.current ? "page" : undefined} href={item.route}>
@@ -193,6 +195,8 @@ export function createNavigationRenderer({
         {!desktop && mobileSwitchers()}
         <NavigationTree state={sidebarView} icon={icon} windowSize={windowed ? 20 : undefined} />
       </div>
+    ) : !automatic ? (
+      !desktop && mobileSwitchers()
     ) : (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
         {!desktop && mobileSwitchers()}

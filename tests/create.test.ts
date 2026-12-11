@@ -12,6 +12,7 @@ test("create-docs-sdk creates a type-checkable starter and refuses to overwrite 
   try {
     const root = join(scratch, "My Docs")
     await createProject(root)
+    await assert.rejects(readFile(join(root, "docs.config.ts")), { code: "ENOENT" })
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as {
       name: string
     }

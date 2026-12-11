@@ -20,6 +20,13 @@ test("a pinned Reader, static HTML and live variants share the declared example 
     const modules = resolve("tests/fixtures/registered-examples/site")
     await cp(modules, join(root, "site"), { recursive: true })
     await cp(join(fixture, "docs.config.ts"), join(root, "docs.config.ts"))
+    await writeFile(
+      join(root, "site/theme.tsx"),
+      `import { defineTheme } from "@docs-sdk-dev/solid/theme"
+export default defineTheme({ navigationPreset: "sidebar", slots: {
+  "navigation.filters": ({ dimensionControls }) => dimensionControls?.("navigation.filters", "framework"),
+} })`,
+    )
     await mkdir(join(root, "catalog/print"), { recursive: true })
     await cp(join(fixture, "example.meta.json"), join(root, "catalog/print/example.meta.json"))
     await cp(join(modules, "react.tsx"), join(root, "catalog/print/print.tsx"))
@@ -91,7 +98,6 @@ test("a pinned Reader, static HTML and live variants share the declared example 
     const choice = page.getByRole("main").getByRole("combobox", { name: "framework" })
     const filter = page.getByRole("combobox", { name: "Framework", exact: true })
     await choice.selectOption("vue")
-    // The sidebar selector names itself and shows its label beside the value, like the product Site.
     await expect(filter.locator('[data-slot="select-value"]')).toHaveText("vue")
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     await expect(page.locator("strong").filter({ hasText: "verdigris" })).toBeVisible()

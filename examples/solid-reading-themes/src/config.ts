@@ -1,6 +1,7 @@
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 
 export const archive = {
+  navigationPreset: "sidebar",
   module: "@docs-sdk-dev/example-reading-themes/archive",
 } satisfies ThemeConfig
 

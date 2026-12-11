@@ -4,7 +4,7 @@ import type { Document } from "@docs-sdk-dev/core"
 import type { PageModel, RuntimeVisibility } from "./runtime.js"
 import type { Navigation } from "@docs-sdk-dev/core"
 import { composeTheme, type ThemeContent } from "./renderers.js"
-import type { ThemeTokens } from "@docs-sdk-dev/core/theme"
+import type { ThemeConfig, ThemeTokens } from "@docs-sdk-dev/core/theme"
 
 export type RegionName =
   "Header" | "Sidebar" | "Outline" | "OutlineActions" | "Footer" | "ArticleHeader" | "Pagination"
@@ -13,9 +13,13 @@ export type ThemeSlot =
   | "brand.before"
   | "brand.after"
   | "header.start"
+  | "header.navigation"
+  | "header.dimensions"
   | "header.end"
   | "navigation.filters"
   | "navigation.drawer"
+  | "navigation.desktop"
+  | "navigation.mobile"
   | "navigation.before"
   | "navigation.after"
   | "article.before"
@@ -42,7 +46,11 @@ export interface ThemeAccessProps<Node> {
 }
 
 export interface ThemeRegionProps<Node> {
-  dimensionControls?(region: string, name?: string): Node
+  dimensionControls?(region: string, name?: string, options?: ThemeDimensionOptions): Node
+  /** Render a named navigation view in a slot or custom layout. */
+  navigationView?(name: string, options?: ThemeNavigationOptions): Node
+  /** Render direct links to every published combination for this page. */
+  editionList?(): Node
   document: Document | (PageModel["document"] & { access?: Document["access"] })
   visibility?: RuntimeVisibility
   navigation: Navigation
@@ -50,6 +58,18 @@ export interface ThemeRegionProps<Node> {
   labels?: Labels
   siteTitle: string
   children: Node
+}
+
+export interface ThemeDimensionOptions {
+  /** The display of a published edition dimension. Reading preferences use their own control. */
+  presentation?: "links" | "picker"
+  /** Unavailable editions appear as disabled options when requested. */
+  unavailable?: "hide" | "disable"
+}
+
+export interface ThemeNavigationOptions {
+  presentation?: "tree" | "links" | "picker"
+  label?: string
 }
 
 type ThemeRegionSelection = { name: RegionName } | { slot: ThemeSlot }
@@ -133,6 +153,8 @@ export interface DocsLayoutProps<Node> {
   labels?: Labels
   siteTitle: string
   dimensionControls?: ThemeRegionProps<Node>["dimensionControls"]
+  navigationView?: ThemeRegionProps<Node>["navigationView"]
+  editionList?: ThemeRegionProps<Node>["editionList"]
   regions: DocsRegions<Node>
 }
 
@@ -152,6 +174,8 @@ export type NativeDocsTheme<Node> = Partial<
   ThemeContent<Node> & {
     /** Replace, wrap or remove individual parts of the default layout. */
     slots?: Partial<Record<ThemeSlot, ((props: ThemeRegionProps<Node>) => Node) | null>>
+    /** Default navigation preset for this Site theme. The project configuration can override it. */
+    navigationPreset?: ThemeConfig["navigationPreset"]
     tokens?: ThemeTokens
     /** In Site, wait for the document markup before capturing an incoming view transition. */
     blockPaintUntilDocumentReady?: boolean

@@ -12,6 +12,7 @@ test("scoped sites retain localized fallback and version entry links with and wi
     await writeFile(
       resolve(root, "docs.config.ts"),
       `export default {
+      site: { theme: { navigationPreset: "sidebar" } },
       editions: { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true },
       scopes: { tool: { dimensions: { mode: { kind: "preference", values: ["basic", "advanced"] } } } }
     }`,
@@ -25,6 +26,13 @@ test("scoped sites retain localized fallback and version entry links with and wi
       await mkdir(dirname(path), { recursive: true })
       await writeFile(path, "# " + title + "\n")
     }
+    await mkdir(resolve(root, "site"))
+    await writeFile(
+      resolve(root, "site/theme.tsx"),
+      `export default { slots: { "navigation.filters": ({ dimensionControls }) =>
+        dimensionControls?.("navigation.filters")
+      }}`,
+    )
     server = await serveDev(root, { port: 0, log() {} })
     const source = new URL("/tool/version/v2/locale/fr/configure/", server.url).href
     for (const javaScriptEnabled of [true, false]) {

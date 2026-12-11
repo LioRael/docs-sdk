@@ -134,7 +134,7 @@ test("the shared Solid dimension control restores its server fallback after disp
   }
 })
 
-test("a Site without products shows its preferences as sidebar selectors", async ({ browser }) => {
+test("a theme places standalone preferences in the header and drawer", async ({ browser }) => {
   test.setTimeout(90_000)
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/theme-preferences-"))
@@ -150,12 +150,25 @@ const preference = (label: string, values: string[]) =>
   defineDimension({ kind: "preference", values, default: values[0], persistence: "local", label })
 
 export default defineConfig({
+  site: { theme: { navigationPreset: "sidebar" } },
   dimensions: {
     framework: preference("Framework", ["react", "solid"]),
     styling: preference("Styling", ["css", "tailwind"]),
   },
 })
 `,
+    )
+    await writeFile(
+      resolve(root, "site/theme.tsx"),
+      `const selectors = (region, render) => ({ dimensionControls }) => render([
+        dimensionControls?.(region, "framework"),
+        dimensionControls?.(region, "styling"),
+      ])
+      export default { slots: {
+        "header.dimensions": selectors("header", children => children),
+        "navigation.drawer": selectors("drawer", children =>
+          <div class="docs-drawer-dimensions" style="display:var(--docs-dimension-stack-display,contents)">{children}</div>),
+      }}`,
     )
     execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "build", "--root", root])
     server = await servePreview(root, { port: 0 })
@@ -915,6 +928,10 @@ test("a Site layout places the page regions independently and keeps a single wor
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     await mkdir(resolve(root, "site"))
     await mkdir(resolve(root, "content/pages/guide/@version=v2"))
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      'export default { site: { theme: { navigationPreset: "sidebar" } } }',
+    )
     await writeFile(
       resolve(root, "content/pages/guide/start.md"),
       "# Start\n\n## Begin\n\nStart the server.\n",
