@@ -20,18 +20,25 @@ export async function mount(
       continue
     }
     const name = host.dataset.docsSwitcher!
+    const edition = host.dataset.docsKind === "edition"
     const label = host.getAttribute("aria-label") ?? name
     const status = document.createElement("span")
     status.setAttribute("role", "status")
     host.append(status)
     const describe = () => {
-      const reason = context.current()?.state.reasons.find((reason) => reason.key === name)
+      const current = context.current()
+      // Edition notices describe the URL already displayed, not a choice awaiting navigation.
+      const reason = current?.state.reasons.find(
+        (reason) =>
+          reason.key === name &&
+          (!edition || (reason.requested && reason.requested === current.options.requested[name])),
+      )
       status.textContent = reason
         ? [reason.requested, reason.resolved].filter(Boolean).join(" → ")
         : ""
     }
     describe()
-    if (host.dataset.docsKind === "edition") {
+    if (edition) {
       watchPackageManager(describe, signal)
       signal.addEventListener("abort", () => status.remove(), { once: true })
       host.addEventListener(

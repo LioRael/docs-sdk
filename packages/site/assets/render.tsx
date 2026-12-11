@@ -356,18 +356,21 @@ function defaultHtmlPage(
     placement: string,
     switcher: EditionSwitcher,
     options?: ThemeDimensionOptions,
+    currentLabel?: string,
   ) => {
     const choices = switcher.choices.filter(
       (choice) => choice.route || options?.unavailable === "disable",
     )
-    if (choices.length < 2) return null
+    if (choices.length + Number(currentLabel !== undefined) < 2) return null
     const { dimension } = switcher
     const semantic = dimension === localeKey ? "locale" : dimension
     const label = switcher.label ?? editionLabels.dimension(semantic)
     const current = choices.find((choice) => choice.current)
+    const currentValue =
+      currentLabel ?? (current ? editionLabels.value(semantic, current.value) : label)
     const mobile = placement === "drawer"
     return (
-      <div data-docs-switcher={dimension} data-docs-kind="edition">
+      <div class="docs-header-menu" data-docs-switcher={dimension} data-docs-kind="edition">
         <details
           data-docs-header-menu={mobile ? "drawer" : ""}
           data-docs-reading-choice={dimension}
@@ -375,12 +378,22 @@ function defaultHtmlPage(
         >
           <summary class="docs-header-menu-trigger" aria-label={label}>
             <DimensionLabel label={label} locale={semantic === "locale"} />
-            {current ? editionLabels.value(semantic, current.value) : label}
+            {currentValue}
           </summary>
           <nav
             class="docs-header-menu-panel docs-control-menu docs-control-menu--dimension"
             aria-label={label}
           >
+            {currentLabel !== undefined && (
+              <span
+                class="docs-header-menu-link"
+                data-docs-disabled-choice="@current"
+                aria-disabled="true"
+                aria-current="true"
+              >
+                {currentLabel}
+              </span>
+            )}
             {choices.map((choice) =>
               choice.route ? (
                 <a
@@ -394,7 +407,11 @@ function defaultHtmlPage(
                   {editionChoiceText(semantic, choice, editionLabels)}
                 </a>
               ) : (
-                <span data-docs-disabled-choice={choice.value} aria-disabled="true">
+                <span
+                  class="docs-header-menu-link"
+                  data-docs-disabled-choice={choice.value}
+                  aria-disabled="true"
+                >
                   {editionChoiceText(semantic, choice, editionLabels)}
                 </span>
               ),
@@ -444,8 +461,41 @@ function defaultHtmlPage(
           ]
         : []
     })
-  const dimensionControls = (placement: string, name?: string, options?: ThemeDimensionOptions) =>
-    controlsFor(placement, name, options)
+  const dimensionControls = (placement: string, name?: string, options?: ThemeDimensionOptions) => {
+    const controls = controlsFor(placement, name, options)
+    const entry = options?.entry
+    if (!name || !entry || options?.presentation !== "picker" || controls.some(Boolean))
+      return controls
+
+    const axis = dimensionState.definitions.find((axis) => axis.name === name)
+    if (axis?.kind !== "edition" || !editionModel.of({ identity: entry.document }).length)
+      return controls
+
+    const values =
+      axis.when || axis.valueConditions ? (dimensionState.available[name] ?? []) : axis.values
+    return editionPicker(
+      placement,
+      {
+        dimension: name,
+        label: axis.label,
+        choices: values.map((value) => {
+          const resolved = editionModel.resolve(entry.document, {
+            ...reading,
+            ...identity.dimensions,
+            [localeKey]: currentLanguage,
+            [name]: value,
+          })
+          const route =
+            resolved.status === "exact" && resolved.document.identity.dimensions[name] === value
+              ? resolved.document.route
+              : undefined
+          return { value, route, current: false, ...(route && { via: "entry" as const }) }
+        }),
+      },
+      options,
+      entry.currentLabel,
+    )
+  }
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
   const windowed =
@@ -867,8 +917,14 @@ function defaultHtmlPage(
         )}
       </div>
     )
+  const brandPage =
+    products?.products.length === 1 && pageLocale !== site.editions?.defaultLocale
+      ? documents.find(({ route }) => route === docsChrome.brand.href)
+      : undefined
+  const brandHref = brandPage && editionModel.switch(brandPage, localeKey, lang).route
   const productBrand = (mobile = false) =>
-    products && (
+    products &&
+    products.products.length > 1 && (
       <div
         class="docs-header-menu docs-product-brand"
         data-docs-nav={mobile ? undefined : "product"}
@@ -922,7 +978,7 @@ function defaultHtmlPage(
     <>
       <Slot name="header.start" />
       <Slot name="brand.before" />
-      {products ? (
+      {products && products.products.length > 1 ? (
         <>
           {productBrand()}
           <a
@@ -934,7 +990,7 @@ function defaultHtmlPage(
           </a>
         </>
       ) : (
-        <a class={docsChrome.brand.className} href={docsChrome.brand.href}>
+        <a class={docsChrome.brand.className} href={brandHref ?? docsChrome.brand.href}>
           {site.title}
         </a>
       )}
@@ -1604,6 +1660,17 @@ function defaultHtmlPage(
             {edit && (
               <a class="edit" href={edit}>
                 {labels.editPage}
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M7 7h10v10" />
+                </svg>
               </a>
             )}
             {outlineTop && (

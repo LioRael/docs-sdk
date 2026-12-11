@@ -1,5 +1,11 @@
 # @docs-sdk-dev/openapi
 
+## 0.8.1
+
+### Patch Changes
+
+- @docs-sdk-dev/core@0.8.1
+
 ## 0.8.0
 
 ### Patch Changes

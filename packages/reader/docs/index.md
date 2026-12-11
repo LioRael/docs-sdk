@@ -1,4 +1,4 @@
-# Docs SDK guides (@docs-sdk-dev/reader 0.8.0)
+# Docs SDK guides (@docs-sdk-dev/reader 0.8.1)
 
 Read the guide for your task and verify API signatures in the installed package declarations.
 

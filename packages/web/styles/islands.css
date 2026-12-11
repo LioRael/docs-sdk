@@ -2049,7 +2049,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
-  .outline-actions a:is([data-docs-open-markdown], [data-docs-scroll-top-action]) > svg {
+  .outline-actions a:is(.edit, [data-docs-open-markdown], [data-docs-scroll-top-action]) > svg {
     order: 1;
     margin-inline-start: auto;
     inline-size: 14px;
@@ -2590,36 +2590,33 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   }
 
   :is(.outline, .islands-compact-outline) .back-to-top[data-docs-scroll-to-top="auto"] {
+    overflow: clip;
     opacity: 0;
     pointer-events: none;
+
+    &:not([data-visible]) {
+      display: none;
+      block-size: 0;
+      padding-block: 0;
+    }
 
     &[data-visible] {
       opacity: 1;
       pointer-events: auto;
     }
-  }
 
-  @media (prefers-reduced-motion: no-preference) {
-    :is(.outline, .islands-compact-outline) .back-to-top[data-docs-scroll-to-top="auto"] {
-      transition: opacity 280ms ease-in-out;
-    }
-  }
+    @media (prefers-reduced-motion: no-preference) {
+      interpolate-size: allow-keywords;
+      transition:
+        opacity 280ms ease-in-out,
+        block-size 240ms var(--islands-ease-out),
+        padding-block 240ms var(--islands-ease-out),
+        display 280ms allow-discrete;
 
-  .islands-compact-outline .back-to-top[data-docs-scroll-to-top="auto"] {
-    overflow: clip;
-
-    &:not([data-visible]) {
-      block-size: 0;
-      padding-block: 0;
-    }
-
-    @supports (interpolate-size: allow-keywords) {
-      @media (prefers-reduced-motion: no-preference) {
-        interpolate-size: allow-keywords;
-        transition:
-          opacity 280ms ease-in-out,
-          block-size 240ms var(--islands-ease-out),
-          padding-block 240ms var(--islands-ease-out);
+      @starting-style {
+        opacity: 0;
+        block-size: 0;
+        padding-block: 0;
       }
     }
   }
@@ -3927,6 +3924,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         align-items: start;
         align-content: start;
         overflow: clip;
+
+        &:has([data-docs-edition-picker][open]:not([hidden])) {
+          overflow: visible;
+        }
       }
 
       @media (prefers-reduced-motion: no-preference) {
