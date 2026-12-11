@@ -1473,7 +1473,8 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     await stopped
   }
   const markdownOnly = join(scratch, "markdown-only")
-  await cp(join(created, "content"), join(markdownOnly, "content"), { recursive: true })
+  // Keep this independent fixture Markdown-only; the Solid starter now also contains a TSX home.
+  await cp(join(created, "content/guide"), join(markdownOnly, "content/guide"), { recursive: true })
   const canonicalCommand = join(created, "node_modules/.bin/docs")
   const initialized = join(scratch, "initialized-with-docs")
   const fresh = JSON.parse(run(canonicalCommand, ["init", initialized], created))

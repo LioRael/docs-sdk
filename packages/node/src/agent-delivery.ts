@@ -15,6 +15,7 @@ export interface AgentDelivery {
   locale: string
   home?: AgentDocument
   indexes: string[]
+  canonicalPages?: Readonly<Record<string, string>>
 }
 
 const api = "/api/v1/docs"
@@ -169,11 +170,13 @@ export function createAgentDelivery(publication: AgentDelivery) {
         if (page) {
           const location = publishedPath(page.markdownPath)
           const source = await read(location)
+          const canonical = publication.canonicalPages?.[page.route]
           if (source.ok)
             result = new Response(source.body, {
               headers: {
                 "Content-Type": markdownType,
                 "Content-Location": location,
+                ...(canonical && { Link: "<" + canonical + '>; rel="canonical"' }),
                 "Cache-Control": cache,
               },
             })

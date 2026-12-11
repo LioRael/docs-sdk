@@ -20,6 +20,7 @@ export async function writeNativeRoutes(
   root: string,
   publication: WebPublication,
   options: NativeRoutes,
+  { dev = false }: { dev?: boolean } = {},
 ) {
   const project = await realpath(root)
   const appDirectory = options.appDirectory ?? "app"
@@ -62,6 +63,9 @@ export async function writeNativeRoutes(
   }
   await collect(group)
 
+  // Next watches these modules. In dev, publication events already refresh the page;
+  // a Markdown edit must not also invalidate every native App Router entry.
+  const revision = dev ? "" : publication.manifest.buildRevision
   const files = new Map<string, string>()
   function emit(route: string, slug: readonly string[], native?: Document["nativeView"]) {
     if (
@@ -75,7 +79,7 @@ export async function writeNativeRoutes(
     const layout = native?.layout === "custom"
     const selected =
       native &&
-      `{ revision: ${JSON.stringify(publication.manifest.buildRevision)}, module: ${JSON.stringify(native.module)}, view: { default: View${layout ? ", Layout" : ""} } }`
+      `{ revision: ${JSON.stringify(revision)}, module: ${JSON.stringify(native.module)}, view: { default: View${layout ? ", Layout" : ""} } }`
     const code = [
       signature.trimEnd(),
       `import { docs, renderDocsPage } from ${specifier(entry)}`,
