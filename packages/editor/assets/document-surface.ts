@@ -4,7 +4,11 @@ type Span = readonly [number, number]
 export type FormatAction = "bold" | "italic"
 type InlineFormat = boolean | "mixed"
 export type FormatState = Readonly<Partial<Record<FormatAction, InlineFormat>>>
-type InlinePart = { value: string; mark?: "strong" | "emphasis" | "link"; linkId?: string }
+type InlinePart = {
+  value: string
+  mark?: "strong" | "emphasis" | "link" | "break"
+  linkId?: string
+}
 type SourceInline = InlinePart & { raw: string; linkSuffix?: string }
 type BoundLink = {
   id: string
@@ -119,7 +123,12 @@ function readInline(
   function visit(parent: ParentNode, mark?: InlinePart["mark"]) {
     for (const child of parent.childNodes) {
       if (child.nodeType === 3) {
-        const value = child.textContent ?? ""
+        const text = child.textContent ?? ""
+        // The Markdown HTML renderer emits a formatting newline after <br>.
+        const value =
+          parent === node && parts.at(-1)?.mark === "break" && !mark
+            ? text.replace(/^\r?\n/, "")
+            : text
         if (!value) continue
         const previous = parts.at(-1)
         if (previous && previous.mark === mark) previous.value += value
@@ -128,6 +137,17 @@ function readInline(
       }
       if (!(child instanceof Element)) throw new Error(markupMessage)
       if (!reading && child.matches("br") && parent === node && child === node.lastChild) continue
+      if (
+        !heading &&
+        !mark &&
+        node.matches("p") &&
+        child.parentNode === node &&
+        child.matches("br") &&
+        !child.attributes.length
+      ) {
+        parts.push({ value: "\n", mark: "break" })
+        continue
+      }
       if (!reading && child.matches("span[style]") && child.attributes.length === 1) {
         // Chromium sometimes adds an inline paint wrapper when two blocks join.
         visit(child, mark)
@@ -174,9 +194,12 @@ function writeInline(
   parts: readonly InlinePart[],
   original: ProseTarget["inline"],
   links: ReadonlyMap<string, BoundLink>,
+  eol: string,
 ) {
   return parts
     .map((part, index) => {
+      if (part.mark === "break")
+        return original?.[index]?.mark === "break" ? original[index].raw : "\\" + eol
       if (part.mark === "link") {
         const bound = part.linkId ? links.get(part.linkId) : undefined
         if (!bound?.source.linkSuffix || !part.value.trim()) throw new Error(markupMessage)
@@ -324,7 +347,19 @@ function extractBlocks(fragment: DocumentFragment, links: ReadonlyMap<string, Bo
         if (inline.at(-1)!.mark !== "link") inline.at(-1)!.value = inline.at(-1)!.value.trimEnd()
       }
       const value = inline.map((part) => part.value).join("")
-      if (/[\r\n]/.test(value)) throw new Error(markupMessage)
+      if (inline.some((part) => part.mark !== "break" && /[\r\n]/.test(part.value)))
+        throw new Error(markupMessage)
+      if (
+        inline.some(
+          (part, i) =>
+            part.mark === "break" &&
+            (inline[i - 1]?.mark ||
+              !inline[i - 1]?.value.trim() ||
+              inline[i + 1]?.mark ||
+              !inline[i + 1]?.value.trim()),
+        )
+      )
+        throw new Error(markupMessage)
       result.push({ id: child.getAttribute(editorBlock), depth, value, inline })
     }
   }
@@ -373,7 +408,7 @@ function bodyReplacement(
     const value =
       compatible && sameInline(block.inline, compatible.inline ?? [{ value: compatible.value }])
         ? source.source.slice(...compatible.range)
-        : writeInline(block.inline, compatible ? compatible.inline : undefined, links)
+        : writeInline(block.inline, compatible ? compatible.inline : undefined, links, eol)
     const prefix = compatible
       ? source.source.slice(compatible.blockRange[0], compatible.range[0])
       : depth
@@ -816,6 +851,17 @@ export function mountDocumentSurface(
     return false
   }
 
+  function canInsertHardBreak(edit: Range | undefined) {
+    if (!edit?.collapsed || !source.file.endsWith(".md")) return false
+    const node = edit.startContainer
+    const paragraph = (node instanceof Element ? node : node.parentElement)?.closest("p")
+    if (!paragraph?.hasAttribute(editorBlock) || node.parentNode !== paragraph) return false
+    if (node.nodeType !== Node.TEXT_NODE || paragraph.querySelector(":scope > :not(br)"))
+      return false
+    const text = node.textContent ?? ""
+    return !!text.slice(0, edit.startOffset).trim() && !!text.slice(edit.startOffset).trim()
+  }
+
   function guard(event: InputEvent) {
     if (replacingLink || (formatting && /^(?:formatBold|formatItalic)$/.test(event.inputType)))
       return
@@ -871,7 +917,9 @@ export function mountDocumentSurface(
     })
     if (
       !allowed ||
-      /^format|^insert(?:OrderedList|UnorderedList|FromDrop|LineBreak)$/.test(event.inputType) ||
+      /^format|^insert(?:OrderedList|UnorderedList|FromDrop)$/.test(event.inputType) ||
+      (event.inputType === "insertLineBreak" &&
+        (allowed.kind !== "body" || !canInsertHardBreak(selected))) ||
       (allowed.kind === "field" &&
         (event.inputType === "insertParagraph" ||
           (allowed.target.syntax === "list" &&
@@ -926,7 +974,12 @@ export function mountDocumentSurface(
     const blocks = []
     for (let node: Element | null = first; node; node = node.nextElementSibling) {
       // Never format through a heading, component, or protected prose atom.
-      if (!node.matches(`p[${editorBlock}]`) || node.closest('[contenteditable="false"]')) return
+      if (
+        !node.matches(`p[${editorBlock}]`) ||
+        node.closest('[contenteditable="false"]') ||
+        node.querySelector("br")
+      )
+        return
       blocks.push(node)
       if (node === last) return blocks
     }

@@ -896,6 +896,61 @@ test("DevTools preserves editable literal punctuation after a cross-paragraph pa
   }
 })
 
+test("DevTools inserts and reopens a native line break in a Markdown paragraph", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-hard-break-"))
+  const file = join(root, "content/pages/start.md")
+  const original =
+    "# Start\r\n\r\nFirst lineSecond line.\r\n\r\nAuthored  \r\nbreak.\r\n\r\nSoft source\r\nwrap.\r\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const prose = page.locator("#main .prose > p")
+  const first = prose.first()
+  async function edit() {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    await expect(first).toHaveAttribute("data-docs-editor-block")
+  }
+  async function save() {
+    const reload = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await reload
+  }
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await edit()
+    await expect(prose.nth(1)).toHaveAttribute("data-docs-editor-block")
+    await expect(prose.nth(2)).toHaveAttribute("contenteditable", "false")
+    await first.click()
+    await first.evaluate((p) => getSelection()!.setPosition(p.firstChild!, "First line".length))
+    await page.keyboard.press("Shift+Enter")
+    await expect(first.locator("br")).toHaveCount(1)
+    await expect(prose).toHaveCount(3)
+    await page.keyboard.press("Control+z")
+    await expect(first.locator("br")).toHaveCount(0)
+    await page.keyboard.press("Control+Shift+z")
+    await expect(first.locator("br")).toHaveCount(1)
+    await save()
+    const saved = original.replace("First lineSecond", "First line\\\r\nSecond")
+    expect(await readFile(file, "utf8")).toBe(saved)
+    await expect(first.locator("br")).toHaveCount(1)
+    await edit()
+    await first.evaluate((p) => getSelection()!.setPosition(p.firstChild!, "First line".length))
+    await page.keyboard.insertText(" revised")
+    await save()
+    expect(await readFile(file, "utf8")).toBe(saved.replace("First line", "First line revised"))
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools edits inline emphasis in place and joins the next paragraph", async ({
   page,
 }, info) => {

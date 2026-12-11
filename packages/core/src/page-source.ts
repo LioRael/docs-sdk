@@ -1,4 +1,8 @@
-import { editorialLinkSuffix, literalListLabels } from "./markdown-editorial.js"
+import {
+  editorialLinkSuffix,
+  literalHardBreakParagraph,
+  literalListLabels,
+} from "./markdown-editorial.js"
 import { isScalar, LineCounter, parseDocument } from "yaml"
 import { parseMdx } from "./markdown-mdx.js"
 import { markdownParser } from "./markdown-parser.js"
@@ -102,7 +106,7 @@ export function inspectPageFrontmatter(lines: string[], source: string) {
 
 type EditorialInline = {
   value: string
-  mark?: "strong" | "emphasis" | "link"
+  mark?: "strong" | "emphasis" | "link" | "break"
   raw: string
   linkSuffix?: string
 }
@@ -130,8 +134,10 @@ export function pageEditorialSpans(source: string, bodyStart: number, file: stri
     const end = block.children.at(-1)?.position?.end.offset
     if (start === undefined || end === undefined) return []
     const raw = body.slice(start, end)
-    // Keep unescaped template syntax and multiline source outside this surface.
-    if (/[\r\n]/.test(raw) || /(?:^|[^\\])(?:\\\\)*[{}]/.test(raw)) return []
+    const hardBreaks =
+      !file.endsWith(".mdx") && block.type === "paragraph" && literalHardBreakParagraph(block)
+    // Only explicit, provenance-mapped hard breaks may span source lines.
+    if ((!hardBreaks && /[\r\n]/.test(raw)) || /(?:^|[^\\])(?:\\\\)*[{}]/.test(raw)) return []
     const inline: EditorialInline[] = []
     for (const child of block.children) {
       const marked = child.type === "strong" || child.type === "emphasis" || child.type === "link"
@@ -139,7 +145,12 @@ export function pageEditorialSpans(source: string, bodyStart: number, file: stri
       const text = marked ? child.children[0] : child
       const from = child.position?.start.offset
       const to = child.position?.end.offset
-      if (text?.type !== "text" || from === undefined || to === undefined) return []
+      if (from === undefined || to === undefined) return []
+      if (hardBreaks && child.type === "break") {
+        inline.push({ value: "\n", mark: "break", raw: body.slice(from, to) })
+        continue
+      }
+      if (text?.type !== "text") return []
       const linkSuffix = child.type === "link" ? editorialLinkSuffix(body, child) : undefined
       // Keep references, autolinks and MDX links outside the editable source map.
       if (child.type === "link" && (file.endsWith(".mdx") || !linkSuffix)) return []

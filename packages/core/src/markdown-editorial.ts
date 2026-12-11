@@ -1,4 +1,4 @@
-import type { Link, List } from "mdast"
+import type { Link, List, Paragraph } from "mdast"
 
 /** The bytes after a simple literal link label, including its unchanged destination. */
 export function editorialLinkSuffix(body: string, link: Link) {
@@ -45,4 +45,18 @@ export function literalListLabels(source: string, list: List) {
       return []
     return [{ start, range: [from, to] as const, value: label.value }]
   })
+}
+
+/** Simple Markdown-only hard breaks. Soft-wrapped text and mixed syntax remain opaque. */
+export function literalHardBreakParagraph(node: Paragraph) {
+  return (
+    node.children.some((child) => child.type === "break") &&
+    node.children.every((child, index) =>
+      child.type === "text"
+        ? !!child.value.trim() && !/[\r\n]/.test(child.value)
+        : child.type === "break" &&
+          node.children[index - 1]?.type === "text" &&
+          node.children[index + 1]?.type === "text",
+    )
+  )
 }
