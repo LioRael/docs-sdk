@@ -147,6 +147,13 @@
 }
 
 /* docs:dimensions */
+:where([data-docs-theme-scope], html[data-docs-preset]) .docs-navigation-filters {
+  grid-column: 1 / -1;
+
+  &:not(:has(> :not(:empty))) {
+    display: none;
+  }
+}
 :where([data-docs-theme-scope], html[data-docs-preset])
   .docs-header-preferences
   .docs-reading-preference {
@@ -331,22 +338,24 @@
 /* docs:end-search-overlay */
 
 :where([data-docs-theme-scope], html[data-docs-preset]) .layout {
-  grid-template-columns: var(--docs-layout-sidebar-width) minmax(0, 1fr) var(
-      --docs-layout-outline-width
-    );
+  --docs-sidebar-track: ;
+  --docs-outline-track: ;
+  grid-template-columns: var(--docs-sidebar-track) minmax(0, 1fr) var(--docs-outline-track);
+
+  &:has(> .ui-sidebar-rail, > .sidebar) {
+    --docs-sidebar-track: var(--docs-grid-rail-width, var(--docs-layout-sidebar-width));
+  }
+
+  &:has(> .ui-outline-rail, > .outline) {
+    --docs-outline-track: var(--docs-grid-rail-width, var(--docs-layout-outline-width));
+  }
 }
-:where([data-docs-theme-scope], html[data-docs-preset]) .layout[data-layout="home"],
-:where([data-docs-theme-scope], html[data-docs-preset]) .layout[data-layout="full"] {
-  grid-template-columns: var(--docs-layout-sidebar-width) minmax(0, 1fr);
+:where([data-docs-theme-scope], html[data-docs-preset])
+  .layout:is([data-layout="home"], [data-layout="full"]) {
+  grid-template-columns: var(--docs-sidebar-track) minmax(0, 1fr);
 }
 :where([data-docs-theme-scope], html[data-docs-preset]) .layout[data-layout="full"] > main {
   max-inline-size: none;
-}
-:where([data-docs-theme-scope], html[data-docs-preset]) .layout > .docs-navigation-filters {
-  grid-column: 1 / -1;
-}
-:where([data-docs-theme-scope], html[data-docs-preset]) .docs-navigation-filters:empty {
-  display: none;
 }
 :where([data-docs-theme-scope], html[data-docs-preset]) .ui-sidebar-rail {
   min-inline-size: 0;
@@ -931,7 +940,7 @@
 }
 @media (max-width: /* narrow */900px) {
   :where([data-docs-theme-scope], html[data-docs-preset]) .layout {
-    grid-template-columns: var(--docs-layout-sidebar-width) minmax(0, 1fr);
+    grid-template-columns: var(--docs-sidebar-track) minmax(0, 1fr);
   }
   :where([data-docs-theme-scope], html[data-docs-preset]) .ui-outline-rail {
     display: none;

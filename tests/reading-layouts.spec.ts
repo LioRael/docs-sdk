@@ -107,7 +107,7 @@ test("the official shell serves an inherited Site and a responsive embedded pane
     await writeFile(
       resolve(root, "site/theme.tsx"),
       `import { defineTheme, uiSdkTheme } from "@docs-sdk-dev/solid/theme"
-export default defineTheme({ extends: uiSdkTheme, Header: p => <div data-custom-header>{p.children}</div> })`,
+export default defineTheme({ extends: uiSdkTheme, navigationPreset: "sidebar", Header: p => <div data-custom-header>{p.children}</div> })`,
     )
     site = await test.step("Build and serve the static publication", async () => {
       await buildSite(root)

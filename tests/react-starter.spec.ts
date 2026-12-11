@@ -112,7 +112,7 @@ The second panel can be linked to directly.
       join(directory, "docs.config.ts"),
       `import { defineConfig } from "@docs-sdk-dev/node/config"
 import { apiReference } from "@docs-sdk-dev/openapi"
-export default defineConfig({ site: { title: "Docs" },
+export default defineConfig({ site: { title: "Docs", theme: { navigationPreset: "sidebar" } },
   dimensions: { locale: { values: ["en", "fr"], default: "en" } },
   urls: { editions: "values", omitDefaults: true },
   collections: [apiReference({ id: "api", scope: "reference", spec: "content/api/fixture.json" })] })
@@ -124,6 +124,14 @@ export default defineConfig({ site: { title: "Docs" },
       "# Guide français\n\n## Installation locale\n\nInstallation locale du projet.\n",
     )
     await mkdir(join(directory, "site/labels"), { recursive: true })
+    await writeFile(
+      join(directory, "site/theme.tsx"),
+      `import { defineTheme } from "@docs-sdk-dev/solid/theme"
+export default defineTheme({ slots: {
+  "header.dimensions": ({ dimensionControls }) =>
+    ["inspectionMode", "inspectionDetail"].flatMap((name) => dimensionControls?.("header", name) ?? []),
+} })`,
+    )
     await writeFile(
       join(directory, "site/labels/fr.json"),
       JSON.stringify({
@@ -239,6 +247,13 @@ export default defineConfig({ site: { title: "Docs" },
       }
 
       await test.step("Site and React use the same theme for the same published guide", async () => {
+        // Compose the same Guide and Reference links that the React host provides.
+        await mkdir(join(directory, "content/navigation"), { recursive: true })
+        await writeFile(
+          join(directory, "content/navigation/header.navigation.ts"),
+          `import { defineNavigation, nav } from "@docs-sdk-dev/core"
+export default defineNavigation([nav.directory("guide"), nav.directory("reference")])`,
+        )
         await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "build"], {
           cwd: directory,
           env,

@@ -188,6 +188,8 @@ export interface ThemeConfig {
   contrast?: Contrast
   tokens?: ThemeTokens
   chrome?: SiteThemeChrome
+  /** Opt into a directory sidebar or an authored product navigation view. */
+  navigationPreset?: "sidebar" | "products"
   /** Keep the built-in skin, replace only the skin, or supply all styles including tokens. */
   cssMode?: "extend" | "replace-skin" | "replace"
 }
@@ -199,6 +201,7 @@ export interface ResolvedTheme {
   contrast: Contrast
   cssMode: NonNullable<ThemeConfig["cssMode"]>
   chrome?: SiteThemeChrome
+  navigationPreset?: ThemeConfig["navigationPreset"]
   light: Values
   dark: Values
 }
@@ -432,6 +435,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     "chrome",
     "module",
     "clientModule",
+    "navigationPreset",
   ])
   for (const field of ["module", "clientModule"] as const) {
     const entry = config[field]
@@ -535,6 +539,13 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     contrast,
     appearance: choice(config.appearance, ["system", "light", "dark"], "appearance"),
     ...(chrome && { chrome }),
+    ...(config.navigationPreset !== undefined && {
+      navigationPreset: choice(
+        config.navigationPreset,
+        ["sidebar", "products"] as const,
+        "navigationPreset",
+      ),
+    }),
     cssMode: choice(config.cssMode, ["extend", "replace-skin", "replace"], "cssMode"),
     light: resolve("light"),
     dark: resolve("dark"),

@@ -633,6 +633,7 @@ export async function buildSiteAssets(
     contrast,
     preset,
     skin,
+    navigationPreset: design.navigationPreset,
     code: {
       light: design.light.code.syntax,
       dark: design.dark.code.syntax,

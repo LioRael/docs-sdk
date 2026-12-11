@@ -13,7 +13,7 @@ export interface CodePresentation {
 
 export type SiteRenderTheme = Pick<
   ResolvedTheme,
-  "appearance" | "density" | "contrast" | "preset" | "skin" | "chrome"
+  "appearance" | "density" | "contrast" | "preset" | "skin" | "chrome" | "navigationPreset"
 > & { code: CodePresentation; cssMode?: ResolvedTheme["cssMode"] }
 
 export type SiteStyleFeature =

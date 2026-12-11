@@ -32,7 +32,11 @@ test("a plain Markdown directory builds without initialization and keeps relativ
     await readFile(join(root, "dist/site/guide/index.html"), "utf8"),
     /href="\/guide\/tutorials\/first-steps\/"/,
   )
-  assert.match(await readFile(join(root, "dist/site/guide/index.html"), "utf8"), /Learning path/)
+  assert.equal(manifest.navigationTitles["guide/tutorials"], "Learning path")
+  assert.doesNotMatch(
+    await readFile(join(root, "dist/site/guide/index.html"), "utf8"),
+    /data-docs-nav="primary"|data-slot="docs-sidebar"/,
+  )
   assert.ok(JSON.stringify(manifest.documents).includes("Tutorials/First steps.md"))
   const preview = await servePreview(root, { port: 0 })
   try {

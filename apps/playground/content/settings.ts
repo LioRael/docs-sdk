@@ -10,6 +10,7 @@ export const redirects = [{ from: "/guide/start/", to: "/guide/getting-started/"
 // The site's name (page titles, header, llms.txt) and deployed URL (sitemap.xml and canonical links).
 // The sample collections show what the presets generate; they do not document Docs SDK itself, so their sections say so.
 export const site = {
+  theme: { navigationPreset: "sidebar" as const },
   url: "https://docs-sdk.dev",
   title: "Docs SDK",
   persistenceId: "dev.docs-sdk.playground",

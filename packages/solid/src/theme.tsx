@@ -29,6 +29,7 @@ import {
 } from "@docs-sdk-dev/web/theme"
 
 export type ThemeRegionProps = RegionProps<JSX.Element>
+export type { ThemeDimensionOptions, ThemeNavigationOptions } from "@docs-sdk-dev/web/theme"
 export type DocsRegions = Regions<JSX.Element>
 export type DocsLayoutProps = LayoutProps<JSX.Element>
 export type DocsArticleProps = ArticleProps<JSX.Element>
@@ -133,6 +134,12 @@ export function DocsLayout(
     },
     get dimensionControls() {
       return props.dimensionControls
+    },
+    get navigationView() {
+      return props.navigationView
+    },
+    get editionList() {
+      return props.editionList
     },
     get regions() {
       return completeDocsRegions(props.regions)

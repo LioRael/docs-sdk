@@ -294,7 +294,7 @@ for (const renderer of ["solid", "react"] as const) {
         import { nav } from "@docs-sdk-dev/core"
         export default {
           site: {
-            renderer: "${renderer}", url: "https://example.test/manual/",
+            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "sidebar" },
             navigation: { views: { sidebar: [
               nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic", { icon: "compass" }), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
               nav.group("Secondary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/disabled")], { presentation: { theme: "secondary" } }),
@@ -344,9 +344,17 @@ for (const renderer of ["solid", "react"] as const) {
           "# Automatic filters\n\n## One\n\nFirst option.\n\n## Two\n\nSecond option.",
         "automatic.theme.tsx": `export default { slots: {
           "article.actions": () => <a href="#two">Jump to the second option</a>,
-          "navigation.drawer": () => <a href="#one">Jump to the first option</a>,
+          ${renderer === "solid" ? '"header.dimensions": ({ dimensionControls }) => dimensionControls?.("header", "runtime"),' : ""}
+          "navigation.drawer": ({ dimensionControls }) => <><a href="#one">Jump to the first option</a>
+            ${renderer === "solid" ? '{dimensionControls?.("drawer", "runtime")}' : ""}
+          </>,
         } }`,
         "full.md": "---\nlayout: full\n---\n\n# Full-width filters",
+        ...(renderer === "solid" && {
+          "full.theme.tsx": `export default { slots: { "navigation.filters": ({ dimensionControls }) =>
+            dimensionControls?.("navigation.filters", "runtime")
+          }}`,
+        }),
         "cleared.md": "---\ntheme: null\n---\n\n# Cleared theme",
         "named.md": "---\ntheme: secondary\n---\n\n# Selected theme",
         "cleared.theme.tsx":
@@ -439,7 +447,7 @@ for (const renderer of ["solid", "react"] as const) {
       await trigger.click()
       await expect(drawerAction).toBeVisible()
       await expect(drawer.locator('[data-reading-icon="compass"]')).toBeVisible()
-      // The Solid default theme shows reading preferences in the mobile menu, beside a theme's own drawer links.
+      // The Solid theme places its reading preference beside the drawer links.
       if (renderer === "react") await trigger.click()
       await expect(page.getByRole("combobox", { name: "Runtime" })).toBeVisible()
       await page.getByRole("combobox", { name: "Runtime" }).click()
@@ -480,7 +488,10 @@ for (const renderer of ["solid", "react"] as const) {
       for (const cssMode of ["replace-skin", "replace"]) {
         await writeFile(
           config,
-          source.replace("site: {", `site: { theme: { cssMode: "${cssMode}" },`),
+          source.replace(
+            'theme: { navigationPreset: "sidebar" }',
+            `theme: { navigationPreset: "sidebar", cssMode: "${cssMode}" }`,
+          ),
         )
         await buildSite(root, { ssr: true })
         host = await serveSite(root, { port: 0, host: "127.0.0.1" })

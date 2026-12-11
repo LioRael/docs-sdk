@@ -462,12 +462,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
 
     .layout {
-      grid-template-columns: var(--islands-rail-width) minmax(0, 1fr) var(--islands-rail-width);
-    }
-
-    .layout:is([data-layout="home"], [data-layout="full"]),
-    .layout:not(:has(> .ui-outline-rail)) {
-      grid-template-columns: var(--islands-rail-width) minmax(0, 1fr);
+      --docs-grid-rail-width: var(--islands-rail-width);
     }
 
     :scope:not([data-docs-header="top"], [data-docs-header="hidden"])
@@ -836,7 +831,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
   @media (/* islands mobile */ 760px < width <= /* islands narrow */ 1120px) {
     .layout:has(> .ui-outline-rail > .islands-compact-outline) {
-      grid-template-columns: var(--islands-rail-width) minmax(0, 1fr);
+      grid-template-columns: var(--docs-sidebar-track) minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr);
 
       > .ui-sidebar-rail {
@@ -852,11 +847,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       }
 
       .islands-compact-outline {
-        grid-area: 1 / 2;
+        grid-area: 1 / -2;
       }
 
       > main {
-        grid-area: 2 / 2;
+        grid-area: 2 / -2;
       }
     }
   }
@@ -3562,6 +3557,32 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   /* docs:end-docked-outline */
 
   /* docs:dimensions */
+  @media (width <= /* islands narrow */ 1120px) {
+    .layout:has(> .docs-navigation-filters > :not(:empty)) {
+      grid-template-rows: auto minmax(0, 1fr);
+
+      > .docs-navigation-filters {
+        grid-row: 1;
+      }
+
+      > main {
+        grid-row: 2;
+      }
+
+      &:has(> .ui-outline-rail > .islands-compact-outline) {
+        grid-template-rows: auto auto minmax(0, 1fr);
+
+        .islands-compact-outline {
+          grid-row: 2;
+        }
+
+        > main {
+          grid-row: 3;
+        }
+      }
+    }
+  }
+
   :is(.bar, .docs-mobile-switchers)
     :is(.docs-header-menu-trigger, [data-slot="select-trigger"], .docs-preference-fallback)::after {
     content: "";

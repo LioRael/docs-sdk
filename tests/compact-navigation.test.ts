@@ -32,7 +32,7 @@ test("published sidebars preserve reachability with full, section and window nav
         )
     }
     const build = async (sidebar?: "section" | "window" | "all") => {
-      const config = { site: { navigation: { sidebar } } }
+      const config = { site: { theme: { navigationPreset: "sidebar" }, navigation: { sidebar } } }
       await writeFile(resolve(root, "docs.config.ts"), "export default " + JSON.stringify(config))
       await buildSite(root)
     }
@@ -85,7 +85,7 @@ test("published sidebars preserve reachability with full, section and window nav
     await build()
     const scoped = await readFile(resolve(root, "dist/site/generated-a/page-5/index.html"), "utf8")
     assert.deepEqual([links(scoped, "a"), links(scoped, "b")], [largeGroup, 0])
-    assert.match(scoped, /<nav aria-label="Primary"[^>]*>[^]*?href="\/generated-b\/page-0\/"/)
+    assert.doesNotMatch(scoped, /data-docs-nav="primary"/)
 
     await build("all")
     const everything = await readFile(
@@ -98,13 +98,13 @@ test("published sidebars preserve reachability with full, section and window nav
   }
 })
 
-test("nested scopes are folders, open only on the current page's path; header tabs are the top-level sections", async () => {
+test("nested scopes are folders, open only on the current page's path; the sidebar preset does not add header tabs", async () => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/folders-"))
   try {
     await writeFile(
       resolve(root, "docs.config.ts"),
-      'export default { site: { navigation: { titles: { reference: "API reference" } } } }',
+      'export default { site: { theme: { navigationPreset: "sidebar" }, navigation: { titles: { reference: "API reference" } } } }',
     )
     const pages = [
       ["guide", "start", "Start"],
@@ -144,16 +144,7 @@ test("nested scopes are folders, open only on the current page's path; header ta
       /<details class="nav-folder"(?![^>]*\sopen(?:[=\s>]))[^>]*><summary>Store<\/summary><a href="\/reference\/api\/store\/order\/">Order<\/a><\/details>/,
       "off the path: closed",
     )
-    const tabs = /<nav aria-label="Primary"[^>]*>([^]*?)<\/nav>/.exec(html)![1]!
-    assert.deepEqual(
-      [...tabs.matchAll(/>([^<]+)<\/a>/g)].map((match) => match[1]),
-      ["Guide", "API reference"],
-    )
-    assert.match(
-      tabs,
-      /<a aria-current="true" href="[^"]+">API reference<\/a>/,
-      "the project's title names the section",
-    )
+    assert.doesNotMatch(html, /data-docs-nav="primary"/)
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -175,7 +166,7 @@ test("window navigation reaches every section and sibling folder through bounded
   }
   await writeFile(
     resolve(root, "docs.config.ts"),
-    'export const collections = () => ({})\nexport const site = { navigation: { sidebar: "window" } }\nexport default { collections: Object.values(collections()), site }\n',
+    'export const collections = () => ({})\nexport const site = { theme: { navigationPreset: "sidebar" }, navigation: { sidebar: "window" } }\nexport default { collections: Object.values(collections()), site }\n',
   )
   await buildSite(root)
   const routes = (menu: string) =>
@@ -183,14 +174,11 @@ test("window navigation reaches every section and sibling folder through bounded
   const reached = new Set(["/section-00/entry/"])
   for (const route of reached) {
     const html = await readFile(resolve(root, "dist/site", "." + route, "index.html"), "utf8")
-    const primary = /<header[^>]*>[\s\S]*?<nav[^>]*>([\s\S]*?)<\/nav>/.exec(html)![1]!
     const desktop = html
       .split('<div class="nav-desktop">')[1]!
       .split('<details class="nav-mobile">')[0]!
     const mobile = html.split('<details class="nav-mobile">')[1]!.split("</nav>")[0]!
     const links = routes(desktop)
-    assert.ok(routes(primary).length <= 24)
-    assert.ok(primary.includes(`aria-current="true" href="/${route.split("/")[1]}/entry/"`))
     assert.ok(links.filter((path) => path.includes("/folder-")).length <= 24)
     assert.ok(links.filter((path) => !path.includes("/folder-")).length <= 24)
     assert.deepEqual(routes(mobile), links)
@@ -211,7 +199,7 @@ test("auto navigation switches at 101 distinct pages and retains reachability", 
   await mkdir(resolve(pages, "@locale=fr"), { recursive: true })
   await writeFile(
     resolve(root, "docs.config.ts"),
-    'export const collections = () => ({})\nexport const site = { navigation: { sidebar: "auto" } }\nexport default { collections: Object.values(collections()), site }\n',
+    'export const collections = () => ({})\nexport const site = { theme: { navigationPreset: "sidebar" }, navigation: { sidebar: "auto" } }\nexport default { collections: Object.values(collections()), site }\n',
   )
   for (let n = 0; n < 100; n++) await writeFile(resolve(pages, `page-${n}.md`), `# Page ${n}\n`)
   await writeFile(resolve(pages, "@locale=fr/page-0.md"), "# Première page\n")

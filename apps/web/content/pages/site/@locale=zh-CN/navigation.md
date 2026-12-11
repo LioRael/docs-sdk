@@ -112,8 +112,18 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 页面第一次出现的位置决定直接访问时显示的产品和栏目。给分组使用不同的 ID，并确保各产品和栏目的第一条路由适合作为入口。视图之外的页面会使用第一个可见产品及其第一个栏目。没有可访问文档链接的分组不会出现在产品和栏目选择器中。侧栏和上一篇、下一篇链接以当前选中的栏目为范围。
 
-默认主题会从视图生成产品切换器和栏目栏。窄屏下，两者都在导航抽屉中。若可见产品名称都以同一单词开头，该单词会成为品牌区域中独立的首页链接。产品切换器可显示本地化的 `description`。产品和栏目链接在静态 HTML 中即可使用。启用 JavaScript 后，品牌菜单支持方向键和键入匹配。搜索默认限定在当前产品内，关闭筛选后可搜索所有有权访问的文档。要跨访问保存读者主动选择的产品，可用 `fromNavigation("products", { role: "product" })` 声明 `product` 阅读偏好，并启用本地持久化。自定义主题和其他宿主可以通过 `reader.navigation(identity, "products")` 使用同一份导航编排。
+在 Site 选择 products 预设后，主题会从视图生成产品切换器和栏目栏。窄屏下，两者都在导航抽屉中。若可见产品名称都以同一单词开头，该单词会成为品牌区域中独立的首页链接。产品切换器可显示本地化的 `description`。产品和栏目链接在静态 HTML 中即可使用。启用 JavaScript 后，品牌菜单支持方向键和键入匹配。搜索默认限定在当前产品内，关闭筛选后可搜索所有有权访问的文档。要跨访问保存读者主动选择的产品，可用 `fromNavigation("products", { role: "product" })` 声明 `product` 阅读偏好，并启用本地持久化。自定义主题和其他宿主可以通过 `reader.navigation(identity, "products")` 使用同一份导航编排。
 
 通过导航编排，可以把一篇文档与其他作用域中的页面归到一起。文档仍保有自己的标识、URL、版本策略和访问规则。需要把生成页面编入同一组时，在分组中使用 `nav.collection("release-notes")`。
+
+## 组合导航和版次控件
+
+默认 Site 主题会把命名为 `header` 和 `sidebar` 的视图分别放在页头和侧栏。只有目录、没有声明对应视图或预设时，这些区域留空。
+
+在 `site/theme.tsx` 的主题插槽里调用 `navigationView(name, options)`，可以把命名视图放在所需位置，并用 `presentation` 选择树（`tree`）、链接（`links`）或下拉（`picker`）。`navigation.desktop` 和 `navigation.mobile` 可以分别替换桌面侧栏和手机抽屉的内容。
+
+用 `dimensionControls("header", "locale", { presentation: "picker" })` 在 `header.dimensions` 放语言下拉，或在文章插槽里放版本链接。语言切换会查找同一版本的译文。设置 `unavailable: "disable"` 可以在下拉里显示不可用的选项。需要全部版次的直达链接时，可以调用 `editionList?.()`。
+
+设置 `site.theme.navigationPreset: "sidebar"` 可采用目录生成的侧栏，脚手架默认使用这个预设。可选择 `"products"`，用自己声明的 `products` 视图组合产品导航。
 
 导航配置好后，先[开发和预览站点](/zh-CN/site/development/)检查链接和搜索，再部署。

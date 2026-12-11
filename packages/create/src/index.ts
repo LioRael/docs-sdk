@@ -1,5 +1,15 @@
 import { parseArgs } from "node:util"
-import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises"
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  rmdir,
+  writeFile,
+} from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { basename, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -89,6 +99,11 @@ async function prepareStarter(directory: string, name: string, options: StarterO
   // npm never publishes a file named .gitignore, so the template carries it as gitignore.
   await rename(join(directory, "gitignore"), join(directory, ".gitignore"))
   const landingPage = join(directory, "content", "pages", "index.tsx")
+  if (options.renderer === "react" || (options.framework && options.framework !== "solid")) {
+    const site = join(directory, "site")
+    await rm(join(site, "theme.tsx"))
+    await rmdir(site)
+  }
   if (options.framework && options.framework !== "solid") {
     // Application hosts supply their own layout, not the Islands Site home.
     await rm(landingPage)
