@@ -1,7 +1,32 @@
+/* The React Site can render the shared controls without an Islands shell wrapper. */
+:where(html[data-docs-renderer="react"][data-docs-preset="default"]) {
+  :has(> .islands-hover-indicator) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .islands-hover-indicator {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--islands-hover, color-mix(in srgb, currentColor 8%, transparent));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 100ms ease-out;
+  }
+
+  .islands-hover-indicator[data-visible] {
+    opacity: 1;
+  }
+
+  [data-hover-indicator-target]:not(:active, [aria-current], [aria-selected="true"]) {
+    background: transparent;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  [data-docs-islands-shell]:not([data-docs-motion-reduced])
-    [role="tablist"]:has(> [data-hover-indicator-target][aria-selected="true"])
-    > .islands-hover-indicator {
+  [role="tablist"]:has(> [data-hover-indicator-target][aria-selected="true"])
+    > .islands-hover-indicator[data-visible] {
     opacity: 0;
   }
 }

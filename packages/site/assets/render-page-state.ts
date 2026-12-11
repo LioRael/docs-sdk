@@ -194,6 +194,7 @@ export function pageContextAttributes(
     Object.entries(preferences).every(
       ([name, choice]) => JSON.stringify(choice) === JSON.stringify(inlinePreferences[name]),
     )
+  const motion = document.presentation?.motion ?? site.motion
   return {
     "data-docs-markdown": markdownHref,
     "data-docs-context-page": contextPage,
@@ -203,13 +204,10 @@ export function pageContextAttributes(
     "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
     "data-docs-persistence-id": site.persistenceId,
     "data-docs-motion":
-      (document.presentation?.motion ?? site.motion)
-        ? JSON.stringify(document.presentation?.motion ?? site.motion)
-        : undefined,
+      motion === undefined ? "context" : motion ? JSON.stringify(motion) : undefined,
+    "data-docs-default-context-motion-off": site.motion === false && motion ? "" : undefined,
     "data-docs-motion-template":
-      (document.presentation?.motion ?? site.motion) && document.template
-        ? document.template.id
-        : undefined,
+      motion && motion.on.includes("template-navigation") ? document.template?.id : undefined,
     "data-docs-preferences":
       preferences && !hasInlinePreferences ? JSON.stringify(preferences) : undefined,
     "data-docs-edition": Object.keys(document.identity.dimensions).length
