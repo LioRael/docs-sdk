@@ -10,8 +10,14 @@ import { mountEditingHeadingDecoration } from "./heading-decoration.ts"
 type Request = <T>(operation: string, payload: unknown) => Promise<T>
 
 export function openPageEditor(request: Request, close: () => void, host: HTMLElement) {
-  const article = document.querySelector<HTMLElement>("#main")
-  if (!article) return
+  const main = document.querySelector<HTMLElement>("#main")
+  if (!main) return
+  // React's default layout wraps the authored sections in a semantic article
+  // inside the main landmark. Keep the edit root at the document, not its shell.
+  const article =
+    main.children.length === 1 && main.firstElementChild?.matches("article:has(> section[id])")
+      ? (main.firstElementChild as HTMLElement)
+      : main
   const route = location.pathname
   const container = document.createElement("div")
   container.className = "docs-dev-page-edit"

@@ -1815,6 +1815,68 @@ test("production Site builds and servers do not include local editing code", asy
   }
 })
 
+test("React Site DevTools edits and saves the rendered Markdown document in place", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/react-site-workbench-"))
+  const file = join(root, "content/pages/start.md")
+  const original =
+    "# Start\r\n\r\n## Read this\r\n\r\nFirst lineSecond line.\r\n\r\nKeep [the link](https://example.test/docs?q=1).\r\n\r\n```text\r\nOriginal code\r\n```\r\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await writeFile(join(root, "docs.config.ts"), 'export default { site: { renderer: "react" } }')
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    const heading = page.getByRole("heading", { name: "Read this", exact: true })
+    const first = page.locator("#main .prose > p").first()
+    const code = page.locator("#main pre").first()
+    await expect(heading).toBeVisible()
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0)
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    await expect(page.locator("#main > article")).toHaveAttribute("data-docs-editor-surface")
+    await expect(page.locator("#main")).not.toHaveAttribute("contenteditable")
+    await expect(heading).toHaveAttribute("data-docs-editor-block")
+    await expect(page.getByRole("textbox", { name: "Edit document", exact: true })).toHaveCount(1)
+    await expect(first).toHaveAttribute("data-docs-editor-block")
+    await heading.click()
+    await page.keyboard.press("End")
+    await page.keyboard.insertText(" first")
+    await expect(page.getByRole("heading", { name: "Read this first" })).toBeVisible()
+    await first.click()
+    await first.evaluate((p) => getSelection()!.setPosition(p.firstChild!, "First line".length))
+    await page.keyboard.press("Shift+Enter")
+    await expect(first.locator("br")).toHaveCount(1)
+    await page.keyboard.press("Control+z")
+    await expect(first.locator("br")).toHaveCount(0)
+    await page.keyboard.press("Control+Shift+z")
+    await expect(first.locator("br")).toHaveCount(1)
+    const reload = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await reload
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0)
+    await expect(first.locator("br")).toHaveCount(1)
+    await expect(page.getByRole("link", { name: "the link", exact: true })).toHaveAttribute(
+      "href",
+      "https://example.test/docs?q=1",
+    )
+    await expect(code).toHaveText("Original code")
+    expect(await readFile(file, "utf8")).toBe(
+      original
+        .replace("## Read this", "## Read this first")
+        .replace("First lineSecond", "First line\\\r\nSecond"),
+    )
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("the React adapter uses the same opt-in native document surface", async ({ page }) => {
   await mkdir(".docs-sdk", { recursive: true })
   const fixture = await mkdtemp(resolve(".docs-sdk/react-document-editor-"))
