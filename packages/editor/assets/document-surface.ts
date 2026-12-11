@@ -470,13 +470,13 @@ function listExitParagraphs(list: ListRegion) {
   if (node === list.end) return paragraphs
 }
 
-function listExitParagraphFor(list: ListRegion, ranges: readonly (Range | StaticRange)[]) {
+function listExitProseFor(list: ListRegion, ranges: readonly (Range | StaticRange)[]) {
   if (!ranges.length) return
-  return listExitParagraphs(list)?.find((paragraph) =>
-    ranges.every(
-      (range) => paragraph.contains(range.startContainer) && paragraph.contains(range.endContainer),
-    ),
-  )
+  const paragraphs = listExitParagraphs(list)
+  if (!paragraphs?.length) return
+  const owns = (node: Node) => paragraphs.some((paragraph) => paragraph.contains(node))
+  if (ranges.every((range) => owns(range.startContainer) && owns(range.endContainer)))
+    return paragraphs
 }
 
 function listReplacement(article: HTMLElement, source: EditSource, list: ListRegion) {
@@ -827,17 +827,24 @@ export function mountDocumentSurface(
       ...targetRanges,
       ...(selected && (!selected.collapsed || !targetRanges.length) ? [selected] : []),
     ]
-    // The browser creates this paragraph in the same native undo history.
-    // Keep selections for it separate from the list and from existing prose.
-    let exit: HTMLElement | undefined
+    // The browser creates these paragraphs in the same native undo history.
+    // New paragraphs share a source gap. Allow edits between them, but never
+    // absorb the surrounding list or any existing source block.
+    let exit: HTMLElement[] | undefined
     for (const region of regions) {
       if (region.kind !== "list") continue
-      exit = listExitParagraphFor(region, affected)
+      if (!selected) continue
+      exit = listExitProseFor(region, [...affected, selected])
       if (exit) break
     }
-    if (exit) {
+    if (exit?.length) {
+      const edge = event.inputType.endsWith("Forward") ? exit.at(-1)! : exit[0]!
+      const crossesOuterEdge =
+        selected?.collapsed &&
+        edge.contains(selected.startContainer) &&
+        atListBoundary(edge, selected, event.inputType)
       if (
-        atListBoundary(exit, selected, event.inputType) ||
+        crossesOuterEdge ||
         /^format|^insert(?:OrderedList|UnorderedList|FromDrop|LineBreak)$/.test(event.inputType)
       ) {
         event.preventDefault()
@@ -1075,7 +1082,7 @@ export function mountDocumentSurface(
       if (linkBoundary(edit, multiline)) return options.notice(linkBoundaryMessage)
       if (
         !regions.some((region) => {
-          if (region.kind === "list" && listExitParagraphFor(region, [edit])) return true
+          if (region.kind === "list" && listExitProseFor(region, [edit])) return true
           const range = regionRange(doc, region)
           return (
             contains(range, edit.startContainer, edit.startOffset) &&

@@ -1543,6 +1543,32 @@ for (const { marker, tag, name } of [
       await expect(nextProse).toHaveText("Another new paragraph.")
       await expect(page.getByText("Following paragraph.", { exact: true })).toBeVisible()
       await expect(page.getByText(/selection crosses protected document content/)).toBeVisible()
+      await nextProse.evaluate((paragraph) =>
+        getSelection()!.setPosition(paragraph.firstChild!, paragraph.textContent!.length),
+      )
+      await page.keyboard.press("Delete")
+      await expect(nextProse).toHaveText("Another new paragraph.")
+      await expect(page.getByText("Following paragraph.", { exact: true })).toBeVisible()
+      await nextProse.evaluate((paragraph) => getSelection()!.setPosition(paragraph.firstChild!, 0))
+      await page.keyboard.press("Backspace")
+      await expect(exit).toHaveText("New paragraph.Another new paragraph.")
+      await page.keyboard.press("Control+z")
+      await expect(nextProse).toHaveText("Another new paragraph.")
+      await exit.evaluate((paragraph) => {
+        getSelection()!.setBaseAndExtent(
+          paragraph.firstChild!,
+          3,
+          paragraph.nextElementSibling!.firstChild!,
+          7,
+        )
+      })
+      await page.keyboard.insertText(" combined")
+      await expect(exit).toHaveText("New combined new paragraph.")
+      await page.keyboard.press("Control+z")
+      await expect(exit).toHaveText("New paragraph.")
+      await expect(nextProse).toHaveText("Another new paragraph.")
+      await page.keyboard.press("Control+Shift+z")
+      await expect(exit).toHaveText("New combined new paragraph.")
       const reload = workbenchDocumentReload(page)
       await page.getByRole("button", { name: "Save page" }).click()
       await reload
@@ -1554,12 +1580,12 @@ for (const { marker, tag, name } of [
           )
           .replace(
             "Following paragraph.",
-            "New paragraph.\r\n\r\nAnother new paragraph.\r\n\r\nFollowing paragraph.",
+            "New combined new paragraph.\r\n\r\nFollowing paragraph.",
           ),
       )
       await openEditor()
-      await expect(exit).toHaveText("New paragraph.")
-      await expect(nextProse).toHaveText("Another new paragraph.")
+      await expect(exit).toHaveText("New combined new paragraph.")
+      await expect(nextProse).toHaveText("Following paragraph.")
       await expect(items.nth(1)).toHaveAttribute("data-docs-editor-field", "list-item")
       await expect(items.nth(1)).toHaveText("New Second part")
       if (tag === "ol") await expect(list).toHaveAttribute("start", "7")
