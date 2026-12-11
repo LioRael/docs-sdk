@@ -124,6 +124,8 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 用 `dimensionControls("header", "locale", { presentation: "picker" })` 在 `header.dimensions` 放语言下拉，或在文章插槽里放版本链接。语言切换会查找同一版本的译文。设置 `unavailable: "disable"` 可以在下拉里显示不可用的选项。需要全部版次的直达链接时，可以调用 `editionList?.()`。
 
+在通用页面，版本选择器可以打开指定入口文档的对应版次。为 `presentation: "picker"` 添加 `entry: { document: { scope: "guide", id: "setup" }, currentLabel: "通用" }`。默认 Site 会按当前语言查找各版本的入口。在 `header.dimensions` 和 `navigation.drawer` 传入相同选项，可以在桌面和手机上提供同一组选择。
+
 设置 `site.theme.navigationPreset: "sidebar"` 可采用目录生成的侧栏，脚手架默认使用这个预设。可选择 `"products"`，用自己声明的 `products` 视图组合产品导航。
 
 导航配置好后，先[开发和预览站点](/zh-CN/site/development/)检查链接和搜索，再部署。

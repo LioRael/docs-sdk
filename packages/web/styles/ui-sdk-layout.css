@@ -207,11 +207,13 @@
   border-width: 0 0 1px 1px;
 }
 
-:where([data-docs-theme-scope], html[data-docs-preset]) [data-slot="select-item"][data-disabled] {
+:where([data-docs-theme-scope], html[data-docs-preset])
+  :is([data-slot="select-item"][data-disabled], [data-docs-disabled-choice]) {
   opacity: 0.5;
 }
 
 /* docs:dimensions */
+
 .docs-control-menu,
 :where(
     html[data-docs-preset="default"]:is([data-docs-islands-site], :has([data-docs-islands-shell]))
