@@ -20,6 +20,10 @@ async function startWorkbench(root: string, info: TestInfo) {
   return server
 }
 
+function workbenchDocumentReload(page: import("@playwright/test").Page) {
+  return page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() })
+}
+
 test("Workbench reviews, writes, restores and detects concurrent source edits", async ({
   page,
 }, info) => {
@@ -655,7 +659,9 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
       element.style.removeProperty("max-inline-size")
     })
     expect(await readFile(file, "utf8")).toBe(original)
+    const reload = workbenchDocumentReload(page)
     await page.keyboard.press("Meta+s")
+    await reload
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     await expect(page.getByRole("heading", { name: "Revised page" })).toBeVisible({
       timeout: 20_000,
@@ -738,7 +744,7 @@ test("DevTools edits only the selected copy of repeated source text", async ({ p
     "",
     "重复文案。",
     "",
-    "[重复文案。](/start/)",
+    "[**重复文案。**](/start/)",
     "",
     "重复文案。",
     "",
@@ -803,7 +809,10 @@ test("DevTools edits only the selected copy of repeated source text", async ({ p
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     await expect(paragraph).toHaveText(edited)
     expect(await readFile(file, "utf8")).toBe(
-      original.replace("[重复文案。](/start/)\n\n重复文案。", "[重复文案。](/start/)\n\n" + edited),
+      original.replace(
+        "[**重复文案。**](/start/)\n\n重复文案。",
+        "[**重复文案。**](/start/)\n\n" + edited,
+      ),
     )
     await page.goto(url)
     await open()
@@ -856,7 +865,9 @@ test("DevTools preserves editable literal punctuation after a cross-paragraph pa
     await page.keyboard.press("Control+Shift+z")
     await expect(paragraphs.nth(1)).toHaveText("{literal} paragraph.")
     const save = page.getByRole("button", { name: "Save page" })
+    const reload = workbenchDocumentReload(page)
     await save.click()
+    await reload
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     const saved = original.replace(
       "First paragraph.\r\n\r\nSecond paragraph.",
@@ -887,7 +898,7 @@ test("DevTools edits inline emphasis in place and joins the next paragraph", asy
   const root = await mkdtemp(resolve(".docs-sdk/editor-marks-"))
   const file = join(root, "content/pages/start.md")
   const original =
-    "# Start\r\n\r\nKeep **bold** and _italic_ here.\r\n\r\nSecond paragraph.\r\n\r\n[Leave this link alone](/start/).\r\n"
+    "# Start\r\n\r\nKeep **bold** and _italic_ here.\r\n\r\nSecond paragraph.\r\n\r\n[Leave this link alone][ref].\r\n\r\n[ref]: /start/\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
@@ -928,7 +939,9 @@ test("DevTools edits inline emphasis in place and joins the next paragraph", asy
     await expect(first).toHaveText("Keep 粗体 and italic new paragraph.")
     await expect(paragraphs).toHaveCount(2)
     const save = page.getByRole("button", { name: "Save page" })
+    const reload = workbenchDocumentReload(page)
     await save.click()
+    await reload
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     const saved = original.replace(
       "**bold** and _italic_ here.\r\n\r\nSecond",
@@ -944,6 +957,64 @@ test("DevTools edits inline emphasis in place and joins the next paragraph", asy
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     expect(await readFile(file, "utf8")).toBe(saved.replace("_italic_", "*斜体*"))
     await expect(italic).toHaveText("斜体")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools edits literal link labels without changing their destination", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-link-label-"))
+  const file = join(root, "content/pages/start.md")
+  const original =
+    '# Start\r\n\r\nSee [old guide](/target/?mode=full#details "Open guide") and **keep**.\r\n\r\nKeep [this reference][ref].\r\n\r\n[ref]: /start/\r\n'
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await writeFile(
+    join(root, "content/pages/target.md"),
+    "# Target\n\n## Details\n\nTarget summary.\n",
+  )
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const route = new URL("/start/", server.url).href
+  const prose = page.locator("#main .prose > p")
+  const link = prose.first().locator("a")
+  try {
+    await page.goto(route)
+    await page.getByRole("button", { name: "Open Docs DevTools" }).click()
+    await page.getByRole("button", { name: "Edit page", exact: true }).click()
+    await expect(link).toHaveAttribute("data-docs-editor-inline-link")
+    await expect(prose.nth(1)).toHaveAttribute("contenteditable", "false")
+    await expect(link).not.toHaveAttribute("href")
+    await link.click()
+    await expect(page).toHaveURL(route)
+    expect(await link.evaluate((el) => el.contains(getSelection()?.anchorNode ?? null))).toBe(true)
+    await page.evaluate(() => {
+      const paragraph = document.querySelector("#main .prose > p")!
+      const anchor = paragraph.querySelector("a")!
+      getSelection()!.setBaseAndExtent(paragraph.firstChild!, 1, anchor.firstChild!, 3)
+    })
+    await page.keyboard.insertText("unwanted")
+    await expect(page.getByRole("status")).toContainText("Edit inside the link text")
+    await expect(link).toHaveText("old guide")
+    await expect(prose.first()).toHaveText("See old guide and keep.")
+    await link.selectText()
+    await page.keyboard.insertText("Guide [v2]")
+    await expect(link).toHaveText("Guide [v2]")
+    await page.keyboard.press("Control+z")
+    await expect(link).toHaveText("old guide")
+    await page.keyboard.press("Control+Shift+z")
+    await expect(link).toHaveText("Guide [v2]")
+    const reload = page.waitForEvent("framenavigated", {
+      predicate: (frame) => frame === page.mainFrame(),
+    })
+    await page.getByRole("button", { name: "Save page" }).click()
+    await reload
+    await expect(link).toHaveText("Guide [v2]")
+    await expect(link).toHaveAttribute("href", "/target/?mode=full#details")
+    expect(await readFile(file, "utf8")).toBe(original.replace("[old guide]", "[Guide \\[v2\\]]"))
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })

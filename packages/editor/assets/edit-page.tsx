@@ -48,8 +48,12 @@ export function openPageEditor(request: Request, close: () => void, host: HTMLEl
         route={route}
         dirty={dirty}
         finish={(reload) => {
-          close()
-          if (reload || deferred) location.reload()
+          if (reload || deferred) {
+            // Keep one surface until the refreshed document commits. Do not
+            // expose Edit page against the previous article mid-navigation.
+            dirty.current = () => false
+            location.reload()
+          } else close()
         }}
       />
     ),
@@ -136,7 +140,6 @@ function PageEditor(props: {
       const { review } = await props.request<{ review: string }>("preview", edit)
       setStatus("Saving and updating the page…")
       await props.request("apply", { ...edit, review })
-      props.dirty.current = () => false
       props.finish(true)
     } catch (error) {
       failure(error)

@@ -1,3 +1,4 @@
+import { editorialLinkSuffix } from "./markdown-editorial.js"
 import { isScalar, LineCounter, parseDocument } from "yaml"
 import { parseMdx } from "./markdown-mdx.js"
 import { markdownParser } from "./markdown-parser.js"
@@ -99,9 +100,14 @@ export function inspectPageFrontmatter(lines: string[], source: string) {
   }
 }
 
-type EditorialInline = { value: string; mark?: "strong" | "emphasis"; raw: string }
+type EditorialInline = {
+  value: string
+  mark?: "strong" | "emphasis" | "link"
+  raw: string
+  linkSuffix?: string
+}
 
-/** Locate editable one-line prose without crossing a link or MDX component boundary. */
+/** Locate editable one-line prose without rewriting protected inline or MDX content. */
 export function pageProseSpans(source: string, bodyStart: number, file: string) {
   const body = source.slice(bodyStart)
   const precedingLines = source.slice(0, bodyStart).split("\n").length - 1
@@ -116,16 +122,20 @@ export function pageProseSpans(source: string, bodyStart: number, file: string) 
     if (/[\r\n]/.test(raw) || /(?:^|[^\\])(?:\\\\)*[{}]/.test(raw)) return []
     const inline: EditorialInline[] = []
     for (const child of block.children) {
-      const marked = child.type === "strong" || child.type === "emphasis"
+      const marked = child.type === "strong" || child.type === "emphasis" || child.type === "link"
       if (marked && (block.type !== "paragraph" || child.children.length !== 1)) return []
       const text = marked ? child.children[0] : child
       const from = child.position?.start.offset
       const to = child.position?.end.offset
       if (text?.type !== "text" || from === undefined || to === undefined) return []
+      const linkSuffix = child.type === "link" ? editorialLinkSuffix(body, child) : undefined
+      // Keep references, autolinks and MDX links outside the editable source map.
+      if (child.type === "link" && (file.endsWith(".mdx") || !linkSuffix)) return []
       inline.push({
         value: text.value,
         mark: marked ? child.type : undefined,
         raw: body.slice(from, to),
+        ...(linkSuffix && { linkSuffix }),
       })
     }
     const value = inline.map((part) => part.value).join("")

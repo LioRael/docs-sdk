@@ -24,6 +24,7 @@ import type { ProjectedOutline } from "@docs-sdk-dev/reader"
 import { visibleMarkdownText, projectedHeadings, treeHeadingPositions } from "./markdown-parser.js"
 import { planWebContent } from "./render-plan.js"
 import { nodeRange } from "./markdown-block-edits.js"
+import { editorialLinkSuffix } from "./markdown-editorial.js"
 import { type MdxSourceOptions } from "./markdown-mdx.js"
 import type { LiteralBlock, AnnotationProjection, BlockOrigin } from "./content.js"
 export { inspectMdx, markdownFileReferences, type MdxConstruct } from "./markdown-inspection.js"
@@ -103,9 +104,10 @@ export function compileMarkdown(
                 (child) =>
                   child.type === "text" ||
                   (node.type === "paragraph" &&
-                    (child.type === "strong" || child.type === "emphasis") &&
-                    child.children.length === 1 &&
-                    child.children[0]?.type === "text"),
+                    (((child.type === "strong" || child.type === "emphasis") &&
+                      child.children.length === 1 &&
+                      child.children[0]?.type === "text") ||
+                      (!isMdx && child.type === "link" && !!editorialLinkSuffix(text, child)))),
               )
             )
               return []

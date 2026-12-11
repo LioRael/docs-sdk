@@ -168,6 +168,10 @@
   padding: 6px;
 }
 
+[data-docs-editor-surface] [data-docs-editor-inline-link] {
+  cursor: text;
+}
+
 /* Painted at the last glyph of the real heading, outside the editing surface. */
 .docs-dev-heading-link-indicator {
   position: fixed;

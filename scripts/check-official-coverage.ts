@@ -198,16 +198,22 @@ const paths = workspace.flatMap((candidate) => {
         typeof target.types === "string",
     ),
   )
-  const resolved = resolvePackageEntries(
-    { name: candidate.name, exports: publicTypes },
-    join(root, "scripts/__coverage_consumer__.mts"),
-    compiler,
-    ts.sys,
-    ts.ModuleKind.ESNext,
-  )
-  entries.push(...resolved.entries)
-  for (const finding of resolved.diagnostics)
-    faults.push(`Cannot resolve public TypeScript entry: ${finding.specifier} (${finding.reason})`)
+  // Asset-only packages have no implied bare TypeScript import. Their exposed
+  // assets are still checked against the written compatibility guide below.
+  if (Object.keys(publicTypes).length) {
+    const resolved = resolvePackageEntries(
+      { name: candidate.name, exports: publicTypes },
+      join(root, "scripts/__coverage_consumer__.mts"),
+      compiler,
+      ts.sys,
+      ts.ModuleKind.ESNext,
+    )
+    entries.push(...resolved.entries)
+    for (const finding of resolved.diagnostics)
+      faults.push(
+        `Cannot resolve public TypeScript entry: ${finding.specifier} (${finding.reason})`,
+      )
+  }
   return Object.entries(candidate.exports).map(([entry, target]) => ({
     specifier: entry === "." ? candidate.name : candidate.name + entry.slice(1),
     source: candidate.path,

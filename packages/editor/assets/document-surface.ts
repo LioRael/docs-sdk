@@ -1,14 +1,21 @@
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
 type Span = readonly [number, number]
-type InlinePart = { value: string; mark?: "strong" | "emphasis" }
+type InlinePart = { value: string; mark?: "strong" | "emphasis" | "link"; linkId?: string }
+type SourceInline = InlinePart & { raw: string; linkSuffix?: string }
+type BoundLink = {
+  id: string
+  element: Element
+  href: string
+  source: SourceInline
+}
 type ProseTarget = {
   line: number
   range: Span
   blockRange: Span
   depth?: number
   value: string
-  inline?: (InlinePart & { raw: string })[]
+  inline?: SourceInline[]
 }
 type FieldTarget = { range: Span; value: string; syntax: "yaml" | "heading" }
 export interface EditSource {
@@ -21,18 +28,26 @@ export interface EditSource {
   description?: FieldTarget
 }
 
-type Block = { node: HTMLElement; target: Omit<ProseTarget, "line">; id: string }
+type Block = {
+  node: HTMLElement
+  target: Omit<ProseTarget, "line">
+  id: string
+  links?: BoundLink[]
+}
 type Region =
   | { kind: "body"; start: Comment; end: Comment; blocks: Block[] }
   | { kind: "field"; node: HTMLElement; target: FieldTarget }
 
 const atomMessage =
   "This selection crosses protected document content. Edit within the text or use Workbench."
+const linkBoundaryMessage =
+  "Edit inside the link text. Selections that cross a link cannot change its destination."
 const markupMessage =
   "This change cannot be saved without changing unsupported Markdown or layout. Use Undo or Workbench."
 const editableTag = /^(?:P|H[2-6])$/
 const editorField = "data-docs-editor-field"
 const editorBlock = "data-docs-editor-block"
+const editorLink = "data-docs-editor-inline-link"
 const editorHeadingLink = "data-docs-editor-heading-link"
 const generatedHeadingLink =
   ":scope > a[data-docs-heading-anchor]:not([data-docs-heading-permalink])"
@@ -76,7 +91,12 @@ function matches(article: HTMLElement, key: "title" | "description", target: Fie
   return found.length === 1 ? found[0] : undefined
 }
 
-function readInline(node: Element, reading = false, heading = false) {
+function readInline(
+  node: Element,
+  reading = false,
+  heading = false,
+  links?: ReadonlyMap<string, BoundLink>,
+) {
   const parts: InlinePart[] = []
   function visit(parent: ParentNode, mark?: InlinePart["mark"]) {
     for (const child of parent.childNodes) {
@@ -95,6 +115,16 @@ function readInline(node: Element, reading = false, heading = false) {
         visit(child, mark)
       } else if (!reading && heading && child.matches('a[href^="#"]') && !child.children.length) {
         visit(child, mark)
+      } else if (
+        !heading &&
+        !mark &&
+        child.matches(reading ? "a[href]" : `a[${editorLink}]:not([href])`) &&
+        !child.children.length
+      ) {
+        const id = child.getAttribute(editorLink) ?? undefined
+        const bound = id ? links?.get(id) : undefined
+        if (!reading && !bound) throw new Error(markupMessage)
+        parts.push({ value: child.textContent ?? "", mark: "link", linkId: id })
       } else if (
         !heading &&
         !mark &&
@@ -122,9 +152,19 @@ function inlineBoundary(value: string | undefined, atEnd: boolean) {
   return /[\p{P}\p{S}]/u.test(character) ? "punctuation" : "word"
 }
 
-function writeInline(parts: readonly InlinePart[], original?: ProseTarget["inline"]) {
+function writeInline(
+  parts: readonly InlinePart[],
+  original: ProseTarget["inline"],
+  links: ReadonlyMap<string, BoundLink>,
+) {
   return parts
     .map((part, index) => {
+      if (part.mark === "link") {
+        const bound = part.linkId ? links.get(part.linkId) : undefined
+        if (!bound?.source.linkSuffix || !part.value.trim()) throw new Error(markupMessage)
+        if (part.value === bound.source.value) return bound.source.raw
+        return "[" + literal(part.value) + bound.source.linkSuffix
+      }
       const existing = original?.[index]
       const left = inlineBoundary(parts[index - 1]?.value, true)
       const right = inlineBoundary(parts[index + 1]?.value, false)
@@ -179,7 +219,10 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
       else ordered.push(child)
     }
   }
-  const matchesByNode = new Map<HTMLElement, { stamp: string; target: ProseTarget }>()
+  const matchesByNode = new Map<
+    HTMLElement,
+    { stamp: string; target: ProseTarget; links?: BoundLink[] }
+  >()
   const counts = new Map<string, number>()
   for (const node of ordered) {
     if (!node || !editableTag.test(node.tagName)) continue
@@ -203,7 +246,20 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
     } catch {
       continue
     }
-    matchesByNode.set(node, { stamp, target })
+    const planned = target.inline?.filter((part) => part.mark === "link") ?? []
+    const rendered = depth === undefined ? [...node.querySelectorAll("a[href]")] : []
+    if (
+      planned.length !== rendered.length ||
+      rendered.some((element) => element.hasAttribute(editorLink))
+    )
+      continue
+    const links = planned.map((source, i) => ({
+      id: `${target.blockRange[0]}:${i}`,
+      element: rendered[i]!,
+      href: rendered[i]!.getAttribute("href")!,
+      source,
+    }))
+    matchesByNode.set(node, { stamp, target, links })
   }
   const groups: Block[][] = []
   let current: Block[] | undefined
@@ -223,12 +279,12 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
       current = []
       groups.push(current)
     }
-    current!.push({ node, target, id: String(target.blockRange[0]) })
+    current!.push({ node, target, id: String(target.blockRange[0]), links: match?.links })
   }
   return groups
 }
 
-function extractBlocks(fragment: DocumentFragment) {
+function extractBlocks(fragment: DocumentFragment, links: ReadonlyMap<string, BoundLink>) {
   const result: { id: string | null; depth?: number; value: string; inline: InlinePart[] }[] = []
   function visit(parent: ParentNode) {
     for (const child of parent.childNodes) {
@@ -240,13 +296,14 @@ function extractBlocks(fragment: DocumentFragment) {
       }
       if (!child.matches("p, h1, h2, h3, h4, h5, h6, div")) throw new Error(markupMessage)
       const depth = child.tagName.startsWith("H") ? Number(child.tagName.slice(1)) : undefined
-      const inline = readInline(child, false, depth !== undefined)
+      const inline = readInline(child, false, depth !== undefined, links)
       for (const part of inline) part.value = part.value.replace(/\u00a0/g, " ")
-      while (inline.length && !inline[0]!.value.trim()) inline.shift()
-      while (inline.length && !inline.at(-1)!.value.trim()) inline.pop()
+      while (inline.length && inline[0]!.mark !== "link" && !inline[0]!.value.trim()) inline.shift()
+      while (inline.length && inline.at(-1)!.mark !== "link" && !inline.at(-1)!.value.trim())
+        inline.pop()
       if (inline.length) {
-        inline[0]!.value = inline[0]!.value.trimStart()
-        inline.at(-1)!.value = inline.at(-1)!.value.trimEnd()
+        if (inline[0]!.mark !== "link") inline[0]!.value = inline[0]!.value.trimStart()
+        if (inline.at(-1)!.mark !== "link") inline.at(-1)!.value = inline.at(-1)!.value.trimEnd()
       }
       const value = inline.map((part) => part.value).join("")
       if (/[\r\n]/.test(value)) throw new Error(markupMessage)
@@ -262,7 +319,17 @@ function bodyReplacement(
   region: Extract<Region, { kind: "body" }>,
   range: Range,
 ) {
-  const blocks = extractBlocks(range.cloneContents())
+  const links = new Map(
+    region.blocks.flatMap((block) => (block.links ?? []).map((link) => [link.id, link] as const)),
+  )
+  const blocks = extractBlocks(range.cloneContents(), links)
+  const readLinks = blocks.flatMap((block) => block.inline.filter((part) => part.mark === "link"))
+  if (
+    readLinks.length !== links.size ||
+    [...links.keys()].some((id, index) => readLinks[index]?.linkId !== id) ||
+    readLinks.some((link) => !link.value.trim())
+  )
+    throw new Error(markupMessage)
   const title = region.blocks[0]?.target.depth === 1 ? region.blocks[0] : undefined
   if (title && (blocks[0]?.id !== title.id || blocks[0]?.depth !== 1 || !blocks[0]?.value))
     throw new Error("The document title must contain text.")
@@ -288,7 +355,7 @@ function bodyReplacement(
     const value =
       compatible && sameInline(block.inline, compatible.inline ?? [{ value: compatible.value }])
         ? source.source.slice(...compatible.range)
-        : writeInline(block.inline, compatible ? compatible.inline : undefined)
+        : writeInline(block.inline, compatible ? compatible.inline : undefined, links)
     const prefix = compatible
       ? source.source.slice(compatible.blockRange[0], compatible.range[0])
       : depth
@@ -366,6 +433,7 @@ export function mountDocumentSurface(
   const regions: Region[] = []
   const nodes = new Set<Element>()
   const bodyGroups = bodyPlan(article, source)
+  const boundLinks = bodyGroups.flatMap((group) => group.flatMap((block) => block.links ?? []))
   const joinedTitle = titleProseBlock(article, source, bodyGroups[0]?.[0])
   if (joinedTitle) bodyGroups[0]!.unshift(joinedTitle)
   let title: HTMLElement | undefined = joinedTitle?.node
@@ -386,7 +454,11 @@ export function mountDocumentSurface(
     const end = doc.createComment("docs editor end")
     first.before(start)
     last.after(end)
-    for (const { id, node, target } of blocks) {
+    for (const { id, node, target, links } of blocks) {
+      for (const link of links ?? []) {
+        link.element.setAttribute(editorLink, link.id)
+        link.element.removeAttribute("href")
+      }
       node.setAttribute(editorBlock, id)
       node.setAttribute(
         editorField,
@@ -488,7 +560,57 @@ export function mountDocumentSurface(
     return candidate
   }
 
+  let replacingLink = false
+
+  function wholeLinkReplacement(edit: Range, value: string) {
+    if (edit.collapsed || !value.trim() || /[\r\n]/.test(value)) return false
+    const link =
+      edit.startContainer.parentElement?.closest(`[${editorLink}]`) ??
+      (edit.startContainer instanceof Element && edit.startContainer.matches(`[${editorLink}]`)
+        ? edit.startContainer
+        : undefined)
+    if (!link || !link.contains(edit.endContainer) || edit.toString() !== link.textContent)
+      return false
+    // Chromium can unlink an anchor when typing over its entire label. Replace
+    // the inert wrapper in one native undo transaction, escaping inserted text.
+    const replacement = link.cloneNode(false) as Element
+    replacement.textContent = value
+    const selection = doc.getSelection()
+    if (!selection) return false
+    const whole = doc.createRange()
+    whole.selectNode(link)
+    selection.removeAllRanges()
+    selection.addRange(whole)
+    replacingLink = true
+    try {
+      if (doc.execCommand("insertHTML", false, replacement.outerHTML)) return true
+      selection.removeAllRanges()
+      selection.addRange(edit)
+      return false
+    } finally {
+      replacingLink = false
+    }
+  }
+
+  function linkBoundary(edit: StaticRange | Range, structural: boolean) {
+    // Preserve authored link identities without walking all links on each
+    // keystroke. Only a real range which starts and ends outside needs a scan.
+    const inside = (node: Node) =>
+      (node instanceof Element ? node : node.parentElement)?.closest(`[${editorLink}]`)
+    const start = inside(edit.startContainer)
+    const end = inside(edit.endContainer)
+    if (start || end) return start !== end || structural
+    if (edit.collapsed || !boundLinks.length) return false
+    const affected = doc.createRange()
+    affected.setStart(edit.startContainer, edit.startOffset)
+    affected.setEnd(edit.endContainer, edit.endOffset)
+    return Array.from(article.querySelectorAll(`[${editorLink}]`)).some((element) =>
+      affected.intersectsNode(element),
+    )
+  }
+
   function guard(event: InputEvent) {
+    if (replacingLink) return
     if (options.busy()) return event.preventDefault()
     if (/^history(?:Undo|Redo)$/.test(event.inputType)) return
     const selection = doc.getSelection()
@@ -521,7 +643,17 @@ export function mountDocumentSurface(
     ) {
       event.preventDefault()
       options.notice(atomMessage)
-    }
+    } else if (affected.some((edit) => linkBoundary(edit, event.inputType === "insertParagraph"))) {
+      event.preventDefault()
+      options.notice(linkBoundaryMessage)
+    } else if (
+      selected &&
+      event.inputType === "insertText" &&
+      !event.isComposing &&
+      event.data &&
+      wholeLinkReplacement(selected, event.data)
+    )
+      event.preventDefault()
   }
 
   function report() {
@@ -563,6 +695,7 @@ export function mountDocumentSurface(
       const selection = doc.getSelection()
       const edit = selection?.rangeCount ? selection.getRangeAt(0) : undefined
       if (!value || !edit || options.busy()) return
+      if (linkBoundary(edit, /[\r\n]/.test(value))) return options.notice(linkBoundaryMessage)
       if (
         !regions.some((region) => {
           const range = regionRange(doc, region)
@@ -574,19 +707,20 @@ export function mountDocumentSurface(
         })
       )
         return options.notice(atomMessage)
-      doc.execCommand("insertText", false, value)
+      if (!wholeLinkReplacement(edit, value)) doc.execCommand("insertText", false, value)
     },
     { signal },
   )
   article.addEventListener("drop", (event) => event.preventDefault(), { signal })
-  article.addEventListener(
-    "click",
-    (event) => {
-      if (event.target instanceof Element && event.target.closest(`[${editorBlock}] a[href^="#"]`))
-        event.preventDefault()
-    },
-    { signal },
-  )
+  function suppressNavigation(event: MouseEvent) {
+    if (
+      event.target instanceof Element &&
+      event.target.closest(`[${editorLink}], [${editorBlock}] a[href^="#"]`)
+    )
+      event.preventDefault()
+  }
+  article.addEventListener("click", suppressNavigation, { signal })
+  article.addEventListener("auxclick", suppressNavigation, { signal })
 
   return {
     draft() {
@@ -611,12 +745,16 @@ export function mountDocumentSurface(
         anchor.replaceChildren(...Array.from(node.childNodes))
         node.append(anchor)
       }
+      const linkByID = new Map(boundLinks.map((link) => [link.id, link]))
       for (const node of article.querySelectorAll(
-        `[${editorField}], [${editorBlock}], [${editorHeadingLink}]`,
+        `[${editorField}], [${editorBlock}], [${editorHeadingLink}], [${editorLink}]`,
       )) {
+        const link = linkByID.get(node.getAttribute(editorLink) ?? "")
+        if (link) node.setAttribute("href", link.href)
         node.removeAttribute(editorField)
         node.removeAttribute(editorBlock)
         node.removeAttribute(editorHeadingLink)
+        node.removeAttribute(editorLink)
       }
       for (const [node, value] of originalAtomAttributes) {
         if (value === null) node.removeAttribute("contenteditable")

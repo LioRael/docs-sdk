@@ -861,6 +861,11 @@
       }
     },
     {
+      "name": "@docs-sdk-dev/editor",
+      "version": null,
+      "entries": {}
+    },
+    {
       "name": "@docs-sdk-dev/linker",
       "version": "0.6.0",
       "entries": {
