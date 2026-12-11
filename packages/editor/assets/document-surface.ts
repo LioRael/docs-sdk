@@ -47,6 +47,7 @@ type ListRegion = {
   node: HTMLElement
   range: Span
   marker: string
+  numbering?: { start: number; suffix: string }
   eol: string
   items: ReadonlyMap<string, FieldTarget>
   end?: Comment
@@ -467,17 +468,20 @@ function titleProseBlock(article: HTMLElement, source: EditSource, first: Block 
   } satisfies Block
 }
 
-/** Restrict native list structure to contiguous, plain, tight lists with uniform markers. */
+/** Restrict native list structure to contiguous, plain, tight lists with proven numbering. */
 function literalListRegion(
   source: string,
   list: HTMLElement,
   fields: ReadonlyMap<HTMLElement, FieldTarget>,
 ): ListRegion | undefined {
   if (!list.matches("ul, ol") || !list.children.length) return
-  const markerPattern = list.matches("ol") ? /^\d{1,9}[.)] $/ : /^[-+*] $/
+  const ordered = list.matches("ol")
+  const markerPattern = ordered ? /^\d{1,9}[.)] $/ : /^[-+*] $/
   const items = new Map<string, FieldTarget>()
   const eol = source.includes("\r\n") ? "\r\n" : "\n"
   let marker: string | undefined
+  let numbering: ListRegion["numbering"]
+  let uniform = true
   let first = -1
   let end = -1
   for (const child of list.children) {
@@ -487,15 +491,37 @@ function literalListRegion(
     if (!field || !key || items.has(key)) return
     const start = source.lastIndexOf("\n", field.range[0] - 1) + 1
     const prefix = source.slice(start, field.range[0])
-    if (!markerPattern.test(prefix) || (marker !== undefined && marker !== prefix)) return
+    if (!markerPattern.test(prefix)) return
     if (end >= 0 && source.slice(end, start) !== eol) return
-    if (first < 0) first = start
-    marker = prefix
+    if (first < 0) {
+      first = start
+      marker = prefix
+      if (ordered) {
+        const start = Number(prefix.slice(0, -2))
+        const suffix = prefix.slice(-2)
+        // Zero-padded or irregular numbering is editable as labels only,
+        // unless all items use the same literal marker as before.
+        if (prefix === start + suffix) numbering = { start, suffix }
+      }
+    } else {
+      if (marker !== prefix) uniform = false
+      if (numbering && prefix !== numbering.start + items.size + numbering.suffix)
+        numbering = undefined
+      if (!uniform && !numbering) return
+    }
     end = field.range[1]
     items.set(key, field)
   }
   if (!marker || first < 0) return
-  return { kind: "list", node: list, range: [first, end], marker, eol, items }
+  return {
+    kind: "list",
+    node: list,
+    range: [first, end],
+    marker,
+    ...(!uniform && numbering && { numbering }),
+    eol,
+    items,
+  }
 }
 
 function listExitParagraphs(list: ListRegion) {
@@ -528,7 +554,7 @@ function listReplacement(article: HTMLElement, source: EditSource, list: ListReg
   )
     throw new Error(markupMessage)
   const seen = new Set<string>()
-  const value = Array.from(list.node.children, (item) => {
+  const value = Array.from(list.node.children, (item, index) => {
     if (!item.matches("li")) throw new Error(markupMessage)
     const parts = readInline(item)
     if (parts.some((part) => part.mark)) throw new Error(markupMessage)
@@ -539,7 +565,10 @@ function listReplacement(article: HTMLElement, source: EditSource, list: ListReg
     if (key) seen.add(key)
     const label =
       original?.value === value ? source.source.slice(...original.range) : literal(value)
-    return list.marker + label
+    if (!list.numbering) return list.marker + label
+    const number = list.numbering.start + index
+    if (number > 999_999_999) throw new Error(markupMessage)
+    return number + list.numbering.suffix + label
   }).join(list.eol)
   if (!list.end || list.node.nextSibling === list.end) return value
   const paragraphs = listExitParagraphs(list)
@@ -834,7 +863,8 @@ export function mountDocumentSurface(
     const item = anchor?.closest("li")
     if (!(item instanceof HTMLElement) || item.parentElement !== list.node) return true
     if (action === "insertParagraph") {
-      if (dataText(item.textContent)) return false
+      if (dataText(item.textContent))
+        return !!list.numbering && list.numbering.start + list.node.children.length > 999_999_999
       return !(
         edit.collapsed &&
         item === list.node.lastElementChild &&

@@ -1477,7 +1477,7 @@ test("DevTools edits literal list labels without renumbering or restructuring th
   const root = await mkdtemp(resolve(".docs-sdk/editor-literal-list-"))
   const file = join(root, "content/pages/start.md")
   const original =
-    "# Start\r\n\r\n* First label\r\n\r\n* Second label\r\n\r\n7)   Seventh label\r\n\r\n9) Next label\r\n\r\n- [ ] Task item\r\n- Parent item\r\n  - Nested item\r\n"
+    "# Start\r\n\r\n* First label\r\n\r\n* Second label\r\n\r\n7)   Seventh label\r\n\r\n9) Next label\r\n\r\n- [ ] Task item\r\n- Parent item\r\n  - Nested item\r\n\r\nKeep custom numbering.\r\n\r\n3. Third label\r\n9. Another label\r\n"
   await mkdir(join(root, "content/pages"), { recursive: true })
   await writeFile(file, original)
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
@@ -1500,6 +1500,12 @@ test("DevTools edits literal list labels without renumbering or restructuring th
       "contenteditable",
       "false",
     )
+    const irregular = page.locator("#main .prose > ol").last().locator(":scope > li")
+    await expect(irregular.first()).toHaveAttribute("data-docs-editor-field", "list-item")
+    await irregular.first().click()
+    await irregular.first().evaluate((item) => getSelection()!.setPosition(item.firstChild!, 5))
+    await page.keyboard.press("Enter")
+    await expect(irregular).toHaveText(["Third label", "Another label"])
     await bullet.click()
     await page.evaluate(() => {
       const [first, second] = document.querySelectorAll("#main .prose > ul:first-of-type > li > p")
@@ -1529,7 +1535,7 @@ test("DevTools edits literal list labels without renumbering or restructuring th
     expect(await readFile(file, "utf8")).toBe(
       original.replace("Second label", "新的条目").replace("Seventh label", "Renamed \\[7\\]"),
     )
-    await expect(page.locator("#main .prose > ol")).toHaveAttribute("start", "7")
+    await expect(page.locator("#main .prose > ol").first()).toHaveAttribute("start", "7")
     await openEditor()
     await expect(numbered).toHaveText("Renamed [7]")
     await expect(numbered).toHaveAttribute("data-docs-editor-field", "list-item")
@@ -1539,16 +1545,29 @@ test("DevTools edits literal list labels without renumbering or restructuring th
   }
 })
 
-for (const { marker, tag, name } of [
-  { marker: "+", tag: "ul", name: "bullet" },
-  { marker: "7)", tag: "ol", name: "uniform ordered" },
+for (const { markers, expected, tag, name, start } of [
+  { markers: ["+", "+"], expected: ["+", "+", "+"], tag: "ul", name: "bullet" },
+  {
+    markers: ["7)", "7)"],
+    expected: ["7)", "7)", "7)"],
+    tag: "ol",
+    name: "uniform ordered",
+    start: "7",
+  },
+  {
+    markers: ["9)", "10)"],
+    expected: ["9)", "10)", "11)"],
+    tag: "ol",
+    name: "sequential ordered",
+    start: "9",
+  },
 ])
   test(`DevTools splits and rejoins a literal ${name} list with native history`, async ({
     page,
   }, info) => {
     const root = await mkdtemp(resolve(".docs-sdk/editor-native-list-"))
     const file = join(root, "content/pages/start.md")
-    const original = `# Start\r\n\r\nLead paragraph.\r\n\r\n${marker} First part Second part\r\n${marker} Leave this item.\r\n\r\nFollowing paragraph.\r\n`
+    const original = `# Start\r\n\r\nLead paragraph.\r\n\r\n${markers[0]} First part Second part\r\n${markers[1]} Leave this item.\r\n\r\nFollowing paragraph.\r\n`
     await mkdir(join(root, "content/pages"), { recursive: true })
     await writeFile(file, original)
     await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
@@ -1571,7 +1590,7 @@ for (const { marker, tag, name } of [
       await page.keyboard.press("Backspace")
       await expect(list).toBeVisible()
       await expect(items).toHaveCount(2)
-      if (tag === "ol") await expect(list).toHaveAttribute("start", "7")
+      if (start) await expect(list).toHaveAttribute("start", start)
       await items.first().evaluate((item) => getSelection()!.setPosition(item.firstChild!, 11))
       await page.keyboard.press("Enter")
       await expect(items).toHaveText(["First part", "Second part", "Leave this item."])
@@ -1656,8 +1675,8 @@ for (const { marker, tag, name } of [
       expect(await readFile(file, "utf8")).toBe(
         original
           .replace(
-            `${marker} First part Second part`,
-            `${marker} First part\r\n${marker} New Second part`,
+            `${markers[0]} First part Second part\r\n${markers[1]} Leave this item.`,
+            `${expected[0]} First part\r\n${expected[1]} New Second part\r\n${expected[2]} Leave this item.`,
           )
           .replace(
             "Following paragraph.",
@@ -1669,7 +1688,7 @@ for (const { marker, tag, name } of [
       await expect(nextProse).toHaveText("Following paragraph.")
       await expect(items.nth(1)).toHaveAttribute("data-docs-editor-field", "list-item")
       await expect(items.nth(1)).toHaveText("New Second part")
-      if (tag === "ol") await expect(list).toHaveAttribute("start", "7")
+      if (start) await expect(list).toHaveAttribute("start", start)
     } finally {
       await server.close()
       await rm(root, { recursive: true, force: true })
