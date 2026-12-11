@@ -1993,3 +1993,68 @@ createRoot(document.querySelector("#controls")).render(h(StrictMode, null, h(Con
     await rm(fixture, { recursive: true, force: true })
   }
 })
+
+test("DevTools keeps keyboard copy and cut in one native document surface", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-native-cut-"))
+  const file = join(root, "content/pages/start.md")
+  const original =
+    "# Native editing\r\n\r\nFirst Alpha\r\n\r\nBeta stays\r\n\r\n```js\r\nconst protectedValue = 1\r\n```\r\n\r\nAfter code.\r\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const prose = page.locator("#main .prose > p")
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    await expect(prose.first()).toHaveAttribute("data-docs-editor-block")
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+    const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+    await prose.nth(1).click()
+    await page.keyboard.press("Home")
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Shift+ArrowLeft")
+    expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe("Alpha")
+    await page.keyboard.press("Control+c")
+    expect((await clipboard()).trim()).toBe("Alpha")
+    await page.evaluate(() => navigator.clipboard.writeText("clipboard sentinel"))
+    await page.keyboard.press("Control+x")
+    await expect(prose.first()).toHaveText("First Beta stays")
+    expect((await clipboard()).trim()).toBe("Alpha")
+    await page.keyboard.press("Control+z")
+    await expect(prose.first()).toHaveText("First Alpha")
+    await expect(prose.nth(1)).toHaveText("Beta stays")
+    await page.keyboard.press("Control+Shift+z")
+    await expect(prose.first()).toHaveText("First Beta stays")
+
+    const code = page.locator("#main .prose pre").first()
+    await expect(code).toContainText("protectedValue")
+    await prose.last().click()
+    await prose.last().evaluate((after) => {
+      const before = after.parentElement!.querySelector("p")!
+      getSelection()!.setBaseAndExtent(after.firstChild!, 2, before.firstChild!, 6)
+    })
+    await page.keyboard.press("Control+c")
+    expect(await clipboard()).toContain("protectedValue")
+    await page.keyboard.press("Control+x")
+    await expect(page.getByRole("status")).toContainText("protected document content")
+    await expect(code).toContainText("protectedValue")
+    await expect(prose.last()).toHaveText("After code.")
+    await expect(prose.first()).toHaveText("First Beta stays")
+
+    const reloaded = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await reloaded
+    expect(await readFile(file, "utf8")).toBe(
+      original.replace("First Alpha\r\n\r\nBeta stays", "First Beta stays"),
+    )
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
