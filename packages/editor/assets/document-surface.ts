@@ -38,9 +38,18 @@ type Block = {
   id: string
   links?: BoundLink[]
 }
+type ListRegion = {
+  kind: "list"
+  node: HTMLElement
+  range: Span
+  marker: string
+  eol: string
+  items: ReadonlyMap<string, FieldTarget>
+}
 type Region =
   | { kind: "body"; start: Comment; end: Comment; blocks: Block[] }
   | { kind: "field"; node: HTMLElement; target: FieldTarget }
+  | ListRegion
 
 const atomMessage =
   "This selection crosses protected document content. Edit within the text or use Workbench."
@@ -75,7 +84,7 @@ function contains(range: Range, node: Node, offset: number) {
 
 function regionRange(doc: Document, region: Region) {
   const range = doc.createRange()
-  if (region.kind === "field") range.selectNodeContents(region.node)
+  if (region.kind !== "body") range.selectNodeContents(region.node)
   else {
     if (!region.start.isConnected || !region.end.isConnected) throw new Error(markupMessage)
     range.setStartAfter(region.start)
@@ -418,6 +427,61 @@ function titleProseBlock(article: HTMLElement, source: EditSource, first: Block 
   } satisfies Block
 }
 
+/** Restrict native list structure to contiguous authored, plain, tight bullets. */
+function literalListRegion(
+  source: string,
+  list: HTMLElement,
+  fields: ReadonlyMap<HTMLElement, FieldTarget>,
+): ListRegion | undefined {
+  if (!list.matches("ul") || !list.children.length) return
+  const items = new Map<string, FieldTarget>()
+  const eol = source.includes("\r\n") ? "\r\n" : "\n"
+  let marker: string | undefined
+  let first = -1
+  let end = -1
+  for (const child of list.children) {
+    if (!(child instanceof HTMLElement) || !child.matches("li") || child.children.length) return
+    const field = fields.get(child)
+    const key = child.getAttribute("data-docs-editor-source")
+    if (!field || !key || items.has(key)) return
+    const start = source.lastIndexOf("\n", field.range[0] - 1) + 1
+    const prefix = source.slice(start, field.range[0])
+    if (!/^[-+*] $/.test(prefix) || (marker !== undefined && marker !== prefix)) return
+    if (end >= 0 && source.slice(end, start) !== eol) return
+    if (first < 0) first = start
+    marker = prefix
+    end = field.range[1]
+    items.set(key, field)
+  }
+  if (!marker || first < 0) return
+  return { kind: "list", node: list, range: [first, end], marker, eol, items }
+}
+
+function listReplacement(article: HTMLElement, source: EditSource, list: ListRegion) {
+  if (
+    !article.contains(list.node) ||
+    !list.node.children.length ||
+    Array.from(list.node.childNodes).some(
+      (child) => child.nodeType === 3 && child.textContent?.trim(),
+    )
+  )
+    throw new Error(markupMessage)
+  const seen = new Set<string>()
+  return Array.from(list.node.children, (item) => {
+    if (!item.matches("li")) throw new Error(markupMessage)
+    const parts = readInline(item)
+    if (parts.some((part) => part.mark)) throw new Error(markupMessage)
+    const value = dataText(parts.map((part) => part.value).join(""))
+    if (!value) throw new Error("Add text to the new list item before saving.")
+    const key = item.getAttribute("data-docs-editor-source")
+    const original = key && !seen.has(key) ? list.items.get(key) : undefined
+    if (key) seen.add(key)
+    const label =
+      original?.value === value ? source.source.slice(...original.range) : literal(value)
+    return list.marker + label
+  }).join(list.eol)
+}
+
 export function mountDocumentSurface(
   article: HTMLElement,
   source: EditSource,
@@ -470,6 +534,7 @@ export function mountDocumentSurface(
     const stamp = item.getAttribute("data-docs-editor-source")!
     counts.set(stamp, (counts.get(stamp) ?? 0) + 1)
   }
+  const listFields = new Map<HTMLElement, FieldTarget>()
   for (const item of items) {
     const stamp = item.getAttribute("data-docs-editor-source")!
     const target = listByStamp.get(stamp)
@@ -483,6 +548,19 @@ export function mountDocumentSurface(
     if (!node || node.childElementCount || dataText(node.textContent) !== target.value) continue
     node.setAttribute(editorField, "list-item")
     nodes.add(node)
+    listFields.set(node, target)
+  }
+  const nativeLists = new Map<HTMLElement, ListRegion | undefined>()
+  for (const [node, target] of listFields) {
+    const list = node.parentElement
+    if (list?.matches("ul")) {
+      if (!nativeLists.has(list)) {
+        const region = literalListRegion(source.source, list, listFields)
+        nativeLists.set(list, region)
+        if (region) regions.push(region)
+      }
+      if (nativeLists.get(list)) continue
+    }
     regions.push({ kind: "field", node, target })
   }
   for (const blocks of bodyGroups) {
@@ -584,6 +662,10 @@ export function mountDocumentSurface(
           span: region.target.range,
           value: region.target.syntax === "yaml" ? JSON.stringify(value) : literal(value),
         })
+      } else if (region.kind === "list") {
+        const value = listReplacement(article, source, region)
+        if (value !== source.source.slice(...region.range))
+          changes.push({ span: region.range, value })
       } else {
         const span = [
           region.blocks[0]!.target.blockRange[0],
@@ -653,24 +735,31 @@ export function mountDocumentSurface(
     )
   }
 
-  function atListBoundary(
-    field: FieldTarget,
-    node: HTMLElement,
-    edit: Range | undefined,
-    action: string,
-  ) {
-    if (
-      field.syntax !== "list" ||
-      !edit?.collapsed ||
-      !/^delete.*(?:Backward|Forward)$/.test(action)
-    )
-      return false
+  function atListBoundary(node: HTMLElement, edit: Range | undefined, action: string) {
+    if (!edit?.collapsed || !/^delete.*(?:Backward|Forward)$/.test(action)) return false
     if (!node.contains(edit.startContainer)) return true
     const edge = doc.createRange()
     edge.selectNodeContents(node)
     if (action.endsWith("Backward")) edge.setEnd(edit.startContainer, edit.startOffset)
     else edge.setStart(edit.endContainer, edit.endOffset)
     return !edge.toString().trim()
+  }
+
+  function listStructureBlocked(list: ListRegion, edit: Range | undefined, action: string) {
+    if (!edit) return true
+    const anchor =
+      edit.startContainer instanceof Element
+        ? edit.startContainer
+        : edit.startContainer.parentElement
+    const item = anchor?.closest("li")
+    if (!(item instanceof HTMLElement) || item.parentElement !== list.node) return true
+    if (action === "insertParagraph") return !dataText(item.textContent)
+    if (
+      (action.endsWith("Backward") && item === list.node.firstElementChild) ||
+      (action.endsWith("Forward") && item === list.node.lastElementChild)
+    )
+      return atListBoundary(item, edit, action)
+    return false
   }
 
   function guard(event: InputEvent) {
@@ -706,7 +795,9 @@ export function mountDocumentSurface(
       /^format|^insert(?:OrderedList|UnorderedList|FromDrop|LineBreak)$/.test(event.inputType) ||
       (allowed.kind === "field" &&
         (event.inputType === "insertParagraph" ||
-          atListBoundary(allowed.target, allowed.node, selected, event.inputType)))
+          (allowed.target.syntax === "list" &&
+            atListBoundary(allowed.node, selected, event.inputType)))) ||
+      (allowed.kind === "list" && listStructureBlocked(allowed, selected, event.inputType))
     ) {
       event.preventDefault()
       options.notice(atomMessage)
@@ -919,7 +1010,7 @@ export function mountDocumentSurface(
           return (
             contains(range, edit.startContainer, edit.startOffset) &&
             contains(range, edit.endContainer, edit.endOffset) &&
-            (region.kind !== "field" || !/[\r\n]/.test(value))
+            (region.kind === "body" || !/[\r\n]/.test(value))
           )
         })
       )
