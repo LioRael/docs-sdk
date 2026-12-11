@@ -81,10 +81,25 @@ export function compileMarkdown(
   preparedTree?: ReturnType<typeof parseMdx>,
   renderPlan = false,
   captureTree?: (tree: ReturnType<typeof parseMdx>) => void,
+  editorRevision?: string,
 ) {
   rejectUnscopedAccess(text, source)
   const isMdx = source.endsWith(".mdx")
   const tree = preparedTree ?? (isMdx ? parseMdx(text) : parser.parse(text))
+  const editorialOrigins =
+    editorRevision && !preparedTree
+      ? new Map(
+          tree.children.flatMap((node) => {
+            if (node.type !== "paragraph" && node.type !== "heading") return []
+            const [child] = node.children
+            const start = node.position?.start
+            if (start?.offset === undefined || node.children.length !== 1 || child?.type !== "text")
+              return []
+            const tag = node.type === "paragraph" ? "p" : `h${node.depth}`
+            return [[start.offset, { tag, stamp: editorRevision + ":" + start.line }] as const]
+          }),
+        )
+      : undefined
   const losses: ProjectionLoss[] = []
   const origins = renderPlan
     ? new Map<number, import("./render-plan.js").SemanticRenderOrigin>()
@@ -143,6 +158,7 @@ export function compileMarkdown(
     losses,
     reprint: isMdx || shorthand || preparedTree !== undefined,
     origins,
+    editorialOrigins,
   })
   const islands = new Map<string, Omit<NonNullable<Artifact["islands"]>[number], "name">>()
   const embeddedExamples: NonNullable<ComponentNode["example"]>[] = []
@@ -204,6 +220,7 @@ function prepareProjection(
     losses = [],
     reprint = false,
     origins,
+    editorialOrigins,
   }: {
     section?: string
     headingLevel?: number
@@ -212,6 +229,7 @@ function prepareProjection(
     losses?: ProjectionLoss[]
     reprint?: boolean
     origins?: ReadonlyMap<number, import("./render-plan.js").SemanticRenderOrigin>
+    editorialOrigins?: ReadonlyMap<number, { tag: string; stamp: string }>
   } = {},
 ) {
   let changed = reprint
@@ -445,6 +463,15 @@ function prepareProjection(
     search: () => visibleMarkdownText(tree, false),
     web() {
       const hast = html.runSync(tree)
+      // Stamp only the actual top-level HTML element produced from a literal authored node.
+      // Apply after sanitization, so source HTML cannot supply an editor stamp itself.
+      if (editorialOrigins?.size)
+        for (const node of (hast as HastNode).children ?? []) {
+          const offset = node.position?.start.offset
+          const origin = offset === undefined ? undefined : editorialOrigins.get(offset)
+          if (origin && node.type === "element" && node.tagName === origin.tag)
+            node.properties = { ...node.properties, dataDocsEditorSource: origin.stamp }
+        }
       const { semanticEntries, headingSourceIndexes, ...anchors } = anchorElements(
         hast as HastNode,
         custom,

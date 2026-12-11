@@ -652,9 +652,10 @@ export function project(
   candidate?: { file: string; text: string },
   fragments?: Parameters<typeof createCompiler>[1],
   assemblies?: ReturnType<typeof createPageAssemblyCache>,
-  options?: { renderPlan?: boolean; includeDrafts?: boolean },
+  options?: { renderPlan?: boolean; includeDrafts?: boolean; editorSource?: boolean },
 ) {
   const includeDrafts = options?.includeDrafts === true
+  const editorSource = options?.editorSource === true
   const draftFiles = new Set<string>()
   const restrictions = new AsyncLocalStorage<ReadonlySet<string>>()
   // An unsaved page an editor compiles with `draft` replaces the file for that compilation only.
@@ -1061,6 +1062,7 @@ export function project(
       },
       ...(hasValueLayers && { namedValues }),
       renderPlan,
+      editorSource,
       documentProps: documentValues?.props,
       captureTree,
       dimensions,
@@ -2296,6 +2298,7 @@ export function project(
                 scoped?.definitions(page),
                 projectionFacts,
                 composed ? compositionRevision : undefined,
+                ...(editorSource ? ["editor-source"] : []),
               ])
             },
             persist,

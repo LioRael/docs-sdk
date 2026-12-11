@@ -1,7 +1,7 @@
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
 type Span = readonly [number, number]
-type ProseTarget = { range: Span; blockRange: Span; depth?: number; value: string }
+type ProseTarget = { line: number; range: Span; blockRange: Span; depth?: number; value: string }
 type FieldTarget = { range: Span; value: string; syntax: "yaml" | "heading" }
 export interface EditSource {
   file: string
@@ -70,14 +70,9 @@ function matches(article: HTMLElement, key: "title" | "description", target: Fie
 
 function bodyPlan(article: HTMLElement, source: EditSource) {
   const allowed = new Set(source.bodySections)
-  const id = (depth: number | undefined, value: string) => `${depth ?? 0}:${value}`
-  const byText = new Map<string, ProseTarget[]>()
-  for (const target of source.prose) {
-    const key = id(target.depth, target.value)
-    const items = byText.get(key) ?? []
-    items.push(target)
-    byText.set(key, items)
-  }
+  const byStamp = new Map(
+    source.prose.map((target) => [`${source.revision}:${target.line}`, target]),
+  )
   // Preserve order across the existing heading/prose wrappers. Any opaque
   // peer ends an editable run, even when it has no visible text (e.g. an image).
   const ordered: (HTMLElement | null)[] = []
@@ -91,30 +86,32 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
       else ordered.push(child)
     }
   }
-  const rendered = new Map<string, HTMLElement[]>()
-  const keys = new Map<HTMLElement, string>()
+  const matchesByNode = new Map<HTMLElement, { stamp: string; target: ProseTarget }>()
+  const counts = new Map<string, number>()
   for (const node of ordered) {
     if (!node || !editableTag.test(node.tagName)) continue
+    const stamp = node.getAttribute("data-docs-editor-source")
+    if (!stamp) continue
+    counts.set(stamp, (counts.get(stamp) ?? 0) + 1)
+    const target = byStamp.get(stamp)
+    if (!target) continue
     const headingLink = node.tagName !== "P" && node.querySelector(generatedHeadingLink)
     const text = headingLink || node
-    if (text.children.length || (headingLink && node.children.length !== 1)) continue
-    const key = id(
-      node.tagName === "P" ? undefined : Number(node.tagName.slice(1)),
-      text.textContent,
+    const depth = node.tagName === "P" ? undefined : Number(node.tagName.slice(1))
+    if (
+      text.children.length ||
+      (headingLink && node.children.length !== 1) ||
+      target.depth !== depth ||
+      target.value !== text.textContent
     )
-    const duplicates = rendered.get(key) ?? []
-    duplicates.push(node)
-    rendered.set(key, duplicates)
-    keys.set(node, key)
+      continue
+    matchesByNode.set(node, { stamp, target })
   }
   const groups: Block[][] = []
   let current: Block[] | undefined
   for (const node of ordered) {
-    const key = node && keys.get(node)
-    const target =
-      key && rendered.get(key)?.length === 1 && byText.get(key)?.length === 1
-        ? byText.get(key)![0]
-        : undefined
+    const match = node && matchesByNode.get(node)
+    const target = match && counts.get(match.stamp) === 1 ? match.target : undefined
     if (!node || !target) {
       current = undefined
       continue

@@ -27,6 +27,7 @@ export { buildPhases, startBuildPhase, type BuildPhaseProfile } from "./build-ph
 export interface BuildOptions {
   phasesMs?: BuildPhaseProfile
   includeDrafts?: boolean
+  editorSource?: boolean
   projections?: ProjectionCache
   assemblies?: ReturnType<typeof createPageAssemblyCache>
   builders?: OutputBuilders
@@ -47,6 +48,7 @@ export async function buildSnapshot(
   {
     phasesMs,
     includeDrafts,
+    editorSource,
     projections,
     assemblies,
     builders = {},
@@ -92,6 +94,7 @@ export async function buildSnapshot(
   const analysis = await prepareProjectAnalysis(root, snapshot, {
     sourceHost,
     includeDrafts,
+    editorSource,
     projections: projections ?? disk?.cache,
     assemblies: pageAssemblies,
     sourceAssemblies: assemblies,

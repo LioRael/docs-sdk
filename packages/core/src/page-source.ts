@@ -102,6 +102,7 @@ export function inspectPageFrontmatter(lines: string[], source: string) {
 /** Find literal one-line text in top-level prose without crossing syntax or MDX component boundaries. */
 export function pageProseSpans(source: string, bodyStart: number, file: string) {
   const body = source.slice(bodyStart)
+  const precedingLines = source.slice(0, bodyStart).split("\n").length - 1
   const tree = file.endsWith(".mdx") ? parseMdx(body) : pageMarkdownParser.parse(body)
   return tree.children.flatMap((block) => {
     if (block.type !== "paragraph" && block.type !== "heading") return []
@@ -118,6 +119,7 @@ export function pageProseSpans(source: string, bodyStart: number, file: string) 
     const blockPosition = block.position!
     return [
       {
+        line: precedingLines + blockPosition.start.line,
         range: [bodyStart + start, bodyStart + end] as const,
         blockRange: [
           bodyStart + blockPosition.start.offset!,

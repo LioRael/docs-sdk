@@ -478,9 +478,10 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
         const section = Array.from(main.querySelectorAll("p")).find(
           (paragraph) => paragraph.textContent === "First paragraph.",
         )!
-        const rects = [main, main.querySelector("h1")!, section].map((node) =>
-          node.getBoundingClientRect().toJSON(),
-        )
+        const rects = [main, main.querySelector("h1")!, section].map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect()
+          return { x, y, width, height }
+        })
         const scroll = (node: Element | null): number[] =>
           node ? [node.scrollTop, ...scroll(node.parentElement)] : []
         return { rects, scroll: scroll(section) }
@@ -727,6 +728,94 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
   }
 })
 
+test("DevTools edits only the selected copy of repeated source text", async ({ page }, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-repeat-"))
+  const file = join(root, "content/pages/start.md")
+  const original = [
+    "# Repeated text",
+    "",
+    "## First section",
+    "",
+    "重复文案。",
+    "",
+    "**重复文案。**",
+    "",
+    "重复文案。",
+    "",
+    "## Second section",
+    "",
+    "重复文案。",
+    "",
+  ].join("\n")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const url = new URL("/start/", server.url).href
+  const edited = "选中的段落。"
+  const copies = () => page.locator("#main .prose > p").filter({ hasText: /^重复文案。$/ })
+  const open = async () => {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+  }
+  try {
+    await page.goto(url)
+    await open()
+    await expect(copies()).toHaveCount(4)
+    const first = copies().nth(0)
+    const protectedCopy = copies().nth(1)
+    const selected = copies().nth(2)
+    const later = copies().nth(3)
+    await expect(first).toHaveAttribute("data-docs-editor-block")
+    await expect(protectedCopy).toHaveAttribute("contenteditable", "false")
+    await expect(selected).toHaveAttribute("data-docs-editor-block")
+    await expect(later).toHaveAttribute("data-docs-editor-block")
+    expect(await selected.getAttribute("data-docs-editor-block")).not.toBe(
+      await first.getAttribute("data-docs-editor-block"),
+    )
+    await page.evaluate(() => {
+      const [before, , after] = document.querySelectorAll("#main .prose > p")
+      const range = document.createRange()
+      range.setStart(before!.firstChild!, 1)
+      range.setEnd(after!.firstChild!, 1)
+      const selection = getSelection()!
+      selection.removeAllRanges()
+      selection.addRange(range)
+    })
+    await page.keyboard.press("Backspace")
+    await expect(page.getByRole("status")).toContainText("protected document content")
+    // Use a stable locator even after the selected copy's text has changed.
+    const paragraph = page.locator("#main .prose > p").nth(2)
+    await paragraph.click()
+    const caret = await paragraph.evaluate((node) => getSelection()?.anchorNode === node.firstChild)
+    expect(caret).toBe(true)
+    await paragraph.selectText()
+    await page.keyboard.insertText(edited)
+    await expect(paragraph).toHaveText(edited)
+    await page.keyboard.press("Control+z")
+    await expect(paragraph).toHaveText("重复文案。")
+    await page.keyboard.press("Control+Shift+z")
+    await expect(paragraph).toHaveText(edited)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
+    await expect(paragraph).toHaveText(edited)
+    expect(await readFile(file, "utf8")).toBe(
+      original.replace("**重复文案。**\n\n重复文案。", "**重复文案。**\n\n" + edited),
+    )
+    await page.goto(url)
+    await open()
+    await expect(paragraph).toHaveAttribute("data-docs-editor-block")
+    await expect(paragraph).toHaveText(edited)
+    await expect(copies()).toHaveCount(3)
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools sidebar reviews and creates a sibling and renames its title without moving the URL", async ({
   page,
 }, info) => {
@@ -823,7 +912,7 @@ test("production Site builds and servers do not include local editing code", asy
         const contents = await readFile(join(output, file), "utf8")
         if (file.endsWith(".html")) expect(contents, file).not.toContain('id="docs-dev-toolbar"')
         expect(contents, file).not.toMatch(
-          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|docs-dev-caret-cue|Loading local source|inline-source/,
+          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|docs-dev-caret-cue|data-docs-editor-source|Loading local source|inline-source/,
         )
       }
       const server = ssr
