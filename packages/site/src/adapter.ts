@@ -606,8 +606,15 @@ export async function buildSiteAssets(
     if (theme.documentComponents) {
       const componentCss = compileGeneratedStyle(theme.documentComponents) + combined
       await stylesheet(componentCss, "document-components")
+      const callout = theme.features.find(({ feature }) => feature === "callout")?.css
+      if (callout) await stylesheet(componentCss + callout, "document-components-callout")
       if (theme.sidebarDisclosure) {
         await stylesheet(componentCss + theme.sidebarDisclosure, "sidebar-document-components")
+        if (callout)
+          await stylesheet(
+            componentCss + theme.sidebarDisclosure + callout,
+            "sidebar-document-components-callout",
+          )
       }
     }
     await stylesheet(compileGeneratedStyle(theme.codeLines), "code-lines")

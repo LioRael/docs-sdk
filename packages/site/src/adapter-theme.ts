@@ -246,8 +246,6 @@ ${responsive}
       .map(({ css }) => css)
       .join("\n")
     features.push({ feature: "article-rich", css })
-    const callout = features.find(({ feature }) => feature === "callout")
-    if (callout) features.push({ feature: "article-rich-callout", css: css + callout.css })
   }
   return {
     base: styles(),

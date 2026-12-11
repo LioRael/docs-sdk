@@ -30,7 +30,6 @@ export function planPageResources(
       feature !== "dimension-motion-outline" &&
       feature !== "article-controls" &&
       feature !== "article-rich" &&
-      feature !== "article-rich-callout" &&
       feature !== "article-tables" &&
       feature !== "docked-outline" &&
       feature !== "outline-range" &&
@@ -39,6 +38,8 @@ export function planPageResources(
       feature !== "repository" &&
       feature !== "sidebar-theme" &&
       feature !== "sidebar-document-components" &&
+      feature !== "document-components-callout" &&
+      feature !== "sidebar-document-components-callout" &&
       feature !== "search-overlay",
   )
   let diagram = false
@@ -151,16 +152,25 @@ export function planPageResources(
     features.delete("article")
     features.delete("article-controls")
     features.delete("article-tables")
-    if (features.has("callout") && availableFeatures.includes("article-rich-callout")) {
-      features.delete("callout")
-      features.add("article-rich-callout")
-    } else features.add("article-rich")
+    features.add("article-rich")
   }
 
-  const theme = features.has("document-components") ? "document-components" : "theme"
-  const sidebarTheme = theme === "theme" ? "sidebar-theme" : "sidebar-document-components"
-  const themeStyle =
-    options.sidebarDisclosure && availableFeatures.includes(sidebarTheme) ? sidebarTheme : theme
+  const components = features.has("document-components")
+  const sidebarTheme = components ? "sidebar-document-components" : "sidebar-theme"
+  const sidebar = options.sidebarDisclosure && availableFeatures.includes(sidebarTheme)
+  const bundledCallout = sidebar
+    ? "sidebar-document-components-callout"
+    : "document-components-callout"
+  const combineCallout =
+    components && features.has("callout") && availableFeatures.includes(bundledCallout)
+  if (combineCallout) features.delete("callout")
+  const themeStyle = combineCallout
+    ? bundledCallout
+    : sidebar
+      ? sidebarTheme
+      : components
+        ? "document-components"
+        : "theme"
 
   return {
     styles: assets.styles.flatMap((href) => {
@@ -169,7 +179,9 @@ export function planPageResources(
         feature === "theme" ||
         feature === "document-components" ||
         feature === "sidebar-theme" ||
-        feature === "sidebar-document-components"
+        feature === "sidebar-document-components" ||
+        feature === "document-components-callout" ||
+        feature === "sidebar-document-components-callout"
           ? feature === themeStyle
           : !feature || feature === "islands" || features.has(feature)
       const canDefer =

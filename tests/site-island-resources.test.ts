@@ -67,6 +67,8 @@ test("the page plan bundles disclosure styles only with a sidebar that uses them
     "/callout.css": "callout",
     "/sidebar.css": "sidebar-theme",
     "/sidebar-components.css": "sidebar-document-components",
+    "/combined.css": "document-components-callout",
+    "/sidebar-combined.css": "sidebar-document-components-callout",
   } as const
   const assets = { featureStyles, styles: Object.keys(featureStyles) }
   const plan = (html: string, sidebarDisclosure: boolean) =>
@@ -89,6 +91,9 @@ test("the page plan bundles disclosure styles only with a sidebar that uses them
     "/callout.css",
     "/sidebar.css",
   ])
+  const calloutAndCards = "<blockquote data-docs-callout></blockquote><ul data-docs-cards></ul>"
+  assert.deepEqual(plan(calloutAndCards, false), ["/combined.css"])
+  assert.deepEqual(plan(calloutAndCards, true), ["/sidebar-combined.css"])
 })
 
 test("the page plan shares one stylesheet when the header and outline both need motion", () => {
