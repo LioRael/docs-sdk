@@ -19,6 +19,11 @@ export default defineConfig({
   dimensions: { language: { role: "locale", values: ["en", "fr"], default: "en" } },
   urls: { editions: "values", omitDefaults: true },
 })`,
+      "site/theme.tsx": `import { defineTheme } from "@docs-sdk-dev/solid/theme"
+export default defineTheme({ slots: {
+  "header.dimensions": ({ dimensionControls }) =>
+    dimensionControls?.("header", "language", { presentation: "picker" })
+}})`,
       "content/pages/guide/access.md":
         "# Access settings\n\nConfigure the console for your account.",
       "content/pages/guide/@language=fr/access.md":
@@ -34,14 +39,15 @@ export default defineConfig({
     await buildSite(root, { ssr: true })
     server = await serveSite(root, { host: "127.0.0.1", port: 0 })
     await page.goto(new URL("/guide/access/", server.url).href)
-    await page
-      .getByRole("navigation", { name: "Language" })
-      .getByRole("link", { name: "Français" })
-      .click()
+    await page.getByRole("combobox", { name: "Language" }).click()
+    await page.getByRole("option", { name: "Français" }).click()
     await expect(page).toHaveURL(/\/fr\/guide\/access\/$/)
     await expect(page.locator("html")).toHaveAttribute("lang", "fr")
     await expect(
-      page.getByRole("navigation", { name: "Langue" }).getByRole("link", { name: "English" }),
+      page.getByRole("combobox", { name: "Langue" }).locator('[data-slot="select-value"]'),
+    ).toHaveText("Français")
+    await expect(
+      page.getByRole("banner").locator('[data-docs-switcher="language"] a[href="/guide/access/"]'),
     ).toHaveAttribute("hreflang", "en")
     await page.getByRole("button", { name: /^Rechercher/ }).click()
     const input = page.getByRole("combobox", { name: "Requête de recherche" })

@@ -51,7 +51,10 @@ export default defineConfig({
     })),
   ),
   site: {
-    theme: { chrome: { footer: "hidden", selectorStyle: defaultSelectorStyle } },
+    theme: {
+      navigationPreset: "legacy",
+      chrome: { footer: "hidden", selectorStyle: defaultSelectorStyle },
+    },
     title: "Docs SDK",
     agent: true,
     persistenceId: "dev.docs-sdk",

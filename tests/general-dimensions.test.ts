@@ -18,7 +18,7 @@ test("the same declared dimension policy drives Site, host and validation, keepi
   await file(
     "docs.config.ts",
     `import { defineDimensions } from "@docs-sdk-dev/core"
-    export default { dimensions: defineDimensions({
+    export default { site: { theme: { navigationPreset: "legacy" } }, dimensions: defineDimensions({
       packageManager: { kind:"preference", values:["npm","bun"], default:"bun" },
       platform: { kind:"edition", values:["web","mac","linux"], default:"web", fallback:"web", label:"Runtime platform" },
       audience: { values:["authors","readers","admins"], label:"Audience" }

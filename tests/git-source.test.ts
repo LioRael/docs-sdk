@@ -146,7 +146,7 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   await writeFile(join(project, "package.json"), '{"type":"module"}')
   await writeFile(
     join(project, "docs.config.ts"),
-    'export const collections = () => ({})\nexport const site = { url: "https://example.test/kb", editUrl: "https://example.test/edit/{path}" }\nexport default { collections: Object.values(collections()), site }\n',
+    'export const collections = () => ({})\nexport const site = { url: "https://example.test/kb", editUrl: "https://example.test/edit/{path}", theme: { navigationPreset: "sidebar" } }\nexport default { collections: Object.values(collections()), site }\n',
   )
   const asset = "figures/Visitor Map.svg"
   const config = {

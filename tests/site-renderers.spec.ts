@@ -294,7 +294,7 @@ for (const renderer of ["solid", "react"] as const) {
         import { nav } from "@docs-sdk-dev/core"
         export default {
           site: {
-            renderer: "${renderer}", url: "https://example.test/manual/",
+            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "legacy" },
             navigation: { views: { sidebar: [
               nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic", { icon: "compass" }), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
               nav.group("Secondary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/disabled")], { presentation: { theme: "secondary" } }),
@@ -480,7 +480,10 @@ for (const renderer of ["solid", "react"] as const) {
       for (const cssMode of ["replace-skin", "replace"]) {
         await writeFile(
           config,
-          source.replace("site: {", `site: { theme: { cssMode: "${cssMode}" },`),
+          source.replace(
+            'theme: { navigationPreset: "legacy" }',
+            `theme: { navigationPreset: "legacy", cssMode: "${cssMode}" }`,
+          ),
         )
         await buildSite(root, { ssr: true })
         host = await serveSite(root, { port: 0, host: "127.0.0.1" })

@@ -51,7 +51,7 @@ export default defineConfig({
     language: { role: "locale", values: ["en", "fr"], default: "en", derivation: { from: "en" } },
   },
   urls: { editions: "values", omitDefaults: true },
-  site: { url: "https://docs.example.test" },
+  site: { url: "https://docs.example.test", theme: { navigationPreset: "legacy" } },
 })`,
     "site/labels/fr.json": '{"searchDocs":"Rechercher dans le guide"}',
     "content/extensions/page-actions.extension.ts": `import { defineExtension } from "@docs-sdk-dev/core/extensions"

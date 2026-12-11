@@ -134,7 +134,9 @@ test("the shared Solid dimension control restores its server fallback after disp
   }
 })
 
-test("a Site without products shows its preferences as sidebar selectors", async ({ browser }) => {
+test("the legacy navigation preset shows standalone preferences as sidebar selectors", async ({
+  browser,
+}) => {
   test.setTimeout(90_000)
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/theme-preferences-"))
@@ -150,6 +152,7 @@ const preference = (label: string, values: string[]) =>
   defineDimension({ kind: "preference", values, default: values[0], persistence: "local", label })
 
 export default defineConfig({
+  site: { theme: { navigationPreset: "legacy" } },
   dimensions: {
     framework: preference("Framework", ["react", "solid"]),
     styling: preference("Styling", ["css", "tailwind"]),
@@ -915,6 +918,10 @@ test("a Site layout places the page regions independently and keeps a single wor
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     await mkdir(resolve(root, "site"))
     await mkdir(resolve(root, "content/pages/guide/@version=v2"))
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      'export default { site: { theme: { navigationPreset: "sidebar" } } }',
+    )
     await writeFile(
       resolve(root, "content/pages/guide/start.md"),
       "# Start\n\n## Begin\n\nStart the server.\n",

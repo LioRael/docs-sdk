@@ -13,9 +13,13 @@ export type ThemeSlot =
   | "brand.before"
   | "brand.after"
   | "header.start"
+  | "header.navigation"
+  | "header.dimensions"
   | "header.end"
   | "navigation.filters"
   | "navigation.drawer"
+  | "navigation.desktop"
+  | "navigation.mobile"
   | "navigation.before"
   | "navigation.after"
   | "article.before"
@@ -42,7 +46,11 @@ export interface ThemeAccessProps<Node> {
 }
 
 export interface ThemeRegionProps<Node> {
-  dimensionControls?(region: string, name?: string): Node
+  dimensionControls?(region: string, name?: string, options?: ThemeDimensionOptions): Node
+  /** Render a named navigation view in a slot or custom layout. */
+  navigationView?(name: string, options?: ThemeNavigationOptions): Node
+  /** Render direct links to every published combination for this page. */
+  editionList?(): Node
   document: Document | (PageModel["document"] & { access?: Document["access"] })
   visibility?: RuntimeVisibility
   navigation: Navigation
@@ -50,6 +58,18 @@ export interface ThemeRegionProps<Node> {
   labels?: Labels
   siteTitle: string
   children: Node
+}
+
+export interface ThemeDimensionOptions {
+  /** The display of a published edition dimension. Reading preferences use their own control. */
+  presentation?: "links" | "picker"
+  /** Unavailable editions appear as disabled options when requested. */
+  unavailable?: "hide" | "disable"
+}
+
+export interface ThemeNavigationOptions {
+  presentation?: "tree" | "links" | "picker"
+  label?: string
 }
 
 type ThemeRegionSelection = { name: RegionName } | { slot: ThemeSlot }
@@ -133,6 +153,8 @@ export interface DocsLayoutProps<Node> {
   labels?: Labels
   siteTitle: string
   dimensionControls?: ThemeRegionProps<Node>["dimensionControls"]
+  navigationView?: ThemeRegionProps<Node>["navigationView"]
+  editionList?: ThemeRegionProps<Node>["editionList"]
   regions: DocsRegions<Node>
 }
 

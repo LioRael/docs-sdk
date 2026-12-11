@@ -116,3 +116,30 @@ The first placement of a page determines the product and section shown on direct
 The default themes render the product switcher and section bar from the view. On narrow screens they sit inside the navigation drawer. When the visible product names start with the same word, that word becomes a separate home link in the brand. The switcher shows each product's optional localized `description`. Product and section links work in static HTML. With JavaScript, the brand menu supports arrow keys and typeahead. Search starts in the current product, and readers can turn off that filter to search all allowed documents. To remember explicit product choices across visits, declare a `product` reading preference using `fromNavigation("products", { role: "product" })` and local persistence. Custom themes and other hosts can consume the same placements through `reader.navigation(identity, "products")`.
 
 A navigation placement can organize a document with pages from other scopes. Its identity, URL, edition policy, and access rules stay with the document. Use `nav.collection("release-notes")` inside a group when generated pages should join the same navigation.
+
+## Place navigation and edition controls
+
+The default Site theme renders a named `header` view in the header and a named `sidebar` view in the sidebar. Folder navigation that explicitly selects a sidebar also works. Add a view only where readers need navigation. Directory names by themselves leave these regions empty.
+
+Use the theme's slots to choose a view's position and presentation. `navigationView(name, options)` renders a tree, a row of links, or a picker for the named view. A tree preserves the hierarchy authored in the view, and a picker or row of links opens each top-level entry. A group without its own URL opens its first link. Call the helper for each level you want to display.
+
+```tsx title="site/theme.tsx"
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  slots: {
+    "header.navigation": ({ navigationView }) =>
+      navigationView?.("sections", { presentation: "links", label: "Sections" }),
+    "header.dimensions": ({ dimensionControls }) =>
+      dimensionControls?.("header", "locale", { presentation: "picker" }),
+    "navigation.drawer": ({ dimensionControls }) =>
+      dimensionControls?.("drawer", "locale", { presentation: "picker" }),
+    "article.before": ({ dimensionControls }) =>
+      dimensionControls?.("article", "version", { presentation: "links", unavailable: "hide" }),
+  },
+})
+```
+
+Use `navigation.desktop` and `navigation.mobile` to replace the contents of the desktop sidebar and mobile drawer independently. Each helper can also be called from a custom region or layout. Edition pickers use the same resolved routes as the links and work before JavaScript loads. A language choice resolves within the current release. Set `unavailable: "disable"` to show unavailable choices in a picker, or configure an edition fallback when readers should follow a published alternative. Call `editionList?.()` in a slot to give readers direct links to all published combinations.
+
+Set `site.theme.navigationPreset: "sidebar"` for a sidebar generated from the directory. The starter uses this preset. Existing Site projects can select `"legacy"` to retain automatic directory navigation, product navigation, and reading controls while they move to an explicit theme.

@@ -179,7 +179,7 @@ async function prepareStarter(directory: string, name: string, options: StarterO
     await writeFile(tsconfig, JSON.stringify(config, null, 2) + "\n")
     await writeFile(
       join(directory, "docs.config.ts"),
-      'import { defineConfig } from "@docs-sdk-dev/site/config"\n\nexport default defineConfig({ site: { renderer: "react" } })\n',
+      'import { defineConfig } from "@docs-sdk-dev/site/config"\n\nexport default defineConfig({ site: { renderer: "react", theme: { navigationPreset: "sidebar" } } })\n',
     )
   }
   const written: string[] = []

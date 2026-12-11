@@ -12,6 +12,7 @@ test("scoped sites retain localized fallback and version entry links with and wi
     await writeFile(
       resolve(root, "docs.config.ts"),
       `export default {
+      site: { theme: { navigationPreset: "legacy" } },
       editions: { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true },
       scopes: { tool: { dimensions: { mode: { kind: "preference", values: ["basic", "advanced"] } } } }
     }`,

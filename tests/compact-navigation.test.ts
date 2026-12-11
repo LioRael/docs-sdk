@@ -32,7 +32,7 @@ test("published sidebars preserve reachability with full, section and window nav
         )
     }
     const build = async (sidebar?: "section" | "window" | "all") => {
-      const config = { site: { navigation: { sidebar } } }
+      const config = { site: { theme: { navigationPreset: "legacy" }, navigation: { sidebar } } }
       await writeFile(resolve(root, "docs.config.ts"), "export default " + JSON.stringify(config))
       await buildSite(root)
     }
@@ -104,7 +104,7 @@ test("nested scopes are folders, open only on the current page's path; header ta
   try {
     await writeFile(
       resolve(root, "docs.config.ts"),
-      'export default { site: { navigation: { titles: { reference: "API reference" } } } }',
+      'export default { site: { theme: { navigationPreset: "legacy" }, navigation: { titles: { reference: "API reference" } } } }',
     )
     const pages = [
       ["guide", "start", "Start"],
@@ -175,7 +175,7 @@ test("window navigation reaches every section and sibling folder through bounded
   }
   await writeFile(
     resolve(root, "docs.config.ts"),
-    'export const collections = () => ({})\nexport const site = { navigation: { sidebar: "window" } }\nexport default { collections: Object.values(collections()), site }\n',
+    'export const collections = () => ({})\nexport const site = { theme: { navigationPreset: "legacy" }, navigation: { sidebar: "window" } }\nexport default { collections: Object.values(collections()), site }\n',
   )
   await buildSite(root)
   const routes = (menu: string) =>
@@ -211,7 +211,7 @@ test("auto navigation switches at 101 distinct pages and retains reachability", 
   await mkdir(resolve(pages, "@locale=fr"), { recursive: true })
   await writeFile(
     resolve(root, "docs.config.ts"),
-    'export const collections = () => ({})\nexport const site = { navigation: { sidebar: "auto" } }\nexport default { collections: Object.values(collections()), site }\n',
+    'export const collections = () => ({})\nexport const site = { theme: { navigationPreset: "legacy" }, navigation: { sidebar: "auto" } }\nexport default { collections: Object.values(collections()), site }\n',
   )
   for (let n = 0; n < 100; n++) await writeFile(resolve(pages, `page-${n}.md`), `# Page ${n}\n`)
   await writeFile(resolve(pages, "@locale=fr/page-0.md"), "# Première page\n")

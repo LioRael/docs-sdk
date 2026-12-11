@@ -116,4 +116,14 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 通过导航编排，可以把一篇文档与其他作用域中的页面归到一起。文档仍保有自己的标识、URL、版本策略和访问规则。需要把生成页面编入同一组时，在分组中使用 `nav.collection("release-notes")`。
 
+## 组合导航和版次控件
+
+默认 Site 主题会把命名为 `header` 和 `sidebar` 的视图分别放在页头和侧栏。只有目录、没有声明对应视图或预设时，这些区域留空。
+
+在 `site/theme.tsx` 的主题插槽里调用 `navigationView(name, options)`，可以把命名视图放在所需位置，并用 `presentation` 选择树（`tree`）、链接（`links`）或下拉（`picker`）。`navigation.desktop` 和 `navigation.mobile` 可以分别替换桌面侧栏和手机抽屉的内容。
+
+用 `dimensionControls("header", "locale", { presentation: "picker" })` 在 `header.dimensions` 放语言下拉，或在文章插槽里放版本链接。语言切换会查找同一版本的译文。设置 `unavailable: "disable"` 可以在下拉里显示不可用的选项。需要全部版次的直达链接时，可以调用 `editionList?.()`。
+
+设置 `site.theme.navigationPreset: "sidebar"` 可采用目录生成的侧栏，脚手架默认使用这个预设。已有站点可以暂时选择 `"legacy"`，保留原有的目录导航、产品导航和阅读控件布局。
+
 导航配置好后，先[开发和预览站点](/zh-CN/site/development/)检查链接和搜索，再部署。

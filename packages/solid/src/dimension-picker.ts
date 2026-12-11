@@ -1,4 +1,5 @@
 import { createComponent, createEffect, createMemo, createSignal, Show, untrack } from "solid-js"
+import type { JSX } from "@solidjs/web"
 import {
   Select,
   SelectTrigger,
@@ -30,11 +31,19 @@ export {
 } from "@docs-sdk-dev/web/dimension"
 export { DimensionSwitcher } from "./context.js"
 
-export function DimensionSelect(props: {
-  label: string
-  choices: readonly DimensionSelectChoice[]
-  select(value: string): void
-}) {
+interface DimensionSelectAppearance {
+  leading?: JSX.Element
+  popup?: Pick<Parameters<typeof SelectContent>[0], "class" | "sideOffset" | "alignItemWithTrigger">
+  defaultOpen?: boolean
+}
+
+export function DimensionSelect(
+  props: DimensionSelectAppearance & {
+    label: string
+    choices: readonly DimensionSelectChoice[]
+    select(value: string): void
+  },
+) {
   const model = createMemo(() => createDimensionSelectModel(props.choices))
   return createComponent(Select<string>, {
     get items() {
@@ -42,6 +51,9 @@ export function DimensionSelect(props: {
     },
     get value() {
       return model().value
+    },
+    get defaultOpen() {
+      return props.defaultOpen
     },
     onValueChange: (value) => untrack(() => model().select(value, props.select.bind(props))),
     get children() {
@@ -52,11 +64,20 @@ export function DimensionSelect(props: {
             return props.label
           },
           get children() {
-            return createComponent(SelectValue, {})
+            return [props.leading, createComponent(SelectValue, {})]
           },
         }),
         createComponent(SelectContent, {
           ...{ "data-docs-select-options": "" },
+          get class() {
+            return props.popup?.class
+          },
+          get sideOffset() {
+            return props.popup?.sideOffset
+          },
+          get alignItemWithTrigger() {
+            return props.popup?.alignItemWithTrigger
+          },
           get children() {
             return createComponent(SelectList, {})
           },
@@ -66,13 +87,24 @@ export function DimensionSelect(props: {
   })
 }
 
-export function DimensionPicker(props: {
-  dimension: EditionSwitcher
-  label: string
-  text?: EditionText
-  navigate(route: string): void
-}) {
+export function DimensionPicker(
+  props: DimensionSelectAppearance & {
+    dimension: EditionSwitcher
+    label: string
+    text?: EditionText
+    navigate(route: string): void
+  },
+) {
   return createComponent(DimensionSelect, {
+    get leading() {
+      return props.leading
+    },
+    get popup() {
+      return props.popup
+    },
+    get defaultOpen() {
+      return props.defaultOpen
+    },
     get label() {
       return props.label
     },
