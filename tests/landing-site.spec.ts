@@ -18,21 +18,28 @@ for (const renderer of ["solid", "react"] as const) {
       const home = resolve(root, "content/pages/index.tsx")
       const source = await readFile(home, "utf8")
       expect(source).not.toContain("previews:")
-      await writeFile(
-        resolve(root, "content/pages/custom.tsx"),
-        source
-          .replace('id: "landing"', 'id: "custom-home"')
-          .replace('route: "/"', 'route: "/custom/"')
-          .replace("./guide/introduction/", "../guide/introduction/")
-          .replace(
-            "  actions:",
-            `  previews: {
+      const withPreviews = source
+        .replace("./guide/introduction/", "../guide/introduction/")
+        .replace(
+          "  actions:",
+          `  previews: {
         desktop: { src: "/desktop.svg", alt: "Desktop preview" },
         mobile: { src: "/mobile.svg", alt: "Mobile preview" },
       },
       actions:`,
-          ),
-      )
+        )
+      for (const [route, entrance] of [
+        ["custom", true],
+        ["still", false],
+      ] as const) {
+        await writeFile(
+          resolve(root, `content/pages/${route}.tsx`),
+          withPreviews
+            .replace('id: "landing"', `id: "${route}-home"`)
+            .replace('route: "/"', `route: "/${route}/"`)
+            .replace("  actions:", `  entrance: ${entrance},\n  actions:`),
+        )
+      }
       const svg =
         '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="green"/></svg>'
       await mkdir(resolve(root, "public"))
@@ -46,15 +53,31 @@ for (const renderer of ["solid", "react"] as const) {
         root,
       ])
       const published = resolve(root, "dist/site")
-      expect(await readFile(resolve(published, "index.html"), "utf8")).toContain(
-        'data-landing-previews="none"',
-      )
+      const homeHtml = await readFile(resolve(published, "index.html"), "utf8")
+      expect(homeHtml).toContain('data-landing-previews="none"')
+      expect(homeHtml).not.toContain("data-landing-entering")
+      const stillHtml = await readFile(resolve(published, "still/index.html"), "utf8")
+      expect(stillHtml).not.toContain("data-landing-entering")
       const guide = await readFile(resolve(published, "guide/introduction/index.html"), "utf8")
       expect(guide).not.toContain("data-docs-islands-landing")
       preview = await servePreview(root, { port: 0 })
       await page.setViewportSize({ width: 1440, height: 900 })
+      await page.emulateMedia({ reducedMotion: "no-preference" })
+      await page.goto(new URL("/still/", preview.url).href)
+      await expect(page.locator(".landing-stage-desktop")).toHaveCSS("animation-name", "none")
+      await page.addInitScript(() => {
+        document.addEventListener("animationstart", (event) => {
+          if (event.animationName === "landing-island-entrance") {
+            document.documentElement.dataset.landingPlayed = ""
+          }
+        })
+      })
+      await page.goto("about:blank")
       await page.goto(new URL("/custom/", preview.url).href)
       const hero = page.getByRole("region", { name: "Documentation" })
+      await expect(page.locator("html")).toHaveAttribute("data-landing-played", "")
+      await page.reload()
+      await expect(page.locator("html")).toHaveAttribute("data-landing-played", "")
       await expect(hero.getByRole("heading", { level: 1 })).toBeVisible()
       await expect(hero.getByRole("img")).toHaveCount(2)
       const desktop = hero.getByRole("img", { name: "Desktop preview" })
@@ -68,6 +91,9 @@ for (const renderer of ["solid", "react"] as const) {
       await page.setViewportSize({ width: 390, height: 844 })
       await expect(desktop).toHaveCount(0)
       await expect(mobile).toBeVisible()
+      await page.reload()
+      await expect(hero.locator(".landing-intro")).toHaveCSS("animation-name", "none")
+      await expect(page.locator("html")).not.toHaveAttribute("data-landing-played")
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
       await hero.getByRole("link", { name: "Read the docs" }).click()
       await expect(page).toHaveURL(new URL("/guide/introduction/", preview.url).href)

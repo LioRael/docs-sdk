@@ -33,11 +33,21 @@ export const Table = {
 export const TypeTable = { ...Table, Root: element("table", "data-docs-type-table") }
 
 export const Callout = {
-  Root(props: ComponentProps<"aside">): ReactNode {
-    return createElement("aside", { role: "note", "data-docs-callout": "", ...props })
+  Root({
+    type,
+    ...props
+  }: ComponentProps<"aside"> & {
+    type?: "note" | "tip" | "important" | "warning" | "danger"
+  }): ReactNode {
+    return createElement("aside", {
+      role: "note",
+      "data-docs-callout": "",
+      "data-docs-callout-type": type,
+      ...props,
+    })
   },
-  Title: element("strong"),
-  Content: element("div"),
+  Title: element("strong", "data-docs-callout-title"),
+  Content: element("div", "data-docs-callout-content"),
 }
 export const Steps = {
   Root: element("ol", "data-docs-steps"),

@@ -272,17 +272,22 @@ function bodyReplacement(
   let previous: ReturnType<typeof originals.get>
   for (const block of blocks) {
     if (!block.value) continue
-    const original = block.id && !seen.has(block.id) ? originals.get(block.id) : undefined
+    const authored = block.id ? originals.get(block.id) : undefined
+    const duplicate = block.id !== null && seen.has(block.id)
+    const original = duplicate ? undefined : authored
     if (block.id) seen.add(block.id)
-    const compatible = original?.depth === block.depth && original
+    // Chromium splits a native heading by cloning its tag and source ID.
+    // Only the original fragment keeps heading semantics; Enter starts prose.
+    const depth = duplicate && authored?.depth === block.depth ? undefined : block.depth
+    const compatible = original?.depth === depth && original
     const value =
       compatible && sameInline(block.inline, compatible.inline ?? [{ value: compatible.value }])
         ? source.source.slice(...compatible.range)
         : writeInline(block.inline, compatible ? compatible.inline : undefined)
     const prefix = compatible
       ? source.source.slice(compatible.blockRange[0], compatible.range[0])
-      : block.depth
-        ? "#".repeat(block.depth) + " "
+      : depth
+        ? "#".repeat(depth) + " "
         : ""
     const suffix = compatible
       ? source.source.slice(compatible.range[1], compatible.blockRange[1])

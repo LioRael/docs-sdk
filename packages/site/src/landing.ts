@@ -19,7 +19,30 @@ export interface LandingHero {
   logo?: { src: string; alt?: string }
   actions?: readonly LandingAction[]
   previews?: { desktop?: LandingPreview; mobile?: LandingPreview }
+  /** Animate the hero panels above 760px on direct entry and reload. Defaults to false. */
+  entrance?: boolean
 }
+
+const prepareEntrance = `<script>(() => {
+  const hero = document.currentScript?.parentElement;
+  const motion = matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)");
+  const navigation = performance.getEntriesByType("navigation")[0]?.type;
+  if (!hero || !motion.matches || (navigation !== "navigate" && navigation !== "reload")) return;
+  if (navigation === "navigate" && document.referrer && new URL(document.referrer).origin === location.origin) return;
+
+  hero.setAttribute("data-landing-entering", "");
+  const settle = () => hero.removeAttribute("data-landing-entering");
+  addEventListener("pagehide", settle, { once: true });
+  motion.addEventListener("change", settle, { once: true });
+  hero.addEventListener("focusin", settle, { once: true });
+  hero.addEventListener("animationend", (event) => {
+    if (event.animationName !== "landing-island-entrance") return;
+    const playing = hero.getAnimations({ subtree: true }).some((animation) =>
+      animation.animationName === event.animationName && animation.playState !== "finished"
+    );
+    if (!playing) settle();
+  });
+})();</script>`
 
 const arrow =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>'
@@ -64,7 +87,7 @@ function previewImage(preview: LandingPreview, kind: "desktop" | "mobile") {
  * Text is escaped; the result requires no hydration or framework-specific runtime.
  */
 export function renderLandingHero(options: LandingHero): string {
-  const { title, description, logo, actions, previews } = options
+  const { title, description, logo, actions, previews, entrance } = options
   const desktop = previews?.desktop
   const mobile = previews?.mobile
   const descriptionLines = typeof description === "string" ? [description] : description
@@ -91,5 +114,5 @@ export function renderLandingHero(options: LandingHero): string {
     mobile &&
       `<div class="landing-stage landing-stage-mobile landing-island"><div class="landing-phone">${previewImage(mobile, "mobile")}</div></div>`,
   ].filter(Boolean)
-  return `<section class="landing-hero" aria-label="${html(title)}" data-landing-previews="${desktop && mobile ? "both" : desktop ? "desktop" : mobile ? "mobile" : "none"}">${panels.join("")}</section>`
+  return `<section class="landing-hero" aria-label="${html(title)}" data-landing-previews="${desktop && mobile ? "both" : desktop ? "desktop" : mobile ? "mobile" : "none"}">${entrance === true ? prepareEntrance : ""}${panels.join("")}</section>`
 }

@@ -37,7 +37,7 @@ Open the drawer at a narrow viewport. Use the keyboard to choose a runtime and c
 
 In a separate package, add this `package.json` and the two Solid files below. For `react.mjs` and `react.d.mts`, import from `@docs-sdk-dev/react/theme` and use `ReactDocsTheme` in the declaration. For JSX-based themes, build the native modules to JavaScript with declarations and point each export at its corresponding build output. Run `npm pack`, install the resulting tarball in each Site starter, and build the two starters with their respective renderer. Use the regular npm publish workflow after checking both consumers.
 
-```json title="package.json"
+```json title="package.json" docs-values
 {
   "name": "@acme/reading-theme",
   "version": "0.1.0",
@@ -48,8 +48,8 @@ In a separate package, add this `package.json` and the two Solid files below. Fo
   },
   "files": ["solid.mjs", "solid.d.mts", "react.mjs", "react.d.mts"],
   "peerDependencies": {
-    "@docs-sdk-dev/solid": "^0.4.0",
-    "@docs-sdk-dev/react": "^0.4.0"
+    "@docs-sdk-dev/solid": "{{docsThemePeers#solid}}",
+    "@docs-sdk-dev/react": "{{docsThemePeers#react}}"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/solid": { "optional": true },

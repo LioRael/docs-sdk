@@ -104,6 +104,7 @@ export function Landing(props: { language: keyof typeof copy }) {
         class="landing-hero-slot"
         innerHTML={renderLandingHero({
           title: "Docs SDK",
+          entrance: false,
           description: text.tagline,
           logo: { src: "/favicon.svg" },
           actions: [

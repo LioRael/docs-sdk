@@ -1,5 +1,17 @@
 # @docs-sdk-dev/react
 
+## 0.7.0
+
+### Patch Changes
+
+- 0b568a8: Prevent Markdown tables from producing React hydration warnings when rendered alongside enhanced content. Preserve authored spacing inside cells and code blocks.
+- Updated dependencies [8828dcc]
+- Updated dependencies [4f1136d]
+- Updated dependencies [81c3f6a]
+  - @docs-sdk-dev/core@0.7.0
+  - @docs-sdk-dev/web@0.7.0
+  - @docs-sdk-dev/reader@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

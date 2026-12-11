@@ -32,16 +32,29 @@ export type Jsx = {
   meta?: string | null
   value?: string
 }
-export const calloutLabels: Record<string, string> = {
-  info: "Note",
+export const calloutTypes = {
+  info: "note",
+  note: "note",
+  warn: "warning",
+  warning: "warning",
+  error: "danger",
+  danger: "danger",
+  success: "tip",
+  tip: "tip",
+  idea: "tip",
+  important: "important",
+} as const
+
+const calloutLabels = {
   note: "Note",
-  warn: "Warning",
-  warning: "Warning",
-  error: "Danger",
-  danger: "Danger",
-  success: "Tip",
   tip: "Tip",
-  idea: "Tip",
+  important: "Important",
+  warning: "Warning",
+  danger: "Danger",
+}
+
+export function calloutLabel(type: keyof typeof calloutTypes) {
+  return calloutLabels[calloutTypes[type]]
 }
 
 /** String attributes of an element, or null when any attribute is an expression or spread. */
@@ -146,7 +159,7 @@ export const semanticComponents = [
 ] as const
 
 /**
- * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip and
+ * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip, important and
  * their Fumadocs spellings) and title; Steps holds only Step children. Compilation and inspectMdx share this rule.
  */
 export function supported(node: Jsx) {
@@ -156,7 +169,7 @@ export function supported(node: Jsx) {
   if (node.name === "Callout")
     return (
       Object.keys(values).every((key) => key === "title" || key === "type") &&
-      (values.type === undefined || Object.hasOwn(calloutLabels, values.type))
+      (values.type === undefined || Object.hasOwn(calloutTypes, values.type))
     )
   if (node.name === "Steps")
     return (

@@ -159,7 +159,8 @@
   }
 
   .landing-stage-desktop {
-    padding-inline-start: clamp(18px, 2.55vw, 58px);
+    --landing-desktop-gutter: clamp(18px, 2.55vw, 58px);
+    padding-inline: var(--landing-desktop-gutter);
   }
 
   .landing-preview {
@@ -171,8 +172,11 @@
 
   .landing-desktop-frame {
     display: block;
-    inline-size: calc(100% + clamp(10px, 6vw, 110px));
-    max-inline-size: none;
+    justify-self: safe center;
+    inline-size: min(
+      calc(100% + var(--landing-desktop-gutter) + clamp(10px, 6vw, 110px)),
+      calc(min(72svh, 960px) * 1904 / 1372)
+    );
     aspect-ratio: 1904 / 1372;
     border: 1px solid #16261d;
     border-radius: 11px;
@@ -276,6 +280,52 @@
     .landing-primary:hover svg {
       translate: 3px;
     }
+  }
+}
+
+@media (width > 760px) and (prefers-reduced-motion: no-preference) {
+  html:not(:is(:active-view-transition)) [data-docs-islands-landing] [data-landing-entering] {
+    > .landing-intro {
+      --landing-entrance-y: 10px;
+      --landing-entrance-opacity: 1;
+    }
+
+    > .landing-stage {
+      --landing-entrance-delay: 200ms;
+    }
+
+    > .landing-stage-desktop {
+      --landing-entrance-y: 28px;
+      --landing-entrance-opacity: 0.82;
+    }
+
+    > .landing-stage-mobile {
+      --landing-entrance-y: 20px;
+      --landing-entrance-opacity: 0.86;
+    }
+
+    > .landing-island {
+      animation: landing-island-entrance 300ms cubic-bezier(0.22, 0.75, 0.32, 1)
+        var(--landing-entrance-delay, 0ms) backwards;
+    }
+
+    @media (width > 1120px) {
+      &[data-landing-previews="both"] > .landing-stage-mobile {
+        --landing-entrance-delay: 400ms;
+      }
+    }
+  }
+}
+
+@keyframes landing-island-entrance {
+  from {
+    transform: translateY(var(--landing-entrance-y));
+    opacity: var(--landing-entrance-opacity);
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
   }
 }
 

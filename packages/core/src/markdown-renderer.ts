@@ -350,7 +350,9 @@ export const html = unified()
         ...(defaultSchema.attributes?.blockquote ?? []),
         ["role", "note"],
         "dataDocsCallout",
+        ["dataDocsCalloutType", "note", "tip", "important", "warning", "danger"],
       ],
+      p: [...(defaultSchema.attributes?.p ?? []), "dataDocsCalloutTitle"],
       ol: [...(defaultSchema.attributes?.ol ?? []), "dataDocsSteps"],
       pre: [
         ...(defaultSchema.attributes?.pre ?? []),

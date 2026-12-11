@@ -1,5 +1,27 @@
 # @docs-sdk-dev/cli
 
+## 0.7.0
+
+### Patch Changes
+
+- 8828dcc: Allow a project to opt in to a native parser for plain Markdown builds. Reuse heading and search evidence when reopening a verified compiled-page cache, and reduce static search and code-highlight markup without changing rendered content.
+- 4f1136d: Preserve the result of a documentation operation when recording its audit log fails.
+- Updated dependencies [5d83148]
+- Updated dependencies [50d650c]
+- Updated dependencies [b4e73de]
+- Updated dependencies [f099465]
+- Updated dependencies [8828dcc]
+- Updated dependencies [6c37d7e]
+- Updated dependencies [4f1136d]
+- Updated dependencies [bf64356]
+- Updated dependencies [81c3f6a]
+  - @docs-sdk-dev/site@0.7.0
+  - create-docs-sdk@0.7.0
+  - @docs-sdk-dev/core@0.7.0
+  - @docs-sdk-dev/node@0.7.0
+  - @docs-sdk-dev/linker@0.7.0
+  - @docs-sdk-dev/reader@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

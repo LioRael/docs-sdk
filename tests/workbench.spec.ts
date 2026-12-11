@@ -950,6 +950,80 @@ test("DevTools edits inline emphasis in place and joins the next paragraph", asy
   }
 })
 
+test("DevTools edits continuously from a section heading into prose", async ({ page }, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-heading-prose-"))
+  const file = join(root, "content/pages/start.md")
+  const original = "# Start\r\n\r\n## Section title\r\n\r\nFirst paragraph.\r\n\r\nKeep this.\r\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const heading = page.locator("#main h2")
+  const prose = page.locator("#main .prose > p")
+  async function openEditor() {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    await expect(heading).toHaveAttribute("data-docs-editor-block")
+  }
+  async function saveAndWaitForReload() {
+    const navigation = page.waitForEvent("framenavigated", {
+      predicate: (frame) => frame === page.mainFrame(),
+    })
+    await page.getByRole("button", { name: "Save page" }).click()
+    await navigation
+    await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0)
+  }
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await openEditor()
+    await heading.click()
+    await page.evaluate(() => {
+      const title = document.querySelector("#main h2")!.firstChild!
+      const paragraph = document.querySelector("#main .prose > p")!.firstChild!
+      getSelection()!.setBaseAndExtent(title, 8, paragraph, 6)
+    })
+    await page.keyboard.insertText("joined ")
+    await expect(heading).toHaveText("Section joined paragraph.")
+    await expect(prose).toHaveText(["Keep this."])
+    await page.keyboard.press("Control+z")
+    await expect(heading).toHaveText("Section title")
+    await expect(prose).toHaveText(["First paragraph.", "Keep this."])
+    await page.keyboard.press("Control+Shift+z")
+    await expect(heading).toHaveText("Section joined paragraph.")
+    await saveAndWaitForReload()
+    await expect(heading).toHaveAttribute("id", "section-joined-paragraph")
+    expect(await readFile(file, "utf8")).toBe(
+      original.replace("Section title\r\n\r\nFirst paragraph.", "Section joined paragraph."),
+    )
+    await openEditor()
+    await expect(heading).toHaveText("Section joined paragraph.")
+    await expect(prose).toHaveText(["Keep this."])
+    await heading.click()
+    await page.evaluate(() => {
+      const title = document.querySelector("#main h2")!.firstChild!
+      getSelection()!.setPosition(title, 7)
+    })
+    await page.keyboard.press("Enter")
+    await expect(heading.first()).toHaveText("Section")
+    await expect(page.locator("#main")).toContainText("joined paragraph.")
+    await page.keyboard.press("Control+z")
+    await expect(heading).toHaveText("Section joined paragraph.")
+    await page.keyboard.press("Control+Shift+z")
+    await expect(heading.first()).toHaveText("Section")
+    await saveAndWaitForReload()
+    expect(await readFile(file, "utf8")).toBe(
+      original.replace("Section title\r\n\r\nFirst paragraph.", "Section\r\n\r\njoined paragraph."),
+    )
+    await expect(prose).toHaveText(["joined paragraph.", "Keep this."])
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools sidebar reviews and creates a sibling and renames its title without moving the URL", async ({
   page,
 }, info) => {
