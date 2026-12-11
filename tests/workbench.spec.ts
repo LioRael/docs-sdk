@@ -1529,6 +1529,11 @@ test("DevTools sidebar reviews and creates a sibling and renames its title witho
   const sibling = join(dir, "walkthrough.md")
   await mkdir(dir, { recursive: true })
   await writeFile(file, "# Start\n")
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `import { nav } from "@docs-sdk-dev/core"
+export default { site: { navigation: { views: { sidebar: [nav.directory("guides")] } } } }`,
+  )
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   const server = await startWorkbench(root, info)
   const origin = new URL(server.url).origin
@@ -1539,9 +1544,12 @@ test("DevTools sidebar reviews and creates a sibling and renames its title witho
     })
   const payload = { route: "/guides/start/", title: "Walkthrough", slug: "walkthrough" }
   const open = async () => {
+    await expect(page.locator('[data-docs-nav="sidebar"] a[aria-current="page"]').first()).toBeVisible()
     const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
     if (await launch.isVisible()) await launch.click()
-    await page.getByRole("button", { name: "Edit page", exact: true }).click()
+    await edit.click()
   }
   try {
     expect((await request("preview", { ...payload, slug: "../outside" })).status()).toBe(400)
