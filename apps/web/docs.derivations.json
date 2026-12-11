@@ -606,7 +606,7 @@
         "variant": "document:get-started/concepts@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "94a87cd85063a0a41c8a54e4fa8ab41946d17657fdc42d3c5f8c97d4dfe6f95b"
+        "revision": "dfc7bd76c3591395c201475d3261b0adc27ebf0f5a44db74459b05b1acdf9530"
       }
     },
     "document:get-started/installation@locale=zh-CN": {
@@ -622,7 +622,7 @@
         "variant": "document:get-started/introduction@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "15c190b5669f004df3b3b5668c861bd86546c10a07c32ddf946b5be28a491f7f"
+        "revision": "9b93665a58f5a91c8ea428c42a83b83f23045df78963951c0a1e7e11b4dd3588"
       }
     },
     "document:get-started/project-structure@locale=zh-CN": {

@@ -7,11 +7,13 @@ import { dirname, join, relative, resolve } from "node:path"
 import ts from "typescript"
 import { capture, loadProject } from "@docs-sdk-dev/node"
 import type { ExampleVariant } from "@docs-sdk-dev/core"
+import themeValues from "../apps/web/content/pages/framework/value.js"
+import { interpolateValues } from "../packages/core/src/values.js"
 import { componentRegistry } from "../packages/core/src/components.js"
 import { generateProjectDeclarations } from "../packages/node/src/project-symbols.js"
 
 const codeBlock =
-  /^```(ts|tsx|typescript|js|javascript|json)((?:[ \t]+(?:react|twoslash|title="[^"\n]+"))*)[ \t]*\n([\s\S]*?)^```$/gm
+  /^```(ts|tsx|typescript|js|javascript|json)((?:[ \t]+(?:react|twoslash|docs-values|title="[^"\n]+"))*)[ \t]*\n([\s\S]*?)^```$/gm
 
 async function installThemeRecipe(project: string, pages: string) {
   const theme = await readFile(join(pages, "pages/framework/theme-customization.md"), "utf8")
@@ -29,6 +31,20 @@ async function installThemeRecipe(project: string, pages: string) {
     manifest && solid && declaration && override,
     "The theme recipe includes its package, entry, declaration and local override.",
   )
+  const renderedManifest = interpolateValues(manifest, ({ kind, key, select }) => {
+    assert.equal(kind, "value")
+    assert.equal(key, "docsThemePeers")
+    assert.ok(select === "solid" || select === "react")
+    return themeValues.docsThemePeers[select]
+  })
+  const manifestObject: unknown = JSON.parse(renderedManifest)
+  assert.deepEqual(
+    (manifestObject as { peerDependencies: Record<string, string> }).peerDependencies,
+    {
+      "@docs-sdk-dev/solid": themeValues.docsThemePeers.solid,
+      "@docs-sdk-dev/react": themeValues.docsThemePeers.react,
+    },
+  )
   const reactSource = (source: string) =>
     source
       .replace("@docs-sdk-dev/solid/theme", "@docs-sdk-dev/react/theme")
@@ -36,7 +52,7 @@ async function installThemeRecipe(project: string, pages: string) {
   const packageRoot = join(project, "reading-theme")
   await mkdir(packageRoot)
   await Promise.all([
-    writeFile(join(packageRoot, "package.json"), manifest),
+    writeFile(join(packageRoot, "package.json"), renderedManifest),
     writeFile(join(packageRoot, "solid.mjs"), solid),
     writeFile(join(packageRoot, "solid.d.mts"), declaration),
     writeFile(join(packageRoot, "react.mjs"), reactSource(solid)),
