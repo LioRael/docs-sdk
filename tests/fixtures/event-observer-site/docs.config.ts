@@ -2,6 +2,7 @@ import { defineConfig, nav } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
   site: {
+    theme: { navigationPreset: "products" },
     navigation: {
       views: {
         products: [

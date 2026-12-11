@@ -626,7 +626,12 @@ function defaultHtmlPage(
     sidebarDisclosure,
     wideArticleActions: hasCompactActions && !hasOutlineRail ? true : undefined,
     chrome,
-    dimensions: !!(manifest || products || editionState.dimensions.length),
+    dimensions: !!(
+      manifest ||
+      products ||
+      editionState.dimensions.length ||
+      theme.slots?.["navigation.filters"]
+    ),
     sidebarHeaderControls:
       islandsSite && !!(quickstartHref || headerView || theme.slots?.["header.navigation"]),
     integratedDimensions:
@@ -1205,10 +1210,12 @@ function defaultHtmlPage(
     )
   const navigationRegion = () =>
     full || !showSidebar ? (
-      <div class="docs-navigation-filters">
-        {fumadocs && header()}
-        {filters()}
-      </div>
+      (fumadocs || integratedDimensions || theme.slots?.["navigation.filters"]) && (
+        <div class="docs-navigation-filters">
+          {fumadocs && header()}
+          {filters()}
+        </div>
+      )
     ) : fumadocs ? (
       <div class="fumadocs-rail docs-rail">
         {header()}

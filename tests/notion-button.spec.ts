@@ -165,6 +165,7 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     expect(scripts.slice(loaded)).toEqual([])
     await expect(react).toHaveAttribute("data-kept", "true")
     await tab("tailwind").click()
+    await page.locator("[data-docs-example-variants]").first().scrollIntoViewIfNeeded()
     const utility = page.getByRole("button", { name: "React utility button", exact: true })
     await expect(utility).toBeVisible()
     await expect(utility).toHaveCSS("border-radius", "37px")

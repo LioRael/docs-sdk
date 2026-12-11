@@ -30,7 +30,10 @@ test("a Site author composes navigation views and editions independently of thei
   try {
     await Promise.all([
       write("docs.config.ts", config),
-      write("content/pages/guide/@locale=en/@version=v2/install.md", "# Install v2"),
+      write(
+        "content/pages/guide/@locale=en/@version=v2/install.md",
+        "# Install v2\n\n## Requirements\n\nInstall a JDK.",
+      ),
       write("content/pages/guide/@locale=en/@version=v1/install.md", "# Install v1"),
       write("content/pages/guide/@locale=zh-CN/@version=v2/install.md", "# 安装 v2"),
       write("content/pages/reference/overview.md", "# Reference"),
@@ -42,6 +45,31 @@ test("a Site author composes navigation views and editions independently of thei
       0,
     )
     await expect(page.locator('[data-docs-switcher], [data-slot="edition-list"]')).toHaveCount(0)
+    const assertArticleWidth = async () => {
+      const article = page.getByRole("main")
+      for (const width of [1440, 960, 390]) {
+        await page.setViewportSize({ width, height: 844 })
+        await expect
+          .poll(async () => (await article.boundingBox())?.width)
+          .toBeGreaterThan(Math.min(700, width * 0.65))
+      }
+    }
+    await assertArticleWidth()
+
+    await servers.pop()?.close()
+    await write(
+      "docs.config.ts",
+      config.replace(
+        "export default {",
+        `export default {
+        site: { theme: { preset: "custom", presets: [{ id: "custom", title: "Custom", tokens: {} }] } },`,
+      ),
+    )
+    const custom = await publish()
+    await page.goto(custom + route)
+    await assertArticleWidth()
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await write("docs.config.ts", config)
 
     await Promise.all([
       write(

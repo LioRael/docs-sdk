@@ -166,7 +166,7 @@ test("DevTools previews the selected theme and header in place until Save", asyn
   const content = join(root, "content/pages/guide")
   const config = join(root, "docs.config.ts")
   const original =
-    'export default { site: { title: "Toolbar trial", theme: { chrome: { footer: "fixed", mobileFooter: "fixed" } } } }\n'
+    'export default { site: { title: "Toolbar trial", theme: { navigationPreset: "sidebar", chrome: { footer: "fixed", mobileFooter: "fixed" } } } }\n'
   await mkdir(content, { recursive: true })
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await writeFile(
