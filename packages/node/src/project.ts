@@ -652,7 +652,11 @@ export function project(
   candidate?: { file: string; text: string },
   fragments?: Parameters<typeof createCompiler>[1],
   assemblies?: ReturnType<typeof createPageAssemblyCache>,
-  options?: { renderPlan?: boolean; includeDrafts?: boolean },
+  options?: {
+    renderPlan?: boolean
+    includeDrafts?: boolean
+    parsePlainMarkdown?: NonNullable<Parameters<typeof createCompiler>[3]>["parsePlainMarkdown"]
+  },
 ) {
   const includeDrafts = options?.includeDrafts === true
   const draftFiles = new Set<string>()
@@ -1017,6 +1021,7 @@ export function project(
       dimensionDefinitions: dimensionRegistry?.definitions,
       dimensionProjections: dimensionRegistry?.projections,
       includeDrafts,
+      parsePlainMarkdown: options?.parsePlainMarkdown,
       entryDefaults(scope, entry) {
         if ("file" in entry) return entry
         return applyFolderDefaults(

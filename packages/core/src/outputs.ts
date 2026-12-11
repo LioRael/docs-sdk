@@ -9,12 +9,18 @@ export { documentMarkdown, documentMarkdownTitle, sectionMarkdown } from "./mark
 /** Clone an assembly for an independent caller while retaining evidence from parsing its exact Markdown. */
 export function cloneCompiledDocument(document: Document): Document {
   const copy = structuredClone(document)
-  for (const [i, section] of document.sections.entries()) {
-    for (const [j, artifact] of section.artifacts.entries()) {
-      const evidence = artifact.headings && projectedHeadings.get(artifact.headings)
-      if (evidence) projectedHeadings.set(copy.sections[i]!.artifacts[j]!.headings!, evidence)
+  function transfer(from: Document, to: Document) {
+    for (const [i, section] of from.sections.entries()) {
+      for (const [j, artifact] of section.artifacts.entries()) {
+        const evidence = artifact.headings && projectedHeadings.get(artifact.headings)
+        if (evidence) projectedHeadings.set(to.sections[i]!.artifacts[j]!.headings!, evidence)
+      }
     }
+    from.contextVariants?.forEach(({ document }, index) =>
+      transfer(document, to.contextVariants![index]!.document),
+    )
   }
+  transfer(document, copy)
   return copy
 }
 function publishedHeadings(section: Section, markdown: string, locate: typeof headingPositions) {

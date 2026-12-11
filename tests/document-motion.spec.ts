@@ -17,7 +17,7 @@ for (const renderer of ["solid", "react"] as const) {
       await writeFile(
         resolve(root, "docs.config.ts"),
         `export default {
-          site: { renderer: "${renderer}", motion: { on: ["context"] } },
+          site: { renderer: "${renderer}" },
           dimensions: { mode: { kind: "preference", label: "Mode", values: ["basic", "async"], default: "basic" } },
         }`,
       )
@@ -60,6 +60,8 @@ ${links}
           "<ContextContent>",
           '<When mode="basic">',
           "",
+          "Connect with the basic client.",
+          "",
           "```ts",
           "const transport = createClient(session)",
           "const keep = readState(session)",
@@ -67,6 +69,8 @@ ${links}
           "",
           "</When>",
           '<When mode="async">',
+          "",
+          "Connect with the asynchronous client.",
           "",
           "```ts",
           "const transport = await createClient(session)",
@@ -94,6 +98,18 @@ presentation:
 
 <PackageInstall packages="@docs-sdk-dev/reader" />
 `,
+      )
+      await writeFile(
+        resolve(root, "content/pages/install-default.mdx"),
+        '# Package commands by default\n\n<PackageInstall packages="@docs-sdk-dev/site" />\n',
+      )
+      await writeFile(
+        resolve(root, "content/pages/install-with-preview.mdx"),
+        '---\npresentation: { motion: { on: [preview-update] } }\n---\n\n# Package commands with preview motion\n\n<PackageInstall packages="@docs-sdk-dev/site" />\n',
+      )
+      await writeFile(
+        resolve(root, "content/pages/install-quiet.mdx"),
+        '---\npresentation: { motion: false }\n---\n\n# Package commands without motion\n\n<PackageInstall packages="@docs-sdk-dev/site" />\n',
       )
       await buildSite(root)
       server = await servePreview(root, { host: "127.0.0.1", port: 0 })
@@ -218,7 +234,24 @@ presentation:
       )
       expect(moved).toContain("createClient")
       expect(moved).not.toContain("readState")
+      await expect(page.getByText("Connect with the asynchronous client.")).toBeVisible()
+      await expect.poll(events).toContainEqual({
+        text: "Connect with the asynchronous client.",
+        exit: false,
+      })
+      expect((await events()).some(({ text }) => text === "Connecting a client")).toBe(false)
       await expect(page.locator("[data-docs-token-motion-layer]")).toHaveCount(0)
+      await page.goto(new URL("/install-default/?pm=npm", server.url).href)
+      const defaultTabs = page.getByRole("tablist").first()
+      const npm = defaultTabs.getByRole("tab", { name: "npm", exact: true })
+      const pnpm = defaultTabs.getByRole("tab", { name: "pnpm", exact: true })
+      const hover = defaultTabs.locator(":scope > .islands-hover-indicator[data-visible]")
+      await npm.hover()
+      await expect(hover).toHaveCSS("opacity", "0")
+      await pnpm.hover()
+      await expect(hover).toHaveCSS("opacity", "1")
+      await expect(npm).toHaveAttribute("aria-selected", "true")
+
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto(new URL("/install/?pm=npm", server.url).href)
       const installs = page.locator("main [data-docs-package-install]:not(ul)")
@@ -305,6 +338,22 @@ presentation:
       expect(await drift()).toBeLessThanOrEqual(0.5)
       expect(await exits()).toEqual(before)
       await expect(install.locator("[data-docs-token-motion-layer]")).toHaveCount(0)
+
+      await page.emulateMedia({ reducedMotion: "no-preference" })
+      for (const [path, enabled] of [
+        ["install-default", true],
+        ["install-with-preview", true],
+        ["install-quiet", false],
+      ] as const) {
+        await page.goto(new URL("/" + path + "/?pm=npm", server.url).href)
+        const commands = page.locator("main [data-docs-package-install]:not(ul)").first()
+        await commands.getByRole("tab", { name: "pnpm", exact: true }).click()
+        await expect(commands.getByRole("tabpanel", { name: "pnpm", exact: true })).toContainText(
+          "pnpm add @docs-sdk-dev/site",
+        )
+        if (enabled) await expect.poll(exits).toEqual(["npm", "install"])
+        else expect(await exits()).toEqual([])
+      }
     } finally {
       await server?.close()
       await rm(root, { recursive: true, force: true })
