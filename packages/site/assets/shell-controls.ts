@@ -1,6 +1,7 @@
 import { mountAppearanceEntry, mountCompactAppearanceEntry } from "./appearance-entry.ts"
 import { placeSiteAppearance } from "./appearance-placement.ts"
 import { mountSearchEntry } from "./search-entry.ts"
+import { mountNavigationHoverEntry } from "./navigation-hover-entry.ts"
 
 export function mountShellControls(
   container: HTMLElement | null,
@@ -8,25 +9,7 @@ export function mountShellControls(
   eager: boolean,
   report: (error: unknown) => void,
 ) {
-  const root = document.documentElement
-  if (root.hasAttribute("data-docs-islands-site")) {
-    const activate = (event: PointerEvent) => {
-      if (
-        event.pointerType === "touch" ||
-        !root.hasAttribute("data-docs-islands-theme") ||
-        !(event.target instanceof Element) ||
-        !event.target.closest(
-          '.bar nav, .sidebar, .outline, .islands-compact-outline, .docs-control-menu, .prose [role="tablist"]',
-        )
-      )
-        return
-      document.removeEventListener("pointerover", activate)
-      void import("./navigation-hover.ts")
-        .then(({ startNavigationHover }) => startNavigationHover(event))
-        .catch(report)
-    }
-    document.addEventListener("pointerover", activate, { passive: true })
-  }
+  mountNavigationHoverEntry(report)
   if (CSS.supports("color", "light-dark(white, black)")) {
     placeSiteAppearance()
     window.addEventListener("resize", () => placeSiteAppearance(), { passive: true })

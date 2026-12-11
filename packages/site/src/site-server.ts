@@ -55,7 +55,11 @@ export async function openSiteFetchHandler(
     )
   const base = manifest.basePath ?? ""
   const byRoute = new Map(manifest.documents.map((page) => [page.route, page]))
-  const agentData = manifest.agent ? agentDeliveryData(manifest) : undefined
+  const metadata: unknown =
+    manifest.agent && Object.hasOwn(inventory.files, "metadata.json")
+      ? JSON.parse(await readFile(join(directory, "metadata.json"), "utf8"))
+      : undefined
+  const agentData = manifest.agent ? agentDeliveryData(manifest, metadata) : undefined
   const agent = agentData && createAgentDelivery(agentData)
   const pages = new Set(byRoute.keys())
   // Each public page's published Markdown, which a request preferring text/markdown receives at the page's route.

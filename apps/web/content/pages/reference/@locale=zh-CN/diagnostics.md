@@ -9,24 +9,25 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 
 ## 项目、发现与配置 [#project-configuration]
 
-| 诊断码                     | 原因与修复方式                                                                                        |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `DOCS_DEV_CONFIG`          | DevTools 无法更新本地配置。检查 `docs.config.ts` 中报错的值，动态组装的配置请在源码编辑器中修改。     |
-| `DOCS_DISCOVERY_METADATA`  | 发现规则或元数据模块没有描述有效的已捕获资源。检查描述符数组、源文件和所拥有的模块路径。              |
-| `DOCS_DISCOVERY_PATTERN`   | 资源发现模式包含无效或重复的捕获组。使用项目相对模式，确保捕获名称唯一。                              |
-| `DOCS_DISCOVERY_ROOT`      | 发现根目录隐藏或位于项目外部。选择项目内可见的相对目录。                                              |
-| `DOCS_NEW_PATH`            | 新页面路径超出内容发现范围或与已有资源冲突。使用可发现的内容相对路径重新预览。                        |
-| `DOCS_NEW_TITLE`           | 生成页面的标题为空、包含多行或不适合作为标题。提供一行标题文本。                                      |
-| `DOCS_PROJECT_CODE_DENIED` | 此操作会在禁止执行项目代码的配置中加载或运行项目代码。保留只读模式，或审查项目后明确启用执行。        |
-| `DOCS_PROJECT_INVALID`     | 项目配置、维度或组件声明不一致。根据适用的配置 schema 检查诊断所报条目。                              |
-| `DOCS_RESOURCE_CONFLICT`   | 同一作用域中的同名 Value 或配套资源只保留一个。把另一个定义移到不同作用域，或移除重复定义。           |
-| `DOCS_RESOURCE_INVALID`    | 资源声明、视图或派生缺少必需的 ID、选择器或来源。修正声明后再选择变体。                               |
-| `DOCS_RESOURCE_UNKNOWN`    | 找不到资源提供方或请求的 ID。登记所属提供方并查询已有资源标识。                                       |
-| `DOCS_RUN_DIRECTORY`       | 执行工作区不是合适的本地私有目录。选择由项目拥有且不会对外提供的运行目录。                            |
-| `DOCS_SITE_INVALID`        | Site 配置、生成资源或宿主挂载无效或相冲突。检查所报字段，对齐 Site URL、Vite base 和保留路由。        |
-| `DOCS_SNAPSHOT_INPUT`      | 项目代码尝试读取捕获范围外的文件，或声明了无效路径。将符合要求的文件加入发现范围或 docs.inputs.json。 |
-| `DOCS_SNAPSHOT_MISSING`    | 基线构建缺少项目快照或依赖记录。重新构建，或恢复匹配的保留发布物。                                    |
-| `DOCS_WORKBENCH_SOURCE`    | 请求的 Workbench 操作没有可编辑的本地所属来源。选择本地 Markdown、MDX 或手写文档 JSON。               |
+| 诊断码                     | 原因与修复方式                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCS_DEV_CONFIG`          | DevTools 无法更新本地配置。检查 `docs.config.ts` 中报错的值，动态组装的配置请在源码编辑器中修改。                               |
+| `DOCS_DISCOVERY_METADATA`  | 发现规则或元数据模块没有描述有效的已捕获资源。检查描述符数组、源文件和所拥有的模块路径。                                        |
+| `DOCS_DISCOVERY_PATTERN`   | 资源发现模式包含无效或重复的捕获组。使用项目相对模式，确保捕获名称唯一。                                                        |
+| `DOCS_DISCOVERY_ROOT`      | 发现根目录隐藏或位于项目外部。选择项目内可见的相对目录。                                                                        |
+| `DOCS_MARKDOWN_PARSER`     | 实验性构建解析器无法加载，或选项无效。取消设置 `DOCS_SDK_MARKDOWN_PARSER` 以恢复默认解析器，或安装诊断提示的 Sätteri 精确版本。 |
+| `DOCS_NEW_PATH`            | 新页面路径超出内容发现范围或与已有资源冲突。使用可发现的内容相对路径重新预览。                                                  |
+| `DOCS_NEW_TITLE`           | 生成页面的标题为空、包含多行或不适合作为标题。提供一行标题文本。                                                                |
+| `DOCS_PROJECT_CODE_DENIED` | 此操作会在禁止执行项目代码的配置中加载或运行项目代码。保留只读模式，或审查项目后明确启用执行。                                  |
+| `DOCS_PROJECT_INVALID`     | 项目配置、维度或组件声明不一致。根据适用的配置 schema 检查诊断所报条目。                                                        |
+| `DOCS_RESOURCE_CONFLICT`   | 同一作用域中的同名 Value 或配套资源只保留一个。把另一个定义移到不同作用域，或移除重复定义。                                     |
+| `DOCS_RESOURCE_INVALID`    | 资源声明、视图或派生缺少必需的 ID、选择器或来源。修正声明后再选择变体。                                                         |
+| `DOCS_RESOURCE_UNKNOWN`    | 找不到资源提供方或请求的 ID。登记所属提供方并查询已有资源标识。                                                                 |
+| `DOCS_RUN_DIRECTORY`       | 执行工作区不是合适的本地私有目录。选择由项目拥有且不会对外提供的运行目录。                                                      |
+| `DOCS_SITE_INVALID`        | Site 配置、生成资源或宿主挂载无效或相冲突。检查所报字段，对齐 Site URL、Vite base 和保留路由。                                  |
+| `DOCS_SNAPSHOT_INPUT`      | 项目代码尝试读取捕获范围外的文件，或声明了无效路径。将符合要求的文件加入发现范围或 docs.inputs.json。                           |
+| `DOCS_SNAPSHOT_MISSING`    | 基线构建缺少项目快照或依赖记录。重新构建，或恢复匹配的保留发布物。                                                              |
+| `DOCS_WORKBENCH_SOURCE`    | 请求的 Workbench 操作没有可编辑的本地所属来源。选择本地 Markdown、MDX 或手写文档 JSON。                                         |
 
 ## 访问、Context 与偏好 [#access-context]
 

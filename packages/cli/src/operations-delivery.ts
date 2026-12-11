@@ -173,7 +173,12 @@ export const deliveryOperations: readonly HostOperation[] = [
     ) {
       const { snapshot, phasesMs } = await captureBuildInputs(root, expectedSnapshot, profile)
       const { buildProjectSnapshot } = await import("./site-host.js")
-      return buildProjectSnapshot(root, snapshot, { sourceHost: { signal }, ssr, phasesMs })
+      return buildProjectSnapshot(root, snapshot, {
+        sourceHost: { signal },
+        ssr,
+        phasesMs,
+        experimentalMarkdown: true,
+      })
     },
   }),
   defineOperation({
@@ -285,7 +290,11 @@ export const deliveryOperations: readonly HostOperation[] = [
       const state = await mkdtemp(resolve(base, "isolated-"))
       try {
         const { buildProjectSnapshot } = await import("./site-host.js")
-        const result = await buildProjectSnapshot(root, snapshot, { stateRoot: state, phasesMs })
+        const result = await buildProjectSnapshot(root, snapshot, {
+          stateRoot: state,
+          phasesMs,
+          experimentalMarkdown: true,
+        })
         const run = basename(state)
         return { ...result, run, directory: ".docs-sdk/" + run + "/dist/site" }
       } catch (error) {
