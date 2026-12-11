@@ -180,6 +180,8 @@ export default function RetryPlayground() {
 
 从 `@docs-sdk-dev/site/landing` 导入 `renderLandingHero`，并在首页导入 `@docs-sdk-dev/site/landing.css`。外层元素加上 `data-docs-islands-landing`，再用 Solid 的 `innerHTML` 或 React 的 `dangerouslySetInnerHTML` 渲染。辅助函数会转义输入，且无需客户端激活。首屏下面可以继续添加站点自己的区块；修改简介时也同步元数据和 Markdown 投影，让搜索和 Agent 读到同样的内容。已有站点可以自行改造首页，主题不会自动覆盖它。 在站点样式中覆写 `--docs-landing-action`、`--docs-landing-action-hover` 和 `--docs-landing-preview` 即可更改首页配色。
 
+在 `renderLandingHero` 的选项中设为 `entrance: true`，视口宽度大于 760px 时，直接打开或刷新首页会让可见的面板依次入场。设为 `entrance: false` 或省略该选项即可直接显示静态首屏。窄屏、通过浏览器历史返回或启用「减少动态效果」时，面板也会直接显示。
+
 ## 在视图中渲染语义内容
 
 导出 `body` 作为正式正文，并用宿主的 `Content` 组件渲染。编译后的正文为 Reader、搜索和 Agent 工具提供一致的标题锚点和投影。请让视图保留相同的章节顺序，并确保锚点可见。
