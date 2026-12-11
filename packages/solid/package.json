@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/solid",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Solid 2 runtime, headless components and themes for Docs SDK",
   "license": "MIT",
   "type": "module",
@@ -223,15 +223,15 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/reader": "0.8.0",
-    "@docs-sdk-dev/core": "0.8.0",
-    "@docs-sdk-dev/web": "0.8.0"
+    "@docs-sdk-dev/reader": "0.8.1",
+    "@docs-sdk-dev/core": "0.8.1",
+    "@docs-sdk-dev/web": "0.8.1"
   },
   "peerDependencies": {
     "solid-js": "2.0.5",
     "@solidjs/web": "2.0.5",
     "@ui-sdk/solid": "0.1.0-beta.24",
-    "@docs-sdk-dev/typescript": "0.8.0",
+    "@docs-sdk-dev/typescript": "0.8.1",
     "@ui-sdk/core": "0.1.0-beta.24"
   },
   "peerDependenciesMeta": {
