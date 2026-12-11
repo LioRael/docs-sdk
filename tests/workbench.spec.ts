@@ -1007,6 +1007,20 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
     expect(
       await prose.first().evaluate((el) => el.contains(getSelection()?.anchorNode ?? null)),
     ).toBe(true)
+    const beforeRetarget = await trail.evaluate((element) => {
+      const animation = element.getAnimations()[0]!
+      animation.pause()
+      animation.currentTime = 45
+      return element.getBoundingClientRect().x
+    })
+    await page.keyboard.press("End")
+    await expect(trail).toBeVisible()
+    const afterRetarget = await trail.evaluate((element) => {
+      const effect = element.getAnimations()[0]!.effect as KeyframeEffect
+      const transform = effect.getKeyframes()[0]!.transform as string
+      return Number.parseFloat(getComputedStyle(element).left) + new DOMMatrix(transform).m41
+    })
+    expect(Math.abs(afterRetarget - beforeRetarget)).toBeLessThan(2)
     await expect(trail).toBeHidden()
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.mouse.click(points[0]!.x, points[0]!.y)
@@ -1081,12 +1095,37 @@ test("DevTools keeps the authored Markdown title and body in one edit history", 
   try {
     await page.goto(new URL("/start/", server.url).href)
     await openEditor()
-    await title.click()
-    await page.evaluate(() => {
-      const title = document.querySelector("#main h1")!.firstChild!
-      const line = document.querySelector("#main .prose > p")!.firstChild!
-      getSelection()!.setBaseAndExtent(title, 9, line, 6)
+    const [headingPoint, proseStart, prosePoint] = await page.evaluate(() => {
+      function point(selector: string, offset: number) {
+        const text = document.querySelector(selector)!.firstChild!
+        const range = document.createRange()
+        range.setStart(text, offset)
+        range.collapse(true)
+        const rect = range.getBoundingClientRect()
+        return { x: rect.left + 0.8, y: rect.top + rect.height / 2 }
+      }
+      return [point("#main h1", 9), point("#main .prose > p", 0), point("#main .prose > p", 6)]
     })
+    await page.mouse.click(proseStart!.x, proseStart!.y)
+    await page.keyboard.press("Shift+ArrowLeft")
+    await page.keyboard.press("Shift+ArrowLeft")
+    expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe("e")
+    await expect(page.locator(".docs-dev-caret-travel")).toBeHidden()
+    await page.mouse.move(prosePoint!.x, prosePoint!.y)
+    await page.mouse.down()
+    await page.mouse.move(headingPoint!.x, headingPoint!.y, { steps: 16 })
+    await page.mouse.up()
+    expect(
+      await page.evaluate(() => {
+        const selection = getSelection()!
+        return [
+          selection.anchorNode?.parentElement?.tagName,
+          selection.focusNode?.parentElement?.tagName,
+          selection.toString().replace(/\s+/g, " ").trim(),
+        ]
+      }),
+    ).toEqual(["P", "H1", "title First"])
+    await expect(page.locator(".docs-dev-caret-travel")).toBeHidden()
     await page.keyboard.insertText("edited ")
     await expect(title).toHaveText("Document edited paragraph.")
     await expect(prose).toHaveText(["Keep this."])

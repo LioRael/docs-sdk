@@ -1,6 +1,8 @@
 const idleDelay = 450
 const navigation = /^(?:Arrow(?:Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/
 const travelDuration = 160
+const trailInset = 1
+type CaretPosition = Pick<DOMRect, "x" | "y" | "height">
 const damping = 6
 // Sample a critically damped approach. No oscillation, and the last frame lands exactly.
 const travelFrames = Array.from({ length: 9 }, (_, i) => {
@@ -80,7 +82,13 @@ export function mountIslandsCaret(article: HTMLElement) {
     trail.hidden = true
   }
 
-  function follow(origin: DOMRect | undefined) {
+  function follow(origin: CaretPosition | undefined) {
+    // Rapid arrows retarget from the cue that is actually on screen. Starting
+    // from the previous native caret would teleport the cue between keystrokes.
+    if (origin && travel && !trail.hidden) {
+      const drawn = trail.getBoundingClientRect()
+      if (drawn.height > 0) origin = { x: drawn.x + trailInset, y: drawn.y, height: drawn.height }
+    }
     stopTravel()
     if (!origin) return
     travelFrame = view.requestAnimationFrame(() => {
@@ -90,7 +98,7 @@ export function mountIslandsCaret(article: HTMLElement) {
       const dy = origin.y - target.y
       const distance = Math.hypot(dx, dy)
       if (distance < 6 || distance > 260) return
-      trail.style.left = `${target.left}px`
+      trail.style.left = `${target.left - trailInset}px`
       trail.style.top = `${target.top}px`
       trail.style.height = `${target.height}px`
       trail.hidden = false

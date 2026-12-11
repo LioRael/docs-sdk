@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/vite",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Docs SDK build integration for host-owned Vite applications",
   "type": "module",
   "license": "MIT",
@@ -31,10 +31,10 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.7.0",
-    "@docs-sdk-dev/node": "0.7.0",
-    "@docs-sdk-dev/reader": "0.7.0",
-    "@docs-sdk-dev/web": "0.7.0"
+    "@docs-sdk-dev/core": "0.7.1",
+    "@docs-sdk-dev/node": "0.7.1",
+    "@docs-sdk-dev/reader": "0.7.1",
+    "@docs-sdk-dev/web": "0.7.1"
   },
   "peerDependencies": {
     "vite": "^8.3.8"

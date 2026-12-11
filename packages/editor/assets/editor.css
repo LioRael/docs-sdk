@@ -207,7 +207,6 @@
   position: fixed;
   z-index: 1;
   inline-size: 3px;
-  translate: -1px;
   transform-origin: top;
   border-radius: 2px;
   pointer-events: none;
