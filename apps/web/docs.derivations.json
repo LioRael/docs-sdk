@@ -582,7 +582,7 @@
         "variant": "document:framework/theme-customization@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "04d4b168043f2a327fcafd9c4960aa02ee9581646de93543491e63571f166df9"
+        "revision": "8692e48068d2e6c02d447791247e411a5845cf835cb75aa18fdf8c142c84f930"
       }
     },
     "document:framework/vite@locale=zh-CN": {
@@ -606,7 +606,7 @@
         "variant": "document:get-started/concepts@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "94a87cd85063a0a41c8a54e4fa8ab41946d17657fdc42d3c5f8c97d4dfe6f95b"
+        "revision": "dfc7bd76c3591395c201475d3261b0adc27ebf0f5a44db74459b05b1acdf9530"
       }
     },
     "document:get-started/installation@locale=zh-CN": {
