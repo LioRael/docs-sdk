@@ -14,6 +14,36 @@ const contentTypes: Record<string, string> = {
   ".webp": "image/webp",
 }
 
+test("the official landing is static and the wide desktop preview leaves room above and below", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await openSite(page, "/")
+  const hero = page.locator(".landing-hero")
+  await expect(hero).not.toHaveAttribute("data-landing-entering")
+  for (const { width, height } of [
+    { width: 1920, height: 900 },
+    { width: 1920, height: 1080 },
+    { width: 2560, height: 1440 },
+  ]) {
+    await page.setViewportSize({ width, height })
+    const stage = await hero.locator(".landing-stage-desktop").boundingBox()
+    const frame = await hero.locator(".landing-desktop-frame").boundingBox()
+    expect(stage).not.toBeNull()
+    expect(frame).not.toBeNull()
+    if (!stage || !frame) throw new Error("The desktop preview is missing")
+    expect(stage.height).toBeCloseTo(height - 12, 0)
+    expect(frame.height).toBeLessThanOrEqual(Math.min(height * 0.72, 960) + 1)
+    expect(frame.x + frame.width / 2).toBeCloseTo(stage.x + stage.width / 2, 0)
+    expect(frame.y + frame.height / 2).toBeCloseTo(stage.y + stage.height / 2, 0)
+    expect(frame.width / frame.height).toBeCloseTo(1904 / 1372, 2)
+  }
+
+  await page.reload()
+  await expect(hero.locator(".landing-intro")).toHaveCSS("animation-name", "none")
+})
+
 test("the three desktop Landing Islands persist into Quick Start", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "no-preference" })
