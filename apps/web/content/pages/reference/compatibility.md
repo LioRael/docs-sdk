@@ -37,7 +37,7 @@ Substitute the package you plan to use for Reader in the first command. For a pa
 
 ## Compare the published and source contracts [#release-behavior]
 
-The current npm release of Core, CLI, and Site is 0.6.0. The source packages also declare 0.6.0. Matching version numbers do not mean matching APIs: the checkout can include unpublished changes. The comparison below covers only the listed scenarios. Select all runtime packages from one distribution and check the exports of the package you installed.
+The npm baseline verified here for Core, CLI, and Site is 0.6.0. The source packages also declare {{docsSourceVersion}}. Matching version numbers do not mean matching APIs: the checkout can include unpublished changes. The comparison below covers only the listed scenarios. Select all runtime packages from one distribution and check the exports of the package you installed.
 
 | Task                        | npm 0.3.0                                                           | npm 0.4.0                                                            | npm 0.6.0 and source                    |
 | --------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------- |
