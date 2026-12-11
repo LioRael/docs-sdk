@@ -979,6 +979,40 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
   try {
     await page.goto(new URL("/start/", server.url).href)
     await openEditor()
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    const trail = page.locator(".docs-dev-caret-travel")
+    const points = await page.evaluate(() => {
+      const position = (selector: string, offset: number) => {
+        const text = document.querySelector(selector)!.firstChild!
+        const range = document.createRange()
+        range.setStart(text, offset)
+        range.collapse(true)
+        const rect = range.getBoundingClientRect()
+        return { x: rect.x + 1, y: rect.y + rect.height / 2 }
+      }
+      return [position("#main h2", 5), position("#main .prose > p", 5)]
+    })
+    await page.mouse.click(points[0]!.x, points[0]!.y)
+    await trail.evaluate((element) => {
+      const trail = element as HTMLElement
+      const observer = new MutationObserver(() => {
+        if (trail.hidden || trail.getAnimations().length === 0) return
+        trail.dataset.testAnimated = "yes"
+        observer.disconnect()
+      })
+      observer.observe(trail, { attributeFilter: ["hidden"] })
+    })
+    await page.mouse.click(points[1]!.x, points[1]!.y)
+    await expect(trail).toHaveAttribute("data-test-animated", "yes")
+    expect(
+      await prose.first().evaluate((el) => el.contains(getSelection()?.anchorNode ?? null)),
+    ).toBe(true)
+    await expect(trail).toBeHidden()
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.mouse.click(points[0]!.x, points[0]!.y)
+    await expect(trail).toBeHidden()
+    expect(await trail.evaluate((el) => el.getAnimations().length)).toBe(0)
+    await page.emulateMedia({ reducedMotion: "no-preference" })
     await heading.click()
     await page.evaluate(() => {
       const title = document.querySelector("#main h2")!.firstChild!

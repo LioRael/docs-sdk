@@ -202,14 +202,31 @@
   }
 }
 
+/* A short trail to the selection's actual position; never the input caret. */
+.docs-dev-caret-travel {
+  position: fixed;
+  z-index: 1;
+  inline-size: 3px;
+  translate: -1px;
+  transform-origin: top;
+  border-radius: 2px;
+  pointer-events: none;
+  background: var(--docs-color-focus, currentColor);
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  .docs-dev-caret-cue {
+  .docs-dev-caret-cue,
+  .docs-dev-caret-travel {
     display: none;
   }
 }
 
 html[data-docs-motion-reduced] .docs-dev-caret-cue,
 html[data-docs-preset="uisdk"] .docs-dev-caret-cue,
-.docs-dev-caret-cue[hidden] {
+.docs-dev-caret-cue[hidden],
+html[data-docs-motion-reduced] .docs-dev-caret-travel,
+html[data-docs-preset="uisdk"] .docs-dev-caret-travel,
+.docs-dev-caret-travel[hidden] {
   display: none;
 }
