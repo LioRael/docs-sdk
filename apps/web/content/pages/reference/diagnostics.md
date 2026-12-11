@@ -10,24 +10,25 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 
 ## Project, discovery and configuration [#project-configuration]
 
-| Code                       | Cause and recovery                                                                                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DOCS_DEV_CONFIG`          | DevTools could not update the local configuration. Check the reported value in `docs.config.ts`, or use the source editor for settings assembled dynamically.          |
-| `DOCS_DISCOVERY_METADATA`  | A discovery rule or metadata module does not describe valid captured resources. Check the descriptor array, source files and owned module path.                        |
-| `DOCS_DISCOVERY_PATTERN`   | A resource discovery pattern has invalid or repeated captures. Use a project-relative pattern with uniquely named captures.                                            |
-| `DOCS_DISCOVERY_ROOT`      | The discovery root is hidden or outside the project. Choose a visible project-relative directory.                                                                      |
-| `DOCS_NEW_PATH`            | The new page path is outside content discovery or conflicts with an existing resource. Use an eligible content-relative path and preview again.                        |
-| `DOCS_NEW_TITLE`           | The scaffold title is empty, multiline or unsuitable for a heading. Supply one heading line.                                                                           |
-| `DOCS_PROJECT_CODE_DENIED` | The operation would load or run trusted project code in a profile that forbids it. Keep the read-only mode or explicitly enable execution after reviewing the project. |
-| `DOCS_PROJECT_INVALID`     | The project configuration, dimensions or component declarations are inconsistent. Inspect the reported entry against the applicable configuration schema.              |
-| `DOCS_RESOURCE_CONFLICT`   | Keep one Value or associated resource at the same scope and name. Move another definition to a different scope or remove the duplicate.                                |
-| `DOCS_RESOURCE_INVALID`    | The resource declaration, view or derivation is missing a required ID, selector or source. Correct the declaration before selecting the variant.                       |
-| `DOCS_RESOURCE_UNKNOWN`    | The resource provider or requested ID cannot be found. Register the owning provider and query a known resource identifier.                                             |
-| `DOCS_RUN_DIRECTORY`       | An execution workspace is not an eligible local private directory. Use an owned project-local run directory that will not be served publicly.                          |
-| `DOCS_SITE_INVALID`        | Site configuration, generated assets or host mount overlap or are invalid. Check the reported field and match Site URL, Vite base and retained routes.                 |
-| `DOCS_SNAPSHOT_INPUT`      | Project code attempted to read a file outside the captured inputs or named an invalid path. Add the eligible file to discovery or docs.inputs.json.                    |
-| `DOCS_SNAPSHOT_MISSING`    | The baseline build lacks its project snapshot or dependency records. Rebuild or restore the matching retained publication.                                             |
-| `DOCS_WORKBENCH_SOURCE`    | The requested Workbench action has no locally owned source it can edit. Select a local Markdown, MDX or authored document JSON input.                                  |
+| Code                       | Cause and recovery                                                                                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCS_DEV_CONFIG`          | DevTools could not update the local configuration. Check the reported value in `docs.config.ts`, or use the source editor for settings assembled dynamically.                                 |
+| `DOCS_DISCOVERY_METADATA`  | A discovery rule or metadata module does not describe valid captured resources. Check the descriptor array, source files and owned module path.                                               |
+| `DOCS_DISCOVERY_PATTERN`   | A resource discovery pattern has invalid or repeated captures. Use a project-relative pattern with uniquely named captures.                                                                   |
+| `DOCS_DISCOVERY_ROOT`      | The discovery root is hidden or outside the project. Choose a visible project-relative directory.                                                                                             |
+| `DOCS_MARKDOWN_PARSER`     | The experimental build parser is unavailable or the option is invalid. Unset `DOCS_SDK_MARKDOWN_PARSER` to restore the default, or install the exact Sätteri version named by the diagnostic. |
+| `DOCS_NEW_PATH`            | The new page path is outside content discovery or conflicts with an existing resource. Use an eligible content-relative path and preview again.                                               |
+| `DOCS_NEW_TITLE`           | The scaffold title is empty, multiline or unsuitable for a heading. Supply one heading line.                                                                                                  |
+| `DOCS_PROJECT_CODE_DENIED` | The operation would load or run trusted project code in a profile that forbids it. Keep the read-only mode or explicitly enable execution after reviewing the project.                        |
+| `DOCS_PROJECT_INVALID`     | The project configuration, dimensions or component declarations are inconsistent. Inspect the reported entry against the applicable configuration schema.                                     |
+| `DOCS_RESOURCE_CONFLICT`   | Keep one Value or associated resource at the same scope and name. Move another definition to a different scope or remove the duplicate.                                                       |
+| `DOCS_RESOURCE_INVALID`    | The resource declaration, view or derivation is missing a required ID, selector or source. Correct the declaration before selecting the variant.                                              |
+| `DOCS_RESOURCE_UNKNOWN`    | The resource provider or requested ID cannot be found. Register the owning provider and query a known resource identifier.                                                                    |
+| `DOCS_RUN_DIRECTORY`       | An execution workspace is not an eligible local private directory. Use an owned project-local run directory that will not be served publicly.                                                 |
+| `DOCS_SITE_INVALID`        | Site configuration, generated assets or host mount overlap or are invalid. Check the reported field and match Site URL, Vite base and retained routes.                                        |
+| `DOCS_SNAPSHOT_INPUT`      | Project code attempted to read a file outside the captured inputs or named an invalid path. Add the eligible file to discovery or docs.inputs.json.                                           |
+| `DOCS_SNAPSHOT_MISSING`    | The baseline build lacks its project snapshot or dependency records. Rebuild or restore the matching retained publication.                                                                    |
+| `DOCS_WORKBENCH_SOURCE`    | The requested Workbench action has no locally owned source it can edit. Select a local Markdown, MDX or authored document JSON input.                                                         |
 
 ## Access, Context and preferences [#access-context]
 
@@ -330,6 +331,7 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_MIGRATION_CURSOR`           | The migration file cursor is invalid or stale. Restart reading the candidate file from the current plan.                                                                                  |
 | `DOCS_MIGRATION_FILE`             | The requested file is absent from the migration candidate. Read the plan's listed paths and choose a file it actually proposes.                                                           |
 | `DOCS_MIGRATION_SOURCE`           | The importer cannot read or interpret the source configuration or content layout. Verify the source root, TOC and format-specific options in preview.                                     |
+| `DOCS_OPERATION_AUDIT_FAILED`     | Audit log write failed; the operation status is unchanged. Check the result and log permissions. Do not retry a successful write.                                                         |
 | `DOCS_OPERATION_DENIED`           | The selected operation needs effects the host has not granted. Choose an eligible read-only operation or run under the explicitly authorized profile.                                     |
 | `DOCS_OPERATION_FAILED`           | The handler failed without a more specific operation diagnostic. Preserve the original error and check the inputs and failing host dependency before retrying.                            |
 | `DOCS_OPERATION_INPUT`            | The supplied request does not satisfy the operation's argument schema or preconditions. Correct the reported path and use the versioned operation descriptor.                             |

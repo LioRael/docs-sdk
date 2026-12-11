@@ -17,6 +17,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
 import { render } from "@solidjs/web"
 import { createSignal, Show } from "solid-js"
 import type { Choices, Labels } from "./client.js"
+import { settingsIconPath } from "./preferences.js"
 
 type Update = (value: Choices, reset?: boolean) => void
 
@@ -56,27 +57,25 @@ export function openReaderPanel(
   const dispose = render(
     () => (
       <Popover defaultOpen>
-        <PopoverTrigger class="reader-settings-trigger">
+        <PopoverTrigger class="reader-settings-trigger" aria-label={text.trigger}>
           <svg
             viewBox="0 0 20 20"
-            width="17"
-            height="17"
+            width="14"
+            height="14"
             fill="none"
             stroke="currentColor"
             stroke-width="1.5"
             stroke-linecap="round"
             aria-hidden="true"
           >
-            <path d="M3 5h5m3 0h6M3 10h9m3 0h2M3 15h3m3 0h8M8 3v4m4 1v4m-6 1v4" />
+            <path d={settingsIconPath} />
           </svg>
-          <span>{text.trigger}</span>
+          <span data-docs-appearance-label>{text.trigger}</span>
         </PopoverTrigger>
         <PopoverContent
-          class="reader-settings-panel"
-          side="top"
-          align="end"
-          sideOffset={6}
-          collisionPadding={12}
+          class="docs-control-menu reader-settings-panel"
+          align="start"
+          sideOffset={4}
         >
           <div class="reader-settings-heading">
             <div>

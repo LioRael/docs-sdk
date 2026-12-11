@@ -1,3 +1,8 @@
+import {
+  captureProjectionEvidence,
+  restoreProjectionEvidence,
+  type ProjectionEvidence,
+} from "@docs-sdk-dev/core/internal/projection-evidence"
 import type { ProjectionCache } from "@docs-sdk-dev/core"
 import { createHash, randomUUID } from "node:crypto"
 import { lstat, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
@@ -209,15 +214,44 @@ export async function openBuildCache<Value>(
   return { cache, stats, save }
 }
 
-export function openProjectionCache(root: string): ReturnType<typeof openBuildCache<Projection>> {
-  return openBuildCache(root, "projections", (value): value is Projection => {
+export async function openProjectionCache(
+  root: string,
+): ReturnType<typeof openBuildCache<Projection>> {
+  type Stored = Projection | { projection: Projection; evidence?: ProjectionEvidence }
+  const isProjection = (value: unknown): value is Projection => {
     const projection = value as Partial<Projection> | null
     return (
       typeof projection?.html === "string" &&
       typeof projection.markdown === "string" &&
       Array.isArray(projection.losses)
     )
-  })
+  }
+  const store = await openBuildCache(
+    root,
+    "projections",
+    (value): value is Stored =>
+      isProjection(value) ||
+      (!!value &&
+        typeof value === "object" &&
+        "projection" in value &&
+        isProjection(value.projection)),
+  )
+  if (!store) return
+  return {
+    ...store,
+    cache: {
+      get(key: string) {
+        const stored = store.cache.get(key)
+        if (!stored || !("projection" in stored)) return stored
+        restoreProjectionEvidence(stored.projection, stored.evidence, hash)
+        return stored.projection
+      },
+      set(key: string, projection: Projection) {
+        const evidence = captureProjectionEvidence(projection, hash)
+        store.cache.set(key, evidence ? { projection, evidence } : projection)
+      },
+    },
+  }
 }
 
 export async function openCompilationStores(

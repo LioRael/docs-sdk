@@ -70,6 +70,8 @@ export interface SiteLink {
   media?: true
 }
 
+type PlainMarkdownParser = (text: string) => ReturnType<typeof parser.parse> | undefined
+
 export function compileMarkdown(
   text: string,
   source: string,
@@ -81,11 +83,13 @@ export function compileMarkdown(
   preparedTree?: ReturnType<typeof parseMdx>,
   renderPlan = false,
   captureTree?: (tree: ReturnType<typeof parseMdx>) => void,
+  parsePlainMarkdown?: PlainMarkdownParser,
   editorRevision?: string,
 ) {
   rejectUnscopedAccess(text, source)
   const isMdx = source.endsWith(".mdx")
-  const tree = preparedTree ?? (isMdx ? parseMdx(text) : parser.parse(text))
+  const tree =
+    preparedTree ?? (isMdx ? parseMdx(text) : (parsePlainMarkdown?.(text) ?? parser.parse(text)))
   const editorialOrigins =
     editorRevision && !preparedTree
       ? new Map(

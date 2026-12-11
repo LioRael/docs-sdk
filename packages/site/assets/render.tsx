@@ -1,3 +1,4 @@
+import { controlMotionOffStyles } from "./motion-policy.ts"
 import { ContentsIcon, IslandsOutline } from "./islands-outline.tsx"
 import { themeChromeAttributes } from "@docs-sdk-dev/core/theme"
 import { placeReadingScript, prepareReadingScript } from "./reading-restore.ts"
@@ -87,6 +88,8 @@ export const nativeThemeMarkup =
 export const nativeThemeTokens = baseTheme.tokens
 export const nativeThemeAnnotator = baseTheme.annotateCode
 const themeFor = createScopedThemes(baseTheme, scopedThemes, composeThemes)
+
+export { placeReadingScript } from "./reading-restore.ts"
 
 const homePages = new WeakMap<readonly Document[], Document | null>()
 
@@ -1736,6 +1739,7 @@ function defaultHtmlPage(
         data-docs-root="/"
         data-docs-islands-site={islandsSite ? "" : undefined}
         data-docs-islands-theme={islands ? "" : undefined}
+        data-docs-ui-motion-off={site.motion === false ? "" : undefined}
         {...themeChromeAttributes(chrome)}
         data-lenso-docs={fumadocs ? "" : undefined}
         data-docs-appearance-default={appearance}
@@ -1752,6 +1756,7 @@ function defaultHtmlPage(
       >
         <head>
           <meta charset="utf-8" />
+          {site.motion === false && <style>{controlMotionOffStyles}</style>}
           {theme.blockPaintUntilDocumentReady && (
             <link
               rel="expect"
@@ -1803,6 +1808,7 @@ function defaultHtmlPage(
               )}
             </>
           ))}
+          <Slot name="document.head" />
           {scopedStylesheets(scopedTheme?.paths, assets.scopedStyles).map((href) => (
             <link rel="stylesheet" href={href} data-docs-scoped-style="" />
           ))}
@@ -1905,7 +1911,7 @@ function defaultHtmlPage(
           ) : (
             themeLayoutContent?.()
           )}
-          {restoreReading && <script innerHTML={placeReadingScript} />}
+          {restoreReading && <script innerHTML={assets.readingRestore ?? placeReadingScript} />}
           {theme.blockPaintUntilDocumentReady && <span hidden id="docs-document-ready" />}
         </body>
       </html>

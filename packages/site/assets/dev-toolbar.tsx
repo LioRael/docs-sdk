@@ -409,7 +409,13 @@ function DevToolbar(props: { canInspect: boolean }) {
             document.head.append(style)
           })
       const [editor] = await Promise.all([
-        import(/* @vite-ignore */ url) as Promise<typeof import("@docs-sdk-dev/editor/browser")>,
+        import(/* @vite-ignore */ url) as Promise<{
+          openPageEditor(
+            send: typeof request,
+            close: () => void,
+            host: HTMLElement,
+          ): (() => void) | undefined
+        }>,
         stylesheet,
       ])
       if (toolbarDisposed || !editorHost || location.href !== locationAtLaunch) return

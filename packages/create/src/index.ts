@@ -88,7 +88,10 @@ async function prepareStarter(directory: string, name: string, options: StarterO
   await cp(template, directory, { recursive: true })
   // npm never publishes a file named .gitignore, so the template carries it as gitignore.
   await rename(join(directory, "gitignore"), join(directory, ".gitignore"))
+  const landingPage = join(directory, "content", "pages", "index.tsx")
   if (options.framework && options.framework !== "solid") {
+    // Application hosts supply their own layout, not the Islands Site home.
+    await rm(landingPage)
     const framework = options.framework
     await cp(join(hosts, framework), directory, { recursive: true })
     const packagePath = join(directory, "package.json")
@@ -138,6 +141,14 @@ async function prepareStarter(directory: string, name: string, options: StarterO
     }
   }
   if (options.renderer === "react") {
+    const landing = await readFile(landingPage, "utf8")
+    await writeFile(
+      landingPage,
+      landing.replace(
+        "innerHTML={renderLandingHero(landing)}",
+        "dangerouslySetInnerHTML={{ __html: renderLandingHero(landing) }}",
+      ),
+    )
     const packagePath = join(directory, "package.json")
     const manifest = JSON.parse(await readFile(packagePath, "utf8")) as {
       dependencies: Record<string, string>

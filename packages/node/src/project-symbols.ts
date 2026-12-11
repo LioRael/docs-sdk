@@ -364,11 +364,19 @@ export async function generateProjectDeclarations(root: string): Promise<string>
 
 export function projectDeclarations(input: ProjectSymbolInput, projectFromDeclarations = ".") {
   const symbols = projectSymbols(input, { publicOnly: true, authoring: true })
-  const ids = (kind: ProjectSymbolKind) => symbols.filter((symbol) => symbol.kind === kind)
-  const sections = (document: string) =>
-    ids("section")
-      .filter((section) => section.owner === document)
-      .map((section) => section.id)
+  const byKind = new Map<ProjectSymbolKind, ProjectSymbol[]>()
+  const sections = new Map<string, string[]>()
+  for (const symbol of symbols) {
+    const group = byKind.get(symbol.kind)
+    if (group) group.push(symbol)
+    else byKind.set(symbol.kind, [symbol])
+    if (symbol.kind === "section" && symbol.owner !== undefined) {
+      const owned = sections.get(symbol.owner)
+      if (owned) owned.push(symbol.id)
+      else sections.set(symbol.owner, [symbol.id])
+    }
+  }
+  const ids = (kind: ProjectSymbolKind) => byKind.get(kind) ?? []
   const parameters = (params: NonNullable<Document["routeParameters"]>, exact: boolean) =>
     "{ " +
     Object.keys(params)
@@ -476,7 +484,7 @@ export function projectDeclarations(input: ProjectSymbolInput, projectFromDeclar
   return [
     "// Generated from the Docs SDK public authoring view.",
     "export interface DocumentSections {",
-    ...ids("document").map(({ id }) => `  ${JSON.stringify(id)}: ${union(sections(id))}`),
+    ...ids("document").map(({ id }) => `  ${JSON.stringify(id)}: ${union(sections.get(id) ?? [])}`),
     "}",
     "export type DocumentId = keyof DocumentSections",
     "export interface DocumentRoutes {",

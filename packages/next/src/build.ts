@@ -49,15 +49,15 @@ async function preparePublication(
   root: string,
   output: string,
   { nativeRoutes, privateOutput, annotateCode }: NextPublicationOptions,
-  cache?: ReturnType<typeof createWebPublicationCache>,
+  devCache?: ReturnType<typeof createWebPublicationCache>,
 ) {
   return writeWebPublication(root, output, undefined, {
     privateOutput,
-    cache,
+    cache: devCache,
     annotateCode,
     async beforePublish(publication) {
       await verifyNativeWebInputs(root, publication)
-      await prepareNativeViews(root, publication, nativeRoutes)
+      await prepareNativeViews(root, publication, nativeRoutes, Boolean(devCache))
     },
   })
 }
@@ -66,6 +66,7 @@ async function prepareNativeViews(
   root: string,
   publication: NativeWebPublication,
   routes?: NativeRoutes,
+  dev = false,
 ) {
   await writePackageIslands(root, publication.documents)
   const protectedModules = new Set(publication.protectedNativeModules)
@@ -74,7 +75,7 @@ async function prepareNativeViews(
       ? { ...document, nativeView: undefined }
       : document,
   )
-  if (routes) return writeNativeRoutes(root, { ...publication, documents }, routes)
+  if (routes) return writeNativeRoutes(root, { ...publication, documents }, routes, { dev })
   const { manifest } = publication
   const target = resolve(root, ".docs-sdk/next-native-views.mjs")
   const modules = new Set(
@@ -171,8 +172,11 @@ export async function devNext(
   }
 }
 
-export async function publicationRedirects(file: string) {
-  const { manifest }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+async function readPublicationManifest(file: string): Promise<WebPublication["manifest"]> {
+  return (JSON.parse(await readFile(file, "utf8")) as Pick<WebPublication, "manifest">).manifest
+}
+
+function redirectsFor(manifest: Pick<WebPublication["manifest"], "redirects">) {
   return (manifest.redirects ?? []).map(({ from, to }) => ({
     source: from.replace(/\/$/, "") || "/",
     destination: to,
@@ -180,10 +184,22 @@ export async function publicationRedirects(file: string) {
   }))
 }
 
+export async function publicationRedirects(file: string) {
+  const manifest = await readPublicationManifest(file)
+  return redirectsFor(manifest)
+}
+
 /** Mount the App Router at the public documentation URL declared by the compiled project. */
 export async function publicationBasePath(file: string) {
-  const { manifest }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  const manifest = await readPublicationManifest(file)
   return manifest.basePath ?? ""
+}
+
+/** Load the base path and redirects for this Next config from one publication snapshot. */
+export async function publicationRouting(file: string) {
+  const { basePath, redirects } = await readPublicationManifest(file)
+  const routing = { redirects }
+  return { basePath: basePath ?? "", redirects: async () => redirectsFor(routing) }
 }
 
 /** Give App Router discovery assets their public URLs after any host-owned files. */

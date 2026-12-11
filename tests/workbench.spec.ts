@@ -964,8 +964,8 @@ const source = {
   file: "sandbox.md", revision: "fixture", source: first + "\n\n" + second + "\n",
   bodySections: ["body"],
   prose: [
-    { range:[0,first.length], blockRange:[0,first.length], value:first },
-    { range:[first.length+2,first.length+2+second.length], blockRange:[first.length+2,first.length+2+second.length], value:second },
+    { line:1, range:[0,first.length], blockRange:[0,first.length], value:first },
+    { line:3, range:[first.length+2,first.length+2+second.length], blockRange:[first.length+2,first.length+2+second.length], value:second },
   ],
 }
 const article = document.querySelector("main")
@@ -1005,7 +1005,7 @@ createRoot(document.querySelector("#controls")).render(h(StrictMode, null, h(Con
       }
       await route.fulfill({
         contentType: "text/html",
-        body: '<main><section id="body"><div class="prose"><p>First paragraph.</p><p>Second paragraph.</p></div></section></main><div id="controls"></div><script type="module" src="/adapter.js"></script>',
+        body: '<main><section id="body"><div class="prose"><p data-docs-editor-source="fixture:1">First paragraph.</p><p data-docs-editor-source="fixture:3">Second paragraph.</p></div></section></main><div id="controls"></div><script type="module" src="/adapter.js"></script>',
       })
     })
     const errors: string[] = []

@@ -553,10 +553,12 @@ export async function buildSiteAssets(
   }
   const {
     htmlPage,
+    placeReadingScript,
     nativeThemeTokens,
     nativeThemeAnnotator,
   }: {
     htmlPage: Render
+    placeReadingScript?: string
     nativeThemeTokens?: ThemeTokens
     nativeThemeAnnotator?: import("@docs-sdk-dev/core").CodeAnnotator
   } = await import(rendererModule)
@@ -808,7 +810,14 @@ export async function buildSiteAssets(
       return entry ? [[path, entry]] : []
     }),
   )
+  // Compile the inline script in the build host so the deployed renderer does not load Vite.
+  const readingRestore = placeReadingScript
+    ? (await import("vite"))
+        .minifySync("reading-restore.js", placeReadingScript, { compress: true, mangle: true })
+        .code.replaceAll(/<\/script/gi, "<\\/script")
+    : undefined
   const assets = {
+    readingRestore,
     ...(options.scopedThemes?.length && { themeConfig: options.themeConfig, scopedStyles }),
     script: "/" + clientEntry.file,
     styles: [...styles],

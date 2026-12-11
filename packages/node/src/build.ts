@@ -1,3 +1,4 @@
+import { openBuildMarkdownParser } from "./build-markdown-parser.js"
 import { prepareProjectAnalysis } from "./project-analysis.js"
 import { relative, resolve, sep } from "node:path"
 import {
@@ -28,6 +29,7 @@ export interface BuildOptions {
   phasesMs?: BuildPhaseProfile
   includeDrafts?: boolean
   editorSource?: boolean
+  experimentalMarkdown?: boolean
   projections?: ProjectionCache
   assemblies?: ReturnType<typeof createPageAssemblyCache>
   builders?: OutputBuilders
@@ -49,6 +51,7 @@ export async function buildSnapshot(
     phasesMs,
     includeDrafts,
     editorSource,
+    experimentalMarkdown,
     projections,
     assemblies,
     builders = {},
@@ -63,12 +66,19 @@ export async function buildSnapshot(
     onEventError,
   }: BuildOptions = {},
 ) {
+  const parsePlainMarkdown = experimentalMarkdown ? await openBuildMarkdownParser(root) : undefined
+  // Until the build cache can attest an opt-in project's parser binary, do not
+  // read or write persistent projections or assemblies across parsers.
+  const canReuseCompiled = parsePlainMarkdown === undefined
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
   const cachesOpened = startBuildPhase(phasesMs, "openCaches")
   const stores = await openCompilationStores(stateRoot, {
-    projections: !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on",
+    projections: canReuseCompiled && !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on",
     assemblies:
-      !assemblies && !sourceHost.sourceAccess && process.env.DOCS_SDK_ASSEMBLY_CACHE === "on",
+      canReuseCompiled &&
+      !assemblies &&
+      !sourceHost.sourceAccess &&
+      process.env.DOCS_SDK_ASSEMBLY_CACHE === "on",
     entities: !builders.entities && process.env.DOCS_SDK_INDEX_CACHE !== "off",
     search: indexes && !builders.search,
     shards: indexes && !builders.semantic,
@@ -87,16 +97,17 @@ export async function buildSnapshot(
   }
   const entityStats = outputBuilders.entities?.stats()
   const pageAssemblies =
-    assemblies ??
+    (canReuseCompiled ? assemblies : undefined) ??
     (stores.assemblies &&
       createPageAssemblyCache({ persisted: stores.assemblies.cache, cacheSources: false }))
   const projectLoaded = startBuildPhase(phasesMs, "loadProject")
   const analysis = await prepareProjectAnalysis(root, snapshot, {
     sourceHost,
     includeDrafts,
+    projections: canReuseCompiled ? (projections ?? disk?.cache) : undefined,
     editorSource,
-    projections: projections ?? disk?.cache,
     assemblies: pageAssemblies,
+    parsePlainMarkdown,
     sourceAssemblies: assemblies,
   })
   const { definition } = analysis

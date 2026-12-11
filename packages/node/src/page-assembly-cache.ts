@@ -1,4 +1,10 @@
 import {
+  captureProjectionEvidence,
+  restoreProjectionEvidence,
+  type ProjectionEvidence,
+} from "@docs-sdk-dev/core/internal/projection-evidence"
+import { digest } from "./digest.js"
+import {
   cloneCompiledDocument,
   createGenerationExecutor,
   type createCompiler,
@@ -13,13 +19,60 @@ interface AssemblyStore {
   set(key: string, value: string): unknown
 }
 
+type DocumentEvidence = {
+  artifacts: [section: number, artifact: number, evidence: ProjectionEvidence][]
+  variants?: (DocumentEvidence | undefined)[]
+}
+
+function captureDocumentEvidence(doc: Document): DocumentEvidence | undefined {
+  const artifacts: DocumentEvidence["artifacts"] = []
+  doc.sections.forEach(({ artifacts: values }, section) => {
+    values.forEach((value, artifact) => {
+      const evidence = captureProjectionEvidence(value, digest)
+      if (evidence) artifacts.push([section, artifact, evidence])
+    })
+  })
+  const variants = doc.contextVariants?.map(({ document }) => captureDocumentEvidence(document))
+  return artifacts.length || variants?.some(Boolean) ? { artifacts, variants } : undefined
+}
+
+function restoreDocumentEvidence(doc: Document, value: unknown) {
+  if (!value || typeof value !== "object") return
+  const { artifacts, variants } = value as Partial<DocumentEvidence>
+  if (Array.isArray(artifacts))
+    for (const item of artifacts) {
+      if (!Array.isArray(item)) continue
+      const [section, artifact, evidence] = item
+      if (
+        !Number.isSafeInteger(section) ||
+        section < 0 ||
+        !Number.isSafeInteger(artifact) ||
+        artifact < 0
+      )
+        continue
+      const target = doc.sections[section]?.artifacts?.[artifact]
+      if (target) restoreProjectionEvidence(target, evidence, digest)
+    }
+  if (Array.isArray(variants))
+    doc.contextVariants?.forEach(({ document }, i) =>
+      restoreDocumentEvidence(document, variants[i]),
+    )
+}
+
 function readAssembly(store: AssemblyStore | undefined, key: string): Document | undefined {
   const bytes = store?.get(key)
   if (bytes === undefined) return
   try {
-    const document = deserialize(Buffer.from(bytes, "base64")) as Partial<Document> | null
-    if (document && typeof document.route === "string" && Array.isArray(document.sections))
+    const decoded: unknown = deserialize(Buffer.from(bytes, "base64"))
+    const envelope =
+      decoded && typeof decoded === "object" && "document" in decoded
+        ? (decoded as { document: unknown; evidence?: unknown })
+        : undefined
+    const document = (envelope ? envelope.document : decoded) as Partial<Document> | null
+    if (document && typeof document.route === "string" && Array.isArray(document.sections)) {
+      if (envelope) restoreDocumentEvidence(document as Document, envelope.evidence)
       return document as Document
+    }
   } catch {
     // An unreadable optimization falls back to the compiler.
   }
@@ -107,7 +160,11 @@ export function createPageAssemblyCache({
           next.set(identity, cloneCompiledDocument(document))
           if (persist && persisted && !document.access?.length && !document.accessOrigins?.length) {
             try {
-              persisted.set(identity, serialize(document).toString("base64"))
+              const evidence = captureDocumentEvidence(document)
+              persisted.set(
+                identity,
+                serialize(evidence ? { document, evidence } : document).toString("base64"),
+              )
             } catch {
               // Keep the current build independent of the cache codec.
             }

@@ -1,6 +1,7 @@
 import { defineDimensions, fromNavigation } from "@docs-sdk-dev/core"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 import { frameworkDimension, integrationDimension } from "./content/contexts/framework.context.js"
+import { defaultSelectorStyle } from "./site/reader-appearance/preferences.js"
 
 export default defineConfig({
   dimensions: defineDimensions({
@@ -50,7 +51,7 @@ export default defineConfig({
     })),
   ),
   site: {
-    theme: { chrome: { footer: "hidden", selectorStyle: "separate" } },
+    theme: { chrome: { footer: "hidden", selectorStyle: defaultSelectorStyle } },
     title: "Docs SDK",
     agent: true,
     persistenceId: "dev.docs-sdk",

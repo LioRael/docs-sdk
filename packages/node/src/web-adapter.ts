@@ -55,6 +55,7 @@ export type SiteAssets = {
   styles: string[]
   featureStyles?: Record<string, SiteStyleFeature>
   diagramScript?: string
+  readingRestore?: string
   compileCode?: false
   codeBlocks?: ReadonlyMap<string, readonly ProjectedCodeBlock[]>
   nativeStyles?: Record<string, string[]>
