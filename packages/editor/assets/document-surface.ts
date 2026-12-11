@@ -561,6 +561,7 @@ export function mountDocumentSurface(
   }
 
   let replacingLink = false
+  let formatting = false
 
   function wholeLinkReplacement(edit: Range, value: string) {
     if (edit.collapsed || !value.trim() || /[\r\n]/.test(value)) return false
@@ -610,7 +611,8 @@ export function mountDocumentSurface(
   }
 
   function guard(event: InputEvent) {
-    if (replacingLink) return
+    if (replacingLink || (formatting && /^(?:formatBold|formatItalic)$/.test(event.inputType)))
+      return
     if (options.busy()) return event.preventDefault()
     if (/^history(?:Undo|Redo)$/.test(event.inputType)) return
     const selection = doc.getSelection()
@@ -663,6 +665,52 @@ export function mountDocumentSurface(
     options.change(true)
     options.notice("")
   }
+
+  article.addEventListener(
+    "keydown",
+    (event) => {
+      const key = event.key.toLowerCase()
+      if (
+        (key !== "b" && key !== "i") ||
+        event.metaKey === event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        event.defaultPrevented ||
+        doc.activeElement !== article ||
+        event.isComposing ||
+        composing
+      )
+        return
+      event.preventDefault()
+      if (options.busy() || event.repeat) return
+      const selection = doc.getSelection()
+      const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined
+      if (!range || (!range.collapsed && !range.toString().trim())) return
+      const start =
+        range.startContainer instanceof Element
+          ? range.startContainer
+          : range.startContainer.parentElement
+      const paragraph = start?.closest(`p[${editorBlock}]`)
+      if (!paragraph || !article.contains(paragraph) || !paragraph.contains(range.endContainer))
+        return options.notice("Place the caret or select text in one editable paragraph.")
+      const opposite = key === "b" ? "em, i" : "strong, b"
+      if (
+        Array.from(paragraph.querySelectorAll(`${opposite}, [${editorLink}]`)).some((mark) =>
+          range.intersectsNode(mark),
+        )
+      )
+        return options.notice("Select plain text to change its formatting.")
+      // Keep formatting in the same browser history as typing and paragraph edits.
+      // Allow only a validated shortcut through the beforeinput formatting guard.
+      formatting = true
+      try {
+        doc.execCommand(key === "b" ? "bold" : "italic")
+      } finally {
+        formatting = false
+      }
+    },
+    { signal },
+  )
 
   article.addEventListener("beforeinput", guard, { signal })
   article.addEventListener(

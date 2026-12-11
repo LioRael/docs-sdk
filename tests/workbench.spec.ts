@@ -963,6 +963,82 @@ test("DevTools edits inline emphasis in place and joins the next paragraph", asy
   }
 })
 
+test("DevTools shares keyboard formatting and rich paragraph edits in one undo history", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-keyboard-style-"))
+  const file = join(root, "content/pages/start.md")
+  const original = "# Start\r\n\r\nSet bold words and tilted text.\r\n\r\nKeep this.\r\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const lines = page.locator("#main .prose > p")
+  const lead = lines.first()
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await page.getByRole("button", { name: "Open Docs DevTools" }).click()
+    await page.getByRole("button", { name: "Edit page", exact: true }).click()
+    await expect(lead).toHaveAttribute("data-docs-editor-block")
+    await lines.nth(1).click()
+    await page.evaluate(() => {
+      const text = document.querySelectorAll("#main .prose > p")[1]!.firstChild!
+      getSelection()!.collapse(text, text.textContent!.length)
+    })
+    await page.keyboard.press("Control+b")
+    await expect(page.getByRole("button", { name: "Save page" })).toBeDisabled()
+    await page.keyboard.insertText(" bold")
+    await expect(lines.nth(1).locator("b, strong")).toHaveText("bold")
+    await page.keyboard.press("Control+b")
+    await lead.click()
+    await page.evaluate(() => {
+      const t = document.querySelector("#main .prose > p")!.firstChild!
+      getSelection()!.setBaseAndExtent(t, 4, t, 14)
+    })
+    await page.keyboard.press("Control+b")
+    await expect(lead.locator("b, strong")).toHaveText("bold words")
+    await lead.locator("b, strong").selectText()
+    await page.keyboard.press("Meta+i")
+    await expect(page.getByRole("status")).toContainText("Select plain text")
+    await expect(lead.locator("b, strong").locator("em, i")).toHaveCount(0)
+    await page.evaluate(() => {
+      const t = document.querySelector("#main .prose > p")!.lastChild!
+      getSelection()!.setBaseAndExtent(t, 5, t, 16)
+    })
+    await page.keyboard.press("Meta+i")
+    await expect(lead.locator("i, em")).toHaveText("tilted text")
+    await page.keyboard.press("Control+z")
+    await expect(lead.locator("i, em")).toHaveCount(0)
+    await expect(lead.locator("b, strong")).toHaveText("bold words")
+    await page.keyboard.press("Control+Shift+z")
+    await expect(lead.locator("i, em")).toHaveText("tilted text")
+    await page.evaluate(() => {
+      const text = document.querySelector("#main .prose > p :is(b,strong)")!.firstChild!
+      getSelection()!.setPosition(text, 5)
+    })
+    await page.keyboard.press("Enter")
+    await expect(lines).toHaveCount(3)
+    await expect(lead.locator("b, strong")).toHaveText("bold")
+    await expect(lines.nth(1).locator("b, strong")).toHaveText("words")
+    await page.keyboard.press("Backspace")
+    await expect(lines).toHaveCount(2)
+    await expect(lead).toHaveText("Set bold words and tilted text.")
+    await page.keyboard.press("Control+z")
+    await expect(lines).toHaveCount(3)
+    const reload = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await reload
+    expect(await readFile(file, "utf8")).toBe(
+      "# Start\r\n\r\nSet **bold**\r\n\r\n**words** and *tilted text*.\r\n\r\nKeep this. **bold**\r\n",
+    )
+    await expect(lead.locator("strong")).toHaveText("bold")
+    await expect(lines.nth(1).locator("em")).toHaveText("tilted text")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools edits literal link labels without changing their destination", async ({
   page,
 }, info) => {
