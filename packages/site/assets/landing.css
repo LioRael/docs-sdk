@@ -169,16 +169,6 @@
     background-size: cover;
   }
 
-  :root[data-docs-theme="dark"] .landing-preview {
-    --landing-preview-image: var(--landing-preview-dark);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-docs-theme]) .landing-preview {
-      --landing-preview-image: var(--landing-preview-dark);
-    }
-  }
-
   .landing-desktop-frame {
     display: block;
     inline-size: calc(100% + clamp(10px, 6vw, 110px));
@@ -286,5 +276,15 @@
     .landing-primary:hover svg {
       translate: 3px;
     }
+  }
+}
+
+:root[data-docs-theme="dark"] [data-docs-islands-landing] .landing-preview {
+  --landing-preview-image: var(--landing-preview-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-docs-theme]) [data-docs-islands-landing] .landing-preview {
+    --landing-preview-image: var(--landing-preview-dark);
   }
 }
