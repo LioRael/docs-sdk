@@ -108,6 +108,24 @@ export function pieceHtml(piece: Piece, text = piece.text, sharedPalette = false
     : `<span data-docs-token="${key}">${encode(text)}</span>`
 }
 
+/** Join adjacent tokens with the same appearance without crossing a line boundary. */
+export function highlightLine(pieces: readonly Piece[], sharedPalette = false): string {
+  let html = ""
+  let cursor = 0
+  while (cursor < pieces.length) {
+    const piece = pieces[cursor++]!
+    let content = piece.text
+    while (cursor < pieces.length) {
+      const next = pieces[cursor]!
+      if (next.light !== piece.light || next.dark !== piece.dark) break
+      content += next.text
+      cursor++
+    }
+    html += pieceHtml(piece, content, sharedPalette)
+  }
+  return html
+}
+
 export function highlight(
   code: string,
   language: string,
@@ -116,7 +134,7 @@ export function highlight(
 ): string | null {
   return (
     tokenize(code, language, options)
-      ?.map((line) => line.map((piece) => pieceHtml(piece, piece.text, sharedPalette)).join(""))
+      ?.map((line) => highlightLine(line, sharedPalette))
       .join("\n") ?? null
   )
 }

@@ -1,3 +1,4 @@
+import { controlMotionOffStyles } from "./motion-policy.ts"
 import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
 import { DimensionSwitcher } from "@docs-sdk-dev/react/dimension-picker"
 import { createElement as element, Fragment } from "react"
@@ -197,6 +198,7 @@ function renderPage(
         "data-docs-theme-scope": "",
         "data-docs-renderer": "react",
         "data-docs-preset": assets.theme?.preset,
+        "data-docs-ui-motion-off": site.motion === false ? "" : undefined,
         "data-docs-skin": assets.theme?.skin === "fumadocs" ? "fumadocs" : undefined,
         "data-docs-appearance-default": assets.theme?.appearance,
         "data-docs-theme":
@@ -211,6 +213,7 @@ function renderPage(
         "head",
         null,
         element("meta", { charSet: "utf-8" }),
+        site.motion === false && element("style", null, controlMotionOffStyles),
         assets.script &&
           element("script", {
             type: "application/json",

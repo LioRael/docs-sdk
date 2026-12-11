@@ -1,4 +1,10 @@
-import { motionPolicy, type Policy, type Kind, type Trigger } from "./motion-policy.ts"
+import {
+  defaultContextMotion,
+  motionPolicy,
+  type Policy,
+  type Kind,
+  type Trigger,
+} from "./motion-policy.ts"
 import { playCode, snapshotCode } from "./code-motion.ts"
 import { moveSiteReading, siteReadingPane, siteReadingPosition } from "./site-reading.ts"
 
@@ -75,7 +81,7 @@ function textAppearance(node: Element) {
   }
 }
 
-function snapshot(node: Element, animate: boolean) {
+function snapshot(node: Element, animate: boolean, lightweight: boolean) {
   const rect = node.getBoundingClientRect()
   const text = node.textContent ?? ""
   const code = node.matches(codeSelector)
@@ -84,7 +90,8 @@ function snapshot(node: Element, animate: boolean) {
     text,
     frame: code ? node.closest("pre")!.getBoundingClientRect() : undefined,
     code: animate && code && visible(rect) ? snapshotCode(node) : undefined,
-    appearance: animate && !code && visible(rect) ? textAppearance(node) : undefined,
+    appearance:
+      animate && !lightweight && !code && visible(rect) ? textAppearance(node) : undefined,
   }
 }
 
@@ -156,13 +163,14 @@ export function contextMotion(
   )
     return
 
+  const lightweight = from === defaultContextMotion || to === defaultContextMotion
   const policies = [from, to]
   const groups = readBlocks(incoming, policies)
   const destination = incoming
   const previous = new Map(
     Array.from(readBlocks(current, policies), ([key, nodes]) => [
       key,
-      nodes.map((node) => snapshot(node, canAnimate)),
+      nodes.map((node) => snapshot(node, canAnimate, lightweight)),
     ]),
   )
   const changes = Array.from(new Set([...previous.keys(), ...groups.keys()]), (key) =>
@@ -301,7 +309,7 @@ export function contextMotion(
       for (const { node, before } of pairs) {
         if (!node.isConnected) continue
         const rect = node.getBoundingClientRect()
-        if (!visible(rect)) continue
+        if (!visible(rect) || (lightweight && !before)) continue
         if (node.matches(codeSelector)) {
           if (before?.text === node.textContent) {
             if (before.code) {
@@ -329,6 +337,10 @@ export function contextMotion(
         }
         const same = before.text === node.textContent
         if (same && trigger !== "preview-update") continue
+        if (lightweight) {
+          animate(node, [{ opacity: 0.72 }, { opacity: 1 }])
+          continue
+        }
         const x = before.rect.left - rect.left
         const y = before.rect.top - rect.top
         if (visible(before.rect) && (Math.abs(x) >= 1 || Math.abs(y) >= 1))
@@ -344,7 +356,7 @@ export function contextMotion(
         }
         if (!changes.length) animate(node, [{ opacity: 0.55 }, { opacity: 1 }])
       }
-      for (const before of removed) {
+      for (const before of lightweight ? [] : removed) {
         if (!before.appearance || !before.text.trim()) continue
         const copy = overlay(before.rect, { ...before.appearance, overflow: "hidden" })
         copy.textContent = before.text

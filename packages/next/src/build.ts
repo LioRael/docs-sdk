@@ -49,15 +49,15 @@ async function preparePublication(
   root: string,
   output: string,
   { nativeRoutes, privateOutput, annotateCode }: NextPublicationOptions,
-  cache?: ReturnType<typeof createWebPublicationCache>,
+  devCache?: ReturnType<typeof createWebPublicationCache>,
 ) {
   return writeWebPublication(root, output, undefined, {
     privateOutput,
-    cache,
+    cache: devCache,
     annotateCode,
     async beforePublish(publication) {
       await verifyNativeWebInputs(root, publication)
-      await prepareNativeViews(root, publication, nativeRoutes)
+      await prepareNativeViews(root, publication, nativeRoutes, Boolean(devCache))
     },
   })
 }
@@ -66,6 +66,7 @@ async function prepareNativeViews(
   root: string,
   publication: NativeWebPublication,
   routes?: NativeRoutes,
+  dev = false,
 ) {
   await writePackageIslands(root, publication.documents)
   const protectedModules = new Set(publication.protectedNativeModules)
@@ -74,7 +75,7 @@ async function prepareNativeViews(
       ? { ...document, nativeView: undefined }
       : document,
   )
-  if (routes) return writeNativeRoutes(root, { ...publication, documents }, routes)
+  if (routes) return writeNativeRoutes(root, { ...publication, documents }, routes, { dev })
   const { manifest } = publication
   const target = resolve(root, ".docs-sdk/next-native-views.mjs")
   const modules = new Set(

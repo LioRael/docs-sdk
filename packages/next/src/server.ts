@@ -67,9 +67,8 @@ export interface DocsPublication extends RuntimeReader {
 }
 
 /**
- * Under `devNext`, a refresh can read a new publication before Next recompiles the generated route that names its
- * revision. That route already imports the current source module, so only its revision lags, and Next refreshes the
- * page again once it compiles.
+ * Under `devNext`, generated routes follow the active publication. The route module and document must still agree
+ * on the authored view, but pinning the whole publication would force Next to recompile unchanged entries.
  */
 const followsDevBuilds = () =>
   process.env.NODE_ENV !== "production" && Boolean(process.env.DOCS_SDK_DEV_EVENTS)

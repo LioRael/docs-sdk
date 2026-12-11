@@ -33,6 +33,10 @@
       "types": "./dist/navigation.d.ts",
       "default": "./dist/navigation.js"
     },
+    "./internal/projection-evidence": {
+      "types": "./dist/projection-evidence.d.ts",
+      "default": "./dist/projection-evidence.js"
+    },
     "./internal/reading": {
       "types": "./dist/reading.d.ts",
       "default": "./dist/reading.js"

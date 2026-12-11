@@ -32,3 +32,13 @@ docs audit --site
 对同一份发布物执行[检索评估](/zh-CN/site/search/#添加检索回归用例)。重命名页面时，使用 `docs impact` 核对被移除的路由，并为已发布的链接[设置重定向](/zh-CN/site/navigation/#move-a-published-page)。
 
 预览通过后，按[部署站点](/zh-CN/site/deploy/)发布静态文件或启动 Site 服务。
+
+## 测试可选的 Markdown 构建解析器 [#optional-markdown-parser]
+
+源码工作区允许在 `docs build` 中为普通 Markdown 开启 Sätteri。在文档项目里把 `satteri@0.11.7` 安装为开发依赖。不设置环境变量时，仍使用默认解析器。MDX 和已知的源码范围边界继续使用现有解析器；发布给读者的资源也不会包含这个原生依赖。
+
+```sh
+DOCS_SDK_MARKDOWN_PARSER=satteri docs build --profile
+```
+
+在同一项目比较开启前后的干净构建。除了耗时，也要检查发布的 Markdown 和清单里的锚点。如果构建报出 `DOCS_MARKDOWN_PARSER`，请查看[项目与配置诊断](/reference/diagnostics/#project-configuration)。

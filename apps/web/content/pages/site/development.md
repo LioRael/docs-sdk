@@ -31,3 +31,13 @@ Use `dev` while editing. The current Site rebuilds when project inputs change an
 For a static deployment, serve the output directory and fetch a deep route and one of its assets. For Node SSR, build with `docs build --ssr` and start that revision with `docs start`. Verify an actual request under the deployment's base path. Test both allowed and denied requests when the site uses [access policies](/site/access/).
 
 Run [retrieval evaluation](/site/search/#keep-a-regression-question) against the same publication you audited. When renaming pages, use `docs impact` to review removed routes and [declare redirects](/site/navigation/#move-a-published-page) for published links.
+
+## Test the optional Markdown build parser [#optional-markdown-parser]
+
+The source workspace supports an opt-in Sätteri backend for ordinary Markdown during `docs build`. Install `satteri@0.11.7` as a dev dependency in the documentation project. Leave the environment variable unset to keep using the default. MDX and known source-range edge cases keep their existing parser, and the native dependency is not included in the published reader assets.
+
+```sh
+DOCS_SDK_MARKDOWN_PARSER=satteri docs build --profile
+```
+
+On the same project, compare a clean build with and without the option. Check the published Markdown and the anchors in the manifest, as well as elapsed time. If the build reports `DOCS_MARKDOWN_PARSER`, see [project and configuration diagnostics](/reference/diagnostics/#project-configuration).

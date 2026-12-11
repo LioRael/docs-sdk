@@ -34,7 +34,12 @@ async function mountPage(initial = false, refresh = false) {
         .catch(report),
     )
   }
-  if (features.documentMotion && document.querySelector("main[data-docs-motion]"))
+  if (
+    features.documentMotion &&
+    document.querySelector(
+      "main[data-docs-motion]:has([data-docs-package-install], [data-docs-example])",
+    )
+  )
     enhance(features.documentMotion(), ({ mountInstallMotion }) => mountInstallMotion(signal))
   const examples = document.querySelector("[data-docs-example]") ? loadExamples?.() : undefined
   // The module can start downloading before the page context is ready.
