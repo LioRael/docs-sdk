@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test"
+import { test, expect, type Locator, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
@@ -1260,6 +1260,133 @@ test("the Simplified Chinese landing page opens its Quick Start", async ({ page 
   await expect(page).toHaveURL(origin + "/zh-CN/get-started/quick-start/")
 })
 
+for (const path of ["/get-started/quick-start/", "/framework/agent-quick-start/"]) {
+  test(`saved dimension grouping keeps the document navigation in place on ${path}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await openSite(page, path)
+    const launcher = page.getByRole("button", { name: "Appearance", exact: true })
+    await launcher.click()
+    await page
+      .getByRole("dialog", { name: "Reading settings" })
+      .getByRole("switch", { name: "Group dimension selectors" })
+      .click()
+    let releaseModules!: () => void
+    const modulesReady = new Promise<void>((resolve) => {
+      releaseModules = resolve
+    })
+    await page.route("**/*.js", async (route) => {
+      await modulesReady
+      await route.fallback()
+    })
+    const link = page.locator(".nav-desktop a:visible").first()
+    let firstY: number
+    try {
+      await page.reload({ waitUntil: "commit" })
+      await expect(page.locator("html")).toHaveAttribute("data-docs-selector-style", "group")
+      await expect(page.locator(".docs-header-dimensions")).toHaveCSS("display", "grid")
+      await expect
+        .poll(() =>
+          page.evaluate(() => performance.getEntriesByName("first-contentful-paint").length),
+        )
+        .toBe(1)
+      await expect(launcher).toHaveCount(0)
+      firstY = (await link.boundingBox())!.y
+    } finally {
+      releaseModules()
+    }
+    await expect(launcher).toBeVisible()
+    await expect
+      .poll(() =>
+        page
+          .locator("[data-docs-layout]")
+          .evaluate((layout) => layout.style.getPropertyValue("--islands-sidebar-header-space")),
+      )
+      .not.toBe("")
+    expect((await link.boundingBox())!.y).toBe(firstY)
+  })
+}
+
+for (const [width, colorScheme] of [
+  [1440, "light"],
+  [390, "dark"],
+] as const) {
+  test(`Reading Settings shares the color selector's appearance and motion at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ colorScheme, reducedMotion: "no-preference" })
+    await openSite(page, "/framework/agent-quick-start/")
+    if (width === 390) await page.getByRole("button", { name: "Menu", exact: true }).click()
+    const theme = page.getByRole("combobox", { name: "Appearance", exact: true })
+    const settings = page.getByRole("button", { name: "Appearance", exact: true })
+    const themePopup = page.locator(".docs-control-menu--appearance")
+    const settingsPopup = page.getByRole("dialog", { name: "Reading settings", exact: true })
+    const paint = (locator: Locator, properties: string[]) =>
+      locator.evaluate((node, names) => {
+        const style = getComputedStyle(node)
+        return names.map((name) => style.getPropertyValue(name))
+      }, properties)
+    const triggerPaint = [
+      "background-color",
+      "color",
+      "border-radius",
+      "box-shadow",
+      "font",
+      "gap",
+      "padding",
+      "height",
+    ]
+    const popupPaint = [
+      "background-color",
+      "color",
+      "border-radius",
+      "box-shadow",
+      "font",
+      "padding",
+      "transition-property",
+      "transition-duration",
+      "transition-timing-function",
+    ]
+    await expect.poll(() => paint(settings, triggerPaint)).toEqual(await paint(theme, triggerPaint))
+    await page.evaluate(() => {
+      document.addEventListener("transitionrun", (event) => {
+        const popup = event.target
+        if (
+          !(popup instanceof HTMLElement) ||
+          !popup.matches(".docs-control-menu--appearance, .reader-settings-panel") ||
+          event.propertyName !== "opacity"
+        )
+          return
+        popup.dataset.testTransition = popup.hasAttribute("data-ending-style") ? "close" : "open"
+      })
+    })
+
+    await theme.click()
+    await expect(themePopup).toHaveAttribute("data-test-transition", "open")
+    await expect(themePopup).toHaveCSS("opacity", "1")
+    const palette = await paint(themePopup, popupPaint)
+    await page.keyboard.press("Escape")
+    await expect(themePopup).toHaveAttribute("data-test-transition", "close")
+    await expect(themePopup).toBeHidden()
+
+    await settings.click()
+    await expect(settingsPopup).toHaveAttribute("data-test-transition", "open")
+    await expect(settingsPopup).toHaveCSS("opacity", "1")
+    expect(await paint(settingsPopup, popupPaint)).toEqual(palette)
+    const form = settingsPopup.locator(".reader-settings-theme")
+    await expect(form).toHaveCSS("border-radius", "9px")
+    await expect(form).not.toHaveCSS("background-color", palette[0]!)
+    await expect(form.locator(".reader-settings-row").last()).toHaveCSS("border-top-width", "1px")
+    await page.keyboard.press("Escape")
+    await expect(settingsPopup).toHaveAttribute("data-test-transition", "close")
+    await expect(settingsPopup).toBeHidden()
+    await expect(settings).toBeFocused()
+  })
+}
+
 test("official reading settings change the existing chrome without changing dimension values", async ({
   page,
 }) => {
@@ -1560,6 +1687,15 @@ for (const width of [1440, 390]) {
         return (await next.boundingBox())!.y
       }
       const solid = await check(false)
+      const frameworkRow = controls.locator('[data-docs-switcher="framework"]:visible')
+      await framework.hover()
+      await expect(framework).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+      expect(
+        await frameworkRow.evaluate((node) => {
+          const divider = getComputedStyle(node, "::after")
+          return [divider.content, divider.height, divider.zIndex, divider.pointerEvents]
+        }),
+      ).toEqual(['""', "1px", "1", "none"])
       await framework.click()
       await page.getByRole("option", { name: "React", exact: true }).click()
       await ensureDrawer()

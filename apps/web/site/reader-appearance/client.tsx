@@ -1,12 +1,12 @@
 import { createSignal } from "solid-js"
+import { defaultSelectorStyle, key, selectorStyle, settingsIconPath } from "./preferences.js"
 import "./reader-appearance.css"
 
-const key = "docs-sdk:official-reader-appearance:v1"
 const attrs = [
   "data-docs-header",
   "data-docs-footer",
   "data-docs-mobile-footer",
-  "data-docs-selector-style",
+  selectorStyle,
   "data-docs-footer-agent-resources",
   "data-docs-sections",
   "data-docs-appearance-placement",
@@ -99,7 +99,9 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   const appearance = document.querySelector("[data-docs-appearance][data-docs-appearance-select]")
   if (!appearance || appearance.querySelector("[data-official-reader-settings]")) return
 
-  const initial = defaults.get(document) ?? attrs.map((name) => root.getAttribute(name))
+  const initial =
+    defaults.get(document) ??
+    attrs.map((name) => (name === selectorStyle ? defaultSelectorStyle : root.getAttribute(name)))
   defaults.set(document, initial)
   const text = root.lang.toLowerCase().startsWith("zh") ? copy.zh : copy.en
   const host = document.createElement("div")
@@ -120,6 +122,8 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   }
   // Keep optional chrome CSS off the default reading path. A loaded link persists across soft navigation.
   const loadChrome = () => {
+    if (document.querySelector('link[rel="stylesheet"][data-docs-chrome-style]'))
+      return Promise.resolve()
     const hint = document.querySelector<HTMLLinkElement>("link[data-docs-chrome-style]")
     if (!hint) return Promise.resolve()
     const current = chromeLoads.get(document)
@@ -142,20 +146,28 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   let application = 0
   const applyWhenReady = (value: Choices) => {
     const request = ++application
+    const applySettings = () => {
+      applySelectorStyle(value.group)
+      apply(value)
+    }
     if (
       value.pageHeader === undefined &&
       value.footer === undefined &&
       !value.group &&
       value.sections !== "vertical"
     ) {
-      apply(value)
+      applySettings()
       return
     }
     void loadChrome()
       .then(() => {
-        if (!signal.aborted && request === application) apply(value)
+        if (!signal.aborted && request === application) applySettings()
       })
       .catch((error: unknown) => console.error("Could not update the reading layout.", error))
+  }
+  const applySelectorStyle = (group: Choices["group"]) => {
+    const style = group === undefined ? initial[3]! : group ? "group" : "separate"
+    if (root.getAttribute(selectorStyle) !== style) set(3, style)
   }
   const apply = (value: Choices) => {
     if (value.theme === "uisdk") {
@@ -176,7 +188,6 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     )
     for (const index of [1, 2])
       set(index, value.footer === undefined ? initial[index]! : value.footer ? "fixed" : "hidden")
-    set(3, value.group === undefined ? initial[3]! : value.group ? "group" : "separate")
     set(4, value.footer ? "on" : initial[4]!)
     set(5, value.sections ?? initial[5]!)
     set(6, value.footer ? "outline" : initial[6]!)
@@ -218,30 +229,39 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   // The native launcher keeps the optional popover and its controls off the reading path.
   const launcher = document.createElement("button")
   launcher.className = "reader-settings-trigger"
+  launcher.dataset.slot = "popover-trigger"
   launcher.type = "button"
+  launcher.setAttribute("aria-label", text.trigger)
   launcher.setAttribute("aria-haspopup", "dialog")
+  launcher.setAttribute("aria-expanded", "false")
   const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg")
   icon.setAttribute("viewBox", "0 0 20 20")
-  icon.setAttribute("width", "17")
-  icon.setAttribute("height", "17")
+  icon.setAttribute("width", "14")
+  icon.setAttribute("height", "14")
   icon.setAttribute("fill", "none")
   icon.setAttribute("stroke", "currentColor")
   icon.setAttribute("stroke-width", "1.5")
   icon.setAttribute("stroke-linecap", "round")
   icon.setAttribute("aria-hidden", "true")
   const path = document.createElementNS(icon.namespaceURI!, "path")
-  path.setAttribute("d", "M3 5h5m3 0h6M3 10h9m3 0h2M3 15h3m3 0h8M8 3v4m4 1v4m-6 1v4")
+  path.setAttribute("d", settingsIconPath)
   icon.append(path)
-  launcher.append(icon, document.createTextNode(text.trigger))
+  const label = document.createElement("span")
+  label.dataset.docsAppearanceLabel = ""
+  label.textContent = text.trigger
+  launcher.append(icon, label)
   host.append(launcher)
   let dispose: (() => void) | undefined
+  const loadPanel = () => import("./panel.jsx")
+  for (const event of ["pointerenter", "pointerdown", "focus"] as const)
+    launcher.addEventListener(event, () => void loadPanel().catch(() => {}), { once: true, signal })
   launcher.addEventListener(
     "click",
     async () => {
       if (launcher.hasAttribute("aria-busy")) return
       launcher.setAttribute("aria-busy", "true")
       try {
-        const { openReaderPanel } = await import("./panel.jsx")
+        const { openReaderPanel } = await loadPanel()
         if (signal.aborted) return
         launcher.remove()
         dispose = openReaderPanel(host, text, initial, settings, mobile, update, footerVisible)

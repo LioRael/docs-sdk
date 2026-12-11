@@ -9,6 +9,7 @@ import type { ThemeTokens } from "@docs-sdk-dev/core/theme"
 export type RegionName =
   "Header" | "Sidebar" | "Outline" | "OutlineActions" | "Footer" | "ArticleHeader" | "Pagination"
 export type ThemeSlot =
+  | "document.head"
   | "brand.before"
   | "brand.after"
   | "header.start"

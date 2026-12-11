@@ -400,7 +400,7 @@ function defaultHtmlPage(
   ) => (
     <div
       data-docs-appearance-location={position}
-      style="display:var(--docs-appearance-slot-display,contents)"
+      style={islands ? undefined : "display:var(--docs-appearance-slot-display,contents)"}
     >
       {position === "footer" && appearanceControls()}
     </div>
@@ -517,7 +517,7 @@ function defaultHtmlPage(
             <>
               <div
                 class="docs-drawer-dimensions"
-                style="display:var(--docs-dimension-stack-display,contents)"
+                style={islands ? undefined : "display:var(--docs-dimension-stack-display,contents)"}
               >
                 {dimensionControls("drawer", localeKey)}
                 {sidebarPreferences.flatMap((name) => dimensionControls("drawer", name))}
@@ -528,7 +528,7 @@ function defaultHtmlPage(
         {!integratedDimensions && sidebarDimensions && (
           <div
             class="docs-drawer-dimensions"
-            style="display:var(--docs-dimension-stack-display,contents)"
+            style={islands ? undefined : "display:var(--docs-dimension-stack-display,contents)"}
           >
             {sidebarPreferences.flatMap((name) => dimensionControls("drawer", name))}
           </div>
@@ -873,7 +873,7 @@ function defaultHtmlPage(
             {islandsSite && (
               <div
                 class="docs-header-dimensions"
-                style="display:var(--docs-dimension-stack-display,contents)"
+                style={islands ? undefined : "display:var(--docs-dimension-stack-display,contents)"}
               >
                 <div
                   class="docs-header-menu docs-language-picker"
@@ -1806,6 +1806,7 @@ function defaultHtmlPage(
               )}
             </>
           ))}
+          <Slot name="document.head" />
           {scopedStylesheets(scopedTheme?.paths, assets.scopedStyles).map((href) => (
             <link rel="stylesheet" href={href} data-docs-scoped-style="" />
           ))}

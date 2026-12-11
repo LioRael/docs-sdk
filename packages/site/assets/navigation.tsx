@@ -40,6 +40,7 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
         }
         const escape = (event: KeyboardEvent) => {
           if (event.key !== "Escape" || event.defaultPrevented || !open()) return
+          if (host.querySelector("[popover]:popover-open")) return
           setOpen(false)
           host.querySelector<HTMLButtonElement>('[data-slot="collapsible-trigger"]')?.focus()
         }
