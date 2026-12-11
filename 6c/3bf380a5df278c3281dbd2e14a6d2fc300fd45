@@ -1,0 +1,45 @@
+tests/landing-site.spec.ts
+  s_186947e96f437b::t_c2e00ae27492bf 21-25,30,35-42,56-60,65-67,75
+  s_186947e96f437b::t_5d9eb59709fccd 68-74,78
+  s_186947e96f437b::t_23e4c1c96d5c73 79-80,94-96
+  s_186947e96f437b::t_5406194211dc6a 31-34
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_186947e96f437b::t_93e006d43c37e4 183
+  s_186947e96f437b::t_0498c910989a81 184
+apps/web/content/pages/_parts/landing.tsx
+  s_186947e96f437b::t_93e006d43c37e4 107
+tests/official-navigation.spec.ts
+  s_186947e96f437b::t_5d9eb59709fccd 18-19,21-24,45-46
+  s_186947e96f437b::t_23e4c1c96d5c73 17,20,25-44
+packages/site/assets/landing.css
+  s_186947e96f437b::t_0498c910989a81 287-292,297-307,309-313,315-331
+  s_186947e96f437b::t_10f68ab3ce1604 293,295-296,308
+  s_186947e96f437b::t_93e006d43c37e4 162-163,175-179,286
+  s_186947e96f437b::t_319a5883b61c4c 294,314
+.changeset/islands-landing.md
+  s_186947e96f437b::t_645a2d5e6833ec 7-8
+packages/site/src/landing.ts
+  s_186947e96f437b::t_5d9eb59709fccd 38-44
+  s_186947e96f437b::t_0498c910989a81 23,26-27,32-37,45-46,90,117
+  s_186947e96f437b::t_93e006d43c37e4 22,28
+  s_186947e96f437b::t_5117e44bb4e3ef 29-31
+apps/web/content/pages/site/authoring.md
+  s_186947e96f437b::t_0498c910989a81 185
+  s_186947e96f437b::t_93e006d43c37e4 184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6c3bf380a5df278c3281dbd2e14a6d2fc300fd45",
+  "prompts": {},
+  "sessions": {
+    "s_186947e96f437b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26456-99ff-73c0-aa5d-9967b221530d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
