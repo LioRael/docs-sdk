@@ -1,5 +1,16 @@
 # @docs-sdk-dev/next
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [2003ce5]
+  - @docs-sdk-dev/core@0.7.1
+  - @docs-sdk-dev/react@0.7.1
+  - @docs-sdk-dev/web@0.7.1
+  - @docs-sdk-dev/node@0.7.1
+  - @docs-sdk-dev/reader@0.7.1
+
 ## 0.7.0
 
 ### Minor Changes

@@ -1,5 +1,17 @@
 # @docs-sdk-dev/cli
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [2003ce5]
+  - @docs-sdk-dev/core@0.7.1
+  - @docs-sdk-dev/node@0.7.1
+  - @docs-sdk-dev/site@0.7.1
+  - create-docs-sdk@0.7.1
+  - @docs-sdk-dev/linker@0.7.1
+  - @docs-sdk-dev/reader@0.7.1
+
 ## 0.7.0
 
 ### Patch Changes

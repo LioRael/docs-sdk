@@ -1,5 +1,15 @@
 # @docs-sdk-dev/react
 
+## 0.7.1
+
+### Patch Changes
+
+- 2003ce5: Align Callout icons and titles, normalize body spacing, and distinguish variants with icons while keeping the existing neutral theme surface.
+- Updated dependencies [2003ce5]
+  - @docs-sdk-dev/core@0.7.1
+  - @docs-sdk-dev/web@0.7.1
+  - @docs-sdk-dev/reader@0.7.1
+
 ## 0.7.0
 
 ### Patch Changes
