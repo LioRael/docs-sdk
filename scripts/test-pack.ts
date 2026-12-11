@@ -1329,11 +1329,11 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
   const { valid, documents, snapshotRevision } = docs(created, "validate")
   assert.equal(valid, true)
-  assert.equal(documents, 2)
+  assert.equal(documents, 3)
   assert.match(snapshotRevision, /^[0-9a-f]{64}$/)
   assert.equal(docs(created, "check").status, "pass")
   const built = docs(created, "build", "--expected-snapshot", snapshotRevision)
-  assert.equal(built.documents, 2)
+  assert.equal(built.documents, 3)
   assert.equal(built.snapshotRevision, snapshotRevision)
   const cacheBuild = () => {
     const result = spawnSync(join(created, "node_modules/.bin/docs"), ["build"], {
@@ -1345,11 +1345,11 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     return JSON.parse(result.stdout)
   }
   const coldCache = cacheBuild()
-  assert.deepEqual(coldCache.projectionCache, { hits: 0, misses: 2 })
+  assert.deepEqual(coldCache.projectionCache, { hits: 0, misses: 3 })
   assert.ok(coldCache.searchTextCache.misses > 0)
   assert.ok(coldCache.semanticShardCache.misses > 0)
   const cached = cacheBuild()
-  assert.deepEqual(cached.projectionCache, { hits: 2, misses: 0 })
+  assert.deepEqual(cached.projectionCache, { hits: 3, misses: 0 })
   assert.deepEqual(cached.searchTextCache, { hits: coldCache.searchTextCache.misses, misses: 0 })
   assert.deepEqual(cached.semanticShardCache, {
     hits: coldCache.semanticShardCache.misses,
@@ -1359,6 +1359,10 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   assert.match(
     await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"),
     /<h1>Writing pages<\/h1>/,
+  )
+  assert.match(
+    await readFile(join(created, "dist/site/index.html"), "utf8"),
+    /data-landing-previews="none"/,
   )
   // A static origin receives only the publication, in a sibling with no project, install or SDK server.
   const deployment = join(scratch, "static-deployment")

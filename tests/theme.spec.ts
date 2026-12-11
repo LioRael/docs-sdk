@@ -22,7 +22,7 @@ test("the default starter sidebar only reserves rows for visible controls", asyn
     await createProject(root)
     execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "build", "--root", root])
     server = await servePreview(root, { port: 0 })
-    await plain.goto(server.url)
+    await plain.goto(new URL("/guide/introduction/", server.url).href)
     const header = plain.getByRole("banner")
     await expect(header.getByRole("link", { name: "Guide", exact: true })).toHaveCount(0)
     const brand = await header.getByRole("link", { name: "Documentation" }).boundingBox()
@@ -44,7 +44,7 @@ test("the default starter sidebar only reserves rows for visible controls", asyn
     await expect(plain.getByRole("heading", { level: 1 })).toHaveText("Writing pages")
 
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto(server.url)
+    await page.goto(new URL("/guide/introduction/", server.url).href)
     await expect(
       page.locator('[data-docs-plugin="reader-appearance"], [data-official-reader-settings]'),
     ).toHaveCount(0)
@@ -62,7 +62,7 @@ test("the default starter sidebar only reserves rows for visible controls", asyn
     expect(markdownBox.x + markdownBox.width - iconBox.x - iconBox.width).toBeLessThan(16)
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(server.url)
+    await page.goto(new URL("/guide/introduction/", server.url).href)
     await page.getByRole("button", { name: "Menu", exact: true }).click()
     await page.locator(".nav-mobile").getByRole("link", { name: "Writing pages" }).click()
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Writing pages")
@@ -205,7 +205,7 @@ export default defineConfig({
           viewport: { width: 1440, height: 900 },
         })
         try {
-          await page.goto(server.url)
+          await page.goto(new URL("/guide/introduction/", server.url).href)
           const header = page.getByRole("banner")
           await expect(page.locator('[data-docs-nav="reading-filters"]')).toBeHidden()
           const groupLabel = page.locator(".nav-desktop .nav-group > p").first()
@@ -241,7 +241,7 @@ export default defineConfig({
 
     const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } })
     try {
-      await mobile.goto(server.url)
+      await mobile.goto(new URL("/guide/introduction/", server.url).href)
       await mobile.getByRole("button", { name: "Menu", exact: true }).click()
       const drawer = mobile.locator(".nav-mobile")
       await expect(drawer.locator(".nav-group > p").first()).toBeVisible()

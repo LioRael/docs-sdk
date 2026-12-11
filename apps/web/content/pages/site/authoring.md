@@ -175,6 +175,13 @@ export default function RetryPlayground() {
 
 Export `layout = "full"` for the theme's full-width page or `layout = false` for your own page shell. A named `Layout` export can compose the host's existing layout regions. In a React host, write the view in React. With Next.js App Router, keep the page as a Server Component where possible and put interactive UI in a separate `"use client"` component. See [web hosts](/framework/hosts/) for the host setup and request boundaries.
 
+### Customize the Islands homepage
+
+New standalone Sites include `content/pages/index.tsx`. Edit its title, description and links. To add the three-panel layout, set `previews.desktop` and `previews.mobile` to images with `src`, `alt` and, optionally, `darkSrc`. Use public asset URLs. Either preview can be omitted without leaving an empty panel. On tablets the desktop preview takes priority, and on small screens the mobile preview takes priority. With one preview configured, it remains visible on all screen sizes.
+
+Import `renderLandingHero` from `@docs-sdk-dev/site/landing` and import `@docs-sdk-dev/site/landing.css` on that route. Give the surrounding element `data-docs-islands-landing`. Render the returned HTML with Solid's `innerHTML` or React's `dangerouslySetInnerHTML`; the helper escapes its input and does not require hydration. Add your own sections below the hero. Keep the page's metadata and Markdown projection up to date so search and agent readers see the same introduction. Existing sites opt in by editing their own home route; no theme setting replaces it. Override `--docs-landing-action`, `--docs-landing-action-hover` and `--docs-landing-preview` in your site styles to change the landing palette.
+
+
 ## Combine a view with semantic content
 
 Export `body` for the canonical content and render it through the host's `Content` component. The compiled body supplies the same heading anchors and projections to the reader, search and Agent tools. Keep section order and anchor visibility consistent in the view.

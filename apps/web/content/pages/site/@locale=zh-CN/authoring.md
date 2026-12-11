@@ -174,6 +174,13 @@ export default function RetryPlayground() {
 
 导出 `layout = "full"` 可使用主题的全宽布局，导出 `layout = false` 可使用自己的页面框架。也可以通过名为 `Layout` 的导出组合宿主现有的布局区域。React 宿主使用 React 编写视图。在 Next.js App Router 中，尽量将页面保留为服务端组件，把交互界面放入单独的 `"use client"` 组件。宿主配置和请求边界见 [Web 宿主](/zh-CN/framework/hosts/)。
 
+### 定制 Islands 首页 [#customize-the-islands-homepage]
+
+新建独立 Site 时会包含 `content/pages/index.tsx`，可以直接改标题、简介和链接。要启用三栏布局，为 `previews.desktop` 和 `previews.mobile` 配置图片的 `src`、`alt` 和可选的 `darkSrc`，地址使用公开资源路径。不配置某个预览就不会留下空栏；平板优先展示桌面图，手机优先展示移动图。只配一张时，各种屏幕尺寸都会展示它。
+
+从 `@docs-sdk-dev/site/landing` 导入 `renderLandingHero`，并在首页导入 `@docs-sdk-dev/site/landing.css`。外层元素加上 `data-docs-islands-landing`，再用 Solid 的 `innerHTML` 或 React 的 `dangerouslySetInnerHTML` 渲染。辅助函数会转义输入，且无需客户端激活。首屏下面可以继续添加站点自己的区块；修改简介时也同步元数据和 Markdown 投影，让搜索和 Agent 读到同样的内容。已有站点可以自行改造首页，主题不会自动覆盖它。 在站点样式中覆写 `--docs-landing-action`、`--docs-landing-action-hover` 和 `--docs-landing-preview` 即可更改首页配色。
+
+
 ## 在视图中渲染语义内容
 
 导出 `body` 作为正式正文，并用宿主的 `Content` 组件渲染。编译后的正文为 Reader、搜索和 Agent 工具提供一致的标题锚点和投影。请让视图保留相同的章节顺序，并确保锚点可见。

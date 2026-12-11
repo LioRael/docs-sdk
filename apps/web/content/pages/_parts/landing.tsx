@@ -1,3 +1,5 @@
+import { renderLandingHero } from "@docs-sdk-dev/site/landing"
+import "@docs-sdk-dev/site/landing.css"
 import "./landing.css"
 import "../../../site/landing-transition.css"
 
@@ -74,18 +76,6 @@ function Arrow(props: { diagonal?: boolean }) {
   )
 }
 
-function GitHubMark() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true">
-      <path
-        fill="currentColor"
-        fill-rule="evenodd"
-        d="M8 .13c-4.42 0-8 3.6-8 8.07 0 3.57 2.3 6.58 5.47 7.65.4.08.55-.17.55-.39L6 13.96c-2.23.49-2.7-.95-2.7-.95-.35-.94-.88-1.18-.88-1.18-.73-.5.05-.5.05-.5.8.06 1.23.84 1.23.84.72 1.22 1.87.88 2.33.66.07-.52.28-.88.5-1.08-1.77-.19-3.64-.88-3.64-3.98 0-.88.32-1.6.82-2.16-.07-.2-.35-1.03.08-2.14 0 0 .68-.21 2.2.83a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.83 2.2-.83.45 1.11.17 1.94.09 2.14.52.56.82 1.28.82 2.16 0 3.1-1.87 3.78-3.66 3.98.3.26.54.74.54 1.5v2.21c0 .22.14.47.54.4A8.1 8.1 0 0 0 16 8.2 8 8 0 0 0 8 .13"
-      />
-    </svg>
-  )
-}
-
 function FileGlyph() {
   return (
     <svg
@@ -109,46 +99,31 @@ export function Landing(props: { language: keyof typeof copy }) {
   const markdown = "/content" + guide + "index.md"
 
   return (
-    <div class="landing">
-      <section class="landing-hero" aria-labelledby="landing-title">
-        <div class="landing-intro landing-island">
-          <img class="landing-mark" src="/favicon.svg" width="58" height="58" alt="" />
-          <h1 id="landing-title">Docs SDK</h1>
-          <p class="landing-tagline">
-            {text.tagline[0]}
-            <br />
-            {text.tagline[1]}
-          </p>
-          <div class="landing-actions">
-            <a class="landing-primary" href={guide}>
-              {text.read}
-              <Arrow />
-            </a>
-            <a class="landing-github" href={github}>
-              <GitHubMark />
-              GitHub
-            </a>
-          </div>
-        </div>
-
-        <div class="landing-stage landing-stage-desktop landing-island">
-          <div
-            class="landing-preview landing-desktop-frame"
-            role="img"
-            aria-label={text.desktopPreview}
-          />
-        </div>
-
-        <div class="landing-stage landing-stage-mobile landing-island">
-          <div class="landing-phone">
-            <div
-              class="landing-preview landing-phone-screen"
-              role="img"
-              aria-label={text.mobilePreview}
-            />
-          </div>
-        </div>
-      </section>
+    <div class="landing" data-docs-islands-landing="">
+      <div
+        class="landing-hero-slot"
+        innerHTML={renderLandingHero({
+          title: "Docs SDK",
+          description: text.tagline,
+          logo: { src: "/favicon.svg" },
+          actions: [
+            { label: text.read, href: guide, icon: "arrow" },
+            { label: "GitHub", href: github, icon: "github" },
+          ],
+          previews: {
+            desktop: {
+              src: "/landing/quick-start-desktop.webp",
+              darkSrc: "/landing/quick-start-desktop-dark.webp",
+              alt: text.desktopPreview,
+            },
+            mobile: {
+              src: "/landing/quick-start-mobile.webp",
+              darkSrc: "/landing/quick-start-mobile-dark.webp",
+              alt: text.mobilePreview,
+            },
+          },
+        })}
+      />
 
       <section
         class="landing-section landing-publishing landing-island"
