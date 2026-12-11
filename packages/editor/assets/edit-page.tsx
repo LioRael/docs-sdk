@@ -134,6 +134,7 @@ function PageEditor(props: {
     setStatus("Checking the document…")
     try {
       const { review } = await props.request<{ review: string }>("preview", edit)
+      setStatus("Saving and updating the page…")
       await props.request("apply", { ...edit, review })
       props.dirty.current = () => false
       props.finish(true)

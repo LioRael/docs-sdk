@@ -21,7 +21,7 @@ export interface EditSource {
   description?: FieldTarget
 }
 
-type Block = { node: HTMLElement; target: ProseTarget; id: string }
+type Block = { node: HTMLElement; target: Omit<ProseTarget, "line">; id: string }
 type Region =
   | { kind: "body"; start: Comment; end: Comment; blocks: Block[] }
   | { kind: "field"; node: HTMLElement; target: FieldTarget }
@@ -234,11 +234,11 @@ function extractBlocks(fragment: DocumentFragment) {
     for (const child of parent.childNodes) {
       if (child.nodeType === 8 || (child.nodeType === 3 && !child.textContent?.trim())) continue
       if (!(child instanceof Element)) throw new Error(markupMessage)
-      if (child.matches("section, .prose")) {
+      if (child.matches("section, .prose, .article-title")) {
         visit(child)
         continue
       }
-      if (!child.matches("p, h2, h3, h4, h5, h6, div")) throw new Error(markupMessage)
+      if (!child.matches("p, h1, h2, h3, h4, h5, h6, div")) throw new Error(markupMessage)
       const depth = child.tagName.startsWith("H") ? Number(child.tagName.slice(1)) : undefined
       const inline = readInline(child, false, depth !== undefined)
       for (const part of inline) part.value = part.value.replace(/\u00a0/g, " ")
@@ -263,6 +263,11 @@ function bodyReplacement(
   range: Range,
 ) {
   const blocks = extractBlocks(range.cloneContents())
+  const title = region.blocks[0]?.target.depth === 1 ? region.blocks[0] : undefined
+  if (title && (blocks[0]?.id !== title.id || blocks[0]?.depth !== 1 || !blocks[0]?.value))
+    throw new Error("The document title must contain text.")
+  if (blocks.some((block) => block.depth === 1 && block.id !== title?.id))
+    throw new Error(markupMessage)
   const originals = new Map(
     region.blocks.map((block, index) => [block.id, { ...block.target, index }]),
   )
@@ -304,6 +309,44 @@ function bodyReplacement(
   return result.join("")
 }
 
+/** Join source ranges only for an authored Markdown H1 directly followed by mapped prose. */
+function titleProseBlock(article: HTMLElement, source: EditSource, first: Block | undefined) {
+  const target = source.title
+  if (!target || target.syntax !== "heading" || source.description || !first) return
+  const node = matches(article, "title", target)
+  const titleWrapper = node?.parentElement
+  const prose = first.node.parentElement
+  const body = prose?.parentElement
+  if (
+    !node ||
+    !titleWrapper?.matches(".article-title") ||
+    titleWrapper.parentElement !== article ||
+    titleWrapper.children.length !== 1 ||
+    titleWrapper.nextElementSibling !== body ||
+    !prose?.matches(".prose") ||
+    body?.firstElementChild !== prose ||
+    prose.firstElementChild !== first.node ||
+    !body.matches("section#body")
+  )
+    return
+  const [start, end] = target.range
+  const lineStart = source.source.lastIndexOf("\n", start - 1) + 1
+  const nextLine = source.source.indexOf("\n", end)
+  if (nextLine < 0 || !/^# +$/.test(source.source.slice(lineStart, start))) return
+  const lineEnd = source.source[nextLine - 1] === "\r" ? nextLine - 1 : nextLine
+  if (!/^\s*$/.test(source.source.slice(lineEnd, first.target.blockRange[0]))) return
+  return {
+    node,
+    id: String(lineStart),
+    target: {
+      range: target.range,
+      blockRange: [lineStart, lineEnd],
+      depth: 1,
+      value: target.value,
+    },
+  } satisfies Block
+}
+
 export function mountDocumentSurface(
   article: HTMLElement,
   source: EditSource,
@@ -322,10 +365,13 @@ export function mountDocumentSurface(
   ].map((name) => [name, article.getAttribute(name)] as const)
   const regions: Region[] = []
   const nodes = new Set<Element>()
-  let title: HTMLElement | undefined
+  const bodyGroups = bodyPlan(article, source)
+  const joinedTitle = titleProseBlock(article, source, bodyGroups[0]?.[0])
+  if (joinedTitle) bodyGroups[0]!.unshift(joinedTitle)
+  let title: HTMLElement | undefined = joinedTitle?.node
   for (const key of ["title", "description"] as const) {
     const target = source[key]
-    if (!target) continue
+    if (!target || (key === "title" && joinedTitle)) continue
     const node = matches(article, key, target)
     if (!node) continue
     if (key === "title") title = node
@@ -333,7 +379,7 @@ export function mountDocumentSurface(
     nodes.add(node)
     regions.push({ kind: "field", node, target })
   }
-  for (const blocks of bodyPlan(article, source)) {
+  for (const blocks of bodyGroups) {
     const first = blocks[0]!.node
     const last = blocks.at(-1)!.node
     const start = doc.createComment("docs editor start")
@@ -342,9 +388,12 @@ export function mountDocumentSurface(
     last.after(end)
     for (const { id, node, target } of blocks) {
       node.setAttribute(editorBlock, id)
-      node.setAttribute(editorField, target.depth ? "heading" : "paragraph")
+      node.setAttribute(
+        editorField,
+        target.depth === 1 ? "title" : target.depth ? "heading" : "paragraph",
+      )
       nodes.add(node)
-      if (!target.depth) continue
+      if (!target.depth || target.depth === 1) continue
       const anchor = node.querySelector<HTMLAnchorElement>(generatedHeadingLink)
       const linked = anchor?.getAttribute("href")
       const hash = linked ?? (node.id ? "#" + node.id : "")

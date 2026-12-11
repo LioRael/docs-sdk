@@ -1058,6 +1058,81 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
   }
 })
 
+test("DevTools keeps the authored Markdown title and body in one edit history", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-h1-prose-"))
+  const file = join(root, "content/pages/start.md")
+  const original = "# Document title ###\r\n\r\nFirst paragraph.\r\n\r\nKeep this.\r\n"
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const title = page.locator("#main h1")
+  const prose = page.locator("#main .prose > p")
+  async function openEditor() {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    await expect(title).toHaveAttribute("data-docs-editor-block")
+  }
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await openEditor()
+    await title.click()
+    await page.evaluate(() => {
+      const title = document.querySelector("#main h1")!.firstChild!
+      const line = document.querySelector("#main .prose > p")!.firstChild!
+      getSelection()!.setBaseAndExtent(title, 9, line, 6)
+    })
+    await page.keyboard.insertText("edited ")
+    await expect(title).toHaveText("Document edited paragraph.")
+    await expect(prose).toHaveText(["Keep this."])
+    await page.keyboard.press("Control+z")
+    await expect(title).toHaveText("Document title")
+    await expect(prose).toHaveText(["First paragraph.", "Keep this."])
+    await page.keyboard.press("Control+Shift+z")
+    await expect(title).toHaveText("Document edited paragraph.")
+    const navigation = page.waitForEvent("framenavigated", {
+      predicate: (frame) => frame === page.mainFrame(),
+    })
+    await page.getByRole("button", { name: "Save page" }).click()
+    await navigation
+    await expect(title).toHaveText("Document edited paragraph.")
+    await expect(prose).toHaveText(["Keep this."])
+    expect(await readFile(file, "utf8")).toBe(
+      "# Document edited paragraph. ###\r\n\r\nKeep this.\r\n",
+    )
+    await openEditor()
+    await title.click()
+    await page.evaluate(() => {
+      const title = document.querySelector("#main h1")!.firstChild!
+      getSelection()!.setPosition(title, 8)
+    })
+    await page.keyboard.press("Enter")
+    await expect(title.first()).toHaveText("Document")
+    await page.keyboard.press("Backspace")
+    await expect(title).toHaveText("Document edited paragraph.")
+    await page.keyboard.press("Control+z")
+    await expect(title.first()).toHaveText("Document")
+    const splitNavigation = page.waitForEvent("framenavigated", {
+      predicate: (frame) => frame === page.mainFrame(),
+    })
+    await page.getByRole("button", { name: "Save page" }).click()
+    await splitNavigation
+    await expect(title).toHaveText("Document")
+    await expect(prose).toHaveText(["edited paragraph.", "Keep this."])
+    expect(await readFile(file, "utf8")).toBe(
+      "# Document ###\r\n\r\nedited paragraph.\r\n\r\nKeep this.\r\n",
+    )
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools sidebar reviews and creates a sibling and renames its title without moving the URL", async ({
   page,
 }, info) => {

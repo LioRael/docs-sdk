@@ -496,7 +496,10 @@ export async function serveDev(
   }
 
   const workbench = options.workbench
-    ? (await import("./workbench-http.js")).workbenchHandler(root)
+    ? (await import("./workbench-http.js")).workbenchHandler(root, async () => {
+        schedule()
+        await running
+      })
     : undefined
   type Mount = {
     directory: string
