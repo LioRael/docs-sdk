@@ -52,7 +52,7 @@ export default defineConfig({
   ),
   site: {
     theme: {
-      navigationPreset: "legacy",
+      navigationPreset: "products",
       chrome: { footer: "hidden", selectorStyle: defaultSelectorStyle },
     },
     title: "Docs SDK",

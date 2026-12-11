@@ -294,7 +294,7 @@ for (const renderer of ["solid", "react"] as const) {
         import { nav } from "@docs-sdk-dev/core"
         export default {
           site: {
-            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "legacy" },
+            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "sidebar" },
             navigation: { views: { sidebar: [
               nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic", { icon: "compass" }), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
               nav.group("Secondary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/disabled")], { presentation: { theme: "secondary" } }),
@@ -344,6 +344,7 @@ for (const renderer of ["solid", "react"] as const) {
           "# Automatic filters\n\n## One\n\nFirst option.\n\n## Two\n\nSecond option.",
         "automatic.theme.tsx": `export default { slots: {
           "article.actions": () => <a href="#two">Jump to the second option</a>,
+          ${renderer === "solid" ? '"navigation.filters": ({ dimensionControls }) => dimensionControls?.("navigation.filters"),' : ""}
           "navigation.drawer": () => <a href="#one">Jump to the first option</a>,
         } }`,
         "full.md": "---\nlayout: full\n---\n\n# Full-width filters",
@@ -481,8 +482,8 @@ for (const renderer of ["solid", "react"] as const) {
         await writeFile(
           config,
           source.replace(
-            'theme: { navigationPreset: "legacy" }',
-            `theme: { navigationPreset: "legacy", cssMode: "${cssMode}" }`,
+            'theme: { navigationPreset: "sidebar" }',
+            `theme: { navigationPreset: "sidebar", cssMode: "${cssMode}" }`,
           ),
         )
         await buildSite(root, { ssr: true })

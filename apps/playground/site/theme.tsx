@@ -2,9 +2,12 @@ import { defineTheme } from "@docs-sdk-dev/solid/theme"
 
 export default defineTheme({
   slots: {
-    "navigation.filters": ({ document, dimensionControls, children }) =>
+    "navigation.filters": ({ document, dimensionControls, editionList }) =>
       Object.keys(document.identity.dimensions).length > 0 ? (
-        children
+        <>
+          {dimensionControls?.("navigation.filters")}
+          {editionList?.()}
+        </>
       ) : (
         <>
           {dimensionControls?.("navigation.filters", "version")}

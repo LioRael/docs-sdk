@@ -14,7 +14,7 @@ Existing `docs-site` scripts forward to the installed CLI. Change them to `docs`
 
 Declare a `header` or `sidebar` navigation view to use its default region. Use `navigationView`, `dimensionControls`, and `editionList` in theme slots to choose the placement and presentation of each control. Edition pickers use `Dimension.Picker`, keep clickable links before JavaScript loads, and switch languages within the current release.
 
-Set `site.theme.navigationPreset: "legacy"` to retain the automatic directory navigation and reading controls of existing sites.
+Set `site.theme.navigationPreset: "products"` for a layout backed by an authored products view.
 
 ## Server-rendered island previews
 

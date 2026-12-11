@@ -18,7 +18,7 @@ test("the same declared dimension policy drives Site, host and validation, keepi
   await file(
     "docs.config.ts",
     `import { defineDimensions } from "@docs-sdk-dev/core"
-    export default { site: { theme: { navigationPreset: "legacy" } }, dimensions: defineDimensions({
+    export default { site: { theme: { navigationPreset: "sidebar" } }, dimensions: defineDimensions({
       packageManager: { kind:"preference", values:["npm","bun"], default:"bun" },
       platform: { kind:"edition", values:["web","mac","linux"], default:"web", fallback:"web", label:"Runtime platform" },
       audience: { values:["authors","readers","admins"], label:"Audience" }
@@ -33,6 +33,12 @@ test("the same declared dimension policy drives Site, host and validation, keepi
       "content/pages/help/@platform=" + platform + "/@audience=" + audience + "/start.md",
       "# Help\n\nWelcome.",
     )
+  await file(
+    "site/theme.tsx",
+    `export default { slots: { "navigation.filters": ({ dimensionControls }) =>
+      dimensionControls?.("navigation.filters")
+    }}`,
+  )
   await buildSite(root)
   const site = resolve(root, "dist/site")
   const manifest: Manifest = JSON.parse(await readFile(resolve(site, "manifest.json"), "utf8"))

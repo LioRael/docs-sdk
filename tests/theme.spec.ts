@@ -134,9 +134,7 @@ test("the shared Solid dimension control restores its server fallback after disp
   }
 })
 
-test("the legacy navigation preset shows standalone preferences as sidebar selectors", async ({
-  browser,
-}) => {
+test("a theme places standalone preferences in the header and drawer", async ({ browser }) => {
   test.setTimeout(90_000)
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/theme-preferences-"))
@@ -152,13 +150,25 @@ const preference = (label: string, values: string[]) =>
   defineDimension({ kind: "preference", values, default: values[0], persistence: "local", label })
 
 export default defineConfig({
-  site: { theme: { navigationPreset: "legacy" } },
+  site: { theme: { navigationPreset: "sidebar" } },
   dimensions: {
     framework: preference("Framework", ["react", "solid"]),
     styling: preference("Styling", ["css", "tailwind"]),
   },
 })
 `,
+    )
+    await writeFile(
+      resolve(root, "site/theme.tsx"),
+      `const selectors = (region, render) => ({ dimensionControls }) => render([
+        dimensionControls?.(region, "framework"),
+        dimensionControls?.(region, "styling"),
+      ])
+      export default { slots: {
+        "header.dimensions": selectors("header", children => children),
+        "navigation.drawer": selectors("drawer", children =>
+          <div class="docs-drawer-dimensions" style="display:var(--docs-dimension-stack-display,contents)">{children}</div>),
+      }}`,
     )
     execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "build", "--root", root])
     server = await servePreview(root, { port: 0 })

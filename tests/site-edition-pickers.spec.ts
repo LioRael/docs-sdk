@@ -4,7 +4,7 @@ import { resolve } from "node:path"
 import { buildSite } from "@docs-sdk-dev/site/build"
 import { servePreview } from "@docs-sdk-dev/site/dev"
 
-test("the legacy Site layout switches between available versions and keeps the release when changing language", async ({
+test("explicit Site edition pickers switch versions and keep the release when changing language", async ({
   browser,
   page,
 }) => {
@@ -16,7 +16,7 @@ test("the legacy Site layout switches between available versions and keeps the r
     await writeFile(
       resolve(root, "docs.config.ts"),
       `export default {
-        site: { theme: { navigationPreset: "legacy" } },
+        site: { theme: { navigationPreset: "sidebar" } },
         editions: { defaultLocale: "en", locales: ["en", "zh-CN"], defaultVersion: "v2" },
         urls: { editions: "values", omitDefaults: true },
       }`,
@@ -39,6 +39,18 @@ test("the legacy Site layout switches between available versions and keeps the r
       const directory = resolve(root, "content/pages/guide", "@locale=" + locale)
       await writeFile(resolve(directory, "overview.md"), "# Overview\n\nRead the guide.\n")
     }
+    await mkdir(resolve(root, "site"), { recursive: true })
+    await writeFile(
+      resolve(root, "site/theme.tsx"),
+      `const pickers = region => ({ dimensionControls }) => [
+        dimensionControls?.(region, "locale", { presentation: "picker" }),
+        dimensionControls?.(region, "version", { presentation: "picker" }),
+      ]
+      export default { slots: {
+        "header.dimensions": pickers("header"),
+        "navigation.drawer": pickers("drawer"),
+      }}`,
+    )
     await buildSite(root)
     server = await servePreview(root, { host: "127.0.0.1", port: 0 })
     const url = server.url.replace(/\/$/, "")
@@ -58,7 +70,7 @@ test("the legacy Site layout switches between available versions and keeps the r
 
       await fallback.goto(original)
       await expect(fallback.locator('[data-slot="edition-list"]')).toHaveCount(0)
-      await fallback.locator("details[data-docs-edition-picker] > summary").first().click()
+      await fallback.locator('.bar details[data-docs-reading-choice="version"] > summary').click()
       await fallback
         .getByRole("link", { name: "v1", exact: true })
         .filter({ visible: true })
@@ -89,9 +101,7 @@ test("the legacy Site layout switches between available versions and keeps the r
     await expect(page).toHaveURL(url + "/zh-CN/guide/install/")
     await expect(page.getByRole("heading", { name: "安装 v2", level: 1 })).toBeVisible()
     await expect(page.getByRole("combobox", { name: "版本" })).toHaveCount(0)
-    await expect(
-      page.locator('[data-slot="edition-list"] a[href="/v1/guide/install/"]'),
-    ).toHaveCount(1)
+    await expect(page.locator('[data-slot="edition-list"]')).toHaveCount(0)
 
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(original)

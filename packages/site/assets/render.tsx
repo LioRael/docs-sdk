@@ -238,12 +238,17 @@ function defaultHtmlPage(
   const sidebarView = sidebarSetting === false ? undefined : viewState(sidebarSetting ?? "sidebar")
   const headerView = viewState("header")
   const navigationPreset = assets.theme?.navigationPreset ?? theme.navigationPreset
-  const legacyNavigation = navigationPreset === "legacy" || assets.theme?.skin === "fumadocs"
-  const automaticSidebar = legacyNavigation || navigationPreset === "sidebar"
+  const automaticSidebar = navigationPreset === "sidebar" || assets.theme?.skin === "fumadocs"
+  const productsView = navigation.views?.products
+  const products =
+    navigationPreset === "products" && productsView
+      ? productNavigation(productsView, document.key)
+      : undefined
   const showSidebar =
     sidebarSetting !== false &&
     theme.Sidebar !== null &&
     (automaticSidebar ||
+      !!products ||
       !!sidebarView?.nodes.length ||
       !!theme.Sidebar ||
       !!theme.slots?.["navigation.drawer"] ||
@@ -251,9 +256,6 @@ function defaultHtmlPage(
       !!theme.slots?.["navigation.mobile"] ||
       !!theme.slots?.["navigation.before"] ||
       !!theme.slots?.["navigation.after"])
-  const productsView = navigation.views?.products
-  const products =
-    legacyNavigation && productsView ? productNavigation(productsView, document.key) : undefined
   const editionState = editionModel.state(document, reading)
   const editionLabels = editionText(labels)
   const editions = editionParts(editionState, editionLabels, site.dimensions)
@@ -350,12 +352,6 @@ function defaultHtmlPage(
       </DimensionSwitcher.Root>
     )
   }
-  const versionEdition = editionState.dimensions.find(({ dimension }) => dimension === "version")
-  const versionChoices = (versionEdition?.choices ?? []).filter(
-    (choice): choice is typeof choice & { route: string } => !!choice.route && !choice.via,
-  )
-  const localeChoices =
-    editionState.dimensions.find(({ dimension }) => dimension === localeKey)?.choices ?? []
   const editionPicker = (
     placement: string,
     switcher: EditionSwitcher,
@@ -433,13 +429,6 @@ function defaultHtmlPage(
           headerLanguages.length
         )
           return [languageControl(placement)]
-        if (
-          control.name === "version" &&
-          islandsSite &&
-          (placement === "header" || placement === "drawer")
-        ) {
-          return [editionPicker(placement, { ...control.switcher, choices: versionChoices })]
-        }
         return [editionControl(control.name)]
       }
       return runtime
@@ -495,44 +484,17 @@ function defaultHtmlPage(
         }
       : configuredChrome
   const integratedDimensions = islandsSite && !!products
-  // The Islands sidebar controls area holds each reading preference, with or without a product menu. The product
-  // menu, package manager tabs and integrated language menu choose their own dimensions. Without a product menu,
-  // preferences stay in navigation.filters on pages without a sidebar or when a theme replaces that slot.
-  const ownedDimensions = [
-    "product",
-    "packageManager",
-    ...(integratedDimensions ? [localeKey] : []),
-  ]
-  const sidebarPreferences =
-    legacyNavigation &&
-    (integratedDimensions ||
-      (islandsSite &&
-        !full &&
-        sidebarSetting !== false &&
-        theme?.slots?.["navigation.filters"] === undefined))
-      ? dimensionState.definitions.flatMap((axis) =>
-          axis.kind === "preference" && !ownedDimensions.includes(axis.name) ? [axis.name] : [],
-        )
-      : []
-  const defaultEditionControls =
-    legacyNavigation &&
-    islandsSite &&
-    !full &&
-    sidebarSetting !== false &&
-    !theme.Header &&
-    !theme.Sidebar &&
-    theme.slots?.["header.end"] === undefined &&
-    theme.slots?.["navigation.filters"] === undefined
-  const sidebarLocale =
-    integratedDimensions ||
-    (defaultEditionControls &&
-      !localeChoices.some((choice) => choice.via === "fallback") &&
-      localeChoices.filter((choice) => choice.route && !choice.via).length > 1)
-  const sidebarVersion =
-    defaultEditionControls &&
-    versionChoices.length > 1 &&
-    !versionEdition?.choices.some((choice) => choice.via === "entry")
-  const sidebarControls = [...(sidebarVersion ? ["version"] : []), ...sidebarPreferences]
+  const sidebarLocale = integratedDimensions
+  const sidebarControls = integratedDimensions
+    ? dimensionState.definitions.flatMap((axis) =>
+        axis.kind === "preference" &&
+        axis.name !== "product" &&
+        axis.name !== "packageManager" &&
+        axis.name !== localeKey
+          ? [axis.name]
+          : [],
+      )
+    : []
   const sidebarDimensions = sidebarLocale || sidebarControls.length > 0
   const appearanceControls = () => (
     <>
@@ -641,8 +603,6 @@ function defaultHtmlPage(
     Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
       ? quickstartActions[0].href
       : undefined
-  const automaticHeader =
-    legacyNavigation && !fumadocs && (!islands || navigation.sections.length > 1)
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
     customRenderers: !!(
@@ -668,8 +628,7 @@ function defaultHtmlPage(
     chrome,
     dimensions: !!(manifest || products || editionState.dimensions.length),
     sidebarHeaderControls:
-      islandsSite &&
-      !!(quickstartHref || headerView || automaticHeader || theme.slots?.["header.navigation"]),
+      islandsSite && !!(quickstartHref || headerView || theme.slots?.["header.navigation"]),
     integratedDimensions:
       sidebarDimensions ||
       !!theme.slots?.["header.dimensions"] ||
@@ -695,31 +654,23 @@ function defaultHtmlPage(
         {!integratedDimensions && drawerDimensions()}
       </div>
     )
-  const {
-    groups,
-    railNavigation,
-    navigationTree,
-    productSections,
-    scopedRail,
-    siblings,
-    activeNode,
-    activeSection,
-  } = createNavigationRenderer({
-    navigation,
-    outline,
-    labels,
-    sidebar: site.sidebar,
-    sidebarView,
-    products,
-    compact,
-    windowed,
-    fumadocs,
-    icon: navigationIcon,
-    uiSdk,
-    home,
-    mobileSwitchers,
-    automatic: automaticSidebar,
-  })
+  const { groups, railNavigation, navigationTree, productSections, scopedRail, activeSection } =
+    createNavigationRenderer({
+      navigation,
+      outline,
+      labels,
+      sidebar: site.sidebar,
+      sidebarView,
+      products,
+      compact,
+      windowed,
+      fumadocs,
+      icon: navigationIcon,
+      uiSdk,
+      home,
+      mobileSwitchers,
+      automatic: automaticSidebar,
+    })
   const regionComponent = (name: RegionName) => (props: ThemeRegionProps) => (
     <DocsRegion {...props} theme={theme} select={{ name }} />
   )
@@ -1015,17 +966,7 @@ function defaultHtmlPage(
           <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
             <NavigationTree state={headerView} icon={navigationIcon} />
           </nav>
-        ) : (
-          automaticHeader && (
-            <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
-              {siblings(navigation.sections, activeNode, (section) => (
-                <a aria-current={section.active ? "true" : undefined} href={firstRoute(section)}>
-                  {section.label}
-                </a>
-              ))}
-            </nav>
-          )
-        )}
+        ) : null}
       </Slot>
       {uiSdk ? (
         <div class={docsChrome.headerActions.className}>
@@ -1215,7 +1156,6 @@ function defaultHtmlPage(
     ...(sidebarLocale && languageChoices.length > 1
       ? languageChoices.map(({ route }) => route)
       : []),
-    ...(sidebarVersion ? versionChoices.map(({ route }) => route) : []),
   ])
   const hasAdditionalEditions = editionState.editions.some(
     ({ document, current }) => !current && !pickerRoutes.has(document.route),
@@ -1243,15 +1183,14 @@ function defaultHtmlPage(
       data-docs-filters-in-drawer={integratedDimensions && position === "sidebar" ? "" : undefined}
     >
       <Slot name="navigation.filters">
-        {legacyNavigation &&
+        {integratedDimensions &&
           controlsFor("navigation.filters", undefined, undefined, [
             ...sidebarControls,
             ...(sidebarLocale ? [localeKey] : []),
             ...(integratedDimensions ? ["product", "packageManager"] : []),
           ])}
-        {legacyNavigation &&
-          (!integratedDimensions ||
-            editionState.dimensions.some(({ dimension }) => dimension !== localeKey)) &&
+        {integratedDimensions &&
+          editionState.dimensions.some(({ dimension }) => dimension !== localeKey) &&
           editionNavigation()}
       </Slot>
     </div>

@@ -188,8 +188,8 @@ export interface ThemeConfig {
   contrast?: Contrast
   tokens?: ThemeTokens
   chrome?: SiteThemeChrome
-  /** Opt into a directory sidebar or the Site's previous automatic navigation and reading controls. */
-  navigationPreset?: "sidebar" | "legacy"
+  /** Opt into a directory sidebar or an authored product navigation view. */
+  navigationPreset?: "sidebar" | "products"
   /** Keep the built-in skin, replace only the skin, or supply all styles including tokens. */
   cssMode?: "extend" | "replace-skin" | "replace"
 }
@@ -542,7 +542,7 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     ...(config.navigationPreset !== undefined && {
       navigationPreset: choice(
         config.navigationPreset,
-        ["sidebar", "legacy"] as const,
+        ["sidebar", "products"] as const,
         "navigationPreset",
       ),
     }),

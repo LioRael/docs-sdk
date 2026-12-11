@@ -7,4 +7,4 @@
 "create-docs-sdk": minor
 ---
 
-Compose Site navigation and edition controls in theme slots. Named header and sidebar views appear in their declared regions. The default theme leaves undeclared navigation and edition controls empty. Existing sites can opt into the legacy navigation preset to keep automatic directory navigation and reading controls.
+Compose Site navigation and edition controls in theme slots. Named header and sidebar views appear in their declared regions. The default theme leaves undeclared navigation and edition controls empty. The sidebar and products presets provide opt-in layouts for authored sites.
