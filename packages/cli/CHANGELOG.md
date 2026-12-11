@@ -1,5 +1,17 @@
 # @docs-sdk-dev/cli
 
+## 0.8.1
+
+### Patch Changes
+
+- Updated dependencies [7869d51]
+  - @docs-sdk-dev/site@0.8.1
+  - @docs-sdk-dev/node@0.8.1
+  - @docs-sdk-dev/core@0.8.1
+  - create-docs-sdk@0.8.1
+  - @docs-sdk-dev/linker@0.8.1
+  - @docs-sdk-dev/reader@0.8.1
+
 ## 0.8.0
 
 ### Patch Changes
