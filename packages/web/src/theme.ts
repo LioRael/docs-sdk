@@ -65,6 +65,8 @@ export interface ThemeDimensionOptions {
   presentation?: "links" | "picker"
   /** Unavailable editions appear as disabled options when requested. */
   unavailable?: "hide" | "disable"
+  /** Offer the published editions of this document when the current page has no edition switcher. */
+  entry?: { document: { scope: string; id: string }; currentLabel: string }
 }
 
 export interface ThemeNavigationOptions {

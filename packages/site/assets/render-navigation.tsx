@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web"
-import type { NavigationItem, NavigationNode } from "@docs-sdk-dev/reader"
+import type { NavigationItem, NavigationNode, NavigationPlacement } from "@docs-sdk-dev/reader"
 import {
   firstDirectoryRoute as firstRoute,
   type productNavigation,
@@ -168,22 +168,36 @@ export function createNavigationRenderer({
       </nav>
     )
   }
+  const productGroups: {
+    id: string
+    heading?: NavigationPlacement
+    nodes: NavigationPlacement[]
+  }[] = []
+  for (const node of products?.state.nodes ?? []) {
+    if (node.children) {
+      productGroups.push({ id: node.id, heading: node, nodes: node.children })
+      continue
+    }
+    const previous = productGroups.at(-1)
+    if (previous && !previous.heading) previous.nodes.push(node)
+    else productGroups.push({ id: node.id, nodes: [node] })
+  }
   const groups = (desktop: boolean, verticalSections = false) =>
     products ? (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
         {!desktop && productSections("drawer")}
         {!desktop && mobileSwitchers()}
         {!desktop && verticalSections && productSections("drawer-vertical")}
-        {products.state.nodes.map((node) => (
-          <div class="nav-group" data-docs-nav-key={node.id}>
-            {node.children && (
+        {productGroups.map(({ id, heading, nodes }) => (
+          <div class="nav-group" data-docs-nav-key={id}>
+            {heading && (
               <p>
-                {navigationIcon(node.icon, icon)}
-                {node.title}
+                {navigationIcon(heading.icon, icon)}
+                {heading.title}
               </p>
             )}
             <NavigationTree
-              state={{ ...products.state, nodes: node.children ?? [node] }}
+              state={{ ...products.state, nodes }}
               icon={icon}
               windowSize={windowed ? 20 : undefined}
             />

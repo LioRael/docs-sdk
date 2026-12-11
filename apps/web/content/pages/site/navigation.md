@@ -142,4 +142,6 @@ export default defineTheme({
 
 Use `navigation.desktop` and `navigation.mobile` to replace the contents of the desktop sidebar and mobile drawer independently. Each helper can also be called from a custom region or layout. Edition pickers use the same resolved routes as the links and work before JavaScript loads. A language choice resolves within the current release. Set `unavailable: "disable"` to show unavailable choices in a picker, or configure an edition fallback when readers should follow a published alternative. Call `editionList?.()` in a slot to give readers direct links to all published combinations.
 
+On an unversioned page, a version picker can open a published edition of a designated entry document. Pass `entry: { document: { scope: "guide", id: "setup" }, currentLabel: "Shared" }` with `presentation: "picker"`. The default Site resolves the entry in the current language for each version. Use the same options in `header.dimensions` and `navigation.drawer` to expose the same choices on desktop and mobile.
+
 Set `site.theme.navigationPreset: "sidebar"` for a sidebar generated from the directory. The starter uses this preset. Set `"products"` for a layout backed by an authored `products` view.
