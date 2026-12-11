@@ -1526,6 +1526,10 @@ for (const { marker, tag, name } of [
       await expect(exit).toHaveText("")
       await page.keyboard.insertText("New paragraph.")
       await expect(exit).toHaveText("New paragraph.")
+      await page.keyboard.press("Enter")
+      await page.keyboard.insertText("Another new paragraph.")
+      const nextProse = page.locator(`#main .prose > ${tag} + :is(div, p) + :is(div, p)`).first()
+      await expect(nextProse).toHaveText("Another new paragraph.")
       const reload = workbenchDocumentReload(page)
       await page.getByRole("button", { name: "Save page" }).click()
       await reload
@@ -1535,10 +1539,14 @@ for (const { marker, tag, name } of [
             `${marker} First part Second part`,
             `${marker} First part\r\n${marker} New Second part`,
           )
-          .replace("Following paragraph.", "New paragraph.\r\n\r\nFollowing paragraph."),
+          .replace(
+            "Following paragraph.",
+            "New paragraph.\r\n\r\nAnother new paragraph.\r\n\r\nFollowing paragraph.",
+          ),
       )
       await openEditor()
       await expect(exit).toHaveText("New paragraph.")
+      await expect(nextProse).toHaveText("Another new paragraph.")
       await expect(items.nth(1)).toHaveAttribute("data-docs-editor-field", "list-item")
       await expect(items.nth(1)).toHaveText("New Second part")
       if (tag === "ol") await expect(list).toHaveAttribute("start", "7")

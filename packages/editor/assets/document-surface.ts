@@ -459,16 +459,24 @@ function literalListRegion(
   return { kind: "list", node: list, range: [first, end], marker, eol, items }
 }
 
-function listExitParagraph(list: ListRegion) {
-  const node = list.node.nextSibling
-  if (
-    list.end?.isConnected &&
-    node instanceof HTMLElement &&
-    node.nextSibling === list.end &&
-    !node.attributes.length &&
-    node.matches("div, p")
+function listExitParagraphs(list: ListRegion) {
+  if (!list.end?.isConnected || list.end.parentNode !== list.node.parentNode) return
+  const paragraphs: HTMLElement[] = []
+  let node = list.node.nextSibling
+  for (; node && node !== list.end; node = node.nextSibling) {
+    if (!(node instanceof HTMLElement) || node.attributes.length || !node.matches("div, p")) return
+    paragraphs.push(node)
+  }
+  if (node === list.end) return paragraphs
+}
+
+function listExitParagraphFor(list: ListRegion, ranges: readonly (Range | StaticRange)[]) {
+  if (!ranges.length) return
+  return listExitParagraphs(list)?.find((paragraph) =>
+    ranges.every(
+      (range) => paragraph.contains(range.startContainer) && paragraph.contains(range.endContainer),
+    ),
   )
-    return node
 }
 
 function listReplacement(article: HTMLElement, source: EditSource, list: ListRegion) {
@@ -495,12 +503,15 @@ function listReplacement(article: HTMLElement, source: EditSource, list: ListReg
     return list.marker + label
   }).join(list.eol)
   if (!list.end || list.node.nextSibling === list.end) return value
-  const paragraph = listExitParagraph(list)
-  if (!paragraph) throw new Error(markupMessage)
-  const parts = readInline(paragraph)
-  if (parts.some((part) => part.mark)) throw new Error(markupMessage)
-  const text = dataText(parts.map((part) => part.value).join(""))
-  return text ? value + list.eol + list.eol + literal(text).replace(/^-(?=[ -]*$)/, "\\-") : value
+  const paragraphs = listExitParagraphs(list)
+  if (!paragraphs) throw new Error(markupMessage)
+  const prose = paragraphs.flatMap((paragraph) => {
+    const parts = readInline(paragraph)
+    if (parts.some((part) => part.mark)) throw new Error(markupMessage)
+    const text = dataText(parts.map((part) => part.value).join(""))
+    return text ? [literal(text).replace(/^-(?=[ -]*$)/, "\\-")] : []
+  })
+  return [value, ...prose].join(list.eol + list.eol)
 }
 
 export function mountDocumentSurface(
@@ -821,25 +832,13 @@ export function mountDocumentSurface(
     let exit: HTMLElement | undefined
     for (const region of regions) {
       if (region.kind !== "list") continue
-      const paragraph = listExitParagraph(region)
-      if (
-        paragraph &&
-        affected.length &&
-        affected.every(
-          (range) =>
-            paragraph.contains(range.startContainer) && paragraph.contains(range.endContainer),
-        )
-      ) {
-        exit = paragraph
-        break
-      }
+      exit = listExitParagraphFor(region, affected)
+      if (exit) break
     }
     if (exit) {
       if (
         atListBoundary(exit, selected, event.inputType) ||
-        /^format|^insert(?:Paragraph|OrderedList|UnorderedList|FromDrop|LineBreak)$/.test(
-          event.inputType,
-        )
+        /^format|^insert(?:OrderedList|UnorderedList|FromDrop|LineBreak)$/.test(event.inputType)
       ) {
         event.preventDefault()
         options.notice(atomMessage)
@@ -1076,9 +1075,7 @@ export function mountDocumentSurface(
       if (
         !regions.some((region) => {
           if (region.kind === "list" && !/[\r\n]/.test(value)) {
-            const paragraph = listExitParagraph(region)
-            if (paragraph?.contains(edit.startContainer) && paragraph.contains(edit.endContainer))
-              return true
+            if (listExitParagraphFor(region, [edit])) return true
           }
           const range = regionRange(doc, region)
           return (
