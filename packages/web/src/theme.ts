@@ -4,7 +4,7 @@ import type { Document } from "@docs-sdk-dev/core"
 import type { PageModel, RuntimeVisibility } from "./runtime.js"
 import type { Navigation } from "@docs-sdk-dev/core"
 import { composeTheme, type ThemeContent } from "./renderers.js"
-import type { ThemeTokens } from "@docs-sdk-dev/core/theme"
+import type { ThemeConfig, ThemeTokens } from "@docs-sdk-dev/core/theme"
 
 export type RegionName =
   "Header" | "Sidebar" | "Outline" | "OutlineActions" | "Footer" | "ArticleHeader" | "Pagination"
@@ -174,6 +174,8 @@ export type NativeDocsTheme<Node> = Partial<
   ThemeContent<Node> & {
     /** Replace, wrap or remove individual parts of the default layout. */
     slots?: Partial<Record<ThemeSlot, ((props: ThemeRegionProps<Node>) => Node) | null>>
+    /** Default navigation preset for this Site theme. The project configuration can override it. */
+    navigationPreset?: ThemeConfig["navigationPreset"]
     tokens?: ThemeTokens
     /** In Site, wait for the document markup before capturing an incoming view transition. */
     blockPaintUntilDocumentReady?: boolean

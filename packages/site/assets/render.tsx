@@ -237,9 +237,9 @@ function defaultHtmlPage(
   }
   const sidebarView = sidebarSetting === false ? undefined : viewState(sidebarSetting ?? "sidebar")
   const headerView = viewState("header")
-  const legacyNavigation =
-    assets.theme?.navigationPreset === "legacy" || assets.theme?.skin === "fumadocs"
-  const automaticSidebar = legacyNavigation || assets.theme?.navigationPreset === "sidebar"
+  const navigationPreset = assets.theme?.navigationPreset ?? theme.navigationPreset
+  const legacyNavigation = navigationPreset === "legacy" || assets.theme?.skin === "fumadocs"
+  const automaticSidebar = legacyNavigation || navigationPreset === "sidebar"
   const showSidebar =
     sidebarSetting !== false &&
     theme.Sidebar !== null &&

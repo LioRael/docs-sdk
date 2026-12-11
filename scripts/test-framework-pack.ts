@@ -854,6 +854,7 @@ export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenc
         import { defineTheme, uiSdkTheme } from "@docs-sdk-dev/solid/theme"
         export default defineTheme({
           extends: uiSdkTheme,
+          navigationPreset: "legacy",
           tokens: { colors: { accent: "#527" } },
           renderers: { "component:field/note": props => <aside data-packed-theme="field">{props.renderDefault()}</aside> },
         })
