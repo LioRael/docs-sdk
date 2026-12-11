@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { gzipSync } from "node:zlib"
-import { pieceHtml } from "../packages/site/assets/highlight.ts"
+import { highlightLine, pieceHtml } from "../packages/site/assets/highlight.ts"
 import renderMath from "../packages/site/assets/math.ts"
 import { highlightHtml } from "../packages/site/assets/highlight-html.ts"
 
@@ -115,4 +115,14 @@ test("shared Site token pairs retain both colors without repeating inline CSS", 
 
   const unknown = { text: "<fallback>", light: "#abcdef", dark: "#fedcba" }
   assert.equal(pieceHtml(unknown, unknown.text, true), pieceHtml(unknown))
+})
+
+test("adjacent code spans share markup only when both appearance modes match", () => {
+  const a = { text: "export ", light: "#d73a49", dark: "#f97583" }
+  const b = { ...a, text: "type " }
+  const c = { ...a, text: "<&>", dark: "#b392f0" }
+  const html = highlightLine([a, b, c], true)
+  assert.match(html, /data-docs-token="3">export type <\/span>/)
+  assert.match(html, /--docs-token-dark:#b392f0[^>]*>&lt;&amp;&gt;</)
+  assert.equal(text(html), "export type <&>")
 })

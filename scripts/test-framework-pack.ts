@@ -1173,7 +1173,7 @@ The second panel remains addressable.
       project,
     )
 
-    assert.match(build, new RegExp(`"documents": ${framework === "solid" ? 9 : 10}`))
+    assert.match(build, /"documents": 10\b/)
     const verifyDocument = (html: string) => {
       assert.match(html, /<h1[^>]*>Shared capability fixture<\/h1>/)
       assert.match(html, /id="install-the-reader"/)
@@ -1207,6 +1207,9 @@ The second panel remains addressable.
     }
     let reactScriptBytes = 0
     if (framework === "solid") {
+      const home = await readFile(join(project, "dist/site/index.html"), "utf8")
+      assert.match(home, /data-landing-previews="none"/)
+      assert.match(home, /<h1>Documentation<\/h1>/)
       verifyLocalized(
         await readFile(join(project, "dist/site", localizedPath, "index.html"), "utf8"),
       )

@@ -824,6 +824,7 @@ export function createCompiler(
     recordAccessContexts?: boolean
     renderPlan?: boolean
     captureTree?: (tree: ReturnType<typeof import("./markdown-mdx.js").parseMdx>) => void
+    parsePlainMarkdown?: Parameters<typeof compileMarkdown>[10]
     componentsRevision?: string
     includeDrafts?: boolean
     entryDefaults?<Data>(scope: string, entry: Entry<Data>): Entry<Data>
@@ -1472,6 +1473,7 @@ export function createCompiler(
           included?.tree,
           options.renderPlan,
           options.captureTree,
+          source.endsWith(".md") ? options.parsePlainMarkdown : undefined,
         )
       if (reusable) cache.set(key, rendered)
     }

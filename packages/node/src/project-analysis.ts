@@ -52,6 +52,7 @@ type AnalysisOptions = {
   moduleDirectory?: string
   includeDrafts?: boolean
   renderPlan?: boolean
+  parsePlainMarkdown?: NonNullable<Parameters<typeof project>[5]>["parsePlainMarkdown"]
   projections?: ProjectionCache
   assemblies?: PageAssemblyCache
   /** A live host can reuse Source results and in-flight generators independently of page assemblies on disk. */
@@ -68,6 +69,7 @@ export async function prepareProjectAnalysis(
     moduleDirectory,
     includeDrafts,
     renderPlan,
+    parsePlainMarkdown,
     projections,
     assemblies,
     sourceAssemblies,
@@ -87,6 +89,7 @@ export async function prepareProjectAnalysis(
     (model ??= project(snapshot, definition, undefined, projections, assemblies, {
       includeDrafts,
       renderPlan,
+      parsePlainMarkdown,
     }))
   return {
     snapshot,

@@ -181,7 +181,6 @@ New standalone Sites include `content/pages/index.tsx`. Edit its title, descript
 
 Import `renderLandingHero` from `@docs-sdk-dev/site/landing` and import `@docs-sdk-dev/site/landing.css` on that route. Give the surrounding element `data-docs-islands-landing`. Render the returned HTML with Solid's `innerHTML` or React's `dangerouslySetInnerHTML`; the helper escapes its input and does not require hydration. Add your own sections below the hero. Keep the page's metadata and Markdown projection up to date so search and agent readers see the same introduction. Existing sites opt in by editing their own home route; no theme setting replaces it. Override `--docs-landing-action`, `--docs-landing-action-hover` and `--docs-landing-preview` in your site styles to change the landing palette.
 
-
 ## Combine a view with semantic content
 
 Export `body` for the canonical content and render it through the host's `Content` component. The compiled body supplies the same heading anchors and projections to the reader, search and Agent tools. Keep section order and anchor visibility consistent in the view.
