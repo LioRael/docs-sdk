@@ -9,6 +9,7 @@ import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import type { ExampleVariant } from "../packages/core/src/model.js"
 import { componentRegistry } from "../packages/core/src/components.js"
 import { capture, loadProject } from "@docs-sdk-dev/node"
+import { createCompiler } from "@docs-sdk-dev/core"
 import matrix from "./fixtures/official-documentation-capabilities.json" with { type: "json" }
 
 const site = resolve("apps/web")
@@ -391,17 +392,99 @@ test("the official Navigation Tree has a dedicated, visible example at phone wid
   }
 })
 
+test("Callouts align their first line and retain readable spacing in both themes", async ({
+  page,
+}) => {
+  const route = components + "content/callout/"
+  const article = await createCompiler(async () => ({
+    text: [
+      "安装前请先确认项目的要求。",
+      "",
+      "> [!CAUTION]",
+      "> 贡献者必须使用 JDK 8。",
+      ">",
+      "> 插件作者可以使用更高版本。",
+      "",
+      "> [!TIP]",
+      "> 部分 Minecraft 版本需要更高版本的 JDK。",
+    ].join("\n"),
+    revision: "r",
+  })).page({ scope: "guide", id: "notice", title: "JDK", file: "notice.md" })
+  const markup = article.sections[0]!.artifacts[0]!.html
+  for (const [locale, width] of [
+    ["", 1200],
+    ["/zh-CN", 390],
+  ] as const) {
+    await page.setViewportSize({ width, height: 795 })
+    await page.emulateMedia({ colorScheme: "light" })
+    await page.goto(base + locale + route)
+    const native = page.locator(".example-body aside[data-docs-callout]").first()
+    await expect(native.locator("[data-docs-callout-title]")).toHaveText(
+      "Keep artifact URLs stable",
+    )
+    // Add the compiler's HTML to actual article prose, outside the component preview.
+    const prose = page.locator("#main .prose").first()
+    await prose.evaluate((node, html) => node.insertAdjacentHTML("afterbegin", html), markup)
+    const authored = prose.locator('blockquote[data-docs-callout-type="danger"]')
+    const tip = prose.locator('blockquote[data-docs-callout-type="tip"]')
+    await expect(authored.locator("[data-docs-callout-title]")).toHaveText("Danger")
+    await expect(tip.locator("[data-docs-callout-title]")).toHaveText("Tip")
+    const articleInset = await authored.evaluate((node) =>
+      Math.abs(
+        node.getBoundingClientRect().left -
+          node.previousElementSibling!.getBoundingClientRect().left,
+      ),
+    )
+    expect(articleInset).toBeLessThan(1)
+
+    for (const box of [native, authored]) {
+      const inspect = () =>
+        box.evaluate((node) => {
+          const title = node.querySelector("[data-docs-callout-title]")!
+          const icon = getComputedStyle(node, "::before")
+          const style = getComputedStyle(node)
+          const lineCenter =
+            title.getBoundingClientRect().top +
+            Number.parseFloat(getComputedStyle(title).lineHeight) / 2
+          const iconCenter =
+            node.getBoundingClientRect().top +
+            Number.parseFloat(style.borderTopWidth) +
+            Number.parseFloat(icon.insetBlockStart) +
+            Number.parseFloat(icon.blockSize) / 2
+          const paragraphs = [...node.querySelectorAll("p:not([data-docs-callout-title])")]
+          const [first, second] = paragraphs.map((p) => p.getBoundingClientRect())
+          return {
+            alignment: Math.abs(iconCenter - lineCenter),
+            titleGap: first!.top - title.getBoundingClientRect().bottom,
+            paragraphGap: second!.top - first!.bottom,
+            clipped: node.scrollWidth > node.clientWidth,
+            icon: icon.backgroundColor,
+            surface: style.backgroundColor,
+            border: style.borderTopColor,
+          }
+        })
+      const light = await inspect()
+      expect(light.alignment).toBeLessThan(1)
+      expect(light.titleGap).toBeCloseTo(4, 0)
+      expect(light.paragraphGap).toBeCloseTo(8, 0)
+      expect(light.clipped).toBe(false)
+
+      await page.emulateMedia({ colorScheme: "dark" })
+      const dark = await inspect()
+      expect(dark.icon).not.toBe(light.icon)
+      expect(dark.surface).not.toBe(light.surface)
+      expect(dark.border).not.toBe(light.border)
+      await page.emulateMedia({ colorScheme: "light" })
+    }
+    const tone = (box: Locator) =>
+      box.evaluate((node) => getComputedStyle(node, "::before").backgroundColor)
+    expect(await tone(authored)).not.toBe(await tone(tip))
+  }
+})
+
 test("Islands applies its article surfaces to component previews", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 795 })
   const preview = (selector: string) => page.locator(".example-body").locator(selector).first()
-
-  await page.goto(base + components + "content/callout/")
-  const callout = preview("[data-docs-callout]")
-  await expect(callout).toHaveCSS("padding-inline-start", "40px")
-  await expect(callout.locator("strong")).toHaveCSS("font-weight", "650")
-  await expect
-    .poll(() => callout.evaluate((node) => getComputedStyle(node, "::before").inlineSize))
-    .toBe("16px")
 
   await page.goto(base + components + "content/cards/")
   const cards = preview("[data-docs-cards]")

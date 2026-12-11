@@ -298,7 +298,7 @@ test("typed Callouts and Steps project to every target; other forms stay unsuppo
   )
   assert.match(
     document.sections[0]!.artifacts[0]!.html,
-    /<blockquote data-docs-callout="" role="note">[\s\S]*Restart\./,
+    /<blockquote data-docs-callout="" role="note" data-docs-callout-type="warning">[\s\S]*Restart\./,
   )
   const adjacent = await page("<Steps>\n<Step>One.</Step>\n<Step>Two.</Step>\n</Steps>\n")
   assert.equal(
@@ -350,8 +350,9 @@ test("Markdown callouts, steps and code group shorthand use the existing semanti
   const [artifact] = document.sections[0]!.artifacts
   assert.match(
     artifact!.html,
-    /data-docs-callout="" role="note">[\s\S]*Warning[\s\S]*<strong>now<\/strong>/,
+    /data-docs-callout="" role="note" data-docs-callout-type="warning">[\s\S]*Warning[\s\S]*<strong>now<\/strong>/,
   )
+  assert.match(artifact!.html, /<p data-docs-callout-title=""><strong>Warning<\/strong><\/p>/)
   assert.match(artifact!.html, /<ol data-docs-steps="">[\s\S]*Pick colors/)
   assert.match(artifact!.html, /data-docs-code-tabs=""[\s\S]*bun install/)
   assert.match(documentMarkdown(document), /> \*\*Warning\*\*[\s\S]*1\. Pick colors\./)

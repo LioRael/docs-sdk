@@ -1,19 +1,99 @@
 /* UI SDK documentation components used within the article. */
 :where(:where([data-docs-theme-scope], html[data-docs-preset]):not([data-docs-skin="fumadocs"])) {
   [data-docs-callout] {
+    --callout-inset: 16px;
+    --callout-padding-block: 12px;
+    --callout-icon-size: 16px;
+    --callout-icon-gap: 8px;
+    --callout-tone: var(--docs-callout-note, var(--accent));
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5m0-8h.01'/%3E%3C/svg%3E");
+    position: relative;
+    box-sizing: border-box;
     margin-block: 24px;
-    padding: 12px 16px;
-    overflow: hidden;
+    margin-inline: 0;
+    padding: var(--callout-padding-block) var(--callout-inset);
+    padding-inline-start: calc(
+      var(--callout-inset) + var(--callout-icon-size) + var(--callout-icon-gap)
+    );
+    border: 1px solid color-mix(in srgb, var(--callout-tone) 24%, transparent);
+    border-radius: var(--docs-callout-radius, var(--docs-shape-panel-radius, 8px));
+    background: color-mix(
+      in srgb,
+      var(--callout-tone) 7%,
+      var(--docs-callout-surface, var(--docs-reference-background))
+    );
+    color: var(--fg);
+    box-shadow: none;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
   }
-  [data-docs-callout] > :where(p, :first-child) {
-    margin-block-start: 0;
+  [data-docs-callout-type="tip"] {
+    --callout-tone: var(--docs-callout-tip, light-dark(#176441, #75d5a2));
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 19h6m-5 3h4m-5-6c0-2-3-3-3-7a6 6 0 1 1 12 0c0 4-3 5-3 7z'/%3E%3C/svg%3E");
   }
-  [data-docs-callout] > :where(p, :last-child) {
-    margin-block-end: 0;
+  [data-docs-callout-type="important"] {
+    --callout-tone: var(--docs-callout-important, light-dark(#6546a7, #bca2f6));
   }
-  [data-docs-callout] > ul:not([data-docs-cards], [data-docs-tabs]) {
-    margin-block: 6px 0;
-    gap: 2px;
+  [data-docs-callout-type="warning"] {
+    --callout-tone: var(--docs-callout-warning, light-dark(#8a4b07, #f2ba67));
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.4 4.4a1.8 1.8 0 0 1 3.2 0l7.7 13.5a1.8 1.8 0 0 1-1.6 2.7H4.3a1.8 1.8 0 0 1-1.6-2.7zM12 9v4m0 4h.01'/%3E%3C/svg%3E");
+  }
+  [data-docs-callout-type="danger"] {
+    --callout-tone: var(--docs-callout-danger, light-dark(#a3313d, #ff9aa2));
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5m0 3h.01'/%3E%3C/svg%3E");
+  }
+  [data-docs-callout]::before {
+    position: absolute;
+    inset-block-start: calc(var(--callout-padding-block) + (1lh - var(--callout-icon-size)) / 2);
+    inset-inline-start: var(--callout-inset);
+    inline-size: var(--callout-icon-size);
+    block-size: var(--callout-icon-size);
+    background: var(--callout-tone);
+    mask: var(--callout-icon) center / contain no-repeat;
+    pointer-events: none;
+    content: "";
+  }
+  :is([data-docs-callout] > *, [data-docs-callout] > [data-docs-callout-content] > *) {
+    margin-block: 0;
+  }
+  :is([data-docs-callout] > *, [data-docs-callout] > [data-docs-callout-content] > *)
+    + :where(
+      p,
+      ul,
+      ol,
+      pre,
+      blockquote,
+      [data-docs-callout-content],
+      [data-docs-code-frame],
+      .table-scroll
+    ) {
+    margin-block-start: 8px;
+  }
+  [data-docs-callout] > [data-docs-callout-title] {
+    display: block;
+    color: var(--callout-tone);
+    line-height: inherit;
+    font-weight: 650;
+  }
+  [data-docs-callout] > [data-docs-callout-title] > strong {
+    color: inherit;
+    font-weight: inherit;
+  }
+  [data-docs-callout] > [data-docs-callout-title] + :is(p, [data-docs-callout-content]) {
+    margin-block-start: 4px;
+  }
+  :is([data-docs-callout] > p, [data-docs-callout] > [data-docs-callout-content] > p) {
+    line-height: inherit;
+  }
+  @media (forced-colors: active) {
+    [data-docs-callout] {
+      border-color: CanvasText;
+    }
+    [data-docs-callout]::before {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
   }
 
   [data-docs-cards] {
