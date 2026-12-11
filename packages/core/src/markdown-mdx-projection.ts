@@ -27,7 +27,8 @@ import {
   itemsOf,
   tabPanels,
   supported,
-  calloutLabels,
+  calloutLabel,
+  calloutTypes,
   isBlock,
   stepsOf,
 } from "./markdown-components.js"
@@ -303,7 +304,7 @@ function projectComponent(
 const calloutShorthand = {
   NOTE: "note",
   TIP: "tip",
-  IMPORTANT: "note",
+  IMPORTANT: "important",
   WARNING: "warning",
   CAUTION: "danger",
 } as const
@@ -343,9 +344,6 @@ function shorthand(node: Extract<Node, { type: "blockquote" }>): Jsx | undefined
           name: "type",
           value: calloutShorthand[name as keyof typeof calloutShorthand],
         },
-        ...(name === "IMPORTANT"
-          ? [{ type: "mdxJsxAttribute", name: "title", value: "Important" }]
-          : []),
       ],
       children: content,
     }
@@ -604,11 +602,13 @@ export function projectMdx(
   if (supported(element) && element.name === "Callout") {
     const values = attributes(element)!
     const children = (node as { children: Node[] }).children.map(project)
-    const label = values.title ?? (values.type ? calloutLabels[values.type] : undefined)
+    const type = values.type as keyof typeof calloutTypes | undefined
+    const label = values.title ?? (type && calloutLabel(type))
     const heading: Block[] = label
       ? [
           {
             type: "paragraph",
+            data: { hProperties: { dataDocsCalloutTitle: "" } },
             children: [{ type: "strong", children: [{ type: "text", value: label }] }],
           },
         ]
@@ -616,7 +616,13 @@ export function projectMdx(
     if (children.every(isBlock))
       return {
         type: "blockquote",
-        data: { hProperties: { dataDocsCallout: "", role: "note" } },
+        data: {
+          hProperties: {
+            dataDocsCallout: "",
+            role: "note",
+            ...(type && { dataDocsCalloutType: calloutTypes[type] }),
+          },
+        },
         children: [...heading, ...children],
         position: node.position,
       }
