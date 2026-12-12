@@ -54,6 +54,8 @@ export {
   createAccordionBehavior,
   createChoiceBehavior,
   createDimensionBehavior,
+  createSegmentedControlBehavior,
+  SegmentedControl,
 } from "./choices.js"
 export {
   Dimension,

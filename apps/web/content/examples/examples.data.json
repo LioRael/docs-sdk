@@ -29,6 +29,7 @@
     "framework-reference-preview": "The excerpt comes from the published Code Block reader artifact.",
     "framework-search": "Search loads the published index and finds sections matching the reader's query.",
     "framework-search-trace": "Query the live publication and inspect the status sequence, result count, selected route and search history.",
+    "framework-segmented-control": "Choose npm, pnpm or Bun. The status shows the selected package manager.",
     "framework-table": "The manifest resolves document identities and the search index finds sections by text.",
     "framework-tabs": "Reader and Author select different documentation instructions. The status shows the selected value.",
     "framework-type-table": "The signal option accepts an AbortSignal."

@@ -10,6 +10,12 @@ import {
   createTabsController,
 } from "@ui-sdk/react/tabs"
 import {
+  SegmentedControl as SegmentedControlRoot,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+  createSegmentedControlController,
+} from "@ui-sdk/react/segmented-control"
+import {
   Accordion as Root,
   AccordionHeader,
   AccordionItem,
@@ -58,6 +64,25 @@ export const CodeGroup: typeof ContentTabs = {
     })
   },
 }
+export const SegmentedControl: {
+  Root: typeof SegmentedControlRoot
+  Item: typeof SegmentedControlItem
+} = {
+  // The indicator comes first so it paints behind the items and the default theme can slide it.
+  Root<T extends string>({ children, ...props }: ComponentProps<typeof SegmentedControlRoot<T>>) {
+    const withIndicator = (content: ReactNode) =>
+      createElement(Fragment, null, createElement(SegmentedControlIndicator), content)
+    return createElement(SegmentedControlRoot<T>, {
+      ...props,
+      ...{ "data-docs-segmented-control": "" },
+      children:
+        typeof children === "function"
+          ? (state) => withIndicator(children(state))
+          : withIndicator(children),
+    })
+  },
+  Item: SegmentedControlItem,
+}
 export const Accordion = {
   Root,
   Item: AccordionItem,
@@ -68,6 +93,7 @@ export const Accordion = {
 export {
   createTabsController as createContentTabsBehavior,
   createAccordionController as createAccordionBehavior,
+  createSegmentedControlController as createSegmentedControlBehavior,
 }
 
 export { createChoiceBehavior } from "@docs-sdk-dev/web/choices"

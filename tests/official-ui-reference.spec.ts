@@ -1789,6 +1789,23 @@ const demoChecks: Record<string, DemoCheck> = {
     await expect(panel).toHaveCSS("border-radius", "8px")
     await expect(panel).toHaveCSS("border-top-width", "0px")
   },
+  "framework-segmented-control": async (demo) => {
+    const root = demo.locator("[data-docs-segmented-control]")
+    const pnpm = demo.getByRole("radio", { name: "pnpm", exact: true })
+    await expect(root).toHaveAttribute("role", "radiogroup")
+    await expect(root).toHaveCSS("padding-top", "3px")
+    await pnpm.click()
+    await expect(pnpm).toHaveAttribute("aria-checked", "true")
+    await pnpm.press("ArrowRight")
+    const bun = demo.getByRole("radio", { name: "Bun", exact: true })
+    await expect(bun).toHaveAttribute("aria-checked", "true")
+    await expect(bun).toBeFocused()
+    await expect(demo.locator("output")).toHaveText("Selected manager bun")
+    await expect(root.locator('[data-slot="segmented-control-indicator"]')).toHaveAttribute(
+      "data-visible",
+      "",
+    )
+  },
   "framework-agent-actions": async (demo) => {
     const allowed = demo.getByRole("button", { name: "Open allowed target" })
     await expectIslandsControl(allowed)

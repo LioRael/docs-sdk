@@ -1,12 +1,9 @@
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
 import { Button } from "@ui-sdk/solid/button"
 import { Textarea } from "@ui-sdk/solid/textarea"
 import { FileInput, FileInputTrigger } from "@ui-sdk/solid/file-input"
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/solid/segmented-control"
+import { SegmentedControl } from "@docs-sdk-dev/solid/content/choices"
+import { CopyCodeIcon } from "@docs-sdk-dev/solid/internal/copy-icon"
 import { inferProjectContext } from "@docs-sdk-dev/core/project-context"
 import type { Publication } from "./playground-compiler"
 import {
@@ -28,25 +25,25 @@ import {
 import "./playground.css"
 
 const icons = {
-  check: "M4 12l5 5L20 6",
-  reset: "M3 5v6h6M3 11a9 9 0 1 1 2.6 7.4",
+  // Kubai Line Icons 0.23.1, Rotate CCW at stroke width 2. MIT, (c) 2026 Kubai087 and the Kubai Icons contributors.
+  reset: "M4.529 13.05A7.75 7.75 0 1 0 7.805 6.027M11.111 7.175L7.805 6.027L8.953 2.72",
   upload: "M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
   download: "M12 3v13m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
   link: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8",
   open: "M5 19 19 5M6 5h13v13",
-  copy: "M10 9h9q2 0 2 2v8q0 2-2 2h-9q-2 0-2-2v-8q0-2 2-2ZM4 15q-1 0-1-2V5q0-2 2-2h8q2 0 2 2",
 }
 
 function Icon(props: { name: keyof typeof icons }) {
   return (
     <svg
       aria-hidden="true"
+      class={`pg-icon pg-icon-${props.name}`}
       width="16"
       height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.7"
+      stroke-width={props.name === "reset" ? "2" : "1.7"}
       stroke-linecap="round"
       stroke-linejoin="round"
     >
@@ -63,17 +60,33 @@ function Choices<T extends string>(props: {
   labels?: Record<T, string>
 }) {
   return (
-    <SegmentedControl<T>
+    <SegmentedControl.Root<T>
       aria-label={props.label}
       value={props.value}
       onValueChange={(next) => next && props.choose(next)}
     >
-      <SegmentedControlIndicator />
       {props.items.map((item) => (
-        <SegmentedControlItem value={item}>{props.labels?.[item] ?? item}</SegmentedControlItem>
+        <SegmentedControl.Item value={item}>{props.labels?.[item] ?? item}</SegmentedControl.Item>
       ))}
-    </SegmentedControl>
+    </SegmentedControl.Root>
   )
+}
+
+// Play the icon's hover motion once per entry; it finishes even when the pointer leaves early.
+function playIconHover(event: PointerEvent & { currentTarget: HTMLElement }) {
+  const button = event.currentTarget
+  if (
+    event.pointerType === "touch" ||
+    button.hasAttribute("data-icon-motion") ||
+    !matchMedia("(hover: hover) and (pointer: fine)").matches
+  )
+    return
+  button.setAttribute("data-icon-motion", "")
+  const icon = button.querySelector(".pg-icon")
+  const done = () => button.removeAttribute("data-icon-motion")
+  if (!icon || getComputedStyle(icon).animationName === "none") return done()
+  icon.addEventListener("animationend", done, { once: true })
+  icon.addEventListener("animationcancel", done, { once: true })
 }
 
 // Keep editing native. Only the non-interactive mirror paints line numbers and bindings.
@@ -287,9 +300,6 @@ export function Playground(props: { language: Language }) {
     }
   }
 
-  const [copied, setCopied] = createSignal(false)
-  let copyTimer: ReturnType<typeof setTimeout> | undefined
-  onCleanup(() => clearTimeout(copyTimer))
   const copyLabel = () =>
     view() === "semantic"
       ? zh
@@ -299,23 +309,12 @@ export function Playground(props: { language: Language }) {
         ? "复制 Markdown"
         : "Copy Markdown"
 
-  async function copyOutput() {
+  const copyText = () => {
     const output = result()
-    if (!output) return
-    const content =
-      view() === "semantic" ? output.semantic : output.pages.map((page) => page.markdown).join("\n")
-    try {
-      await navigator.clipboard.writeText(content)
-      clearTimeout(copyTimer)
-      setCopied(true)
-      copyTimer = setTimeout(() => setCopied(false), 1600)
-    } catch {
-      setNote(
-        zh
-          ? "无法访问剪贴板，请手动复制。"
-          : "Clipboard unavailable. Select the output to copy it.",
-      )
-    }
+    if (!output) return ""
+    return view() === "semantic"
+      ? output.semantic
+      : output.pages.map((page) => page.markdown).join("\n")
   }
 
   async function share() {
@@ -452,6 +451,7 @@ export function Playground(props: { language: Language }) {
             aria-label={zh ? "重置" : "Reset"}
             title={zh ? "重置" : "Reset"}
             onClick={() => update(initial[source()])}
+            onPointerEnter={playIconHover}
           >
             <Icon name="reset" />
           </Button>
@@ -471,14 +471,13 @@ export function Playground(props: { language: Language }) {
             value={view()}
             choose={setView}
           />
-          <Button
+          <CopyCodeIcon
+            text={copyText()}
             disabled={!result() || busy()}
-            onClick={copyOutput}
-            aria-label={copied() ? (zh ? "已复制" : "Copied") : copyLabel()}
-            title={copyLabel()}
-          >
-            <Icon name={copied() ? "check" : "copy"} />
-          </Button>
+            label={copyLabel()}
+            copied={zh ? "已复制" : "Copied"}
+            failed={zh ? "复制失败" : "Copy failed"}
+          />
         </div>
         <div class="pg-scroll" aria-busy={busy() ? "true" : "false"}>
           <Show when={!ready()}>

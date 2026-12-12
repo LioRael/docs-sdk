@@ -50,6 +50,10 @@ export function viewChoice(read: () => string | undefined, write: (value: string
 
 从 Solid choices 或 React 客户端内容入口导入 UI SDK Tabs 控制器。以 `controller` 传给 `ContentTabs.Root`，从部件树之外调用 `setValue(value)` 可请求选中项。根节点采用和点击触发器相同的受控与取消策略。
 
+## createSegmentedControlBehavior [#createsegmentedcontrolbehavior]
+
+从 Solid choices 或 React 客户端内容入口导入 UI SDK Segmented Control 控制器。以 `controller` 传给 `SegmentedControl.Root`，从部件树之外调用 `setValue(value)` 可选中某一项。根节点采用和点击选项相同的受控策略。
+
 ## createAccordionBehavior [#createaccordionbehavior]
 
 从 Solid choices 或 React 客户端内容入口导入。将 UI SDK Accordion 控制器传给 `Accordion.Root`，可以打开、关闭、切换或设置值。仅在启用 `multiple` 时调用 `openAll()`。已挂载的根节点决定请求的变化是否可用。

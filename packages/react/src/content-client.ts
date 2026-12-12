@@ -8,6 +8,8 @@ export {
   createAccordionBehavior,
   createContentTabsBehavior,
   createChoiceBehavior,
+  createSegmentedControlBehavior,
+  SegmentedControl,
 } from "./choices.js"
 export {
   ApiReference,
