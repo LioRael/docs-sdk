@@ -11,6 +11,11 @@ import { cliCommands, cliReference } from "../apps/playground/content/cli-refere
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const review = "e".repeat(64)
 const samples: Record<string, string[]> = {
+  "docs.connect": [],
+  "docs.error": ["DOCS_VALUE_CYCLE"],
+  "docs.insights": ["{}"],
+  "guides.verify": ["tutorial.md", "--allow-execute"],
+  "docs.upgrade-guide": ["widgets", "--before", "previous", "--after", "next"],
   "docs.explain": ["/guide/start/"],
   "docs.project-types": ["--project"],
   "extension.skills": ["demo", "--read"],

@@ -9,6 +9,10 @@ const copy = {
   en: {
     tagline: ["Write once.", "Adapt to context."],
     read: "Read the docs",
+    playground: "Playground",
+    try: "Try it here",
+    open: "Open playground",
+    demo: "Switch between Solid and React, edit a template for two guides, or inspect the Markdown an agent reads.",
     publishing: "Publishing options",
     formats: ["A site, an app,", "or a portable package."],
     formatDescription: "Start with the format you need today. Your Markdown remains yours.",
@@ -36,6 +40,10 @@ const copy = {
   "zh-CN": {
     tagline: ["一次编写。", "随场景而变。"],
     read: "阅读文档",
+    playground: "在线演练",
+    try: "在这里试用",
+    open: "打开在线演练",
+    demo: "在 Solid 和 React 之间切换，用同一份模板修改两篇指南，或查看 Agent 读到的 Markdown。",
     publishing: "发布方式",
     formats: ["独立站点、应用，", "或可移植的文档包。"],
     formatDescription: "从你今天需要的形式开始。Markdown 始终由你掌握。",
@@ -127,6 +135,20 @@ export function Landing(props: { language: keyof typeof copy }) {
           },
         })}
       />
+
+      <section class="landing-demo landing-island" aria-labelledby="landing-demo-title">
+        <div class="landing-demo-heading">
+          <h2 id="landing-demo-title">{text.playground}</h2>
+          <p>{text.demo}</p>
+          <a class="landing-markdown-link" href={prefix + "/playground/"}>
+            {text.open} <Arrow diagonal />
+          </a>
+        </div>
+        <details>
+          <summary>{text.try}</summary>
+          <iframe title={text.playground} loading="lazy" src={prefix + "/playground/"} />
+        </details>
+      </section>
 
       <section
         class="landing-section landing-publishing landing-island"

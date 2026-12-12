@@ -23,6 +23,7 @@ async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) 
       "sources.sync",
       "sources.restore",
       "examples.verify",
+      "guides.verify",
     ].includes(operation)
   )
     return run()
@@ -387,6 +388,8 @@ try {
       } else if (gapReport) {
         const { documentationGapReport } = await import("./documentation-gaps.js")
         console.log(JSON.stringify(documentationGapReport(request.input, response.result), null, 2))
+      } else if (command === "upgrade-guide" && explicit === "markdown") {
+        process.stdout.write((response.result as { markdown: string }).markdown)
       } else if (command === "read" && explicit === "markdown") {
         const read = response.result as { markdown: string } | null
         if (read === null) {

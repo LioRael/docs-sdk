@@ -159,3 +159,33 @@ export function compareTypeScriptDiagnostics(
     }
   })
 }
+
+/** Inspect selected consumers against their own installed packages. No project plug-ins or emit. */
+export function inspectUpgradeFiles(input: {
+  packageDirectory: string
+  facts: Record<string, readonly Provenance[]>
+  files: readonly { before: string; after: string; role: "source" | "example" }[]
+}) {
+  const program = (side: "before" | "after") =>
+    ts.createProgram(
+      input.files.map((file) => file[side]),
+      {
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        types: [],
+        jsx: ts.JsxEmit.ReactJSX,
+        module: ts.ModuleKind.NodeNext,
+        moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      },
+    )
+  const before = program("before")
+  return {
+    uses: inspectTypeScriptUses(before, {
+      packageDirectory: input.packageDirectory,
+      facts: input.facts,
+      files: input.files.map((file) => ({ path: file.before, role: file.role })),
+    }),
+    diagnostics: compareTypeScriptDiagnostics(before, program("after"), input.files),
+  }
+}

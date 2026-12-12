@@ -48,6 +48,84 @@ function jsonCommand(name: string, operation: string, action = ""): CommandBindi
 }
 
 const commandDefinitions: readonly (Command | CommandBinding)[] = [
+  bind(
+    "connect",
+    "[url] [--from <directory>] [--context <json>] [--guide <slug>]",
+    "docs.connect",
+    (args) => {
+      const {
+        positional: [url, ...rest],
+        input: { context, ...input },
+      } = workflowArgs(args, { from: "from", context: "context", guide: "guide" })
+      if (rest.length) throw new Error("Expected at most one guide URL.")
+      return {
+        input: {
+          ...input,
+          ...(url && { url }),
+          ...(typeof context === "string" && { context: json(context, {}) }),
+        },
+      }
+    },
+  ),
+  bind(
+    "upgrade-guide",
+    "<package> --before <directory> --after <directory> [--before-pin <sha256>] [--after-pin <sha256>] [--context <json>] [--file <file>...] [--migration <export>] [--example <export>...]",
+    "docs.upgrade-guide",
+    (args) => {
+      const {
+        positional: [name, ...rest],
+        input: { context, ...input },
+        repeated,
+      } = workflowArgs(
+        args,
+        {
+          before: "before",
+          after: "after",
+          "before-pin": "beforePin",
+          "after-pin": "afterPin",
+          context: "context",
+          file: "files",
+          migration: "migration",
+          example: "examples",
+        },
+        {},
+        ["files", "examples"],
+      )
+      if (!name || rest.length || !input.before || !input.after)
+        throw new Error(
+          "Expected upgrade-guide <package> --before <directory> --after <directory>.",
+        )
+      return {
+        input: {
+          package: name,
+          ...input,
+          ...repeated,
+          ...(typeof context === "string" && { context: json(context, {}) }),
+        },
+      }
+    },
+  ),
+  bind(
+    "verify-guide",
+    "<source> --allow-execute [--expected-digest <sha256>]",
+    "guides.verify",
+    (args) => {
+      const {
+        positional: [source, ...rest],
+        input,
+      } = workflowArgs(
+        args,
+        { "expected-digest": "expectedDigest" },
+        { "allow-execute": "allowExecute" },
+      )
+      if (!source || rest.length) throw new Error("Expected one Markdown tutorial path.")
+      return { input: { source, ...input } }
+    },
+  ),
+  bind("error", "<code-or-message>", "docs.error", (args) => ({
+    input: { message: args.join(" ") },
+  })),
+  jsonCommand("insights", "docs.insights"),
   {
     name: "explain",
     arguments: "<target> [--expected-snapshot <sha256>]",
@@ -428,7 +506,7 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
   {
     name: "context",
     arguments:
-      "<query> [context-json | --page <url>] [--limit <count>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> [--from <directory>] [--context <json>]",
+      "<query> [context-json] [--project <directory>] [--limit <count>] | <query> --page <url> [--limit <count>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> [--from <directory>] [--context <json>]",
     operation: "docs.context",
   },
   bind(
@@ -682,6 +760,17 @@ const everyday: readonly [string, string][] = [
     "Run the type, build and render checks requested by trusted examples.",
   ],
   ["derivations", "Report missing and stale derived editions and review synchronization."],
+  ["connect [url]", "Match a guide to the current project without sending its manifest."],
+  ["error <code-or-message>", "Find causes, fixes and reference links for a pasted diagnostic."],
+  ["verify-guide <source> --allow-execute", "Check a trusted tutorial in a temporary workspace."],
+  [
+    "upgrade-guide <package> --before <dir> --after <dir>",
+    "Review installed documentation and affected files.",
+  ],
+  [
+    "insights <request-json>",
+    "Turn public counters and reviewed questions into maintenance tasks.",
+  ],
   ["doctor | audit", "Inspect installed capabilities or check project diagnostics."],
   ["add | eject | upgrade", "Preview and apply a versioned Site resource or template."],
   ["sync <source>", "Fetch a registered source and pin its content."],
@@ -698,7 +787,7 @@ export const help = [
   "Usage: docs <command> [options]",
   "",
   "Commands:",
-  ...everyday.map(([command, summary]) => `  ${command.padEnd(32)}${summary}`),
+  ...everyday.map(([command, summary]) => `  ${command.padEnd(31)} ${summary}`),
   "",
   "Options:",
   `  ${"--root <dir>".padEnd(32)}The project directory, when the caller cannot set the working directory.`,
@@ -798,7 +887,10 @@ export function decodeInvocation(args: readonly string[], terminal: boolean) {
     explicit !== "text" &&
     !(
       explicit === "markdown" &&
-      (command === "review" || command === "impact" || command === "read")
+      (command === "review" ||
+        command === "impact" ||
+        command === "upgrade-guide" ||
+        command === "read")
     )
   )
     throw new Error("Unexpected output format " + explicit + ".")
@@ -1147,6 +1239,7 @@ export function parseCommand(
         limit: "limit",
         validate: "validate",
         "available-values": "availableValues",
+        project: "project",
         batch: "batch",
         package: "package",
         export: "export",
@@ -1167,6 +1260,19 @@ export function parseCommand(
       if (input.limit !== undefined) {
         if (name && name !== "page") throw new Error("--limit requires a Context query.")
         delete input.limit
+      }
+      if (input.project !== undefined) {
+        if (name || Object.keys(input).length !== 1 || !positional[0] || positional.length > 2)
+          throw new Error("Expected context <query> [context-json] --project <directory>.")
+        return {
+          operation: "docs.context",
+          input: {
+            query: positional[0],
+            project: input.project,
+            ...bounds,
+            ...(positional[1] && { context: json(positional[1], {}) }),
+          },
+        }
       }
       if (name === "package") {
         const { package: pkg, export: member, from, context } = input

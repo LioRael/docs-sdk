@@ -193,7 +193,7 @@ export const contextOperations: readonly HostOperation[] = [
   defineOperation({
     id: "docs.context",
     version: 1,
-    reads: ["output", "upstream"],
+    reads: ["output", "upstream", "sources"],
     projectCode: "none",
     summary:
       "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Inspect a logical document to explain its scoped dimensions, editions, provenance and fallbacks.",
@@ -207,6 +207,10 @@ export const contextOperations: readonly HostOperation[] = [
         batch: contextBatch,
         document: documentIdentity,
         query: text,
+        project: {
+          ...text,
+          description: "Infer reading preferences from a local consumer directory.",
+        },
         limit,
         context,
         page: { ...text, description: "Shared Site URL or route in the local publication." },
@@ -230,6 +234,11 @@ export const contextOperations: readonly HostOperation[] = [
           properties: { query: text, context, limit },
         },
         {
+          required: ["query", "project"],
+          additionalProperties: false,
+          properties: { query: text, project: text, context, limit },
+        },
+        {
           required: ["query", "page"],
           additionalProperties: false,
           properties: { query: text, page: text, limit },
@@ -247,6 +256,7 @@ export const contextOperations: readonly HostOperation[] = [
         document?: Identity
         batch?: ContextBatch
         query?: string
+        project?: string
         limit?: number
         page?: string
         context?: Context
@@ -270,6 +280,10 @@ export const contextOperations: readonly HostOperation[] = [
       }
       if (input.batch) return batchContext(host, input.batch)
       let requested = input.context ?? {}
+      if (input.project) {
+        const { inspectProjectContext } = await import("./project-context.js")
+        requested = (await inspectProjectContext(host, input.project, input.context)).context
+      }
       if (input.package !== undefined) {
         return installedContext(await installedDirectory(host, input.from), input)
       }

@@ -38,7 +38,7 @@ function installedMarkdown(
   paths: ReadonlyMap<string, string>,
   subset: ReadonlySet<string>,
 ) {
-  return documentMarkdown(document).replace(
+  const markdown = documentMarkdown(document).replace(
     /\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g,
     (_, route, fragment = "") => {
       const target = paths.get(route.split("?")[0]!)
@@ -47,6 +47,20 @@ function installedMarkdown(
       return "](https://docs-sdk.dev" + route + fragment + ")"
     },
   )
+  if (path !== "site/appearance.md" && path !== "zh-CN/site/appearance.md") return markdown
+
+  // Keep Site setup offline and point to the full server and app integration examples.
+  const page = "https://docs-sdk.dev" + document.route
+  const plugins = page + "#use-the-plugins-in-react-and-next"
+  return markdown
+    .replace(
+      /^(## (?:Answer questions with AI|使用 AI 回答问题)\n[\s\S]*?^```\n)\n[\s\S]*?(?=^## )/m,
+      "$1\n[createAskHandler · ask.ts](" + page + "#answer-questions-with-ai)\n\n",
+    )
+    .replace(
+      /^(## (?:Use the plugins in React and Next|在 React 和 Next 中使用插件)\n)\n[\s\S]*?(?=^## )/m,
+      "$1\n[lib/docs-page.tsx · app/layout.tsx](" + plugins + ")\n\n",
+    )
 }
 
 /** Compile the same sources used by the website. Keep only text in each installed manual. */

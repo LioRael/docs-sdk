@@ -43,7 +43,7 @@ function publicationSearch({
   search,
   manifest,
   readText,
-}: Awaited<ReturnType<typeof searchIndex>>) {
+}: Pick<Awaited<ReturnType<typeof searchIndex>>, "manifest" | "readText" | "search">) {
   if (!manifest.dimensionDeclarations?.length && !manifest.documents.some((page) => page.when))
     return search
   const reader = createReader(manifest, readText)
@@ -110,7 +110,7 @@ const retrievalQuestions: JsonSchema = {
   },
 }
 
-const datasetSchema: JsonSchema = {
+export const datasetSchema: JsonSchema = {
   type: "object",
   required: ["schemaVersion", "questions"],
   additionalProperties: false,
@@ -166,6 +166,17 @@ const answersSchema: JsonSchema = {
       },
     },
   },
+}
+
+export function evaluatePublishedRetrieval(
+  dataset: RetrievalDataset,
+  {
+    manifest,
+    readText,
+    search,
+  }: Pick<Awaited<ReturnType<typeof searchIndex>>, "manifest" | "readText" | "search">,
+) {
+  return evaluateRetrieval(dataset, publicationSearch({ manifest, readText, search }))
 }
 
 export const retrievalOperations: readonly HostOperation[] = [

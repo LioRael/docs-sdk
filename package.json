@@ -50,7 +50,7 @@
   },
   "wireit": {
     "build:package-artifacts": {
-      "command": "bun --bun run tsdown && bun --silent run build:types",
+      "command": "bun --bun run tsdown && bun scripts/build-diagnostic-guide.mjs && bun --silent run build:types",
       "files": [
         "package.json",
         "tsconfig.package.json",
@@ -60,7 +60,9 @@
         "packages/*/tsconfig.json",
         "packages/*/tsdown.config.ts",
         "packages/node/config-*.d.mts",
-        "packages/*/src/**"
+        "packages/*/src/**",
+        "scripts/build-diagnostic-guide.mjs",
+        "apps/web/content/pages/reference/diagnostics.md"
       ],
       "output": [
         "packages/*/dist/**"

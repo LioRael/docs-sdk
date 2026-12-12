@@ -71,6 +71,14 @@ const callout = { ...disclosure, id: "callout" }
 
 try {
   const release = packedRelease(scratch)
+  for (const pkg of release) {
+    const docs = pkg.files.filter(({ path }) => path.startsWith("docs/"))
+    assert.ok(
+      docs.some(({ path }) => /^docs\/[a-f0-9]{64}\/artifacts\.json$/.test(path)),
+      pkg.name,
+    )
+    assert.ok(docs.reduce((total, { size }) => total + size, 0) < 128 * 1024, pkg.name)
+  }
   const packed = release.filter(({ name }) =>
     packages.some((pkg) => name === "@docs-sdk-dev/" + pkg),
   )
@@ -85,7 +93,6 @@ try {
       guides.some(({ path }) => path === "docs/index.md"),
       pkg.name,
     )
-    assert.ok(guides.reduce((total, { size }) => total + size, 0) < 128 * 1024, pkg.name)
     if (name === "site")
       for (const path of ["docs/site/authoring.md", "docs/zh-CN/site/authoring.md"])
         assert.ok(
@@ -135,8 +142,8 @@ try {
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
         assert.ok(
-          paths.every((path) => path !== "llms.txt" && !/^(docs|skills)\//.test(path)),
-          "Install product Skills separately and use the official Site for CLI documentation",
+          paths.every((path) => path !== "llms.txt" && !path.startsWith("skills/")),
+          "Install product Skills separately",
         )
       }
       for (const path of [
@@ -672,6 +679,16 @@ try {
     const start = performance.now()
     const { openDocs, openPinnedReader, createSemanticReader } = await import("@docs-sdk-dev/reader")
     const importMs = performance.now() - start
+    const { discoverDocumentation } = await import("@docs-sdk-dev/reader/node")
+    const own = await discoverDocumentation(process.cwd(), "@docs-sdk-dev/reader")
+    assert.equal(own.status, "opened")
+    for (const [locale, path] of [["en", "sdk/reader.md"], ["zh-CN", "zh-CN/sdk/reader.md"]]) {
+      const setup = await own.readExport("setup", { locale })
+      assert.equal(setup.status, "exact")
+      assert.equal(setup.identity.dimensions.locale, locale)
+      assert.equal(setup.value.markdown, await readFile(join(own.directory,"docs",path),"utf8"))
+    }
+    assert.equal((await own.readExport("unknown")).status, "not-found")
     const reads = []
     const host = {
       readBytes(path) { reads.push(path); return readFile(join(process.argv[1], path)) },

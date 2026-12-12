@@ -16,6 +16,7 @@
     "access": "public"
   },
   "files": [
+    "dist/diagnostics.json",
     "dist/*.js",
     "dist/*.js.map",
     "dist/*.d.ts",
@@ -69,13 +70,17 @@
   },
   "peerDependencies": {
     "@docs-sdk-dev/linker": "0.8.1",
-    "@docs-sdk-dev/site": "0.8.1"
+    "@docs-sdk-dev/site": "0.8.1",
+    "@docs-sdk-dev/typescript": "0.8.1"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/linker": {
       "optional": true
     },
     "@docs-sdk-dev/site": {
+      "optional": true
+    },
+    "@docs-sdk-dev/typescript": {
       "optional": true
     }
   }

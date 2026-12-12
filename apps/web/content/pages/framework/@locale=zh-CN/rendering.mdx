@@ -1,5 +1,5 @@
 ---
-description: "在 Solid 和 React 应用的服务端渲染文档，嵌入帮助文章并在内容块之间共享阅读选择。"
+description: "了解如何在 Solid 和 React 应用中嵌入帮助文章、在服务端渲染文档，并共享阅读选择。"
 ---
 
 # 将文档嵌入应用
@@ -21,7 +21,7 @@ export function embeddedHelp(manifest: Manifest, readText: (path: string) => Pro
 
 `runtime.resolvePage({ identity, context })` 可以直接从清单获得标题、上下文和能力信息。需要正文时再调用 `page.read()`，也可以用 `page.read(section)` 仅读取一节。对不在授权视图中的文档，解析返回 `not-found`。
 
-## 在服务端渲染指南 [#render-a-guide-on-the-server]
+## 在 Solid 服务端渲染文档 [#render-a-guide-on-the-server]
 
 <ContextContent>
 <When framework="solid">

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "ui-sdk",
+    "title": "UI SDK",
+    "url": "https://ui-sdk.dev/",
+    "summary": "Choose a framework adapter and explore accessible component primitives.",
+    "group": "Guides"
+  },
+  {
+    "id": "agents",
+    "title": "Built for Agents",
+    "url": "https://ui-sdk.dev/docs/agents",
+    "summary": "Expose named actions on controls and observe changes from an agent.",
+    "group": "Guides"
+  },
+  {
+    "id": "dark-mode",
+    "title": "Add Dark Mode",
+    "url": "https://ui-sdk.dev/docs/guides/dark-mode",
+    "summary": "Apply a saved color scheme before the page paints.",
+    "group": "Guides"
+  },
+  {
+    "id": "sink",
+    "title": "Sink",
+    "url": "https://ui-sdk.dev/sink",
+    "summary": "Find a React example by the components or hooks it uses.",
+    "group": "Examples"
+  },
+  {
+    "id": "agent-ui",
+    "title": "agent-ui",
+    "url": "https://github.com/kind-ui/agent-ui",
+    "summary": "Explore a chat composer, approval controls and tool calls built with UI SDK primitives.",
+    "group": "Libraries"
+  },
+  {
+    "id": "audio-ui",
+    "title": "audio/ui",
+    "url": "https://github.com/ouestlabs/audio-ui",
+    "summary": "See how audio interfaces use knobs, pads and faders.",
+    "group": "Libraries"
+  }
+]

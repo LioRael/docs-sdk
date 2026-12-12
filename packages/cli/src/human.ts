@@ -1,3 +1,4 @@
+import { diagnosticURL, type lookupErrors } from "./error-guide.js"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -59,6 +60,7 @@ export function formatDiagnostics(
     diagnostics
       .map((diagnostic) => {
         const where = location(diagnostic)
+        const guide = diagnosticURL(diagnostic.code)
         const severity = String(diagnostic.severity ?? "error")
         const label =
           severity === "error"
@@ -70,6 +72,7 @@ export function formatDiagnostics(
           `${label} ${style.bold(String(diagnostic.code ?? ""))}${where.text ? "  " + where.text : ""}`,
           `  ${String(diagnostic.message ?? "")}`,
           ...(where.source && where.line ? excerpt(root, where.source, where.line, style) : []),
+          ...(guide ? [style.dim("  " + guide)] : []),
         ].join("\n")
       })
       .join("\n\n") + "\n"
@@ -263,6 +266,28 @@ export function formatResult(
 ): string | undefined {
   if (!result || typeof result !== "object") return undefined
   const value = result as Record<string, unknown>
+  if (command === "error" && Array.isArray(value.matches)) {
+    const { version, matches, unknown } = result as ReturnType<typeof lookupErrors>
+    const lines = [style.bold("Docs SDK " + version)]
+    for (const { code, recovery, url, example } of matches) {
+      lines.push("", style.bold(code), recovery)
+      if (example) lines.push(example)
+      lines.push(style.dim(url))
+    }
+    if (unknown.length) lines.push("", "Unknown in this release: " + unknown.join(", "))
+    if (!matches.length && !unknown.length)
+      lines.push("Paste a message containing a DOCS_ diagnostic code.")
+    return lines.join("\n") + "\n"
+  }
+  if (command === "upgrade-guide" && typeof value.markdown === "string") return value.markdown
+  if (command === "connect" && typeof value.url === "string")
+    return (
+      [
+        value.url,
+        ...((value.warnings as string[] | undefined) ?? []),
+        ...(value.diff ? ["", String(value.diff)] : []),
+      ].join("\n") + "\n"
+    )
   if (command === "check" && Array.isArray(value.findings) && value.summary)
     return formatCheck(value as unknown as CheckReport, root, style)
   if (command === "validate" && value.valid === true)

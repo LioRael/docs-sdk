@@ -6,7 +6,13 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 
 先查看失败命令报告的第一处错误。用下表查找诊断码，再根据报错定位文件、实体、字段或操作。`docs diagnostics --json` 可供编辑器和 Agent 读取。报告问题时，保留诊断码、源文件、行号和文档标识。比较或审查发布物时，保留独立验证过的基线。
 
+要查看当前 CLI 版本的修复方法，请运行 `docs error DOCS_VALUE_CYCLE`。也可以用引号括起包含多个错误码的诊断消息。命令在本地查询，不执行项目代码。为避免把敏感信息保存到 shell 历史记录中，建议只粘贴错误码。加上 `--json` 可读取版本、匹配结果和未识别的错误码。
+
+[查看循环引用示例](/zh-CN/reference/errors/access-context/#docs-value-cycle)，或[为自己的产品发布错误参考](/zh-CN/reference/diagnostics/#publish-error-reference)。
+
 ## 项目、发现与配置 [#project-configuration]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/project-configuration/)。
 
 | 诊断码                     | 原因与修复方式                                                                                                                  |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -28,7 +34,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_SNAPSHOT_MISSING`    | 基线构建缺少项目快照或依赖记录。重新构建，或恢复匹配的保留发布物。                                                              |
 | `DOCS_WORKBENCH_SOURCE`    | 请求的 Workbench 操作没有可编辑的本地所属来源。选择本地 Markdown、MDX 或手写文档 JSON。                                         |
 
+> `DOCS_SITE_INVALID` 部署到 `/manual/` 时，同时检查公开路径和 Vite 的 base。重新构建后，在该前缀下打开一个嵌套路由。
+
 ## 访问、Context 与偏好 [#access-context]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/access-context/)。
 
 | 诊断码                             | 原因与修复方式                                                                                          |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -59,7 +69,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_VALUE_REFERENCE`             | 原生值表达式或引用格式错误。检查诊断位置的带类型引用、键和选择语法。                                    |
 | `DOCS_VALUE_TYPE`                  | 解析出的值类型不兼容，例如文本位置得到对象。选择标量字段，或使用支持实际值的渲染器。                    |
 
+> `DOCS_VALUE_CYCLE` 如果 `title` 引用了 `label`，而 `label` 又引用了 `title`，请将其中一项设为字面量，再运行 `docs validate` 检查其余引用。
+
 ## 页面、内容与模板 [#authoring]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/authoring/)。
 
 | 诊断码                           | 原因与修复方式                                                                           |
 | -------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -105,7 +119,13 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_TEMPLATE_SOURCE_ONLY`      | 该模板没有可编辑的 JSON 绑定。修改其源定义，或先添加确有需要的绑定。                     |
 | `DOCS_TEMPLATE_UNKNOWN`          | 未发现请求的模板或其基础模板。将资源放在发现范围内、显式登记或修正请求 ID。              |
 
+> `DOCS_ANCHOR_DUPLICATE` 如果两个标题都以 `[#setup]` 结尾，可将第二个改为 `[#server-setup]`，并更新指向该标题的链接。
+
+> `DOCS_DOCUMENT_DUPLICATE` 检查手写页面和生成的记录是否都使用英文版的 `guide/install`。如果记录描述的是另一项任务，请为它设置独立 ID。
+
 ## 来源、提供方与扩展 [#source-providers]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/source-providers/)。
 
 | 诊断码                        | 原因与修复方式                                                                                                  |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -143,7 +163,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_STORYBOOK_URL`          | 配置的 Storybook 根地址无效。使用相应 Storybook 构建已部署目录的绝对 HTTP(S) 地址。                             |
 | `DOCS_TOKEN_SOURCE`           | 捕获的设计 token 来源不符合适配器的结构或引用约束。修复所报 token 路径及其值或别名。                            |
 
+> `DOCS_SOURCE_INVALID` 如果 JSON 记录无效，请打开诊断中的源文件，按适配器 schema 检查所报字段，再重新生成页面。
+
 ## Schema 与 TypeScript 提取 [#schema-types]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/schema-types/)。
 
 | 诊断码                      | 原因与修复方式                                                                                     |
 | --------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -157,7 +181,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_TYPESCRIPT_ENTRY`     | 请求的源文件或包入口无法解析 TypeScript 声明。安装目标包，并选择公开类型的入口。                   |
 | `DOCS_TYPESCRIPT_REFERENCE` | 生成的参考文档指定了该入口无法提供的导出。按消费者的模块解析方式核对已安装子路径和所选符号。       |
 
+> `DOCS_OPENAPI_REF` 如果找不到 `#/components/schemas/Order`，请在引用的文件中检查 `components.schemas` 下键名的拼写和大小写。
+
 ## 派生、示例与构建配置 [#derivations-examples]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/derivations-examples/)。
 
 | 诊断码                                 | 原因与修复方式                                                                               |
 | -------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -189,7 +217,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_EXAMPLE_VERIFICATION_UNDECLARED` | 现有回执已找不到当前声明。恢复应有的声明并重验，或清理过时证据。                             |
 | `DOCS_EXAMPLE_VERIFICATION_UNVERIFIED` | 该回执无法证明示例通过验证。检查所报变体和检查结果，修复后重跑。                             |
 
+> `DOCS_DERIVATION_STALE` 运行 `docs derivations --status stale --json`，对照新源文档检查译文后再生成确认方案。
+
 ## 语义数据、导航与契约 [#semantic-diagnostics]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/semantic-diagnostics/)。
 
 | 诊断码                       | 原因与修复方式                                                                           |
 | ---------------------------- | ---------------------------------------------------------------------------------------- |
@@ -221,7 +253,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_TRACE_LIMIT`           | 证据遍历上限无效或无法继续追踪。为查询传入合适的正安全整数上限。                         |
 | `DOCS_VIEW_INVALID`          | 原生视图或组合来源视图无效，或没有所属文档。检查匹配的手写页面、唯一来源关联和视图声明。 |
 
+> `DOCS_ENTITY_CONFLICT` 如果同一个按钮的同一版属性定义来自多个提供方，请保留唯一的权威来源，或分别声明版本。
+
 ## 发布物、依赖与 Reader [#publication-reader]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/publication-reader/)。
 
 | 诊断码                            | 原因与修复方式                                                                                     |
 | --------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -256,7 +292,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_SKILL_REFERENCE`            | Skill 引用选择了不存在的文档版本或小节。使用完整的发布身份，并检查小节 ID。                        |
 | `DOCS_STORE_INTEGRITY`            | 固定读取、批量读取或发布读取返回了错误的内容或文档修订版。对照持久状态核查标识与修订版后再开放。   |
 
+> `DOCS_REFERENCE_UNKNOWN` 如果指南引用 `/guide/install/`，请在项目中运行 `docs explain /guide/install/`，核对目标路由和版本后再改链接。
+
 ## Web 宿主与渲染 [#rendering]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/rendering/)。
 
 | 诊断码                     | 原因与修复方式                                                                                       |
 | -------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -269,7 +309,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_RENDERER_ISLAND`     | 渲染器更改了已注册的 island 或其子激活插槽。通过 renderDefault() 保留其所有权边界。                  |
 | `DOCS_WEB_ADAPTER_MISSING` | 生产端需要兼容的 Site 渲染器生成 Web 输出。安装合适的 Site 包，或改用可移植目标。                    |
 
+> `DOCS_RENDERER_ANCHOR` 如果标题覆写移除了 `id="setup"`，请保留传入的 ID，重新构建后打开带有 `#setup` 锚点的页面。
+
 ## 元数据、站点审计与搜索 [#metadata-audit]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/metadata-audit/)。
 
 | 诊断码                             | 原因与修复方式                                                                                     |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -321,7 +365,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_SITE_TITLE`                  | 渲染页面没有可读的文档标题。设置页面标题，或修复宿主 head 中的标题渲染。                           |
 | `DOCS_SITE_VIEWPORT`               | 渲染的 HTML 缺少设备宽度的 viewport。通过宿主的文档 head 或元数据 API 设置 viewport。              |
 
+> `DOCS_LINK_BROKEN` 对于 `/guide/install/#node`，请同时确认目标页面和 `node` 标题存在。修复后依次运行 `docs build` 和 `docs audit --site`。
+
 ## 操作、迁移与写入审查 [#operations]
+
+[查看各错误码的修复方法和可分享链接](/zh-CN/reference/errors/operations/)。
 
 | 诊断码                            | 原因与修复方式                                                                                               |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -355,4 +403,33 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_WRITE_CONFLICT`             | 目标字节或文件系统状态与审查时不再一致。检查当前文件，重新生成候选后再应用。                                 |
 | `DOCS_WRITE_FAILED`               | 宿主无法完成源文件写入。检查所报路径和底层文件系统错误，重试前确认写入结果。                                 |
 
+> `DOCS_PLAN_STALE` 如果预览后有其他作者改动了页面，请去掉 `--apply` 重新运行原命令，比较改动后再使用新的审核哈希。
+
 如果验证成功但部署失败，请对构建修订版运行 `docs verify`。确认实际上传的是当前发布物文件，且宿主使用了配置指定的 URL 前缀。若已安装依赖缺少文档，从实际使用该依赖的项目运行查询，对比确切的软件版本和文档版本。
+
+## 为产品发布错误参考 [#publish-error-reference]
+
+在 `content/catalog.md` 中用带显式 ID 的二级标题划分错误类别。在标题下创建两列表格，第一列用行内代码标记大写错误码，第二列填写原因和修复方法。在表格下方添加以同一错误码开头的引用块即可补充示例。
+
+```md
+## Export [#export]
+
+| Code           | Cause and recovery                               |
+| -------------- | ------------------------------------------------ |
+| `EXPORT_EMPTY` | No rows match. Remove the date filter and retry. |
+
+> `EXPORT_EMPTY` If the report ends before your first order, extend the date range.
+```
+
+将下列扩展保存为 `content/errors.extension.ts`。
+
+```ts
+import { errorReference } from "@docs-sdk-dev/core/authoring"
+
+export default errorReference({
+  scope: "errors",
+  catalogs: [{ source: "content/catalog.md" }],
+})
+```
+
+构建后打开 `/errors/export/#export-empty`，或通过 Reader 读取 `error:errors/export#EXPORT_EMPTY`。如需按语言或版本提供不同内容，请在每个来源条目上设置 `dimensions`。CLI 的 `docs error` 只查询 Docs SDK 自身的错误码。

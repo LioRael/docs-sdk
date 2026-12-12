@@ -365,4 +365,7 @@ if (values["emit-reference"]) {
     ),
   )
 }
-if (violations.length) process.exitCode = 1
+if (violations.length) {
+  console.error(violations.join("\n"))
+  process.exitCode = 1
+}

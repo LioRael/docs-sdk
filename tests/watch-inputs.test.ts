@@ -144,3 +144,75 @@ test("exhausted watches switch to polling without queuing another initial build"
   assert.equal(changes, 1)
   assert.equal(attempts, 1)
 })
+
+async function watchWithPolling(root: string, value: "1" | "true", prepare: () => Promise<void>) {
+  const previous = process.env.CHOKIDAR_USEPOLLING
+  process.env.CHOKIDAR_USEPOLLING = value
+  try {
+    return await watchProjectInputs(root, prepare)
+  } finally {
+    if (previous === undefined) delete process.env.CHOKIDAR_USEPOLLING
+    else process.env.CHOKIDAR_USEPOLLING = previous
+  }
+}
+
+test("polling ignores generated output during the initial build", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-watch-idle-"))
+  const output = join(root, ".docs-sdk")
+  await mkdir(output)
+  await writeFile(join(root, "page.md"), "Initial")
+  let builds = 0
+  const stop = await watchWithPolling(root, "1", async () => {
+    await writeFile(join(output, "generated"), String(++builds))
+  })
+  t.after(async () => {
+    await stop()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  await delay(600)
+  assert.equal(builds, 1)
+})
+
+test("opt-in polling tracks only selected inputs, refreshes the selection and stops", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-watch-poll-"))
+  let stop: (() => Promise<void>) | undefined
+  t.after(async () => {
+    await stop?.()
+    await rm(root, { recursive: true, force: true })
+  })
+  const select = (include: string[]) =>
+    writeFile(join(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include }))
+  const notes = join(root, "notes")
+  const page = join(notes, "page.md")
+  await mkdir(notes)
+  await select([])
+  let builds = 0
+  stop = await watchWithPolling(root, "true", async () => {
+    builds++
+  })
+  async function waitForBuilds(count: number) {
+    for (let attempt = 0; builds < count && attempt < 400; attempt++) await delay(10)
+    assert.equal(builds, count)
+  }
+
+  await writeFile(page, "Ignored")
+  await delay(600)
+  assert.equal(builds, 1)
+  await select(["notes"])
+  await waitForBuilds(2)
+  await writeFile(page, "Changed")
+  await waitForBuilds(3)
+  await rm(page)
+  await waitForBuilds(4)
+  await mkdir(join(notes, "dist"))
+  await writeFile(join(notes, "dist", "index.html"), "Generated")
+  await delay(600)
+  assert.equal(builds, 4)
+
+  await stop()
+  stop = undefined
+  await writeFile(page, "After close")
+  await delay(600)
+  assert.equal(builds, 4)
+})

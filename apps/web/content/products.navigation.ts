@@ -18,6 +18,8 @@ export default defineNavigation([
             "get-started/quick-start",
             "get-started/installation",
             "get-started/choosing-an-approach",
+            "site/playground",
+            "project/showcases",
           ),
         ),
         nav.group(
@@ -56,7 +58,11 @@ export default defineNavigation([
           { en: "Migrate and maintain", "zh-CN": "迁移和维护" },
           pages("reference/migration", "reference/diagnostics"),
         ),
-        nav.group({ en: "Release support", "zh-CN": "版本支持" }, pages("reference/compatibility")),
+        nav.group({ en: "Error codes", "zh-CN": "错误码" }, [nav.collection("reference/errors")]),
+        nav.group(
+          { en: "Release support", "zh-CN": "版本支持" },
+          pages("reference/compatibility", "project/releases"),
+        ),
       ]),
     ],
     {
@@ -211,7 +217,7 @@ export default defineNavigation([
       section("linker", "Linker", [
         nav.group(
           { en: "Resolve documentation dependencies", "zh-CN": "解析文档依赖" },
-          pages("sdk/linker"),
+          pages("sdk/linker", "sdk/package-guides", "sdk/project-context", "sdk/upgrade-guide"),
         ),
         nav.group(
           { en: "Publish and upgrade", "zh-CN": "发布和升级" },
@@ -230,7 +236,14 @@ export default defineNavigation([
         ),
         nav.group(
           { en: "Agent workflows", "zh-CN": "Agent 工作流" },
-          pages("agent/documentation", "agent/workflows", "agent/maintenance", "agent/validation"),
+          pages(
+            "agent/documentation",
+            "agent/workflows",
+            "agent/maintenance",
+            "agent/validation",
+            "agent/executable-guides",
+            "agent/insights",
+          ),
         ),
       ]),
     ],

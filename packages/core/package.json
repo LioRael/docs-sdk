@@ -61,6 +61,10 @@
       "types": "./dist/events.d.ts",
       "default": "./dist/events.js"
     },
+    "./insights": {
+      "types": "./dist/insights.d.ts",
+      "default": "./dist/insights.js"
+    },
     "./extensions": {
       "types": "./dist/extensions.d.ts",
       "default": "./dist/extensions.js"
@@ -108,6 +112,10 @@
     "./metadata": {
       "types": "./dist/metadata.d.ts",
       "default": "./dist/metadata.js"
+    },
+    "./project-context": {
+      "types": "./dist/project-context.d.ts",
+      "default": "./dist/project-context.js"
     }
   },
   "dependencies": {

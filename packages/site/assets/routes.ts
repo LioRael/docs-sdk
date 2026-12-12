@@ -67,9 +67,6 @@ export function mountRoutes(options: {
   const stateKey = "docsSdkEntry"
   const newEntry = () => `${Date.now()}-${Math.random()}`
   let displayed = new URL(location.href)
-  window.addEventListener(managerChange, () => {
-    displayed = new URL(location.href)
-  })
   let request: AbortController | undefined
   let entry = markEntry()
   history.scrollRestoration = "manual"
@@ -149,7 +146,7 @@ export function mountRoutes(options: {
     request = controller
     const fallback = () => {
       if (!refresh && blocked()) return
-      if (preserve) throw new Error("The updated page cannot replace the displayed one in place.")
+      if (preserve) throw new Error("Cannot update this page in place.")
       if (mode === "traversal" || location.href === url.href) location.reload()
       else location.assign(url.href)
     }
@@ -225,7 +222,7 @@ export function mountRoutes(options: {
         if (blocked()) return
         throw error
       }
-      console.error("Could not complete documentation navigation.", error)
+      reportNavigationError(error)
       fallback()
     } finally {
       if (request === controller) request = undefined
@@ -235,12 +232,11 @@ export function mountRoutes(options: {
   let running: Promise<unknown> | undefined
   function run(url: URL, mode: ChangeMode, commitChoice?: () => void, animate = false) {
     const task = change(url, mode, commitChoice, animate)
-    running = task
-    void task
-      .catch(() => {})
-      .finally(() => {
-        if (running === task) running = undefined
-      })
+    const settled = (): void => {
+      if (running === pending) running = undefined
+    }
+    const pending = task.then(settled, settled)
+    running = pending
     return task
   }
 
@@ -251,7 +247,7 @@ export function mountRoutes(options: {
     event.preventDefault()
     detail.done(
       (async () => {
-        while (running) await running.catch(() => {})
+        while (running) await running
         return run(new URL(displayed.href), "refresh")
       })(),
     )
@@ -361,18 +357,18 @@ export function mountRoutes(options: {
       if (pendingContext === selection) pendingContext = undefined
     }
   }
+  function reportNavigationError(error: unknown) {
+    console.error("Documentation navigation failed.", error)
+  }
   scoped?.setChoiceTransition((url, commit, animate) => {
     const main = layout.querySelector("main")
     if (!main || scoped?.contextPage(url) === main.dataset.docsContextPage) return false
-    void run(url, "context", commit, animate).catch((error) =>
-      console.error("Could not load the selected reading context.", error),
-    )
+    void run(url, "context", commit, animate).catch(reportNavigationError)
     return true
   })
   window.addEventListener(managerChange, () => {
-    void syncContext().catch((error) =>
-      console.error("Could not load the selected reading context.", error),
-    )
+    displayed = new URL(location.href)
+    void syncContext().catch(reportNavigationError)
   })
   return { navigate, syncContext }
 }

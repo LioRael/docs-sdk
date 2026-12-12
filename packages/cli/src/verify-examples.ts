@@ -16,6 +16,7 @@ import {
   verifyLocalPublication,
 } from "@docs-sdk-dev/node/internal/publication"
 import { verifyExample } from "./verify-example.js"
+import type { Interaction } from "./guide-interactions.js"
 import { workflowArgs } from "./commands.js"
 
 const validator = {
@@ -56,13 +57,28 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
       "DOCS_OPERATION_INPUT",
       "Expected docs verify-examples [--example <id>] --allow-execute.",
     )
+  return verifyDeclaredExamples(
+    root,
+    {
+      allowExecute: input.allowExecute === true,
+      example: typeof input.example === "string" ? input.example : undefined,
+    },
+    signal,
+  )
+}
+
+export async function verifyDeclaredExamples(
+  root: string,
+  input: { allowExecute: boolean; example?: string; interactions?: readonly Interaction[] },
+  signal?: AbortSignal,
+) {
   if (!input.allowExecute)
     throw new DocsError(
       "DOCS_EXAMPLE_PERMISSION",
       "Verifying trusted project examples requires --allow-execute.",
     )
   signal?.throwIfAborted()
-  const id = typeof input.example === "string" ? input.example : undefined
+  const id = input.example
   const snapshot = await capture(root)
   const { definition, model } = await prepareProjectAnalysis(root, snapshot, {
     sourceHost: { signal },
@@ -71,7 +87,7 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
   function register(asset: ExampleAsset, route?: string) {
     if (id && asset.id !== id) return
     for (const variant of asset.variants ?? [asset]) {
-      if (!kinds.some((kind) => variant.verify?.[kind])) continue
+      if (!input.interactions && !kinds.some((kind) => variant.verify?.[kind])) continue
       const context = variant.context ?? {}
       const key = canonicalJson([asset.id, context])
       const module = { ...variant, id: asset.id, context }
@@ -125,18 +141,22 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
       : undefined
   for (const handlers of subscriptions ?? []) events?.use(handlers)
   const delivery = { visibility: "public", signal } as const
-  const requiresPublication = [...candidates.values()].some(({ module }) => module.verify?.render)
+  const requiresPublication =
+    !!input.interactions || [...candidates.values()].some(({ module }) => module.verify?.render)
   const publication = requiresPublication
     ? await currentPublication(root, snapshot.revision)
     : undefined
   const examples = []
   for (const { module, route } of candidates.values()) {
     signal?.throwIfAborted()
-    const checks = kinds.filter((kind) => module.verify?.[kind])
+    const checks = input.interactions
+      ? (["render"] as const)
+      : kinds.filter((kind) => module.verify?.[kind])
     const data = { example: module.id, snapshotRevision: snapshot.revision }
     if (events) await events.emit("example.run", data, delivery)
     const result = await verifyExample(root, module, {
       allowProjectCode: true,
+      interactions: input.interactions,
       checks,
       route,
       context: module.context,
@@ -185,6 +205,7 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
     schemaVersion: 1,
     status,
     snapshotRevision: snapshot.revision,
+    ...(input.interactions && { buildRevision: publication }),
     inputs: snapshotSourceMap(snapshot),
     validator,
     software,

@@ -12,10 +12,12 @@ export function watchInputs(
   const watchers = new Map<string, { watcher: FSWatcher; stat: BigIntStats }>()
   let observedDirectories = new Map<string, BigIntStats>()
   let timer: NodeJS.Timeout | undefined
-  let polling: NodeJS.Timeout | undefined
+  const forcePolling =
+    subscribe === watch && /^(true|1)$/i.test(process.env.CHOKIDAR_USEPOLLING ?? "")
+  let polling = forcePolling ? setInterval(poll, 500) : undefined
   // Bun on macOS can silently lose native events when the system watch limit is reached.
   // Keep native save latency and reconcile the selected tree as a backstop.
-  const reconcileFiles = process.platform === "darwin" && !!process.versions.bun
+  const reconcileFiles = !forcePolling && process.platform === "darwin" && !!process.versions.bun
   const backstop = reconcileFiles ? setInterval(poll, 1000) : undefined
   let previousInputs: Map<string, BigIntStats> | undefined
   let structuralChange = false
@@ -163,20 +165,21 @@ export function watchInputs(
   }
 
   // ReadDirectoryChangesW can leave a live handle on a directory moved away from its watched path.
-  const reconcile = windows
-    ? setInterval(() => {
-        for (const [directory, previous] of observedDirectories) {
-          try {
-            const current = inputStat(directory)
-            if (current?.isDirectory() && sameDirectory(previous, current)) continue
-          } catch {
-            // Let refresh report the filesystem error through the normal build path.
+  const reconcile =
+    windows && !forcePolling
+      ? setInterval(() => {
+          for (const [directory, previous] of observedDirectories) {
+            try {
+              const current = inputStat(directory)
+              if (current?.isDirectory() && sameDirectory(previous, current)) continue
+            } catch {
+              // Let refresh report the filesystem error through the normal build path.
+            }
+            notifyReplacement()
+            break
           }
-          notifyReplacement()
-          break
-        }
-      }, 250).unref()
-    : undefined
+        }, 250).unref()
+      : undefined
 
   function close() {
     closed = true

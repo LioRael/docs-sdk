@@ -1,3 +1,4 @@
+import { diagnosticURL } from "./error-guide.js"
 import { sourceReview } from "@docs-sdk-dev/node/internal/authoring"
 import { analyzeProjectSemantics } from "@docs-sdk-dev/node/internal/project"
 import { realpath } from "node:fs/promises"
@@ -566,7 +567,10 @@ export async function createLanguageService(options: LanguageServiceOptions) {
     const version = open.version
     async function publish() {
       try {
-        const diagnostics = await diagnose(open, reason)
+        const diagnostics = (await diagnose(open, reason)).map((item) => {
+          const href = diagnosticURL(item.code)
+          return href ? { ...item, codeDescription: { href } } : item
+        })
         // A newer edit has its own run; only the result for the text on screen is published.
         if (documents.get(open.uri) === open && open.version === version)
           await options.publish({ uri: open.uri, version, diagnostics })

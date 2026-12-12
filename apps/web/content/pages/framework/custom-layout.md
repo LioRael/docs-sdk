@@ -7,7 +7,9 @@ description: "Compose the article and navigation in your app. Track the active h
 
 Resolve a document on the server, then compose its title, content and navigation around the layout your application already uses. Start with [the host setup](/framework/hosts/). Keep a normal anchor for every document destination so a direct request, browser back and a pre-hydration click all work.
 
-## Attach an outline
+## Track the outline in a nested scrolling pane [#attach-an-outline]
+
+If the active heading stays fixed as the reader scrolls, check which element owns the scrollbar. A nested pane emits its own scroll events. When the article scrolls with the window, leave the custom scroll root unset.
 
 Use the resolved outline for the active document. Nest groups only when the outline view defines them. Render links from the outline's published anchor values.
 

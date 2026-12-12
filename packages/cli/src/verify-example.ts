@@ -7,12 +7,14 @@ import { promisify } from "node:util"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { DocsError, exampleModuleKey, type ExampleModule } from "@docs-sdk-dev/core"
 import { servePreview } from "./dev.js"
+import type { Interaction } from "./guide-interactions.js"
 
 type Check = "types" | "build" | "render"
 type Outcome = { status: "passed" | "failed" | "skipped"; detail: string }
 interface Options {
   allowProjectCode: boolean
   checks: readonly Check[]
+  interactions?: readonly Interaction[]
   route?: string
   context?: Readonly<Record<string, string>>
   signal?: AbortSignal
@@ -333,6 +335,7 @@ async function checkRender(
     })
     const response = await page.goto(url.href, { waitUntil: "domcontentloaded" })
     if (!response?.ok()) throw new Error("Document returned HTTP " + response?.status())
+    let mounted = false
     try {
       const host = (
         await page.waitForFunction(
@@ -404,7 +407,24 @@ async function checkRender(
         },
         { node: host, foreign: !!example.framework || !!example.resource },
       )
+      mounted = true
+      if (options.interactions) {
+        await host.evaluate((node) => node.setAttribute("data-docs-verify-target", ""))
+        const { replayInteractions } = await import("./guide-interactions.js")
+        await replayInteractions(
+          page
+            .locator("[data-docs-verify-target]")
+            .locator(
+              example.framework || example.resource
+                ? "[data-docs-mounted] [data-docs-component-root]"
+                : ".example-body",
+            ),
+          options.interactions,
+          options.signal,
+        )
+      }
     } catch (error) {
+      if (mounted) throw error
       throw new Error(
         errors.length
           ? errors.join("\n")
@@ -421,7 +441,9 @@ async function checkRender(
         " at " +
         url.pathname +
         url.search +
-        ".",
+        (options.interactions
+          ? ". Passed " + options.interactions.length + " interaction steps."
+          : "."),
     )
   } finally {
     options.signal?.removeEventListener("abort", cancel)

@@ -175,59 +175,7 @@ import "@docs-sdk-dev/solid/ask-ai.css"
 export default defineTheme({ extends: askAiTheme({ endpoint: "/api/ask" }) })
 ```
 
-模型和 API 密钥由应用管理。用 `@docs-sdk-dev/reader/ask` 的 `createAskHandler` 实现端点，传入已打开的发布物及生成回答的函数。收到问题后，处理器用发布物的搜索索引查找最相关的章节，把这些章节的 Markdown 传给该函数，再返回回答和章节链接。以下处理器通过 Anthropic SDK 调用 Claude：
-
-```ts title="ask.ts"
-import { createHash } from "node:crypto"
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
-import Anthropic from "@anthropic-ai/sdk"
-import { openDocs } from "@docs-sdk-dev/reader"
-import { createAskHandler } from "@docs-sdk-dev/reader/ask"
-
-export async function openAskHandler(directory: string, inventoryRevision: string) {
-  const docs = await openDocs({
-    revision: inventoryRevision,
-    host: {
-      readBytes: (path) => readFile(join(directory, path)),
-      sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
-    },
-  })
-  const client = new Anthropic()
-  return createAskHandler({
-    docs,
-    async answer({ question, sources, signal }) {
-      const pages = sources
-        .map(
-          (source) =>
-            `<page title="${source.title}" route="${source.route}">\n${source.markdown}\n</page>`,
-        )
-        .join("\n\n")
-      const response = await client.beta.messages.create(
-        {
-          model: "claude-opus-5-5",
-          max_tokens: 16000,
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
-          system:
-            "Answer questions about this product's documentation in plain text. Use only the pages provided. " +
-            "When they don't answer the question, say so.",
-          messages: [{ role: "user", content: `${pages}\n\nQuestion: ${question}` }],
-        },
-        { signal },
-      )
-      if (response.stop_reason === "refusal") return "I can't answer that question."
-      return response.content
-        .flatMap((block) => (block.type === "text" ? [block.text] : []))
-        .join("")
-    },
-  })
-}
-```
-
-处理器接受 `POST` 请求，适用于支持标准 `Request` 和 `Response` 对象的服务，例如 Next.js 路由处理器或 Hono。返回的引用只包含章节链接，不包含章节正文。处理器只读取发布物中的公开章节，访问规则保护的内容不会发给模型。读者在对话框提交问题时，页面语言等阅读上下文也会随请求发送，搜索据此筛选章节。`limit` 控制传给回答函数的章节数，默认是 5。`maxQuestionLength` 限制问题长度，默认是 500 个字符。回答以纯文本呈现。需要启用 JavaScript 才会显示按钮。
-
-完整选项见 [Ask AI 插件 API](https://docs-sdk.dev/zh-CN/reference/api/solid-ask-ai/)和[问答处理器 API](https://docs-sdk.dev/zh-CN/reference/api/reader-ask/)。
+[createAskHandler · ask.ts](https://docs-sdk.dev/zh-CN/site/appearance/#answer-questions-with-ai)
 
 ## 在代码块中显示类型
 
@@ -283,37 +231,7 @@ await buildNext(process.argv.slice(2), ".next", output, options)
 
 ## 在 React 和 Next 中使用插件
 
-在 `pageActionsTheme()` 中设置 `placement: "outline"`，可将启用的操作移到桌面端页内目录。宿主的公开 Markdown 路径与默认 Next 端点不同时，通过 `markdown` 提供对应路径。
-
-React 和 Next 宿主从 `@docs-sdk-dev/react` 导入公告横幅、页面操作、图片放大和 Ask AI 插件。它们的选项与 Solid 插件相同，渲染相同的标记，并共用样式表。用 `composeThemes` 组合插件，把主题传给 `DocsPage`，再在根布局中导入各插件的样式表：
-
-```tsx title="lib/docs-page.tsx"
-import { composeThemes, defineTheme } from "@docs-sdk-dev/react/server"
-import { askAiTheme } from "@docs-sdk-dev/react/ask-ai"
-import { bannerTheme } from "@docs-sdk-dev/react/banner"
-import { imageZoomTheme } from "@docs-sdk-dev/react/image-zoom"
-import { pageActionsTheme } from "@docs-sdk-dev/react/page-actions"
-
-export const theme = defineTheme({
-  extends: composeThemes(
-    bannerTheme({ id: "v2-launch", message: "第 2 版已发布。" }),
-    pageActionsTheme({ url: "https://docs.example.org" }),
-    imageZoomTheme(),
-    askAiTheme({ endpoint: "/api/ask" }),
-  ),
-})
-```
-
-```tsx title="app/layout.tsx"
-import "@docs-sdk-dev/react/banner.css"
-import "@docs-sdk-dev/react/page-actions.css"
-import "@docs-sdk-dev/react/image-zoom.css"
-import "@docs-sdk-dev/react/ask-ai.css"
-```
-
-复制页面会读取宿主在 `/api/markdown/<route>` 提供的 Markdown，Next 起步项目的路由处理器已提供这个地址。如果宿主在其他地址提供 Markdown，将 `markdown` 设为从路由到 URL 的函数。Next 通过 `basePath` 提供站点时，为 `askAiTheme` 设置 `base`，让回答中的链接保留该路径。在路由处理器中用 `createAskHandler` 提供问答端点。
-
-`@docs-sdk-dev/react/verified-examples` 中的 `verifiedExamplesTheme` 显示与 Site 相同的徽标，样式来自 `@docs-sdk-dev/react/verified-examples.css`。发布结果携带 `docs verify-examples` 记录的检查，因此 React 页面无需读取语义索引，就能在每个示例后显示徽标。
+[lib/docs-page.tsx · app/layout.tsx](https://docs-sdk.dev/zh-CN/site/appearance/#use-the-plugins-in-react-and-next)
 
 ## 组合插件
 

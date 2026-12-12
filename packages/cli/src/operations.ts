@@ -20,6 +20,10 @@ import { verificationOperations } from "./operations-verification.js"
 import { templatesOperations } from "./operations-templates.js"
 import { readingOperations } from "./operations-reading.js"
 import { semanticsOperations } from "./operations-semantics.js"
+import { projectOperations as projectContextOperations } from "./operations-project.js"
+import { guideOperations } from "./operations-guides.js"
+import { errorOperations } from "./operations-errors.js"
+import { insightOperations } from "./operations-insights.js"
 import { contextOperations } from "./operations-context.js"
 import { retrievalOperations } from "./operations-retrieval.js"
 import { migrationOperations } from "./operations-migration.js"
@@ -42,6 +46,10 @@ export const operations: readonly HostOperation[] = [
   ...readingOperations,
   ...semanticsOperations,
   ...contextOperations,
+  ...projectContextOperations,
+  ...guideOperations,
+  ...errorOperations,
+  ...insightOperations,
   ...retrievalOperations,
   ...migrationOperations,
   ...impactOperations,

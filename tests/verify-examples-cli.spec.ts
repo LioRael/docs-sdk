@@ -315,3 +315,40 @@ test("verification distinguishes locked-only and later scoped placements sharing
     assert.ok(example.checks[0].detail?.includes(route), example.checks[0].detail)
   }
 })
+
+test("one Markdown scenario verifies Solid and React and identifies a single framework regression", async ({
+  projectRoot: root,
+}) => {
+  for (const path of ["docs.config.ts", "site", "behavior.md", "content"]) {
+    await cp(resolve("examples/executable-guides", path), resolve(root, path), { recursive: true })
+  }
+  const build = () => {
+    const result = run(root, "build")
+    assert.equal(result.status, 0, result.stderr + result.stdout)
+  }
+  const verify = () => run(root, "verify-guide", "behavior.md", "--allow-execute")
+  build()
+  const healthy = verify()
+  assert.equal(healthy.status, 0, healthy.stderr + healthy.stdout)
+  type GuideReport = { status: string; steps: [{ variants: ExampleResult[] }] }
+  const report = JSON.parse(healthy.stdout) as GuideReport
+  assert.equal(report.status, "pass")
+  const variants: ExampleResult[] = report.steps[0].variants
+  assert.deepEqual(variants.map((item) => item.framework).sort(), ["react", "solid"])
+  for (const variant of variants)
+    assert.match(variant.checks[0]!.detail!, /Passed 6 interaction steps/)
+  const react = resolve(root, "site/audience.react.tsx")
+  await writeFile(
+    react,
+    (await readFile(react, "utf8")).replace('activation="manual"', 'activation="automatic"'),
+  )
+  const stale = verify()
+  assert.notEqual(stale.status, 0)
+  assert.match(stale.stdout, /current publication|rebuild|docs build/i)
+  build()
+  const regression = verify()
+  assert.notEqual(regression.status, 0)
+  const results = (JSON.parse(regression.stdout) as GuideReport).steps[0].variants
+  assert.match(results.find((item) => item.framework === "react")!.checks[0]!.detail!, /Action 4/)
+  assert.equal(results.find((item) => item.framework === "solid")!.checks[0]!.status, "passed")
+})

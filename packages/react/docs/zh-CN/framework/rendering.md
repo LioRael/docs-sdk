@@ -17,7 +17,7 @@ export function embeddedHelp(manifest: Manifest, readText: (path: string) => Pro
 
 `runtime.resolvePage({ identity, context })` 可以直接从清单获得标题、上下文和能力信息。需要正文时再调用 `page.read()`，也可以用 `page.read(section)` 仅读取一节。对不在授权视图中的文档，解析返回 `not-found`。
 
-## 在服务端渲染指南
+## 在 Solid 服务端渲染文档
 
 用 `docs prepare-web` 编译发布物。用宿主的[发布物运行时](https://docs-sdk.dev/zh-CN/framework/application/)解析当前路由，再将页面传给 `@docs-sdk-dev/react/server` 的 `DocsPage`。宿主负责路由、授权以及返回 HTML。查看[宿主接入](hosts.md)。
 

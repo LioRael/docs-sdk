@@ -1,5 +1,5 @@
 ---
-description: "编写页面、隐藏未发布的草稿，或在 Markdown 和 MDX 中展示组件实时预览。"
+description: "用 Markdown、MDX 或 TypeScript（TS）编写语义化文档，隐藏未发布的草稿，或展示组件实时预览。"
 ---
 
 # 编写文档页面

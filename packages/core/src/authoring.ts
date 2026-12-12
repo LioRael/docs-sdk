@@ -165,3 +165,5 @@ export function workspace(pattern: string, mounts: Readonly<Record<string, Modul
 export { defineClaim } from "./contracts.js"
 
 export * from "./source-reference.js"
+export { errorReference } from "./error-reference.js"
+export { readErrorTable, type ErrorEntry } from "./error-table.js"

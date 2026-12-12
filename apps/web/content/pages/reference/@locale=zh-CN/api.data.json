@@ -19238,6 +19238,177 @@
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
       "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/cli-dependency/embedPackageDocs"],
+      "from": "Embed public Markdown in a fresh npm staging directory, without loading any project code.\nThe package.json in that directory is replaced after publishing the pinned inventory.",
+      "value": "在新的 npm 打包暂存目录中嵌入公开的 Markdown 文档，无需加载项目代码。发布固定版本的产物清单后，替换该目录中的 `package.json`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/cli-dependency/embedPackageDocs::property:().options.guides"
+      ],
+      "from": "Named exports mapped to package-relative Markdown paths or locale-to-path maps.",
+      "value": "将具名导出映射到包内的 Markdown 相对路径，或按语言环境指定各自的路径。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/cli-dependency/embedPackageDocs::property:().options.defaultLocale"
+      ],
+      "from": "Required on each localized guide. Defaults to en.",
+      "value": "每篇本地化指南都必须提供此语言的版本。默认为 `en`。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-authoring/ErrorEntry"],
+      "from": "A located diagnostic and the Markdown that explains how to recover from it.",
+      "value": "带有源码位置的诊断信息，以及说明如何解决问题的 Markdown 文本。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-authoring/errorReference"],
+      "from": "Publish localized Markdown error tables. Each category gets a page, and each\ncode gets a separately searchable section backed by a located error fact.",
+      "value": "发布多语言 Markdown 错误表。每个分类生成一个页面，每个错误码生成一个可单独检索的章节，并关联带有源码位置的错误记录。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-authoring/readErrorTable"],
+      "from": "Parse a two-column code and recovery table under each explicitly anchored H2.\nA block quote starting with the same inline code supplies one worked example.",
+      "value": "解析每个显式指定锚点的二级标题下的两列表格，分别读取错误码和解决方法。以相同内联错误码开头的引用块提供一个完整示例。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-insights/InsightCatalog::property:questions"],
+      "from": "Public regression questions written and reviewed by a maintainer.",
+      "value": "由维护者编写并复核的公开检索回归问题。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-insights/InsightCatalog::property:apis"],
+      "from": "Public API entity IDs from the host's independent inventory.",
+      "value": "宿主独立清单中的公开 API 实体 ID。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/InsightEvidence::property:evaluation"
+      ],
+      "from": "Pass the question outcomes from evaluateRetrieval or docs eval.",
+      "value": "传入 `evaluateRetrieval` 或 `docs eval` 返回的逐题评测结果。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-insights/InsightEvidence::property:coverage"],
+      "from": "Pass the public results of auditReferenceCoverage for the same publication.",
+      "value": "传入同一发布版本的 `auditReferenceCoverage` 公开检查结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/InsightEvidence::property:derivations"
+      ],
+      "from": "Only stale targets that are in the public manifest can produce tasks.",
+      "value": "只有公开清单中已过时的目标版本才会生成复核任务。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-insights/InsightMetric"],
+      "from": "No query text, account IDs, answers, arbitrary dimensions or timestamps.",
+      "value": "不含查询原文、账号 ID、回答、自定义维度值或时间戳。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-insights/InsightReport::property:dataset"],
+      "from": "Reviewed cases for docs eval. Expectations are never copied from ranked hits.",
+      "value": "供 `docs eval` 使用的已复核用例。预期结果须独立确定，不能从检索排名中复制。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-insights/InsightSnapshot"],
+      "from": "Aggregate counters for exactly one public publication.",
+      "value": "单个公开发布版本的汇总计数。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-insights/createDocumentationInsights"],
+      "from": "Opt-in, in-memory counters. Supply a public manifest, never a per-session view.\nA host decides when to subscribe, persist a batch, and discard the counters.",
+      "value": "显式启用的内存计数器。请提供公开清单，不要传入会话专属的视图。宿主决定何时订阅、保存一批数据和清空计数器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/createDocumentationInsights::property:().catalog.questions"
+      ],
+      "from": "Public regression questions written and reviewed by a maintainer.",
+      "value": "由维护者编写并复核的公开检索回归问题。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/createDocumentationInsights::property:().catalog.apis"
+      ],
+      "from": "Public API entity IDs from the host's independent inventory.",
+      "value": "宿主独立清单中的公开 API 实体 ID。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/createDocumentationInsights::property:().observe"
+      ],
+      "from": "Subscribe to a public client or server event channel.",
+      "value": "订阅客户端或服务端的公开事件通道。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/createDocumentationInsights::property:().feedback"
+      ],
+      "from": "Call only after a successful host submission. Submitted events alone carry no vote.",
+      "value": "仅在宿主成功接收反馈后调用。提交事件本身不含投票结果。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/createDocumentationInsights::property:().miss"
+      ],
+      "from": "Attribute a miss to a preapproved question ID without capturing what the reader typed.",
+      "value": "将未命中记录关联到预先批准的问题 ID，无需采集读者的输入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/createDocumentationInsights::property:().agentQuestion"
+      ],
+      "from": "Record a request for an approved task. No agent prompt or query is retained.",
+      "value": "统计对已批准任务的请求次数，不保存 Agent 提示词或查询内容。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/createDocumentationInsights::property:().stepFailed"
+      ],
+      "from": "Group failed checks by an existing public guide section.",
+      "value": "按公开指南中已有的章节汇总检查失败记录。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-insights/createDocumentationInsights::property:().drain"
+      ],
+      "from": "Drain once per delivery window. On failure merge the batch back before retrying.",
+      "value": "每个上报周期取出一次汇总数据并清空计数器。若上报失败，先将该批数据合并回计数器再重试。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-project-context/ProjectContext"],
+      "from": "Public reading choices and recognized version selectors. Never includes arbitrary manifest fields.",
+      "value": "公开的阅读选项和可识别的版本选择条件。仅保留清单中明确支持的字段。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-project-context/inferProjectContext"],
+      "from": "Infer preferences from a parsed package.json in a browser or host. Ambiguous choices stay unset.",
+      "value": "在浏览器或宿主中从解析后的 `package.json` 推断偏好。无法确定的选项保持未设置状态。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-project-context/projectPreferences"],
+      "from": "Apply explicit choices without retaining an integration inferred for another renderer.",
+      "value": "应用显式选择，同时移除为其他渲染器推断的集成方式。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript-upgrade/inspectUpgradeFiles"],
+      "from": "Inspect selected consumers against their own installed packages. No project plug-ins or emit.",
+      "value": "根据各使用方实际安装的软件包检查所选文件。检查时不加载项目插件，也不生成编译产物。"
     }
   ]
 }

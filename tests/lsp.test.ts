@@ -158,6 +158,10 @@ test(
     const missing = broken.find((item) => /\/guide\/missing\/ is not a page/.test(item.message))
     assert.ok(missing)
     assert.equal(
+      missing.codeDescription?.href,
+      "https://docs-sdk.dev/reference/errors/metadata-audit/#docs-link-broken",
+    )
+    assert.equal(
       lines[6]!.slice(missing.range.start.character, missing.range.end.character),
       "/guide/missing/",
       "the range is the link destination",
