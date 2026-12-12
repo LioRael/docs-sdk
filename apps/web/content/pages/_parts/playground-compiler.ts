@@ -94,6 +94,7 @@ export async function compile(draft: Draft, language: Language) {
   }
   return {
     files,
+    install: named.install,
     pages: pages.map((page) => ({
       title: page.title,
       markdown: documentMarkdown(page),

@@ -1872,6 +1872,18 @@ test("the playground compiles locally and switches the live framework, template 
   const output = page.getByRole("region", { name: "Compiler output" })
   const choose = (name: string) => page.getByRole("radio", { name, exact: true }).click()
   await expect(output).toContainText("createSignal")
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          document.body.dataset.copied = text
+        },
+      },
+    })
+  })
+  await output.getByRole("button", { name: "Copy Markdown" }).click()
+  await expect(page.locator("body")).toHaveAttribute("data-copied", /createSignal/)
   await choose("React")
   await expect(output).toContainText("useState")
   await output.getByRole("button", { name: /React/ }).click()
@@ -1932,11 +1944,56 @@ test("the playground compiles locally and switches the live framework, template 
   expect(errors).toEqual([])
 })
 
-test("the Chinese playground adapts to a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 820 })
-  await page.emulateMedia({ colorScheme: "dark" })
-  await openSite(page, "/zh-CN/playground/?source=template&framework=react")
-  const output = page.getByRole("region", { name: "编译结果" })
-  await expect(output.getByRole("heading", { name: "在 React 中安装" })).toHaveCount(2)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
-})
+for (const [path, region, heading, semantic] of [
+  ["/playground/", "Compiler output", "Install for React", "Semantic"],
+  ["/zh-CN/playground/", "编译结果", "在 React 中安装", "语义"],
+] as const) {
+  test(`the playground keeps its controls stable on desktop and mobile at ${path}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
+    await openSite(page, path + "?source=template&framework=react")
+    const output = page.getByRole("region", { name: region })
+    const radio = (name: string) => page.getByRole("radio", { name, exact: true })
+    const controls = page.locator(".pg-source, .pg-output").getByRole("radio")
+    const positions = () =>
+      controls.evaluateAll((items: HTMLElement[]) =>
+        items.map((item) => [item.offsetLeft, item.offsetTop, item.offsetWidth, item.offsetHeight]),
+      )
+    const fits = () =>
+      page
+        .locator("html, .pg-source, .pg-output")
+        .evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth))
+
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: 820 })
+      if (width === 1440) await page.reload()
+      await expect(output.getByRole("heading", { name: heading })).toHaveCount(2)
+      await page.evaluate(() => document.fonts.ready)
+      expect(await fits()).toBe(true)
+      const before = await positions()
+      await radio("JSON").click()
+      await radio(semantic).click()
+      await expect(output).toContainText("document:guide/counter")
+      expect(await positions()).toEqual(before)
+      expect(await fits()).toBe(true)
+
+      const editor = page.locator(".pg-source textarea")
+      await editor.fill(
+        JSON.stringify({ title: "Guide", blocks: Array(60).fill("{{framework}}") }, null, 2),
+      )
+      await editor.evaluate((field) => {
+        field.scrollTop = field.scrollHeight
+      })
+      const scroll = await editor.evaluate((field) => field.scrollTop)
+      expect(scroll).toBeGreaterThan(0)
+      await expect
+        .poll(() => page.locator(".pg-editor pre").evaluate((layer) => layer.scrollTop))
+        .toBe(scroll)
+    }
+
+    const darkInk = await output.evaluate((node) => getComputedStyle(node).color)
+    await page.emulateMedia({ colorScheme: "light" })
+    await expect(output).not.toHaveCSS("color", darkInk)
+  })
+}
