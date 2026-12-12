@@ -1024,7 +1024,7 @@
   }
   :where([data-docs-theme-scope], html[data-docs-preset]) .ui-quickstart {
     block-size: 28px;
-    padding-inline: 10px;
+    padding-inline: clamp(4px, 10vw - 28px, 10px);
     font-size: 13px;
   }
   :where([data-docs-theme-scope], html[data-docs-preset]) .search [data-slot="dialog-trigger"] {
