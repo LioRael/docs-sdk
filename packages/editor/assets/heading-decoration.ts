@@ -1,5 +1,7 @@
+import { mountHeadingMotion } from "./heading-motion.ts"
+
 // Islands' presentation only. The editor's native DOM and selection never contain this icon.
-export function mountEditingHeadingDecoration(article: HTMLElement) {
+export function mountEditingHeadingDecoration(article: HTMLElement, alignCaret?: () => void) {
   const doc = article.ownerDocument
   const win = doc.defaultView
   if (!win || !doc.documentElement.hasAttribute("data-docs-islands-theme")) return () => {}
@@ -58,6 +60,11 @@ export function mountEditingHeadingDecoration(article: HTMLElement) {
   function adorn() {
     if (!frame) frame = win?.requestAnimationFrame(draw) ?? 0
   }
+
+  mountHeadingMotion(article, signal, () => {
+    adorn()
+    alignCaret?.()
+  })
 
   article.addEventListener(
     "pointerover",

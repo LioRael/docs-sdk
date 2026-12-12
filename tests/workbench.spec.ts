@@ -1389,6 +1389,109 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
   }
 })
 
+test("DevTools keeps typing in sync and resizes Markdown headings in the reading flow", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-heading-input-"))
+  const file = join(root, "content/pages/start.md")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, "# Start\r\n\r\nFirst section\r\n\r\nKeep this.\r\n")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  try {
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await page.goto(new URL("/start/", server.url).href)
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    const first = page.locator("#main .prose > :first-child")
+    await expect(first).toHaveAttribute("data-docs-editor-block")
+    await first.click()
+    await first.evaluate((node) => {
+      getSelection()!.collapse(node.firstChild, 0)
+      const article = node.closest("[data-docs-editor-surface]")!
+      article.addEventListener(
+        "input",
+        () => {
+          requestAnimationFrame(() => {
+            const native = getSelection()!.getRangeAt(0).getBoundingClientRect()
+            const cue = document.querySelector(".docs-dev-caret-cue")!
+            const rect = cue.getBoundingClientRect()
+            const gap = Math.abs(rect.x + rect.width / 2 - native.x) + Math.abs(rect.y - native.y)
+            article.setAttribute(
+              "data-test-synced",
+              String(gap < 0.5 && !cue.getAnimations().length),
+            )
+          })
+        },
+        { once: true },
+      )
+    })
+    await page.keyboard.type("#")
+    await expect(page.locator("#main")).toHaveAttribute("data-test-synced", "true")
+    await first.evaluate((node) => {
+      const parent = node.parentElement!
+      const watcher = new MutationObserver(() => {
+        const heading = parent.firstElementChild!
+        const motion = heading.getAnimations()[0]
+        if (!motion || heading.localName !== "h2") return
+        watcher.disconnect()
+        motion.pause()
+        motion.currentTime = 0
+        const measure = () => [
+          parseFloat(getComputedStyle(heading).fontSize),
+          heading.nextElementSibling!.getBoundingClientRect().y,
+        ]
+        const start = measure()
+        motion.currentTime = 50
+        const middle = measure()
+        motion.finish()
+        const end = measure()
+        parent.setAttribute(
+          "data-test-resized",
+          String(middle.every((value, i) => value > start[i]! && value < end[i]!)),
+        )
+      })
+      watcher.observe(parent, { childList: true })
+    })
+    await page.keyboard.press("Space")
+    await expect(page.locator("#main .prose")).toHaveAttribute("data-test-resized", "true")
+    await expect(page.locator("#main h2")).toHaveText("First section")
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(first).toHaveText("#First section")
+    expect(await first.evaluate(() => getSelection()?.isCollapsed)).toBe(true)
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect(page.locator("#main h2")).toHaveText("First section")
+    await first.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
+    await page.keyboard.press("Backspace")
+    await expect(page.locator("#main .prose > p")).toHaveText(["First section", "Keep this."])
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.keyboard.type("### ")
+    await expect(page.locator("#main h3")).toHaveText("First section")
+    expect(await first.evaluate((node) => node.getAnimations().length)).toBe(0)
+    await first.evaluate((node) =>
+      getSelection()!.collapse(node.firstChild, node.textContent!.length),
+    )
+    await page.keyboard.press("Enter")
+    await page.keyboard.type("## ")
+    await page.keyboard.insertText("第二节")
+    await expect(page.locator("#main .prose > h2")).toHaveText("第二节")
+    const navigation = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await navigation
+    expect(await readFile(file, "utf8")).toBe(
+      "# Start\r\n\r\n### First section\r\n\r\n## 第二节\r\n\r\nKeep this.\r\n",
+    )
+    await expect(page.locator("#main h3")).toHaveText("First section")
+    await expect(page.locator("#main h2")).toHaveText("第二节")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools keeps the authored Markdown title and body in one edit history", async ({
   page,
 }, info) => {

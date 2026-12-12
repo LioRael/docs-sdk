@@ -181,6 +181,9 @@ export function mountIslandsCaret(article: HTMLElement) {
   article.addEventListener(
     "input",
     () => {
+      // A text mutation has already moved the native insertion point. Paint
+      // its new position on the same frame, even mid-glide from a previous click.
+      snap = true
       reveal = !composing
       activity()
     },
@@ -214,6 +217,7 @@ export function mountIslandsCaret(article: HTMLElement) {
     "compositionend",
     () => {
       composing = false
+      snap = true
       activity()
     },
     { signal },
@@ -258,10 +262,13 @@ export function mountIslandsCaret(article: HTMLElement) {
   })
   schedule()
 
-  return () => {
-    lifetime.abort()
-    observer.disconnect()
-    native()
-    layer.remove()
+  return {
+    reposition,
+    dispose() {
+      lifetime.abort()
+      observer.disconnect()
+      native()
+      layer.remove()
+    },
   }
 }

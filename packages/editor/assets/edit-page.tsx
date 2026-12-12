@@ -96,12 +96,12 @@ function PageEditor(props: {
   const [editable, setEditable] = createSignal(false)
   const [formats, setFormats] = createSignal<FormatState>({})
   let surface: ReturnType<typeof mountDocumentSurface>
-  let disposeCaret: (() => void) | undefined
+  let caret: ReturnType<typeof mountIslandsCaret>
   let disposeHeadingDecoration: (() => void) | undefined
   let closed = false
   onCleanup(() => {
     closed = true
-    disposeCaret?.()
+    caret?.dispose()
     disposeHeadingDecoration?.()
     surface?.dispose()
   })
@@ -129,8 +129,8 @@ function PageEditor(props: {
       formatState: setFormats,
     })
     if (surface) {
-      disposeHeadingDecoration = mountEditingHeadingDecoration(props.article)
-      disposeCaret = mountIslandsCaret(props.article)
+      caret = mountIslandsCaret(props.article)
+      disposeHeadingDecoration = mountEditingHeadingDecoration(props.article, caret?.reposition)
     }
     setEditable(!!surface)
     setSource(current)

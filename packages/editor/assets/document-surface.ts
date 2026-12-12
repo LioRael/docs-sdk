@@ -1,4 +1,5 @@
 import { bindFences, fenceReplacement, type FenceRegion, type FenceTarget } from "./fenced-code.ts"
+import { headingHistory, headingInput, replaceHeading } from "./heading-input.ts"
 
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
@@ -451,7 +452,7 @@ function bodyReplacement(
   const originals = new Map(
     region.blocks.map((block, index) => [block.id, { ...block.target, index }]),
   )
-  const seen = new Set<string>()
+  const seen = new Map<string, number | undefined>()
   const eol = source.source.includes("\r\n") ? "\r\n" : "\n"
   const result: string[] = []
   let previous: ReturnType<typeof originals.get>
@@ -460,10 +461,11 @@ function bodyReplacement(
     const authored = block.id ? originals.get(block.id) : undefined
     const duplicate = block.id !== null && seen.has(block.id)
     const original = duplicate ? undefined : authored
-    if (block.id) seen.add(block.id)
-    // Chromium splits a native heading by cloning its tag and source ID.
-    // Only the original fragment keeps heading semantics; Enter starts prose.
-    const depth = duplicate && authored?.depth === block.depth ? undefined : block.depth
+    // A native split clones the live tag, even if this block was a paragraph
+    // on disk. Only the first fragment keeps the current heading level.
+    const depth =
+      block.id && duplicate && seen.get(block.id) === block.depth ? undefined : block.depth
+    if (block.id && !duplicate) seen.set(block.id, block.depth)
     const compatible = original?.depth === depth && original
     const value =
       compatible && sameInline(block.inline, compatible.inline ?? [{ value: compatible.value }])
@@ -795,7 +797,8 @@ export function mountDocumentSurface(
         )
         if (!label) continue
         bookmarks.push(() => {
-          const text = node.isConnected ? node.textContent : target.value
+          const current = node.isConnected ? node : doc.getElementById(hash.slice(1))
+          const text = current && article.contains(current) ? current.textContent : target.value
           if (label.textContent !== text) label.textContent = text
         })
       }
@@ -896,7 +899,8 @@ export function mountDocumentSurface(
     return candidate
   }
 
-  let replacingInline = false
+  let restoreSelection: (() => void) | undefined
+  let executingCommand = false
   let formatting = false
 
   function wholeInlineReplacement(edit: Range, value: string) {
@@ -917,14 +921,14 @@ export function mountDocumentSurface(
     whole.selectNode(inline)
     selection.removeAllRanges()
     selection.addRange(whole)
-    replacingInline = true
+    executingCommand = true
     try {
       if (doc.execCommand("insertHTML", false, replacement.outerHTML)) return true
       selection.removeAllRanges()
       selection.addRange(edit)
       return false
     } finally {
-      replacingInline = false
+      executingCommand = false
     }
   }
 
@@ -995,11 +999,14 @@ export function mountDocumentSurface(
   }
 
   function guard(event: InputEvent) {
-    if (replacingInline || (formatting && /^(?:formatBold|formatItalic)$/.test(event.inputType)))
+    if (executingCommand || (formatting && /^(?:formatBold|formatItalic)$/.test(event.inputType)))
       return
     if (options.busy()) return event.preventDefault()
-    if (/^history(?:Undo|Redo)$/.test(event.inputType)) return
     const selection = doc.getSelection()
+    if (/^history(?:Undo|Redo)$/.test(event.inputType)) {
+      restoreSelection = headingHistory(selection)
+      return
+    }
     const targetRanges = event.getTargetRanges?.() ?? []
     const selected = selection?.rangeCount ? selection.getRangeAt(0) : undefined
     if (
@@ -1059,6 +1066,32 @@ export function mountDocumentSurface(
         )
       )
     })
+    if (selection && selected && !composing) {
+      const change = headingInput(event, selected)
+      // Backspace at the first heading can target the preceding protected
+      // node. Only replace a block entirely within one mapped body interval.
+      if (
+        change &&
+        regions.some((region) => {
+          if (region.kind !== "body" || !region.start.isConnected || !region.end.isConnected)
+            return false
+          const range = regionRange(doc, region)
+          return (
+            contains(range, change.block, 0) &&
+            contains(range, change.block, change.block.childNodes.length)
+          )
+        })
+      ) {
+        event.preventDefault()
+        executingCommand = true
+        try {
+          if (!replaceHeading(change, selection)) options.notice(markupMessage)
+        } finally {
+          executingCommand = false
+        }
+        return
+      }
+    }
     if (
       !allowed ||
       /^format|^insert(?:OrderedList|UnorderedList|FromDrop)$/.test(event.inputType) ||
@@ -1273,6 +1306,8 @@ export function mountDocumentSurface(
   article.addEventListener(
     "input",
     (event) => {
+      restoreSelection?.()
+      restoreSelection = undefined
       if (!composing && !(event instanceof InputEvent && event.isComposing)) report()
     },
     { signal },

@@ -212,6 +212,28 @@
 
 .docs-dev-heading-link-indicator[hidden] {
   display: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html[data-docs-islands-theme]:not([data-docs-motion-reduced], [data-docs-preset="uisdk"]) {
+    & .docs-dev-heading-link-indicator {
+      transition:
+        opacity 120ms ease-out,
+        display 120ms allow-discrete;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    & .docs-dev-editor-format button {
+      transition:
+        background-color 120ms ease-out,
+        border-color 120ms ease-out,
+        opacity 120ms ease-out;
+    }
+  }
 }
 
 /* The native caret is hidden only after the corresponding ink has been measured. */
