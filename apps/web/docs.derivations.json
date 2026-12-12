@@ -446,7 +446,7 @@
         "variant": "document:framework/custom-layout@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "a383766bf22644ede61ebdb954eee04b90b103a8883a530e8b8fadb7e2201bcd"
+        "revision": "adb170a9d39fb9418055df194f5d8522b8f22e93ddf1bfe064c6cd33c726f237"
       }
     },
     "document:framework/events@locale=zh-CN": {
