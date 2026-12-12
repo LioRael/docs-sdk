@@ -13,10 +13,12 @@
   Keep navigation text stable while Inter loads on devices with a local copy. Plain Islands sites omit unused Geist font files.
 
   Reduce the published manifest, code highlighting markup and browser label payloads. The Site package ships compact Workbench and DevTools clients without their duplicate build inputs.
+
 - fa2873d: Keep project dimensions when generating authoring declarations for translated guides that combine page availability with document-specific reading preferences.
 - 7d36b03: Match guides to a local project, compare installed documentation releases, look up diagnostic codes and review aggregate feedback. Verify trusted tutorials and shared interactions across framework examples. Release tarballs now expose a version-pinned setup guide.
 
   Set `CHOKIDAR_USEPOLLING=true` for environments that silently drop watch events.
+
 - Updated dependencies [8ddf986]
 - Updated dependencies [fa2873d]
 - Updated dependencies [73bc643]

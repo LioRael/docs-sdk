@@ -7,12 +7,14 @@
 - 8ddf986: Use the exported `ManifestDocument` type to avoid repeating document declarations. Reduce memory use during semantic indexing and syntax highlighting, and check cached Site inputs in bounded batches.
 
   Reuse link destinations when updating navigation, load search controls while the dialog opens, and preserve collection vocabulary when searching a subset of the index.
+
 - 73bc643: Serve the selected Markdown variant on hybrid Vercel and Cloudflare deployments. Keep generated redirects when staging a Cloudflare deployment at the site root. Use `docs read --format markdown` to print just the requested page, section or heading. See all retrieval modes with `docs context --help`. Update the bundled host and Reader guides.
 - cb838aa: Speed up page discovery, navigation ordering, search indexing and TypeScript reference extraction. Builds reuse Markdown projections across pages while keeping relative links specific to each dynamic route.
 
   Keep navigation text stable while Inter loads on devices with a local copy. Plain Islands sites omit unused Geist font files.
 
   Reduce the published manifest, code highlighting markup and browser label payloads. The Site package ships compact Workbench and DevTools clients without their duplicate build inputs.
+
 - fa2873d: Apply default reading choices consistently in search and retrieval evaluation. Skip profile and compatibility combinations that cannot be published before counting the page's context limit. Reject unavailable resource choices while keeping remembered preferences when switching a parent dimension.
 
 ## 0.8.1

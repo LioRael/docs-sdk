@@ -11,6 +11,7 @@
   Keep navigation text stable while Inter loads on devices with a local copy. Plain Islands sites omit unused Geist font files.
 
   Reduce the published manifest, code highlighting markup and browser label payloads. The Site package ships compact Workbench and DevTools clients without their duplicate build inputs.
+
 - 53a27e7: Keep explanatory Markdown out of native component preview frames that have a rendered first frame. Preserve the static component preview, portable Markdown, and fallbacks for previews that require activation.
 - fa2873d: Apply default reading choices consistently in search and retrieval evaluation. Skip profile and compatibility combinations that cannot be published before counting the page's context limit. Reject unavailable resource choices while keeping remembered preferences when switching a parent dimension.
 - fa2873d: Keep sidebar section links in place when wider fallback fonts are used. Long section lists still scroll horizontally.
