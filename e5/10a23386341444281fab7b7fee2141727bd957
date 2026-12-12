@@ -1,0 +1,42 @@
+packages/web/package.json
+  s_386929f45eaf94::t_80f45e1dd57740 203
+tests/fixtures/framework-api.snapshot.json
+  s_386929f45eaf94::t_833654b9459a4e 213
+packages/solid/src/segmented-control.ts
+  s_386929f45eaf94::t_bf5bc5da8ebe55 1-36
+apps/web/content/pages/framework/components/disclosure/segmented-control.mdx
+  s_386929f45eaf94::t_fdc41ea309e5ae 19,39,65
+apps/web/content/examples/framework-segmented-control.solid.tsx
+  s_386929f45eaf94::t_80f45e1dd57740 3
+packages/react/src/choices.ts
+  s_386929f45eaf94::t_bf5bc5da8ebe55 75-77
+apps/web/content/pages/framework/components/disclosure/@locale=zh-CN/segmented-control.mdx
+  s_386929f45eaf94::t_fdc41ea309e5ae 18,38,64
+packages/react/src/segmented-control.ts
+  s_386929f45eaf94::t_bf5bc5da8ebe55 1-31
+apps/web/content/examples/framework-segmented-control.react.tsx
+  s_386929f45eaf94::t_80f45e1dd57740 6
+packages/web/styles/segmented-control.css
+  s_386929f45eaf94::t_044f323f2fc54b 1-105,107-109
+  s_386929f45eaf94::t_ad1a628e6fa6d6 106
+apps/web/content/pages/_parts/playground.tsx
+  s_386929f45eaf94::t_80f45e1dd57740 7
+packages/solid/src/choices.ts
+  s_386929f45eaf94::t_bf5bc5da8ebe55 82-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e510a23386341444281fab7b7fee2141727bd957",
+  "prompts": {},
+  "sessions": {
+    "s_386929f45eaf94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae6630ca-53d9-4cdb-a2e7-91719f97d14d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
