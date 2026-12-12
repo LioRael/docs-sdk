@@ -753,16 +753,8 @@
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-example-loading],
-:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-example-prerender] {
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-example-prerender=""] {
   display: none;
-}
-
-@media (scripting: none) {
-  :where([data-docs-theme-scope], html[data-docs-preset])
-    [data-docs-example-snapshot-only]
-    > [data-docs-example-prerender] {
-    display: block;
-  }
 }
 
 @media (scripting: enabled) {

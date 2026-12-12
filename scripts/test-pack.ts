@@ -323,8 +323,14 @@ try {
   )
   for (const route of ["guide/preview", "reference/preview"]) {
     const html = await readFile(join(previewHost, "dist/site", route, "index.html"), "utf8")
-    assert.match(html, /Native Solid counter/)
+    assert.match(html, /<button[^>]*>Installed preview<\/button>/)
+    assert.doesNotMatch(html, /Native Solid counter/)
     assert.match(html, /data-docs-example-variants/)
+    const markdown = await readFile(
+      join(previewHost, "dist/site/content", route, "index.md"),
+      "utf8",
+    )
+    assert.match(markdown, /Native Solid counter/)
   }
   assert.match(
     await readFile(join(previewHost, "dist/site/content/guide/preview/index.md"), "utf8"),

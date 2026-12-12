@@ -186,7 +186,11 @@ export function prepareExampleFrames(
           (!variants ||
             variants.every((variant) => !variant.resource && variant.serverPreview !== false))
         ) {
-          node.attrs.push({ name: "data-docs-example-snapshot-only", value: "" })
+          for (const child of nodes) {
+            if (!("attrs" in child)) continue
+            const snapshot = child.attrs.find(({ name }) => name === "data-docs-example-prerender")
+            if (snapshot) snapshot.value = "only"
+          }
           node.childNodes = node.childNodes.filter(
             (child) =>
               !(
