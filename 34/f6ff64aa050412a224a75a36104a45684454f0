@@ -1,0 +1,27 @@
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_386929f45eaf94::t_e0198edfe987c7 108-109
+apps/web/content/pages/reference/compatibility.md
+  s_386929f45eaf94::t_e0198edfe987c7 107-108
+tests/fixtures/framework-api.snapshot.json
+  s_386929f45eaf94::t_f930f4a19d2d56 213
+packages/web/styles/segmented-control.css.d.ts
+  s_386929f45eaf94::t_e0198edfe987c7 1-2
+packages/web/package.json
+  s_386929f45eaf94::t_e0198edfe987c7 203-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "34f6ff64aa050412a224a75a36104a45684454f0",
+  "prompts": {},
+  "sessions": {
+    "s_386929f45eaf94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae6630ca-53d9-4cdb-a2e7-91719f97d14d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
