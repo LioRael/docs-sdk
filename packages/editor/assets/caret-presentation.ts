@@ -1,168 +1,212 @@
-const idleDelay = 450
-const navigation = /^(?:Arrow(?:Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/
-const travelDuration = 160
-const trailInset = 1
-type CaretPosition = Pick<DOMRect, "x" | "y" | "height">
-const damping = 6
-// Sample a critically damped approach. No oscillation, and the last frame lands exactly.
-const travelFrames = Array.from({ length: 9 }, (_, i) => {
-  const t = i / 8
-  const end = 1 - (1 + damping) * Math.exp(-damping)
-  return { offset: t, distance: 1 - (1 - (1 + damping * t) * Math.exp(-damping * t)) / end }
-})
+import { movingBox, selectionInk, selectionLines, textPoint, type Box } from "./selection-motion.ts"
 
-/** Paint an idle cue behind the native caret without replacing it or moving the Selection. */
+// Use the browser's actual focus end, including a backwards selection. A
+// just-created paragraph may contain only the browser's placeholder BR.
+function caretBox(doc: Document, node: Node, offset: number): Box | undefined {
+  const point = doc.createRange()
+  point.setStart(node, offset)
+  point.collapse(true)
+  let rect = point.getBoundingClientRect()
+  if (!rect.height && node instanceof Element) {
+    const br = node.childNodes.item(offset)
+    const edge = textPoint(node, offset)
+    if (br instanceof HTMLBRElement) point.selectNode(br)
+    else if (edge) {
+      point.setStart(edge.node, edge.offset)
+      point.collapse(true)
+    }
+    rect = point.getBoundingClientRect()
+  }
+  if (!rect.height || rect.width > 2) return
+  return { x: rect.x - 1, y: rect.y, width: 2, height: rect.height }
+}
+
+/** Presentation only. Native selection, undo, IME and text layout all belong to the article. */
 export function mountIslandsCaret(article: HTMLElement) {
   const doc = article.ownerDocument
   const win = doc.defaultView
-  if (!win || !doc.documentElement.hasAttribute("data-docs-islands-theme")) return
+  const root = doc.documentElement
+  if (!win || !root.hasAttribute("data-docs-islands-theme") || !article.animate) return
   const view = win
-  const motion = win.matchMedia(
+  const motion = view.matchMedia(
     "(prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine)",
   )
   const lifetime = new AbortController()
   const { signal } = lifetime
+  const layer = doc.createElement("div")
+  layer.className = "docs-dev-edit-ink"
+  layer.setAttribute("aria-hidden", "true")
+  layer.hidden = true
+  const highlight = doc.createElement("div")
+  highlight.className = "docs-dev-selection"
   const cue = doc.createElement("div")
   cue.className = "docs-dev-caret-cue"
-  cue.setAttribute("aria-hidden", "true")
-  cue.hidden = true
-  const trail = doc.createElement("div")
-  trail.className = "docs-dev-caret-travel"
-  trail.setAttribute("aria-hidden", "true")
-  trail.hidden = true
-  doc.body.append(cue, trail)
-  let travel: Animation | undefined
-  let travelFrame: number | undefined
-  let pointerOrigin: DOMRect | undefined
-  let timer: number | undefined
-  let composing = false
-  let pointing = false
+  const bar = doc.createElement("div")
+  cue.append(bar)
+  const plane = doc.createElement("div")
+  plane.append(highlight, cue)
+  layer.append(plane)
+  const pane = article.closest<HTMLElement>("[data-docs-layout] > main")
+  doc.body.append(layer)
+  const caret = movingBox(cue, 105)
+  const lines = selectionInk(highlight)
+  const pulse = bar.animate(
+    [{ opacity: 1, easing: "ease-in-out" }, { opacity: 0, easing: "ease-in-out" }, { opacity: 1 }],
+    { delay: 450, duration: 1200, iterations: Infinity },
+  )
+  pulse.cancel()
 
-  function hide() {
-    view.clearTimeout(timer)
-    cue.hidden = true
+  let frame: number | undefined
+  let composing = false
+  let dragging = false
+  let snap = false
+  let active = false
+  let reveal = false
+
+  function native() {
+    if (frame !== undefined) view.cancelAnimationFrame(frame)
+    frame = undefined
+    snap = active = reveal = false
+    if (layer.hidden) return
+    article.removeAttribute("data-docs-editor-ink")
+    layer.hidden = true
+    caret.reset()
+    lines.clear()
+    pulse.cancel()
   }
 
-  function measure() {
+  function draw() {
+    frame = undefined
+    const selection = doc.getSelection()
+    const focus = selection?.focusNode
+    const parent = focus instanceof Element ? focus : focus?.parentElement
     if (
       !motion.matches ||
+      composing ||
       !doc.hasFocus() ||
-      doc.visibilityState !== "visible" ||
+      doc.hidden ||
+      root.hasAttribute("data-docs-motion-reduced") ||
+      root.dataset.docsPreset === "uisdk" ||
       doc.activeElement !== article ||
-      doc.documentElement.hasAttribute("data-docs-motion-reduced") ||
-      doc.documentElement.dataset.docsPreset === "uisdk" ||
-      composing
+      !selection ||
+      selection.rangeCount !== 1 ||
+      !focus ||
+      !parent ||
+      !article.contains(focus) ||
+      !article.contains(selection.anchorNode) ||
+      parent.closest('[contenteditable="false"]')
     )
-      return
-    const selection = doc.getSelection()
-    const anchor = selection?.anchorNode
-    if (
-      !selection?.isCollapsed ||
-      !selection.rangeCount ||
-      !anchor ||
-      anchor.nodeType !== 3 ||
-      !article.contains(anchor) ||
-      anchor.parentElement?.closest('[contenteditable="false"]')
-    )
-      return
-    const rect = selection.getRangeAt(0).getBoundingClientRect()
-    if (
-      rect.height < 1 ||
-      rect.width > 2 ||
-      !article.contains(doc.elementFromPoint(rect.left, rect.top + rect.height / 2))
-    )
-      return
-    return rect
-  }
+      return native()
 
-  function stopTravel() {
-    view.cancelAnimationFrame(travelFrame ?? 0)
-    travel?.cancel()
-    travel = undefined
-    trail.hidden = true
-  }
-
-  function follow(origin: CaretPosition | undefined) {
-    // Rapid arrows retarget from the cue that is actually on screen. Starting
-    // from the previous native caret would teleport the cue between keystrokes.
-    if (origin && travel && !trail.hidden) {
-      const drawn = trail.getBoundingClientRect()
-      if (drawn.height > 0) origin = { x: drawn.x + trailInset, y: drawn.y, height: drawn.height }
+    // Batch all geometry reads before touching either layer. If the caret is
+    // clipped or ambiguous, leave the native selection entirely intact.
+    const box = caretBox(doc, focus, selection.focusOffset)
+    if (!box || !article.contains(doc.elementFromPoint(box.x + 1, box.y + box.height / 2)))
+      return native()
+    const range = selection.getRangeAt(0)
+    const rows = range.collapsed ? undefined : selectionLines(range)
+    if (!range.collapsed && !rows) return native()
+    const pre = parent.closest("pre")
+    const clip = pre?.getBoundingClientRect()
+    const scroll = pane?.scrollTop ?? 0
+    // Leave room for the next line before native editing recenters a whole
+    // screen. Scrolling by hand or placing a caret does not request a reveal.
+    let destination: number | undefined
+    if (reveal && pane && !dragging && pane.scrollHeight > pane.clientHeight) {
+      const bounds = pane.getBoundingClientRect()
+      const margin = Math.min(3 * box.height, bounds.height / 6)
+      const above = box.y - bounds.y
+      const below = bounds.bottom - box.y - box.height
+      if (below < margin && scroll + pane.clientHeight < pane.scrollHeight)
+        destination = scroll + 2 * margin - below
+      else if (above < margin && scroll > 0) destination = scroll + above - 2 * margin
     }
-    stopTravel()
-    if (!origin) return
-    travelFrame = view.requestAnimationFrame(() => {
-      const target = measure()
-      if (!target || pointing) return
-      const dx = origin.x - target.x
-      const dy = origin.y - target.y
-      const distance = Math.hypot(dx, dy)
-      if (distance < 6 || distance > 260) return
-      trail.style.left = `${target.left - trailInset}px`
-      trail.style.top = `${target.top}px`
-      trail.style.height = `${target.height}px`
-      trail.hidden = false
-      const animation = trail.animate(
-        travelFrames.map(({ offset, distance }) => ({
-          offset,
-          transform: `translate(${dx * distance}px, ${dy * distance}px) scaleY(${
-            1 + (origin.height / target.height - 1) * distance
-          })`,
-          opacity: 0.36 * (1 - offset),
-        })),
-        { duration: travelDuration },
-      )
-      travel = animation
-      animation.onfinish = () => {
-        if (travel !== animation) return
-        travel = undefined
-        trail.hidden = true
-      }
-    })
+    reveal = false
+    // Spring targets stay in document coordinates while the pane moves.
+    box.y += scroll
+    if (rows) for (const row of rows) row.y += scroll
+    const immediate = dragging || snap
+    const wake = active || layer.hidden
+    snap = active = false
+
+    plane.style.transform = "translateY(" + -scroll + "px)"
+    layer.style.clipPath = clip
+      ? "inset(" +
+        clip.top +
+        "px " +
+        (view.innerWidth - clip.right) +
+        "px " +
+        (view.innerHeight - clip.bottom) +
+        "px " +
+        clip.left +
+        "px)"
+      : ""
+    if (rows) lines.paint(rows, immediate)
+    else lines.clear()
+    caret.place(box, immediate)
+    if (rows || dragging) pulse.cancel()
+    else if (wake || pulse.playState === "idle") {
+      pulse.currentTime = 0
+      pulse.play()
+    }
+    layer.hidden = false
+    const mode = rows ? "selection" : "caret"
+    if (article.getAttribute("data-docs-editor-ink") !== mode)
+      article.setAttribute("data-docs-editor-ink", mode)
+    if (destination !== undefined) pane?.scrollTo({ top: destination, behavior: "smooth" })
   }
 
-  function idle() {
-    hide()
-    if (!motion.matches || pointing || composing || doc.activeElement !== article) return
-    timer = view.setTimeout(() => {
-      const rect = measure()
-      if (!rect) return
-      cue.style.left = `${rect.left}px`
-      cue.style.top = `${rect.top}px`
-      cue.style.height = `${rect.height}px`
-      cue.hidden = false
-    }, idleDelay)
+  function schedule() {
+    if (frame === undefined && !composing && motion.matches && doc.activeElement === article)
+      frame = view.requestAnimationFrame(draw)
   }
-
-  article.addEventListener("focus", idle, { signal })
-  function rest() {
-    hide()
-    stopTravel()
+  function activity() {
+    active = true
+    schedule()
   }
-  article.addEventListener("blur", rest, { signal })
+  function reposition() {
+    snap = true
+    schedule()
+  }
+  function interrupted() {
+    dragging = false
+    native()
+  }
+  function preference() {
+    native()
+    schedule()
+  }
+  article.addEventListener("focus", activity, { signal })
+  article.addEventListener("blur", interrupted, { signal })
+  article.addEventListener(
+    "input",
+    () => {
+      reveal = !composing
+      activity()
+    },
+    { signal },
+  )
   article.addEventListener(
     "keydown",
     (event) => {
-      idle()
-      if (navigation.test(event.key) && !event.shiftKey && !event.isComposing) follow(measure())
-      else stopTravel()
+      if (!event.isComposing && event.key.startsWith("Arrow")) reveal = true
+      activity()
     },
     { signal },
   )
   article.addEventListener(
-    "beforeinput",
+    "pointerdown",
     () => {
-      stopTravel()
-      idle()
+      reveal = false
+      activity()
     },
     { signal },
   )
-  article.addEventListener("input", idle, { signal })
   article.addEventListener(
     "compositionstart",
     () => {
       composing = true
-      rest()
+      native()
     },
     { signal },
   )
@@ -170,53 +214,54 @@ export function mountIslandsCaret(article: HTMLElement) {
     "compositionend",
     () => {
       composing = false
-      idle()
+      activity()
     },
     { signal },
   )
-  doc.addEventListener("selectionchange", idle, { signal })
+  doc.addEventListener("selectionchange", activity, { signal })
   doc.addEventListener(
-    "pointerdown",
+    "pointermove",
     (event) => {
-      pointerOrigin =
-        event.target instanceof Node && article.contains(event.target) ? measure() : undefined
-      pointing = true
-      rest()
+      if (event.buttons & 1 && doc.activeElement === article) {
+        dragging = true
+        reposition()
+      }
     },
-    { capture: true, signal },
+    { signal, passive: true },
   )
-  function releasePointer(event: PointerEvent) {
-    pointing = false
-    if (event.type === "pointerup" && !event.shiftKey) follow(pointerOrigin)
-    pointerOrigin = undefined
-    idle()
+  function release() {
+    if (dragging) {
+      dragging = false
+      reposition()
+    }
   }
-  function reposition() {
-    stopTravel()
-    idle()
-  }
-  win.addEventListener("pointerup", releasePointer, { capture: true, signal })
-  win.addEventListener("pointercancel", releasePointer, { capture: true, signal })
-  win.addEventListener("scroll", reposition, { capture: true, signal })
-  win.addEventListener("resize", reposition, { signal })
-  win.addEventListener(
-    "blur",
-    () => {
-      pointing = false
-      composing = false
-      pointerOrigin = undefined
-      rest()
+  view.addEventListener("pointerup", release, { signal, capture: true })
+  view.addEventListener("pointercancel", release, { signal, capture: true })
+  view.addEventListener(
+    "scroll",
+    (event) => {
+      if (event.target === pane) schedule()
+      else reposition()
     },
-    { signal },
+    { signal, capture: true, passive: true },
   )
-  doc.addEventListener("visibilitychange", rest, { signal })
+  view.addEventListener("resize", reposition, { signal, passive: true })
+  view.addEventListener("blur", interrupted, { signal })
+  view.addEventListener("focus", activity, { signal })
+  doc.addEventListener("visibilitychange", preference, { signal })
   doc.fonts?.addEventListener("loadingdone", reposition, { signal })
-  motion.addEventListener("change", reposition, { signal })
+  motion.addEventListener("change", preference, { signal })
+  const observer = new MutationObserver(preference)
+  observer.observe(root, {
+    attributes: true,
+    attributeFilter: ["data-docs-motion-reduced", "data-docs-preset"],
+  })
+  schedule()
 
   return () => {
     lifetime.abort()
-    rest()
-    cue.remove()
-    trail.remove()
+    observer.disconnect()
+    native()
+    layer.remove()
   }
 }

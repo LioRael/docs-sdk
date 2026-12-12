@@ -214,49 +214,53 @@
   display: none;
 }
 
-/* A quiet idle pulse; the browser still paints the real caret at all times. */
-.docs-dev-caret-cue {
+/* The native caret is hidden only after the corresponding ink has been measured. */
+.docs-dev-edit-ink {
   position: fixed;
-  z-index: 1;
-  inline-size: 6px;
-  translate: -2px;
-  border-radius: 3px;
+  inset: 0;
+  z-index: 67;
   pointer-events: none;
-  background: var(--docs-color-focus, currentColor);
-  opacity: 0;
-  animation: docs-dev-caret-pulse 1200ms ease-in-out 2;
+  contain: strict;
 }
 
-@keyframes docs-dev-caret-pulse {
-  50% {
-    opacity: 0.17;
+.docs-dev-selection > div,
+.docs-dev-caret-cue {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
+
+.docs-dev-selection > div {
+  background: color-mix(in srgb, var(--docs-color-focus, Highlight) 22%, transparent);
+}
+
+.docs-dev-caret-cue > div {
+  height: 100%;
+  border-radius: 1px;
+  background: var(--docs-color-focus, currentColor);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  html:not([data-docs-motion-reduced], [data-docs-preset="uisdk"]) {
+    & [data-docs-editor-ink] {
+      caret-color: transparent;
+    }
+    & [data-docs-editor-ink="selection"] ::selection,
+    & [data-docs-editor-ink="selection"]::selection {
+      color: currentColor;
+      background: transparent;
+    }
   }
 }
 
-/* A short trail to the selection's actual position; never the input caret. */
-.docs-dev-caret-travel {
-  position: fixed;
-  z-index: 1;
-  inline-size: 3px;
-  transform-origin: top;
-  border-radius: 2px;
-  pointer-events: none;
-  background: var(--docs-color-focus, currentColor);
-  opacity: 0;
+.docs-dev-edit-ink[hidden],
+html[data-docs-motion-reduced] .docs-dev-edit-ink,
+html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  .docs-dev-caret-cue,
-  .docs-dev-caret-travel {
+  .docs-dev-edit-ink {
     display: none;
   }
-}
-
-html[data-docs-motion-reduced] .docs-dev-caret-cue,
-html[data-docs-preset="uisdk"] .docs-dev-caret-cue,
-.docs-dev-caret-cue[hidden],
-html[data-docs-motion-reduced] .docs-dev-caret-travel,
-html[data-docs-preset="uisdk"] .docs-dev-caret-travel,
-.docs-dev-caret-travel[hidden] {
-  display: none;
 }

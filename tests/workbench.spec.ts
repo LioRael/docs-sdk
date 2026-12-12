@@ -534,6 +534,8 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     const caretCue = page.locator(".docs-dev-caret-cue")
     await expect(caretCue).toBeVisible()
     await expect(caretCue).toHaveCSS("pointer-events", "none")
+    await expect(page.locator("#main")).toHaveAttribute("data-docs-editor-ink", "caret")
+    await expect(page.locator("#main")).toHaveCSS("caret-color", "rgba(0, 0, 0, 0)")
     expect(await page.evaluate(() => getSelection()?.anchorOffset)).toBe(6)
     await page.emulateMedia({ reducedMotion: "reduce" })
     await expect(caretCue).toBeHidden()
@@ -566,7 +568,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await expect(paragraphAtStart).toHaveText("First paragraph.")
     const adjacent = page.locator(".prose p", { hasText: "Adjacent paragraph." })
     await adjacent.click()
-    await page.keyboard.press("Home")
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowLeft" : "Home")
     await page.keyboard.press("Backspace")
     await expect(
       page.locator(".prose p", { hasText: "First paragraph.Adjacent paragraph." }),
@@ -631,13 +633,15 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     try {
       await ime.send("Input.imeSetComposition", { text: "yan", selectionStart: 3, selectionEnd: 3 })
       await expect(heading).toHaveText("yan")
+      await expect(caretCue).toBeHidden()
+      await expect(page.locator("#main")).not.toHaveAttribute("data-docs-editor-ink")
       await expect(tocLabel).toHaveText("Old section")
       await ime.send("Input.insertText", { text: revisedHeading })
     } finally {
       await ime.detach()
     }
     await expect(tocLabel).toHaveText(revisedHeading)
-    await page.keyboard.press("End")
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
     await page.keyboard.insertText(" 指南")
     await expect(heading).toHaveText(finalHeading)
     await expect(tocLabel).toHaveText(finalHeading)
@@ -1279,7 +1283,7 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
     await page.goto(new URL("/start/", server.url).href)
     await openEditor()
     await page.emulateMedia({ reducedMotion: "no-preference" })
-    const trail = page.locator(".docs-dev-caret-travel")
+    const caret = page.locator(".docs-dev-caret-cue")
     const points = await page.evaluate(() => {
       const position = (selector: string, offset: number) => {
         const text = document.querySelector(selector)!.firstChild!
@@ -1292,39 +1296,53 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
       return [position("#main h2", 5), position("#main .prose > p", 5)]
     })
     await page.mouse.click(points[0]!.x, points[0]!.y)
-    await trail.evaluate((element) => {
-      const trail = element as HTMLElement
-      const observer = new MutationObserver(() => {
-        if (trail.hidden || trail.getAnimations().length === 0) return
-        trail.dataset.testAnimated = "yes"
-        observer.disconnect()
+    await expect(caret).toBeVisible()
+    const freezeNextMotion = () =>
+      caret.evaluate((element) => {
+        const observer = new MutationObserver(() => {
+          const motion = element.getAnimations()[0]
+          if (!motion || motion.playState === "paused") return
+          observer.disconnect()
+          motion.pause()
+          motion.currentTime = 45
+          element.setAttribute("data-test-paused", "yes")
+        })
+        element.removeAttribute("data-test-paused")
+        observer.observe(element, { attributeFilter: ["style"] })
       })
-      observer.observe(trail, { attributeFilter: ["hidden"] })
-    })
+    await freezeNextMotion()
     await page.mouse.click(points[1]!.x, points[1]!.y)
-    await expect(trail).toHaveAttribute("data-test-animated", "yes")
+    await expect(caret).toHaveAttribute("data-test-paused", "yes")
     expect(
       await prose.first().evaluate((el) => el.contains(getSelection()?.anchorNode ?? null)),
     ).toBe(true)
-    const beforeRetarget = await trail.evaluate((element) => {
-      const animation = element.getAnimations()[0]!
-      animation.pause()
-      animation.currentTime = 45
-      return element.getBoundingClientRect().x
+    const before = await caret.boundingBox()
+    await freezeNextMotion()
+    await page.keyboard.press("ArrowLeft")
+    await expect(caret).toHaveAttribute("data-test-paused", "yes")
+    const restart = await caret.evaluate((el) => {
+      const animation = el.getAnimations()[0]!
+      const frames = (animation.effect as KeyframeEffect).getKeyframes()
+      const first = new DOMMatrix(frames[0]!.transform as string)
+      const next = new DOMMatrix(frames[1]!.transform as string)
+      animation.finish()
+      return { x: first.m41, y: first.m42, down: next.m42 - first.m42 }
     })
-    await page.keyboard.press("End")
-    await expect(trail).toBeVisible()
-    const afterRetarget = await trail.evaluate((element) => {
-      const effect = element.getAnimations()[0]!.effect as KeyframeEffect
-      const transform = effect.getKeyframes()[0]!.transform as string
-      return Number.parseFloat(getComputedStyle(element).left) + new DOMMatrix(transform).m41
+    expect(Math.abs(restart.x - before!.x)).toBeLessThan(1)
+    expect(Math.abs(restart.y - before!.y)).toBeLessThan(1)
+    // The interrupted downward motion still has velocity even after a horizontal key.
+    expect(restart.down).toBeGreaterThan(0.05)
+    const landed = await caret.evaluate((el) => {
+      const target = getSelection()!.getRangeAt(0).getBoundingClientRect()
+      const drawn = el.getBoundingClientRect()
+      return Math.abs(drawn.x + drawn.width / 2 - target.x) + Math.abs(drawn.y - target.y)
     })
-    expect(Math.abs(afterRetarget - beforeRetarget)).toBeLessThan(2)
-    await expect(trail).toBeHidden()
+    expect(landed).toBeLessThan(0.5)
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.mouse.click(points[0]!.x, points[0]!.y)
-    await expect(trail).toBeHidden()
-    expect(await trail.evaluate((el) => el.getAnimations().length)).toBe(0)
+    await expect(caret).toBeHidden()
+    await expect(page.locator("#main")).not.toHaveAttribute("data-docs-editor-ink")
+    expect(await caret.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
     await page.emulateMedia({ reducedMotion: "no-preference" })
     await heading.click()
     await page.evaluate(() => {
@@ -1409,7 +1427,7 @@ test("DevTools keeps the authored Markdown title and body in one edit history", 
     await page.keyboard.press("Shift+ArrowLeft")
     await page.keyboard.press("Shift+ArrowLeft")
     expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe("e")
-    await expect(page.locator(".docs-dev-caret-travel")).toBeHidden()
+    await expect(page.locator(".docs-dev-selection > div")).toHaveCount(1)
     await page.mouse.move(prosePoint!.x, prosePoint!.y)
     await page.mouse.down()
     await page.mouse.move(headingPoint!.x, headingPoint!.y, { steps: 16 })
@@ -1424,8 +1442,9 @@ test("DevTools keeps the authored Markdown title and body in one edit history", 
         ]
       }),
     ).toEqual(["P", "H1", "title First"])
-    await expect(page.locator(".docs-dev-caret-travel")).toBeHidden()
+    await expect(page.locator(".docs-dev-selection > div")).toHaveCount(2)
     await page.keyboard.insertText("edited ")
+    await expect(page.locator(".docs-dev-selection > div")).toHaveCount(0)
     await expect(title).toHaveText("Document edited paragraph.")
     await expect(prose).toHaveText(["Keep this."])
     await page.keyboard.press("ControlOrMeta+z")
@@ -1763,7 +1782,7 @@ export default { site: { navigation: { views: { sidebar: [nav.directory("guides"
     await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
     await title.selectText()
     await page.keyboard.insertText("First_walkthrough [v2]")
-    await page.keyboard.press("End")
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
     await page.keyboard.press("Enter")
     await page.keyboard.insertText("First paragraph.")
     await page.keyboard.press("Enter")
@@ -1893,7 +1912,7 @@ test("React Site DevTools edits and saves the rendered Markdown document in plac
     await page.keyboard.insertText("Updated code")
     await expect(code).toHaveText("Updated code")
     await heading.click()
-    await page.keyboard.press("End")
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
     await page.keyboard.insertText(" first")
     await expect(page.getByRole("heading", { name: "Read this first" })).toBeVisible()
     await first.click()
@@ -2004,7 +2023,7 @@ createRoot(document.querySelector("#controls")).render(h(StrictMode, null, h(Con
     await expect(page.getByRole("textbox", { name: "Edit document", exact: true })).toHaveCount(1)
     const first = page.getByText("First paragraph.", { exact: true })
     await first.click()
-    await page.keyboard.press("End")
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
     await page.keyboard.insertText(" Added.")
     await page.getByRole("button", { name: "Read draft" }).click()
     await expect(page.getByRole("status")).toHaveText("First paragraph. Added. Second paragraph.")
@@ -2047,7 +2066,7 @@ test("DevTools keeps keyboard copy and cut in one native document surface", asyn
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
     const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
     await prose.nth(1).click()
-    await page.keyboard.press("Home")
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowLeft" : "Home")
     for (let i = 0; i < 6; i++) await page.keyboard.press("Shift+ArrowLeft")
     expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe("Alpha")
     await page.keyboard.press("ControlOrMeta+c")
@@ -2205,6 +2224,8 @@ test("DevTools edits source-wrapped prose and inline code without losing Markdow
     await expect(paragraphs.nth(1)).toHaveAttribute("data-docs-editor-block")
     await expect(paragraphs.nth(4)).toHaveAttribute("data-docs-editor-block")
     await expect(paragraphs.last()).toHaveAttribute("contenteditable", "false")
+    await paragraphs.first().selectText()
+    await expect(page.locator(".docs-dev-selection > div")).toHaveCount(1)
     await code.selectText()
     await expect(page.getByRole("button", { name: "Bold", exact: true })).toBeDisabled()
     await page.keyboard.insertText("`a` & <b>")
