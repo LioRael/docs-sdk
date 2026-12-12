@@ -2,7 +2,7 @@
 
 Use `docsAstro()` in an existing Astro app to compile a Docs SDK project as a Web publication. Astro still owns routes, layout and deployment. Read the publication through the same Reader and Framework APIs used by other hosts. Keep your Docs SDK content, resources and dimensions in their existing project.
 
-## Configure the integration
+## Add Docs SDK to an existing Astro site
 
 Use Node.js 22.23.4 or later and Astro 7.4.14 or later within Astro 7. Install `@docs-sdk-dev/astro` from the same distribution as your other Docs SDK packages. Check the installed manifest for the Vite peer version. If the package is unavailable from your registry, use matching tarballs from a source build.
 

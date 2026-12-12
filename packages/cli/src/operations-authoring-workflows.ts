@@ -257,8 +257,11 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
             ],
           }),
         },
-        async run(input: import("./workflow.js").NewDocument, { root }: Host) {
-          const { newDocument } = await import("./workflow.js")
+        async run(
+          input: import("@docs-sdk-dev/node/internal/authoring").NewDocument,
+          { root }: Host,
+        ) {
+          const { newDocument } = await import("@docs-sdk-dev/node/internal/authoring")
           return newDocument(root, input)
         },
       }),

@@ -16,21 +16,30 @@ Start with `product-docs` to build, review or maintain a product manual. It work
 
 ## Use the installed Skill
 
-Run the command for your task from the owning project or workspace directory. The installer lets you select the agent client and scope.
+Reuse the installed Skill if available. Otherwise run just the command for your task in the owning workspace. Choose your agent client and scope in the installer.
 
 ```sh
 npx skills@latest add LioRael/docs-sdk --skill product-docs
+```
+
+```sh
 npx skills@latest add LioRael/docs-sdk --skill docs-site
+```
+
+```sh
 npx skills@latest add LioRael/docs-sdk --skill docs-framework
+```
+
+```sh
 npx skills@latest add LioRael/docs-sdk --skill docs-sdk
 ```
 
-You can pass several names after `--skill` when a workspace needs several Skills. In the current conversation, ask your agent to open the installed `SKILL.md` and apply it before continuing. Use the path printed by the installer, such as `.agents/skills/product-docs/SKILL.md`. Record the selected Skill and its scope in `AGENTS.md` so future conversations can find it.
+You can pass several names after `--skill` when a workspace needs several Skills. In the current conversation, ask your agent to open the installed `SKILL.md` and apply it before continuing. Use the path printed by the installer, such as `.agents/skills/product-docs/SKILL.md`. Only add instructions to `AGENTS.md` if you want them to apply to future tasks. Keep the existing project rules.
 
 The Git installation gives the agent its workflow. Match APIs to the package actually installed by the consuming workspace. Use the official guides, the installed declarations and the commands printed by `docs guide`. An older release may use different imports or commands. See [documentation for agents](/agent/documentation/).
 
 ## Before a project exists
 
-Use the Agent quick start for [Site](/site/agent-quick-start/), [Framework](/framework/agent-quick-start/) or [SDK](/sdk/agent-quick-start/). Each prompt includes setup commands and names the Skill to load. For manual setup, see [Installation](/get-started/installation/).
+Use the Agent quick start for [Site](/site/agent-quick-start/), [Framework](/framework/agent-quick-start/) or [SDK](/sdk/agent-quick-start/). Choose New project for scaffolding or Existing project to reuse your setup. For manual setup, see [Installation](/get-started/installation/).
 
 For offline work, keep a local copy of the installed Skill directory and its references.

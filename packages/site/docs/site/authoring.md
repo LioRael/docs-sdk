@@ -14,6 +14,20 @@ Use `index.md` or `index.mdx` for the directory landing page. In both `content/g
 
 Use `pageDiscovery` in a configured project to include, exclude or map project-relative paths. Keep helpers inside an underscore-prefixed folder such as `content/_components/`. Give each document and edition one owning source file. If two authored files resolve to the same route, fix the collision in the source tree.
 
+## Hide a draft from search and public pages
+
+Add `draft: true` to the frontmatter of a Markdown or MDX page to keep it visible in local development.
+
+```md
+---
+draft: true
+---
+
+# Preview the next release
+```
+
+Open the draft with `docs dev`. After `docs build`, confirm the page is absent from public routes, the search index and Markdown. Set `draft` on a JSON document or generated record, or in a TypeScript page’s `meta` export. Public builds also omit record-owned draft assets. Public pages cannot include a draft.
+
 ## Share defaults in a folder
 
 Add `_meta.ts` or `_meta.json` beside related pages. Its `defaults` apply to the folder and each descendant. A page can still set its own template, layout, dimensions, references, visible components, metadata schema, and navigation visibility.
@@ -92,15 +106,11 @@ To use a route parameter as an edition, specify the declared dimension in that p
 
 Put `index.md` inside the folder for its landing page, or add a named page such as `installation.md`. An empty Source result publishes no pages for that binding. In Markdown, `{{resource.route#params.product}}` reads the current stable product key. Relative links between pages in the same binding resolve to their generated URLs. The physical source file and nearby Values, templates and metadata still control authoring.
 
-Set `draft: true` on a document to keep it in local development until it is ready to publish. Markdown and MDX use frontmatter, JSON uses the document field, and a TypeScript page uses its `meta` export. Generated records can set the same flag. Public builds omit the draft and its record-owned assets, and a public document cannot include a draft.
-
 For TypeScript code in the same project, import `DocumentId`, `DocumentRoute` and `DocumentScope` from `.docs-sdk/project.d.ts`. Site regenerates these declarations after a successful build. `DocumentRoute<"guide/start">` includes the published paths of that document's editions. Run `docs explain /guide/start/` to inspect the route and its source binding.
 
 To diagnose a heading link, run `docs explain "/guide/start/#installation" --format json`. The `anchor` result checks the compiled heading, section or explicit anchor in the selected reading context. You can pass a mounted path or an absolute URL on the configured Site origin, including its `ctx.*` or `pm` query parameters.
 
 ## Write prose
-
-Put `counter.solid.tsx` beside a page and give it a default component export. Use `<Example ref="./counter" />` in MDX or a `:::example ./counter` block closed by `:::` in Markdown. The reference resolves from the file that contains it. The example file creates no page route. The same stem can have React, Vue or Svelte implementations. Declare a `framework` preference in `_meta.json` or your project config to set the initial implementation and let readers switch between available variants.
 
 For a callout, start a blockquote with `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]` on its own line. Put an ordered list after `> [!STEPS]`, or fenced code blocks with distinct titles or languages after `> [!CODEGROUP]`. Leave a quoted blank line before the list or code blocks. These render like the corresponding MDX components.
 
@@ -119,6 +129,10 @@ The second heading links to `/guide/recovery/#check-the-archive`. Add a `descrip
 For a page that uses a template, name a nearby file with the document's stem and the section ID. For example, `recovery.setup.section.mdx` (or `.section.md`) replaces the `setup` section of `recovery.md`. The companion is part of the document and uses its own path to resolve links and assets. An explicit `replace` or `omit` in the document's section configuration takes precedence. To add a section the template does not declare, give it a `position` beside an existing section.
 
 Custom frontmatter such as `author` or `difficulty` is available to templates and structured queries. Select fields with `showMetadata` when readers should see them. Use [content derivation](editions.md) for documents that follow another source, and [metadata](https://docs-sdk.dev/site/metadata/) for presentation and custom fields.
+
+## Show an interactive component preview
+
+Put `counter.solid.tsx` beside a page and give it a default component export. Use `<Example ref="./counter" />` in MDX or a `:::example ./counter` block closed by `:::` in Markdown. The reference resolves from the file that contains it. The example file creates no page route. The same stem can have React, Vue or Svelte implementations. Declare a `framework` preference in `_meta.json` or your project config to set the initial implementation and let readers switch between available variants.
 
 ## Keep images and downloads beside a document
 

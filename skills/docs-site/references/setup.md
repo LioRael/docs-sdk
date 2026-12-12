@@ -1,6 +1,6 @@
 # Set up a project
 
-Choose Site when Docs SDK owns the website. Use `docs build` for static hosting. For request-time Site SSR, use `docs build --ssr` followed by `docs start`. Check the installed CLI’s help for both commands. Choose Framework when an existing Solid application owns the shell or interactions. Choose SDK when a program consumes documents, sections or facts without a website. Use the packages declared by the matching release.
+Choose Site when Docs SDK owns the website. Use `docs build` for static hosting. For request-time Site SSR, use `docs build --ssr` followed by `docs start`. Check the installed CLI’s help for both commands. Choose Framework when an existing Solid, React, Next.js or Astro application owns the shell or interactions. Choose SDK when a program consumes documents, sections or facts without a website. Use the packages declared by the matching release.
 
 For a new Site, run `npm create docs-sdk@latest handbook` in a new or empty directory. Select the matching creator release when adopting a specific version. Use the project's package manager to install. The new package declares its own dependencies and scripts.
 

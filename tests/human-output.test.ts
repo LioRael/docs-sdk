@@ -7,6 +7,16 @@ import { join, resolve } from "node:path"
 import { formatDiagnostics, formatResult, plain } from "../packages/cli/src/human.ts"
 import { decodeInvocation, decodeOperationSwitches } from "../packages/cli/src/commands.ts"
 
+test("context help shows retrieval and validation forms separately", () => {
+  const usage = execFileSync(process.execPath, ["packages/cli/dist/cli.js", "context", "--help"], {
+    encoding: "utf8",
+  })
+  assert.match(usage, /docs context <query>.*--document.*--package.*--gap-report/)
+  assert.match(usage, /docs context --validate <request-json>\n/)
+  assert.match(usage, /docs context --available-values/)
+  assert.match(usage, /docs context --changed/)
+})
+
 test("the invocation decoder consistently handles project, help and output options", () => {
   assert.equal(decodeInvocation([], true).format, "text")
   assert.equal(decodeInvocation([], false).format, "json")

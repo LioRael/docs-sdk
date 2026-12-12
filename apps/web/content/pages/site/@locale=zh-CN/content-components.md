@@ -1,5 +1,5 @@
 ---
-description: "为操作步骤、可选方案、参考资料和媒体选用内容组件，并保持输出可移植。"
+description: "用 Example 创建组件实时预览，展示源码，让 Markdown 读者也能看懂用法。"
 ---
 
 # 使用内容组件
@@ -48,6 +48,16 @@ description: "为操作步骤、可选方案、参考资料和媒体选用内容
 Button、Select、Tabs、Accordion、Menu 和 Tooltip 等通用控件由 UI SDK 提供。默认主题将这些控件组成代码块、组件预览、属性表和 API 参考等文档组件。编写官方指南或视图时优先复用默认组件。Solid 和 React 使用各自的原生适配，Next.js 使用 React 适配，共用 Web 样式。
 
 默认的 Islands 主题为卡片、提示框、代码块、折叠区域、文件树和参考表格使用圆角。交互预览与正文共用组件样式。正文代码块和原生代码块共用容器、标题栏和行号布局。属性表把名称和类型放在说明上方。文件列表和属性表仍可导出为可移植文档。
+
+## 创建组件实时预览 [#live-preview]
+
+例如，给计数器做一个实时预览。在 `guide/demo.mdx` 旁边新建 `counter.solid.tsx`，默认导出可交互的组件。把下面的引用放入页面。
+
+```mdx
+<Example ref="./counter" />
+```
+
+打开预览，操作计数器并核对代码视图。要展示 React 实现，在同一目录添加 `counter.react.tsx`，按[多框架预览](/zh-CN/site/authoring/#interactive-component-preview)配置框架偏好。
 
 组件示例默认展示预览。代码视图每次展示一个源文件。单文件示例在工具栏右侧显示文件名，多文件示例在同一位置提供文件选择器。相邻的复制按钮复制当前文件。切换文件时，交互预览保持挂载。
 

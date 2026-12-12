@@ -1,11 +1,11 @@
 ---
 dimensions: { locale: en }
-description: "Protect a documentation site with your existing sessions, policies and tenant permissions."
+description: "Require login for private docs using your existing sessions, policies and tenant permissions."
 ---
 
 # Access control
 
-Keep your Docs Site when you need private documentation. Add one server-side access definition to `docs.config.ts` and use its policy names in content. Your application supplies the session and permission data. A public Markdown site needs no access configuration.
+If your docs need login, use a server that checks the session on each request. Keep private content out of static files, public search and shared caches. Add one server-side access definition to `docs.config.ts` and use its policy names in content. Your application supplies the session and permission data. A public Markdown site needs no access configuration.
 
 ## Connect a session
 

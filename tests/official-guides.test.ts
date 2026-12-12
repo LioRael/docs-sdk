@@ -10,6 +10,8 @@ import { openPinnedReader } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { digest } from "../packages/node/src/project.ts"
 import { capture, loadProject, project } from "@docs-sdk-dev/node"
+import frameworkValues from "../apps/web/content/pages/framework/value.js"
+import { interpolateValues } from "../packages/core/src/values.js"
 
 const guides = resolve("apps/web/content/pages")
 
@@ -19,7 +21,7 @@ async function snippets(path: string, section?: string) {
     ? markdown.split(/^## /m).find((body) => body.split("\n")[0]?.endsWith(`[#${section}]`))!
     : markdown
   assert.ok(source, section)
-  const blocks = [...source.matchAll(/^```(?:ts|js)[^\n]*\n([\s\S]*?)^```$/gm)].map(
+  const blocks = [...source.matchAll(/^```(?:ts|js)[^\n]*\n([\s\S]*?)^\`\`\`$/gm)].map(
     (match) => match[1]!,
   )
   assert.ok(blocks.length, path)
@@ -135,4 +137,32 @@ test("the published portable compiler recipe runs with Core and Reader only", as
   const [body] = page!.sections
   await writeFile(join(directory, "dist/portable", body!.markdown), "changed")
   await assert.rejects(reader.read(page!.identity, body!.id), { code: "DOCS_ARTIFACT_INTEGRITY" })
+})
+
+test("published extension examples accept the installed Core in both locales", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/official-extension-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const examples: string[] = []
+  for (const locale of ["", "@locale=zh-CN/"]) {
+    const source = await readFile(join(guides, "framework", locale, "extensions.md"), "utf8")
+    const code = [...source.matchAll(/^\`\`\`ts docs-values\n([\s\S]*?)^\`\`\`$/gm)].map((match) =>
+      interpolateValues(match[1]!, ({ key }) => {
+        assert.equal(key, "docsCoreRange")
+        return frameworkValues.docsCoreRange
+      }),
+    )
+    assert.equal(code.length, 2)
+    for (const snippet of code)
+      assert.ok(snippet.includes('sdk: "' + frameworkValues.docsCoreRange + '"'))
+    if (locale) assert.deepEqual(code, examples)
+    else examples.push(...code)
+  }
+  await mkdir(join(root, "content/extensions"), { recursive: true })
+  await writeFile(join(root, "content/extensions/support.extension.ts"), examples[0]!)
+  await writeFile(join(root, "content/index.md"), "# Support")
+  const model = await capture(root)
+  const definition = await loadProject(root, model)
+  const docs = await project(model, definition).compile()
+  assert.ok(docs.some((page) => page.title === "Support"))
 })

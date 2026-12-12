@@ -19,7 +19,7 @@ Run the same migration with `--write --expected-plan <planRevision>`, supplying 
 
 Run `docs validate` and `docs check`, then build with `docs build` for Site or `npm run build` in the Next starter. The Next starter loads the published redirects into its router. Open an old route, follow a translated link and verify an anchor in its destination. Read one migrated page through `docs context` as well as in the browser to catch a missing portable projection.
 
-Run `docs --help` to see which importers your CLI supports. For Mintlify, Docusaurus, Starlight, VitePress, Nextra, GitBook or Lenso Docs, inspect the matching source mode in the [command catalog](/reference/cli/commands/). Format-specific diagnostics and supported mappings differ. Start with a read-only preview and review what the planner can carry over for the actual project.
+Run `docs migrate --help` to see which importers your CLI supports. For Mintlify, Docusaurus, Starlight, VitePress, Nextra, GitBook or Lenso Docs, inspect the matching source mode in the [command catalog](/reference/cli/commands/). Format-specific diagnostics and supported mappings differ. Start with a read-only preview and review what the planner can carry over for the actual project.
 
 ## Import a GitBook Git Sync project
 
@@ -60,7 +60,7 @@ Use `hostedPages` from `@docs-sdk-dev/core/sources` when the original host still
 
 ## Load a migration Skill
 
-The [docs-site Skill](/agent/skills/) includes a shared migration workflow and source notes for all six adapters. Use the installed CLI to confirm preview and apply options.
+The [docs-site Skill](/agent/skills/) includes a shared migration workflow and source notes for all eight adapters. Use the installed CLI to confirm preview and apply options.
 
 ## Adopt file-based navigation and labels
 

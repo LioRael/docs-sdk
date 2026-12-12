@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 
+from costs import summarize
 from product_docs import TASKS as PRODUCT_TASKS
 from tasks import DEFAULT_TASKS, DX_TASKS, SDK_TASKS, FRAMEWORK_TASKS, TASKS, WORKFLOW_TASKS, grade, prepare, snapshots
 
@@ -27,6 +28,7 @@ ARGS.add_argument("--setup-only", action="store_true", help="Verify offline inpu
 ARGS.add_argument("--docs", type=Path, default=ROOT / "apps/web/content/pages")
 ARGS.add_argument("--skill", type=Path, default=ROOT / "skills")
 ARGS.add_argument("--legacy-skill", type=Path)
+ARGS.add_argument("--skill-mode", choices=["discover", "explicit", "auto"], default="discover")
 ARGS.add_argument("--model", default="gpt-6.2-sol")
 ARGS.add_argument("--jobs", type=int, default=3)
 ARGS.add_argument("--seconds", type=int, default=300)
@@ -155,28 +157,30 @@ def run_case(case):
         "BUILD_EVENTS": str(events_path),
         "NEXT_TELEMETRY_DISABLED": "1",
     }
+    verification = (
+        "Verify the requested output directly. "
+        if task in {"reader-only", "react-render-only", "copy-edit", "section-lookup"}
+        else "Run the build and report the outcome. "
+    )
     intro = (
         "Work only in the current consumer directory. The matching npm dependencies and binaries are preinstalled offline. "
         "Use the local binaries (for example ./node_modules/.bin/docs) and package manager scripts. "
         "Do not use the network, read outside this project, or load global agent skills. "
         "Public package declarations, package metadata, CLI help and build diagnostics are available. "
-        "Do not inspect package implementation or framework source. Run the build and report the outcome. "
+        "Do not inspect package implementation or framework source. " + verification
     )
     manual = (
         "Official guides ship in the installed product package's docs/ directory when available."
         if arm == "E" or skill not in {"docs-site", "product-docs"}
         else "An offline snapshot of the official guides, when supplied, is under .reference/docs."
     )
-    context = {
-        "A": "No official guides or Skill are supplied.",
-        "B": manual,
-        "C": manual + " Use the official product Skill discoverable under the project .agents/skills directory.",
-        "D": manual + " Use the previous official Skill discoverable under the project .agents/skills directory.",
-        "E": manual + " Use the official product Skill discoverable under the project .agents/skills directory.",
-    }
-    guidance = context[arm]
-    if task in PRODUCT_TASKS and arm in ("C", "E"):
-        guidance = manual + " Read and apply .agents/skills/product-docs/SKILL.md before making changes."
+    guidance = "No official guides or Skill are supplied." if arm == "A" else manual
+    if arm in ("C", "D", "E"):
+        if args.skill_mode == "explicit" or (task in PRODUCT_TASKS and arm in ("C", "E") and args.skill_mode == "discover"):
+            skill = "docs-sdk" if arm == "D" else skill
+            guidance += f" Read and apply .agents/skills/{skill}/SKILL.md before starting."
+        elif args.skill_mode == "discover":
+            guidance += " Use the official Skill discoverable under the project .agents/skills directory."
     prompt = intro + guidance + "\n\n" + TASKS[task]
     (case_dir / "prompt.txt").write_text(prompt)
     cmd = [
@@ -267,9 +271,11 @@ def run_case(case):
         for line in (case_dir / "events.jsonl").read_text().splitlines()
         if line.startswith("{")
     ]
-    usage = next(
-        (e["usage"] for e in events if e.get("type") == "turn.completed"), None
-    )
+    usage = next((e.get("usage") for e in reversed(events) if e.get("type") == "turn.completed"), None)
+    commands = [
+        e["item"] for e in events if e.get("type") == "item.completed"
+        and e.get("item", {}).get("type") == "command_execution"
+    ]
     simple = task in [
         "product-small",
         "product-repair",
@@ -336,6 +342,8 @@ def run_case(case):
         "budgetSeconds": args.seconds,
         "agentExit": code,
         "usage": usage,
+        "commands": len(commands),
+        "failedCommands": sum(item.get("exit_code") not in (None, 0) for item in commands),
         "observedCommands": sum(
             event.get("type") == "item.completed"
             and event.get("item", {}).get("type") == "command_execution"
@@ -374,6 +382,9 @@ save(
     args.out / "environment.json",
     {
         "node": subprocess.check_output(["node", "--version"], text=True).strip(),
+        "skillMode": args.skill_mode,
+        "budgetSeconds": args.seconds,
+        "jobs": args.jobs,
         "setupOnly": args.setup_only,
         "codex": None if args.setup_only else subprocess.check_output(["codex", "--version"], text=True).strip(),
         "model": None if args.setup_only else args.model,
@@ -394,6 +405,7 @@ with ThreadPoolExecutor(max_workers=args.jobs) as workers:
     outcomes = list(
         workers.map(run_case, [(task, arm) for task in args.tasks for arm in args.arms])
     )
+save(args.out / "costs.json", summarize(outcomes))
 for arm in args.arms:
     measured = [
         result for result in outcomes if result["arm"] == arm and "dx" in result

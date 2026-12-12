@@ -12,6 +12,7 @@ export function shortAgentGuide() {
       "For manuals, run `npx skills@latest add LioRael/docs-sdk --skill product-docs`. Check installed types. Put Markdown with a title under content/. Trace sources with `docs explain TARGET`.",
       "",
       "Run `docs connect` locally. Find sections with `docs context QUERY [context-json] [--project <dir>]` or editions with `docs context --document <identity-json>`. See `docs error CODE` for fixes.",
+      "Read section text with `docs read <identity-json> [section] [heading] --format markdown`. Keep JSON for revision evidence.",
       "Run `docs check --changed` after edits, `docs dev` to preview and `docs build` to publish. Add `--profile --json` for build timings. Use `docs build --isolated` and `docs eval --run <run>` for private verification.",
       "",
       "Review API changes with `docs review --against <dist-dir> --baseline-pin <sha256> --json`.",

@@ -1,7 +1,13 @@
 import { prepareProjectAnalysis } from "./project-analysis.js"
 import { sourceReview, sourceReviewId } from "./source-review.js"
+import { readFile } from "node:fs/promises"
 import { extname } from "node:path"
-import { canonicalJson, documentMarkdown, DocsError } from "@docs-sdk-dev/core"
+import { canonicalJson, documentMarkdown, DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
+import {
+  inspectPageFrontmatter,
+  markdownPageTitleSpan,
+  pageEditorialSpans,
+} from "@docs-sdk-dev/core/internal/page-source"
 import { capture, captureExpected, digest, replaceSnapshotInput, projectPath } from "./project.js"
 import { withSourceLock } from "./source-write.js"
 import { commitReviewedSource, readRefactorJournal, writeRefactor } from "./refactor-write.js"
@@ -32,6 +38,72 @@ export async function workbenchSource(root: string, file: string) {
     source: input.text,
     revision: input.revision,
     templates: workbenchTemplates(analysis.definition),
+  }
+}
+
+// The published Workbench route already identifies a locally owned page.
+// Reuse that discovery only while the disk bytes still match. Preview and
+// apply always run full project analysis, including the source lock at apply.
+async function inlineInput(root: string, file: string, publishedRevision?: string) {
+  if (publishedRevision && file.startsWith("content/")) {
+    const path = await projectPath(root, file, file.endsWith(".mdx") ? ".mdx" : ".md")
+    const bytes = await readFile(path)
+    if (digest(bytes) === publishedRevision)
+      return { text: bytes.toString("utf8"), revision: publishedRevision }
+  }
+  return (await sourceContext(root, file)).input
+}
+
+/** Find editable spans, without serializing or rewriting unrelated source. */
+export async function inlineWorkbenchSource(
+  root: string,
+  file: string,
+  displayedTitle: string,
+  publishedRevision?: string,
+) {
+  if (!/\.mdx?$/.test(file))
+    throw new DocsError(
+      "DOCS_WORKBENCH_SOURCE",
+      "Inline editing supports local Markdown and MDX pages.",
+    )
+  const input = await inlineInput(root, file, publishedRevision)
+  const source = input.text
+  if (digest(source) !== input.revision)
+    throw new DocsError("DOCS_WORKBENCH_SOURCE", "Inline editing requires UTF-8 source.")
+  let bodyStart = pageBodyOffset(source, file)
+  const { scalarRange, values } = inspectPageFrontmatter(source.split("\n"), file)
+  const field = (key: "title" | "description") => {
+    const range = scalarRange(key)
+    const value = values[key]
+    return range && typeof value === "string"
+      ? { range, value, syntax: "yaml" as const }
+      : undefined
+  }
+  let title:
+    { range: readonly [number, number]; value: string; syntax: "yaml" | "heading" } | undefined =
+    field("title")
+  if (!title) {
+    const heading = markdownPageTitleSpan(source, file)
+    if (heading?.value === displayedTitle) {
+      title = { range: [heading.start, heading.end], value: heading.value, syntax: "heading" }
+      bodyStart = heading.bodyStart
+    }
+  }
+  const description = field("description")
+  let editorial: ReturnType<typeof pageEditorialSpans> = { prose: [], listItems: [], fences: [] }
+  try {
+    editorial = pageEditorialSpans(source, bodyStart, file)
+  } catch {
+    // Hosts may accept source extensions outside the literal prose editor.
+  }
+  return {
+    file,
+    source,
+    revision: input.revision,
+    title,
+    description,
+    ...(title && !source.slice(bodyStart).trim() && { emptyBody: true }),
+    ...editorial,
   }
 }
 

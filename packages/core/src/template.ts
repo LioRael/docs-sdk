@@ -824,6 +824,7 @@ export function createCompiler(
     validateAccess?(rules: AccessRules, source: string): void
     recordAccessContexts?: boolean
     renderPlan?: boolean
+    editorSource?: boolean
     captureTree?: (tree: ReturnType<typeof import("./markdown-mdx.js").parseMdx>) => void
     parsePlainMarkdown?: Parameters<typeof compileMarkdown>[10]
     componentsRevision?: string
@@ -1072,6 +1073,7 @@ export function createCompiler(
       contextScope?: ContentScope
       documentValues?: DocumentValues
       onExampleCondition?: (when: Condition, source: string) => void
+      editorSource?: boolean
     },
   ): Promise<Artifact[]> {
     const source = "file" in content ? content.file : (content.source ?? assembly.source)
@@ -1135,7 +1137,7 @@ export function createCompiler(
               context,
               bridge,
               file,
-              settings,
+              settings && { ...settings, editorSource: false },
             ),
             access,
           ),
@@ -1195,6 +1197,7 @@ export function createCompiler(
       scopedComponents?: readonly string[]
       contextScope?: ContentScope
       documentValues?: DocumentValues
+      editorSource?: boolean
     },
   ): Promise<Artifact> {
     const locked = settings?.contextScope?.locked
@@ -1417,6 +1420,16 @@ export function createCompiler(
         : undefined
     // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.
     const usesRegistry = source.endsWith(".mdx") && !!localComponents
+    // Literal examples of value tokens also trigger preparation. Only expanded
+    // external content can introduce positions from another source file.
+    const editorRevision =
+      settings?.editorSource &&
+      !included?.receipts.length &&
+      !fallback &&
+      file?.revision &&
+      /^[a-f0-9]{64}$/.test(file.revision)
+        ? file.revision
+        : undefined
     const reusable =
       !options.captureTree &&
       !fallback &&
@@ -1439,6 +1452,7 @@ export function createCompiler(
           ]
         : null,
       !!options.renderPlan,
+      ...(editorRevision ? ["editor-source", editorRevision] : []),
     ])
     let rendered = reusable ? cache.get(key) : undefined
     if (!rendered) {
@@ -1467,6 +1481,7 @@ export function createCompiler(
           options.renderPlan,
           options.captureTree,
           source.endsWith(".md") ? options.parsePlainMarkdown : undefined,
+          editorRevision,
         )
       if (reusable) cache.set(key, rendered)
     }
@@ -1884,7 +1899,11 @@ export function createCompiler(
                 context,
                 bridge,
                 file,
-                { ...page, documentValues },
+                {
+                  ...page,
+                  documentValues,
+                  editorSource: options.editorSource && !page.git && !page.nativeView,
+                },
               )
       if (page.git)
         for (const artifact of artifacts)

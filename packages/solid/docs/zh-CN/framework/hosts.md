@@ -6,6 +6,8 @@
 
 已有 Astro 项目可参考 [Astro 集成](https://docs-sdk.dev/zh-CN/framework/hosts/astro/)，用静态构建或服务端渲染交付公开文档。
 
+在现有 Next.js 项目里嵌入文档时，选择 React 和 Next.js，保留现有的 App Router 路由。直接使用 `@docs-sdk-dev/next/server` 读取发布物，跳过创建项目的命令。
+
 ## 快速启动
 
 从新目录开始，使用生成项目自带的命令验证。

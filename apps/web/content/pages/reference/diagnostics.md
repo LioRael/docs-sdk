@@ -5,8 +5,7 @@ description: "Locate invalid input, stale plans and missing projected content us
 
 # Diagnose a failed build
 
-Start with the failing command and its first located error. `docs diagnostics --json` emits structured findings for an editor or agent. Preserve the code, source path, line and document identity when reporting a problem.
-Start with the code’s row, then use the diagnostic message to identify the exact file, entity, field or operation. A single code can have several triggers. Keep an independently verified baseline for commands that compare or review publications.
+Start with the first located error from the failing command. Find its code below, then use the message to identify the file, entity, field or operation. Use `docs diagnostics --json` for structured findings. Include the code, source path, line and document identity in reports. Keep an independently verified baseline when comparing or reviewing publications.
 
 Run `docs error DOCS_VALUE_CYCLE` for the recovery text bundled with your CLI release. You can also quote a diagnostic containing several codes. Lookup runs locally without loading project code. Paste only the codes to keep sensitive text out of your shell history. Add `--json` for the release, matches and unrecognized codes.
 
@@ -129,41 +128,41 @@ Run `docs error DOCS_VALUE_CYCLE` for the recovery text bundled with your CLI re
 
 [Open individual fixes and shareable links](/reference/errors/source-providers/).
 
-| Code                          | Cause and recovery                                                                                                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DOCS_ASSET_INVALID`          | A local or remote asset fails its path, origin, media, size or digest policy. Fix the identified resource input or its declared policy before recapturing.         |
-| `DOCS_CMS_SOURCE`             | A CMS snapshot has the wrong shape for the adapter. Inspect the reported field and capture the expected export, blocks or entries format.                          |
-| `DOCS_EXTENSION_CONFLICT`     | Extensions contribute incompatible IDs, types or operation effects. Remove a conflicting activation or give the contributions distinct identities.                 |
-| `DOCS_EXTENSION_INVALID`      | An extension declaration or contribution is invalid. Inspect its versioned definition and the reported resource or component field.                                |
-| `DOCS_EXTENSION_LOAD`         | An enabled extension entry cannot be imported. Install the intended package version and check the configured public export.                                        |
-| `DOCS_EXTENSION_SCHEMA`       | An extension's Standard Schema or its validation result is invalid. Check the schema implementation and the reported field and issues.                             |
-| `DOCS_EXTENSION_SKILL`        | A Skill reference and the enabled extension or installed artifact do not match. Select one enabled extension and verify its declared Skill path and package.       |
-| `DOCS_EXTENSION_UNKNOWN`      | A referenced entity, hook or extension contribution is unavailable. Enable its owning extension or correct the declared identifier.                                |
-| `DOCS_GIT_SOURCE`             | A Git source is missing, unpinned or cannot be restored. Verify the registered repository, ref, selected directory and lock before restoring it.                   |
-| `DOCS_HTTP_SOURCE`            | An HTTP source declaration, response or mount is invalid. Check its capture settings, granted origin, revision and destination before syncing again.               |
-| `DOCS_NOTION_SOURCE`          | A Notion capture has a malformed ID, invalid response or unsupported payload. Check the source declaration and capture the expected page or database again.        |
-| `DOCS_REGISTRY_PIN`           | An installed registry resource differs from its reviewed binding. Review the installed entry and refresh the pinned binding before rebuilding.                     |
-| `DOCS_REGISTRY_RESOURCE`      | A requested registry entry is unknown, incompatible or invalid. Check the registry, resource ID and matching installed dependency.                                 |
-| `DOCS_HOSTED_PAGE_URL`        | Supply a site-relative path or an absolute HTTPS URL without credentials.                                                                                          |
-| `DOCS_HOSTED_PAGE_PROJECTION` | Supply a captured Markdown file ending in `.md` for the hosted page’s portable projection.                                                                         |
-| `DOCS_SOURCE_INPUT`           | The Source read an undeclared input. Add the captured path to its declared inputs or change the read.                                                              |
-| `DOCS_SOURCE_DECLARATION`     | Declare distinct supported output categories and check that emitted facts match any declared entity types.                                                         |
-| `DOCS_SOURCE_SELECTION`       | Acknowledge only the exact predicate supplied by the host and verify all returned records satisfy it.                                                              |
-| `DOCS_SOURCE_ASSET`           | Use unique project-relative asset paths and supply bytes for each asset. Resolve conflicts between Sources and Views.                                              |
-| `DOCS_SOURCE_CANCELLED`       | A source read, extraction or synchronization was cancelled. Restart from a live request and retain the last verified capture until a new one succeeds.             |
-| `DOCS_SOURCE_CONFLICT`        | A Source record, view or enrichment join conflicts by field, identity or cardinality. Check the adapter inputs and matching dimensions.                            |
-| `DOCS_SOURCE_CYCLE`           | Inspect the reported Source dependency chain and remove a dependency or extract a shared input.                                                                    |
-| `DOCS_SOURCE_INVALID`         | A captured source or adapter result is malformed. Fix the data format, declaration or record at the reported location, then capture again if needed.               |
-| `DOCS_ROUTE_PARAMETERS`       | Check the named parameter’s _meta declaration, ancestor keys and Source records. Use unique path-safe keys and slugs, and keep each list finite.                   |
-| `DOCS_SOURCE_MISSING`         | Check the capture and discovery rules or enable the owning Source.                                                                                                 |
-| `DOCS_SOURCE_PERMISSION`      | An adapter requested an input outside its explicit grant. Narrow the read or grant only the necessary path, origin or database in the producer.                    |
-| `DOCS_SOURCE_REFERENCE`       | A declared source reference is malformed or names a disallowed path or export. Use a valid captured path and supported public export.                              |
-| `DOCS_SOURCE_SECRET`          | A Source requested a secret with an invalid name or from a host without secret access. Declare it on an authorized producer and use the expected environment name. |
-| `DOCS_SOURCE_SECRET_MISSING`  | A required declared producer environment variable is unavailable. Provide it in the authorized process environment and keep it out of the published files.         |
-| `DOCS_STORYBOOK_ENTRY`        | The requested Storybook entry is missing or has invalid metadata. Inspect its ID and type in the captured index.                                                   |
-| `DOCS_STORYBOOK_INDEX`        | The captured Storybook index is not a supported v4 or v5 index. Export the built index with its entries and capture it again.                                      |
-| `DOCS_STORYBOOK_URL`          | The configured Storybook base is invalid. Use the absolute HTTP(S) directory of the deployed Storybook build.                                                      |
-| `DOCS_TOKEN_SOURCE`           | A captured design-token source does not meet the adapter's shape or reference constraints. Fix the named token path and its value or alias.                        |
+| Code                          | Cause and recovery                                                                                                                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCS_ASSET_INVALID`          | A local or remote asset fails its path, origin, media, size or digest policy. Fix the identified resource input or its declared policy before recapturing.                               |
+| `DOCS_CMS_SOURCE`             | A CMS snapshot has the wrong shape for the adapter. Inspect the reported field and capture the expected export, blocks or entries format.                                                |
+| `DOCS_EXTENSION_CONFLICT`     | Compare the installed Core version with the extension’s `sdk` range. Check for conflicting IDs, types and operation effects. Remove duplicate activations or assign distinct identities. |
+| `DOCS_EXTENSION_INVALID`      | An extension declaration or contribution is invalid. Inspect its versioned definition and the reported resource or component field.                                                      |
+| `DOCS_EXTENSION_LOAD`         | An enabled extension entry cannot be imported. Install the intended package version and check the configured public export.                                                              |
+| `DOCS_EXTENSION_SCHEMA`       | An extension's Standard Schema or its validation result is invalid. Check the schema implementation and the reported field and issues.                                                   |
+| `DOCS_EXTENSION_SKILL`        | A Skill reference and the enabled extension or installed artifact do not match. Select one enabled extension and verify its declared Skill path and package.                             |
+| `DOCS_EXTENSION_UNKNOWN`      | A referenced entity, hook or extension contribution is unavailable. Enable its owning extension or correct the declared identifier.                                                      |
+| `DOCS_GIT_SOURCE`             | A Git source is missing, unpinned or cannot be restored. Verify the registered repository, ref, selected directory and lock before restoring it.                                         |
+| `DOCS_HTTP_SOURCE`            | An HTTP source declaration, response or mount is invalid. Check its capture settings, granted origin, revision and destination before syncing again.                                     |
+| `DOCS_NOTION_SOURCE`          | A Notion capture has a malformed ID, invalid response or unsupported payload. Check the source declaration and capture the expected page or database again.                              |
+| `DOCS_REGISTRY_PIN`           | An installed registry resource differs from its reviewed binding. Review the installed entry and refresh the pinned binding before rebuilding.                                           |
+| `DOCS_REGISTRY_RESOURCE`      | A requested registry entry is unknown, incompatible or invalid. Check the registry, resource ID and matching installed dependency.                                                       |
+| `DOCS_HOSTED_PAGE_URL`        | Supply a site-relative path or an absolute HTTPS URL without credentials.                                                                                                                |
+| `DOCS_HOSTED_PAGE_PROJECTION` | Supply a captured Markdown file ending in `.md` for the hosted page’s portable projection.                                                                                               |
+| `DOCS_SOURCE_INPUT`           | The Source read an undeclared input. Add the captured path to its declared inputs or change the read.                                                                                    |
+| `DOCS_SOURCE_DECLARATION`     | Declare distinct supported output categories and check that emitted facts match any declared entity types.                                                                               |
+| `DOCS_SOURCE_SELECTION`       | Acknowledge only the exact predicate supplied by the host and verify all returned records satisfy it.                                                                                    |
+| `DOCS_SOURCE_ASSET`           | Use unique project-relative asset paths and supply bytes for each asset. Resolve conflicts between Sources and Views.                                                                    |
+| `DOCS_SOURCE_CANCELLED`       | A source read, extraction or synchronization was cancelled. Restart from a live request and retain the last verified capture until a new one succeeds.                                   |
+| `DOCS_SOURCE_CONFLICT`        | A Source record, view or enrichment join conflicts by field, identity or cardinality. Check the adapter inputs and matching dimensions.                                                  |
+| `DOCS_SOURCE_CYCLE`           | Inspect the reported Source dependency chain and remove a dependency or extract a shared input.                                                                                          |
+| `DOCS_SOURCE_INVALID`         | A captured source or adapter result is malformed. Fix the data format, declaration or record at the reported location, then capture again if needed.                                     |
+| `DOCS_ROUTE_PARAMETERS`       | Check the named parameter’s _meta declaration, ancestor keys and Source records. Use unique path-safe keys and slugs, and keep each list finite.                                         |
+| `DOCS_SOURCE_MISSING`         | Check the capture and discovery rules or enable the owning Source.                                                                                                                       |
+| `DOCS_SOURCE_PERMISSION`      | An adapter requested an input outside its explicit grant. Narrow the read or grant only the necessary path, origin or database in the producer.                                          |
+| `DOCS_SOURCE_REFERENCE`       | A declared source reference is malformed or names a disallowed path or export. Use a valid captured path and supported public export.                                                    |
+| `DOCS_SOURCE_SECRET`          | A Source requested a secret with an invalid name or from a host without secret access. Declare it on an authorized producer and use the expected environment name.                       |
+| `DOCS_SOURCE_SECRET_MISSING`  | A required declared producer environment variable is unavailable. Provide it in the authorized process environment and keep it out of the published files.                               |
+| `DOCS_STORYBOOK_ENTRY`        | The requested Storybook entry is missing or has invalid metadata. Inspect its ID and type in the captured index.                                                                         |
+| `DOCS_STORYBOOK_INDEX`        | The captured Storybook index is not a supported v4 or v5 index. Export the built index with its entries and capture it again.                                                            |
+| `DOCS_STORYBOOK_URL`          | The configured Storybook base is invalid. Use the absolute HTTP(S) directory of the deployed Storybook build.                                                                            |
+| `DOCS_TOKEN_SOURCE`           | A captured design-token source does not meet the adapter's shape or reference constraints. Fix the named token path and its value or alias.                                              |
 
 > `DOCS_SOURCE_INVALID` For an invalid JSON record, open the source path in the diagnostic. Check the reported field against the adapter schema before regenerating the page.
 

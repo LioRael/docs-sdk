@@ -864,6 +864,11 @@
       }
     },
     {
+      "name": "@docs-sdk-dev/editor",
+      "version": null,
+      "entries": {}
+    },
+    {
       "name": "@docs-sdk-dev/linker",
       "version": "0.8.1",
       "integrity": "sha512-og3E1DNeRqIJYisL4Pe51xjIwr0GZmtBCZ4NJ23otaWPHuXdM6BNmf19xMVnc9WL+iQsx40+w/r8pvnQmwH8SA==",

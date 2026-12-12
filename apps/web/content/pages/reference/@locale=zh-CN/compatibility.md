@@ -38,7 +38,13 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 ## 对照 npm 发行版和源码契约 [#release-behavior]
 
-这里验证的 Core、CLI 和 Site npm 基线为 0.8.1。源码包也声明为 {{docsSourceVersion}}，其中可能包含尚未发布的改动。请从同一发行版安装全部 Docs SDK 运行时包，并核对所用的导出。
+这里验证的 Core、CLI 和 Site npm 基线为 0.8.1。源码包声明 {{docsSourceVersion}}，但版本号相同并不表示 API 相同：检出的源码可能包含尚未发布的改动。下表只比较列出的用例。请从同一发行物选取全部运行时包，并核对已安装软件包的导出。
+
+使用 npm 0.8.1 时，在复制源码参考中的示例前，请先核对安装包中的类型声明。
+
+- `createCompiler()` 及 `project()` 所用的编译器新增了 `describe`。已发布版本没有这个方法。
+- 在 0.8.1 中，用 `createSourceCache().begin().getDeclaration(key)` 读取声明，用 `saveDeclaration(key, extraction)` 保存。只有源码版支持 `loadDeclaration(persistentKey)` 和 `saveDeclaration` 的第三个参数。
+- `SiteSsrInput` 新增了 `requestOnly`。使用 0.8.1 时请省略该字段。
 
 | 任务                  | npm 0.3.0                                                  | npm 0.4.0                                           | npm 0.8.1 和源码                        |
 | --------------------- | ---------------------------------------------------------- | --------------------------------------------------- | --------------------------------------- |
@@ -52,7 +58,7 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 0.5.0 包含 [Astro 适配器](/zh-CN/framework/hosts/astro/) 和 React Site 渲染器。要试用尚未发布的功能，在同一个源码检出中运行 `bun run release:pack <directory>` 构建 tarball，再从该目录安装项目用到的全部 Docs SDK 包。[待发布的 changeset](https://github.com/LioRael/docs-sdk/tree/main/.changeset)记录了尚未发布的改动。
 
-兼容性检查在独立项目中安装 0.3.0、0.4.0 和 0.8.1 的 tarball，核对 npm 锁文件中的完整性值，并对工作区构建运行相同的用例。检查覆盖换行符保留、过期写入、固定修订版、失效链接、配置导出和 Workbench 路由。对于 `docs start` 和 `--renderer react`，检查只确认命令是否可用、参数能否被解析。请在自己的宿主项目中运行构建以验证渲染效果。
+对照验证在干净项目中安装 0.3.0、0.4.0 和 0.8.1 的 registry tarball，核对 npm 锁文件中的完整性值，并用工作区构建运行相同的用例。用例覆盖保留原始换行的 Markdown 编辑、过期写入、固定的公开版本、配置导出、开发时的 Workbench 路由、`docs start`，以及创建工具是否接受 `--renderer`。结论仅适用于这些用例。
 
 ## Workbench [#workbench]
 
@@ -83,6 +89,8 @@ Node 包为工作区包提供具名能力入口，例如 `@docs-sdk-dev/node/int
 React 应用使用文档组件时，从宿主样式表入口导入 `@docs-sdk-dev/react/styles.css`。在 Next.js App Router 的根布局导入 `@docs-sdk-dev/next/styles.css`，即可加载默认样式。使用自定义视觉主题的接入方可通过 `@docs-sdk-dev/react/ui-sdk-layout.css` 和 `@docs-sdk-dev/solid/ui-sdk-layout.css` 使用共享的交互布局样式。
 
 宿主作者也可直接加载 `@docs-sdk-dev/web/site.css` 和 `@docs-sdk-dev/web/default-theme.css`。`@docs-sdk-dev/web/ui-sdk-layout.css` 提供共享交互样式。`@docs-sdk-dev/web/fonts.css` 定义随包字体并引用 `@docs-sdk-dev/web/fonts/*`。已加载完整宿主主题时，沿用主题自身的导入。
+
+Editor 草稿尚未发布到 npm。启用后，本地 DevTools 只在开发环境编译 `@docs-sdk-dev/editor/browser` 并加载 `@docs-sdk-dev/editor/editor.css`；生产站点不需要这两个资源。
 
 Islands Site 的样式位于 `@docs-sdk-dev/web/islands.css`，字体定义位于 `@docs-sdk-dev/web/islands-fonts.css`。自定义宿主使用内置 Islands 布局时，在 Site 基础样式之后加载这两个文件。
 

@@ -71,7 +71,9 @@ export default defineNavigation([
 
 在文档 ID 后加上锚点即可链接到其中的标题，例如 `nav.document("handbook/operations/backup#restore")`。每个版本都会链接到自己页面上的同一锚点。未设置 `title` 时，导航项使用该版本的标题文字。若某个版本缺少该锚点，构建会报告错误，因此请用 `## 恢复 [#restore]` 为翻译后的标题保留相同 ID。`nav.link` 中的 URL 在所有版本中保持不变。
 
-## 移动已发布的页面 [#move-a-published-page]
+## 页面改名后保留原链接 [#move-a-published-page]
+
+移动页面或更改文件名时，保留文档 ID，为旧网址添加重定向。用之前收藏的标题链接检查页面和锚点。
 
 读者可能已经收藏了旧地址。在项目配置中将旧地址重定向到新地址，并更新站内链接。
 
@@ -121,6 +123,25 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 默认 Site 主题会把命名为 `header` 和 `sidebar` 的视图分别放在页头和侧栏。只有目录、没有声明对应视图或预设时，这些区域留空。
 
 在 `site/theme.tsx` 的主题插槽里调用 `navigationView(name, options)`，可以把命名视图放在所需位置，并用 `presentation` 选择树（`tree`）、链接（`links`）或下拉（`picker`）。`navigation.desktop` 和 `navigation.mobile` 可以分别替换桌面侧栏和手机抽屉的内容。
+
+以下示例在页头显示栏目链接，在页头和抽屉中提供语言切换，并在正文前列出当前可用的版本。
+
+```tsx title="site/theme.tsx"
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  slots: {
+    "header.navigation": ({ navigationView }) =>
+      navigationView?.("sections", { presentation: "links", label: "Sections" }),
+    "header.dimensions": ({ dimensionControls }) =>
+      dimensionControls?.("header", "locale", { presentation: "picker" }),
+    "navigation.drawer": ({ dimensionControls }) =>
+      dimensionControls?.("drawer", "locale", { presentation: "picker" }),
+    "article.before": ({ dimensionControls }) =>
+      dimensionControls?.("article", "version", { presentation: "links", unavailable: "hide" }),
+  },
+})
+```
 
 用 `dimensionControls("header", "locale", { presentation: "picker" })` 在 `header.dimensions` 放语言下拉，或在文章插槽里放版本链接。语言切换会查找同一版本的译文。设置 `unavailable: "disable"` 可以在下拉里显示不可用的选项。需要全部版次的直达链接时，可以调用 `editionList?.()`。
 

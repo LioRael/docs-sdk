@@ -75,6 +75,7 @@ export function createDevBuilder(root: string, ssr = false, workbench = false) {
         snapshot,
         {
           includeDrafts: true,
+          editorSource: workbench,
           accessSsr: true,
           ...(ssr && { ssr, requestOnly: true, stateRoot }),
           projections,

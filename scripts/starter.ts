@@ -47,7 +47,6 @@ async function createStarter(target: string) {
     "tsconfig.package.json",
     "tsconfig.packages.json",
     "tsdown.config.ts",
-    "scripts/build-workbench.mjs",
     "packages",
     "site",
     "content/templates/components.json",

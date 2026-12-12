@@ -29,6 +29,7 @@ export { buildPhases, startBuildPhase, type BuildPhaseProfile } from "./build-ph
 export interface BuildOptions {
   phasesMs?: BuildPhaseProfile
   includeDrafts?: boolean
+  editorSource?: boolean
   experimentalMarkdown?: boolean
   projections?: ProjectionCache
   assemblies?: ReturnType<typeof createPageAssemblyCache>
@@ -50,6 +51,7 @@ export async function buildSnapshot(
   {
     phasesMs,
     includeDrafts,
+    editorSource,
     experimentalMarkdown,
     projections,
     assemblies,
@@ -108,6 +110,7 @@ export async function buildSnapshot(
     projections: canReuseCompiled
       ? (projections ?? disk?.cache ?? createProjectionCache())
       : undefined,
+    editorSource,
     assemblies: pageAssemblies,
     parsePlainMarkdown,
     sourceAssemblies: assemblies,

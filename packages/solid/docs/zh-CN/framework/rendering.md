@@ -17,7 +17,7 @@ export function embeddedHelp(manifest: Manifest, readText: (path: string) => Pro
 
 `runtime.resolvePage({ identity, context })` 可以直接从清单获得标题、上下文和能力信息。需要正文时再调用 `page.read()`，也可以用 `page.read(section)` 仅读取一节。对不在授权视图中的文档，解析返回 `not-found`。
 
-## 在服务端渲染指南
+## 在 Solid 服务端渲染文档
 
 在 Solid 应用的服务端渲染帮助文章时，由应用的请求处理器把 URL 映射到文档标识。发布物没有匹配文章时返回 404，否则将指南嵌入宿主布局并返回 HTML。文档变更时重新构建发布物。用 `curl` 请求文章路由，在响应正文中查找指南中的一句话。
 
