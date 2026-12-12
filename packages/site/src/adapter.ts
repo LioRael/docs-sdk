@@ -108,6 +108,7 @@ export async function buildSiteAssets(
     local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }
     components?: WebComponentModules
     [clientFeaturesOption]?: {
+      editorSource: boolean
       required: readonly ClientFeature[]
       withTheme?: readonly ClientFeature[]
     }
@@ -180,7 +181,6 @@ export async function buildSiteAssets(
       JSON.stringify({
         format: 3,
         renderer: framework,
-        dev: !!options.dev,
         recordGraph,
         capturedModules: !!options.moduleSource,
         sourceRoot: !!options.prepareSourceRoot,
@@ -423,7 +423,7 @@ export async function buildSiteAssets(
         ...frameworks,
         solid?.(solidOptions),
         examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
-        clientFeaturesPlugin(clientFeatures, framework, !!options.dev),
+        clientFeaturesPlugin(clientFeatures, framework, !!features?.editorSource),
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
         themePlugin(

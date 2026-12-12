@@ -293,7 +293,7 @@ export const clientFeaturesOption: unique symbol = Symbol()
 export function clientFeaturesPlugin(
   enabled: readonly ClientFeature[] | undefined,
   framework: "solid" | "react",
-  development: boolean,
+  editorSource: boolean,
 ): Plugin {
   const specifier = "virtual:docs-client-features"
   const id = "\0" + specifier
@@ -316,7 +316,7 @@ export function clientFeaturesPlugin(
           return `export const ${feature} = ${loader}`
         })
         .join("\n")
-      return `export const development = ${development}\n${loaders}`
+      return `export const editorSource = ${editorSource}\n${loaders}`
     },
   }
 }

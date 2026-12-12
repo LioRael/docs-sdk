@@ -1,4 +1,4 @@
-import { development } from "virtual:docs-client-features"
+import { editorSource } from "virtual:docs-client-features"
 import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
 import { canonicalContextUrl, managerChange, scoped, withPageContext } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
@@ -123,7 +123,7 @@ export function mountRoutes(options: {
     const contextChange = mode === "context"
     const preserve = refresh || contextChange
     const blocked = () => {
-      if (!development) return false
+      if (!editorSource) return false
       const event = refresh ? "docs:before-dev-update-commit" : "docs:before-page-change"
       if (dispatchEvent(new Event(event, { cancelable: true }))) return false
       // A history traversal has already changed the URL. Keep the displayed

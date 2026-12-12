@@ -1,8 +1,8 @@
 import { capture, type Snapshot } from "@docs-sdk-dev/node/internal/project"
 import { buildSnapshot, type BuildOptions } from "@docs-sdk-dev/node/internal/site-build"
-import { withLiveThemeStyles, withWeb } from "./web.js"
+import { siteWeb } from "./web.js"
 
-export { withWeb }
+export const withWeb = siteWeb(false, false)
 
 export function buildProjectSnapshot(
   root: string,
@@ -12,7 +12,7 @@ export function buildProjectSnapshot(
 ) {
   return buildSnapshot(root, snapshot, {
     ...options,
-    withWeb: liveThemeStyles ? withLiveThemeStyles : withWeb,
+    withWeb: siteWeb(liveThemeStyles, options.editorSource === true),
   })
 }
 

@@ -28,11 +28,13 @@ import { webModules } from "@docs-sdk-dev/node/internal/web-build"
 import { siteViteConfig } from "./vite-options.js"
 import { prepareSiteAccessBundle } from "./server-renderer.js"
 
-export const withWeb: WithWeb = (...args) => buildWeb(false, args)
-export const withLiveThemeStyles: WithWeb = (...args) => buildWeb(true, args)
+export function siteWeb(liveThemeStyles: boolean, editorSource: boolean): WithWeb {
+  return (...args) => buildWeb(liveThemeStyles, editorSource, args)
+}
 
 async function buildWeb(
   liveThemeStyles: boolean,
+  editorSource: boolean,
   [
     root,
     snapshot,
@@ -388,6 +390,7 @@ async function buildWeb(
         scopedThemes: [...scopedThemes].sort(([a], [b]) => a.localeCompare(b)),
         components,
         [clientFeaturesOption]: {
+          editorSource,
           required: clientFeatures(customMarkup),
           ...(themeMarkup && !customMarkup && { withTheme: clientFeatures(true) }),
         },
