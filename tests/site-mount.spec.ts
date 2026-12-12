@@ -86,6 +86,7 @@ test("the published site navigates, searches and renders examples beneath its de
       const fontStyles = sheets.find(({ text }) => /Inter-[a-f0-9]{12}\.woff2/.test(text))
       expect(fontStyles).toBeDefined()
       const publishedAssets = await readdir(resolve(root, "dist/site/assets"))
+      expect(publishedAssets.some((file) => /^Geist-Latin-.*\.woff2$/.test(file))).toBe(true)
       const noticePath = publishedAssets.find((file) => /^Inter-OFL-[a-f0-9]{12}\.txt$/.test(file))
       expect(noticePath).toBeDefined()
       expect(fontStyles?.text).not.toContain("PREAMBLE")
@@ -98,7 +99,7 @@ test("the published site navigates, searches and renders examples beneath its de
         await page.evaluate(async () => {
           await document.fonts.ready
           return [...document.fonts].some(
-            (font) => font.family === "Inter" && font.status === "loaded",
+            (font) => font.family === "DocsInter" && font.status === "loaded",
           )
         }),
       ).toBe(true)
