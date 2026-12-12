@@ -669,7 +669,10 @@ export async function writeOutputs(
     urls,
   }: OutputOptions = {},
   builders: OutputBuilders = {},
-  semantics = validateSemantics(documents, {
+  semantics: {
+    index: SemanticIndex
+    report?: ReturnType<typeof checkContracts>
+  } = validateSemantics(documents, {
     entities,
     relations,
     contracts,
@@ -682,6 +685,7 @@ export async function writeOutputs(
     accessDelivery,
   }),
   selected = publicationTargets(publication),
+  previewRoute?: string,
 ) {
   if (ssr) documents = web?.prepareCode?.(documents) ?? documents
   const publicFiles = assetFiles(snapshot, sourceAssets)
@@ -698,7 +702,9 @@ export async function writeOutputs(
   )
   const redirects = accessDelivery
     ? accessDelivery.view.redirects
-    : checkSite(documents, declared, publicFiles, { editions, dimensions, urls, generatedAssets })
+    : previewRoute
+      ? projectRedirects(documents, declared, editions, dimensions, urls)
+      : checkSite(documents, declared, publicFiles, { editions, dimensions, urls, generatedAssets })
   if (accessDelivery) {
     const { definition } = accessDelivery
     checkSite(accessDelivery.documents, definition.redirects, accessDelivery.files, {
@@ -875,6 +881,14 @@ export async function writeOutputs(
       ]
     }),
   )
+  const pathsFor = (locales: string[]) =>
+    Object.fromEntries(
+      (locales.length ? [...locales, ...(scoped ? ["all"] : [])] : ["all"]).map((key) => [
+        key,
+        `/search/${key}/`,
+      ]),
+    )
+  let searchPaths: Record<string, string>
   const render = async (
     web: WebBuild,
     document: Document,
@@ -956,8 +970,66 @@ export async function writeOutputs(
       throw error
     }
   }
+  // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
+  // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
+  // would make memory grow with the site.
+  const directories = new Map<string, Promise<unknown>>()
+  const inFlight: Promise<void>[] = []
+  let writeError: unknown
+  async function write(file: string, contents: string | Uint8Array) {
+    const target = join(output, file)
+    const directory = dirname(target)
+    let ready = directories.get(directory)
+    if (!ready) directories.set(directory, (ready = mkdir(directory, { recursive: true })))
+    inFlight.push(
+      ready
+        .then(() => writeFile(target, contents))
+        .catch((error) => {
+          writeError ??= error
+        }),
+    )
+    if (inFlight.length >= 32) await flush()
+  }
+  async function flush() {
+    await Promise.all(inFlight.splice(0))
+    if (writeError !== undefined) throw writeError
+  }
   if (redirects.length) manifest.redirects = redirects
   const { index, report } = semantics
+  // An isolated dev mount only needs the selected SSR page, its context variants and assets.
+  // Never encode or activate whole-site indexes from metadata-only siblings.
+  if (previewRoute && web) {
+    if (publicFiles) checkPublic(publicFiles, documents, redirects)
+    const document = documents.find((page) => page.route === previewRoute)!
+    const languages = [
+      ...new Set(
+        documents.flatMap(({ identity }) =>
+          identity.dimensions[localeKey] ? [identity.dimensions[localeKey]] : [],
+        ),
+      ),
+    ]
+    searchPaths = pathsFor(languages.length > 1 ? languages.sort() : [])
+    await render(web, document, { root, preview: true })
+    for (const { requested, file } of contextualPages.get(document.route) ?? [])
+      await render(web, document, {
+        root,
+        preview: true,
+        renderContext: requested,
+        contextPage: file,
+      })
+    await web.prepareSsr(serverStage(output), {
+      requestOnly: true,
+      documents,
+      revision,
+      pages: serverPages,
+    })
+    for (const [path, bytes] of sourceAssets ?? []) await write(path, bytes)
+    for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice(7), bytes)
+    await write("manifest.json", JSON.stringify(manifest))
+    await flush()
+    return
+  }
+  if (!report) throw new Error("Missing publication contract report")
   const semantic = builders.semantic
     ? builders.semantic(index)
     : encodeSemanticShards(index, { digest })
@@ -1023,12 +1095,7 @@ export async function writeOutputs(
       return valid.length ? [[document.route, valid] as const] : []
     }),
   )
-  const searchPaths = Object.fromEntries(
-    (locales.length ? [...locales, ...(scoped ? ["all"] : [])] : ["all"]).map((key) => [
-      key,
-      `/search/${key}/`,
-    ]),
-  )
+  searchPaths = pathsFor(locales)
   if (snapshot && !accessDelivery)
     manifest.snapshot = {
       schemaVersion: 1,
@@ -1057,30 +1124,6 @@ export async function writeOutputs(
       },
       ...toolchainState(snapshot.files),
     }
-  // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
-  // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
-  // would make memory grow with the site.
-  const directories = new Map<string, Promise<unknown>>()
-  const inFlight: Promise<void>[] = []
-  let writeError: unknown
-  async function write(file: string, contents: string | Uint8Array) {
-    const target = join(output, file)
-    const directory = dirname(target)
-    let ready = directories.get(directory)
-    if (!ready) directories.set(directory, (ready = mkdir(directory, { recursive: true })))
-    inFlight.push(
-      ready
-        .then(() => writeFile(target, contents))
-        .catch((error) => {
-          writeError ??= error
-        }),
-    )
-    if (inFlight.length >= 32) await flush()
-  }
-  async function flush() {
-    await Promise.all(inFlight.splice(0))
-    if (writeError !== undefined) throw writeError
-  }
   const writeHeadingMarkdown = createHeadingMarkdownWriter(write)
   try {
     if (
@@ -1255,6 +1298,7 @@ export async function writeOutputs(
         if (documents.length && !hasHome && first && first.route !== "/")
           serverPages.push({ ...first, route: "/" })
         await web.prepareSsr(serverStage(output), {
+          requestOnly,
           documents,
           revision,
           pages: serverPages,
@@ -1717,6 +1761,7 @@ export async function preparePublication(
   const defaultSidebar = site.sidebar === undefined ? "scoped" : undefined
   const revision = digestCanonicalArray([
     "artifact-inventory-v12",
+    ...(options.requestOnly ? ["on-demand-code-blocks"] : []),
     snapshot.revision,
     documents,
     web?.identity ?? "portable",
@@ -2029,5 +2074,66 @@ export async function publish(
     webCache: webCache as "hit" | "miss" | "off",
     ...(webCacheReason && { webCacheReason }),
     ...(devProxy && { devProxy }),
+  }
+}
+
+/** Stage a single route outside publication history. Only the dev host can open it. */
+export async function prepareDevRoute(
+  root: string,
+  stateRoot: string,
+  directory: string,
+  snapshot: Snapshot,
+  definition: import("./load-config.js").ProjectDefinition,
+  documents: Document[],
+  route: string,
+  withWeb: WithWeb,
+) {
+  const options = publicationOptions(definition)
+  const plan = planProjectPublication(snapshot, documents, definition, options.publication)
+  const target = documents.find((page) => page.route === route)
+  if (!target || plan.access || plan.targets.custom.size || !plan.targets.targets.has("web")) return
+  const revision = digest(canonicalJson([snapshot.revision, route]))
+  const site = siteSettings(definition.site)
+  const metadata = await prepareMetadata({
+    documents,
+    previewRoute: route,
+    root,
+    snapshot,
+    site: { name: site.title, root: site.root, image: site.image },
+    definition,
+    runtime: true,
+  })
+  const { index } = analyzeProjectSemantics(documents, definition, { derivations: false })
+  await withDelivery(
+    root,
+    snapshot,
+    documents,
+    { ...options, dev: true },
+    async (output, web) => {
+      if (!web) throw new Error("Missing SSR adapter")
+      await web.prepareSsrBundle(serverStage(output))
+      await writeOutputs(
+        output,
+        documents,
+        revision,
+        web,
+        { ...options, snapshot, ssr: true, requestOnly: true, metadata },
+        {},
+        { index },
+        plan.targets,
+        route,
+      )
+      await mkdir(join(directory, "dist/server"), { recursive: true })
+      await rename(serverStage(output), join(directory, "dist/server", revision))
+      await rename(output, join(directory, revision))
+    },
+    stateRoot,
+    withWeb,
+    plan,
+  )
+  const sealed = await sealArtifacts(join(directory, revision), revision)
+  return {
+    revision,
+    files: Object.keys(sealed.inventory.files).filter((file) => file !== "manifest.json"),
   }
 }

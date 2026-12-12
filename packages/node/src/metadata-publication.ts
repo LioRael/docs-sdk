@@ -70,6 +70,7 @@ function robotsRules(
 
 export async function prepareMetadata({
   documents,
+  previewRoute,
   site,
   definition,
   snapshot,
@@ -81,6 +82,8 @@ export async function prepareMetadata({
   onOgCache,
 }: {
   documents: readonly Document[]
+  /** Keep alternate editions and breadcrumb parents in scope, but prepare only this page’s image. */
+  previewRoute?: string
   site: { name: string; root?: string; image?: string }
   definition?: ProjectDefinition
   snapshot?: Snapshot
@@ -160,6 +163,7 @@ export async function prepareMetadata({
       ...(access && !checkOnly ? {} : { layers, sources, diagnostics }),
     }
     pages[document.key] = page
+    if (previewRoute && document.route !== previewRoute) continue
     if (!lazy || !image || !metadata.openGraph) continue
     if (image.generated.fallback) page.imageFallback = image.generated.fallback.url
     try {

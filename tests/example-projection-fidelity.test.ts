@@ -2,7 +2,13 @@ import { readCollection } from "./fixtures/read-collection.ts"
 import { inlineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { componentRegistry, createCompiler, defineExample, type Artifact } from "@docs-sdk-dev/core"
+import {
+  componentRegistry,
+  createCompiler,
+  createProjectionCache,
+  defineExample,
+  type Artifact,
+} from "@docs-sdk-dev/core"
 import type { LiteralBlock } from "@docs-sdk-dev/reader/content-schema"
 
 test("example fallback blocks retain native players, outline contributions, loss evidence and resolved links in every placement", async () => {
@@ -114,7 +120,8 @@ test("combining registered example groups retains their shared group fallback an
 })
 
 test("recreated example groups keep shared variants and distinct group fallbacks", async () => {
-  const compiler = createCompiler(async () => ({ text: "", revision: "r" }))
+  const cache = createProjectionCache()
+  const makeCompiler = () => createCompiler(async () => ({ text: "", revision: "r" }), cache)
   const collection = {
     id: "samples",
     scope: "guide",
@@ -144,9 +151,15 @@ test("recreated example groups keep shared variants and distinct group fallbacks
       ],
     },
   }
-  const documents = await compiler.collection(collection, await readCollection(collection), {
-    definitionRevision: "d",
-  })
+  const compile = async () =>
+    makeCompiler().collection(collection, await readCollection(collection), {
+      definitionRevision: "d",
+    })
+  const documents = await compile()
+  const { hits, misses } = cache.stats()
+  await compile()
+  assert.equal(cache.stats().misses, misses)
+  assert.ok(cache.stats().hits >= hits + 3)
   assert.deepEqual(
     documents.map((document) => {
       const example = document.sections[0]!.artifacts[0]!.example!

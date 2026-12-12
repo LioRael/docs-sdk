@@ -1,5 +1,9 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { createPageAssemblyCache } from "../packages/node/src/page-assembly-cache.ts"
 import { defineSource } from "@docs-sdk-dev/core/sources"
 import { createSourceCache } from "../packages/node/src/source-cache.ts"
 import { sourceSession } from "../packages/node/src/source-session.ts"
@@ -374,4 +378,55 @@ test("installed declaration extraction survives a project data edit and follows 
     text: "sixth",
   })
   assert.equal(extractions, 5)
+})
+
+test("dev restarts reuse committed declarations and recheck missing and changed inputs", async (t) => {
+  const declarationRoot = await mkdtemp(join(tmpdir(), "docs-declarations-"))
+  t.after(() => rm(declarationRoot, { recursive: true, force: true }))
+  const files = new Map([["fallback.d.ts", "fallback"]])
+  let extractions = 0
+  async function restart(version = "1", commit = true): Promise<unknown> {
+    const cache = createPageAssemblyCache({ declarationRoot }).sources!.begin()
+    const from = defineSource({
+      cache: { inputs: "context", version },
+      async load(context) {
+        const data = await context.memoizeDeclarations!("types", (read) => {
+          extractions++
+          return (read("preferred.d.ts") ?? read("fallback.d.ts"))!.text
+        })
+        return { records: [{ id: "one", title: "One", data }] }
+      },
+    })
+    const group = { id: "group", from }
+    const session = sourceSession(
+      async () => {
+        throw Error("Unexpected read")
+      },
+      [],
+      (path) => {
+        const text = files.get(path)
+        return text === undefined ? undefined : { text, revision: text }
+      },
+      [group],
+      true,
+      { cache, hostRevision: "host" },
+    )
+    const records = await session.select(group)
+    if (commit) await cache.commit()
+    return records[0]!.data
+  }
+  assert.equal(await restart(), "fallback")
+  assert.equal(await restart(), "fallback")
+  assert.equal(extractions, 1)
+  files.set("preferred.d.ts", "preferred")
+  assert.equal(await restart("1", false), "preferred")
+  assert.equal(await restart(), "preferred")
+  assert.equal(extractions, 3)
+  files.set("preferred.d.ts", "updated")
+  assert.equal(await restart(), "updated")
+  assert.equal(await restart("2"), "updated")
+  assert.equal(extractions, 5)
+  await writeFile(join(declarationRoot, ".docs-sdk/cache/declarations/v1.json"), "damaged")
+  assert.equal(await restart("2"), "updated")
+  assert.equal(extractions, 6)
 })

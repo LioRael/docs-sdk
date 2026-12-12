@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { setTimeout as delay } from "node:timers/promises"
-import { watchProjectInputs } from "../packages/node/src/watch-inputs.ts"
+import { watchInputs, watchProjectInputs } from "../packages/node/src/watch-inputs.ts"
 
 test("content writes and atomic directory updates publish the final inputs", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-watch-inputs-"))
@@ -112,6 +112,37 @@ test("atomic file replacement is observed without following external directory l
   await writeFile(join(generated, "index.html"), "Generated page")
   await delay(350)
   assert.equal(built.length, settled)
+})
+
+test("exhausted watches switch to polling without queuing another initial build", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-watch-limit-"))
+  let attempts = 0
+  let changes = 0
+  const watcher = watchInputs(
+    root,
+    (path) => path === "page.md",
+    () => {
+      changes++
+    },
+    () => {
+      attempts++
+      throw Object.assign(new Error("Watch limit"), { code: "EMFILE" })
+    },
+  )
+  t.after(async () => {
+    watcher.close()
+    await rm(root, { recursive: true, force: true })
+  })
+  await writeFile(join(root, "page.md"), "Initial")
+  watcher.refresh()
+  await writeFile(join(root, "ignored"), "Generated")
+  watcher.poll()
+  await delay(150)
+  assert.equal(changes, 0)
+  await writeFile(join(root, "page.md"), "Changed")
+  for (let n = 0; !changes && n < 80; n++) await delay(25)
+  assert.equal(changes, 1)
+  assert.equal(attempts, 1)
 })
 
 test("an idle watcher does not reschedule builds when native handles are unavailable", async (t) => {
