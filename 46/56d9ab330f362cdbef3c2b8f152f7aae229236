@@ -1,0 +1,46 @@
+packages/site/assets/install-motion.ts
+  s_c4731bcf6b9d28::t_7b7381431c1ab0 3
+packages/web/styles/islands.css
+  s_c4731bcf6b9d28::t_a28c4fd3adb4b1 2228-2230
+packages/site/assets/install-motion.css
+  s_c4731bcf6b9d28::t_7b7381431c1ab0 1-15
+packages/site/assets/routes.ts
+  s_c4731bcf6b9d28::t_5531e6ec77407e 167
+  s_c4731bcf6b9d28::t_a28c4fd3adb4b1 189
+  s_c4731bcf6b9d28::t_5e18c45d444895 159,161-166,168,193,198
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_c4731bcf6b9d28::t_0513aacb4e3fab 25,35,37,39
+apps/web/content/pages/site/appearance.md
+  s_c4731bcf6b9d28::t_8504dc2ff0e316 26,36,38,40
+packages/site/assets/navigation-hover.ts
+  s_c4731bcf6b9d28::t_2ced0b4504683a 1-2
+packages/site/assets/navigation-hover.css
+  s_c4731bcf6b9d28::t_e141ce2d3d8006 1-7
+packages/site/assets/route-transition.ts
+  s_c4731bcf6b9d28::t_5531e6ec77407e 86,89-91,110,132
+  s_c4731bcf6b9d28::t_a28c4fd3adb4b1 146,148-152
+  s_c4731bcf6b9d28::t_4695c38ef6ca95 27-28,34-49
+  s_c4731bcf6b9d28::t_6d857101d8c310 4,7,9-10,133-135,144-145,153-160
+  s_c4731bcf6b9d28::t_8955afa1de1709 5-6,11-25,29-33,50,84
+  s_c4731bcf6b9d28::t_bb9f70da0bfd60 8,62-70,142-143,147
+  s_c4731bcf6b9d28::t_3fa3347e39b5b5 26
+  s_c4731bcf6b9d28::t_ae91f6bf4c0c6f 71-73,85,136-138,162-164
+apps/web/docs.derivations.json
+  s_c4731bcf6b9d28::t_80c6c38fc07e60 897
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4656d9ab330f362cdbef3c2b8f152f7aae229236",
+  "prompts": {},
+  "sessions": {
+    "s_c4731bcf6b9d28": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ffd-8a5b-7b33-be65-02a9d1434193",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

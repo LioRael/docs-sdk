@@ -1,0 +1,30 @@
+tests/official-navigation.spec.ts
+  s_da77e5b6e3fb0e::t_bd8f452e245a55 158-160
+packages/site/assets/examples.tsx
+  s_da77e5b6e3fb0e::t_bd8f452e245a55 17-18,339-345
+tests/example-discovery.spec.ts
+  s_da77e5b6e3fb0e::t_bd8f452e245a55 84-88,90-93
+  s_da77e5b6e3fb0e::t_3ed6bb502f8d2b 89
+tests/official-ui-reference.spec.ts
+  s_da77e5b6e3fb0e::t_bd8f452e245a55 266-267,417-418,521,524,526-528,543,548,576,581-584,589,737
+apps/web/content/examples/_components/storage-estimate.tsx
+  s_da77e5b6e3fb0e::t_10f659e1771c1a 8,11-12
+packages/site/src/workbench-bundle.ts
+  s_da77e5b6e3fb0e::t_4fbcc027d7d4f0 16-22,29-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f741d76dd5c1f63c5b2bd71475554ef8f1865b23",
+  "prompts": {},
+  "sessions": {
+    "s_da77e5b6e3fb0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a9-69f5-73b1-8bb3-a2f7731c7043",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

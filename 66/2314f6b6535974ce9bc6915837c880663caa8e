@@ -1,0 +1,27 @@
+.changeset/browser-typescript-provider.md
+  s_34df4e8eda88a6::t_6dca1ff0412248 1-5
+tests/browser-typescript.spec.ts
+  s_34df4e8eda88a6::t_6dca1ff0412248 1-33
+packages/typescript/src/index.ts
+  s_34df4e8eda88a6::t_b9350626b83cf5 1,5
+packages/typescript/README.md
+  s_34df4e8eda88a6::t_6dca1ff0412248 35-46
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_ebaca353bb7881 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "662314f6b6535974ce9bc6915837c880663caa8e",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

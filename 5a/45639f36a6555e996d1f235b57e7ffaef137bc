@@ -1,0 +1,29 @@
+packages/cli/docs/authoring.md
+  s_34df4e8eda88a6::t_9c08396005703a 152-160
+.changeset/changelog-release-notes.md
+  s_34df4e8eda88a6::t_76061b4e4fe9ec 1-6
+AGENTS.md
+  s_34df4e8eda88a6::t_2e08239d0f5a39 79
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_36fac6ff204949 142-154
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_166d74f9a19e1b 38-39,126,153-159,161,356-364
+tests/projection.test.ts
+  s_34df4e8eda88a6::t_a41fb947b97f68 167-184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5a45639f36a6555e996d1f235b57e7ffaef137bc",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

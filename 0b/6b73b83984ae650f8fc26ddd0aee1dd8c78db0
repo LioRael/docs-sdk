@@ -1,0 +1,27 @@
+README.md
+  s_34df4e8eda88a6::t_1e9ee42c7c4e9d 230
+.changeset/footnote-heading-reads.md
+  s_34df4e8eda88a6::t_12cf30298a7337 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_1e9ee42c7c4e9d 56
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_12cf30298a7337 91-94
+tests/read-heading.test.ts
+  s_34df4e8eda88a6::t_c5e60830d27095 60-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b6b73b83984ae650f8fc26ddd0aee1dd8c78db0",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

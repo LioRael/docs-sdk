@@ -1,0 +1,27 @@
+tests/react-starter.spec.ts
+  s_35a617958be516::t_5ff78e59d3a78a 287-289,291-296
+  s_35a617958be516::t_bfb752af0b119d 290
+tests/fixtures/site-resource-budgets.json
+  s_35a617958be516::t_88b6f3ac27855b 76
+packages/web/styles/islands.css
+  s_35a617958be516::t_2a23c32eee283e 3992
+  s_35a617958be516::t_398d9d32e6d929 3892,3895,3904,3908
+tests/example-projections.spec.ts
+  s_35a617958be516::t_4ab39954c8f401 94-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "114e8671ebc82c0bd756b06b0e8ce759e0aee9a0",
+  "prompts": {},
+  "sessions": {
+    "s_35a617958be516": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e00c679-0488-4750-a189-db6182bb31a2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

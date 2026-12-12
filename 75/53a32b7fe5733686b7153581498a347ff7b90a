@@ -1,0 +1,39 @@
+AGENTS.md
+  s_cd3d73251b851c::t_daa9546e8ca7d6 37
+README.md
+  s_cd3d73251b851c::t_28b7732cc69be7 163-166
+package.json
+  s_cd3d73251b851c::t_6bdbd54d7c283e 15
+packages/cli/README.md
+  s_cd3d73251b851c::t_a91bb7ee9040d1 15-16
+packages/cli/llms.txt
+  s_cd3d73251b851c::t_65983f9155bb88 1-152
+packages/cli/package.json
+  s_cd3d73251b851c::t_6884d1a620dbb2 15-16
+packages/cli/src/cli.ts
+  s_cd3d73251b851c::t_c06d973d824fcf 6,14,38-39
+packages/cli/src/guide.ts
+  s_cd3d73251b851c::t_b28a307b0b6879 1-61
+packages/cli/src/index.ts
+  s_cd3d73251b851c::t_99e737bff8945d 3
+scripts/test-pack.ts
+  s_cd3d73251b851c::t_1cccbb6dc5d7a4 155-157,177
+tests/guide.test.ts
+  s_cd3d73251b851c::t_6c1eb71b7783fc 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7553a32b7fe5733686b7153581498a347ff7b90a",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

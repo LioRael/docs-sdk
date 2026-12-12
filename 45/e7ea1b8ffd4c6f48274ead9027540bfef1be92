@@ -1,0 +1,19 @@
+tests/fixtures/framework-api.snapshot.json
+  s_a437cc7e732eb9::t_55c7a528540c5d 176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "45e7ea1b8ffd4c6f48274ead9027540bfef1be92",
+  "prompts": {},
+  "sessions": {
+    "s_a437cc7e732eb9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "772f5277-4091-474e-b86f-497a95236f6e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

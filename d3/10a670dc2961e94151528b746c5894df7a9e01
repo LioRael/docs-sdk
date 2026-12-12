@@ -1,0 +1,21 @@
+packages/cli/docs/editions.md
+  s_6d43b82b6c7de4::t_a3c6c04b93ea7d 103-104
+packages/cli/docs/generating-documentation.md
+  s_6d43b82b6c7de4::t_e6e3b5ac91525e 223
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d310a670dc2961e94151528b746c5894df7a9e01",
+  "prompts": {},
+  "sessions": {
+    "s_6d43b82b6c7de4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235e5-7ee8-7890-a786-72545e92ee02",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

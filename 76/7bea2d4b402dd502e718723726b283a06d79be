@@ -1,0 +1,30 @@
+packages/cli/src/fragment-edit.ts
+  s_34df4e8eda88a6::t_3c17726f59cee8 8
+  s_34df4e8eda88a6::t_783fb24d87885b 1-7,9-44
+tests/fragment-edit.test.ts
+  s_34df4e8eda88a6::t_3c17726f59cee8 1-34
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_3c17726f59cee8 53-80
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_d9004469a23a8f 15-20,35
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_3f5fbbfd6c5f3c 8,73-88
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_ebf0c7a6577747 37,40,42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "767bea2d4b402dd502e718723726b283a06d79be",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

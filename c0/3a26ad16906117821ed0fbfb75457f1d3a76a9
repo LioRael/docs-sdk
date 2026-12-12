@@ -1,0 +1,39 @@
+.changeset/nested-native-block-addresses.md
+  s_34df4e8eda88a6::t_35749691633dc1 1-6
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_85a66fe23f6753 100-105
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_9abd958462d18e 96-101
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_06abc819dd19df 53-65,68,75-77,90-92
+packages/cli/src/block-edit.ts
+  s_34df4e8eda88a6::t_0675435c769d47 2,6-7,20-32,34-36,41,51
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_bad31fb8a95b6d 19,84
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_2733ea70838124 8,27-30,80-91,94-97,103-104
+packages/core/src/content-json.ts
+  s_34df4e8eda88a6::t_ebff6e6e3e80bb 2,60-87,95-96,98,100-105,115,118,124
+packages/core/src/operations.ts
+  s_34df4e8eda88a6::t_2bd9b4d8b214e3 11-12,59-60,75-78
+tests/block-edit.test.ts
+  s_34df4e8eda88a6::t_66cd59e8960f0d 88-134
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_a3a1d65fbf2e9f 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c03a26ad16906117821ed0fbfb75457f1d3a76a9",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

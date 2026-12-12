@@ -1,0 +1,33 @@
+content/pages/guide/getting-started.md
+  s_82470075271117::t_8c5205e7621c15 27-29
+packages/cli/docs/getting-started.md
+  s_82470075271117::t_293c88915544db 23-25
+packages/cli/src/cli.ts
+  s_82470075271117::t_c605c850534c56 47-53
+packages/cli/src/commands.ts
+  s_82470075271117::t_22c67ae2763c13 14,49,77,95,103-105,134-146,163,226-227
+packages/cli/src/dev.ts
+  s_82470075271117::t_1e38986b1dd64b 64-121,324,326-327
+packages/cli/src/operations.ts
+  s_82470075271117::t_8e0dda6f4b91eb 9,865-886
+tests/commands.test.ts
+  s_82470075271117::t_8238ab14fc7929 12
+tests/progressive-start.test.ts
+  s_82470075271117::t_a8f6deaa00da17 6-7,23-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "861c704b624697936f12d3e7d85f9e94a716ba5f",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

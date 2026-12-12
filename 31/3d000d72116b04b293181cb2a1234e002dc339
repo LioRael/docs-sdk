@@ -1,0 +1,272 @@
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 64-67,69,154,157
+AGENTS.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 46-47,49,71
+tests/site.spec.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 2,39,44,51-52,55,65-69,89,133,151-152,207,322-336,400,403-405,408-410
+packages/cli/docs/configuration.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 3-17,20-25,77-80,82,124,127,129,137
+tsconfig.packages.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 12-17
+tests/editor.spec.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 39-40,43-44,89-90,106-107,123-124,127-128,134-135,165-166,249-250,264-265,282-283,307-308,335-336,363-364
+packages/framework-solid/LICENSE
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-21
+examples/content/src/help.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-2,8,41
+examples/embedded-solid/README.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-3
+packages/cli/skills/docs-sdk/SKILL.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 3,10-11,39,42
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 173
+packages/cli/src/snapshot-inputs.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 8
+packages/core/src/model.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-6
+packages/create/template/package.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 6-9,12
+packages/site/README.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-5
+packages/site/LICENSE
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-21
+packages/site/src/config.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1
+packages/create/template/AGENTS.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 6-8
+packages/cli/src/config.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-54
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 90,92-94
+packages/framework-solid/README.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-9
+packages/create/template/docs.config.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-3
+tests/workflow.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 119
+.changeset/docs-architecture-dx.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-10
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 17,25,45
+examples/editor/src/collaboration.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-62
+packages/cli/src/load-config.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-63
+examples/editor/index.html
+  s_34df4e8eda88a6::t_1c41629e3df3b1 6-9
+tests/content.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 92-100
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 335-336,344-345
+examples/embedded-solid/index.html
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1
+examples/content/src/sign-in.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-21
+packages/site/src/index.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-8
+content/settings.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-13
+examples/editor/collaboration.html
+  s_34df4e8eda88a6::t_1c41629e3df3b1 12,14
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 63
+docs.config.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-5
+packages/framework-solid/src/composition.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-7
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 13,21,41
+examples/blog/src/site.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 3-4,12,15-16,19,21-27,37,40
+packages/framework-solid/src/index.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-48
+packages/solid/src/index.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 155,182,206
+packages/solid/assets/navigation.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-19
+examples/embedded-solid/src/virtual.d.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-4
+content/pages/guide/api-reference.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 9-17,30-41
+packages/cli/docs/component-reference.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 5-20
+packages/cli/docs/deploy.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 13
+tests/create.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 16,19,21
+examples/blog/src/archive.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 6,56-62
+tests/root-config.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-35
+packages/core/src/editions.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 31,34
+packages/cli/src/index.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 7
+packages/core/src/collection-view.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-2,88-103
+packages/cli/package.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 23-24,45-50
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_1c41629e3df3b1 5-6,26
+packages/site/tsconfig.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-19
+packages/solid/tsconfig.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 17-19
+examples/content/content/project.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 3-4,41
+packages/cli/docs/contracts.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 19,21-24,27
+content/reference-collections.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-51
+packages/core/src/template.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 6-21,200
+examples/embedded-solid/src/help.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-33
+examples/editor/src/main.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-116
+content/project.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1,3-4,6,8-10
+packages/solid/assets/copy.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-31
+scripts/starter.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 16
+scripts/bench-site.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 30,42
+packages/solid/assets/search.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1,8,10,16,22-23,26,63,65,69
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 67
+content/pages/guide/component-reference.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 9-24
+packages/cli/docs/editions.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 10,20,22-25
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 38,320
+examples/embedded-solid/vite.config.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-25
+packages/site/src/cli.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-2
+packages/solid/assets/search-index.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-33
+.changeset/config.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 12-14
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-3,10,13,85,90,105-111,116-119,125,138-142,253,256
+packages/create/template/content/pages/guide/writing.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 21
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 60
+scripts/test-pack.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 13,46-61,68,75,241,243-249,254-259,262
+content/pages/guide/deploy.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 17
+packages/core/src/translations.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 38
+examples/embedded-solid/package.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-11
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 62,189-196
+packages/framework-solid/tsconfig.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-16
+packages/solid/assets/appearance.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-37
+packages/create/template/README.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 7,10
+packages/site/package.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-39
+packages/core/src/content.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 2,14,16,40
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 46
+tests/compact-navigation.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 27
+packages/solid/assets/render.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1,4,13,58,63,224
+tests/embedded-solid.spec.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-23
+packages/solid/assets/labels.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 104
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 121
+starter/AGENTS.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 6
+tests/collection-view.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 3,51-61
+  s_34df4e8eda88a6::t_a2384646bf9cb2 62
+packages/solid/assets/style.css
+  s_34df4e8eda88a6::t_1c41629e3df3b1 261,270,542,677,810-813,825-833
+examples/embedded-solid/src/app.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-30
+content/cli-reference.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 73
+packages/solid/assets/examples.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 4,41,70
+packages/create/src/cli.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 9
+examples/editor/vite.config.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1,76
+packages/create/template/content/pages/guide/introduction.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 7
+packages/solid/assets/client.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-2,10-16,19,22-24
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 58,185-192
+packages/solid/package.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 44-45
+tests/public.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 99
+content/pages/guide/editions.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 14,24,26-29
+packages/cli/docs/api-reference.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 5-13,26-37
+packages/framework-solid/package.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-38
+tests/starter.test.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 14,26
+packages/cli/docs/authoring.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 58-61,63,142,145
+content/pages/guide/configuration.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 7-21,24-29,81-84,86,128,131,133,141
+site/disclosure.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 2,14-17
+tests/site-mount.spec.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 19,41
+skills/docs-sdk/SKILL.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 3,10-11,39,42
+starter/docs.config.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-23
+packages/core/src/navigation.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 196-200
+packages/cli/src/guide.ts
+  s_34df4e8eda88a6::t_1c41629e3df3b1 39-41,67
+content/pages/guide/contracts.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 23,25-28,31
+packages/solid/assets/accordions.tsx
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-19
+packages/solid/README.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 3
+examples/editor/package.json
+  s_34df4e8eda88a6::t_1c41629e3df3b1 16-19
+README.md
+  s_34df4e8eda88a6::t_1c41629e3df3b1 7,9-11,27,34,36-37,40,90,94,100,106,116,140,162,165-167,228,250,303,306-308,311,400,410
+packages/cli/config-format.mjs
+  s_34df4e8eda88a6::t_1c41629e3df3b1 1-11
+bun.lock
+  s_34df4e8eda88a6::t_f177cb9625c5f7 44-45,56-65,133-142,152-162,168,255-256,261-262,265-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "313d000d72116b04b293181cb2a1234e002dc339",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

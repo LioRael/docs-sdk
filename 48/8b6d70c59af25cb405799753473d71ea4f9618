@@ -1,0 +1,21 @@
+.changeset/experience-authoring-reader.md
+  s_82470075271117::t_d4419b24b2eb96 10-11
+.changeset/hybrid-publication-and-hosts.md
+  s_82470075271117::t_e11defa78235fa 15-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "488b6d70c59af25cb405799753473d71ea4f9618",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

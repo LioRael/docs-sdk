@@ -1,0 +1,245 @@
+starter/docs.config.ts
+  s_1728d7067c5950::t_93bb409812fd33 1-12,15-23
+  s_1728d7067c5950::t_0c996d7609f038 13-14
+tests/site.spec.ts
+  s_1728d7067c5950::t_329827704125bd 203
+  s_1728d7067c5950::t_b483a16b6bed60 39,44,51-52,55,85,381,384-386,389-391
+tests/create.test.ts
+  s_1728d7067c5950::t_38947b6c33da7c 19
+  s_1728d7067c5950::t_93bb409812fd33 16,21
+tsconfig.packages.json
+  s_1728d7067c5950::t_38947b6c33da7c 12-17
+tests/root-config.test.ts
+  s_1728d7067c5950::t_e79896bdaf7cb7 1-32,34-35
+  s_1728d7067c5950::t_30e283d9d50861 33
+packages/site/src/index.ts
+  s_1728d7067c5950::t_38947b6c33da7c 4
+  s_1728d7067c5950::t_927becc7a6af1a 1-3,5-8
+packages/cli/src/web.ts
+  s_1728d7067c5950::t_93bb409812fd33 47
+examples/blog/src/site.ts
+  s_1728d7067c5950::t_329827704125bd 17,19,29,32
+  s_1728d7067c5950::t_4046dc774ee349 10
+packages/site/LICENSE
+  s_1728d7067c5950::t_38947b6c33da7c 1-21
+.changeset/config.json
+  s_1728d7067c5950::t_38947b6c33da7c 12-14
+packages/site/README.md
+  s_1728d7067c5950::t_38947b6c33da7c 1-3
+  s_1728d7067c5950::t_72482883950410 4-5
+packages/site/src/cli.ts
+  s_1728d7067c5950::t_38947b6c33da7c 1-2
+examples/embedded-solid/src/help.tsx
+  s_1728d7067c5950::t_329827704125bd 2-15,17-26
+  s_1728d7067c5950::t_1af15c646fba36 1,16
+packages/core/src/navigation.ts
+  s_1728d7067c5950::t_f4519102c6be91 196-200
+examples/blog/src/archive.ts
+  s_1728d7067c5950::t_329827704125bd 6,57-62
+  s_1728d7067c5950::t_a2ae4f545e1e87 56
+packages/cli/src/project.ts
+  s_1728d7067c5950::t_93bb409812fd33 142
+  s_1728d7067c5950::t_4126fd735618bb 2-3,13,116,141
+  s_1728d7067c5950::t_93776932b73bd7 1,105-107,109-111,118,125,138
+  s_1728d7067c5950::t_f4519102c6be91 10,117,139-140
+  s_1728d7067c5950::t_5661951e7c2790 108,119
+  s_1728d7067c5950::t_45a2c6c8207c4b 85,90,253,256
+packages/create/template/docs.config.ts
+  s_1728d7067c5950::t_38947b6c33da7c 1
+  s_1728d7067c5950::t_93bb409812fd33 2-3
+packages/create/template/package.json
+  s_1728d7067c5950::t_38947b6c33da7c 6-9,12
+packages/framework-solid/README.md
+  s_1728d7067c5950::t_329827704125bd 4-5
+  s_1728d7067c5950::t_38947b6c33da7c 1-3
+packages/site/package.json
+  s_1728d7067c5950::t_38947b6c33da7c 1-39
+scripts/test-pack.ts
+  s_1728d7067c5950::t_93bb409812fd33 72
+  s_1728d7067c5950::t_38947b6c33da7c 13,46-58,65,240
+  s_1728d7067c5950::t_a043616ce4139d 238,241-246,251-256,259
+packages/cli/package.json
+  s_1728d7067c5950::t_93bb409812fd33 45-48
+  s_1728d7067c5950::t_5661951e7c2790 23-24
+  s_1728d7067c5950::t_38947b6c33da7c 49-50
+examples/embedded-solid/vite.config.ts
+  s_1728d7067c5950::t_dc38d5e6b68247 1-5
+packages/cli/config-format.mjs
+  s_1728d7067c5950::t_5661951e7c2790 1-11
+scripts/starter.ts
+  s_1728d7067c5950::t_93bb409812fd33 16
+tests/collection-view.test.ts
+  s_1728d7067c5950::t_0c996d7609f038 3,51-61
+  s_1728d7067c5950::t_5db6d6356c70c5 62
+packages/cli/src/config.ts
+  s_1728d7067c5950::t_4126fd735618bb 46-49
+  s_1728d7067c5950::t_93bb409812fd33 2,6,8-14,16-45,53-54
+  s_1728d7067c5950::t_4a317aba7ceb33 1,3-5,7,15,50-52
+packages/solid/src/index.ts
+  s_1728d7067c5950::t_27fbb48c948fcf 137,163,187
+packages/site/tsconfig.json
+  s_1728d7067c5950::t_38947b6c33da7c 1-19
+packages/core/src/collection-view.ts
+  s_1728d7067c5950::t_329827704125bd 88-89,91-97,103
+  s_1728d7067c5950::t_4b9d22c5484474 1-2,90,98-102
+content/pages/guide/configuration.md
+  s_1728d7067c5950::t_0c996d7609f038 10,21,123,126,128,136
+  s_1728d7067c5950::t_5028cc6fb5b1d1 7-9,11-20,24-29
+packages/framework-solid/LICENSE
+  s_1728d7067c5950::t_38947b6c33da7c 1-21
+packages/framework-solid/src/index.ts
+  s_1728d7067c5950::t_38947b6c33da7c 1-2,4,8,17-20,27,29-33,35-37
+  s_1728d7067c5950::t_9d24b84c17c538 3,5-7,9-16,21-26,28,34
+packages/site/src/config.ts
+  s_1728d7067c5950::t_4126fd735618bb 1
+packages/framework-solid/package.json
+  s_1728d7067c5950::t_38947b6c33da7c 1-34
+packages/framework-solid/tsconfig.json
+  s_1728d7067c5950::t_38947b6c33da7c 1-16
+tests/starter.test.ts
+  s_1728d7067c5950::t_93bb409812fd33 14,26
+examples/embedded-solid/src/app.tsx
+  s_1728d7067c5950::t_dc38d5e6b68247 6
+  s_1728d7067c5950::t_b1a70068059ce8 1-5,7-19
+packages/cli/src/snapshot-inputs.ts
+  s_1728d7067c5950::t_93bb409812fd33 8
+packages/cli/src/load-config.ts
+  s_1728d7067c5950::t_4126fd735618bb 1-54,57-63
+  s_1728d7067c5950::t_997f7b373ac98a 55-56
+packages/cli/src/operations.ts
+  s_1728d7067c5950::t_0c996d7609f038 73,75-77
+.changeset/docs-architecture-dx.md
+  s_1728d7067c5950::t_590790d2e3fdb2 1-10
+README.md
+  s_1728d7067c5950::t_5915067d52b71f 7,9-11,38,92
+bun.lock
+  s_1728d7067c5950::t_281f51c0ddccdf 44-45,56-65,133-142,152-162,168,255-256,261-262,265-266
+content/cli-reference.ts
+  s_1728d7067c5950::t_0d6fd588dffb33 73
+content/pages/guide/primitives.md
+  s_1728d7067c5950::t_da01ce50e52dbd 189-196
+content/project.ts
+  s_1728d7067c5950::t_1a1cddbe825c3a 1,3-4,6,8-10
+content/reference-collections.ts
+  s_1728d7067c5950::t_6a573d044f481b 1-51
+content/settings.ts
+  s_1728d7067c5950::t_bf5b71c1f35b4f 1-13
+docs.config.ts
+  s_1728d7067c5950::t_2bbd03922c1868 1-5
+examples/editor/collaboration.html
+  s_1728d7067c5950::t_0580069b359cbb 12,14
+examples/editor/index.html
+  s_1728d7067c5950::t_21e95a19967690 6-9
+examples/editor/package.json
+  s_1728d7067c5950::t_1e75bc0a8ea01d 16-19
+examples/editor/src/collaboration.tsx
+  s_1728d7067c5950::t_eed457956cb4aa 1-2,48,61-62
+examples/editor/src/main.tsx
+  s_1728d7067c5950::t_e95cbe8dfe64b4 1-8,47,59-60,64-66,68,75,82,84,86,88,93-94,101-116
+examples/editor/vite.config.ts
+  s_1728d7067c5950::t_bf51d635d73854 1-4
+examples/embedded-solid/README.md
+  s_1728d7067c5950::t_39e01125a916b8 1-3
+examples/embedded-solid/index.html
+  s_1728d7067c5950::t_4279c107bbc39c 1
+examples/embedded-solid/package.json
+  s_1728d7067c5950::t_974a1fe3d10f2f 1-11
+packages/cli/docs/configuration.md
+  s_1728d7067c5950::t_2fd94a9df187b9 3-17,20-25,119,122,124,132
+packages/cli/docs/primitives.md
+  s_1728d7067c5950::t_2361231b2f4372 185-192
+packages/cli/llms.txt
+  s_1728d7067c5950::t_c3a62c41d6b70b 24
+packages/cli/skills/docs-sdk/SKILL.md
+  s_1728d7067c5950::t_f3c1e1bfb375bf 10-11
+packages/cli/src/guide.ts
+  s_1728d7067c5950::t_80b434056cf4a2 64
+packages/cli/src/impact.ts
+  s_1728d7067c5950::t_5c6b213c5e6871 173
+packages/cli/src/index.ts
+  s_1728d7067c5950::t_123833ebd1f531 7
+packages/cli/src/migrate.ts
+  s_1728d7067c5950::t_5bd591cf0138bb 302-303,311-312
+packages/core/src/content.ts
+  s_1728d7067c5950::t_6815f7706e12a1 2,14,16,40
+packages/core/src/editions.ts
+  s_1728d7067c5950::t_bea71147069111 31,34
+packages/core/src/model.ts
+  s_1728d7067c5950::t_25ca4b0b7f7755 1-6
+packages/core/src/template.ts
+  s_1728d7067c5950::t_8ef1365134e2d5 6-21,200
+packages/core/src/translations.ts
+  s_1728d7067c5950::t_3689765c0f3821 38
+packages/create/src/cli.ts
+  s_1728d7067c5950::t_97ac77a4cd2dae 9
+packages/create/template/AGENTS.md
+  s_1728d7067c5950::t_12f26c6d60ba34 6-8
+packages/create/template/README.md
+  s_1728d7067c5950::t_3e252dbb692fab 7,10
+packages/create/template/content/pages/guide/introduction.md
+  s_1728d7067c5950::t_5ac13c5c5f4b71 7
+packages/create/template/content/pages/guide/writing.md
+  s_1728d7067c5950::t_89822d16ce3757 21
+packages/solid/README.md
+  s_1728d7067c5950::t_ba9b67a5171a8e 3
+packages/solid/assets/appearance.tsx
+  s_1728d7067c5950::t_06e00c48ed3cda 1-37
+packages/solid/assets/client.tsx
+  s_1728d7067c5950::t_a7340fbc337514 43-44,47,70-72
+packages/solid/assets/copy.tsx
+  s_1728d7067c5950::t_5b2c0a5b7f7d17 1-3,13-15,17-29
+packages/solid/assets/examples.tsx
+  s_1728d7067c5950::t_4630f3de476081 4,41,70
+packages/solid/assets/labels.ts
+  s_1728d7067c5950::t_81235049122ed5 104
+packages/solid/assets/navigation.tsx
+  s_1728d7067c5950::t_4a9976df328b73 1-19
+packages/solid/assets/render.tsx
+  s_1728d7067c5950::t_756cb692877b14 1,4,13,58,63,204
+packages/solid/assets/style.css
+  s_1728d7067c5950::t_6d4484c877438a 252,261,531,666,811-819
+packages/solid/package.json
+  s_1728d7067c5950::t_e244f1607e1478 44-45
+packages/solid/tsconfig.json
+  s_1728d7067c5950::t_75c7eedfdc2f35 17-19
+scripts/bench-site.ts
+  s_1728d7067c5950::t_bc40f2cd346279 34
+site/disclosure.tsx
+  s_1728d7067c5950::t_c30b8f98c73636 2,14-17
+skills/docs-sdk/SKILL.md
+  s_1728d7067c5950::t_7c8e295955fc1e 10-11
+starter/AGENTS.md
+  s_1728d7067c5950::t_c729a373086644 6
+tests/commands.test.ts
+  s_1728d7067c5950::t_ac0f88f472fc16 46
+tests/compact-navigation.test.ts
+  s_1728d7067c5950::t_d8cfe96c219a9d 27
+tests/editor.spec.ts
+  s_1728d7067c5950::t_bea5c7cc43cf6f 11,39-40,43-44,89-90,106-107,123-124,127-128,134-135,165-166,206-207,221-222,239-240,264-265,292-293,320-321
+tests/embedded-solid.spec.ts
+  s_1728d7067c5950::t_58114c3eb1ce3a 1-18
+tests/migrate.test.ts
+  s_1728d7067c5950::t_9fdb66200c77f7 110
+tests/public.test.ts
+  s_1728d7067c5950::t_5b50a7692e9a25 99
+tests/site-mount.spec.ts
+  s_1728d7067c5950::t_d383a194c8c449 19,41
+tests/workflow.test.ts
+  s_1728d7067c5950::t_d061b8318d201b 119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "244159cddf95dc98e5e6ebce3e4893282cbb5cb2",
+  "prompts": {},
+  "sessions": {
+    "s_1728d7067c5950": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22182-99a5-7280-81f2-27c8db37c5d9",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

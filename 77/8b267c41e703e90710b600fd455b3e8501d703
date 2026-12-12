@@ -1,0 +1,50 @@
+tests/production-lifecycle.test.ts
+  s_34765956b6958a::t_99e64ec3ddee4c 44,76
+  s_34765956b6958a::t_5b5267e9c682bf 73,75,77-78,81-83
+  s_34765956b6958a::t_59c1cd030b74e2 174-196
+  s_34765956b6958a::t_f23813f673cabc 197
+tests/mcp.test.ts
+  s_34765956b6958a::t_aa2da1d7954e6f 278
+packages/core/src/events.ts
+  s_34765956b6958a::t_99e64ec3ddee4c 138
+packages/web/src/search-behavior.ts
+  s_34765956b6958a::t_5b5267e9c682bf 142,153,174,215
+apps/web/content/pages/framework/@locale=zh-CN/events.md
+  s_34765956b6958a::t_59c1cd030b74e2 17
+apps/web/content/pages/framework/events.md
+  s_34765956b6958a::t_59c1cd030b74e2 18
+packages/web/src/feedback.ts
+  s_34765956b6958a::t_5b5267e9c682bf 29,38
+.github/actions/docs-impact/action.yml
+  s_34765956b6958a::t_5b5267e9c682bf 117
+tests/commands.test.ts
+  s_34765956b6958a::t_aa2da1d7954e6f 80-81,106
+apps/web/content/extensions/cli-summaries.zh-CN.json
+  s_34765956b6958a::t_aa2da1d7954e6f 79
+tests/documentation-events.spec.ts
+  s_34765956b6958a::t_4fc448125188b9 1-55
+tests/fixtures/event-observer-site/content/guide/setup.md
+  s_34765956b6958a::t_2fed5e2f3d0e6e 1-3
+tests/fixtures/event-observer-site/content/guide/start.md
+  s_34765956b6958a::t_0b0c960f3482cb 1-7
+tests/fixtures/event-observer-site/site/plugins/document-events.client.ts
+  s_34765956b6958a::t_15d71872ce58de 1-32
+tests/fixtures/event-observer-site/site/plugins/document-events.tsx
+  s_34765956b6958a::t_68c43e1a80aaaa 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "778b267c41e703e90710b600fd455b3e8501d703",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+packages/solid/src/islands.ts
+  s_82470075271117::t_e740106ac2a8c7 7,33-42,52,89-92,95
+  s_82470075271117::t_81042832e8c368 4,6,22-26,32,43,57,62-64,68-72,78,81-84,100,144
+  s_82470075271117::t_e78579d6f6c663 65-67,97,108
+  s_82470075271117::t_91d4aef0be8a27 11-17,117-121
+packages/solid/package.json
+  s_82470075271117::t_81042832e8c368 140-143
+packages/core/src/components.ts
+  s_82470075271117::t_81042832e8c368 58,103
+tests/island-host.spec.ts
+  s_82470075271117::t_e78579d6f6c663 68
+  s_82470075271117::t_e740106ac2a8c7 26-63
+  s_82470075271117::t_9f1f62d3c86d09 1-25,64-67,69-73
+packages/core/src/markdown.ts
+  s_82470075271117::t_81042832e8c368 602,1043
+packages/solid/src/island-adapter.ts
+  s_82470075271117::t_81042832e8c368 1-22,25-34,36-38
+  s_82470075271117::t_e740106ac2a8c7 23-24,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7590f6f10e4c18bb9d181ec40cc400431544cf2",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

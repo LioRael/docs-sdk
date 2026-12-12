@@ -1,0 +1,41 @@
+packages/cli/src/operations.ts
+  s_9b9bf92fc6e66d::t_639c1b88513b3b 948,950-951,953,955,961-969,971
+content/pages/guide/agents.md
+  s_9b9bf92fc6e66d::t_639c1b88513b3b 16,20
+  s_9b9bf92fc6e66d::t_32e96c60349d2e 21
+packages/cli/tsconfig.json
+  s_9b9bf92fc6e66d::t_639c1b88513b3b 20-22
+tests/integration-recipe.test.ts
+  s_9b9bf92fc6e66d::t_639c1b88513b3b 6,41-42,61
+tests/context.test.ts
+  s_9b9bf92fc6e66d::t_771b59a0d0c9bf 4,19-26
+packages/cli/src/cli.ts
+  s_9b9bf92fc6e66d::t_771b59a0d0c9bf 27,47-48,50
+packages/linker/src/index.ts
+  s_9b9bf92fc6e66d::t_639c1b88513b3b 14,67,75,108,110-111
+packages/cli/package.json
+  s_9b9bf92fc6e66d::t_639c1b88513b3b 64-65,70-71
+  s_9b9bf92fc6e66d::t_04aa29bd854de6 72
+packages/cli/src/commands.ts
+  s_9b9bf92fc6e66d::t_639c1b88513b3b 48,165-170,173-180,182
+bun.lock
+  s_9b9bf92fc6e66d::t_f5f8a08eaebfde 121,125
+packages/cli/docs/agents.md
+  s_9b9bf92fc6e66d::t_40eb8e19c337ea 12,16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d9e38cbb56b044f8461960ae697c50f029ac04ac",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

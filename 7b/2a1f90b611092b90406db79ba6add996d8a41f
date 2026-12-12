@@ -1,0 +1,72 @@
+packages/core/src/markdown-inspection.ts
+  s_6a569441ce4074::t_d767f136816307 32,65,140,145
+  s_6a569441ce4074::t_11cb296f895295 20
+packages/node/src/project.ts
+  s_6a569441ce4074::t_bb857faf3d338c 63
+  s_6a569441ce4074::t_8dde1440481893 269,720,729,744-745,756,792,1271,1285-1299,1301,1332-1337,1341-1342,1366,1369-1375,1377,1385,1392-1398,1400,1469
+  s_6a569441ce4074::t_d767f136816307 1266-1270,1310-1326,1328,1347
+  s_6a569441ce4074::t_aa981e05dbb99e 262-268,707-719,721-728,730-743,746-748,800,1641
+packages/core/src/markdown-includes.ts
+  s_6a569441ce4074::t_8dde1440481893 2,4,102-105,515-519
+  s_6a569441ce4074::t_d767f136816307 318,400,490,497-502,505,507,514,531,579,581-582
+  s_6a569441ce4074::t_2cd993a268b89d 305-317
+packages/cli/src/lsp-service.ts
+  s_6a569441ce4074::t_d3131ee589bff2 27,233-235,255,318-320
+packages/core/src/markdown-components.ts
+  s_6a569441ce4074::t_8dde1440481893 1,63-70,87,309-333
+  s_6a569441ce4074::t_d767f136816307 61,84-86
+  s_6a569441ce4074::t_6cb5c98c67d8e4 334-335
+tests/experience.test.ts
+  s_6a569441ce4074::t_d767f136816307 824-827,853,856,858,861,863,870
+  s_6a569441ce4074::t_2e70939fb53589 847-852,854-855,857,859-860,862,864-869,871-879
+packages/node/src/project-discovery.ts
+  s_6a569441ce4074::t_9eaebe9cd06059 240,258,262
+  s_6a569441ce4074::t_d3131ee589bff2 21,24,31-32,46,50-51,53-55,64-82,84-90
+  s_6a569441ce4074::t_7e81158ccb0794 1,83,107,110-112,236-239,241-257,259-261,263-274,281-282
+packages/node/src/host-project.ts
+  s_6a569441ce4074::t_d3131ee589bff2 33
+tests/progressive-authoring.test.ts
+  s_6a569441ce4074::t_7e81158ccb0794 303-322
+packages/core/src/markdown-mdx.ts
+  s_924f387851056f::t_80d05283398b8c 9-13
+packages/core/src/resource-discovery.ts
+  s_924f387851056f::t_3d439e149f69b7 114-115,131,151-152,159-160,193
+packages/core/src/template.ts
+  s_924f387851056f::t_8dd141f18ed20a 699,811,822
+packages/core/src/values.ts
+  s_924f387851056f::t_04b61628cc8b08 25-26,49,66-67,118,125-127,134,248-250,255-262
+packages/node/src/load-config.ts
+  s_924f387851056f::t_648d3746b9e015 160,1043
+packages/node/src/project-resources.ts
+  s_924f387851056f::t_59cbe43238a55b 1,46,84-87
+packages/node/src/snapshot-inputs.ts
+  s_924f387851056f::t_9c9052d701f035 29-30
+packages/reader/src/content-schema.ts
+  s_924f387851056f::t_d2fea85e98bc02 92,101
+tests/scoped-value.test.ts
+  s_924f387851056f::t_4470494b4312fd 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7b2a1f90b611092b90406db79ba6add996d8a41f",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_924f387851056f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24c67-039b-7e80-bc17-bd29e3131991",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

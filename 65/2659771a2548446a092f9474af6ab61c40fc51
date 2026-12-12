@@ -1,0 +1,22 @@
+packages/cli/skills/docs-sdk/references/integration.md
+  s_ace4695c8d373d::t_a30e92fc6391b2 11-12
+packages/cli/docs/framework/hosts.md
+  s_ace4695c8d373d::t_a30e92fc6391b2 13-14,19
+  s_ace4695c8d373d::t_84aa4ac72b2932 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "652659771a2548446a092f9474af6ab61c40fc51",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

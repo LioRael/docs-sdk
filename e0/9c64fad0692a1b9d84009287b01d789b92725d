@@ -1,0 +1,23 @@
+packages/cli/src/refactor.ts
+  s_6a569441ce4074::t_48a7eef19789c5 1,269-274,339-380
+packages/core/src/example-convention.ts
+  s_6a569441ce4074::t_0b0a5dd6297fe3 22-23,25,27-30
+tests/refactor.test.ts
+  s_6a569441ce4074::t_4b31ce9a8b8c71 361-396
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e09c64fad0692a1b9d84009287b01d789b92725d",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

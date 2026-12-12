@@ -1,0 +1,27 @@
+.changeset/fumadocs-ready-summary.md
+  s_34df4e8eda88a6::t_6a7c3aceb1487d 1-5
+content/pages/guide/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_c2e12fbc65c5d7 18,21-22
+packages/cli/docs/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_77b4651669ef21 14,17-18
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_a9ebf386de01a3 294,301-314,317-332,356
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_1cd7b5169aca74 231-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "732803c7da44a7d26234312a3ed3c42eefb87f6d",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

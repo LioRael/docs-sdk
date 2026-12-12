@@ -1,0 +1,19 @@
+scripts/competitive/maintenance.mjs
+  s_6a569441ce4074::t_8e8ac6c63f441f 70,90,153,291-292,294,296-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f80cce294f3bcb2527d891ff660adcfeb6d6458d",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

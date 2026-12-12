@@ -1,0 +1,35 @@
+.changeset/git-source-reader.md
+  s_34df4e8eda88a6::t_3ffc42c57c733d 1-6
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_bdf275b2e432f6 68-83
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_c434a9ac31df18 32
+examples/content/src/git-help.ts
+  s_34df4e8eda88a6::t_62b9dc4e40dd96 1-14
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_613fa5bf295743 64-79
+packages/cli/package.json
+  s_34df4e8eda88a6::t_8672a065777ab8 33-36
+packages/cli/src/git-source.ts
+  s_34df4e8eda88a6::t_eb4211d8043f8d 1-91
+packages/core/src/model.ts
+  s_34df4e8eda88a6::t_f7b114e3555ec2 10
+tests/git-source.test.ts
+  s_34df4e8eda88a6::t_1a94ce2e79b6c5 1-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ca9ed9af45717356e876be4be98679597373985b",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

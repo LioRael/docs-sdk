@@ -1,0 +1,39 @@
+.changeset/host-reference-coverage.md
+  s_34df4e8eda88a6::t_60b11497833c70 1-5
+bun.lock
+  s_34df4e8eda88a6::t_e482eaead0cebf 43
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_ecf7c88e332759 43
+examples/fumadocs/README.md
+  s_34df4e8eda88a6::t_95a4a3251b2a34 18-19
+examples/fumadocs/content/components.md
+  s_34df4e8eda88a6::t_07e81ead11eaf2 1-7
+examples/fumadocs/package.json
+  s_34df4e8eda88a6::t_5375387295235f 7
+examples/fumadocs/src/coverage.ts
+  s_34df4e8eda88a6::t_a0af6848dfd304 1-25
+examples/fumadocs/src/help.ts
+  s_34df4e8eda88a6::t_fd56d79770589e 8,10,12
+packages/core/src/coverage.ts
+  s_34df4e8eda88a6::t_821dca5e8715be 1-31
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_bc68521a9cf693 388
+tests/fumadocs-loader.test.ts
+  s_34df4e8eda88a6::t_b61ddfe88ade7a 49-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c23a62bf3b02246422198d949281aaa0e724e827",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

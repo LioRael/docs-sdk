@@ -1,0 +1,156 @@
+packages/node/src/web-publication.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 317
+apps/web/content/get-started/project-structure.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 2
+apps/web/content/pages/site/@locale=zh-CN/search.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-28
+apps/web/content/get-started/concepts.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 2
+apps/web/content/pages/reference/configuration.md
+  s_4ac0698afcb5f8::t_e04a6e4f7c25fd 151
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 25
+packages/cli/docs/index.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 13-18,40-41,250
+apps/web/content/get-started/installation.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 2
+packages/cli/docs/zh-CN/get-started/installation.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-37
+packages/site/assets/client.tsx
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 23-25
+apps/web/localization.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-79
+packages/web/styles/default-theme.css
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 95-115,117-126,1352-1353,1361-1362,1365-1366,1369,1371-1373,1376,1380,1382-1383,1456-1459,1501-1523
+apps/web/content/templates/agent-task-zh-cn.template.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-40
+apps/web/content/extensions/api-modules.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 128
+tests/official-navigation.spec.ts
+  s_4ac0698afcb5f8::t_5ebe55cecf7d80 372-393
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 40-42,44,47,130-133,179,192,194,198-330
+  s_4ac0698afcb5f8::t_e04a6e4f7c25fd 331-332,336-339
+packages/cli/docs/zh-CN/get-started/introduction.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-13
+packages/site/assets/scoped-context.ts
+  s_4ac0698afcb5f8::t_58582f4a091ee0 78-86,93-106,129-132,134,171,207-208
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 172-175
+  s_4ac0698afcb5f8::t_4d794fd1be268f 87-92
+apps/web/content/get-started/@locale=zh-CN/concepts.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-12
+apps/web/content/get-started/quick-start.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 2
+packages/cli/docs/reference/api/solid-verified-examples.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1
+packages/site/assets/routes.ts
+  s_4ac0698afcb5f8::t_58582f4a091ee0 39,41
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 38,42-43
+  s_4ac0698afcb5f8::t_81e2f2e6feaa20 40
+apps/web/content/get-started/choosing-an-approach.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 2
+packages/cli/docs/zh-CN/site/editions.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-31
+packages/node/src/config.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 149-150
+apps/web/content/pages/site/search.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 2
+packages/cli/docs/zh-CN/site/search.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-23
+apps/web/content/get-started/@locale=zh-CN/quick-start.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-11
+apps/web/content/get-started/introduction.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 2
+apps/web/content/get-started/@locale=zh-CN/choosing-an-approach.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-14
+packages/core/src/navigation-builder.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 118,154-155,160,179-180,275,320
+apps/web/navigation.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 4-9,16,18,27,30,32,34,38,42-51,53,56-62,65-72,77-86,88-89,91-93,96,108-124,132,140,149,157,165,167,171,175,179-180,182,186,194-206,212-215,221-226,230,234,237-241,243-248,252-253,256-268,271,273,282,290-293
+apps/web/content/get-started/@locale=zh-CN/project-structure.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-22
+apps/web/docs.config.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 3,28,30,35
+  s_4ac0698afcb5f8::t_e04a6e4f7c25fd 8-13
+packages/cli/docs/zh-CN/get-started/concepts.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-7
+scripts/package-docs.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 6,60-61,70,86
+packages/site/assets/render.tsx
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 228-229,242-265,267-276,278-288,291,392-393,780,792,799,802,874,898,1010-1019,1021-1022,1024,1036-1039,1041
+  s_4ac0698afcb5f8::t_58582f4a091ee0 266,277,805
+  s_4ac0698afcb5f8::t_ab6acce2ae1038 790
+tests/public.test.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 231
+apps/web/content/pages/sdk/persistence.md
+  s_4ac0698afcb5f8::t_5ebe55cecf7d80 37
+packages/node/src/access-publication.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 250
+packages/node/src/web.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 541-554,564,678,723,784,1614
+apps/web/content/templates/agent-task.template.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 27-37,39-41,43-45,48-70,72-92,94-97
+docs/official-documentation-capabilities.json
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 613-615
+  s_4ac0698afcb5f8::t_5eae1ca17671e8 612
+packages/cli/docs/reference/configuration.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 21,147
+packages/cli/docs/zh-CN/get-started/choosing-an-approach.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-9
+packages/web/styles/site.css
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1148-1266
+packages/node/src/web-adapter.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 68
+apps/web/content/pages/site/appearance.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 93-94
+apps/web/content/pages/site/editions.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 2
+packages/cli/docs/zh-CN/get-started/project-structure.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-17
+apps/web/content/get-started/@locale=zh-CN/installation.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-42
+apps/web/content/evals/retrieval.json
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 125-135
+apps/web/content/pages/site/@locale=zh-CN/editions.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-36
+.changeset/official-docs-locales-and-header.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-9
+packages/cli/docs/site/appearance.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 89-90
+packages/cli/docs/zh-CN/get-started/quick-start.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-27
+packages/cli/docs/reference/api/site-config.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 118-119
+packages/site/assets/header-menu.tsx
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-10,13-23,26-29,31-34,56-82,89-117
+  s_4ac0698afcb5f8::t_58582f4a091ee0 11-12,24,30,35-39,42,44,46-47,49-55,83-88
+  s_4ac0698afcb5f8::t_20ba2e7b3fb93f 25,40-41,43,45,48
+tests/official-onboarding.spec.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 75
+apps/web/content/get-started/@locale=zh-CN/introduction.md
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 1-18
+apps/web/content/get-started/_meta.ts
+  s_4ac0698afcb5f8::t_5e52db0d2b415c 4
+packages/cli/docs/reference/api/next-server.md
+  s_4ac0698afcb5f8::t_6cb0694a0bdeec 240,596
+packages/cli/docs/reference/api/reader-node.md
+  s_4ac0698afcb5f8::t_d96558e31c104d 143,199,255,311,317,370,377,499,680,736,792,848,854,907,914,1036
+packages/cli/docs/reference/api/reader.md
+  s_4ac0698afcb5f8::t_fe837b13ac525e 566,887,946,1019,1111,1170,1237,1296,1368,1612
+packages/cli/docs/sdk/persistence.md
+  s_4ac0698afcb5f8::t_ac6a1658efe41d 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3986cb958711f81615cf29ff30b0833f65063f78",
+  "prompts": {},
+  "sessions": {
+    "s_4ac0698afcb5f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cbd-6af2-7022-bcae-20c67d1bdb3f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

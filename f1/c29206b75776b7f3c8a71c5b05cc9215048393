@@ -1,0 +1,45 @@
+tests/dev.test.ts
+  s_cd3d73251b851c::t_d5f92ee4625356 1-89
+  s_cd3d73251b851c::t_0e80c934879b09 90-95
+packages/cli/src/dev.ts
+  s_cd3d73251b851c::t_5638149dc20a93 1-173
+  s_cd3d73251b851c::t_f70f4a2130a98d 174-179
+AGENTS.md
+  s_cd3d73251b851c::t_f6c2050a9285e8 24
+README.md
+  s_cd3d73251b851c::t_95944d80e957a3 53-54
+content/pages/guide/getting-started.md
+  s_cd3d73251b851c::t_92cf0532f053a1 16-17
+package.json
+  s_cd3d73251b851c::t_c751a817564d22 17
+packages/cli/src/cli.ts
+  s_cd3d73251b851c::t_a7ebbb6fff1388 9,23-28
+packages/cli/src/commands.ts
+  s_cd3d73251b851c::t_06821d652d7978 29
+packages/cli/src/index.ts
+  s_cd3d73251b851c::t_b4abf09a7358de 6
+packages/cli/src/operations.ts
+  s_cd3d73251b851c::t_a352b9b4e5043e 49-56,62
+packages/cli/src/project.ts
+  s_cd3d73251b851c::t_cb9de85a5a5828 107-112,117-125
+packages/cli/src/web.ts
+  s_cd3d73251b851c::t_3eac9eff822e18 358-359
+starter/README.md
+  s_cd3d73251b851c::t_a6a4466fbcac23 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f1c29206b75776b7f3c8a71c5b05cc9215048393",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

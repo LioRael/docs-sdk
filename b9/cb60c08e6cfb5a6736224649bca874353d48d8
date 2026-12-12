@@ -1,0 +1,21 @@
+.changeset/progressive-development.md
+  s_82470075271117::t_d0f5ed1264c946 1-10
+tests/isolated-build.test.ts
+  s_82470075271117::t_2079e93a7e27f8 23,27-28,66-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b9cb60c08e6cfb5a6736224649bca874353d48d8",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

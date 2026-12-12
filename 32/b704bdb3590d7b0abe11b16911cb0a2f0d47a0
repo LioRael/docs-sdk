@@ -1,0 +1,27 @@
+.changeset/rollback-retry.md
+  s_34df4e8eda88a6::t_dfb679c42b0095 1-5
+content/pages/guide/deploy.md
+  s_34df4e8eda88a6::t_87c0b6f5e912c9 114
+packages/cli/docs/deploy.md
+  s_34df4e8eda88a6::t_c7c1696f03609b 110
+packages/cli/src/publications.ts
+  s_34df4e8eda88a6::t_6b29838c5e2df8 134-144
+tests/interrupted-publication.test.ts
+  s_34df4e8eda88a6::t_3d8b8b1c9a46ae 6,84-90,92-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "32b704bdb3590d7b0abe11b16911cb0a2f0d47a0",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+packages/site/assets/sidebar-scroll.ts
+  s_f3fdfcfffae4a5::t_d631fc6e625a9c 2-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "149b762625ca43eed0b727052532e0dd2c1020e1",
+  "prompts": {},
+  "sessions": {
+    "s_f3fdfcfffae4a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f45-ac62-7b73-a4c5-48f857b30262",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

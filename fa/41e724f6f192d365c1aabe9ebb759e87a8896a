@@ -1,0 +1,121 @@
+scripts/test-installed-extension.ts
+  s_34765956b6958a::t_dc10551c6c257d 12,81,97,127
+apps/web/content/pages/site/appearance.md
+  s_34765956b6958a::t_dc10551c6c257d 42-43,51-54
+apps/web/content/pages/framework/@locale=zh-CN/events.md
+  s_34765956b6958a::t_dc10551c6c257d 23,48-54
+.github/workflows/publish.yml
+  s_34765956b6958a::t_dc10551c6c257d 22,37-38,40-50
+docs/competitive-agent-benchmark.md
+  s_34765956b6958a::t_dc10551c6c257d 37-51
+packages/site/assets/client.tsx
+  s_34765956b6958a::t_dc10551c6c257d 10,23,26,105-125,128-148,240,245-249,289
+packages/node/src/document-change-events.ts
+  s_34765956b6958a::t_dc10551c6c257d 1-34
+scripts/bench-site-pair.mjs
+  s_34765956b6958a::t_dc10551c6c257d 12-17,30,77,80-81,86,90,99-103
+tests/island-host.spec.ts
+  s_34765956b6958a::t_dc10551c6c257d 138,147,157-159,161-162,210,214-219
+apps/web/content/pages/site/search.md
+  s_34765956b6958a::t_dc10551c6c257d 40-50,57,60-71,73-80,83
+packages/node/src/assets.ts
+  s_34765956b6958a::t_dc10551c6c257d 39,89,204-217,219-220,232
+packages/node/src/publications.ts
+  s_34765956b6958a::t_dc10551c6c257d 69-74
+packages/site/assets/virtual.d.ts
+  s_34765956b6958a::t_dc10551c6c257d 26
+packages/web/src/copy.ts
+  s_34765956b6958a::t_dc10551c6c257d 10,28,53,67
+packages/web/src/islands.ts
+  s_34765956b6958a::t_dc10551c6c257d 2,28,206-227,230,326,342
+scripts/bench-site.ts
+  s_34765956b6958a::t_dc10551c6c257d 10,23,46-47,123-132,138,275
+apps/web/content/pages/sdk/resource-generation.md
+  s_34765956b6958a::t_dc10551c6c257d 32,36-50
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_34765956b6958a::t_dc10551c6c257d 42-43,51-54
+scripts/competitive/run.mjs
+  s_34765956b6958a::t_dc10551c6c257d 6,16,25-29,43-47,53-60,66-68,137,176,184-213,217-224,227,232-233,251,253,263-301,320,333-341,354-355,368
+scripts/test-pack.ts
+  s_34765956b6958a::t_dc10551c6c257d 74,145-165,171,176,181,1474-1526,1529-1530
+  s_34765956b6958a::t_2c08e90293364a 1527-1528
+apps/web/content/pages/site/@locale=zh-CN/search.md
+  s_34765956b6958a::t_dc10551c6c257d 40-50,57,60-71,73-80,83
+tests/context.test.ts
+  s_34765956b6958a::t_dc10551c6c257d 23,33,49-55
+tests/fixtures/event-observer-site/content/guide/start.md
+  s_34765956b6958a::t_dc10551c6c257d 8-11
+packages/site/assets/render.tsx
+  s_34765956b6958a::t_dc10551c6c257d 1805
+packages/cli/src/mcp.ts
+  s_34765956b6958a::t_dc10551c6c257d 11,46,68,161,205
+packages/site/assets/copy.tsx
+  s_34765956b6958a::t_dc10551c6c257d 12,47
+packages/cli/src/operations.ts
+  s_34765956b6958a::t_dc10551c6c257d 1420,1519-1536,4478,4611
+tests/fixtures/event-observer-site/site/plugins/document-events.client.ts
+  s_34765956b6958a::t_dc10551c6c257d 33-41
+packages/site/src/theme-plugins.ts
+  s_34765956b6958a::t_dc10551c6c257d 1,11-14
+  s_34765956b6958a::t_8efbb588e028a0 15-16
+tests/production-lifecycle.test.ts
+  s_34765956b6958a::t_dc10551c6c257d 9-10,200-322
+packages/core/src/events.ts
+  s_34765956b6958a::t_dc10551c6c257d 16,22-27,31,55-56,184-188
+  s_34765956b6958a::t_414ec0c83e7d98 189
+scripts/pack-release.mjs
+  s_34765956b6958a::t_dc10551c6c257d 1-80
+tests/retrieval.test.ts
+  s_34765956b6958a::t_dc10551c6c257d 177,205-206
+packages/node/src/build.ts
+  s_34765956b6958a::t_dc10551c6c257d 23,96-99,109,125-143,151
+tests/asset-resolver.test.ts
+  s_34765956b6958a::t_dc10551c6c257d 62-87
+tests/fixtures/event-observer-site/docs.config.ts
+  s_34765956b6958a::t_dc10551c6c257d 1-18
+tests/markdown-negotiation.test.ts
+  s_34765956b6958a::t_dc10551c6c257d 32-36,55,77,85
+packages/site/assets/page-copy.tsx
+  s_34765956b6958a::t_dc10551c6c257d 8,25
+apps/web/content/pages/sdk/@locale=zh-CN/resource-generation.md
+  s_34765956b6958a::t_dc10551c6c257d 2,32,36-50
+packages/cli/src/verify-examples.ts
+  s_34765956b6958a::t_dc10551c6c257d 5-6,109-120,129-130,137-139,141-142
+packages/reader/src/retrieval.ts
+  s_34765956b6958a::t_dc10551c6c257d 20,59,61,76-81,89,101,103,133-138,163,178,181,210
+packages/reader/src/open-docs.ts
+  s_34765956b6958a::t_dc10551c6c257d 13-15,41,43,64,219-228
+apps/web/content/pages/framework/events.md
+  s_34765956b6958a::t_dc10551c6c257d 24,49-55
+docs/production-readiness.md
+  s_34765956b6958a::t_dc10551c6c257d 1-60
+package.json
+  s_34765956b6958a::t_dc10551c6c257d 34
+packages/node/src/mcp-protocol.ts
+  s_34765956b6958a::t_dc10551c6c257d 6,11,74,100,157-182,258-271
+tests/documentation-events.spec.ts
+  s_34765956b6958a::t_dc10551c6c257d 6-9,11-13,40-42,51-61,68-69,72,75-77
+  s_34765956b6958a::t_90ed723334b6f9 78
+docs/production-readiness-content.md
+  s_34765956b6958a::t_dc10551c6c257d 1-24
+tests/fixtures/event-observer-site/site/plugins/page-actions.ts
+  s_34765956b6958a::t_dc10551c6c257d 1-3
+packages/node/src/web.ts
+  s_34765956b6958a::t_dc10551c6c257d 64-70,1540,1647-1648,1694-1696,1702-1704,1710-1715
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa41e724f6f192d365c1aabe9ebb759e87a8896a",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

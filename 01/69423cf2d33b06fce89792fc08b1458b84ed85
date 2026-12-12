@@ -1,0 +1,25 @@
+packages/core/src/legacy-page.ts
+  s_82470075271117::t_dfc10dd3ac2423 2-3,15-16,30-47,52,65-66,70
+scripts/competitive/fumadocs-hosted-captures.json
+  s_82470075271117::t_a91c416c00b633 1-35
+scripts/competitive/fumadocs-hosted-migration.mjs
+  s_82470075271117::t_1917ca35861432 1-121
+tests/experience.test.ts
+  s_82470075271117::t_7596ffe80bf151 824-844
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0169423cf2d33b06fce89792fc08b1458b84ed85",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

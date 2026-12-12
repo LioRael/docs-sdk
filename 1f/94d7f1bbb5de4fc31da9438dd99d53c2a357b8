@@ -1,0 +1,21 @@
+tests/fragment-edit.test.ts
+  s_34df4e8eda88a6::t_60f4537caa28f4 19,22
+tests/project-contract-rules.test.ts
+  s_34df4e8eda88a6::t_60287af5a98e29 18-22,30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1f94d7f1bbb5de4fc31da9438dd99d53c2a357b8",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+apps/web/content/pages/framework/content-primitives.md
+  s_4fd0a46bf14a7f::t_9c6737c457a39d 9,39
+apps/web/content/pages/framework/hosts.mdx
+  s_4fd0a46bf14a7f::t_d70a7e74390d1f 43
+apps/web/content/pages/framework/reading.md
+  s_4fd0a46bf14a7f::t_dfa99ae93564e7 1-4,12,14-17,24,48-49,51-58,70-85
+docs/framework-capability-parity.md
+  s_4fd0a46bf14a7f::t_065cddaea86133 23-34
+scripts/test-framework-pack.ts
+  s_4fd0a46bf14a7f::t_7bd8e442f0d1f2 128,420,422-423
+tests/official-examples.test.ts
+  s_4fd0a46bf14a7f::t_4c5defd62bee0b 13-14,18-19,28-29,38-41
+packages/cli/docs/framework/content-primitives.md
+  s_4fd0a46bf14a7f::t_15586230b509f0 5,35
+packages/cli/docs/framework/hosts.md
+  s_4fd0a46bf14a7f::t_a478f7ab37cb37 33
+packages/cli/docs/framework/reading.md
+  s_4fd0a46bf14a7f::t_bacba1f6c2b1c0 8,10-13,20,44-47,49-54,66-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "668011d636bc7aae65a396faaeb48a4db078b9d0",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

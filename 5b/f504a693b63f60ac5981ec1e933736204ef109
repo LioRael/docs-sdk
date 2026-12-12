@@ -1,0 +1,19 @@
+tests/fixtures/framework-api.snapshot.json
+  s_279eb3c9b01ece::t_bc6d1bce41403d 36,38,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5bf504a693b63f60ac5981ec1e933736204ef109",
+  "prompts": {},
+  "sessions": {
+    "s_279eb3c9b01ece": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2441b-a80d-7ed2-af6a-74b95c6efa95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

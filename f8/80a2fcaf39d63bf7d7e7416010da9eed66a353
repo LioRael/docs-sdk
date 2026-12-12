@@ -1,0 +1,19 @@
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_6a569441ce4074::t_b486da27838d33 91-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f880a2fcaf39d63bf7d7e7416010da9eed66a353",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

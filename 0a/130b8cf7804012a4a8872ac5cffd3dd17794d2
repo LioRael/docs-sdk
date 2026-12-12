@@ -1,0 +1,33 @@
+.changeset/live-semantic-impact.md
+  s_34df4e8eda88a6::t_504541984016f9 1-6
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_65632105312efb 37-40
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_22637e71431748 33-36
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_1ba59584df587f 3,6,82,96-98,101,103,105-111,119-124,138
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_110c6f88d1971b 7,128-133
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_a9845fde8ef90a 8,307,383
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_94e6ee2030da34 41
+tests/interrupted-publication.test.ts
+  s_34df4e8eda88a6::t_a521203a5c536e 72-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a130b8cf7804012a4a8872ac5cffd3dd17794d2",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

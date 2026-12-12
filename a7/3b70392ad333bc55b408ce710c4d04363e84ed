@@ -1,0 +1,19 @@
+packages/react/src/playground.ts
+  s_de344072987b21::t_62681ca5839c8c 10,45-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a73b70392ad333bc55b408ce710c4d04363e84ed",
+  "prompts": {},
+  "sessions": {
+    "s_de344072987b21": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e2-b1e8-7ac1-9ef0-09ffc6722825",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

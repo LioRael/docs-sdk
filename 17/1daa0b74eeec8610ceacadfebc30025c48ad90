@@ -1,0 +1,22 @@
+scripts/competitive/source-cache-results.json
+  s_82470075271117::t_2b0539dca75cdd 1-466
+docs/source-cache-benchmark.md
+  s_82470075271117::t_72bd4864a69c6f 1-18
+  s_82470075271117::t_d01f3ce2c9513a 19-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "171daa0b74eeec8610ceacadfebc30025c48ad90",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

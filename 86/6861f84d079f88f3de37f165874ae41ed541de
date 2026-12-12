@@ -1,0 +1,46 @@
+tests/package-boundaries.test.ts
+  s_6a569441ce4074::t_42f27577512067 70
+packages/node/package.json
+  s_6a569441ce4074::t_42f27577512067 64-67
+packages/cli/src/operations-reading.ts
+  s_6a569441ce4074::t_42f27577512067 11
+packages/cli/src/operations-retrieval.ts
+  s_6a569441ce4074::t_42f27577512067 21
+packages/cli/src/operations-authoring-workflows.ts
+  s_6a569441ce4074::t_42f27577512067 19,165-168,375-377
+packages/cli/src/operations.ts
+  s_6a569441ce4074::t_42f27577512067 11,72
+packages/cli/src/operations-publication-reader.ts
+  s_6a569441ce4074::t_42f27577512067 12
+packages/cli/src/mcp.ts
+  s_6a569441ce4074::t_db0c5864e6a890 23
+packages/cli/src/operations-delivery.ts
+  s_6a569441ce4074::t_42f27577512067 15,42,90
+packages/cli/src/remote-site.ts
+  s_6a569441ce4074::t_db0c5864e6a890 2
+packages/node/src/artifacts.ts
+  s_6a569441ce4074::t_42f27577512067 5,16
+packages/cli/src/operations-semantics.ts
+  s_6a569441ce4074::t_42f27577512067 11
+packages/cli/src/operations-verification.ts
+  s_6a569441ce4074::t_42f27577512067 6
+packages/cli/src/operations-publication-management.ts
+  s_6a569441ce4074::t_42f27577512067 3-4,6-7,179-182,211-214
+  s_6a569441ce4074::t_05d06259387a67 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "866861f84d079f88f3de37f165874ae41ed541de",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

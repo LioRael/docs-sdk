@@ -1,0 +1,27 @@
+packages/cli/docs/zh-CN/reference/cli/commands.md
+  s_30498ec8267900::t_190081b38aedef 8
+apps/web/content/extensions/cli-summaries.zh-CN.json
+  s_30498ec8267900::t_2f6ad48674769e 9
+packages/cli/docs/zh-CN/reference/api/cli.md
+  s_30498ec8267900::t_383cee170730a5 15
+apps/web/content/extensions/api-comments.zh-CN.json
+  s_30498ec8267900::t_383cee170730a5 452
+packages/cli/docs/zh-CN/reference/api/site-dev.md
+  s_30498ec8267900::t_383cee170730a5 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7947a38df2c3dab9cc09521886b299382914f1e",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

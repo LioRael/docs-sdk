@@ -1,0 +1,519 @@
+apps/web/content/pages/framework/behaviors/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-6
+packages/cli/docs/reference/api/react-server.md
+  s_34765956b6958a::t_116e52f132a06c 91-94
+tests/navigation-conventions.test.ts
+  s_34765956b6958a::t_116e52f132a06c 1-314
+apps/web/content/extensions/api-comments.zh-CN.json
+  s_34765956b6958a::t_116e52f132a06c 9,80,133,160,230,368,410,435
+docs/confirmed-design-implementation.md
+  s_34765956b6958a::t_116e52f132a06c 20
+packages/core/src/index.ts
+  s_34765956b6958a::t_116e52f132a06c 54-55,57-65
+apps/web/content/pages/get-started/_meta.ts
+  s_34765956b6958a::t_116e52f132a06c 1-13
+apps/web/content/pages/framework/components/document/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-6
+packages/cli/docs/zh-CN/reference/api/core-reader.md
+  s_34765956b6958a::t_116e52f132a06c 317-320
+packages/cli/docs/zh-CN/reference/api/web-labels.md
+  s_34765956b6958a::t_116e52f132a06c 11-22,27-34,44-47
+packages/core/src/navigation-builder.ts
+  s_34765956b6958a::t_116e52f132a06c 4,16,22-25,35,78-79,82,88,92-94,128-129,133,143-155,157,175-180,185-187,197-273,275,287-293,301-309,316,318-351,353,357,469,473,482,499,509-524
+packages/node/src/og-fonts.ts
+  s_34765956b6958a::t_116e52f132a06c 54
+packages/web/src/navigation.ts
+  s_34765956b6958a::t_116e52f132a06c 136-196
+tests/verified-examples.test.ts
+  s_34765956b6958a::t_116e52f132a06c 10-15,19-23,57-62,65-70,116,118,136,164-182,196-250
+packages/next/package.json
+  s_34765956b6958a::t_116e52f132a06c 47-48
+apps/web/content/pages/framework/components/examples/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-6
+packages/reader/src/dimensions.ts
+  s_34765956b6958a::t_116e52f132a06c 13-14,19-47,49-50,66-72,82,93,100-101,119-129,158
+packages/solid/src/ask-ai.ts
+  s_34765956b6958a::t_116e52f132a06c 44
+packages/cli/docs/reference/api/react-dimension-picker.md
+  s_34765956b6958a::t_116e52f132a06c 60
+packages/cli/docs/zh-CN/reference/api/web-navigation.md
+  s_34765956b6958a::t_116e52f132a06c 17-20,27-28,32-35
+packages/create/hosts/next/app/api/search/route.js
+  s_34765956b6958a::t_116e52f132a06c 1,5-12
+packages/cli/docs/zh-CN/reference/migration.md
+  s_34765956b6958a::t_116e52f132a06c 28-33
+apps/web/content/pages/framework/components/disclosure/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-6
+packages/cli/src/diagnostics.ts
+  s_34765956b6958a::t_116e52f132a06c 14,78-83
+packages/node/src/dimension-values.ts
+  s_34765956b6958a::t_116e52f132a06c 1-151
+packages/web/package.json
+  s_34765956b6958a::t_116e52f132a06c 28-35
+packages/core/src/og.ts
+  s_34765956b6958a::t_116e52f132a06c 9-10
+packages/core/src/translations.ts
+  s_34765956b6958a::t_116e52f132a06c 1,51,57-64,77,79,86
+packages/solid/src/theme.ts
+  s_34765956b6958a::t_116e52f132a06c 84-86
+packages/cli/docs/reference/api/web-labels.md
+  s_34765956b6958a::t_116e52f132a06c 11-22,27-34,44-47
+packages/site/assets/components.tsx
+  s_34765956b6958a::t_116e52f132a06c 1
+packages/web/src/runtime.ts
+  s_34765956b6958a::t_523112c3e03148 63
+  s_34765956b6958a::t_116e52f132a06c 1-2,33,36-38,59,157
+  s_34765956b6958a::t_efe6ef9ed516db 142
+apps/web/content/pages/get-started/introduction.md
+  s_34765956b6958a::t_116e52f132a06c 1-18
+packages/node/src/access-publication.ts
+  s_34765956b6958a::t_116e52f132a06c 1,20,242-245,248-273
+apps/web/content/pages/framework/components/code/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-6
+packages/cli/docs/zh-CN/sdk/context.md
+  s_34765956b6958a::t_116e52f132a06c 45-69
+packages/web/src/product-search.ts
+  s_34765956b6958a::t_116e52f132a06c 1-37
+packages/solid/src/page-actions.ts
+  s_34765956b6958a::t_116e52f132a06c 57
+packages/cli/docs/zh-CN/reference/configuration.md
+  s_34765956b6958a::t_116e52f132a06c 33,154,158
+packages/site/assets/appearance.tsx
+  s_34765956b6958a::t_116e52f132a06c 4
+packages/cli/docs/get-started/project-structure.md
+  s_34765956b6958a::t_116e52f132a06c 10-11,17
+apps/web/content/pages/get-started/choosing-an-approach.md
+  s_34765956b6958a::t_116e52f132a06c 1-25
+packages/react/src/image-zoom.ts
+  s_34765956b6958a::t_116e52f132a06c 20
+tests/dimension-role.spec.ts
+  s_34765956b6958a::t_116e52f132a06c 1-56
+apps/web/content/pages/framework/components/navigation/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-6
+packages/node/src/project-resources.ts
+  s_34765956b6958a::t_116e52f132a06c 2-7,41,122-125
+packages/web/src/renderers.ts
+  s_34765956b6958a::t_116e52f132a06c 1,46
+apps/web/content/pages/reference/@locale=zh-CN/migration.md
+  s_34765956b6958a::t_116e52f132a06c 2,33-38
+packages/cli/docs/reference/api/web-navigation.md
+  s_34765956b6958a::t_116e52f132a06c 17-20,27-28,32-35
+packages/cli/skills/docs-sdk/references/integration.md
+  s_34765956b6958a::t_116e52f132a06c 11-12,15
+apps/web/content/pages/framework/components/content/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-16
+packages/core/src/search.ts
+  s_34765956b6958a::t_116e52f132a06c 87,89,92-95,100,112-115
+  s_34765956b6958a::t_8e942c8b78fa4f 116
+tests/access-site.test.ts
+  s_34765956b6958a::t_116e52f132a06c 1-2,191-211,217-222,276,368
+apps/web/content/pages/site/@locale=zh-CN/navigation.md
+  s_34765956b6958a::t_116e52f132a06c 2,41,43-44,46-53,56-59,62
+packages/reader/src/document-reader.ts
+  s_34765956b6958a::t_116e52f132a06c 1,260,270,397-398,402,407,480-481,483,508
+apps/web/content/pages/framework/primitives/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-6
+docs/convention-dx-audit.md
+  s_34765956b6958a::t_116e52f132a06c 1-43
+packages/cli/src/operations.ts
+  s_34765956b6958a::t_09871e6f667556 1391-1402,1418-1425,2896-2913
+  s_34765956b6958a::t_116e52f132a06c 3319-3322
+packages/node/src/theme-labels.ts
+  s_34765956b6958a::t_116e52f132a06c 1-65
+packages/react/src/banner.ts
+  s_34765956b6958a::t_116e52f132a06c 43
+packages/cli/skills/docs-sdk/references/extension.md
+  s_34765956b6958a::t_116e52f132a06c 7,9
+packages/node/src/project.ts
+  s_34765956b6958a::t_116e52f132a06c 1,20,888,980,2151,2155,2157,2160-2164,2167-2170
+packages/cli/docs/reference/api/site-config.md
+  s_34765956b6958a::t_116e52f132a06c 143
+apps/web/content/pages/site/@locale=zh-CN/editions.md
+  s_34765956b6958a::t_116e52f132a06c 2,31-33
+packages/node/src/source-views.ts
+  s_34765956b6958a::t_116e52f132a06c 183,348
+packages/cli/docs/index.md
+  s_34765956b6958a::t_116e52f132a06c 106,110-111,123,128,138-139,146-147,152,155-156,163,173
+packages/site/assets/copy.tsx
+  s_34765956b6958a::t_116e52f132a06c 10
+packages/core/src/model.ts
+  s_34765956b6958a::t_116e52f132a06c 334-335
+examples/next/app/layout.tsx
+  s_34765956b6958a::t_116e52f132a06c 4
+packages/site/assets/search.tsx
+  s_34765956b6958a::t_116e52f132a06c 18,33,56,292,319,330,386-387,389-390,393,408
+tests/theme-plugins.spec.ts
+  s_34765956b6958a::t_116e52f132a06c 5,13-19,215-226
+  s_34765956b6958a::t_fec70b242c78cc 227-228
+packages/site/assets/image-zoom.ts
+  s_34765956b6958a::t_116e52f132a06c 2
+apps/web/content/pages/site/editions.md
+  s_34765956b6958a::t_116e52f132a06c 31-33
+packages/core/src/access-view.ts
+  s_34765956b6958a::t_116e52f132a06c 1-2,26,31,35-39,63-66,79,771-773,790,799-838,842,849-853,896,907,917
+packages/create/hosts/next/lib/docs-page.js
+  s_34765956b6958a::t_116e52f132a06c 8-9
+packages/site/assets/scoped-context.ts
+  s_34765956b6958a::t_116e52f132a06c 27,89,92,101-103,105,129,134-135,178,209
+packages/web/src/theme.ts
+  s_34765956b6958a::t_116e52f132a06c 1,13,28,75,87
+apps/web/content/evals/retrieval.json
+  s_34765956b6958a::t_116e52f132a06c 11,27,134
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_34765956b6958a::t_116e52f132a06c 2,26-34
+packages/node/src/config.ts
+  s_34765956b6958a::t_116e52f132a06c 174
+packages/site/assets/examples.tsx
+  s_34765956b6958a::t_116e52f132a06c 29
+packages/site/assets/header-menu.tsx
+  s_34765956b6958a::t_116e52f132a06c 49,52
+packages/site/assets/auth.tsx
+  s_34765956b6958a::t_116e52f132a06c 45-51,78-84
+packages/reader/src/retrieval.ts
+  s_34765956b6958a::t_523112c3e03148 149,225
+apps/web/content/pages/site/appearance.md
+  s_34765956b6958a::t_116e52f132a06c 26-34
+packages/react/src/ask-ai.ts
+  s_34765956b6958a::t_116e52f132a06c 43
+packages/cli/docs/zh-CN/reference/api/react-dimension-picker.md
+  s_34765956b6958a::t_116e52f132a06c 60
+packages/reader/src/search.ts
+  s_34765956b6958a::t_116e52f132a06c 25,189,192-194,202,210,279,293
+  s_34765956b6958a::t_523112c3e03148 368
+apps/web/content/pages/get-started/concepts.md
+  s_34765956b6958a::t_116e52f132a06c 1-12
+packages/cli/skills/docs-sdk/references/migrate.md
+  s_34765956b6958a::t_116e52f132a06c 7-8
+packages/cli/docs/zh-CN/reference/api/core-extensions.md
+  s_34765956b6958a::t_116e52f132a06c 31-35,50-51,122,147
+packages/create/hosts/react/page.mjs
+  s_34765956b6958a::t_116e52f132a06c 2-4,8
+packages/cli/docs/zh-CN/reference/api/core-content-json.md
+  s_34765956b6958a::t_116e52f132a06c 27-30
+packages/cli/docs/reference/api/core-content-json.md
+  s_34765956b6958a::t_116e52f132a06c 27-30
+packages/web/src/labels-runtime.ts
+  s_34765956b6958a::t_116e52f132a06c 1-162
+packages/web/src/labels-translations.ts
+  s_34765956b6958a::t_116e52f132a06c 1-219
+examples/next/app/api/search/route.ts
+  s_34765956b6958a::t_116e52f132a06c 1,5-6,8-11,14
+packages/react/src/page-actions.ts
+  s_34765956b6958a::t_116e52f132a06c 61
+packages/site/src/server-renderer.ts
+  s_34765956b6958a::t_116e52f132a06c 83
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_34765956b6958a::t_116e52f132a06c 2,24-25,29,73
+  s_34765956b6958a::t_440ef775817380 74
+packages/cli/src/check.ts
+  s_34765956b6958a::t_116e52f132a06c 1,20-21,78,236,238,252
+apps/web/content/pages/get-started/@locale=zh-CN/introduction.md
+  s_34765956b6958a::t_116e52f132a06c 1-18
+packages/cli/docs/zh-CN/site/navigation.md
+  s_34765956b6958a::t_116e52f132a06c 36-49,51,53,57
+apps/web/content/pages/get-started/@locale=zh-CN/quick-start.md
+  s_34765956b6958a::t_116e52f132a06c 1-11
+packages/react/src/product-menu-enhanced.ts
+  s_34765956b6958a::t_116e52f132a06c 1-84
+packages/create/hosts/react/server.mjs
+  s_34765956b6958a::t_116e52f132a06c 9,29,32-33,39-54,158-160,162,189,206,208-209,235,244,277
+apps/web/content/pages/framework/hosts.mdx
+  s_34765956b6958a::t_116e52f132a06c 24-25,29,73
+  s_34765956b6958a::t_98633acf0c1e1f 74
+packages/cli/docs/reference/api/core-extensions.md
+  s_34765956b6958a::t_116e52f132a06c 31-35,50-51,122,147
+docs/convention-first-dx-acceptance.md
+  s_34765956b6958a::t_116e52f132a06c 1-75
+packages/web/src/theme-labels.ts
+  s_34765956b6958a::t_116e52f132a06c 1-202
+README.md
+  s_34765956b6958a::t_116e52f132a06c 16
+tests/dimension-role.test.ts
+  s_34765956b6958a::t_116e52f132a06c 1-116,140-233
+  s_34765956b6958a::t_0847ac211e747a 117-139
+.changeset/convention-first-docs.md
+  s_34765956b6958a::t_116e52f132a06c 1-18
+packages/react/src/access-status.ts
+  s_34765956b6958a::t_116e52f132a06c 1,12-16,22,27,30,33,40-41,54
+packages/node/src/web-publication.ts
+  s_34765956b6958a::t_116e52f132a06c 1,43,139,217,243,294,303,318-319,327
+apps/web/content/pages/framework/components/references/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-6
+packages/cli/docs/reference/api/reader.md
+  s_34765956b6958a::t_116e52f132a06c 61-62,809-811
+  s_34765956b6958a::t_1bbe9b91bdc76f 812
+packages/cli/docs/reference/migration.md
+  s_34765956b6958a::t_116e52f132a06c 28-33
+scripts/test-framework-pack.ts
+  s_34765956b6958a::t_116e52f132a06c 144-154,188-194,316-391,695-739,802-813,819,850,1092-1099,1108,1127-1136,1139-1141,1162,1228-1229,1266,1319
+tests/labels.test.ts
+  s_34765956b6958a::t_116e52f132a06c 3-15,53-212
+packages/cli/src/impact.ts
+  s_34765956b6958a::t_116e52f132a06c 6,388-401
+packages/reader/src/index.ts
+  s_34765956b6958a::t_116e52f132a06c 34-35
+skills/docs-sdk/references/extension.md
+  s_34765956b6958a::t_116e52f132a06c 7,9
+packages/core/src/edition-model.ts
+  s_34765956b6958a::t_116e52f132a06c 1,34,71,82,96-116,166,211-212,225-239,241-242,251-258,262,277,282,300-301,310-311,325,426,432-433,445,449,452,468,481-489,493
+apps/web/content/collections/framework-components.collection.ts
+  s_34765956b6958a::t_116e52f132a06c 1,4-14,18-27,29-56,58
+apps/web/content/pages/get-started/installation.md
+  s_34765956b6958a::t_116e52f132a06c 1-42
+packages/node/package.json
+  s_34765956b6958a::t_116e52f132a06c 52
+apps/web/content/pages/get-started/@locale=zh-CN/choosing-an-approach.md
+  s_34765956b6958a::t_116e52f132a06c 1-25
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_34765956b6958a::t_116e52f132a06c 2,42
+packages/node/src/web-publication-reader.ts
+  s_34765956b6958a::t_116e52f132a06c 1-2,25,83,105,189-194,205-208,221,224
+packages/react/src/server.ts
+  s_34765956b6958a::t_116e52f132a06c 1-2,19-31,74-75,88,219,222-223,231-281,284,286,292,326,362-363,402-404,407,427,443-457,465,470,480-518,521-522,528-536
+packages/reader/src/dimension-runtime.ts
+  s_34765956b6958a::t_116e52f132a06c 98,101,146,148-156,162-164,167-168,243,253-270,276-278,331,450,455-459,540
+packages/next/styles/site.css
+  s_34765956b6958a::t_116e52f132a06c 1-4
+packages/node/src/web.ts
+  s_34765956b6958a::t_116e52f132a06c 1,10-11,77,153-158,160,468,631,661,705,728-732,740-747,847,861-863,1081-1086,1105-1106,1115,1131,1319,1328,1494-1495,1594
+packages/core/src/metadata.ts
+  s_34765956b6958a::t_116e52f132a06c 1,133,252-253,257,263,272-274,340,375,510,557-558,561-564,576
+packages/react/src/search-dialog-enhanced.ts
+  s_34765956b6958a::t_116e52f132a06c 1-159
+packages/cli/docs/framework/hosts.md
+  s_34765956b6958a::t_116e52f132a06c 17-18,21,62
+  s_34765956b6958a::t_5f355059345f43 63
+packages/cli/docs/zh-CN/get-started/project-structure.md
+  s_34765956b6958a::t_116e52f132a06c 5-15,17
+packages/react/src/context-client.ts
+  s_34765956b6958a::t_116e52f132a06c 1-9
+packages/reader/src/navigation-view.ts
+  s_34765956b6958a::t_116e52f132a06c 26,30
+packages/web/src/compiled-publication.ts
+  s_34765956b6958a::t_116e52f132a06c 1,12,17,29,57,63,75-78
+packages/core/src/editions.ts
+  s_34765956b6958a::t_116e52f132a06c 1,103-106,108-112,120-122,129-130,133-137,205
+apps/web/content/pages/framework/components/reading/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-13
+packages/react/src/search-trigger-text.ts
+  s_34765956b6958a::t_116e52f132a06c 1-26
+packages/cli/docs/zh-CN/reference/api/next-server.md
+  s_34765956b6958a::t_116e52f132a06c 230,586
+packages/site/assets/highlight.ts
+  s_34765956b6958a::t_116e52f132a06c 177-181,186-192,197-198,203
+packages/solid/src/twoslash.ts
+  s_34765956b6958a::t_116e52f132a06c 1-2,14-27
+packages/cli/docs/zh-CN/reference/api/site-config.md
+  s_34765956b6958a::t_116e52f132a06c 142
+apps/web/content/extensions/api-modules.ts
+  s_34765956b6958a::t_e3b74025ad5310 44-47,93,102-109
+packages/site/assets/page-copy.tsx
+  s_34765956b6958a::t_116e52f132a06c 5
+packages/cli/docs/zh-CN/reference/api/react.md
+  s_34765956b6958a::t_116e52f132a06c 91-94
+packages/react/src/search.ts
+  s_34765956b6958a::t_116e52f132a06c 50-51,172-173,183,197-205,238
+packages/cli/docs/zh-CN/site/editions.md
+  s_34765956b6958a::t_116e52f132a06c 26-28
+apps/web/content/pages/get-started/project-structure.md
+  s_34765956b6958a::t_116e52f132a06c 1-24
+packages/cli/docs/reference/api/next-server.md
+  s_34765956b6958a::t_116e52f132a06c 231,587
+packages/core/src/pages.ts
+  s_34765956b6958a::t_116e52f132a06c 790-796
+packages/site/assets/agent.ts
+  s_34765956b6958a::t_116e52f132a06c 9
+packages/cli/docs/reference/compatibility.md
+  s_34765956b6958a::t_116e52f132a06c 37
+apps/web/content/pages/get-started/@locale=zh-CN/installation.md
+  s_34765956b6958a::t_116e52f132a06c 1-42
+packages/create/hosts/react/client.mjs
+  s_34765956b6958a::t_116e52f132a06c 4
+packages/cli/src/dependency.ts
+  s_34765956b6958a::t_116e52f132a06c 26,75-76,202-206,209-217,219
+packages/site/assets/diagrams.ts
+  s_34765956b6958a::t_116e52f132a06c 1
+packages/cli/docs/reference/api/core.md
+  s_34765956b6958a::t_116e52f132a06c 27-28,133-136,143-144,147-151,926-927,1085-1088,1154-1157,1210-1213,1271-1273
+  s_34765956b6958a::t_eb373ddea3fcc1 1274
+packages/cli/docs/site/appearance.md
+  s_34765956b6958a::t_116e52f132a06c 21-29
+packages/reader/src/directory-navigation.ts
+  s_34765956b6958a::t_116e52f132a06c 72-76,87,103-104
+packages/core/src/resource-discovery.ts
+  s_34765956b6958a::t_116e52f132a06c 113,123,158-163
+packages/cli/docs/sdk/context.md
+  s_34765956b6958a::t_116e52f132a06c 45-69
+packages/node/src/published-dimensions.ts
+  s_34765956b6958a::t_116e52f132a06c 1,21
+packages/site/assets/appearance-select.tsx
+  s_34765956b6958a::t_116e52f132a06c 10
+packages/web/src/verified-examples.ts
+  s_34765956b6958a::t_116e52f132a06c 52
+packages/react/src/navigation.ts
+  s_34765956b6958a::t_116e52f132a06c 44-50,54,72,82-97,250-251,258,269,275,386
+apps/web/content/pages/sdk/context.md
+  s_34765956b6958a::t_116e52f132a06c 50-74
+packages/cli/docs/reference/api/core-reader.md
+  s_34765956b6958a::t_116e52f132a06c 350-353
+packages/core/src/extensions.ts
+  s_34765956b6958a::t_116e52f132a06c 89-90,106-111,227-230,434-435
+apps/web/content/navigation/products.navigation.ts
+  s_34765956b6958a::t_116e52f132a06c 1-236
+packages/react/src/theme-controls.ts
+  s_34765956b6958a::t_116e52f132a06c 1-42
+packages/node/tsconfig.json
+  s_34765956b6958a::t_116e52f132a06c 15-17
+packages/cli/src/workflow.ts
+  s_34765956b6958a::t_116e52f132a06c 11,26,61,89,154-160,207
+packages/cli/docs/zh-CN/framework/hosts.md
+  s_34765956b6958a::t_116e52f132a06c 17-18,21,62
+  s_34765956b6958a::t_525ac6af55371f 63
+packages/cli/skills/docs-sdk/references/site.md
+  s_34765956b6958a::t_116e52f132a06c 11,15
+  s_34765956b6958a::t_48b945beb43304 16
+packages/react/src/resource-preview.ts
+  s_34765956b6958a::t_116e52f132a06c 12,21-24,32,39,59,62,78,82,95-100,114,129,156
+packages/create/hosts/next/app/layout.js
+  s_34765956b6958a::t_116e52f132a06c 3
+packages/cli/docs/reference/api/react-search.md
+  s_34765956b6958a::t_116e52f132a06c 39
+tests/fixtures/content-extension/index.mjs
+  s_34765956b6958a::t_116e52f132a06c 1,26-29
+apps/web/content/pages/reference/compatibility.md
+  s_34765956b6958a::t_116e52f132a06c 42
+packages/react/src/search-dialog.ts
+  s_34765956b6958a::t_116e52f132a06c 1-86
+packages/cli/docs/zh-CN/reference/api/reader.md
+  s_34765956b6958a::t_116e52f132a06c 61-62,803-805
+  s_34765956b6958a::t_c7d8c45aae4266 806
+skills/docs-sdk/references/migrate.md
+  s_34765956b6958a::t_116e52f132a06c 7-8
+packages/reader/src/context-search.ts
+  s_34765956b6958a::t_116e52f132a06c 1,71
+apps/web/content/pages/reference/@locale=zh-CN/configuration.md
+  s_34765956b6958a::t_116e52f132a06c 2,38,159,163
+apps/web/content/pages/get-started/@locale=zh-CN/concepts.md
+  s_34765956b6958a::t_116e52f132a06c 1-12
+packages/cli/docs/reference/api/react-content.md
+  s_34765956b6958a::t_116e52f132a06c 38,43
+scripts/test-pack.ts
+  s_34765956b6958a::t_116e52f132a06c 152-155
+packages/node/src/web-adapter.ts
+  s_34765956b6958a::t_116e52f132a06c 28,104,115
+packages/web/src/dimension.ts
+  s_34765956b6958a::t_116e52f132a06c 162
+packages/site/assets/search-index.ts
+  s_34765956b6958a::t_116e52f132a06c 98,101,127,135
+skills/docs-sdk/references/integration.md
+  s_34765956b6958a::t_116e52f132a06c 11-12,15
+apps/web/content/pages/site/navigation.md
+  s_34765956b6958a::t_116e52f132a06c 41-54,56,58,62
+packages/core/src/content-json.ts
+  s_34765956b6958a::t_116e52f132a06c 19,21,110-118
+  s_34765956b6958a::t_bfc833c87f1453 119-120
+packages/node/src/metadata-publication.ts
+  s_34765956b6958a::t_116e52f132a06c 1,128,137,199,205
+packages/solid/src/banner.ts
+  s_34765956b6958a::t_116e52f132a06c 44
+packages/cli/docs/site/editions.md
+  s_34765956b6958a::t_116e52f132a06c 26-28
+tests/derived-dimensions.test.ts
+  s_34765956b6958a::t_116e52f132a06c 1-169
+packages/web/src/labels.ts
+  s_34765956b6958a::t_116e52f132a06c 2,4-5
+packages/cli/docs/reference/configuration.md
+  s_34765956b6958a::t_116e52f132a06c 33,154,158
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_34765956b6958a::t_116e52f132a06c 37
+packages/site/src/adapter.ts
+  s_34765956b6958a::t_116e52f132a06c 53,1104-1112,1275-1278,1302,1306-1307
+packages/core/src/dimension-values.ts
+  s_34765956b6958a::t_116e52f132a06c 1-65
+packages/cli/docs/zh-CN/reference/api/react-search.md
+  s_34765956b6958a::t_116e52f132a06c 39
+packages/cli/docs/zh-CN/reference/api/react-server.md
+  s_34765956b6958a::t_116e52f132a06c 91-94
+packages/react/package.json
+  s_34765956b6958a::t_116e52f132a06c 24-35
+packages/core/src/navigation.ts
+  s_34765956b6958a::t_116e52f132a06c 9,101-102,113-120,174-179,182-183,190,192-195
+apps/web/content/pages/sdk/@locale=zh-CN/context.md
+  s_34765956b6958a::t_116e52f132a06c 2,50-74
+tests/navigation-views.test.ts
+  s_34765956b6958a::t_116e52f132a06c 30
+packages/react/src/product-menu.ts
+  s_34765956b6958a::t_116e52f132a06c 1-163
+scripts/eval-content-dx.ts
+  s_34765956b6958a::t_116e52f132a06c 341-389,393-404
+packages/react/src/content.ts
+  s_34765956b6958a::t_116e52f132a06c 1,211-224,230,420-425,622,677-682,761,775,816
+packages/cli/docs/zh-CN/reference/api/react-content.md
+  s_34765956b6958a::t_116e52f132a06c 38,43
+packages/cli/docs/reference/api/react.md
+  s_34765956b6958a::t_116e52f132a06c 91-94
+packages/node/src/load-config.ts
+  s_34765956b6958a::t_116e52f132a06c 1,51,60,64,127,139-144,155,184,491-543,552-557,559-565,570,572-575,578-588,943,947,1032,1056-1067,1074-1077,1116,1229
+apps/web/content/pages/get-started/quick-start.md
+  s_34765956b6958a::t_116e52f132a06c 1-11
+packages/core/src/locale-editions.ts
+  s_34765956b6958a::t_116e52f132a06c 1-38
+apps/web/content/pages/framework/components/_meta.json
+  s_34765956b6958a::t_116e52f132a06c 2-5,15-16
+apps/web/content/pages/reference/migration.md
+  s_34765956b6958a::t_116e52f132a06c 33-38
+tests/react-product-navigation.spec.ts
+  s_34765956b6958a::t_116e52f132a06c 1-170
+packages/site/assets/render.tsx
+  s_34765956b6958a::t_116e52f132a06c 1,7,62,64,71-83,236,242,250,296,303,305,314,325-328,353,724-731,836,1144,1150,1403,1412-1418,1426-1427,1502,1932
+  s_34765956b6958a::t_523112c3e03148 224-226
+apps/web/docs.config.ts
+  s_34765956b6958a::t_116e52f132a06c 1,14,30
+packages/cli/src/project-symbols.ts
+  s_34765956b6958a::t_116e52f132a06c 3,15,92-98,104-119,122,195,198,285
+skills/docs-sdk/references/site.md
+  s_34765956b6958a::t_523112c3e03148 15-16
+  s_34765956b6958a::t_116e52f132a06c 11
+packages/cli/docs/zh-CN/reference/api/core.md
+  s_34765956b6958a::t_116e52f132a06c 27-28,131-134,141-142,145-149,864-865,1008-1011,1068-1071,1120-1123,1180-1182
+  s_34765956b6958a::t_61cbc942e6f95b 1183
+apps/web/content/pages/get-started/@locale=zh-CN/project-structure.md
+  s_34765956b6958a::t_116e52f132a06c 1-24
+apps/web/content/pages/reference/configuration.md
+  s_34765956b6958a::t_116e52f132a06c 38,159,163
+packages/cli/docs/site/navigation.md
+  s_34765956b6958a::t_116e52f132a06c 36-49,51,53,57
+packages/core/src/reader.ts
+  s_34765956b6958a::t_116e52f132a06c 9
+packages/next/src/server.ts
+  s_34765956b6958a::t_116e52f132a06c 2,10,62,104-109,257,260-262
+packages/react/src/appearance.ts
+  s_34765956b6958a::t_116e52f132a06c 4,16-17,21-26,43
+packages/site/src/site-access.ts
+  s_34765956b6958a::t_116e52f132a06c 1,330,334
+  s_34765956b6958a::t_523112c3e03148 347
+tests/react-starter.spec.ts
+  s_34765956b6958a::t_116e52f132a06c 98-99,103-115,147-166
+packages/cli/docs/zh-CN/site/appearance.md
+  s_34765956b6958a::t_116e52f132a06c 21-29
+apps/web/content/pages/site/@locale=zh-CN/search.md
+  s_34765956b6958a::t_7bd834451c9e4c 2
+bun.lock
+  s_34765956b6958a::t_d281839183973e 284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "77124add247f32f1feaa0f8c342bc43f83c3f004",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

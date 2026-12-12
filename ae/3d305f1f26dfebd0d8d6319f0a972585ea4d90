@@ -1,0 +1,29 @@
+content/pages/guide/getting-started.md
+  s_82470075271117::t_5cfde43ccdc1f2 29
+packages/cli/docs/getting-started.md
+  s_82470075271117::t_50770464247103 25
+packages/cli/package.json
+  s_82470075271117::t_ef38e7603c6525 47-50
+packages/cli/src/operations.ts
+  s_82470075271117::t_81facefda7ba3d 964-967
+packages/cli/src/site-audit.ts
+  s_82470075271117::t_2ce875386040af 4-16,23,29-32,51-79
+tests/site-audit.test.ts
+  s_82470075271117::t_c2b9ac77796ace 63-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ae3d305f1f26dfebd0d8d6319f0a972585ea4d90",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

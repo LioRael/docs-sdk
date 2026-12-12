@@ -1,0 +1,47 @@
+content/pages/guide/configuration.md
+  s_82470075271117::t_39f8250ff1d788 291-306
+packages/cli/docs/configuration.md
+  s_82470075271117::t_e0475082d50f0b 287-302
+packages/cli/src/commands.ts
+  s_82470075271117::t_8560412537210b 17-18,134-145
+packages/cli/src/operations.ts
+  s_82470075271117::t_c1ce5dbc02dbeb 2,648-657
+packages/cli/src/registry-source.ts
+  s_82470075271117::t_0a15dcbd6d98a2 1-60
+packages/cli/src/template-registry.ts
+  s_82470075271117::t_dbf9da425f987f 67,85-89,91,93
+packages/cli/src/web.ts
+  s_82470075271117::t_8c8da79b0753c5 66,103
+packages/site-solid/assets/registry/layout.tsx
+  s_82470075271117::t_55c2f0f9180b97 1-25
+packages/site-solid/assets/registry/theme.tsx
+  s_82470075271117::t_def3acf608411d 1-4
+packages/site-solid/assets/render.tsx
+  s_82470075271117::t_8d2da662e40cab 11-12,436,467-468,473
+packages/site-solid/assets/virtual.d.ts
+  s_82470075271117::t_2599cc3b24158d 9
+packages/site-solid/package.json
+  s_82470075271117::t_6131432a23b295 59-74
+packages/site-solid/src/index.ts
+  s_82470075271117::t_5a8b2148eb1353 214,230-231,426,447,487
+tests/commands.test.ts
+  s_82470075271117::t_2a93ff9d12e11e 13
+tests/eject.test.ts
+  s_82470075271117::t_8d7e62ad6ff6de 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6a2590ab361c9538b1072eb51e20c9999a974aba",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

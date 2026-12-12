@@ -1,0 +1,37 @@
+.changeset/atomic-content-store.md
+  s_34df4e8eda88a6::t_5b0aaaee875ddb 1-6
+content/pages/guide/existing-host.md
+  s_34df4e8eda88a6::t_452fd6ed4748a3 63-75
+examples/content/src/sqlite-store.ts
+  s_34df4e8eda88a6::t_fbc25c7636f3e0 4,51-56,58-60,65-70,101
+examples/editor/README.md
+  s_34df4e8eda88a6::t_01ae6987f6549c 14-15
+examples/editor/src/main.ts
+  s_34df4e8eda88a6::t_672abc08ebfc1d 26-31
+packages/cli/docs/existing-host.md
+  s_34df4e8eda88a6::t_f367c6a17674ba 59-71
+packages/core/src/edit.ts
+  s_34df4e8eda88a6::t_53130086a7ea6c 20-25,159-163,165-169,172,174-180
+packages/core/src/testing.ts
+  s_34df4e8eda88a6::t_a2c7be4595fa0f 1,58-76
+tests/fixtures/sqlite-publication.ts
+  s_34df4e8eda88a6::t_8f7c7c06975b5d 3,13,23-26,36-38
+tests/store-conformance.test.ts
+  s_34df4e8eda88a6::t_79faff28ed1648 8,27-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ac981b17dc94635d1a0f092204e7534f893170d3",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,72 @@
+.changeset/notion-page-tree-source.md
+  s_82470075271117::t_df86a385538e66 1-6
+content/pages/guide/primitives.md
+  s_82470075271117::t_13957e0eaf722d 292-338
+packages/cli/package.json
+  s_82470075271117::t_db0f006a2ac67f 59-62
+packages/cli/src/notion.ts
+  s_82470075271117::t_b9e677fe6ff30d 1-477
+packages/cli/src/project.ts
+  s_82470075271117::t_a36137815ea4d3 397-400,596
+packages/cli/src/source-session.ts
+  s_82470075271117::t_3d49f082efa1ac 186-188,233,240-247,265
+packages/core/src/template.ts
+  s_82470075271117::t_de53fd8cebf015 20-21,423
+  s_82470075271117::t_4db92f6eec6723 1,298,318-321
+tests/notion-source.test.ts
+  s_82470075271117::t_2e7faa15e520b2 1-266
+packages/cli/docs/primitives.md
+  s_82470075271117::t_3059dca9eacbf5 288-334
+packages/core/src/bound-tabs.ts
+  s_82470075271117::t_4573fcb01c8c49 1-80
+packages/core/src/content-registry.ts
+  s_82470075271117::t_5c154c9ae30e48 2-3,25,34
+packages/core/src/context.ts
+  s_82470075271117::t_20aeec812aa120 11-12
+packages/core/src/model.ts
+  s_82470075271117::t_f4a017e2fea88b 60
+packages/core/src/values.ts
+  s_82470075271117::t_a7e1f137572f6e 19-20,22-25,32,98-107
+packages/site-solid/assets/client.tsx
+  s_82470075271117::t_38d2073b9d208c 46
+packages/site-solid/assets/context-bridge.ts
+  s_82470075271117::t_4081b9a450a9da 14-15,30
+packages/site-solid/assets/copy.tsx
+  s_82470075271117::t_4bbb3b3af920e7 7,16
+packages/site-solid/assets/tabs.tsx
+  s_82470075271117::t_115445f9f24f39 1,13-16,22,27-29,42,67-73
+tests/bound-tabs.test.ts
+  s_82470075271117::t_615f549e82cddd 1-28
+tests/fixtures/notion-button/docs.config.ts
+  s_82470075271117::t_c0e7944bba142f 1-39
+tests/fixtures/notion-button/site/button.css
+  s_82470075271117::t_2ac19f13cefde0 1
+tests/fixtures/notion-button/site/button.vue
+  s_82470075271117::t_41d3b65bea6d42 1-6
+tests/fixtures/notion-button/site/react-tailwind.tsx
+  s_82470075271117::t_c81d78edc71a31 1-3
+tests/fixtures/notion-button/site/react.tsx
+  s_82470075271117::t_046ca884b29e30 1-6
+tests/fixtures/notion-button/site/solid.tsx
+  s_82470075271117::t_d8b840d921ca06 1-5
+tests/fixtures/notion-button/site/utilities.css
+  s_82470075271117::t_d5e3b1689ef912 1-2
+tests/notion-button.spec.ts
+  s_82470075271117::t_efb01882615049 1-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7c909421e84ccde4801fa405930ff4876e50c5b8",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

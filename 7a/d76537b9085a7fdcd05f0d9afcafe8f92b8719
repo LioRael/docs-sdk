@@ -1,0 +1,19 @@
+packages/web/styles/islands.css
+  s_38a8040b0df9c7::t_b397ea7692534a 880,3800-3802,3837
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7ad76537b9085a7fdcd05f0d9afcafe8f92b8719",
+  "prompts": {},
+  "sessions": {
+    "s_38a8040b0df9c7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ab2-9b78-7020-8472-999ef40c965d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

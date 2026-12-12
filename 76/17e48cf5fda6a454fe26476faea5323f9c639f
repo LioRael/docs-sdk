@@ -1,0 +1,80 @@
+apps/web/content/pages/framework/hosts/@locale=zh-CN/astro.md
+  s_6a569441ce4074::t_b98f8de886a90e 52,54-61
+  s_6a569441ce4074::t_458bb1391a05e6 62
+apps/web/content/pages/framework/hosts/astro.md
+  s_6a569441ce4074::t_b98f8de886a90e 8,52,54-77
+packages/astro/package.json
+  s_6a569441ce4074::t_e09a1665b543e2 32-35,39-42
+packages/astro/src/index.ts
+  s_6a569441ce4074::t_e09a1665b543e2 1,10-11
+  s_6a569441ce4074::t_bd0fe317ef198b 12-15
+examples/astro/src/publication.ts
+  s_6a569441ce4074::t_bd0fe317ef198b 2-5,14-24,31-34,36-40,43-47,56-58
+packages/vite/src/index.ts
+  s_6a569441ce4074::t_e09a1665b543e2 33-34,136-137,141,262-271,276-279,286-289,292,295
+  s_6a569441ce4074::t_bd0fe317ef198b 272-275,282-283
+  s_6a569441ce4074::t_467ed0bd3d7f23 280-281,284-285,290-291,293-294
+packages/astro/src/server.ts
+  s_6a569441ce4074::t_e09a1665b543e2 1,6-26
+  s_6a569441ce4074::t_bd0fe317ef198b 2-5
+examples/astro/docs/docs.access.ts
+  s_6a569441ce4074::t_bd0fe317ef198b 1-9
+packages/node/src/web-publication.ts
+  s_6a569441ce4074::t_bd0fe317ef198b 146-152,293-299,463-464,509-511
+  s_6a569441ce4074::t_246658a2ca6918 121,290,292,300-305,452-462,465-484
+  s_6a569441ce4074::t_60fe191d5f5770 485-486
+bun.lock
+  s_6a569441ce4074::t_72daf8e1fcedd3 99,241-242,244
+examples/astro/astro.config.mjs
+  s_6a569441ce4074::t_7f7eb62f60e0c3 9-10,19
+examples/astro/docs/docs.config.ts
+  s_6a569441ce4074::t_6db57ad0b2b1fb 1-2,4
+examples/astro/package.json
+  s_6a569441ce4074::t_9d69c099dff71e 27-28
+examples/astro/src/pages/[...slug].astro
+  s_6a569441ce4074::t_5f34ddce4672dc 5,12-14
+examples/astro/src/pages/markdown/[...slug].txt.ts
+  s_6a569441ce4074::t_4c4b9635720807 2,6-9,12-13
+packages/next/src/server.ts
+  s_6a569441ce4074::t_6551042163e7b7 1,142
+packages/node/src/web-publication-reader.ts
+  s_6a569441ce4074::t_8557ddf90fa5a1 287-303
+tests/astro.spec.ts
+  s_6a569441ce4074::t_bb47c0d9459763 1-6,19-26,41-52,111-116,118-122,136-163
+tests/embedded-solid.spec.ts
+  s_6a569441ce4074::t_a19c0684a57e6f 1-6,94,117,170
+tests/fixtures/reference-publication.ts
+  s_6a569441ce4074::t_df50d7a400e308 1-25
+tests/next.spec.ts
+  s_6a569441ce4074::t_e2cc47ed29d4dd 1,83
+tests/react-starter.spec.ts
+  s_6a569441ce4074::t_b1df005f81343c 1-5,26,145
+packages/astro/docs/framework/hosts/astro.md
+  s_6a569441ce4074::t_324a6837732e22 3,47,49-72
+packages/astro/docs/zh-CN/framework/hosts/astro.md
+  s_6a569441ce4074::t_ac7409933ef63f 47,49-57
+packages/cli/docs/framework/hosts/astro.md
+  s_6a569441ce4074::t_2fcf53e4763ba3 3,47,49-72
+packages/cli/docs/reference/api/node-publication.md
+  s_6a569441ce4074::t_e20f1160a30cac 15-16
+packages/cli/docs/zh-CN/framework/hosts/astro.md
+  s_6a569441ce4074::t_af1df5f0a0bb3f 47,49-57
+packages/cli/docs/zh-CN/reference/api/node-publication.md
+  s_6a569441ce4074::t_bcf1029a7aaf90 15-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7617e48cf5fda6a454fe26476faea5323f9c639f",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

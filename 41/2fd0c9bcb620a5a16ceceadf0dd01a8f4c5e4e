@@ -1,0 +1,29 @@
+tests/fixtures/lenso-source-composition/LICENSE
+  s_82470075271117::t_dda47df37f6c6a 1-21
+packages/core/src/authoring.ts
+  s_82470075271117::t_60a052f003d3e2 40-50,53,55-56,63-67,80,82-85,87-88,92-93
+tests/experience.test.ts
+  s_82470075271117::t_5314e075293ff7 943-963
+tests/fixtures/lenso-source-composition/README.md
+  s_82470075271117::t_88a2a31202e414 1
+tests/fixtures/lenso-source-composition/alert-dialog.tsx.txt
+  s_82470075271117::t_bd656b33e3f32c 1-55
+tests/source-composition.test.ts
+  s_82470075271117::t_0be9b07ac5b06d 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "412fd0c9bcb620a5a16ceceadf0dd01a8f4c5e4e",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

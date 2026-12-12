@@ -1,0 +1,21 @@
+packages/vite/src/index.ts
+  s_6a569441ce4074::t_10c0897ab9fe47 230-232,234-240
+scripts/test-astro-pack.ts
+  s_6a569441ce4074::t_941142c94829e9 2-6,50-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c7e9eb1de30a9654d771a5eb96ba743025a30d97",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

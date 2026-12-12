@@ -1,0 +1,27 @@
+tests/mcp.test.ts
+  s_34df4e8eda88a6::t_1c402964a7a00a 116-138
+packages/cli/src/mcp.ts
+  s_34df4e8eda88a6::t_1c402964a7a00a 119-131
+.changeset/mcp-resource-pages.md
+  s_34df4e8eda88a6::t_1c402964a7a00a 1-5
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_d610713cd69b45 43
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_125c765c4a67ef 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "faefe80dd0cadb599382b3ba4bf075be5ff26ee2",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

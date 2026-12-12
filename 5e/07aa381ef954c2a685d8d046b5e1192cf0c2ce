@@ -1,0 +1,25 @@
+.changeset/honest-build-retries.md
+  s_34df4e8eda88a6::t_a33ae988c23813 1-5
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_c64ac3bd882a01 203,271
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_c404316445587c 196,257
+tests/mcp.test.ts
+  s_34df4e8eda88a6::t_28f670590291fc 55-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5e07aa381ef954c2a685d8d046b5e1192cf0c2ce",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

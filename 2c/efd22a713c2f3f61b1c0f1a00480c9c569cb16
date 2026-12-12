@@ -1,0 +1,51 @@
+.github/workflows/ci.yml
+  s_6c5624fa96c12e::t_5bfb00d84cd56b 35,38
+.oxlintrc.json
+  s_6c5624fa96c12e::t_472d7736c4f76a 1-45
+AGENTS.md
+  s_6c5624fa96c12e::t_cbcaaa30db9bdf 23-26,43,49,62
+bun.lock
+  s_6c5624fa96c12e::t_6870694434794e 29-30,719-768,1601-1604
+package.json
+  s_6c5624fa96c12e::t_0a5055b15b341a 22-24,68-69
+packages/cli/src/lsp.ts
+  s_6c5624fa96c12e::t_d19ecc3529f783 596-608
+packages/cli/src/verify-example.ts
+  s_6c5624fa96c12e::t_1cd27556baf965 205,214-219
+packages/next/src/metadata.ts
+  s_6c5624fa96c12e::t_2ee60dd1bbc973 7,19,58
+packages/react/src/content.ts
+  s_6c5624fa96c12e::t_6e44155b2599e9 458
+packages/site/src/dev-build-worker.ts
+  s_6c5624fa96c12e::t_3f38ee965b5760 4-12
+packages/solid/src/search-ui.ts
+  s_6c5624fa96c12e::t_7122096dbd49bf 64
+scripts/check-content-snippets.mjs
+  s_6c5624fa96c12e::t_d0c903ce4548dc 1-94
+scripts/starter.ts
+  s_6c5624fa96c12e::t_889a9225fb717c 22
+skills/docs-framework/SKILL.md
+  s_6c5624fa96c12e::t_36b492986789a1 27-28
+skills/docs-site/SKILL.md
+  s_6c5624fa96c12e::t_1ea1989d354959 28-29
+tests/cms-sources.test.ts
+  s_6c5624fa96c12e::t_5531e2af5a41ab 328
+tests/source-cache.test.ts
+  s_6c5624fa96c12e::t_38747660e0375e 51,116-117,127,212,263,321
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2cefd22a713c2f3f61b1c0f1a00480c9c569cb16",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

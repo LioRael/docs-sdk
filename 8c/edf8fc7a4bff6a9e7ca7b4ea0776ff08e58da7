@@ -1,0 +1,19 @@
+packages/solid/assets/style.css
+  s_cd3d73251b851c::t_a6742918aefb50 8,19,92,148,177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8cedf8fc7a4bff6a9e7ca7b4ea0776ff08e58da7",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

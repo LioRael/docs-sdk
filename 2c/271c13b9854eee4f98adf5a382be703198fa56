@@ -1,0 +1,66 @@
+packages/node/src/project-symbols.ts
+  s_6a569441ce4074::t_282693f9890438 22,43,136-138,181,248,252-266,301-310,326-340,391-395,402,419-432,435,456-457,463,470,476-477
+  s_6a569441ce4074::t_a6ed1e978a80bd 12,433-434,436-437,452-455,458-462,464-469,471-475,478
+packages/node/src/project.ts
+  s_6a569441ce4074::t_282693f9890438 2343-2350,2378
+  s_6a569441ce4074::t_2bf17ed74d9cf1 1798-1800,1831,1851,1916-1920,2015-2039,2131
+packages/node/src/workbench.ts
+  s_6a569441ce4074::t_282693f9890438 1,14,72,106,120,125-126,128-132,137-140
+  s_6a569441ce4074::t_7543c0484adc21 144-164
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_8082cd3ac93850 93-94
+apps/web/content/pages/site/@locale=zh-CN/composition.md
+  s_6a569441ce4074::t_7817f45116f8b1 29-30
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_06fb0cecf4fb9e 92-93
+apps/web/content/pages/site/composition.md
+  s_6a569441ce4074::t_6bb5d1a436d8ae 44-45
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_e2eed4b4a8a7bb 866,874
+packages/cli/src/block-edit.ts
+  s_6a569441ce4074::t_a3cc9888a80418 17-22,218,233-234,236-238,263-269,272,290,310-317
+packages/cli/src/fragment-edit.ts
+  s_6a569441ce4074::t_c22ab95a6dc9cd 11-16,52,89,104-113,115
+packages/cli/src/lsp-service.ts
+  s_6a569441ce4074::t_134c01148f7aba 1,1493-1495,1499-1502,1509
+packages/cli/src/mdx-preview.ts
+  s_6a569441ce4074::t_1d1305b75bb640 14-19,91,123,127-129,131-133
+packages/cli/src/navigation-edit.ts
+  s_6a569441ce4074::t_ccecfb62bc0304 10-15,49,72,86-95,97
+packages/cli/src/operations-source-editing.ts
+  s_6a569441ce4074::t_b30404b5498ae4 28-34,300,509
+packages/core/src/source.ts
+  s_6a569441ce4074::t_855cdc95336b89 108-112,127,204,273
+packages/node/src/host-authoring.ts
+  s_6a569441ce4074::t_e02e3e114cb49c 24-25
+packages/node/src/load-config.ts
+  s_6a569441ce4074::t_6e0259e9851d32 68,143,204,206,209-215,1110-1114,1162,1164,1211-1212,1219-1230,1232-1248,1250-1263
+packages/node/src/refactor-write.ts
+  s_6a569441ce4074::t_432caf1f718a12 1,257
+packages/node/src/source-review.ts
+  s_6a569441ce4074::t_56dc75d7ed2328 1-88
+tests/block-edit.test.ts
+  s_6a569441ce4074::t_513cdc6f056ef4 7,197,240
+tests/lsp.test.ts
+  s_6a569441ce4074::t_4f8cd78a7f4bf7 171
+tests/typed-page-source.test.ts
+  s_6a569441ce4074::t_0628f0337a73a8 8,507-590
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_e01d1fd49fb1cc 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c271c13b9854eee4f98adf5a382be703198fa56",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

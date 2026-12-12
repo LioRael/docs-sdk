@@ -1,0 +1,32 @@
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_d1415c0f256a01 1,65-74,81,84,98-107,109,147-148,192-194,197-198,205-208,210-211,213-214,261-262,323,325,386,408-409
+  s_34df4e8eda88a6::t_7f50195cf4210c 150
+  s_34df4e8eda88a6::t_db42d93da162f3 209,212
+.changeset/validate-migration-inputs.md
+  s_34df4e8eda88a6::t_7f50195cf4210c 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_2b62cadefd230d 54
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_f8f1c6ccecb44f 344-378,381-385,389-392
+  s_34df4e8eda88a6::t_db42d93da162f3 379-380,386-388
+packages/cli/docs/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_2b62cadefd230d 39-40
+content/pages/guide/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_7f50195cf4210c 43-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7172935765090f9291d29f79ce3918815be6b617",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

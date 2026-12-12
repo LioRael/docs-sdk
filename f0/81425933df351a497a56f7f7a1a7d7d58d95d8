@@ -1,0 +1,74 @@
+docs/context-preview-acceptance.md
+  s_82470075271117::t_883055c22aa631 40
+  s_82470075271117::t_1f62ab502a9d67 41
+.changeset/source-context-audit.md
+  s_82470075271117::t_883055c22aa631 1-7
+docs/design-audit/source-context.md
+  s_82470075271117::t_883055c22aa631 31,49-93
+  s_82470075271117::t_a05ae5018ad2dd 1-30,32-48
+  s_82470075271117::t_5473a646b68994 94-142
+bun.lock
+  s_82470075271117::t_e6d6b0e1120fe8 24,1445-1446
+content/pages/guide/reading-preferences.mdx
+  s_82470075271117::t_697747169aea27 72-74
+package.json
+  s_82470075271117::t_e62e7a17cc556c 49
+packages/cli/docs/reading-preferences.md
+  s_eaf7f97b7da647::t_3984cbb2583665 67-68
+packages/cli/src/http-source.ts
+  s_82470075271117::t_16f37b823747b7 1,66-67,72
+packages/cli/src/notion.ts
+  s_82470075271117::t_8d25895bfd2015 1,76,86-87,91-94,115,119,126-137,149,156-159,249,321,370-371,417,464-467
+packages/cli/src/source-http-response.ts
+  s_82470075271117::t_54f2293dea03a4 1-49
+packages/core/src/bound-tabs.ts
+  s_82470075271117::t_07b7ef41f82af8 1-4,9-12,17,21-39,41-43,48-49,51-53,55,59,63,65-71,73,81-83,85-89,93,95-166,168-169,172-180,184,188-189,191-201,203-205,207
+packages/core/src/context.ts
+  s_82470075271117::t_20e74e2e53a784 308-316,321-323
+packages/core/src/model.ts
+  s_82470075271117::t_8efb0091da6182 60
+packages/core/src/template.ts
+  s_82470075271117::t_3dd6fa2872f765 1,329-331
+packages/site-solid/assets/client.tsx
+  s_82470075271117::t_b55c6e524d7512 43
+packages/site-solid/assets/tabs.tsx
+  s_82470075271117::t_3116800e35b1b8 70
+tests/bound-tabs.test.ts
+  s_82470075271117::t_c597696b9600dd 71-94
+tests/fixtures/notion-button/docs.config.ts
+  s_82470075271117::t_36f486a7dd6541 1,41,44,70-71,87,99,105-114
+tests/fixtures/notion-button/site/react-tailwind.tsx
+  s_82470075271117::t_df1b70e86a75c3 1,3-6
+tests/fixtures/notion-button/site/utilities.css
+  s_82470075271117::t_5f5e046cd84230 1
+tests/http-source.test.ts
+  s_82470075271117::t_18ea086fc87ebf 111-131
+tests/notion-button.spec.ts
+  s_82470075271117::t_d5349a2f0d97ca 8,109,111,137-140,153,188
+tests/notion-source.test.ts
+  s_82470075271117::t_6dce9ca4f9234a 267-288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f081425933df351a497a56f7f7a1a7d7d58d95d8",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_eaf7f97b7da647": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2379a-3afa-7350-9b9e-6d879cabe25b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

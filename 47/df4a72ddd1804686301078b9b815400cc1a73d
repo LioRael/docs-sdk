@@ -1,0 +1,25 @@
+.gitignore
+  s_3431c88dbb6dee::t_db671708570195 11
+bun.lock
+  s_3431c88dbb6dee::t_adcc71af5ccdb1 228
+packages/core/package.json
+  s_3431c88dbb6dee::t_4a28f73754f211 109
+scripts/test-installed-extension.ts
+  s_3431c88dbb6dee::t_098625ba681cf9 89-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "47df4a72ddd1804686301078b9b815400cc1a73d",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

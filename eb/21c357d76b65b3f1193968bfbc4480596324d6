@@ -1,0 +1,35 @@
+packages/core/src/markdown.ts
+  s_82470075271117::t_d25c7076818a44 667-670,679,682,685-686,688-692,714-716,721
+  s_82470075271117::t_efc4ceafa876be 40-81,410,611
+  s_82470075271117::t_3f3a750dee5175 235,239,241-244,247,250,340,405-409,411-421,610,613-614
+packages/core/src/index.ts
+  s_82470075271117::t_efc4ceafa876be 10
+docs/experience-architecture-acceptance.md
+  s_82470075271117::t_0787b13f050dc4 22
+docs/fumadocs-migration-coverage.md
+  s_82470075271117::t_0ef1e9058006d7 1-26
+scripts/competitive/fumadocs-broad-adapter.mjs
+  s_82470075271117::t_a89262217a1d4d 1-69
+scripts/competitive/fumadocs-broad-migration.mjs
+  s_82470075271117::t_974588d41169f9 1-135
+tests/mdx-components.test.ts
+  s_82470075271117::t_08f98552309993 139-164
+tests/projection.test.ts
+  s_82470075271117::t_e056fd7334f8e5 135-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eb21c357d76b65b3f1193968bfbc4480596324d6",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

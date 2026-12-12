@@ -1,0 +1,24 @@
+tests/typed-page-source.test.ts
+  s_3944ec75547c08::t_71fda2871f8fa6 255-270
+packages/node/src/project.ts
+  s_3944ec75547c08::t_71fda2871f8fa6 289-291,300
+  s_3944ec75547c08::t_c51c202fa267cb 279-286
+tests/native-solid.spec.ts
+  s_3944ec75547c08::t_87c77a5e289ea0 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35440e2c530431ed7ec70fb380dac521f3d44c47",
+  "prompts": {},
+  "sessions": {
+    "s_3944ec75547c08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2392c-bbc0-78f0-9c0a-c90a479295bc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

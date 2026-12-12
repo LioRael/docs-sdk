@@ -1,0 +1,23 @@
+packages/cli/src/gitbook-migration.ts
+  s_82470075271117::t_03bc199ca20626 18,22,25-28
+packages/cli/src/migrate.ts
+  s_82470075271117::t_1e10fdbbc90f0a 167,547
+tests/gitbook-migration.test.ts
+  s_82470075271117::t_7a0548ffe51904 25-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9ea12c683ccaebfccbfe2191ffdbaad3a7c924ef",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

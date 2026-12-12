@@ -1,0 +1,55 @@
+tests/fixtures/official-documentation-capabilities.json
+  s_4811c3ddcae7e8::t_c58795b7cb3776 1-1694
+apps/web/content/pages/reference/migration.md
+  s_4811c3ddcae7e8::t_c58795b7cb3776 24-36
+packages/solid/README.md
+  s_4811c3ddcae7e8::t_c58795b7cb3776 87
+apps/web/docs.derivations.json
+  s_4811c3ddcae7e8::t_c58795b7cb3776 661
+apps/web/content/pages/reference/@locale=zh-CN/migration.md
+  s_4811c3ddcae7e8::t_c58795b7cb3776 23-35
+AGENTS.md
+  s_4811c3ddcae7e8::t_c58795b7cb3776 3,5,7,9-12,14,16-19,23-27,29,31-34
+examples/sdk-reference/README.md
+  s_4811c3ddcae7e8::t_c58795b7cb3776 15-16
+scripts/competitive/maintenance-render.mjs
+  s_4811c3ddcae7e8::t_c58795b7cb3776 46-48
+tests/official-ui-reference.spec.ts
+  s_4811c3ddcae7e8::t_c58795b7cb3776 9,1248-1249
+tests/fixtures/official-documentation-registry.json
+  s_4811c3ddcae7e8::t_c58795b7cb3776 1-656
+scripts/competitive/source-cache.mjs
+  s_4811c3ddcae7e8::t_c58795b7cb3776 4,62-63
+README.md
+  s_4811c3ddcae7e8::t_c58795b7cb3776 46
+packages/cli/docs/zh-CN/reference/migration.md
+  s_4811c3ddcae7e8::t_c58795b7cb3776 19-31
+scripts/check-registry-behavior.ts
+  s_4811c3ddcae7e8::t_c58795b7cb3776 44,138,141,189,211-212
+scripts/competitive/maintenance-report.mjs
+  s_4811c3ddcae7e8::t_c58795b7cb3776 90-91
+tests/public-experience-examples.test.ts
+  s_4811c3ddcae7e8::t_c58795b7cb3776 16
+scripts/check-official-coverage.ts
+  s_4811c3ddcae7e8::t_c58795b7cb3776 34-35,736,738-744,846-876
+packages/cli/docs/reference/migration.md
+  s_4811c3ddcae7e8::t_c58795b7cb3776 19-31
+examples/sdk-reference/publish-and-read.md
+  s_4811c3ddcae7e8::t_c58795b7cb3776 1-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "41ead813409d01fcbf76f8073d23de6544888683",
+  "prompts": {},
+  "sessions": {
+    "s_4811c3ddcae7e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a8-e60b-74a2-9cdb-23a10de40c68",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,253 @@
+packages/cli/docs/framework/application.md
+  s_6c5624fa96c12e::t_720e4c3c801e05 18-21
+packages/cli/docs/framework/behaviors/navigation.md
+  s_6c5624fa96c12e::t_6d0b05cf5cd57d 21-23
+packages/cli/docs/framework/behaviors/reading.md
+  s_6c5624fa96c12e::t_dbac09f82c7652 17
+packages/cli/docs/framework/behaviors/search.md
+  s_6c5624fa96c12e::t_30b7cf37eb3f79 27
+packages/cli/docs/framework/components/code/code-block.md
+  s_6c5624fa96c12e::t_8c9064db68e5b4 18-31
+packages/cli/docs/framework/components/code/code-group.md
+  s_6c5624fa96c12e::t_9ccf7d78ee2edd 15-36
+packages/cli/docs/framework/components/code/copy.md
+  s_6c5624fa96c12e::t_f6319153e1ce9f 13-17
+packages/cli/docs/framework/components/code/package-install.md
+  s_6c5624fa96c12e::t_89a8848041f8ea 39-51
+packages/cli/docs/framework/components/content/callout.md
+  s_6c5624fa96c12e::t_d1e5381436e8aa 13-18
+packages/cli/docs/framework/components/content/cards.md
+  s_6c5624fa96c12e::t_6c50bb652ecc0f 13-19
+packages/cli/docs/framework/components/content/file-list.md
+  s_6c5624fa96c12e::t_0d389d2259230d 13-24
+packages/cli/docs/framework/components/content/heading.md
+  s_6c5624fa96c12e::t_cbbca687f204c8 13-20
+packages/cli/docs/framework/components/content/media.md
+  s_6c5624fa96c12e::t_e2c7a972901624 13-18
+packages/cli/docs/framework/components/content/steps.md
+  s_6c5624fa96c12e::t_dd8fbb5db3064d 13-24
+packages/cli/docs/framework/components/content/table.md
+  s_6c5624fa96c12e::t_7d5e4d73fb1378 13-29
+packages/cli/docs/framework/components/content/type-table.md
+  s_6c5624fa96c12e::t_1dc071b210fca1 12-17
+packages/cli/docs/framework/components/disclosure/accordion.md
+  s_6c5624fa96c12e::t_c7e9bd51f92d65 13-22
+packages/cli/docs/framework/components/disclosure/file-tree.md
+  s_6c5624fa96c12e::t_58c7585fc96a1a 14-22
+packages/cli/docs/framework/components/disclosure/media-zoom.md
+  s_6c5624fa96c12e::t_4634cef9a7c905 13-22
+packages/cli/docs/framework/components/disclosure/tabs.md
+  s_6c5624fa96c12e::t_6b5d931e9a5a48 13-22
+packages/cli/docs/framework/components/document/agent-actions.md
+  s_6c5624fa96c12e::t_749d34295387b9 14-16
+packages/cli/docs/framework/components/document/document-content.md
+  s_6c5624fa96c12e::t_e73c1640bc69f0 15-23
+packages/cli/docs/framework/components/document/document.md
+  s_6c5624fa96c12e::t_a171fd7785a465 15-25
+packages/cli/docs/framework/components/document/search.md
+  s_6c5624fa96c12e::t_192ddb7f74173e 14-20
+packages/cli/docs/framework/components/examples/sandbox-preview.md
+  s_6c5624fa96c12e::t_cbdcf903a39e55 9-13
+packages/cli/docs/framework/components/examples/variant-playground.md
+  s_6c5624fa96c12e::t_fa2a68c37bf79b 19-28
+packages/cli/docs/framework/components/navigation/dimension-picker.md
+  s_6c5624fa96c12e::t_8278f8d7627920 12-15
+packages/cli/docs/framework/components/navigation/document-navigation.md
+  s_6c5624fa96c12e::t_e32b29ed5bff08 15-20
+packages/cli/docs/framework/components/navigation/navigation-tree.md
+  s_6c5624fa96c12e::t_27fc3dba8bddd6 14-20
+packages/cli/docs/framework/components/navigation/outline.md
+  s_6c5624fa96c12e::t_4a212901a933d1 14-22
+packages/cli/docs/framework/components/reading/appearance.md
+  s_6c5624fa96c12e::t_188261cc22468c 13
+packages/cli/docs/framework/components/reading/feedback.md
+  s_6c5624fa96c12e::t_398dab8c158776 14-15,17-24
+packages/cli/docs/framework/components/reading/reading-progress.md
+  s_6c5624fa96c12e::t_1f582410d7dd61 13-19
+packages/cli/docs/framework/components/references/api-reference.md
+  s_6c5624fa96c12e::t_81cff497c16b60 14-22
+packages/cli/docs/framework/components/references/reference-link.md
+  s_6c5624fa96c12e::t_a6c1cab79fc617 13-17
+packages/cli/docs/framework/components/references/reference-preview.md
+  s_6c5624fa96c12e::t_7db098e57008aa 14-25
+packages/cli/docs/framework/content-primitives.md
+  s_6c5624fa96c12e::t_3db9bd4404abc4 12-36,61-68,91-110,138-143
+packages/cli/docs/framework/extensions.md
+  s_6c5624fa96c12e::t_6e370a9fd658cc 62,105-110
+packages/cli/docs/framework/generation.md
+  s_6c5624fa96c12e::t_743d6ffa20a5cc 27
+packages/cli/docs/framework/hosts.md
+  s_6c5624fa96c12e::t_9bd7e4920986a1 55-61
+packages/cli/docs/framework/primitives/application.md
+  s_6c5624fa96c12e::t_0288fc578f8126 23-32
+packages/cli/docs/framework/primitives/content.md
+  s_6c5624fa96c12e::t_5e33d60180b535 24-37
+packages/cli/docs/framework/primitives/document.md
+  s_6c5624fa96c12e::t_903bab99483408 23-29
+packages/cli/docs/framework/primitives/interactive.md
+  s_6c5624fa96c12e::t_0a67487a06abef 28-39
+packages/cli/docs/framework/reading.md
+  s_6c5624fa96c12e::t_50821745cbceaf 11-15,50-54,58-64,90-93,113-123,140-145,170-172
+packages/cli/docs/framework/rendering.md
+  s_6c5624fa96c12e::t_1eaf1f4eff79c1 9,22,30,65-68,72-95,99,129-140
+packages/cli/docs/framework/vite.md
+  s_6c5624fa96c12e::t_c7c20103520137 15-22
+packages/cli/docs/reference/api/solid-experience.md
+  s_6c5624fa96c12e::t_b96c79edcd02c8 10,18,26,32
+packages/cli/docs/sdk/composition.md
+  s_6c5624fa96c12e::t_bafd3a0a8cea14 10-14
+packages/cli/docs/sdk/linker.md
+  s_6c5624fa96c12e::t_6eb99ee3c21953 17-19
+packages/cli/docs/sdk/publication.md
+  s_6c5624fa96c12e::t_d34c43682389bf 65-80,102-106,129-139
+packages/cli/docs/sdk/reader-storage.md
+  s_6c5624fa96c12e::t_49f3b2be36514d 21-23,47-48
+packages/cli/docs/sdk/reader.md
+  s_6c5624fa96c12e::t_cde9907acd7c85 15-16,44-45,80-84
+packages/cli/docs/site/access.md
+  s_6c5624fa96c12e::t_97fe3c7cfa60d8 32,34,79
+packages/cli/docs/site/appearance.md
+  s_6c5624fa96c12e::t_ab3d052fe89b03 48-56,58,163-166,182-184
+packages/cli/docs/site/authoring.md
+  s_6c5624fa96c12e::t_0d8191a4e50ffc 146-154
+packages/cli/docs/site/content-components.md
+  s_6c5624fa96c12e::t_418629d96f40a2 11,17
+packages/cli/docs/site/navigation.md
+  s_6c5624fa96c12e::t_c7bf84704730ac 42-49
+packages/cli/docs/zh-CN/framework/application.md
+  s_6c5624fa96c12e::t_5a9aa800f87842 18-21
+packages/cli/docs/zh-CN/framework/behaviors/navigation.md
+  s_6c5624fa96c12e::t_abc77436a56ccb 21-23
+packages/cli/docs/zh-CN/framework/behaviors/reading.md
+  s_6c5624fa96c12e::t_fda9469bd03c3c 17
+packages/cli/docs/zh-CN/framework/behaviors/search.md
+  s_6c5624fa96c12e::t_26c60d1ab5216c 27
+packages/cli/docs/zh-CN/framework/components/code/code-block.md
+  s_6c5624fa96c12e::t_0ea35e91eff59b 18-31
+packages/cli/docs/zh-CN/framework/components/code/code-group.md
+  s_6c5624fa96c12e::t_68a25f5d71b3ce 15-36
+packages/cli/docs/zh-CN/framework/components/code/copy.md
+  s_6c5624fa96c12e::t_e84dc273a1f49f 13-17
+packages/cli/docs/zh-CN/framework/components/code/package-install.md
+  s_6c5624fa96c12e::t_6cc55d10c7a2ea 39-51
+packages/cli/docs/zh-CN/framework/components/content/callout.md
+  s_6c5624fa96c12e::t_ae32ea13b8754f 13-18
+packages/cli/docs/zh-CN/framework/components/content/cards.md
+  s_6c5624fa96c12e::t_de0c0a2a9623e1 13-19
+packages/cli/docs/zh-CN/framework/components/content/file-list.md
+  s_6c5624fa96c12e::t_72a1a60e85e3cc 13-24
+packages/cli/docs/zh-CN/framework/components/content/heading.md
+  s_6c5624fa96c12e::t_7a44cb8ed34b3e 13-20
+packages/cli/docs/zh-CN/framework/components/content/media.md
+  s_6c5624fa96c12e::t_6e3d7819ea6c1a 13-18
+packages/cli/docs/zh-CN/framework/components/content/steps.md
+  s_6c5624fa96c12e::t_416ac25d89c083 13-24
+packages/cli/docs/zh-CN/framework/components/content/table.md
+  s_6c5624fa96c12e::t_718386cdcda15f 13-29
+packages/cli/docs/zh-CN/framework/components/content/type-table.md
+  s_6c5624fa96c12e::t_e93631976eee8f 12-17
+packages/cli/docs/zh-CN/framework/components/disclosure/accordion.md
+  s_6c5624fa96c12e::t_6c543f3be7118f 13-22
+packages/cli/docs/zh-CN/framework/components/disclosure/file-tree.md
+  s_6c5624fa96c12e::t_17de40f388d60f 14-22
+packages/cli/docs/zh-CN/framework/components/disclosure/media-zoom.md
+  s_6c5624fa96c12e::t_5d585b9695bd46 13-22
+packages/cli/docs/zh-CN/framework/components/disclosure/tabs.md
+  s_6c5624fa96c12e::t_f0c46caa624bd1 13-22
+packages/cli/docs/zh-CN/framework/components/document/agent-actions.md
+  s_6c5624fa96c12e::t_d383bf8c5af534 14-16
+packages/cli/docs/zh-CN/framework/components/document/document-content.md
+  s_6c5624fa96c12e::t_b6aeb2fdc10231 15-23
+packages/cli/docs/zh-CN/framework/components/document/document.md
+  s_6c5624fa96c12e::t_e1e52b0c77c1eb 15-25
+packages/cli/docs/zh-CN/framework/components/document/search.md
+  s_6c5624fa96c12e::t_8374aa5fa513c6 14-20
+packages/cli/docs/zh-CN/framework/components/examples/sandbox-preview.md
+  s_6c5624fa96c12e::t_08f52d788223e4 9-13
+packages/cli/docs/zh-CN/framework/components/examples/variant-playground.md
+  s_6c5624fa96c12e::t_bf7d958c274943 19-28
+packages/cli/docs/zh-CN/framework/components/navigation/dimension-picker.md
+  s_6c5624fa96c12e::t_9d394338e94708 12-15
+packages/cli/docs/zh-CN/framework/components/navigation/document-navigation.md
+  s_6c5624fa96c12e::t_234aa0ddca8a58 15-20
+packages/cli/docs/zh-CN/framework/components/navigation/navigation-tree.md
+  s_6c5624fa96c12e::t_ef8e2631f3a508 14-20
+packages/cli/docs/zh-CN/framework/components/navigation/outline.md
+  s_6c5624fa96c12e::t_81752ec88449e0 14-22
+packages/cli/docs/zh-CN/framework/components/reading/appearance.md
+  s_6c5624fa96c12e::t_17bd37f7b6bbd6 13
+packages/cli/docs/zh-CN/framework/components/reading/feedback.md
+  s_6c5624fa96c12e::t_eb17eb20c7e4e3 14-15,17-24
+packages/cli/docs/zh-CN/framework/components/reading/reading-progress.md
+  s_6c5624fa96c12e::t_09f6ff859691e6 13-19
+packages/cli/docs/zh-CN/framework/components/references/api-reference.md
+  s_6c5624fa96c12e::t_59a24787b7ca06 14-22
+packages/cli/docs/zh-CN/framework/components/references/reference-link.md
+  s_6c5624fa96c12e::t_a8d32a987ae3cc 13-17
+packages/cli/docs/zh-CN/framework/components/references/reference-preview.md
+  s_6c5624fa96c12e::t_b4d0c71e2bf03c 14-25
+packages/cli/docs/zh-CN/framework/content-primitives.md
+  s_6c5624fa96c12e::t_9b5bf617b9161d 9-33,47-66
+packages/cli/docs/zh-CN/framework/extensions.md
+  s_6c5624fa96c12e::t_59df1842289118 62,105-110
+packages/cli/docs/zh-CN/framework/generation.md
+  s_6c5624fa96c12e::t_9fa28a6da37ae0 27
+packages/cli/docs/zh-CN/framework/hosts.md
+  s_6c5624fa96c12e::t_434c8506449d93 55-61
+packages/cli/docs/zh-CN/framework/primitives/application.md
+  s_6c5624fa96c12e::t_fe8131c00526f6 23-32
+packages/cli/docs/zh-CN/framework/primitives/content.md
+  s_6c5624fa96c12e::t_b035d499a36678 24-37
+packages/cli/docs/zh-CN/framework/primitives/document.md
+  s_6c5624fa96c12e::t_745b43678f74eb 23-29
+packages/cli/docs/zh-CN/framework/primitives/interactive.md
+  s_6c5624fa96c12e::t_acc9edac941984 28-39
+packages/cli/docs/zh-CN/framework/reading.md
+  s_6c5624fa96c12e::t_2d7fb8945753b0 11-15,47-51,55-61,79-89,111-113
+packages/cli/docs/zh-CN/framework/rendering.md
+  s_6c5624fa96c12e::t_c28602defb2077 9,65-68,72-95,129-140
+packages/cli/docs/zh-CN/framework/vite.md
+  s_6c5624fa96c12e::t_5c75e5518eec59 15-22
+packages/cli/docs/zh-CN/reference/api/solid-experience.md
+  s_6c5624fa96c12e::t_bd535415cc601c 10,18,26,32
+packages/cli/docs/zh-CN/sdk/composition.md
+  s_6c5624fa96c12e::t_83b1a35c27203d 10-14
+packages/cli/docs/zh-CN/sdk/linker.md
+  s_6c5624fa96c12e::t_e32b9f3c7cb5d5 17-19
+packages/cli/docs/zh-CN/sdk/publication.md
+  s_6c5624fa96c12e::t_d383515c88b034 65-80,102-106,129-139
+packages/cli/docs/zh-CN/sdk/reader-storage.md
+  s_6c5624fa96c12e::t_e8f12b2d125d91 21-23,47-48
+packages/cli/docs/zh-CN/sdk/reader.md
+  s_6c5624fa96c12e::t_5beed439fdc46e 15-16,44-45,80-84
+packages/cli/docs/zh-CN/site/access.md
+  s_6c5624fa96c12e::t_e27c8f0be5ceba 32,34,79
+packages/cli/docs/zh-CN/site/appearance.md
+  s_6c5624fa96c12e::t_404a7ed8d5fd78 48-56,58,163-166,182-184
+packages/cli/docs/zh-CN/site/authoring.md
+  s_6c5624fa96c12e::t_3aad82cd50e4e5 146-154
+packages/cli/docs/zh-CN/site/content-components.md
+  s_6c5624fa96c12e::t_7ceecc8e92569c 11,17
+packages/cli/docs/zh-CN/site/navigation.md
+  s_6c5624fa96c12e::t_2c3590a7221d7b 42-49
+packages/cli/skills/docs-framework/SKILL.md
+  s_6c5624fa96c12e::t_1096d2df6153d4 27-28
+packages/cli/skills/docs-site/SKILL.md
+  s_6c5624fa96c12e::t_482b888b0927a8 28-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a578aeb3cd55eabf4b499bd21f7b5f2292d483bf",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

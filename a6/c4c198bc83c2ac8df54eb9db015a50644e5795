@@ -1,0 +1,23 @@
+packages/cli/config-format.mjs
+  s_34df4e8eda88a6::t_7e33fd3a0e0ddf 2,8-18
+.changeset/node22-config-default-imports.md
+  s_34df4e8eda88a6::t_aeb995bd2275dc 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_4f7d48eeb1d4f0 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a6c4c198bc83c2ac8df54eb9db015a50644e5795",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

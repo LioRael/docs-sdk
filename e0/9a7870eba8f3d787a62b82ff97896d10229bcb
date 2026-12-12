@@ -1,0 +1,23 @@
+docs/design-audit/README.md
+  s_82470075271117::t_0bd07bfdcdf8f4 26,35
+docs/design-audit/architecture-clauses.md
+  s_82470075271117::t_6ebfe20673b479 144,293,420,428,432,454,470,656,995,997
+docs/design-audit/index-and-receipts.md
+  s_82470075271117::t_ad446556e8d90c 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e09a7870eba8f3d787a62b82ff97896d10229bcb",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

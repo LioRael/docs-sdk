@@ -1,0 +1,25 @@
+.changeset/openapi-boolean-schemas.md
+  s_34df4e8eda88a6::t_df63b14a9ddd9a 1-5
+packages/openapi/README.md
+  s_34df4e8eda88a6::t_23c35479aaacad 15-16
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_57b50b13a65373 50-51,92,100,102,109,152,155-156,241,264,270,272,289-293,298-302,322-326,480-484,486
+tests/openapi.test.ts
+  s_34df4e8eda88a6::t_acd57df7c2aa59 122-158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a4b5f6fe71fa529ad36877ead4f9631aa999fdb4",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

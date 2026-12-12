@@ -1,0 +1,25 @@
+packages/core/src/markdown.ts
+  s_ffa53fe76bae4f::t_24da9062fa6a81 1241
+packages/site/assets/island-plan.ts
+  s_ffa53fe76bae4f::t_986f3fb4563c9c 51-52
+tests/mdx-components.test.ts
+  s_ffa53fe76bae4f::t_a47e2e21aeb08b 23,26,31-32
+tests/source-references.test.ts
+  s_ffa53fe76bae4f::t_8e4d7023f53991 37,50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e18f5ecc7e719abf42436a67a3b1f49d123e9b31",
+  "prompts": {},
+  "sessions": {
+    "s_ffa53fe76bae4f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e1-9da0-7f82-8945-497304b25e66",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

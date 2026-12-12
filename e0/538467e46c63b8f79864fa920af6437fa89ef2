@@ -1,0 +1,35 @@
+.changeset/portable-sitemap.md
+  s_34df4e8eda88a6::t_9b16b3a66bcbe6 1-6
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_4b21e1ad10760e 49
+examples/blog/README.md
+  s_34df4e8eda88a6::t_14d2ee881ba166 3
+examples/blog/src/site.ts
+  s_34df4e8eda88a6::t_6bd4ad5b939273 1,23-24,45-48,52-53,55
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_0ed9c2e38b127a 1,92-95
+packages/core/README.md
+  s_34df4e8eda88a6::t_fd06a3b3d71e7c 56-59
+packages/core/package.json
+  s_34df4e8eda88a6::t_ead70bd3f19c21 43-46
+packages/core/src/sitemap.ts
+  s_34df4e8eda88a6::t_bf430477082cd3 1-14
+tests/blog-site.spec.ts
+  s_34df4e8eda88a6::t_f88d782886457b 45-67,69-70,76-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e0538467e46c63b8f79864fa920af6437fa89ef2",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

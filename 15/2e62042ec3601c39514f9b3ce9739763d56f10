@@ -1,0 +1,109 @@
+packages/react/styles/verified-examples.css.d.ts
+  s_30498ec8267900::t_9c6a26a72ab991 1-2
+tests/verified-examples.test.ts
+  s_30498ec8267900::t_180194db223711 10-14,113-141
+  s_30498ec8267900::t_cfb924d648759d 142
+apps/web/content/pages/site/appearance.md
+  s_30498ec8267900::t_d65de5ab7b27cc 237-239
+packages/cli/docs/reference/api/module-index.md
+  s_30498ec8267900::t_a997adad5eb760 72,174
+packages/cli/docs/zh-CN/reference/api/solid-verified-examples.md
+  s_30498ec8267900::t_a997adad5eb760 9-10
+packages/cli/docs/zh-CN/reference/api/web-verified-examples.md
+  s_30498ec8267900::t_a997adad5eb760 1-21
+packages/react/package.json
+  s_30498ec8267900::t_c10414b71d19e6 88-91,134-137
+packages/react/src/server.ts
+  s_30498ec8267900::t_7c8113960d7e30 267
+packages/node/src/web.ts
+  s_30498ec8267900::t_be835063fec94f 63,734,736-741
+packages/cli/docs/site/appearance.md
+  s_30498ec8267900::t_a997adad5eb760 232-234
+packages/cli/docs/zh-CN/site/appearance.md
+  s_30498ec8267900::t_a997adad5eb760 232-234
+packages/react/styles/verified-examples.css
+  s_30498ec8267900::t_9c6a26a72ab991 2
+  s_30498ec8267900::t_c10414b71d19e6 1
+apps/web/content/pages/framework/behaviors/@locale=zh-CN/resources.mdx
+  s_30498ec8267900::t_a0da93409611a4 2
+packages/node/src/example-verifications.ts
+  s_30498ec8267900::t_4667e6c39632e8 56-59
+  s_30498ec8267900::t_be835063fec94f 60
+  s_30498ec8267900::t_ba43ceccdab298 1-55,61-75
+packages/cli/docs/reference/api/react-verified-examples.md
+  s_30498ec8267900::t_a997adad5eb760 1-19
+packages/react/src/verified-examples.ts
+  s_30498ec8267900::t_9c6a26a72ab991 1-7,9-32
+  s_30498ec8267900::t_4667e6c39632e8 8
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_30498ec8267900::t_a0da93409611a4 2
+  s_30498ec8267900::t_d65de5ab7b27cc 50-52
+packages/core/src/model.ts
+  s_30498ec8267900::t_be835063fec94f 306-310
+packages/cli/docs/zh-CN/index.md
+  s_30498ec8267900::t_a997adad5eb760 189,291
+packages/cli/docs/reference/compatibility.md
+  s_30498ec8267900::t_a997adad5eb760 45-47
+packages/cli/docs/reference/api/solid-verified-examples.md
+  s_30498ec8267900::t_a997adad5eb760 9-10
+packages/cli/docs/zh-CN/reference/api/react-content.md
+  s_30498ec8267900::t_a997adad5eb760 27,38,49-50
+packages/web/package.json
+  s_30498ec8267900::t_c10414b71d19e6 124-127,163
+packages/react/src/content.ts
+  s_30498ec8267900::t_7c8113960d7e30 38,741,753-754,793
+  s_30498ec8267900::t_4f5c2cb9ae5ce6 134,136-137,351,371,420-426,428,438,645,647-677
+packages/cli/docs/zh-CN/reference/api/react-verified-examples.md
+  s_30498ec8267900::t_a997adad5eb760 1-17
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/playground.mdx
+  s_30498ec8267900::t_a0da93409611a4 2
+packages/node/src/web-publication.ts
+  s_30498ec8267900::t_be835063fec94f 41,129-130,133,137-138
+packages/cli/docs/index.md
+  s_30498ec8267900::t_a997adad5eb760 360-361,564-565
+packages/cli/docs/zh-CN/reference/api/module-index.md
+  s_30498ec8267900::t_a997adad5eb760 72,174
+packages/solid/styles/verified-examples.css
+  s_30498ec8267900::t_9c6a26a72ab991 2
+packages/cli/docs/reference/api/react-content.md
+  s_30498ec8267900::t_a997adad5eb760 27,38,49-50
+apps/web/content/extensions/api-comments.zh-CN.json
+  s_30498ec8267900::t_d8d1951c4f7b9c 505-513
+packages/web/src/verified-examples.ts
+  s_30498ec8267900::t_4667e6c39632e8 29-31
+  s_30498ec8267900::t_9c6a26a72ab991 1-28,32-82
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_30498ec8267900::t_d65de5ab7b27cc 237-239
+  s_30498ec8267900::t_a0da93409611a4 2
+packages/solid/src/verified-examples.ts
+  s_30498ec8267900::t_4667e6c39632e8 8
+  s_30498ec8267900::t_9c6a26a72ab991 2-5,20-21,24,27-28
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_30498ec8267900::t_a997adad5eb760 45-47
+apps/web/content/pages/reference/compatibility.md
+  s_30498ec8267900::t_d65de5ab7b27cc 50-52
+apps/web/content/extensions/api-modules.ts
+  s_30498ec8267900::t_d65de5ab7b27cc 77,179
+.changeset/react-verified-examples.md
+  s_30498ec8267900::t_d8d1951c4f7b9c 1-9
+packages/cli/docs/reference/api/web-verified-examples.md
+  s_30498ec8267900::t_a997adad5eb760 1-22
+packages/web/styles/verified-examples.css
+  s_30498ec8267900::t_9c6a26a72ab991 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "152e62042ec3601c39514f9b3ce9739763d56f10",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

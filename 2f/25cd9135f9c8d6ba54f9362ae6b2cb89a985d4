@@ -1,0 +1,42 @@
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_f3325acbd6e4d7 11
+content/pages/guide/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_a8429562406aa6 41-42
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_352fd98b667e59 291,379-380,402
+  s_34df4e8eda88a6::t_f3325acbd6e4d7 397-401,403-411
+.changeset/paged-migration-review.md
+  s_34df4e8eda88a6::t_a8429562406aa6 1-5
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_f3325acbd6e4d7 50,143
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_f3325acbd6e4d7 18,54-61,63-77,797-813
+  s_34df4e8eda88a6::t_352fd98b667e59 62,792-793,820
+  s_34df4e8eda88a6::t_a070e2ae99101e 814
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_a8429562406aa6 8-19,22,25-41,45-47,50-51,56-73
+  s_34df4e8eda88a6::t_e769468b88989c 20-21,23-24,42-44,48-49,52-55
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_26bc8b18478ac6 54
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_26bc8b18478ac6 606
+  s_34df4e8eda88a6::t_2e2735911e69df 607-624
+packages/cli/docs/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_2f2f6bc8178b11 37-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2f25cd9135f9c8d6ba54f9362ae6b2cb89a985d4",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+packages/reader/src/search.ts
+  s_82470075271117::t_7b1291078b32c9 244-259
+  s_82470075271117::t_48cb6d65d3f7fa 243,260,262,266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6e8c166c5264c306d5a308b27458513b6b7a2614",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

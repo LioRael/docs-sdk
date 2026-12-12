@@ -1,0 +1,29 @@
+.changeset/contract-report-impact.md
+  s_34df4e8eda88a6::t_77b433bda3b897 1-5
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_c2e7a9a4e0648b 58-59
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_77cb13de45eb1b 54-55
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_cf3c21ac7452c4 4,106,120-122,135,139,153,156,185
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_6f3b38879142aa 255-256,288,384-385,387
+tests/interrupted-publication.test.ts
+  s_34df4e8eda88a6::t_a7ec44d455925d 149-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8520a7ec7fb4ec7c51116b51739d3530ac5844cc",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

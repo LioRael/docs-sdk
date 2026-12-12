@@ -1,0 +1,29 @@
+tests/workflow-dx.test.ts
+  s_3431c88dbb6dee::t_25e7684243a509 66-69,78-81,87-90,119-128,130,136-143,148-150
+  s_3431c88dbb6dee::t_53c3ce62513d49 73
+packages/cli/docs/agent/workflows.md
+  s_3431c88dbb6dee::t_9e67ead77f43b7 5,23
+apps/web/content/pages/agent/workflows.md
+  s_3431c88dbb6dee::t_25e7684243a509 9,27
+packages/cli/src/workflow.ts
+  s_3431c88dbb6dee::t_25e7684243a509 424-425
+  s_3431c88dbb6dee::t_04cdaea1e02ff0 10,81,134-135,147,162,182,205,208,212,214-219,233-239,242,255-258,263,286-292,388,419-423,426-443,448
+packages/node/src/project.ts
+  s_3431c88dbb6dee::t_ba39082216204f 2412
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4d045bfb5412ebe4523d3fb83596b01d808e082",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

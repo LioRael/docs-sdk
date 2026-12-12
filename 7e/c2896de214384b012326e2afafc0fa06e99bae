@@ -1,0 +1,23 @@
+docs/confirmed-design-implementation.md
+  s_82470075271117::t_7b84eca2e67d0e 11
+docs/experience-architecture-acceptance.md
+  s_82470075271117::t_d6c881d22060a3 16
+docs/experience-theme-review/README.md
+  s_82470075271117::t_6aca05989a85f0 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ec2896de214384b012326e2afafc0fa06e99bae",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

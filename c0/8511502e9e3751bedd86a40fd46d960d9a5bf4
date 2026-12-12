@@ -1,0 +1,69 @@
+packages/core/src/model.ts
+  s_6a569441ce4074::t_250527ebef7302 367
+packages/node/src/project.ts
+  s_6a569441ce4074::t_c399b010d7b9cf 204,206-210,213,233-236
+  s_6a569441ce4074::t_5f16a3722cd3fa 191,195-203,205,211-212,214-216,218-227,229-232,237-238
+tests/progressive-start.test.ts
+  s_6a569441ce4074::t_df33e52ee0a220 35,39-40
+  s_6a569441ce4074::t_1e16173c5ad37e 28,32,41
+tests/embedded-solid.spec.ts
+  s_6a569441ce4074::t_6d476d283c0a47 3-4,18-19,174-175,182
+  s_6a569441ce4074::t_67ac7ea76fa527 240
+packages/cli/src/migrate.ts
+  s_6a569441ce4074::t_f31a4a054357c4 1191,1195-1198
+  s_6a569441ce4074::t_28e2e922fa7f5a 1199
+packages/core/src/template.ts
+  s_6a569441ce4074::t_250527ebef7302 141,1511,1600
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_f00bba89ea4209 10-11
+examples/next/content/pages/guide/reference-inputs/receiver-workshop/index.md
+  s_6a569441ce4074::t_72c7ac7053b728 1-3
+tests/migrate.test.ts
+  s_6a569441ce4074::t_df33e52ee0a220 575,578
+packages/core/src/pages.ts
+  s_6a569441ce4074::t_f31a4a054357c4 544,757
+  s_6a569441ce4074::t_c399b010d7b9cf 575-578
+  s_6a569441ce4074::t_250527ebef7302 95,256,458-459,530,745
+tests/fixtures/reference-publication.ts
+  s_6a569441ce4074::t_67ac7ea76fa527 156,160-166,168-174
+  s_6a569441ce4074::t_72c7ac7053b728 36-38,153-155,157-159,167
+tests/pages.test.ts
+  s_6a569441ce4074::t_1e16173c5ad37e 47-64
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_f00bba89ea4209 9-10
+examples/next/content/pages/guide/reference-inputs/receiver-workshop/bench.md
+  s_6a569441ce4074::t_72c7ac7053b728 1-3
+tests/redirects.test.ts
+  s_6a569441ce4074::t_e060be65e77847 63-73,76-92
+  s_6a569441ce4074::t_f00bba89ea4209 74-75
+  s_6a569441ce4074::t_b17eab4540919d 16
+  s_08b4b7c7d226e4::t_5e98d3240330a7 93-94
+tests/fixtures/framework-api.snapshot.json
+  s_08b4b7c7d226e4::t_5a9ba054359ae5 13,39
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_49ffe3f7c95770 864
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c08511502e9e3751bedd86a40fd46d960d9a5bf4",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

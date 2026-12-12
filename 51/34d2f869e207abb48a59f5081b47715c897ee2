@@ -1,0 +1,25 @@
+skills/docs-sdk/references/integration.md
+  s_ace4695c8d373d::t_11f315fbec9d94 11-12
+apps/web/content/pages/framework/hosts.mdx
+  s_ace4695c8d373d::t_11f315fbec9d94 19-20,26
+  s_ace4695c8d373d::t_f8fab0ed78d4f7 27
+docs/multiframework-implementation.md
+  s_ace4695c8d373d::t_11f315fbec9d94 38
+  s_ace4695c8d373d::t_32cabce0239f9d 26-27,36-37,39-41,82-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5134d2f869e207abb48a59f5081b47715c897ee2",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

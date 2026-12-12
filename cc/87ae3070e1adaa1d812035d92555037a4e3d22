@@ -1,0 +1,23 @@
+.changeset/preserve-deployment-inputs.md
+  s_34df4e8eda88a6::t_3f3ff2d471834f 1-5
+content/pages/guide/deploy.md
+  s_34df4e8eda88a6::t_755ee37813b06b 25-27,32,35
+packages/cli/docs/deploy.md
+  s_34df4e8eda88a6::t_ba729aa53a6799 21-23,28,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cc87ae3070e1adaa1d812035d92555037a4e3d22",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+content/project.ts
+  s_ce9603ea576778::t_c645b29de84c27 1,3
+starter/content/guides/getting-started.md
+  s_ce9603ea576778::t_c645b29de84c27 1-4
+starter/content/project.ts
+  s_ce9603ea576778::t_c645b29de84c27 1-29
+scripts/starter.ts
+  s_ce9603ea576778::t_c645b29de84c27 2-12,15-17,19-32
+  s_ce9603ea576778::t_ea1b1f07db0c15 1,13-14,18
+content/component-reference.ts
+  s_ce9603ea576778::t_c645b29de84c27 1-61
+site/render.tsx
+  s_ce9603ea576778::t_c645b29de84c27 7-8,22-25,31
+README.md
+  s_ce9603ea576778::t_6fb55020dd69b8 5-18,74
+starter/README.md
+  s_ce9603ea576778::t_6fb55020dd69b8 1-63
+package.json
+  s_ce9603ea576778::t_c645b29de84c27 8
+tsconfig.json
+  s_ce9603ea576778::t_6fb55020dd69b8 8
+tests/starter.test.ts
+  s_ce9603ea576778::t_56c242ffa491e1 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6822284072c2a2fc183873c1a87189946eca2df1",
+  "prompts": {},
+  "sessions": {
+    "s_ce9603ea576778": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a213b8-04e4-7691-89a6-58aba414f067",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

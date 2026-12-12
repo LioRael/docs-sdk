@@ -1,0 +1,32 @@
+packages/cli/src/check.ts
+  s_34df4e8eda88a6::t_14cf1710ab595d 1,25-29,36,41-51
+.changeset/changed-contract-scope.md
+  s_34df4e8eda88a6::t_14cf1710ab595d 1-5
+content/pages/guide/contracts.md
+  s_34df4e8eda88a6::t_14cf1710ab595d 42
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_8a261424f9c5ce 54
+tests/project-contract-rules.test.ts
+  s_34df4e8eda88a6::t_27b81c7cca6a6a 5,7,10-68
+  s_34df4e8eda88a6::t_1387ff4014bd9e 69
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_14cf1710ab595d 41-42,52-53,114-117
+packages/cli/docs/contracts.md
+  s_34df4e8eda88a6::t_54ca9854888339 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "11d235be8bee482b04a4066f1723e193ccd63859",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

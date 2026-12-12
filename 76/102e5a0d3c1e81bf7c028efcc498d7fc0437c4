@@ -1,0 +1,25 @@
+README.md
+  s_cd3d73251b851c::t_e2470e55c42c13 174,178
+content/evals/retrieval.json
+  s_cd3d73251b851c::t_b8d64040c99df1 158-173
+content/guides/agents.md
+  s_cd3d73251b851c::t_64bbb7f39bf140 1-55
+content/project.ts
+  s_cd3d73251b851c::t_8a0fcc854fc500 60-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "76102e5a0d3c1e81bf7c028efcc498d7fc0437c4",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

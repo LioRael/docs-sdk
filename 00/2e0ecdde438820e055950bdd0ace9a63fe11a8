@@ -1,0 +1,49 @@
+packages/core/src/model.ts
+  s_ecdd1db99423ad::t_66143db3c22ea6 32-33
+  s_ecdd1db99423ad::t_16c29c0441b671 24-31,34-36,44-45
+packages/solid/assets/api-request-panel.tsx
+  s_ecdd1db99423ad::t_7b2919c4049b7b 1-141
+packages/core/src/template.ts
+  s_ecdd1db99423ad::t_1756543ff4e3ae 128-141
+  s_ecdd1db99423ad::t_5e88e47ee7568f 197-198,205-206,210-211
+  s_ecdd1db99423ad::t_5bc28a2a76e0c8 4
+packages/solid/assets/api-request.ts
+  s_ecdd1db99423ad::t_d2a9a86a6188f3 6
+  s_ecdd1db99423ad::t_a900605a4bf950 1-5,7-88
+tests/openapi-try-it.test.ts
+  s_ecdd1db99423ad::t_3a9e2d4892d665 1-132
+packages/openapi/src/request-panel.ts
+  s_ecdd1db99423ad::t_52703650193003 1-11,13-90
+  s_ecdd1db99423ad::t_d2a9a86a6188f3 12
+packages/solid/assets/style.css
+  s_ecdd1db99423ad::t_d9692a41522f8b 858-928
+content/pages/guide/api-reference.md
+  s_ecdd1db99423ad::t_a036406045e246 36-46
+packages/cli/docs/api-reference.md
+  s_ecdd1db99423ad::t_e005b025a4e627 32-42
+.changeset/openapi-try-it.md
+  s_ecdd1db99423ad::t_2edb3bd0fd3a78 1-7
+packages/openapi/src/index.ts
+  s_ecdd1db99423ad::t_7397f6c887e457 5-7,722-729,738-745,792-800,818-827,902-907,926
+tests/openapi-try-it.spec.ts
+  s_ecdd1db99423ad::t_311af90736d23f 1-80,82-127
+  s_ecdd1db99423ad::t_3c4711f846c1ee 81
+packages/solid/assets/client.tsx
+  s_ecdd1db99423ad::t_ae37bd03763ae5 49-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "002e0ecdde438820e055950bdd0ace9a63fe11a8",
+  "prompts": {},
+  "sessions": {
+    "s_ecdd1db99423ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0a033fd-780b-453e-a97a-4c430b9c0239",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

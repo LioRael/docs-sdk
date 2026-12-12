@@ -1,0 +1,33 @@
+docs/package-build.md
+  s_aa90a7cb644d15::t_7a223ef90b46ec 3-5,9,24-26
+package.json
+  s_aa90a7cb644d15::t_94f6590d15bbcf 17-18,21,49-60,68-69
+  s_aa90a7cb644d15::t_d5b6fe07c4a512 105-106
+  s_aa90a7cb644d15::t_7a223ef90b46ec 61-67
+scripts/starter.ts
+  s_aa90a7cb644d15::t_53a364da570127 19
+.gitignore
+  s_aa90a7cb644d15::t_30b0d962200127 12
+README.md
+  s_aa90a7cb644d15::t_819ecae1b9a634 46
+AGENTS.md
+  s_aa90a7cb644d15::t_7a223ef90b46ec 23
+bun.lock
+  s_aa90a7cb644d15::t_850a1dbb09756e 43,751-756,1171-1172,1177-1180,1205,1419-1420,1431-1432,1435-1436,1461-1462,1465-1466,1527-1530,1535-1536,1663-1664,1739-1740,1807-1808,1839-1840,1851,1889-1892,1905-1906,1949-1950,1989-1990,2071-2072,2145-2148,2157-2158,2191-2192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb1b45c23bfe508b579c03db2ed1ae5cf0c457dd",
+  "prompts": {},
+  "sessions": {
+    "s_aa90a7cb644d15": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24302-0bd2-76c0-982c-1aaba23458b0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

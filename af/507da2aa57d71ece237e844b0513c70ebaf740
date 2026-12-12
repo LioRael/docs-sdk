@@ -1,0 +1,897 @@
+apps/web/content/pages/framework/components/content/@locale=zh-CN/type-table.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-25,48-61
+  s_f3fdfcfffae4a5::t_833f59f1befe5d 2
+apps/web/content/pages/framework/components/code/@locale=zh-CN/code-block.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,39-43,65-66,68,80-88,96-108,118
+  s_f3fdfcfffae4a5::t_217f57e7162b7f 2
+packages/reader/src/module.ts
+  s_f3fdfcfffae4a5::t_0d00e96371f1fe 272-283,286-287
+packages/core/src/outputs.ts
+  s_f3fdfcfffae4a5::t_fe8ac1923799dc 1
+  s_f3fdfcfffae4a5::t_4cc009f59b0339 156
+  s_f3fdfcfffae4a5::t_357b8554e13bb2 133-151,167-178
+packages/site/assets/client.tsx
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 294-301
+  s_f3fdfcfffae4a5::t_0bffeec5797b47 276
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 24-27,41-44,66-68,132-145,149
+  s_f3fdfcfffae4a5::t_764e1378994e0f 10,15,17-22,28,33-40,45-46,56-64,70,87-106,121-122,159-161,164-169,172-181
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 12-13,30-31,54-55,80-81
+  s_f3fdfcfffae4a5::t_41151c34b374c8 2,23,29,32,65,123
+apps/web/content/pages/framework/components/content/table.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,34-56,71-82
+  s_f3fdfcfffae4a5::t_5212affccdec1c 67
+apps/web/content/pages/framework/components/reading/reading-progress.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-30,32-33,38-44,67-78
+  s_f3fdfcfffae4a5::t_5212affccdec1c 56-63
+  s_f3fdfcfffae4a5::t_151f969aea5231 55
+  s_f3fdfcfffae4a5::t_1404bd228ff2ef 31,34-37
+packages/site/assets/routes.ts
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 120,123,160,192-194,474-476
+  s_f3fdfcfffae4a5::t_b2e93bf1feef36 8-10,30,35,40-41,58-59,66-69,71-73,121-122,307,472
+  s_f3fdfcfffae4a5::t_2d1be89576ce8c 2,36-39,70,195-196,240-241,247,252-256,299,359,457-471,473,477-478
+packages/reader/src/navigation-view.ts
+  s_f3fdfcfffae4a5::t_680016d0c578f3 2,12,37-39,41-63
+  s_f3fdfcfffae4a5::t_8cae122eae34b1 40,64-65
+apps/web/content/pages/sdk/@locale=zh-CN/context.md
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 32-54
+  s_f3fdfcfffae4a5::t_0e86e68bb2fb86 22-23
+  s_f3fdfcfffae4a5::t_7e3455f757f36f 2
+skills/docs-sdk/SKILL.md
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 34
+tests/theme-plugins.spec.ts
+  s_f3fdfcfffae4a5::t_b63ce514e62489 222
+apps/web/content/pages/agent/documentation.md
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 28-36,39
+apps/web/content/pages/framework/components/content/@locale=zh-CN/file-list.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 59
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-48,63-74
+  s_f3fdfcfffae4a5::t_8252695c5dbc4d 2
+apps/web/content/examples/_components/framework/surfaces.react.tsx
+  s_f3fdfcfffae4a5::t_af9d5278a52d93 39,289-350,352-364,373-497,499-503,509-512,515-528,531-591,593-610,612,614-634
+  s_f3fdfcfffae4a5::t_0247bd5012125d 1-33,35-38,40-47,51-288,635-637
+  s_f3fdfcfffae4a5::t_5f68056de3762f 48-49,351,365-372,498,504-508,513-514,529-530,592,611,613
+  s_f3fdfcfffae4a5::t_9bb92ebfc2114e 34,50
+apps/web/content/examples/_components/framework/demo.css
+  s_f3fdfcfffae4a5::t_9d12b1164ca71d 1-7
+packages/web/styles/default-theme.css
+  s_f3fdfcfffae4a5::t_c89ae10fe8f474 135,139,145,148,150,152-155,159,162,171
+  s_f3fdfcfffae4a5::t_84ce413b8bdb50 99-100,115-116,125-126,131-134,136-138,140-144,146-147,149,151,156-158,160-161,163-170,172,1537-1538,1602-1624
+apps/web/content/pages/framework/primitives/application.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 13,24-45,63-66
+apps/web/content/pages/framework/components/examples/variant-playground.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-25,65-76
+  s_f3fdfcfffae4a5::t_5212affccdec1c 53-61
+  s_f3fdfcfffae4a5::t_7c6f90adefc878 77
+packages/core/src/search.ts
+  s_f3fdfcfffae4a5::t_fe8ac1923799dc 37,41-46,49-87
+  s_f3fdfcfffae4a5::t_1903115ed49420 38-40,47-48,88-92
+apps/web/content/pages/framework/primitives/@locale=zh-CN/application.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 24-45,63-64
+  s_f3fdfcfffae4a5::t_bbed94f199a6be 2,65
+apps/web/content/pages/framework/primitives/document.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 8-19,32-39,41-53,66-69
+packages/site/assets/scoped-context.ts
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 22-31
+  s_f3fdfcfffae4a5::t_db074894032c12 251-256
+  s_f3fdfcfffae4a5::t_d01c23c5edca82 7,54-63,231
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/reading-mode.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-40,51-59,63-74
+  s_f3fdfcfffae4a5::t_c58050127430bf 2,75
+apps/web/content/examples/_components/framework/table.react.tsx
+  s_f3fdfcfffae4a5::t_0247bd5012125d 1-31
+tests/openapi-try-it.spec.ts
+  s_f3fdfcfffae4a5::t_c89ae10fe8f474 164-165
+packages/core/src/pages.ts
+  s_f3fdfcfffae4a5::t_4cc009f59b0339 39,119,490-492
+apps/web/content/pages/framework/components/@locale=zh-CN/index.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 30-31,35-36,40-41,45-46
+  s_f3fdfcfffae4a5::t_43e0495eaf6e86 2
+packages/site/assets/render.tsx
+  s_f3fdfcfffae4a5::t_fc7ea99222b907 1,221-232,239,241,246-254,258,308,311-313,329,397,430-432,1584-1591,1603-1604,1687
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 237-238,255-257,260-262,309-310,318-320,392-396,447-458,1154-1160,1592-1600,1715-1716
+  s_f3fdfcfffae4a5::t_017750d553ba4b 1513
+  s_f3fdfcfffae4a5::t_b2e93bf1feef36 387,439,443-445,624,628,1056-1058,1084,1601-1602
+  s_f3fdfcfffae4a5::t_1fe82fd7ca6d02 220,233-236,240,242-245,259,300,436
+tests/official-examples.test.ts
+  s_f3fdfcfffae4a5::t_cd0f90858859a3 28-35
+  s_f3fdfcfffae4a5::t_5ada6962800a6a 26-27
+apps/web/content/pages/framework/primitives/interactive.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 8-19,29-31,37-39,58-82
+  s_f3fdfcfffae4a5::t_75bed225ddf305 83
+examples/next/README.md
+  s_f3fdfcfffae4a5::t_7b985e1a443dc4 10
+packages/reader/src/dimension-runtime.ts
+  s_f3fdfcfffae4a5::t_4cc009f59b0339 32-33,36-37,39,285-297,309,322,402,420-426,458-460,463-464,481,528,663,665,684-687,690
+  s_f3fdfcfffae4a5::t_cea0ff8a0e45a7 34-35,664
+apps/web/content/pages/framework/components/document/document-content.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-47,63-76
+apps/web/content/pages/framework/components/references/@locale=zh-CN/api-request.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-49,61-69,73-86
+  s_f3fdfcfffae4a5::t_5aabde015dd970 2
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/playground.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,29-56,68-76,80-91
+  s_f3fdfcfffae4a5::t_ae54c8dca17a7e 2
+apps/web/content/pages/framework/components/content/@locale=zh-CN/cards.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,27-42,57-68
+  s_f3fdfcfffae4a5::t_5212affccdec1c 53
+  s_f3fdfcfffae4a5::t_aa0f68a86de865 2
+apps/web/content/pages/framework/components/content/steps.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 55
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-44,59-70
+apps/web/content/pages/framework/components/disclosure/@locale=zh-CN/file-tree.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-51,62-70,74-85
+  s_f3fdfcfffae4a5::t_e5c31010919fdc 2
+apps/web/content/pages/framework/components/disclosure/tabs.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,32-33,35-36,38,40-50,52-53,77-90
+  s_f3fdfcfffae4a5::t_151f969aea5231 65
+  s_f3fdfcfffae4a5::t_5212affccdec1c 66-73
+apps/web/content/pages/framework/components/document/document.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-51,67-78
+apps/web/content/pages/framework/components/navigation/navigation-tree.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-50,73-84
+  s_f3fdfcfffae4a5::t_5212affccdec1c 61-69
+  s_f3fdfcfffae4a5::t_0fddba59f0f168 85
+apps/web/content/pages/framework/components/content/callout.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 47,55
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-44,59-70
+packages/web/styles/site.css
+  s_f3fdfcfffae4a5::t_70859517c2e33f 1552,1559,1561-1596
+  s_f3fdfcfffae4a5::t_93a150558fc7c9 1557
+  s_f3fdfcfffae4a5::t_b38dc0a6495b58 1548-1551,1553-1556,1558,1560
+apps/web/content/pages/framework/rendering.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 38
+  s_f3fdfcfffae4a5::t_764e1378994e0f 6,8,28-30,35-37,39-49,109-111,148-164
+  s_f3fdfcfffae4a5::t_873d555879cdc6 165
+apps/web/content/pages/framework/components/references/api-reference.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 65-72
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,32-53,76-89
+  s_f3fdfcfffae4a5::t_151f969aea5231 64
+packages/web/src/labels-translations.ts
+  s_f3fdfcfffae4a5::t_21f4c7c58c1b94 195
+  s_f3fdfcfffae4a5::t_7291a835990833 98
+packages/site/assets/search-index.ts
+  s_f3fdfcfffae4a5::t_1404bd228ff2ef 135-138
+  s_f3fdfcfffae4a5::t_abe2dbb805ec89 2,13,120
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/dimension-picker.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 31
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-30,32-40,51-59,63-76
+  s_f3fdfcfffae4a5::t_684320acee8170 2
+apps/web/content/pages/framework/components/references/@locale=zh-CN/api-reference.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,32-53,64-72,76-89
+  s_f3fdfcfffae4a5::t_2e662946e30497 2
+packages/cli/src/operations.ts
+  s_f3fdfcfffae4a5::t_0d00e96371f1fe 3674,3681,3704,3894,3919,3927,3952,3961-3964
+  s_f3fdfcfffae4a5::t_8dec6e6cb8865b 4476-4482,4484-4491,4626-4628,4779-4780,4803-4805
+  s_f3fdfcfffae4a5::t_79bc6b18fb7d56 3629,3644-3647,3705,4473-4475,4808-4818
+apps/web/content/pages/framework/components/document/@locale=zh-CN/document-content.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-47,63-76
+  s_f3fdfcfffae4a5::t_cb869f509dd764 2
+packages/reader/src/search.ts
+  s_f3fdfcfffae4a5::t_fe8ac1923799dc 14-15
+packages/core/src/navigation.ts
+  s_f3fdfcfffae4a5::t_a240b1e90ee088 5-6,102-107,115,221,224
+apps/web/content/examples/_components/framework/surface-data.ts
+  s_f3fdfcfffae4a5::t_af9d5278a52d93 1,11-12
+  s_f3fdfcfffae4a5::t_5f68056de3762f 2,23-29
+  s_f3fdfcfffae4a5::t_0247bd5012125d 3-10,13-22,30-82
+packages/reader/src/context-search.ts
+  s_f3fdfcfffae4a5::t_621ddca1fc409e 36-39
+  s_f3fdfcfffae4a5::t_fe8ac1923799dc 1,8-14,24-32,34,40-44,46,94-95,97
+  s_f3fdfcfffae4a5::t_1404bd228ff2ef 98-101
+  s_f3fdfcfffae4a5::t_7029156da73398 33,35,96,102
+apps/web/content/pages/framework/components/code/@locale=zh-CN/code-group.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,34-59,70-78,82-93
+  s_f3fdfcfffae4a5::t_46bd9d55aefa6e 2
+apps/web/content/pages/framework/behaviors/navigation.mdx
+  s_f3fdfcfffae4a5::t_efdda90cba41ac 62-65,76-80
+  s_f3fdfcfffae4a5::t_151f969aea5231 57-58,66-69,72-73,81-83
+  s_f3fdfcfffae4a5::t_8f5f6498fa4d2b 59,74
+apps/web/content/extensions/framework-examples.extension.ts
+  s_f3fdfcfffae4a5::t_21f4c7c58c1b94 15-51
+  s_f3fdfcfffae4a5::t_3a8c849464a70f 6,8-10,12,52-55,157-162,193,215,222-229,237-244,251,253-255,258,262-263
+apps/web/content/pages/framework/behaviors/search.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 27,58-59,67-70,73-74,82-85,88-89,97-100,103-104,112-114
+  s_f3fdfcfffae4a5::t_efdda90cba41ac 63-66,78-81,93-96,107-111
+  s_f3fdfcfffae4a5::t_4c0437b228f27c 60,75,90,105
+tests/contextual-markdown.test.ts
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 1-71
+apps/web/content/pages/framework/components/content/@locale=zh-CN/heading.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-44,59-72
+  s_f3fdfcfffae4a5::t_b7eafed03cc5a0 2
+packages/reader/src/open-docs.ts
+  s_f3fdfcfffae4a5::t_a240b1e90ee088 83-87
+apps/web/content/examples/_components/framework/surfaces.solid.tsx
+  s_f3fdfcfffae4a5::t_0247bd5012125d 42-48,52
+  s_f3fdfcfffae4a5::t_5f68056de3762f 49-50,193,210-213,444,457,467,475-479,557,591
+  s_f3fdfcfffae4a5::t_4fef1872af302d 51
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/document-navigation.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-50,65-78
+  s_f3fdfcfffae4a5::t_c5efad747449cd 2
+apps/web/content/pages/agent/@locale=zh-CN/skills.md
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 29-30
+  s_f3fdfcfffae4a5::t_55bf399ecf0d95 2
+packages/site/src/site-server.ts
+  s_f3fdfcfffae4a5::t_4d89889e07437a 40-41,156
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 4-9,157-159,163-167
+  s_f3fdfcfffae4a5::t_358e15d3a78733 43,160-162,168
+apps/web/content/pages/framework/primitives/@locale=zh-CN/document.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 8-19,32-39,41-53,66-69
+  s_f3fdfcfffae4a5::t_7279d727c2f242 2
+apps/web/content/pages/framework/components/index.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 30-31,35-36,40-41,45-46
+apps/web/content/pages/framework/components/document/@locale=zh-CN/search.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-35,37,44,53-59,72-80,84-97
+  s_f3fdfcfffae4a5::t_1404bd228ff2ef 36,38-43,45-52
+  s_f3fdfcfffae4a5::t_133516e2fe6271 2
+apps/web/content/pages/framework/components/content/cards.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 53
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,27-42,57-68
+apps/web/content/pages/framework/components/navigation/outline.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 57
+  s_f3fdfcfffae4a5::t_5212affccdec1c 58-65
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-46,69-80
+apps/web/content/pages/framework/components/content/@locale=zh-CN/media.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 55
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-44,59-70
+  s_f3fdfcfffae4a5::t_1146b5b75cabae 2
+packages/node/src/web-adapter.ts
+  s_f3fdfcfffae4a5::t_db074894032c12 59-61
+  s_f3fdfcfffae4a5::t_9d02e7512d1cff 62
+packages/core/src/model.ts
+  s_f3fdfcfffae4a5::t_9d02e7512d1cff 344
+  s_f3fdfcfffae4a5::t_017750d553ba4b 94-101,103
+  s_f3fdfcfffae4a5::t_4cc009f59b0339 214,346
+  s_f3fdfcfffae4a5::t_12ac2132af69ad 345
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/navigation-tree.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-50,61-69,73-84
+  s_f3fdfcfffae4a5::t_6afb189838edc5 2,85
+docs/context-driven-documentation.md
+  s_f3fdfcfffae4a5::t_acbd53e1c41830 24,56-68
+  s_f3fdfcfffae4a5::t_84f59952fd47d0 75-82
+  s_f3fdfcfffae4a5::t_37f2432130d609 1-2,4-23,25-55,69-71,73-74
+  s_f3fdfcfffae4a5::t_f40c050518d148 72
+  s_f3fdfcfffae4a5::t_2f40331f2c7912 3
+apps/web/content/pages/framework/components/disclosure/@locale=zh-CN/tabs.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 65
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,32-33,35-36,38,40-50,52-53,66-73,77-90
+  s_f3fdfcfffae4a5::t_2a98cf76482d61 2
+apps/web/content/pages/framework/components/references/reference-link.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-38,53-66
+  s_f3fdfcfffae4a5::t_5212affccdec1c 49
+apps/web/content/pages/sdk/context.md
+  s_f3fdfcfffae4a5::t_0e86e68bb2fb86 22-23
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 32-54
+apps/web/content/pages/framework/components/code/@locale=zh-CN/package-install.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 18-19,37-60,71-79,83-94
+  s_f3fdfcfffae4a5::t_8d3875e466eda8 2
+apps/web/content/pages/framework/components/disclosure/@locale=zh-CN/accordion.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-50,61-69,73-84
+  s_f3fdfcfffae4a5::t_d5e85859f2a597 2
+apps/web/content/pages/framework/components/disclosure/@locale=zh-CN/media-zoom.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,32-54,65-73,77-88
+  s_f3fdfcfffae4a5::t_364050de79b6f6 2
+apps/web/content/pages/framework/primitives/@locale=zh-CN/content.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 8-19,36-38,56-77
+  s_f3fdfcfffae4a5::t_8792139728caf2 2,78
+examples/next/content/pages/guide/_components/author-counter.tsx
+  s_f3fdfcfffae4a5::t_7b985e1a443dc4 3,5,26-47
+  s_f3fdfcfffae4a5::t_5a48014cc76422 48
+packages/site/assets/package-manager.ts
+  s_f3fdfcfffae4a5::t_b63ce514e62489 55-57
+apps/web/content/pages/framework/components/content/@locale=zh-CN/steps.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-44,59-70
+  s_f3fdfcfffae4a5::t_5212affccdec1c 55
+  s_f3fdfcfffae4a5::t_3d7f27fd61170c 2
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/reading-preferences.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-40,51-59,63-76
+  s_f3fdfcfffae4a5::t_a3e7933bd94bcb 2
+apps/web/content/pages/framework/primitives/@locale=zh-CN/index.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 22-23,27-28,32-33,37-38
+  s_f3fdfcfffae4a5::t_b66af9f1cf8436 2
+skills/docs-sdk/references/integration.md
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 13-14
+apps/web/content/pages/framework/components/references/api-request.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-49,73-86
+  s_f3fdfcfffae4a5::t_5212affccdec1c 61-69
+tests/official-context.spec.ts
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 25-98
+  s_f3fdfcfffae4a5::t_db11a24124bebc 1-24,99-118
+apps/web/content/pages/framework/components/navigation/dimension-picker.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-30,32-40,63-76
+  s_f3fdfcfffae4a5::t_5212affccdec1c 31,51-59
+tests/official-onboarding.spec.ts
+  s_f3fdfcfffae4a5::t_5ada6962800a6a 126
+  s_f3fdfcfffae4a5::t_c5f0a34a96f9b7 117,122-124
+apps/web/content/pages/framework/components/document/search.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-35,37,44,53-59,84-97
+  s_f3fdfcfffae4a5::t_5212affccdec1c 72-80
+  s_f3fdfcfffae4a5::t_1404bd228ff2ef 36,38-43,45-52
+packages/web/src/runtime.ts
+  s_f3fdfcfffae4a5::t_a240b1e90ee088 41-47,53-56,79,219-221,231,234-235,240,242,246,259,291-293,295,362-378,380-381,383-397,435,438
+  s_f3fdfcfffae4a5::t_645d8462f0b2e4 433-434,436-437
+apps/web/content/examples/_components/framework/controls.react.tsx
+  s_f3fdfcfffae4a5::t_af9d5278a52d93 180,182
+  s_f3fdfcfffae4a5::t_0b694c0c086e8b 4,6-14,16,86-176,178-179,181,183-190,193-207
+  s_f3fdfcfffae4a5::t_6913633a47068e 15,177,191-192
+apps/web/content/pages/framework/primitives/@locale=zh-CN/interactive.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 8-19,37-39,58-82
+  s_f3fdfcfffae4a5::t_c3d01700746210 2,83
+examples/next/content/pages/guide/_components/author-action.ts
+  s_f3fdfcfffae4a5::t_7b985e1a443dc4 1-2,4-7,11
+  s_f3fdfcfffae4a5::t_aaef404ae92df6 3,8-10
+apps/web/content/pages/framework/components/content/type-table.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-25,48-61
+apps/web/content/pages/framework/components/examples/playground.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 68-76
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,29-56,80-91
+apps/web/content/pages/framework/components/disclosure/file-tree.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 62-70
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-51,74-85
+packages/site/assets/examples.tsx
+  s_f3fdfcfffae4a5::t_21f4c7c58c1b94 24,126-149,153,159,210,337,419-420,617,633,717-719,772-773,790
+  s_f3fdfcfffae4a5::t_a81642ae130f53 434-435,450,456,462,468-470
+  s_f3fdfcfffae4a5::t_a4f7f2234d7a78 599-604
+tests/context-driven-projection.test.ts
+  s_f3fdfcfffae4a5::t_fedf7ac5465710 10-172
+  s_f3fdfcfffae4a5::t_b998bff2444186 1-9,173-229
+packages/reader/src/document-reader.ts
+  s_f3fdfcfffae4a5::t_357b8554e13bb2 12,95-114,194-197
+  s_f3fdfcfffae4a5::t_fe8ac1923799dc 86,300-306,315-316,318-320,330-331,364-365,420,422
+  s_f3fdfcfffae4a5::t_4cc009f59b0339 177
+  s_f3fdfcfffae4a5::t_1404bd228ff2ef 307-314,317
+  s_f3fdfcfffae4a5::t_680016d0c578f3 23,284-286,351,357-362
+apps/web/content/pages/framework/components/code/package-install.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 72-79
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 18-19,37-60,83-94
+  s_f3fdfcfffae4a5::t_151f969aea5231 71
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/variant-playground.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-25,53-61,65-76
+  s_f3fdfcfffae4a5::t_f67b85596eedfb 2,77
+apps/web/content/pages/framework/behaviors/@locale=zh-CN/navigation.mdx
+  s_f3fdfcfffae4a5::t_efdda90cba41ac 62-65,76-80
+  s_f3fdfcfffae4a5::t_151f969aea5231 57-58,66-69,72-73,81-83
+  s_f3fdfcfffae4a5::t_8e959a75d1ac09 2,59,74
+apps/web/content/pages/framework/components/reading/reading-preferences.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 51-59
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-40,63-74
+apps/web/content/pages/framework/components/content/@locale=zh-CN/callout.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 47,55
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-44,59-70
+  s_f3fdfcfffae4a5::t_3e65e614e47aa9 2
+apps/web/content/pages/framework/components/code/copy.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,29-48,71-82
+  s_f3fdfcfffae4a5::t_5212affccdec1c 59-67
+  s_f3fdfcfffae4a5::t_01588fd5486c7b 83
+apps/web/content/pages/framework/components/content/media.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-44,59-70
+  s_f3fdfcfffae4a5::t_5212affccdec1c 55
+apps/web/content/pages/framework/components/reading/appearance.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-40,63-74
+  s_f3fdfcfffae4a5::t_5212affccdec1c 51-59
+  s_f3fdfcfffae4a5::t_c54d80ae15ad60 75
+apps/web/content/pages/framework/hosts.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 12-13,30-31,54-55,80-81
+  s_f3fdfcfffae4a5::t_764e1378994e0f 10,15,17-22,28,32-40,45-46,56-64,70,87-106,121-122,159-161,164-169,172-181,189-195
+  s_f3fdfcfffae4a5::t_5212affccdec1c 24-27,41-44,66,68-69,133-145,149
+  s_f3fdfcfffae4a5::t_151f969aea5231 132
+  s_f3fdfcfffae4a5::t_341075eff8ac43 23,29,65,123
+apps/web/content/pages/reference/@locale=zh-CN/syntax.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 100
+apps/web/content/pages/framework/components/code/code-block.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 80
+  s_f3fdfcfffae4a5::t_5212affccdec1c 81-88
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,39-43,65-66,68,96-108,118
+packages/web/src/reference.ts
+  s_f3fdfcfffae4a5::t_5f68056de3762f 56-64,66-73,92-97
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/appearance.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-40,51-59,63-74
+  s_f3fdfcfffae4a5::t_a0f2cdccb6ea4d 2,75
+packages/node/src/project.ts
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 1869-1879,2094-2105,2107-2113,2115-2132,2263-2268
+  s_f3fdfcfffae4a5::t_9d02e7512d1cff 2114
+  s_f3fdfcfffae4a5::t_680016d0c578f3 1855
+  s_f3fdfcfffae4a5::t_66fcd9c8c4c6ab 14,2269-2270
+apps/web/content/pages/agent/skills.md
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 29-30
+apps/web/content/pages/get-started/quick-start.md
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 12-13
+packages/web/src/compiled-publication.ts
+  s_f3fdfcfffae4a5::t_a240b1e90ee088 39-41,44-45,48-59
+packages/core/src/package-install.ts
+  s_f3fdfcfffae4a5::t_4202c5ed987d5d 1-8,10,15-16
+  s_f3fdfcfffae4a5::t_21f4c7c58c1b94 9,11-14
+apps/web/content/pages/framework/hosts/next-native-preview.md
+  s_f3fdfcfffae4a5::t_7b985e1a443dc4 1-27
+apps/web/content/pages/get-started/@locale=zh-CN/quick-start.md
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 12-13
+  s_f3fdfcfffae4a5::t_72032a08485ae1 2
+packages/cli/src/site-audit.ts
+  s_f3fdfcfffae4a5::t_66720ca5cc4b35 3,50-56,101-112,114-124
+  s_f3fdfcfffae4a5::t_37c789becda5a4 45-49
+apps/web/content/pages/framework/components/disclosure/media-zoom.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 65-73
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,32-54,77-88
+apps/web/content/pages/framework/primitives/index.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 22-23,27-28,32-33,37-38
+examples/next/content/pages/guide/native-author.tsx
+  s_f3fdfcfffae4a5::t_7b985e1a443dc4 3,26
+apps/web/content/pages/framework/components/code/@locale=zh-CN/copy.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,29-48,59-67,71-82
+  s_f3fdfcfffae4a5::t_63b325c68dffd0 2,83
+apps/web/content/pages/framework/components/document/@locale=zh-CN/document.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-51,67-80
+  s_f3fdfcfffae4a5::t_6088560e0bafbf 2
+packages/core/src/navigation-builder.ts
+  s_f3fdfcfffae4a5::t_680016d0c578f3 379,398
+tests/official-ui-reference.spec.ts
+  s_f3fdfcfffae4a5::t_a81642ae130f53 337-338,353-355
+  s_f3fdfcfffae4a5::t_7291a835990833 341,375-376
+  s_f3fdfcfffae4a5::t_358e15d3a78733 334-336,339-340,345-352,356-360,380,385-395
+  s_f3fdfcfffae4a5::t_8c9448a4bebb71 117-118,268-271,396-409,502
+packages/node/src/section-markdown.ts
+  s_f3fdfcfffae4a5::t_0d00e96371f1fe 1,22-42
+  s_f3fdfcfffae4a5::t_3d1c98fe566727 43-44
+packages/web/src/product-search.ts
+  s_f3fdfcfffae4a5::t_a240b1e90ee088 2,10-23,31,34-35,37-40,44-45,47
+  s_f3fdfcfffae4a5::t_2b87983097b1aa 29,32-33,36
+tests/next.spec.ts
+  s_f3fdfcfffae4a5::t_0b694c0c086e8b 320-323,325-330
+  s_f3fdfcfffae4a5::t_4105482794f167 324
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/resource-preview.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 20-22,25-26
+  s_f3fdfcfffae4a5::t_7d2aeed7f366f1 2,27
+apps/web/content/pages/framework/components/navigation/document-navigation.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-50,65-76
+apps/web/content/pages/framework/primitives/content.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 8-19,34-37,56-77
+  s_f3fdfcfffae4a5::t_0a780e33a947d0 78
+tests/source-references.test.ts
+  s_f3fdfcfffae4a5::t_7291a835990833 3,56-92
+  s_f3fdfcfffae4a5::t_91d44da19f0d7d 93-94
+apps/web/content/pages/framework/@locale=zh-CN/rendering.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 3,38
+  s_f3fdfcfffae4a5::t_764e1378994e0f 6,8,28-30,35-37,39-49,109-111,148-164
+  s_f3fdfcfffae4a5::t_8d98cd8c301ff2 2,165
+apps/web/content/pages/framework/components/content/file-list.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-48,63-74
+  s_f3fdfcfffae4a5::t_5212affccdec1c 59
+apps/web/content/pages/framework/hosts/@locale=zh-CN/next-native-preview.md
+  s_f3fdfcfffae4a5::t_7b985e1a443dc4 1-27
+apps/web/content/pages/framework/components/content/heading.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-44,59-72
+packages/reader/src/directory-navigation.ts
+  s_f3fdfcfffae4a5::t_a240b1e90ee088 1-3,40,88,100-104
+apps/web/content/pages/framework/behaviors/resources.mdx
+  s_f3fdfcfffae4a5::t_efdda90cba41ac 47-48,50-51,54,63-67,69,76-80
+  s_f3fdfcfffae4a5::t_151f969aea5231 42-43,49,52-53,57-59,62,68,72-74,81-83
+  s_f3fdfcfffae4a5::t_1b45af0a35e0e8 44
+packages/reader/src/dimensions.ts
+  s_f3fdfcfffae4a5::t_db074894032c12 62-68,120-128,131
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 129-130
+apps/web/content/pages/framework/components/reading/feedback.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 68-76
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,32-55,80-93
+packages/core/src/access-view.ts
+  s_f3fdfcfffae4a5::t_bef474e1952735 161-171,181-182,194
+  s_f3fdfcfffae4a5::t_b18cc0d909b3c9 187-193
+packages/core/src/source-reference.ts
+  s_f3fdfcfffae4a5::t_21f4c7c58c1b94 291,296,298-305,356-363
+  s_f3fdfcfffae4a5::t_017750d553ba4b 1-2,227,288-290,292-295,297,306-307
+packages/web/src/labels-runtime.ts
+  s_f3fdfcfffae4a5::t_21f4c7c58c1b94 97,143
+packages/core/src/template.ts
+  s_f3fdfcfffae4a5::t_4cc009f59b0339 53-66,68-71,73,1342,1409-1411
+  s_f3fdfcfffae4a5::t_f5af0db91d01f2 67
+apps/web/content/pages/framework/components/reading/reading-mode.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 51-59
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-40,63-74
+  s_f3fdfcfffae4a5::t_ea0bcc03205b3f 75
+apps/web/content/pages/framework/components/references/@locale=zh-CN/reference-preview.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,35-60,73-81,85-96
+  s_f3fdfcfffae4a5::t_fa773c6007a0e3 2
+apps/web/content/pages/framework/components/references/reference-preview.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,35-60,85-96
+  s_f3fdfcfffae4a5::t_5212affccdec1c 73-81
+packages/cli/src/dependency.ts
+  s_f3fdfcfffae4a5::t_0d00e96371f1fe 19,225-233,249
+packages/node/src/web.ts
+  s_f3fdfcfffae4a5::t_9d02e7512d1cff 778-779,782,785-789,793-804,806-807,810-812,817-822,824-829,833,835,839-842,844-849,854-856,886,1026-1039,1061,1111-1117,1120
+  s_f3fdfcfffae4a5::t_4cc009f59b0339 1062-1066
+  s_f3fdfcfffae4a5::t_1404bd228ff2ef 1,1072-1075,1123-1134,1312-1317
+  s_f3fdfcfffae4a5::t_0d00e96371f1fe 19,1135
+  s_f3fdfcfffae4a5::t_5f334208776201 769-777,780-781,783-784,790-792,805,808-809,813-816,823,830-832,834,843,1118-1119
+apps/web/content/pages/framework/behaviors/@locale=zh-CN/search.mdx
+  s_f3fdfcfffae4a5::t_efdda90cba41ac 63-66,78-81,93-96,107-111
+  s_f3fdfcfffae4a5::t_151f969aea5231 27,58-59,67-70,73-74,82-85,88-89,97-100,103-104,112-114
+  s_f3fdfcfffae4a5::t_c471b7228b68ad 2,60,75,90,105
+packages/core/src/semantic.ts
+  s_f3fdfcfffae4a5::t_96eddde97cb862 141-154
+  s_f3fdfcfffae4a5::t_017750d553ba4b 249-250
+  s_f3fdfcfffae4a5::t_6f49e172e70635 22,123-140,156,158-179,193,195
+packages/core/src/markdown.ts
+  s_f3fdfcfffae4a5::t_9d02e7512d1cff 236
+  s_f3fdfcfffae4a5::t_017750d553ba4b 15,353,1192-1193,1198,1201-1202
+  s_f3fdfcfffae4a5::t_9c6a9defb5b17f 117
+  s_f3fdfcfffae4a5::t_cb50ec57ee6d85 154-229,238-239
+  s_f3fdfcfffae4a5::t_a2cff5fdddc7a1 110-116,118-153,230-235,237,240-243
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/reading-progress.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-30,32-33,38-44,55-63,67-80
+  s_f3fdfcfffae4a5::t_1404bd228ff2ef 31,34-37
+  s_f3fdfcfffae4a5::t_927b561bae78fa 2
+apps/web/content/pages/framework/components/code/code-group.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 70
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,34-59,82-93
+  s_f3fdfcfffae4a5::t_5212affccdec1c 71-78
+apps/web/content/pages/framework/components/examples/resource-preview.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 20-22,25-26
+  s_f3fdfcfffae4a5::t_64ccb74aa1f77e 27
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/feedback.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,32-55,68-76,80-93
+  s_f3fdfcfffae4a5::t_13ecece8fbdf00 2
+apps/web/content/pages/agent/@locale=zh-CN/documentation.md
+  s_f3fdfcfffae4a5::t_02d00d2610be3e 28-36,39
+  s_f3fdfcfffae4a5::t_7a2c86ba730146 2
+apps/web/docs.config.ts
+  s_f3fdfcfffae4a5::t_79f2a2f23513e4 3-7
+  s_f3fdfcfffae4a5::t_b2e93bf1feef36 32
+  s_f3fdfcfffae4a5::t_db074894032c12 30-31,33-34
+  s_f3fdfcfffae4a5::t_c5bd192fcf54e2 26-28
+apps/web/content/pages/framework/behaviors/@locale=zh-CN/resources.mdx
+  s_f3fdfcfffae4a5::t_efdda90cba41ac 47-48,50-51,54,63-67,69,76-80
+  s_f3fdfcfffae4a5::t_151f969aea5231 42-43,49,52-53,57-59,62,68,72-74,81-83
+  s_f3fdfcfffae4a5::t_87ac45d691d356 2,44
+tests/official-navigation.spec.ts
+  s_f3fdfcfffae4a5::t_7e3455f757f36f 295-301
+  s_f3fdfcfffae4a5::t_5ada6962800a6a 159
+  s_f3fdfcfffae4a5::t_9bc0aa8e6374a1 164,170-172,175,293-294,397-398,407
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/outline.mdx
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,28-46,57-65,69-82
+  s_f3fdfcfffae4a5::t_fe1486474c8cc2 2
+apps/web/content/pages/framework/components/content/@locale=zh-CN/table.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 67
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,34-56,71-82
+  s_f3fdfcfffae4a5::t_71ca37cd97b6d4 2
+apps/web/content/pages/framework/components/disclosure/accordion.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 61
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,30-50,73-84
+  s_f3fdfcfffae4a5::t_5212affccdec1c 62-69
+apps/web/content/navigation/products.navigation.ts
+  s_f3fdfcfffae4a5::t_db074894032c12 77
+apps/web/content/pages/reference/syntax.mdx
+  s_f3fdfcfffae4a5::t_151f969aea5231 100
+apps/web/content/pages/framework/components/references/@locale=zh-CN/reference-link.mdx
+  s_f3fdfcfffae4a5::t_5212affccdec1c 49
+  s_f3fdfcfffae4a5::t_71a2b53fd5a18e 14-15,25-38,53-66
+  s_f3fdfcfffae4a5::t_a6a9ecbd1c8881 2
+apps/web/content/contexts/framework.context.ts
+  s_f3fdfcfffae4a5::t_5f68056de3762f 1-23
+apps/web/content/pages/framework/@locale=zh-CN/agent-quick-start.md
+  s_f3fdfcfffae4a5::t_e2b17f7af5ac6d 2,10-12,14-32,35-51
+apps/web/content/pages/framework/@locale=zh-CN/content-primitives.md
+  s_f3fdfcfffae4a5::t_b001c778aba459 2,8-38,64-67,71-98,125-127
+apps/web/content/pages/framework/@locale=zh-CN/overview.md
+  s_f3fdfcfffae4a5::t_c0078ea6c358bd 2,10-26
+apps/web/content/pages/framework/@locale=zh-CN/reading.md
+  s_f3fdfcfffae4a5::t_7a0d9fb817a2eb 2,9,45-69,88-90,99-115,129-131
+apps/web/content/pages/framework/@locale=zh-CN/surfaces.md
+  s_f3fdfcfffae4a5::t_a6cac3acf84b7e 12-14,29-58
+apps/web/content/pages/framework/@locale=zh-CN/vite.md
+  s_f3fdfcfffae4a5::t_a8a2941f63e62e 42-44,55-80
+apps/web/content/pages/framework/agent-quick-start.md
+  s_f3fdfcfffae4a5::t_a5418d282cf6fa 10-12,14-36,39-57
+apps/web/content/pages/framework/components/document/@locale=zh-CN/agent-actions.mdx
+  s_f3fdfcfffae4a5::t_7df890bcdcbe3a 2
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/sandbox-preview.mdx
+  s_f3fdfcfffae4a5::t_02dcd8447c902f 2
+apps/web/content/pages/framework/content-primitives.md
+  s_f3fdfcfffae4a5::t_53a215bbe73378 8-38,64-67,71-98,125-127
+apps/web/content/pages/framework/overview.md
+  s_f3fdfcfffae4a5::t_5e7be4ceca4347 10-26
+apps/web/content/pages/framework/reading.md
+  s_f3fdfcfffae4a5::t_a82a383507f90a 9,45-69,88-91,99-115,129-131
+apps/web/content/pages/framework/surfaces.md
+  s_f3fdfcfffae4a5::t_a31a96e6b95658 12-14,29-58
+apps/web/content/pages/framework/vite.md
+  s_f3fdfcfffae4a5::t_b3a8d143a05c28 40-43,55-80
+examples/next/lib/docs.ts
+  s_f3fdfcfffae4a5::t_78a0e76713a525 1,3,8
+examples/next/lib/public-docs.ts
+  s_f3fdfcfffae4a5::t_f1eec15e9f125c 1-3
+packages/cli/docs/agent/documentation.md
+  s_f3fdfcfffae4a5::t_9a22626707a6e0 23-31,34
+packages/cli/docs/agent/skills.md
+  s_f3fdfcfffae4a5::t_0b2c88016a6b33 24-25
+packages/cli/docs/framework/agent-quick-start.md
+  s_f3fdfcfffae4a5::t_71175b5bf95723 5-7,9-16,19-52
+packages/cli/docs/framework/behaviors/navigation.md
+  s_f3fdfcfffae4a5::t_a14055a92c1c9d 56
+packages/cli/docs/framework/behaviors/resources.md
+  s_f3fdfcfffae4a5::t_3cf8f4b03fae78 41,45
+packages/cli/docs/framework/behaviors/search.md
+  s_f3fdfcfffae4a5::t_844ed82942e3b6 22,57,65
+packages/cli/docs/framework/components.md
+  s_f3fdfcfffae4a5::t_bcbfd638066e27 24
+packages/cli/docs/framework/components/code/code-block.md
+  s_f3fdfcfffae4a5::t_d10e7c56071d02 9-31,43,51-52,62
+packages/cli/docs/framework/components/code/code-group.md
+  s_f3fdfcfffae4a5::t_7cf0fbf75d1d98 36,40
+packages/cli/docs/framework/components/code/copy.md
+  s_f3fdfcfffae4a5::t_c569d7e9aa9306 31,35-36
+packages/cli/docs/framework/components/code/package-install.md
+  s_f3fdfcfffae4a5::t_8d4119df0fbae2 61,65
+packages/cli/docs/framework/components/content/callout.md
+  s_f3fdfcfffae4a5::t_2c92d4efc55be0 22,30,34
+packages/cli/docs/framework/components/content/cards.md
+  s_f3fdfcfffae4a5::t_d1bd6ee06acf8f 29,33
+packages/cli/docs/framework/components/content/file-list.md
+  s_f3fdfcfffae4a5::t_d70dee70337c1c 32,36
+packages/cli/docs/framework/components/content/heading.md
+  s_f3fdfcfffae4a5::t_200f32846c5847 34-36
+packages/cli/docs/framework/components/content/media.md
+  s_f3fdfcfffae4a5::t_4ae3cffda6ebfb 30,34
+packages/cli/docs/framework/components/content/steps.md
+  s_f3fdfcfffae4a5::t_93b1ba08b5b7f5 30,34
+packages/cli/docs/framework/components/content/table.md
+  s_f3fdfcfffae4a5::t_3e5fcf15a24b02 36,40
+packages/cli/docs/framework/components/content/type-table.md
+  s_f3fdfcfffae4a5::t_50072f4d2af654 9,32-34
+packages/cli/docs/framework/components/disclosure/accordion.md
+  s_f3fdfcfffae4a5::t_81931ed8b3391d 32,36
+packages/cli/docs/framework/components/disclosure/file-tree.md
+  s_f3fdfcfffae4a5::t_d36ffb5e2b53bd 32,36
+packages/cli/docs/framework/components/disclosure/media-zoom.md
+  s_f3fdfcfffae4a5::t_7c650596395bab 34,38
+packages/cli/docs/framework/components/disclosure/tabs.md
+  s_f3fdfcfffae4a5::t_fa5968cfe8e638 9-22,34,38-40
+packages/cli/docs/framework/components/document/document-content.md
+  s_f3fdfcfffae4a5::t_9a9eb4d0908932 20,36-38
+packages/cli/docs/framework/components/document/document.md
+  s_f3fdfcfffae4a5::t_710d95701a092a 22,38
+packages/cli/docs/framework/components/document/search.md
+  s_f3fdfcfffae4a5::t_322d35207463d2 34,38-40
+packages/cli/docs/framework/components/examples/playground.md
+  s_f3fdfcfffae4a5::t_be2e12cede686f 21,33,37
+packages/cli/docs/framework/components/examples/variant-playground.md
+  s_f3fdfcfffae4a5::t_8d9bc878f8d907 5,9,37,41-42
+packages/cli/docs/framework/components/navigation/dimension-picker.md
+  s_f3fdfcfffae4a5::t_88281f59df9e62 27,31-33
+packages/cli/docs/framework/components/navigation/document-navigation.md
+  s_f3fdfcfffae4a5::t_3df87b763a4a62 36
+packages/cli/docs/framework/components/navigation/navigation-tree.md
+  s_f3fdfcfffae4a5::t_f8c328076895dd 32,36-37
+packages/cli/docs/framework/components/navigation/outline.md
+  s_f3fdfcfffae4a5::t_eeb7678f874ecc 30,34
+packages/cli/docs/framework/components/reading/appearance.md
+  s_f3fdfcfffae4a5::t_57111da68f2007 27,31-32
+packages/cli/docs/framework/components/reading/feedback.md
+  s_f3fdfcfffae4a5::t_79a3d20ddf87f4 36,40-42
+packages/cli/docs/framework/components/reading/reading-mode.md
+  s_f3fdfcfffae4a5::t_7782aa432cbcb0 27,31-32
+packages/cli/docs/framework/components/reading/reading-preferences.md
+  s_f3fdfcfffae4a5::t_edd9b3f7614d27 27,31
+packages/cli/docs/framework/components/reading/reading-progress.md
+  s_f3fdfcfffae4a5::t_5c5e552150d957 27,31
+packages/cli/docs/framework/components/references/api-reference.md
+  s_f3fdfcfffae4a5::t_a47846be174fe5 34,38-40
+packages/cli/docs/framework/components/references/api-request.md
+  s_f3fdfcfffae4a5::t_d7f93bb418fad2 22,34,38-40
+packages/cli/docs/framework/components/references/reference-link.md
+  s_f3fdfcfffae4a5::t_d4a36b1fc39c59 27,31-33
+packages/cli/docs/framework/components/references/reference-preview.md
+  s_f3fdfcfffae4a5::t_213525907ce758 39,43
+packages/cli/docs/framework/content-primitives.md
+  s_f3fdfcfffae4a5::t_a678932cb46ff4 3,5-9,32-62,68-71,74-75,92-122
+packages/cli/docs/framework/hosts.md
+  s_f3fdfcfffae4a5::t_03d0115a28e125 5,7,9-14,16,18,20-22,24,26-28,30,32-34,36,38-40,42,48,50-52,54-58,71-73,77,87
+packages/cli/docs/framework/hosts/next-native-preview.md
+  s_f3fdfcfffae4a5::t_d6045e0454330c 1-21
+packages/cli/docs/framework/overview.md
+  s_f3fdfcfffae4a5::t_0f4029ed158fc8 5-21
+packages/cli/docs/framework/primitives.md
+  s_f3fdfcfffae4a5::t_0bad738391d081 16
+packages/cli/docs/framework/primitives/application.md
+  s_f3fdfcfffae4a5::t_8895693888fb9f 8,19-20,34
+packages/cli/docs/framework/primitives/content.md
+  s_f3fdfcfffae4a5::t_3051e0dc5d7d86 3,18
+packages/cli/docs/framework/primitives/document.md
+  s_f3fdfcfffae4a5::t_d032aab4778974 3,16,18-20,22-26,31
+packages/cli/docs/framework/primitives/interactive.md
+  s_f3fdfcfffae4a5::t_c6007d09b8444f 3,13-15
+packages/cli/docs/framework/reading.md
+  s_f3fdfcfffae4a5::t_7dab9451cd8c0a 3,39-44,50-51,54,61-85,94-97,107-125
+packages/cli/docs/framework/rendering.md
+  s_f3fdfcfffae4a5::t_0352e50a26b43f 1,3,27-28
+packages/cli/docs/framework/surfaces.md
+  s_f3fdfcfffae4a5::t_594a1f96592e11 7-9,24-53
+packages/cli/docs/framework/vite.md
+  s_f3fdfcfffae4a5::t_ef6f3f55864d9f 34-37,49-74
+packages/cli/docs/get-started/quick-start.md
+  s_f3fdfcfffae4a5::t_533b7764a7767c 7-8
+packages/cli/docs/index.md
+  s_f3fdfcfffae4a5::t_8a1f73c16c3f6b 73,78-79,88
+packages/cli/docs/reference/api/core-extensions.md
+  s_f3fdfcfffae4a5::t_8f26798f60a3fa 124
+packages/cli/docs/reference/api/core.md
+  s_f3fdfcfffae4a5::t_bcb798386f2727 261-262,742-745
+packages/cli/docs/reference/api/next-server.md
+  s_f3fdfcfffae4a5::t_7dfb604e2a2e19 45,64-172,207,226-253,288,307-334,369,388-415,442,451,470-499,527,534,552,571-598,629,660,679-787,822,841-868,903,922-949,984,1003-1030,1057,1066,1085-1114,1142,1149,1167,1186-1213,1244
+packages/cli/docs/reference/api/react-content.md
+  s_f3fdfcfffae4a5::t_b76254a61a98be 27,30
+packages/cli/docs/reference/api/react-dimension-picker.md
+  s_f3fdfcfffae4a5::t_9ca6fd263c9621 70,89-116,156,165,184-211,265,274,293-320,369,388-415,449,468-495,530,549-576,623,642-669,704,723-750
+packages/cli/docs/reference/api/reader-node.md
+  s_f3fdfcfffae4a5::t_f2cce84ad2ec5a 99,118-145,172,184,203-230,257,269,288-315,342,354,373-400,427,442,461-488,515,600,619-646,673,810,829-856,883,895,914-941,968,980,999-1026,1053,1065,1084-1111,1138,1153,1172-1199,1226,1311,1330-1357,1384
+packages/cli/docs/reference/api/reader.md
+  s_f3fdfcfffae4a5::t_f085b54ee5d1ab 284-287,337,357-391,393-399,401,403,416,436-438,440,442,456,476-478,480,482,495,515-517,519,521,526,535,555-557,559,561,567,574,593,613-615,617,619,633,711-714,771,790-817,844,859,878-905,932,961,980-1007,1034,1082,1101-1128,1155,1170,1189-1216,1243,1266,1285-1312,1339,1354,1373-1400,1427,1455,1474-1501,1528,1572,1591-1699,1734,1753-1780,1815,1834-1861,1896,1915-1942,1969,1978,1997-2024,2052,2059,2077,2096-2123,2154
+packages/cli/docs/reference/api/web-runtime.md
+  s_f3fdfcfffae4a5::t_1e5d72d02d7cc0 126,135
+packages/cli/docs/reference/cli/commands.md
+  s_f3fdfcfffae4a5::t_5507f3c4dcf5f8 89
+packages/cli/docs/sdk/context.md
+  s_f3fdfcfffae4a5::t_c434ab20feab5c 17-18,27-49
+packages/cli/docs/zh-CN/agent/documentation.md
+  s_f3fdfcfffae4a5::t_75a3ec9325bcf8 23-31,34
+packages/cli/docs/zh-CN/agent/skills.md
+  s_f3fdfcfffae4a5::t_4b94acdb920863 24-25
+packages/cli/docs/zh-CN/framework/agent-quick-start.md
+  s_f3fdfcfffae4a5::t_9a409ab002bb1e 5-7,9-14,17-46
+packages/cli/docs/zh-CN/framework/behaviors/navigation.md
+  s_f3fdfcfffae4a5::t_0da11a484e0e4c 56
+packages/cli/docs/zh-CN/framework/behaviors/resources.md
+  s_f3fdfcfffae4a5::t_373ef4e7933acc 41,45
+packages/cli/docs/zh-CN/framework/behaviors/search.md
+  s_f3fdfcfffae4a5::t_2fdb35a85504e2 22,57,65
+packages/cli/docs/zh-CN/framework/components.md
+  s_f3fdfcfffae4a5::t_38ef276433daf3 24
+packages/cli/docs/zh-CN/framework/components/code/code-block.md
+  s_f3fdfcfffae4a5::t_bb69e36a59efa8 9-31,43,51-52,62
+packages/cli/docs/zh-CN/framework/components/code/code-group.md
+  s_f3fdfcfffae4a5::t_23b49e7adadefe 36,40
+packages/cli/docs/zh-CN/framework/components/code/copy.md
+  s_f3fdfcfffae4a5::t_90404779454fa7 31,35-36
+packages/cli/docs/zh-CN/framework/components/code/package-install.md
+  s_f3fdfcfffae4a5::t_2b364cc6c1fe37 61,65
+packages/cli/docs/zh-CN/framework/components/content/callout.md
+  s_f3fdfcfffae4a5::t_5e4fb88b84f50f 22,30,34
+packages/cli/docs/zh-CN/framework/components/content/cards.md
+  s_f3fdfcfffae4a5::t_217fc394079a90 29,33
+packages/cli/docs/zh-CN/framework/components/content/file-list.md
+  s_f3fdfcfffae4a5::t_b6b60694db71cb 32,36
+packages/cli/docs/zh-CN/framework/components/content/heading.md
+  s_f3fdfcfffae4a5::t_7b341fc437a4f9 34-36
+packages/cli/docs/zh-CN/framework/components/content/media.md
+  s_f3fdfcfffae4a5::t_50497fcde5ab48 30,34
+packages/cli/docs/zh-CN/framework/components/content/steps.md
+  s_f3fdfcfffae4a5::t_f88e9142535ab6 30,34
+packages/cli/docs/zh-CN/framework/components/content/table.md
+  s_f3fdfcfffae4a5::t_6bfdd4ee4519d2 36,40
+packages/cli/docs/zh-CN/framework/components/content/type-table.md
+  s_f3fdfcfffae4a5::t_e8550606c4a704 9,32-34
+packages/cli/docs/zh-CN/framework/components/disclosure/accordion.md
+  s_f3fdfcfffae4a5::t_5a3058218cf86a 32,36
+packages/cli/docs/zh-CN/framework/components/disclosure/file-tree.md
+  s_f3fdfcfffae4a5::t_222fe8cdf9d553 32,36
+packages/cli/docs/zh-CN/framework/components/disclosure/media-zoom.md
+  s_f3fdfcfffae4a5::t_26b901f9e1e046 34,38
+packages/cli/docs/zh-CN/framework/components/disclosure/tabs.md
+  s_f3fdfcfffae4a5::t_5bc591d62f47b7 9-22,34,38-40
+packages/cli/docs/zh-CN/framework/components/document/document-content.md
+  s_f3fdfcfffae4a5::t_c0ec1289014d7a 20,36-38
+packages/cli/docs/zh-CN/framework/components/document/document.md
+  s_f3fdfcfffae4a5::t_6a249e2b14861c 22,38-40
+packages/cli/docs/zh-CN/framework/components/document/search.md
+  s_f3fdfcfffae4a5::t_0bb0ea4916ad63 34,38-40
+packages/cli/docs/zh-CN/framework/components/examples/playground.md
+  s_f3fdfcfffae4a5::t_0a373b59ab2baf 21,33,37
+packages/cli/docs/zh-CN/framework/components/examples/variant-playground.md
+  s_f3fdfcfffae4a5::t_b4872705549ca0 5,9,37,41-42
+packages/cli/docs/zh-CN/framework/components/navigation/dimension-picker.md
+  s_f3fdfcfffae4a5::t_84c0ce1ba72553 27,31-33
+packages/cli/docs/zh-CN/framework/components/navigation/document-navigation.md
+  s_f3fdfcfffae4a5::t_791971f14a2e90 36-38
+packages/cli/docs/zh-CN/framework/components/navigation/navigation-tree.md
+  s_f3fdfcfffae4a5::t_9fd42806c138ef 32,36-37
+packages/cli/docs/zh-CN/framework/components/navigation/outline.md
+  s_f3fdfcfffae4a5::t_2fc3ec3e133172 30,34-36
+packages/cli/docs/zh-CN/framework/components/reading/appearance.md
+  s_f3fdfcfffae4a5::t_fee8155111769a 27,31-32
+packages/cli/docs/zh-CN/framework/components/reading/feedback.md
+  s_f3fdfcfffae4a5::t_87496f6c6f7871 36,40-42
+packages/cli/docs/zh-CN/framework/components/reading/reading-mode.md
+  s_f3fdfcfffae4a5::t_f8d011407f01da 27,31-32
+packages/cli/docs/zh-CN/framework/components/reading/reading-preferences.md
+  s_f3fdfcfffae4a5::t_64a648a5516d29 27,31-33
+packages/cli/docs/zh-CN/framework/components/reading/reading-progress.md
+  s_f3fdfcfffae4a5::t_0e947b2b430f8b 27,31-33
+packages/cli/docs/zh-CN/framework/components/references/api-reference.md
+  s_f3fdfcfffae4a5::t_2ef7b1a394c38d 34,38-40
+packages/cli/docs/zh-CN/framework/components/references/api-request.md
+  s_f3fdfcfffae4a5::t_903881bcd48115 22,34,38-40
+packages/cli/docs/zh-CN/framework/components/references/reference-link.md
+  s_f3fdfcfffae4a5::t_92aa9e6d5a214e 27,31-33
+packages/cli/docs/zh-CN/framework/components/references/reference-preview.md
+  s_f3fdfcfffae4a5::t_750f8ee8e6f269 39,43
+packages/cli/docs/zh-CN/framework/content-primitives.md
+  s_f3fdfcfffae4a5::t_7cbc9b928db844 3,5-6,29,33-35,38-39
+packages/cli/docs/zh-CN/framework/hosts.md
+  s_f3fdfcfffae4a5::t_f440471f8e6d9e 5,7,9-14,16,18,20-22,24,26-28,30,32-34,36,38-40,42,48,50-52,54-58,71-73,77,87
+packages/cli/docs/zh-CN/framework/hosts/next-native-preview.md
+  s_f3fdfcfffae4a5::t_980c7eef8e4a3f 1-21
+packages/cli/docs/zh-CN/framework/overview.md
+  s_f3fdfcfffae4a5::t_d6bba9f76908ca 5
+packages/cli/docs/zh-CN/framework/primitives.md
+  s_f3fdfcfffae4a5::t_ba75f1822ff354 16
+packages/cli/docs/zh-CN/framework/primitives/application.md
+  s_f3fdfcfffae4a5::t_40dd5e46af9bdb 19-20
+packages/cli/docs/zh-CN/framework/primitives/content.md
+  s_f3fdfcfffae4a5::t_fb4839577ede05 3
+packages/cli/docs/zh-CN/framework/primitives/document.md
+  s_f3fdfcfffae4a5::t_2ffaec0d7d53be 3,16,18-20,22-26,31
+packages/cli/docs/zh-CN/framework/primitives/interactive.md
+  s_f3fdfcfffae4a5::t_9f2b26cf95cb1a 3
+packages/cli/docs/zh-CN/framework/reading.md
+  s_f3fdfcfffae4a5::t_925c53bfd15c7c 3,39-41,47-48,51,66-67
+packages/cli/docs/zh-CN/framework/rendering.md
+  s_f3fdfcfffae4a5::t_572d412c4635f6 1,3,27-28
+packages/cli/docs/zh-CN/framework/surfaces.md
+  s_f3fdfcfffae4a5::t_f335e78e808df5 7-9,24-53
+packages/cli/docs/zh-CN/framework/vite.md
+  s_f3fdfcfffae4a5::t_e0a552d1baea91 36-38,49-74
+packages/cli/docs/zh-CN/get-started/quick-start.md
+  s_f3fdfcfffae4a5::t_a6f6043cbb40dc 7-8
+packages/cli/docs/zh-CN/index.md
+  s_f3fdfcfffae4a5::t_fb431b150a544b 42,47
+packages/cli/docs/zh-CN/reference/api/core-extensions.md
+  s_f3fdfcfffae4a5::t_f66fa756119b88 124
+packages/cli/docs/zh-CN/reference/api/core.md
+  s_f3fdfcfffae4a5::t_c072b99e4f70c4 248-249,690-693
+packages/cli/docs/zh-CN/reference/api/next-server.md
+  s_f3fdfcfffae4a5::t_346d5fdd0e36ec 44,63-171,206,225-252,287,306-333,368,387-414,441,450,469-498,526,533,551,570-597,628,659,678-786,821,840-867,902,921-948,983,1002-1029,1056,1065,1084-1113,1141,1148,1166,1185-1212,1243
+packages/cli/docs/zh-CN/reference/api/react-content.md
+  s_f3fdfcfffae4a5::t_9b830e91188e6d 27,30
+packages/cli/docs/zh-CN/reference/api/react-dimension-picker.md
+  s_f3fdfcfffae4a5::t_8aea7ca818772f 70,89-116,156,165,184-211,265,274,293-320,369,388-415,449,468-495,530,549-576,623,642-669,704,723-750
+packages/cli/docs/zh-CN/reference/api/reader-node.md
+  s_f3fdfcfffae4a5::t_241f3d101853c5 99,118-145,172,184,203-230,257,269,288-315,342,354,373-400,427,442,461-488,515,600,619-646,673,810,829-856,883,895,914-941,968,980,999-1026,1053,1065,1084-1111,1138,1153,1172-1199,1226,1311,1330-1357,1384
+packages/cli/docs/zh-CN/reference/api/reader.md
+  s_f3fdfcfffae4a5::t_cc6987b31ffe78 279-282,332,352-386,388-394,396,398,411,431-433,435,437,451,471-473,475,477,490,510-512,514,516,521,530,550-552,554,556,562,569,588,608-610,612,614,628,705-708,764,783-810,837,852,871-898,925,954,973-1000,1027,1075,1094-1121,1148,1163,1182-1209,1236,1259,1278-1305,1332,1347,1366-1393,1420,1448,1467-1494,1521,1565,1584-1692,1727,1746-1773,1808,1827-1854,1889,1908-1935,1962,1971,1990-2017,2045,2052,2070,2089-2116,2147
+packages/cli/docs/zh-CN/reference/api/web-runtime.md
+  s_f3fdfcfffae4a5::t_ba0e2299d18a7d 126,135
+packages/cli/docs/zh-CN/reference/cli/commands.md
+  s_f3fdfcfffae4a5::t_3eb0f015817caa 89
+packages/cli/docs/zh-CN/sdk/context.md
+  s_f3fdfcfffae4a5::t_2440b504fea5aa 17-18,27-49
+packages/cli/skills/docs-sdk/SKILL.md
+  s_f3fdfcfffae4a5::t_960116d2a55bb0 34
+packages/cli/skills/docs-sdk/references/integration.md
+  s_f3fdfcfffae4a5::t_2300e86b4a87b2 13-14
+packages/cli/src/commands.ts
+  s_f3fdfcfffae4a5::t_5248496d181151 224-228,867-873,877-880,883
+packages/core/src/contracts.ts
+  s_f3fdfcfffae4a5::t_f794577506600f 19
+packages/core/src/index.ts
+  s_f3fdfcfffae4a5::t_f5e4a88cba0eeb 62
+packages/site/src/adapter.ts
+  s_f3fdfcfffae4a5::t_90ea5929b4b221 1348
+tests/fixtures/framework-api.snapshot.json
+  s_f3fdfcfffae4a5::t_43936527c53b95 2,12,14-15,20,32,37,39,44,51-52,55,64,70,77,84,86,116-117,147,159,164,175,177,187
+tests/solid-document.test.ts
+  s_f3fdfcfffae4a5::t_b51049ba4b375b 265-328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "af507da2aa57d71ece237e844b0513c70ebaf740",
+  "prompts": {},
+  "sessions": {
+    "s_f3fdfcfffae4a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f45-ac62-7b73-a4c5-48f857b30262",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

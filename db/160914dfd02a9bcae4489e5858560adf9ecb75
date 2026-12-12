@@ -1,0 +1,19 @@
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_f046d924e757ca 13,15,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db160914dfd02a9bcae4489e5858560adf9ecb75",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

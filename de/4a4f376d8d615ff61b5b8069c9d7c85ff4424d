@@ -1,0 +1,24 @@
+scripts/bench-cache-open.mjs
+  s_e920095a86a73e::t_ee7fe6d28329d4 1-91
+packages/node/src/projection-cache.ts
+  s_e920095a86a73e::t_ee7fe6d28329d4 37-42
+  s_e920095a86a73e::t_bc903b759a06fd 33,35-36,43-44,46-60
+docs/performance-architecture-2.md
+  s_e920095a86a73e::t_93154875d4a662 71-72,83-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "de4a4f376d8d615ff61b5b8069c9d7c85ff4424d",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

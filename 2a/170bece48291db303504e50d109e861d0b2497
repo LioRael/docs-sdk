@@ -1,0 +1,64 @@
+packages/web/styles/default-theme.css
+  s_caa26fba7c0640::t_9eef74736e28e8 1019,1036,1044-1055
+packages/web/src/theme.ts
+  s_caa26fba7c0640::t_9eef74736e28e8 7,163
+packages/solid/styles/page-actions.css
+  s_caa26fba7c0640::t_9eef74736e28e8 14,25-27,42,45-46
+  s_caa26fba7c0640::t_7f79c6ea6243ea 43-44
+packages/site/assets/render.tsx
+  s_caa26fba7c0640::t_9eef74736e28e8 662,1556-1595
+apps/web/site/theme.tsx
+  s_caa26fba7c0640::t_9eef74736e28e8 4
+packages/site/assets/page-copy.tsx
+  s_caa26fba7c0640::t_9eef74736e28e8 15-16,23,30-44
+packages/solid/src/page-actions.ts
+  s_caa26fba7c0640::t_9eef74736e28e8 4,14-15,24-35,37-39,43-44,46,61,63-64,67-88,90
+.changeset/page-actions.md
+  s_caa26fba7c0640::t_52b59d570b44cc 7
+apps/web/content/extensions/api-comments.zh-CN.json
+  s_caa26fba7c0640::t_dbcc5186ea0e1d 257
+apps/web/content/pages/agent/@locale=zh-CN/documentation.md
+  s_caa26fba7c0640::t_7804a8def5943d 2,30
+apps/web/content/pages/agent/documentation.md
+  s_caa26fba7c0640::t_edd9e0ad4d197f 30
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_caa26fba7c0640::t_89209987e7291c 2,44
+apps/web/content/pages/site/appearance.md
+  s_caa26fba7c0640::t_e1744bed39693a 44
+packages/cli/docs/agent/documentation.md
+  s_caa26fba7c0640::t_918d222cd372c1 25
+packages/cli/docs/reference/api/solid-page-actions.md
+  s_caa26fba7c0640::t_1d1d1d9f66ae52 11-13
+packages/cli/docs/site/appearance.md
+  s_caa26fba7c0640::t_dc1eb2bc0508a4 39
+packages/cli/docs/zh-CN/agent/documentation.md
+  s_caa26fba7c0640::t_ba36b13252d920 25
+packages/cli/docs/zh-CN/reference/api/solid-page-actions.md
+  s_caa26fba7c0640::t_e77b8458307eec 11
+packages/cli/docs/zh-CN/site/appearance.md
+  s_caa26fba7c0640::t_f6a9b91751950b 39
+tests/fixtures/page-actions-site/content/pages/guide/start.md
+  s_caa26fba7c0640::t_e8c3aec6b7b531 8-15
+tests/fixtures/page-actions-site/site/theme.tsx
+  s_caa26fba7c0640::t_8ce5c697b68f2c 5-7
+tests/official-ui-reference.spec.ts
+  s_caa26fba7c0640::t_7944cf9e3b742d 181,185,194
+tests/page-actions.spec.ts
+  s_caa26fba7c0640::t_c1b2e230eb3d41 2,6-8,12-24,26-34,36-37,57-111,113-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2a170bece48291db303504e50d109e861d0b2497",
+  "prompts": {},
+  "sessions": {
+    "s_caa26fba7c0640": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23de8-1938-79f3-b4d2-4220a38f755c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

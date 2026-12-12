@@ -1,0 +1,23 @@
+scripts/bench-web-hosts.mjs
+  s_ace4695c8d373d::t_b5015a70de7d2d 1-57
+docs/multiframework-implementation.md
+  s_ace4695c8d373d::t_c89b87ad47198d 1-52
+tests/navigation-host.spec.ts
+  s_ace4695c8d373d::t_8db339139cbc99 78,148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e83e06a0c83df96eaa58234ad7e6213170ae3872",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

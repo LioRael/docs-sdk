@@ -1,0 +1,25 @@
+packages/cli/src/artifacts.ts
+  s_34df4e8eda88a6::t_453073eb94724b 12
+  s_34df4e8eda88a6::t_b75f21e25bab10 30-35,46-47,51,69
+  s_34df4e8eda88a6::t_012a8aec795a45 25,70,73,75
+.changeset/verified-manifest-bytes.md
+  s_34df4e8eda88a6::t_952f55b252f304 1-5
+tests/artifacts.test.ts
+  s_34df4e8eda88a6::t_339fcb9c536583 1,3,5,31-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db6c389a2ef5fcc0c02b664ced7fe2198759593b",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,59 @@
+apps/web/content/pages/framework/reading.md
+  s_3431c88dbb6dee::t_618874457ca52b 42,62-64
+packages/cli/docs/5a4980a7c28b948e3efea95127f69d55fdec5612a3afb771f8899fc3c0b2239c/artifacts.json
+  s_4fd0a46bf14a7f::t_01be8ed53ca67f 1
+packages/cli/docs/5a4980a7c28b948e3efea95127f69d55fdec5612a3afb771f8899fc3c0b2239c/manifest.json
+  s_4fd0a46bf14a7f::t_e46464cbe8c41a 1
+packages/cli/docs/framework/reading.md
+  s_4fd0a46bf14a7f::t_15d1eea68940d5 37,57-59
+packages/cli/docs/reference/api/core-extensions.md
+  s_4fd0a46bf14a7f::t_5c73bc5258a3ed 181
+packages/cli/docs/reference/api/next-server.md
+  s_4fd0a46bf14a7f::t_66d0c302add568 51,103,155,207,260,330,385,412,439,491,519,547,608,660,712,764,817,887,942,969,996,1048,1076,1104,1170,1198,1226
+packages/cli/docs/reference/api/react-dimension-picker.md
+  s_4fd0a46bf14a7f::t_44aa91a3d33ccf 68,122,186,248,299,351,415,467
+packages/cli/docs/reference/api/react-document-client.md
+  s_4fd0a46bf14a7f::t_ab9a5d90aef9f3 60
+packages/cli/docs/reference/api/react-document.md
+  s_4fd0a46bf14a7f::t_5a34929d93ead8 14,30,36-37,41,46,50,52,98,102,128-131,290,315,321-322,326,331,335,337,383,387,413-416,575,601,607-608,612,617,621,623,669,673,699-702,861,889,895-896,900,905,909,911,957,961,987-990,1149,1177,1183-1184,1188,1193,1197,1199,1245,1249,1275-1278,1437,1464,1470-1471,1475,1480,1484,1486,1532,1536,1562-1565,1724,1734,1736-1737,1739-1740
+packages/cli/docs/reference/api/react-outline.md
+  s_4fd0a46bf14a7f::t_27cd647d9834bd 40,44,46,73,76
+packages/cli/docs/reference/api/reader-node.md
+  s_4fd0a46bf14a7f::t_2ee75749683abd 102,158,214,270,329,457,484,511,558,727,783,839,895,954,1082,1109,1136,1183
+packages/cli/docs/reference/api/reader.md
+  s_4fd0a46bf14a7f::t_e648dc57d32191 51,110,163,190,217,282,309,336,383,475,534,587,614,641,701,760,813,840,867,931,958,985,1032,1120,1172,1224,1276,1329,1399,1454,1481,1508,1585-1586,1645-1646,1706-1707,1766-1767,1827-1828,1906-1907,1974-1975,2008-2009,2041-2042
+packages/cli/docs/reference/api/solid-document.md
+  s_4fd0a46bf14a7f::t_f64f4e9384a12f 60
+packages/cli/docs/reference/api/solid-outline.md
+  s_4fd0a46bf14a7f::t_7ce85a25b6e253 44,48,50,77,80
+packages/cli/package.json
+  s_4fd0a46bf14a7f::t_f382ff489917ab 93
+packages/cli/skills/docs-sdk/references/site.md
+  s_4fd0a46bf14a7f::t_984479abf8fb8c 13
+skills/docs-sdk/references/site.md
+  s_3431c88dbb6dee::t_48a01df7b289e3 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8a7b86a5e0fe69e24908ca09859e005ba706a7b8",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

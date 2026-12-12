@@ -1,0 +1,32 @@
+packages/cli/docs/site/access.md
+  s_32c3d6e07e770d::t_985c10c36af3a9 7,10,12-21,51
+  s_93da80a2caae9c::t_d2e7ce3e7eb992 52
+docs/access-control-implementation.md
+  s_93da80a2caae9c::t_c1d692a976aa08 22
+apps/web/content/pages/site/access.md
+  s_32c3d6e07e770d::t_84101c113a9153 11,14,16-25,55-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "586ef8c0ae55eaf89953bef414451c9458461624",
+  "prompts": {},
+  "sessions": {
+    "s_32c3d6e07e770d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2394f-90f2-72f2-b30c-340357fa28b4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_93da80a2caae9c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2392d-40d3-7fc3-b44e-939f8fe0eeb4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

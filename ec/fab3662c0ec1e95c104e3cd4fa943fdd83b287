@@ -1,0 +1,31 @@
+.changeset/window-sibling-folders.md
+  s_34df4e8eda88a6::t_ced8f3737a9053 1-5
+README.md
+  s_34df4e8eda88a6::t_935e9696e821cf 396
+content/pages/guide/configuration.md
+  s_34df4e8eda88a6::t_5807e583a0a451 46
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_a473ef2cc440d4 134-135
+packages/cli/docs/configuration.md
+  s_34df4e8eda88a6::t_8ba10409ce75af 42
+packages/solid/assets/render.tsx
+  s_34df4e8eda88a6::t_6a5fa1472c2c32 46-52,91,93-94,99-100,102,104,107,112-113,120,123,128,169
+tests/compact-navigation.test.ts
+  s_34df4e8eda88a6::t_73797599916783 6,105-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ecfab3662c0ec1e95c104e3cd4fa943fdd83b287",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

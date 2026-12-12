@@ -1,0 +1,37 @@
+.changeset/persistent-provider-outputs.md
+  s_34df4e8eda88a6::t_04a13ba3c5d93f 1-6
+content/pages/guide/existing-host.md
+  s_34df4e8eda88a6::t_d7afc99c62360b 76-87
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_f8cc856c2c9ead 51
+examples/content/src/cached-help.ts
+  s_34df4e8eda88a6::t_7d75e98eb555d9 1-50
+packages/cli/docs/existing-host.md
+  s_34df4e8eda88a6::t_d59e183cd0add9 72-83
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_56f7d1e0ba700f 4,59
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_f0e38157f83541 10,152
+packages/core/src/providers.ts
+  s_34df4e8eda88a6::t_c1baa7ded75039 26-33,43,69,81
+tests/persistent-provider-cache.test.ts
+  s_34df4e8eda88a6::t_59b239ea040278 1-34
+tests/providers.test.ts
+  s_34df4e8eda88a6::t_2a5eec1d7449a9 156-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6c101e79234bd63fb8a9ceb5abec1bf55ef0ff6",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

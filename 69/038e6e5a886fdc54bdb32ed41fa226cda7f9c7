@@ -1,0 +1,25 @@
+docs/source-provider-lifecycle.md
+  s_82470075271117::t_6932e598fff1ef 34-51
+packages/core/src/github-releases.ts
+  s_82470075271117::t_3e71d359924a9f 1-50
+packages/core/src/sources.ts
+  s_82470075271117::t_1c2b4eccfbc340 7
+tests/github-releases.test.ts
+  s_82470075271117::t_92487728a2630d 1-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "69038e6e5a886fdc54bdb32ed41fa226cda7f9c7",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

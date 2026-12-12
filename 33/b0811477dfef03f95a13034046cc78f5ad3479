@@ -1,0 +1,37 @@
+packages/cli/src/operations-authoring-workflows.ts
+  s_6a569441ce4074::t_c9ba75c465cac0 69-85
+packages/cli/src/workflow.ts
+  s_6a569441ce4074::t_064dc63a0234d0 3,15-21,40-41,133-140,142-147,217-248,250,257,307-315,333,353-355,404-407
+packages/node/src/host-publication.ts
+  s_6a569441ce4074::t_9e515a8c5d7ff1 26-30
+packages/node/src/publication-plan.ts
+  s_6a569441ce4074::t_21930236ed9d9a 11-13
+packages/node/src/published-dimensions.ts
+  s_6a569441ce4074::t_20cec3e9152bfb 47-49
+packages/node/src/web.ts
+  s_6a569441ce4074::t_490491af1f86d8 1-5,155
+packages/site/src/dev-inspector.ts
+  s_6a569441ce4074::t_d211e187c6e850 19,40,53,243,256-258,265-275,278,378,386,438,442
+packages/site/src/dev.ts
+  s_6a569441ce4074::t_f9d0e055da473b 561
+tests/contextual-example.spec.ts
+  s_6a569441ce4074::t_0525d4757cfb2d 22,32-33,40-45,67-69,92,99-105,114,129
+tests/workflow-dx.test.ts
+  s_6a569441ce4074::t_5f8fb0d976106d 155-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "33b0811477dfef03f95a13034046cc78f5ad3479",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_b0acff2ff6f0c4 108,120,128
+packages/cli/src/block-edit.ts
+  s_34df4e8eda88a6::t_6457519a2f94b1 4,10,17,22,96
+  s_34df4e8eda88a6::t_b0acff2ff6f0c4 1-2,14,16,21,23-52,56,59,66,69-70
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_b0acff2ff6f0c4 57,70,85
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_b0acff2ff6f0c4 624-628,630,643-644,647,660
+packages/core/src/edit.ts
+  s_34df4e8eda88a6::t_b0acff2ff6f0c4 4
+packages/core/src/pages.ts
+  s_34df4e8eda88a6::t_bee62bab319981 64
+  s_34df4e8eda88a6::t_b0acff2ff6f0c4 77-85
+.changeset/markdown-block-operations.md
+  s_34df4e8eda88a6::t_5d17102e723efa 1-6
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_c714a2d3882c0c 130-137
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_f77574574d67fc 126-133
+tests/block-edit.test.ts
+  s_34df4e8eda88a6::t_ea24042715e117 135-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8f5256f716fcd0c296bcc43c886ba146ad3b4bf2",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

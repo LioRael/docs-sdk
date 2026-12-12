@@ -1,0 +1,34 @@
+.changeset/share-cli-bindings-and-cancel-mcp.md
+  s_279eb3c9b01ece::t_0121df805c3050 1-6
+packages/cli/src/mcp.ts
+  s_279eb3c9b01ece::t_45ca243370eb69 3,261-266,268-269,281-283,289,291
+  s_279eb3c9b01ece::t_3958e0d591ce24 13-18,85,92,272-280,285-287,290,294-296,298-299,301
+  s_279eb3c9b01ece::t_9a4c1006ed000e 284,292-293,305-307
+tests/mcp.test.ts
+  s_279eb3c9b01ece::t_e21793cdb11ebb 6-8,20-43
+  s_279eb3c9b01ece::t_1370feeac6981c 44-52
+packages/cli/src/commands.ts
+  s_279eb3c9b01ece::t_0f3e11151be9c8 15-17,30,533-534,536,538,693
+  s_279eb3c9b01ece::t_081967a6c4206f 14,19-25,31-41,44,46-47,50,68-79,144-147,164-169,208-246,248-267,287-298,318-341,344-387,394-436,438-476,532,535,537,691
+  s_279eb3c9b01ece::t_ee1021918199f8 524-530,695-697
+  s_279eb3c9b01ece::t_c0550239316983 18,26-29,42-43,45,48-49,121-125,132-133,247,274-286,304-306,342-343,437,488,495,514-515,531,692,694,698-699
+  s_279eb3c9b01ece::t_01e8b4bb39a665 539
+packages/node/src/mcp-protocol.ts
+  s_279eb3c9b01ece::t_23a90ad96addb0 77,105,146-148,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dc4f550915d1805f602b356683d4ba2e900658fa",
+  "prompts": {},
+  "sessions": {
+    "s_279eb3c9b01ece": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2441b-a80d-7ed2-af6a-74b95c6efa95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

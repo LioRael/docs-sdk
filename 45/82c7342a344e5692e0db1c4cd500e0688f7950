@@ -1,0 +1,26 @@
+examples/react/vercel/build.mjs
+  s_34df4e8eda88a6::t_a5b1c1a1a505f7 1-2,4-12,17,19-20,28-39,41-43,45,47-51
+  s_34df4e8eda88a6::t_eb68626a29dfd4 3,13-16,18,21-27,40,44,46,52
+examples/react/README.md
+  s_34df4e8eda88a6::t_a5b1c1a1a505f7 14-15
+examples/react/src/vercel-document.ts
+  s_34df4e8eda88a6::t_6d7c1ce48dbebb 1-35
+tests/vercel-publication.test.ts
+  s_34df4e8eda88a6::t_dd24586b167365 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4582c7342a344e5692e0db1c4cd500e0688f7950",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

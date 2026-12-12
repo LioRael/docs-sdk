@@ -1,0 +1,95 @@
+docs/context-preview-acceptance.md
+  s_82470075271117::t_19fc39c75ea887 14
+packages/solid/package.json
+  s_82470075271117::t_9f80cc3b4a89fa 144-147
+packages/solid/src/sandbox-preview.ts
+  s_82470075271117::t_92b424b88c1c73 1-125
+tests/sandbox-preview.spec.ts
+  s_82470075271117::t_1b759386525720 1-56
+tests/fixtures/framework-migrations/docusaurus/project/docs/tutorial-basics/_category_.json
+  s_82470075271117::t_58aeecaefaf622 1-8
+tests/framework-migration.test.ts
+  s_82470075271117::t_58aeecaefaf622 1-59
+tests/fixtures/framework-migrations/mintlify/LICENSE
+  s_82470075271117::t_58aeecaefaf622 1-21
+tests/fixtures/framework-migrations/nextra/LICENSE
+  s_82470075271117::t_58aeecaefaf622 1-21
+tests/fixtures/framework-migrations/starlight/project/src/content/docs/guides/example.md
+  s_82470075271117::t_58aeecaefaf622 1-11
+tests/fixtures/framework-migrations/vitepress/project/api-examples.md
+  s_82470075271117::t_58aeecaefaf622 1-49
+tests/fixtures/framework-migrations/vitepress/templates/index.md
+  s_82470075271117::t_58aeecaefaf622 1-28
+packages/cli/src/migrate.ts
+  s_82470075271117::t_58aeecaefaf622 1,51,59-63,94,123-127,131,133,135,137,159,163,183-185,219,274,276,289,291-293,296,304-307,409-411,433,442-458,495-497,499,551,554,569
+tests/fixtures/framework-migrations/vitepress/templates/.vitepress/config.js.fixture
+  s_82470075271117::t_58aeecaefaf622 1-28
+tests/fixtures/framework-migrations/nextra/project/app/docs/nested-level/bar/page.mdx
+  s_82470075271117::t_58aeecaefaf622 1
+packages/cli/package.json
+  s_82470075271117::t_58aeecaefaf622 62
+tests/fixtures/framework-migrations/docusaurus/project/docs/tutorial-basics/markdown-features.mdx
+  s_82470075271117::t_58aeecaefaf622 1-152
+tests/fixtures/framework-migrations/docusaurus/project/docs/tutorial-basics/create-a-page.md
+  s_82470075271117::t_58aeecaefaf622 1-43
+tests/fixtures/framework-migrations/pins.json
+  s_82470075271117::t_58aeecaefaf622 1-149
+packages/cli/src/framework-migration.ts
+  s_82470075271117::t_58aeecaefaf622 1-223
+tests/fixtures/framework-migrations/nextra/project/app/page.mdx
+  s_82470075271117::t_58aeecaefaf622 1-7
+packages/cli/src/operations.ts
+  s_82470075271117::t_58aeecaefaf622 20,173-175,1473
+tests/fixtures/framework-migrations/docusaurus/LICENSE
+  s_82470075271117::t_58aeecaefaf622 1-21
+tests/fixtures/framework-migrations/docusaurus/project/docs/tutorial-basics/deploy-your-site.md
+  s_82470075271117::t_58aeecaefaf622 1-31
+tests/fixtures/framework-migrations/mintlify/project/community/communication.mdx
+  s_82470075271117::t_58aeecaefaf622 1-105
+packages/cli/src/commands.ts
+  s_82470075271117::t_58aeecaefaf622 77,80,114
+tests/fixtures/framework-migrations/mintlify/project/community/antitrust.mdx
+  s_82470075271117::t_58aeecaefaf622 1-54
+tests/fixtures/framework-migrations/nextra/project/app/_meta.global.ts.fixture
+  s_82470075271117::t_58aeecaefaf622 1-17
+tests/fixtures/framework-migrations/nextra/project/app/docs/page.mdx
+  s_82470075271117::t_58aeecaefaf622 1
+tests/fixtures/framework-migrations/vitepress/LICENSE
+  s_82470075271117::t_58aeecaefaf622 1-21
+tests/fixtures/framework-migrations/starlight/project/astro.config.mjs.fixture
+  s_82470075271117::t_58aeecaefaf622 1-26
+tests/fixtures/framework-migrations/vitepress/project/.vitepress/config.mjs.fixture
+  s_82470075271117::t_58aeecaefaf622 1-28
+docs/framework-migration-evidence.md
+  s_82470075271117::t_58aeecaefaf622 1-17
+tests/fixtures/framework-migrations/starlight/project/src/content/docs/reference/example.md
+  s_82470075271117::t_58aeecaefaf622 1-11
+tests/fixtures/framework-migrations/vitepress/project/index.md
+  s_82470075271117::t_58aeecaefaf622 1-25
+tests/fixtures/framework-migrations/nextra/project/app/docs/one-level/page.mdx
+  s_82470075271117::t_58aeecaefaf622 1
+tests/fixtures/framework-migrations/vitepress/project/markdown-examples.md
+  s_82470075271117::t_58aeecaefaf622 1-85
+tests/fixtures/framework-migrations/starlight/project/src/content/docs/index.mdx
+  s_82470075271117::t_58aeecaefaf622 1-40
+tests/fixtures/framework-migrations/mintlify/project/docs.json
+  s_82470075271117::t_58aeecaefaf622 1-461
+tests/fixtures/framework-migrations/starlight/LICENSE
+  s_82470075271117::t_58aeecaefaf622 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f67de7c9aeb2ece4a015fad1fc9ff55d58e4081",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+packages/cli/src/human.ts
+  s_3431c88dbb6dee::t_3224d385a1081d 162-163
+packages/cli/src/workflow.ts
+  s_3431c88dbb6dee::t_d9c20e58ac3e6e 33,106,116-121,125
+packages/node/src/load-config.ts
+  s_3431c88dbb6dee::t_141fc7258bf1f9 124,250-259,839
+tests/workflow-dx.test.ts
+  s_3431c88dbb6dee::t_3c852d9519db88 90-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "26cbd4e4fad9435b3de112f79b5e6f014d5ccd92",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

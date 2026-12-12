@@ -1,0 +1,131 @@
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_6a351e7ff17f0e::t_54742173849c59 36
+apps/web/content/pages/reference/compatibility.md
+  s_6a351e7ff17f0e::t_321db40ae524a3 35
+bun.lock
+  s_da77e5b6e3fb0e::t_56d527170e5b86 81,94,110,130,143,181,216,221-223,225,233-234,243,245,267,274,276,285,287-291,303,305-307,315,323,325,341,343-345,362,366,371-376,398,400-402,405,419,421,428,430-433,441,443-444
+examples/api-client/package.json
+  s_da77e5b6e3fb0e::t_ddc07da176ae18 6
+examples/blog/package.json
+  s_da77e5b6e3fb0e::t_4eb38946a78e9f 6
+examples/editor/package.json
+  s_da77e5b6e3fb0e::t_6602e38664b103 6
+examples/embedded-solid/package.json
+  s_da77e5b6e3fb0e::t_9004733bcc13a1 7
+examples/fumadocs/package.json
+  s_da77e5b6e3fb0e::t_5b61b8c2921b2d 6
+examples/react/package.json
+  s_da77e5b6e3fb0e::t_a1f283f0af0229 8
+packages/cli/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_3110d80dec5d4b 3-193
+packages/cli/docs/9f92df991ae5f6d49eb1c674fc2085592f147ad53d387ae5cff5784aa9485e86/artifacts.json
+  s_da77e5b6e3fb0e::t_727cc0d3f8f24d 1
+packages/cli/docs/9f92df991ae5f6d49eb1c674fc2085592f147ad53d387ae5cff5784aa9485e86/manifest.json
+  s_da77e5b6e3fb0e::t_fd8af4c704a35a 1
+packages/cli/docs/9f92df991ae5f6d49eb1c674fc2085592f147ad53d387ae5cff5784aa9485e86/module.json
+  s_da77e5b6e3fb0e::t_e1d9cbb32598ff 1
+packages/cli/docs/index.md
+  s_da77e5b6e3fb0e::t_797ee259917701 1
+packages/cli/docs/reference/compatibility.md
+  s_da77e5b6e3fb0e::t_c3a0b709c684e9 30
+packages/cli/docs/zh-CN/index.md
+  s_da77e5b6e3fb0e::t_4efdbd2f196f0a 1
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_da77e5b6e3fb0e::t_fc046fcee995b1 32
+packages/cli/llms.txt
+  s_da77e5b6e3fb0e::t_86d58c77a5759a 1
+packages/cli/package.json
+  s_da77e5b6e3fb0e::t_2bb0e6b2bb5bca 3,62-64,66,74-75,88
+packages/core/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_8f1b8c90fadc23 3-137
+packages/core/docs/index.md
+  s_da77e5b6e3fb0e::t_7d5c773d54defd 1
+packages/core/package.json
+  s_da77e5b6e3fb0e::t_fbd73cada6d888 3,98
+packages/create/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_b34772cdb79051 3-32
+packages/create/package.json
+  s_da77e5b6e3fb0e::t_d338125d22b658 3
+packages/linker/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_4cbfcfcc4bc9dc 1-35
+packages/linker/docs/index.md
+  s_da77e5b6e3fb0e::t_c7526af4f94b76 1
+packages/linker/package.json
+  s_da77e5b6e3fb0e::t_304c2ade443b3f 3,39
+packages/next/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_dbdcb3b0418083 1-127
+packages/next/docs/index.md
+  s_da77e5b6e3fb0e::t_baf65b57e87107 1
+packages/next/package.json
+  s_da77e5b6e3fb0e::t_22ce9863cc0703 2,49-53
+packages/node/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_aeb7d311039df0 1-131
+packages/node/docs/index.md
+  s_da77e5b6e3fb0e::t_b22ac6763458e2 1
+packages/node/package.json
+  s_da77e5b6e3fb0e::t_e2013df0fe4b67 2,98-99,103,108
+packages/openapi/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_398f71f786409b 3-82
+packages/openapi/package.json
+  s_da77e5b6e3fb0e::t_742554a5a77ace 3,38
+packages/react/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_4403562ce14ba8 1-125
+packages/react/docs/index.md
+  s_da77e5b6e3fb0e::t_ef58ee1877cd7c 1
+packages/react/package.json
+  s_da77e5b6e3fb0e::t_5db8c5cdccee5d 2,155-157
+packages/reader/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_8171f5e90e9135 1-65
+packages/reader/docs/index.md
+  s_da77e5b6e3fb0e::t_7c45fb949cc16c 1
+packages/reader/package.json
+  s_da77e5b6e3fb0e::t_2e5862375398d3 3
+packages/site/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_aacbf98b351996 3-194
+packages/site/package.json
+  s_da77e5b6e3fb0e::t_ecdafa39f2a89a 3,79-80,91,93-95
+packages/solid/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_0f9fb4c61908cb 3-166
+packages/solid/docs/index.md
+  s_da77e5b6e3fb0e::t_9f18ddab19a37c 1
+packages/solid/package.json
+  s_da77e5b6e3fb0e::t_1af475d3c39bbe 3,197-199,205
+packages/typescript/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_c6622ab50495ee 3-104
+packages/typescript/package.json
+  s_da77e5b6e3fb0e::t_8aecd8fe5b3f6b 3,38
+packages/vite/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_36ba0682eb4568 1-91
+packages/vite/package.json
+  s_da77e5b6e3fb0e::t_48292ef14af3e7 3,34-37
+packages/web/CHANGELOG.md
+  s_da77e5b6e3fb0e::t_a095ecaf8607c8 1-127
+packages/web/docs/index.md
+  s_da77e5b6e3fb0e::t_29694c0cdf67e4 1
+packages/web/package.json
+  s_da77e5b6e3fb0e::t_3019f896678c1c 2,217-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "687d1fe22858f65da245cc8bde2444725e04a30a",
+  "prompts": {},
+  "sessions": {
+    "s_6a351e7ff17f0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244a4-83cc-7683-82e9-e89843ad2c54",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_da77e5b6e3fb0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a9-69f5-73b1-8bb3-a2f7731c7043",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

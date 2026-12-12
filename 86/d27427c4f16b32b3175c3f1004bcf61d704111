@@ -1,0 +1,74 @@
+.gitignore
+  s_f583fe19d3d740::t_ee0633d0709d11 13-14
+vercel.json
+  s_f583fe19d3d740::t_ee0633d0709d11 5
+apps/web/deployment/public-docs.mjs
+  s_f583fe19d3d740::t_ee0633d0709d11 1-8,10-28,38-53,55-63,65-79,81-90,92-108,115-117,119-124,126-134
+  s_f583fe19d3d740::t_18d4d1debceab6 9,29-37,54,64,80,91,109-114,118,125
+apps/web/deployment/vercel.ts
+  s_f583fe19d3d740::t_faae5483b576c9 12,54-63,72
+  s_f583fe19d3d740::t_ee0633d0709d11 1-11,13-19,28-31,33-53,64-68,70-71,73-89,92-105,107-116
+  s_f583fe19d3d740::t_f6d63159db95e1 20-27,32,69,90-91,106
+apps/web/content/pages/@locale=zh-CN/about.md
+  s_f583fe19d3d740::t_f9f0d3236b41df 1-9
+apps/web/content/pages/@locale=zh-CN/contact.md
+  s_f583fe19d3d740::t_168e764c48f79d 1-9
+apps/web/content/pages/@locale=zh-CN/developers.md
+  s_f583fe19d3d740::t_2fbf7623488580 1-22
+apps/web/content/pages/@locale=zh-CN/privacy.md
+  s_f583fe19d3d740::t_0c4fd96a9afce6 1-9
+apps/web/content/pages/_meta.json
+  s_f583fe19d3d740::t_4c467040cf0970 1-14
+apps/web/content/pages/about.md
+  s_f583fe19d3d740::t_20ab37a34ae162 1-10
+apps/web/content/pages/agent/@locale=zh-CN/documentation.md
+  s_f583fe19d3d740::t_daa61334a58e66 45-46
+apps/web/content/pages/agent/documentation.md
+  s_f583fe19d3d740::t_dd28560006ee17 3,8-11
+apps/web/content/pages/contact.md
+  s_f583fe19d3d740::t_8824c6af6002d1 1-10
+apps/web/content/pages/developers.md
+  s_f583fe19d3d740::t_8a0cee9743f751 1-23
+apps/web/content/pages/get-started/@locale=zh-CN/introduction.md
+  s_f583fe19d3d740::t_5e273db27e5d87 18-19
+apps/web/content/pages/get-started/introduction.md
+  s_f583fe19d3d740::t_6d8a8ef3f9ef4f 3,8,19-20
+apps/web/content/pages/get-started/introduction.metadata.ts
+  s_f583fe19d3d740::t_3928ed624496b2 1-35
+apps/web/content/pages/privacy.md
+  s_f583fe19d3d740::t_d558d33dd65e46 1-10
+apps/web/content/pages/reference/@locale=zh-CN/api.md
+  s_f583fe19d3d740::t_85c65c8e3ded58 27-28
+apps/web/content/pages/reference/@locale=zh-CN/cli.md
+  s_f583fe19d3d740::t_204c6008a4165c 99-100
+apps/web/content/pages/reference/api.md
+  s_f583fe19d3d740::t_ae4ae4854cd74a 6,28-29
+apps/web/content/pages/reference/cli.md
+  s_f583fe19d3d740::t_2ccc33b475a4de 8
+apps/web/public/.well-known/api-catalog
+  s_f583fe19d3d740::t_85aae938197fb8 1-13
+apps/web/public/agent-instructions.md
+  s_f583fe19d3d740::t_301d0b3cd78b32 1-9
+apps/web/public/openapi.json
+  s_f583fe19d3d740::t_8c00de7fcd27bc 1-208
+packages/core/src/metadata-authoring.ts
+  s_f583fe19d3d740::t_4f8bbbae1418aa 202
+tests/metadata.test.ts
+  s_f583fe19d3d740::t_6061cf1012f7ab 10,28-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "86d27427c4f16b32b3175c3f1004bcf61d704111",
+  "prompts": {},
+  "sessions": {
+    "s_f583fe19d3d740": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24448-d259-7653-8718-9e3e67268b9b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

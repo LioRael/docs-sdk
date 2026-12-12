@@ -1,0 +1,14 @@
+tests/fixtures/framework-api.snapshot.json
+  h_9d56aba080c170 2,10,13-14,36,50,63,88,108,118,132-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fc5ae6b5ddf6da8d8cc263301b6d81989840889f",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

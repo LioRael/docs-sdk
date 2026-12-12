@@ -1,0 +1,72 @@
+packages/site/assets/image-zoom.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 2
+packages/site/assets/render.tsx
+  s_da435c7b8b0908::t_74b21982cff7ba 64
+packages/node/src/load-config.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 184
+packages/site/assets/components.tsx
+  s_da435c7b8b0908::t_74b21982cff7ba 1
+packages/site/assets/copy.tsx
+  s_da435c7b8b0908::t_74b21982cff7ba 10
+packages/node/src/web-publication-reader.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 1
+packages/react/src/content.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 1
+packages/site/assets/agent.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 9
+packages/site/assets/page-copy.tsx
+  s_da435c7b8b0908::t_74b21982cff7ba 5
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_da435c7b8b0908::t_2f31f527b075d8 2
+  s_da435c7b8b0908::t_74b21982cff7ba 42
+packages/cli/docs/reference/api/next-server.md
+  s_da435c7b8b0908::t_2f31f527b075d8 231,587
+packages/site/assets/search.tsx
+  s_da435c7b8b0908::t_74b21982cff7ba 18
+packages/react/src/search.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 50
+packages/site/assets/examples.tsx
+  s_da435c7b8b0908::t_74b21982cff7ba 29
+packages/node/src/theme-labels.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 9
+packages/site/assets/appearance.tsx
+  s_da435c7b8b0908::t_74b21982cff7ba 4
+packages/web/package.json
+  s_da435c7b8b0908::t_74b21982cff7ba 28,32
+packages/react/src/theme-controls.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 4
+packages/react/src/resource-preview.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 12
+packages/cli/docs/zh-CN/reference/api/next-server.md
+  s_da435c7b8b0908::t_2f31f527b075d8 230,586
+packages/site/assets/appearance-select.tsx
+  s_da435c7b8b0908::t_74b21982cff7ba 10
+packages/react/src/access-status.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 1
+packages/cli/docs/reference/compatibility.md
+  s_da435c7b8b0908::t_2f31f527b075d8 37
+packages/next/src/server.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 2
+packages/site/assets/diagrams.ts
+  s_da435c7b8b0908::t_74b21982cff7ba 1
+apps/web/content/pages/reference/compatibility.md
+  s_da435c7b8b0908::t_74b21982cff7ba 42
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_da435c7b8b0908::t_2f31f527b075d8 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c6e3dca79a139d0d1efd3a628ba594df8f90df2f",
+  "prompts": {},
+  "sessions": {
+    "s_da435c7b8b0908": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e45-f939-7e92-a422-668d14032362",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

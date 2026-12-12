@@ -1,0 +1,20 @@
+docs/design-audit/experience.md
+  s_82470075271117::t_c498dc4a9a8ce2 11-36,44-68,76-86,94-224
+  s_82470075271117::t_00da51bc168330 225-291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "37f1db1ea73d9e9a850559780234513bafedb3ae",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

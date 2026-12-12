@@ -1,0 +1,73 @@
+packages/node/src/web.ts
+  s_f583fe19d3d740::t_2e45e6e9f2bbea 2,540-543,1375-1376,1381,1392-1393,1396-1400,1402-1405,1415-1422
+  s_f583fe19d3d740::t_6b3d97164bdab0 1377-1380
+  s_f583fe19d3d740::t_aa5f98def3aa51 1,1382-1391,1394-1395,1401,1863
+packages/node/src/agent-delivery.ts
+  s_f583fe19d3d740::t_2e45e6e9f2bbea 1-33,35-42,44,46-69,77-86,88-95,97-107,109-116,118-127,129-136,138-142,144-151,153-160,162-176,178-200,202-204
+  s_f583fe19d3d740::t_2226d36638b1c9 34,43,45,70-76,87,96,108,117,128,137,143,152,161,177,201
+packages/node/src/agent-openapi.ts
+  s_f583fe19d3d740::t_2e45e6e9f2bbea 1-224
+packages/node/src/agent-publication.ts
+  s_f583fe19d3d740::t_2e45e6e9f2bbea 1-58,60-75,77-92,94-99,101-105,107-117,119-126,128-131,134,138-141,145-148,150-156,158-159,161-166,168-171,173-178,180-183
+  s_f583fe19d3d740::t_45870b9f13ef17 59,76,93,100,106,118,127,132-133,135-137,142-144,149,157,160,167,172,179
+packages/reader/src/document-reader.ts
+  s_f583fe19d3d740::t_2e45e6e9f2bbea 134-135
+packages/node/src/config.ts
+  s_f583fe19d3d740::t_2e45e6e9f2bbea 133-134
+.github/workflows/ci.yml
+  s_f583fe19d3d740::t_9bccf5e76d70e3 86
+.gitignore
+  s_f583fe19d3d740::t_e500b70769cc89 15-16
+apps/web/content/pages/reference/@locale=zh-CN/configuration.md
+  s_f583fe19d3d740::t_977b1497708c1f 153-179
+apps/web/content/pages/reference/configuration.md
+  s_f583fe19d3d740::t_a61cfda23e770d 157
+apps/web/content/pages/site/@locale=zh-CN/deploy.md
+  s_f583fe19d3d740::t_d20abc9f362ebc 54-61
+apps/web/content/pages/site/deploy.md
+  s_f583fe19d3d740::t_80d1b7a277e5d5 55-62
+apps/web/deployment/skills.mjs
+  s_f583fe19d3d740::t_9f3831348688f2 1-13
+apps/web/deployment/vercel.ts
+  s_f583fe19d3d740::t_bd730336b9a071 1-2,5
+apps/web/docs.config.ts
+  s_f583fe19d3d740::t_ac4a820b2a4c76 54
+apps/web/docs.derivations.json
+  s_f583fe19d3d740::t_6e7b70ce8cc7c5 666,889
+package.json
+  s_f583fe19d3d740::t_f0018cbb9385fc 22
+packages/cli/docs/reference/configuration.md
+  s_f583fe19d3d740::t_790102b1516fc3 152
+packages/cli/docs/site/deploy.md
+  s_f583fe19d3d740::t_e6e80e190c23fa 50-57
+packages/cli/docs/zh-CN/reference/configuration.md
+  s_f583fe19d3d740::t_3c56cbf3de0aa7 154
+packages/cli/docs/zh-CN/site/deploy.md
+  s_f583fe19d3d740::t_77d3800f9d8e53 50-57
+packages/node/src/deployment.ts
+  s_f583fe19d3d740::t_2bdc18b6ac9b7b 19,38-45,231-238,265-269,275-284,297-342,368-369,385-396,408-414,417,422-456,473-493,543,548-554,557-566,570,572-590
+packages/node/src/host-deployment.ts
+  s_f583fe19d3d740::t_a709240330508e 2-4
+packages/site/src/site-server.ts
+  s_f583fe19d3d740::t_bc5fa9310fc8eb 1-5,46-47,136-158,199-201,237-239,247-250
+tests/deployment-adapter.test.ts
+  s_f583fe19d3d740::t_1e8a0af7bb569d 33,99-115,175-183,211-217
+tests/fixtures/official-documentation-capabilities.json
+  s_f583fe19d3d740::t_af109383d6dc3c 1231-1234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b3e9374009173776ca449fc39af7cf19a34f3b58",
+  "prompts": {},
+  "sessions": {
+    "s_f583fe19d3d740": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24448-d259-7653-8718-9e3e67268b9b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

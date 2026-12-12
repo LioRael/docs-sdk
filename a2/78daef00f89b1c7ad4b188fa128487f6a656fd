@@ -1,0 +1,23 @@
+packages/cli/src/cli.ts
+  s_9b9bf92fc6e66d::t_634ad3443670ab 4,20-23,29,35,37-41,46,55,65-66,68
+packages/cli/src/guide-summary.ts
+  s_9b9bf92fc6e66d::t_04b8bbdff08bdd 1-15
+packages/cli/src/guide.ts
+  s_9b9bf92fc6e66d::t_8cecd2f703490e 1,34-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a278daef00f89b1c7ad4b188fa128487f6a656fd",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+apps/web/content/pages/framework/@locale=zh-CN/custom-layout.md
+  s_6a569441ce4074::t_d13f73d713dddd 93
+apps/web/content/pages/framework/custom-layout.md
+  s_6a569441ce4074::t_91030cd01cd2f8 94
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_02582fafaefad5 443
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "592c2491ccfad5f9f51b063941daffc8359e2bb1",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

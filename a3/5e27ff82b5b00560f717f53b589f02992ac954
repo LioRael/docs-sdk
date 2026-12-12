@@ -1,0 +1,44 @@
+packages/cli/src/check.ts
+  s_cd3d73251b851c::t_8a0cca2e1cecc1 1-33
+packages/core/src/contracts.ts
+  s_cd3d73251b851c::t_40d5749199ccc0 1-131
+  s_cd3d73251b851c::t_8c017c2efec9be 132-136
+AGENTS.md
+  s_cd3d73251b851c::t_4e9d8c617b3351 37,41,43,55
+README.md
+  s_cd3d73251b851c::t_310471e95fd673 54,118-138
+content/project.ts
+  s_cd3d73251b851c::t_b40ec9d9cf9b3f 49-53
+packages/cli/src/cli.ts
+  s_cd3d73251b851c::t_b2d9c261891bbc 9,29-30,60-61,66
+packages/cli/src/project.ts
+  s_cd3d73251b851c::t_88d2e570e65b54 7,60-61
+packages/cli/src/templates.ts
+  s_cd3d73251b851c::t_91afc3fa633491 81
+packages/cli/src/web.ts
+  s_cd3d73251b851c::t_e66fa9257901e8 3-4,40,47-53,58,87-88,95,98
+packages/core/README.md
+  s_cd3d73251b851c::t_508b07f8f290aa 16
+packages/core/src/reader.ts
+  s_cd3d73251b851c::t_c23f7937dd193f 29-30,217
+tests/contracts.test.ts
+  s_cd3d73251b851c::t_0fb8f51eb3b47e 1-87
+tests/workflow.test.ts
+  s_cd3d73251b851c::t_69bad92b2403d3 9,88-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a35e27ff82b5b00560f717f53b589f02992ac954",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

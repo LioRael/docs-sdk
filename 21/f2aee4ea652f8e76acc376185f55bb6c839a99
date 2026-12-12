@@ -1,0 +1,21 @@
+packages/core/src/navigation.ts
+  s_6a569441ce4074::t_b3ceb8ff49b4f7 13
+packages/web/src/scoped-themes.ts
+  s_6a569441ce4074::t_b3ceb8ff49b4f7 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "21f2aee4ea652f8e76acc376185f55bb6c839a99",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

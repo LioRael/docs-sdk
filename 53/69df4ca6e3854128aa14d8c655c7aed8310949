@@ -1,0 +1,21 @@
+docs/projection-target-benchmark.md
+  s_82470075271117::t_70e42cab67e26a 1-28
+scripts/bench-projection-targets.mjs
+  s_82470075271117::t_2a6c792e4da771 1-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5369df4ca6e3854128aa14d8c655c7aed8310949",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

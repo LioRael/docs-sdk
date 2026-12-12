@@ -1,0 +1,25 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_319af5005b2d00 80
+examples/content/src/sqlite-store.ts
+  s_34df4e8eda88a6::t_1b6ce7c1668180 45-46,49,70-76,107-110
+tests/fixtures/sqlite-publication.ts
+  s_34df4e8eda88a6::t_1c37929603ca02 1,38-73
+tests/sqlite-store.test.ts
+  s_34df4e8eda88a6::t_7d9a3d4f47687c 2-3,28-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9bb420f2bf329593545397c7c3ac17eee8a86c4f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

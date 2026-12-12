@@ -1,0 +1,29 @@
+packages/cli/docs/framework/extensions.md
+  s_3431c88dbb6dee::t_19fa0d8e507c9b 5,8,10
+apps/web/content/pages/framework/extensions.md
+  s_3431c88dbb6dee::t_f83a5ee3a2e9bf 9,12,14
+packages/cli/src/guide-summary.ts
+  s_3431c88dbb6dee::t_340f6b0534616b 12
+packages/core/src/components.ts
+  s_3431c88dbb6dee::t_b895d6a1fd4b7e 176-179
+tests/resource-discovery.test.ts
+  s_3431c88dbb6dee::t_a2027e09726b14 2,9-10,180-223
+packages/cli/llms.txt
+  s_3431c88dbb6dee::t_64e8ad284a08bb 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "41f4c200dbecfb2433e15666772d24bccbb6b3ad",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+docs/design-audit/experience.md
+  s_82470075271117::t_6f6dbaf2860d64 1-68
+  s_82470075271117::t_7bebe1272aec86 69-124
+  s_82470075271117::t_4323c3c4562962 125-128
+packages/cli/src/registry-source.ts
+  s_82470075271117::t_77100dff9b650a 13-14,29-33,36-38
+packages/core/src/catalog-sources.ts
+  s_82470075271117::t_77100dff9b650a 9-20,24-26,51,74-75
+content/pages/guide/authoring.mdx
+  s_82470075271117::t_42d563b1d93567 246-251
+content/pages/guide/primitives.md
+  s_82470075271117::t_2994f320c7bc77 339-344
+packages/cli/docs/authoring.md
+  s_82470075271117::t_c1f9808f8acf33 252-257
+packages/cli/docs/primitives.md
+  s_82470075271117::t_e642310c531f0d 335-340
+packages/cli/src/project.ts
+  s_82470075271117::t_ea687281127791 666,700-701,893
+packages/core/src/markdown.ts
+  s_82470075271117::t_dc2a2c07d5a75c 231,440-455,660-663,783,786,1065,1067
+packages/core/src/template.ts
+  s_82470075271117::t_d7c9779033ddb4 347
+tests/default-mdx.test.ts
+  s_82470075271117::t_204e86992b4182 1-36
+tests/eject.test.ts
+  s_82470075271117::t_d6ff6278a76126 142-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4ac5d6f4cb9d9e2ad3a989f9b08a46d969caf8f",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

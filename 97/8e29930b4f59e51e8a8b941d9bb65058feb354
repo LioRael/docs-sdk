@@ -1,0 +1,139 @@
+packages/web/src/runtime.ts
+  s_da435c7b8b0908::t_74ab36e60be24a 1
+  s_da435c7b8b0908::t_6cedf96d5c2ec5 64,158
+packages/react/src/navigation.ts
+  s_da435c7b8b0908::t_b55c7b4bb8b8ad 44-49,54,72,82-83,87,91-97,258,269,275
+  s_da435c7b8b0908::t_167aaa649bdf4f 50,84-86,88-90
+  s_da435c7b8b0908::t_74ab36e60be24a 250-251
+apps/web/content/collections/framework-components.collection.ts
+  s_da435c7b8b0908::t_167aaa649bdf4f 1,4-14,18-27,29-48
+  s_da435c7b8b0908::t_f7036164404093 49-56,58
+scripts/test-framework-pack.ts
+  s_da435c7b8b0908::t_3f69f89eb9f6f0 316-329,333-363,365-366,381-385,704-719,721-728,805-806,1088,1102,1222,1313
+  s_da435c7b8b0908::t_29ef8170eb3947 331-332,364,374-376,378-380
+  s_da435c7b8b0908::t_64b91fadc4320c 144-154,188-194,330,367-373,377,720
+packages/cli/src/project-symbols.ts
+  s_da435c7b8b0908::t_b11355523ac021 107
+packages/create/hosts/react/server.mjs
+  s_da435c7b8b0908::t_6cedf96d5c2ec5 33,162
+  s_da435c7b8b0908::t_60590cc987fd14 159
+packages/cli/src/dependency.ts
+  s_da435c7b8b0908::t_b11355523ac021 75,203-204
+packages/site/assets/render.tsx
+  s_da435c7b8b0908::t_6cedf96d5c2ec5 7
+packages/web/src/compiled-publication.ts
+  s_da435c7b8b0908::t_74ab36e60be24a 12
+  s_da435c7b8b0908::t_167aaa649bdf4f 75-78
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_da435c7b8b0908::t_b11355523ac021 71-72
+  s_da435c7b8b0908::t_0097444748dc3f 2
+packages/web/src/product-search.ts
+  s_da435c7b8b0908::t_74ab36e60be24a 1-37
+examples/next/app/api/search/route.ts
+  s_da435c7b8b0908::t_6cedf96d5c2ec5 11
+  s_da435c7b8b0908::t_3c001c77d99701 9
+packages/react/src/theme-controls.ts
+  s_da435c7b8b0908::t_167aaa649bdf4f 33-37
+  s_da435c7b8b0908::t_b55c7b4bb8b8ad 8,29
+skills/docs-sdk/references/integration.md
+  s_da435c7b8b0908::t_3befafd524f2ad 11-12
+docs/convention-dx-audit.md
+  s_da435c7b8b0908::t_f2e2059b0cbb6f 1-4,6-41
+  s_da435c7b8b0908::t_29ec35c9c1786a 5,42-43
+apps/web/content/pages/framework/hosts.mdx
+  s_da435c7b8b0908::t_b11355523ac021 71-72
+apps/web/content/pages/site/navigation.md
+  s_da435c7b8b0908::t_b11355523ac021 41,62
+packages/next/src/server.ts
+  s_da435c7b8b0908::t_b55c7b4bb8b8ad 262
+packages/react/src/server.ts
+  s_da435c7b8b0908::t_b55c7b4bb8b8ad 1,88,232-238,242,245,256-258,262-264,281,286,292,362-363,402-404,427,443,454-457,495
+  s_da435c7b8b0908::t_167aaa649bdf4f 19-31,239-241,243-244,246-255,259-261,265-280,444-453
+apps/web/content/pages/site/@locale=zh-CN/navigation.md
+  s_da435c7b8b0908::t_b11355523ac021 41,62
+  s_da435c7b8b0908::t_22b91f3c72b8d2 2
+packages/react/src/product-menu.ts
+  s_da435c7b8b0908::t_b55c7b4bb8b8ad 1-14,16-37,43-58,62-68,70-72,83-94,105-112,118-121,135-142,147-148,154-156,162-163
+  s_da435c7b8b0908::t_167aaa649bdf4f 38-42,113-117,122-134,143-146,149-153,157-161
+  s_da435c7b8b0908::t_1b16df7e6849d5 15,59-61,69,73-82,95-104
+tests/navigation-views.test.ts
+  s_da435c7b8b0908::t_74ab36e60be24a 30
+packages/react/src/search.ts
+  s_da435c7b8b0908::t_167aaa649bdf4f 349-371
+  s_da435c7b8b0908::t_65b5011518ad1c 51,238-243,245-246,272-274,336-348,372
+tests/react-product-navigation.spec.ts
+  s_da435c7b8b0908::t_74ab36e60be24a 27,38-39,53-54,57,59-62
+  s_da435c7b8b0908::t_557112791076da 64
+  s_da435c7b8b0908::t_63b37d0bc48d7d 1-26,28-37,40-52,55-56,58,63,65-168
+packages/create/hosts/next/app/api/search/route.js
+  s_da435c7b8b0908::t_6cedf96d5c2ec5 12
+  s_da435c7b8b0908::t_b592b1a5601dc2 10
+packages/web/src/navigation.ts
+  s_da435c7b8b0908::t_6cedf96d5c2ec5 136-190,192-194,196
+  s_da435c7b8b0908::t_74ab36e60be24a 191,195
+packages/node/src/access-publication.ts
+  s_da435c7b8b0908::t_b11355523ac021 259-271
+  s_da435c7b8b0908::t_b4f00d96e7fc57 20,242-243,272
+.changeset/convention-first-docs.md
+  s_da435c7b8b0908::t_b11355523ac021 17-18
+apps/web/content/pages/sdk/@locale=zh-CN/context.md
+  s_da435c7b8b0908::t_a9955ea2c68b51 2,73-74
+apps/web/content/pages/sdk/context.md
+  s_da435c7b8b0908::t_0f657b5fdd430e 73-74
+docs/convention-first-dx-acceptance.md
+  s_da435c7b8b0908::t_8f5168f6cbb719 28-33,40-41,69
+packages/cli/docs/framework/hosts.md
+  s_da435c7b8b0908::t_9aa7fa302d81e5 60-61
+packages/cli/docs/reference/api/core.md
+  s_da435c7b8b0908::t_f00b85dc33572d 149-152,1271-1274
+packages/cli/docs/reference/api/web-navigation.md
+  s_da435c7b8b0908::t_bdb3c9b3678371 17-20,27-28,32-35
+packages/cli/docs/sdk/context.md
+  s_da435c7b8b0908::t_d55a7b72ced122 68-69
+packages/cli/docs/site/navigation.md
+  s_da435c7b8b0908::t_9ae1a4243e1f03 36,57
+packages/cli/docs/zh-CN/framework/hosts.md
+  s_da435c7b8b0908::t_df9b715c2a89a5 60-61
+packages/cli/docs/zh-CN/reference/api/core.md
+  s_da435c7b8b0908::t_ff502620897a31 147-150,1180-1183
+packages/cli/docs/zh-CN/reference/api/web-navigation.md
+  s_da435c7b8b0908::t_2569f72440fa12 17-20,27-28,32-35
+packages/cli/docs/zh-CN/sdk/context.md
+  s_da435c7b8b0908::t_aad7355fc24e11 68-69
+packages/cli/docs/zh-CN/site/navigation.md
+  s_da435c7b8b0908::t_5b7519f01881c9 36,57
+packages/cli/skills/docs-sdk/references/integration.md
+  s_da435c7b8b0908::t_dafc32f5e5b1d1 11-12
+packages/core/src/access-view.ts
+  s_da435c7b8b0908::t_60137a4a4b4b44 35-39,63-64,771,773,802,804-811,813,815
+packages/core/src/dimension-values.ts
+  s_da435c7b8b0908::t_13a2b884dd4bcb 5,7,9,15-37,53-56
+packages/core/src/index.ts
+  s_da435c7b8b0908::t_3dbb2e20a9f790 59,62
+packages/node/src/dimension-values.ts
+  s_da435c7b8b0908::t_e7e8e28b1ed0b1 3,5-6,10-95,99,101-105,111-117,119-124,128,131-132,135,137,140-144,146-149
+packages/node/src/load-config.ts
+  s_da435c7b8b0908::t_7b2933b34774f7 51,155,584,1075-1076
+packages/node/src/web.ts
+  s_da435c7b8b0908::t_dec28cd048343a 10-11,77,744,746,1081-1086
+packages/react/src/product-menu-enhanced.ts
+  s_da435c7b8b0908::t_766641e6a85cdf 1-84
+tests/derived-dimensions.test.ts
+  s_da435c7b8b0908::t_c182fca0aa97f2 7-14,63,98-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "978e29930b4f59e51e8a8b941d9bb65058feb354",
+  "prompts": {},
+  "sessions": {
+    "s_da435c7b8b0908": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e45-f939-7e92-a422-668d14032362",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

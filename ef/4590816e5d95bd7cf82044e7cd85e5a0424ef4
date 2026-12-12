@@ -1,0 +1,96 @@
+packages/core/src/markdown-context.ts
+  s_6a569441ce4074::t_985cea9ff80e39 4,27-30,46-59,70-75,108-163,165-174
+tests/astro.spec.ts
+  s_6a569441ce4074::t_8d2a28c55a6119 223-225,231-232,243
+  s_6a569441ce4074::t_89b412d96e048a 13,138
+examples/next/app/guide/reference-inputs/regions/europe/alpine/page.tsx
+  s_6a569441ce4074::t_515f32add0810e 1-6
+packages/create/hosts/react/server.mjs
+  s_6a569441ce4074::t_7b8a40161b363b 77-82
+  s_6a569441ce4074::t_139c14e54be1fc 186-190,193-194
+  s_6a569441ce4074::t_515f32add0810e 10,14,38,42,46,51,57,123-131,185,192,232-245,247-248,250,254-255,260-263,391
+  s_6a569441ce4074::t_0846c05f23714b 107-110,119-122
+packages/node/src/web-publication.ts
+  s_6a569441ce4074::t_7b8a40161b363b 105-112
+tests/web-foundation.test.ts
+  s_6a569441ce4074::t_7b8a40161b363b 429,440-446,483
+packages/cli/src/templates.ts
+  s_6a569441ce4074::t_47231569b89250 196,200
+packages/node/src/package-islands.ts
+  s_6a569441ce4074::t_7b8a40161b363b 17-21
+packages/cli/src/impact.ts
+  s_6a569441ce4074::t_47231569b89250 37-38,52,330-331,354
+tests/fixtures/reference-publication.ts
+  s_6a569441ce4074::t_e139b1cd5a2fa2 154-155
+  s_6a569441ce4074::t_89b412d96e048a 152-153,156
+  s_6a569441ce4074::t_fb7f4723ef8149 135,157-158
+packages/cli/src/operations.ts
+  s_6a569441ce4074::t_47231569b89250 11,72-73
+apps/web/content/pages/framework/generation.md
+  s_6a569441ce4074::t_bcc17b0ceb3249 94-103
+  s_6a569441ce4074::t_7d49fab7bee678 76-77,90-93
+  s_6a569441ce4074::t_29b23f08860d33 75,78-89
+examples/next/app/guide/reference-inputs/regions/europe/field-check/page.tsx
+  s_6a569441ce4074::t_515f32add0810e 1,3,5-6
+apps/web/content/pages/framework/@locale=zh-CN/generation.md
+  s_6a569441ce4074::t_7d49fab7bee678 75-76,89-92
+  s_6a569441ce4074::t_29b23f08860d33 74,77-88
+  s_6a569441ce4074::t_bcc17b0ceb3249 93-102
+tests/site-renderers.spec.ts
+  s_6a569441ce4074::t_89b412d96e048a 12,64
+tests/next.spec.ts
+  s_6a569441ce4074::t_89b412d96e048a 11,105
+tests/next-dev-refresh.spec.ts
+  s_6a569441ce4074::t_8d2a28c55a6119 23,56,66,68-69,78,80,83-84
+tests/react-starter.spec.ts
+  s_6a569441ce4074::t_89b412d96e048a 11,158
+scripts/package-docs.ts
+  s_6a569441ce4074::t_bf60af5044ce04 5-6,54-55
+examples/next/lib/request-docs-page.tsx
+  s_6a569441ce4074::t_515f32add0810e 1-26
+tests/context-driven-projection.test.ts
+  s_6a569441ce4074::t_bcc17b0ceb3249 94-154,190-201,210
+  s_6a569441ce4074::t_36fb3f68c4a23d 202-209,211-222
+examples/next/content/pages/guide/reference-inputs/inspection.template.ts
+  s_6a569441ce4074::t_083102f307ecbb 11-15
+packages/core/src/model.ts
+  s_6a569441ce4074::t_ebb0e572a87959 205
+packages/core/src/template.ts
+  s_6a569441ce4074::t_4728d28435b975 14,16,788,819,1855,1918-1920,1922,1926-1930,1932-1934,1936-1941,1943-1961,1964-2016,2018-2028,2030-2039,2041-2093,2095-2097,2099-2147,2149,2151-2153,2155-2204,2208-2230
+packages/node/src/data-template.ts
+  s_6a569441ce4074::t_17307812e08716 32,45,70-72,78,82
+packages/node/src/load-config.ts
+  s_6a569441ce4074::t_71f0e45740bd23 236-239
+packages/node/src/project.ts
+  s_6a569441ce4074::t_9569d31c9f4b7e 101-106,934-937,944-945,1212-1216,1698,1774-1786,1792,1996
+tests/embedded-solid.spec.ts
+  s_6a569441ce4074::t_f7d28bd3d32949 136-143
+tests/fixtures/framework-api.snapshot.json
+  s_08b4b7c7d226e4::t_aa2b1dac4e1283 13,15,39
+apps/web/docs.derivations.json
+  s_08b4b7c7d226e4::t_e13514f6fc96e5 459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef4590816e5d95bd7cf82044e7cd85e5a0424ef4",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

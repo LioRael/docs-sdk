@@ -1,0 +1,24 @@
+packages/node/src/refactor-write.ts
+  s_3431c88dbb6dee::t_0ab2496a2943b7 124-128
+packages/cli/src/refactor.ts
+  s_3431c88dbb6dee::t_c80a348a7652f9 830,843-856,865-869,876-880
+tests/refactor.test.ts
+  s_3431c88dbb6dee::t_c8ad777a48ea3b 60-62,69-71
+  s_3431c88dbb6dee::t_e49256debdc70d 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef3d90f35adb0eee90fcd07c73506c62f9a442ed",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

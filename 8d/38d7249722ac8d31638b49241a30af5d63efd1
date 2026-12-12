@@ -1,0 +1,21 @@
+packages/solid/assets/style.css
+  s_cd3d73251b851c::t_d657362cebc2b9 440-445
+tests/site.spec.ts
+  s_cd3d73251b851c::t_90a1d5b17f4788 201-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d38d7249722ac8d31638b49241a30af5d63efd1",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

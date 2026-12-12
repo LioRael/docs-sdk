@@ -1,0 +1,21 @@
+packages/node/src/refactor-write.ts
+  s_6a569441ce4074::t_08fd7a83a7cc31 34
+tests/universal-registry.test.ts
+  s_6a569441ce4074::t_1bd00391af31e9 143,147,163-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7bc44609c258b5a0123df258567e0802b17a678",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

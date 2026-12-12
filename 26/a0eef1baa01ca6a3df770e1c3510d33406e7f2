@@ -1,0 +1,27 @@
+packages/cli/docs/reference/api/reader.md
+  s_4fd0a46bf14a7f::t_bef38ed3e434a2 71,127,130-150,244-264,387,476,532,535-555,691,747,750-770,863-883,1006,1238,1360-1380,1708,1850-1875
+packages/cli/docs/reference/api/core-extensions.md
+  s_4fd0a46bf14a7f::t_bef38ed3e434a2 182
+packages/cli/docs/reference/api/next-server.md
+  s_4fd0a46bf14a7f::t_bef38ed3e434a2 218,340-360,440-461,747,869-889,969-990,1089-1110
+packages/cli/docs/reference/api/reader-node.md
+  s_4fd0a46bf14a7f::t_bef38ed3e434a2 122,175,228,281,287,337,344,415-435,558,724,777,830,883,889,939,946,1017-1037,1160
+package.json
+  s_4fd0a46bf14a7f::t_29509e4c91ffe7 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "26a0eef1baa01ca6a3df770e1c3510d33406e7f2",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

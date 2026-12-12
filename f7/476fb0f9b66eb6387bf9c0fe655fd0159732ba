@@ -1,0 +1,58 @@
+packages/node/src/build.ts
+  s_34765956b6958a::t_c227e12aaeff9f 129
+  s_34765956b6958a::t_dbed0898673b18 23,96-99,109,125-128,130-143,151
+apps/web/content/pages/framework/@locale=zh-CN/events.md
+  s_34765956b6958a::t_1c069217f400c8 23,48-50
+apps/web/content/pages/framework/events.md
+  s_34765956b6958a::t_ae2f8da2d83a40 24,49-51
+packages/core/src/events.ts
+  s_34765956b6958a::t_fffa8cf2cb3184 16
+packages/node/src/document-change-events.ts
+  s_34765956b6958a::t_6131b15a7d6d20 1-34
+packages/node/src/publications.ts
+  s_34765956b6958a::t_25ab1ffdbd83fc 69-74
+packages/node/src/web.ts
+  s_34765956b6958a::t_e8079c9b668218 62-68,1520,1626-1627,1673-1675,1681-1683,1689-1694
+packages/site/assets/client.tsx
+  s_34765956b6958a::t_e300e401edbd96 10,23,26,105-125,128-148,240,245-249,289
+packages/site/assets/copy.tsx
+  s_34765956b6958a::t_ea90fa2fd7742c 12,47
+packages/site/assets/page-copy.tsx
+  s_34765956b6958a::t_45d6a87b793aa0 8,25
+packages/site/assets/render.tsx
+  s_34765956b6958a::t_460fda9d462885 1783
+packages/site/assets/virtual.d.ts
+  s_34765956b6958a::t_461ea42caf8ec8 26
+packages/site/src/theme-plugins.ts
+  s_34765956b6958a::t_b20ec587154f4d 1,11-16
+packages/web/src/copy.ts
+  s_34765956b6958a::t_1f656a3c97f6d5 10,28,53,67
+tests/documentation-events.spec.ts
+  s_34765956b6958a::t_7c185f2e3679ab 6-9,11-13,40-42,51-61,68-69,72,75-78
+tests/fixtures/event-observer-site/content/guide/start.md
+  s_34765956b6958a::t_a55814fe4ff5c8 8-11
+tests/fixtures/event-observer-site/docs.config.ts
+  s_34765956b6958a::t_05416aa7b9e096 1-18
+tests/fixtures/event-observer-site/site/plugins/document-events.client.ts
+  s_34765956b6958a::t_a178dcc00c91a3 33-41
+tests/fixtures/event-observer-site/site/plugins/page-actions.ts
+  s_34765956b6958a::t_4f53c40636ad68 1-3
+tests/production-lifecycle.test.ts
+  s_34765956b6958a::t_ad9a4f3ba5af6a 286-322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f7476fb0f9b66eb6387bf9c0fe655fd0159732ba",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

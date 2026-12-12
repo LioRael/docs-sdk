@@ -1,0 +1,23 @@
+tests/impact-fallback.test.ts
+  s_3431c88dbb6dee::t_5e92a3a084f3db 26,32
+tests/impact.test.ts
+  s_3431c88dbb6dee::t_0f9d507c7dbd30 44,80,108,186
+tests/workflow.test.ts
+  s_3431c88dbb6dee::t_0825eafedda3b0 269,273
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2070656dbb4d090ebca37b83c1c247c52bcf43ea",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+packages/next/src/client.ts
+  s_9af15ee1996904::t_926d46c94abf17 3-4,8-10,39
+tests/next.spec.ts
+  s_9af15ee1996904::t_926d46c94abf17 404-405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95136c56978f93ba4f597bb919d97037ffae0952",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

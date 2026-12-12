@@ -1,0 +1,23 @@
+.changeset/semantic-shard-path-lookup.md
+  s_34df4e8eda88a6::t_4a6311263f8d6f 1-5
+packages/core/src/semantic.ts
+  s_34df4e8eda88a6::t_54d3a1abdecd0d 377,384-385
+tests/semantic.test.ts
+  s_34df4e8eda88a6::t_2e80ec3f65b841 159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "935fd146016e201d6b558f62825d0969b00380bb",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

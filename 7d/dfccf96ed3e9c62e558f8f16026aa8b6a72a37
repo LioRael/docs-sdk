@@ -1,0 +1,36 @@
+packages/create/hosts/next/next.config.mjs
+  s_ace4695c8d373d::t_f9d820c7f6608a 1-3,5-6
+packages/create/hosts/next/app/[[...slug]]/page.js
+  s_ace4695c8d373d::t_f9d820c7f6608a 2
+examples/next/next.config.mjs
+  s_ace4695c8d373d::t_f9d820c7f6608a 3,18
+packages/next/src/build.ts
+  s_ace4695c8d373d::t_f9d820c7f6608a 1-2,7-12
+  s_ace4695c8d373d::t_35aa69baf41029 13
+tests/next.spec.ts
+  s_ace4695c8d373d::t_f9d820c7f6608a 90-92
+docs/multiframework-implementation.md
+  s_ace4695c8d373d::t_06d3abc66870ee 42-43
+scripts/test-framework-pack.ts
+  s_ace4695c8d373d::t_06d3abc66870ee 51-55,66-69
+apps/web/content/pages/reference/migration.md
+  s_ace4695c8d373d::t_06d3abc66870ee 19
+packages/cli/docs/reference/migration.md
+  s_ace4695c8d373d::t_a4d00b75ab1113 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ddfccf96ed3e9c62e558f8f16026aa8b6a72a37",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

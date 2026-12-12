@@ -1,0 +1,27 @@
+.changeset/semantic-placement-references.md
+  s_34df4e8eda88a6::t_f0de02320371c8 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_6824a6b884c791 27
+examples/content/src/faq-fragment.ts
+  s_34df4e8eda88a6::t_a1fef5d68f6b4f 5,14,19-20,26-28
+packages/core/src/content.ts
+  s_34df4e8eda88a6::t_520bde99ade14e 4,36-37,41,121-122,162-163,167,179,182-185,206-212
+tests/content.test.ts
+  s_34df4e8eda88a6::t_11eebbbd8aaa70 179-181,267-282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a32128f41f26483b0b9a58ed24e2c6eb99b6b922",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

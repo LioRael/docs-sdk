@@ -1,0 +1,136 @@
+packages/core/src/folder-defaults.ts
+  s_3431c88dbb6dee::t_b4be96ed279877 204-217,221-222,232-234,238-249
+  s_3431c88dbb6dee::t_4929d88da978d4 1-2,4-142,144,148-200,259
+  s_3431c88dbb6dee::t_ffd0a9a98c6e9f 3,143,145-147,201-203,218-220,223-231,235-237,250-258
+apps/web/content/get-started/project-structure.md
+  s_3431c88dbb6dee::t_b4be96ed279877 9-17
+  s_3431c88dbb6dee::t_f4032b117eed1f 19
+packages/reader/src/directory-navigation.ts
+  s_3431c88dbb6dee::t_8c0141e555ca02 36,99
+packages/core/src/model.ts
+  s_3431c88dbb6dee::t_dd28f5d3a85123 181
+  s_3431c88dbb6dee::t_8c0141e555ca02 178-180,183-184,285,287-288
+  s_3431c88dbb6dee::t_eb390d17a99fbd 182
+packages/create/src/index.ts
+  s_3431c88dbb6dee::t_721a7b13978291 84
+packages/create/template/content/guide/writing.md
+  s_3431c88dbb6dee::t_721a7b13978291 1-19
+packages/core/src/outputs.ts
+  s_3431c88dbb6dee::t_8c0141e555ca02 118
+packages/core/src/template.ts
+  s_3431c88dbb6dee::t_b4be96ed279877 1012-1016,1018-1024,1396,1512-1514,1516-1517,1536-1547
+  s_3431c88dbb6dee::t_ffd0a9a98c6e9f 671,978-983,1612
+  s_3431c88dbb6dee::t_8c0141e555ca02 2,31,46,56-60,750-755,764,767,874,919,938-939,958,975,977,984,1009-1011,1017,1025,1303-1307,1382-1384,1574,1603,1613,1667,1709-1710,1853-1854
+  s_3431c88dbb6dee::t_dd28f5d3a85123 34,667-668,672,1491,1611,1614-1619
+  s_3431c88dbb6dee::t_117828badb0b01 1343-1358,1360-1365,1380-1381,1515,1666
+  s_3431c88dbb6dee::t_6f4714d1e9870a 1359,1390-1395,1397-1399
+packages/site/src/config.ts
+  s_3431c88dbb6dee::t_8c0141e555ca02 3-4
+packages/create/hosts/react/README.md
+  s_3431c88dbb6dee::t_721a7b13978291 3
+packages/reader/src/document-reader.ts
+  s_3431c88dbb6dee::t_8c0141e555ca02 142
+packages/create/template/README.md
+  s_3431c88dbb6dee::t_721a7b13978291 12,16,38,57
+packages/node/src/project.ts
+  s_3431c88dbb6dee::t_b4be96ed279877 282,289,295,305-309,389,407,417,424-435,443,1312-1317,1319-1322,1324-1330,1574,1581-1588,1592-1599,1620,1741,2316,2364-2365
+  s_3431c88dbb6dee::t_dd28f5d3a85123 1421-1431,1443-1470,1569-1570,2375
+  s_3431c88dbb6dee::t_a8b63212255f5f 78,1571,2366-2374,2381,2398
+scripts/test-pack.ts
+  s_3431c88dbb6dee::t_721a7b13978291 1423,1442
+packages/create/template/AGENTS.md
+  s_3431c88dbb6dee::t_721a7b13978291 3
+packages/core/src/navigation-builder.ts
+  s_3431c88dbb6dee::t_4929d88da978d4 73-77
+packages/core/src/index.ts
+  s_3431c88dbb6dee::t_ffd0a9a98c6e9f 40
+packages/create/src/cli.ts
+  s_3431c88dbb6dee::t_721a7b13978291 19
+packages/core/src/contracts.ts
+  s_3431c88dbb6dee::t_9571fc5c79d1e1 23
+  s_3431c88dbb6dee::t_b4be96ed279877 32-35
+packages/node/src/config.ts
+  s_3431c88dbb6dee::t_8c0141e555ca02 1
+  s_3431c88dbb6dee::t_19245a0c346136 93,112-113
+packages/node/src/folder-metadata.ts
+  s_3431c88dbb6dee::t_b4be96ed279877 19-24
+  s_3431c88dbb6dee::t_089cac6aba6bff 15,27,32,34-35,52-76,82-83,95-96,100-101,117
+packages/core/src/pages.ts
+  s_3431c88dbb6dee::t_b4be96ed279877 152-156,282-285,288-298,303-307,309-316,358-362
+  s_3431c88dbb6dee::t_af76b2740124b0 118,439-445,450,455-457
+  s_3431c88dbb6dee::t_ffd0a9a98c6e9f 22,127-130,244,301-302,308,468,627
+  s_3431c88dbb6dee::t_4929d88da978d4 8-21,37-42,103-106,273-277,286-287,299-300,317-322,433,446-449,451-454,467,469-481,523,535-538,547-556,558-561,572,577-579,583-626,628-630,685,700,720-806,808-809
+  s_3431c88dbb6dee::t_9571fc5c79d1e1 151,186-187
+  s_3431c88dbb6dee::t_3bcb0196cc794c 188-189
+tests/progressive-authoring.test.ts
+  s_3431c88dbb6dee::t_b4be96ed279877 35-41,43-46,57-59,62-66,76-77,88-91,96-107,114-120,128-131,138-142,149-153,163-170,241-244
+  s_3431c88dbb6dee::t_d33468255b197f 1-5,7,9-23,25-34,42,47-56,60-61,67-75,78-87,92-95,108-113,121-127,132-137,143-148,154,235-240,245
+  s_3431c88dbb6dee::t_68739f82be42cb 6,8,24,155-162,171-234
+scripts/test-framework-pack.ts
+  s_3431c88dbb6dee::t_721a7b13978291 150
+packages/create/template/content/guide/introduction.md
+  s_3431c88dbb6dee::t_721a7b13978291 1-5
+packages/core/src/frontmatter.ts
+  s_3431c88dbb6dee::t_b4be96ed279877 75-80
+  s_3431c88dbb6dee::t_6d17a1bbd2c27d 57,72-74,81
+packages/create/hosts/next/README.md
+  s_3431c88dbb6dee::t_721a7b13978291 3
+packages/core/src/dimension-context.ts
+  s_3431c88dbb6dee::t_117828badb0b01 47-48,51-52,55,86
+  s_3431c88dbb6dee::t_8c0141e555ca02 7,26,37-46,49-50,56,65-70,76-79,85,95-97
+  s_3431c88dbb6dee::t_68739f82be42cb 53-54
+  s_3431c88dbb6dee::t_b4be96ed279877 57-64,71-75,80-82,87-94
+  s_3431c88dbb6dee::t_ffd0a9a98c6e9f 83-84
+starter/README.md
+  s_3431c88dbb6dee::t_721a7b13978291 3,15,27,76,95
+apps/web/content/pages/site/authoring.md
+  s_3431c88dbb6dee::t_721a7b13978291 7,17-39,57,149
+README.md
+  s_3431c88dbb6dee::t_2c2e89051c0f13 16
+apps/web/content/evals/retrieval.json
+  s_3431c88dbb6dee::t_cc369fdae3acc3 11,27
+apps/web/content/get-started/_meta.ts
+  s_3431c88dbb6dee::t_3e4bc491b7d399 1-5,11-13
+apps/web/content/get-started/concepts.md
+  s_3431c88dbb6dee::t_edc0688014dbf7 7
+apps/web/content/get-started/installation.md
+  s_3431c88dbb6dee::t_2f3038547fb174 20,33
+apps/web/content/pages/site/navigation.md
+  s_3431c88dbb6dee::t_28ba6098276163 7,9-15,18-20
+docs/confirmed-design-implementation.md
+  s_3431c88dbb6dee::t_23c72e1adcaf3f 20
+packages/core/src/context.ts
+  s_3431c88dbb6dee::t_f679522f1caa9b 37-38
+packages/node/src/load-config.ts
+  s_3431c88dbb6dee::t_b81c874da515a9 75-94
+packages/node/src/web-publication-reader.ts
+  s_3431c88dbb6dee::t_00680724324b50 6,67-71,92,111-113
+packages/node/src/web.ts
+  s_3431c88dbb6dee::t_545b7d17257d24 10,715-719
+packages/react/src/server.ts
+  s_3431c88dbb6dee::t_eafb5f4e6970d0 60,97
+packages/site/assets/context-bridge.ts
+  s_3431c88dbb6dee::t_a231aab915b443 22,25
+packages/site/assets/render.tsx
+  s_3431c88dbb6dee::t_419ffce71cb435 256
+packages/web/src/context-bridge.ts
+  s_3431c88dbb6dee::t_2891391f31f4b3 49-60,68-77
+tests/official-examples.test.ts
+  s_3431c88dbb6dee::t_3e53eaa1bbccbd 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5de7aee83205db6919853ea0a6a679295242d212",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

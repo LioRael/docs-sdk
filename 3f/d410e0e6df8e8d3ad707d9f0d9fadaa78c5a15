@@ -1,0 +1,47 @@
+content/pages/guide/configuration.md
+  s_82470075271117::t_8e4e42ccc5b725 307-331
+packages/cli/src/config.ts
+  s_82470075271117::t_bf1ab6648271b0 14-15
+packages/cli/src/load-config.ts
+  s_82470075271117::t_f3f7f88c39c4ef 67-68,98-104,127,143
+packages/core/package.json
+  s_82470075271117::t_037a53c95094f7 74-77
+packages/core/src/presets.ts
+  s_82470075271117::t_3e5b1f61994e08 1-22
+packages/openapi/src/index.ts
+  s_82470075271117::t_6dc9d590a43f35 1,944-951
+packages/typescript/src/components.ts
+  s_82470075271117::t_58322de99cbcd0 52,57-130
+packages/typescript/src/index.ts
+  s_82470075271117::t_24647adf28e777 253
+packages/typescript/src/presets.ts
+  s_82470075271117::t_00cf415b090a1c 1-28
+tests/site-presets.test.ts
+  s_82470075271117::t_232695d0bc34d4 1-46
+packages/cli/docs/configuration.md
+  s_6d43b82b6c7de4::t_18fb9f0eb84b6d 303-327
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3fd410e0e6df8e8d3ad707d9f0d9fadaa78c5a15",
+  "prompts": {},
+  "sessions": {
+    "s_6d43b82b6c7de4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235e5-7ee8-7890-a786-72545e92ee02",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

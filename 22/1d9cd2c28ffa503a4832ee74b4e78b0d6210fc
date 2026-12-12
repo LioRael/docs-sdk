@@ -1,0 +1,23 @@
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_512063d3deae8f 95
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_6fb0cc7cf17b02 94
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_4b94cf79bbf852 872
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "221d9cd2c28ffa503a4832ee74b4e78b0d6210fc",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

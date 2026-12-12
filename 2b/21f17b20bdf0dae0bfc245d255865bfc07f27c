@@ -1,0 +1,36 @@
+packages/core/src/semantic.ts
+  s_82470075271117::t_4c08a83a2e88ee 383,408,420
+  s_82470075271117::t_2a2360598dc3c0 34-115,227,241,253,362-380,382,384-407,409-411,415-417,419,421-422,424-426
+  s_82470075271117::t_a0294e822cdc41 381,412-414,418,423
+packages/cli/src/project.ts
+  s_82470075271117::t_4c08a83a2e88ee 264,329-336,595,613-614
+  s_82470075271117::t_a66123ee930a0c 337-347,422,424,430-432,615-618
+packages/cli/src/dev-builder.ts
+  s_82470075271117::t_2ef69d2e2394f0 1,12,25,27
+packages/cli/src/dev.ts
+  s_82470075271117::t_c3979cd36248b0 27
+packages/cli/src/operations.ts
+  s_82470075271117::t_2772fdb61b43fa 12,560,564,567,572,577,579-581
+packages/cli/src/web.ts
+  s_82470075271117::t_83b534d24c2c4e 315-316,332,541,545,551,589
+packages/site-solid/src/index.ts
+  s_82470075271117::t_46bc319bedfade 41-42,50,471,509,624
+tests/semantic-incremental.test.ts
+  s_82470075271117::t_60dbcf13534de2 1-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2b21f17b20bdf0dae0bfc245d255865bfc07f27c",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+.changeset/generated-preview-source-label.md
+  s_82470075271117::t_56edbba292cf28 1-6
+packages/cli/src/project.ts
+  s_82470075271117::t_c00a6e26a564aa 395
+packages/core/src/resource-build.ts
+  s_82470075271117::t_f429338a4e82de 41-42,84
+tests/registered-examples.spec.ts
+  s_82470075271117::t_a826317e92cc34 99-100,102
+tests/resources.test.ts
+  s_82470075271117::t_6c70042cfddf7e 169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7acf443ca5659de04c8ade90eff5ee91e215035e",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

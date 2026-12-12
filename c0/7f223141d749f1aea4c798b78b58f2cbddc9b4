@@ -1,0 +1,31 @@
+.changeset/portable-blog-quotes.md
+  s_34df4e8eda88a6::t_aca1bd5c12f5b2 1-5
+examples/blog/README.md
+  s_34df4e8eda88a6::t_3afab650cd7c47 8-9
+examples/blog/posts/seedlings.json
+  s_34df4e8eda88a6::t_b69bb97c7394ce 4-5
+packages/core/src/content-schema.ts
+  s_34df4e8eda88a6::t_2590476f77e469 16-17,22,167-168
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_ed7248af7a03b5 612-620,680-684
+tests/blog-site.spec.ts
+  s_34df4e8eda88a6::t_ff3be6c7a9b2e3 24
+tests/content.test.ts
+  s_34df4e8eda88a6::t_93160a31c72c4f 407-422
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c07f223141d749f1aea4c798b78b58f2cbddc9b4",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

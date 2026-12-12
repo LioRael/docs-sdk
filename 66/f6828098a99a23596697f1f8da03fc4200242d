@@ -1,0 +1,62 @@
+packages/reader/src/index.ts
+  s_82470075271117::t_c42cf855a4dd24 12
+packages/solid/src/runtime.ts
+  s_82470075271117::t_c42cf855a4dd24 20
+packages/cli/src/load-config.ts
+  s_82470075271117::t_c42cf855a4dd24 1,18-19,86-93
+packages/core/README.md
+  s_82470075271117::t_de91cd0a55de25 133-136
+packages/reader/src/document-reader.ts
+  s_82470075271117::t_c42cf855a4dd24 56-57
+packages/core/src/index.ts
+  s_82470075271117::t_c42cf855a4dd24 17
+packages/core/src/editions.ts
+  s_82470075271117::t_c42cf855a4dd24 1,19,28,43
+packages/cli/src/web.ts
+  s_82470075271117::t_c42cf855a4dd24 343
+tests/search-behavior.spec.ts
+  s_82470075271117::t_d30e79cd2cb25e 12-48
+  s_82470075271117::t_e13f9f6fb36ff4 1-11,49-69
+packages/core/src/edition-model.ts
+  s_82470075271117::t_c42cf855a4dd24 31,81-83,87-88,102-107,125-138,156,162-163,165,239-240,244
+packages/reader/src/dimensions.ts
+  s_82470075271117::t_c42cf855a4dd24 1-26
+packages/solid/README.md
+  s_82470075271117::t_de91cd0a55de25 18-21
+packages/cli/src/config.ts
+  s_82470075271117::t_c42cf855a4dd24 64
+packages/cli/src/project.ts
+  s_82470075271117::t_3190e2534496d1 638-642
+packages/site-solid/assets/render.tsx
+  s_82470075271117::t_17a21e4a2bd92d 3,8
+packages/solid/package.json
+  s_82470075271117::t_f831d81069788f 68-83
+packages/solid/src/context.ts
+  s_82470075271117::t_ed57c8eebef6ce 1-25
+packages/solid/src/dimension-picker.ts
+  s_82470075271117::t_d4482d2ece4e63 1-19
+packages/solid/src/search-behavior.ts
+  s_82470075271117::t_c2337b02fe0445 1-52
+packages/solid/src/search-ui.ts
+  s_82470075271117::t_6c8802d9ebeac5 1,6-7,11,26-28,31,40
+packages/solid/src/search.ts
+  s_82470075271117::t_37a78ab3ea6fde 1-11
+tests/general-dimensions.test.ts
+  s_82470075271117::t_cd980369c089aa 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "66f6828098a99a23596697f1f8da03fc4200242d",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

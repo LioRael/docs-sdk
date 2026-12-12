@@ -1,0 +1,25 @@
+scripts/package-docs.ts
+  s_4811c3ddcae7e8::t_14aec6a21b7ef3 18-20,46
+packages/typescript/src/module-reference.ts
+  s_4811c3ddcae7e8::t_14aec6a21b7ef3 253-281,374
+apps/web/content/pages/site/@locale=zh-CN/metadata.md
+  s_4811c3ddcae7e8::t_7ce4a567860ebb 102-103
+apps/web/content/pages/site/metadata.md
+  s_4811c3ddcae7e8::t_739a010c6ab4e3 103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "549e4a4883a47b8f19df2ff69e605baeb78fbf65",
+  "prompts": {},
+  "sessions": {
+    "s_4811c3ddcae7e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a8-e60b-74a2-9cdb-23a10de40c68",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

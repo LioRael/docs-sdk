@@ -1,0 +1,56 @@
+packages/site/src/site-server.ts
+  s_4ac0698afcb5f8::t_af6e165cc7bd52 73,75-89
+  s_4ac0698afcb5f8::t_7d19b0d5237638 149
+  s_4ac0698afcb5f8::t_f8ea070ab204ce 65-72,74,90-92
+packages/next/src/client.ts
+  s_4ac0698afcb5f8::t_7d19b0d5237638 69-70
+packages/react/src/context.ts
+  s_4ac0698afcb5f8::t_7d19b0d5237638 42-57,79,107,136
+packages/node/src/web-publication-reader.ts
+  s_4ac0698afcb5f8::t_3fe78b84a29521 150-153
+tests/persistence-reader.test.ts
+  s_4ac0698afcb5f8::t_bf16d61903a066 18-25,286-287,289-290,322-324
+packages/web/src/dimension.ts
+  s_4ac0698afcb5f8::t_eb16a937677ded 10,24,41-43,46,49,79
+packages/reader/src/context-store.ts
+  s_4ac0698afcb5f8::t_4ca1092491857d 582-585
+  s_4ac0698afcb5f8::t_c00471a1c84054 106-107,586
+packages/react/src/client.ts
+  s_4ac0698afcb5f8::t_7d19b0d5237638 33
+packages/create/hosts/react/server.mjs
+  s_4ac0698afcb5f8::t_fdb09146eb9f1a 174-185
+packages/react/src/dimension-picker.ts
+  s_4ac0698afcb5f8::t_c722d83d4f3af8 26,54-69,71-73,77-80
+packages/react/src/server.ts
+  s_4ac0698afcb5f8::t_fcc34d2ca54f47 128
+packages/reader/src/persistence.ts
+  s_4ac0698afcb5f8::t_ed78108ec2bf5a 443
+packages/site/assets/examples.tsx
+  s_4ac0698afcb5f8::t_158130d3f5aa97 296,363-364
+packages/site/src/server-renderer.ts
+  s_4ac0698afcb5f8::t_e811025e725d39 21,274
+packages/site/src/site-access.ts
+  s_4ac0698afcb5f8::t_0a7b1898d91829 236
+packages/web/src/context-bridge.ts
+  s_4ac0698afcb5f8::t_8c165a741d5669 186,189-190,192-204,207,219-223,225-226,234,321-326
+scripts/test-framework-pack.ts
+  s_4ac0698afcb5f8::t_0d03aa57f62d0d 636-639,763-767,771-783,785-789,884-892,943-944,946-985
+tests/web-persistence.test.ts
+  s_4ac0698afcb5f8::t_0262d53560df8a 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80359b30d88c9a5bfd0bf85490d742eb10768fd4",
+  "prompts": {},
+  "sessions": {
+    "s_4ac0698afcb5f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cbd-6af2-7022-bcae-20c67d1bdb3f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

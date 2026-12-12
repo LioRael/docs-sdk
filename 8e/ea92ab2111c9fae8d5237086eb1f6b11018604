@@ -1,0 +1,27 @@
+apps/web/content/pages/framework/@locale=zh-CN/custom-layout.md
+  s_6a569441ce4074::t_857079e62f5ed6 93
+apps/web/content/pages/framework/custom-layout.md
+  s_6a569441ce4074::t_e9350f2a8c779e 94
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_8064ff930b2916 103
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_2fa9a4f63b9ab2 104
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_be35166fb6412e 443,872
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8eea92ab2111c9fae8d5237086eb1f6b11018604",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

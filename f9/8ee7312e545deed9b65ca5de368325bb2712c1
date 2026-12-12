@@ -1,0 +1,35 @@
+examples/next/lib/preview.tsx
+  s_4ac0698afcb5f8::t_af720999992992 65-77
+packages/react/src/context.ts
+  s_4ac0698afcb5f8::t_95f6e3a2dd2185 164-165,170-177,181-186,197-199,201
+packages/site/assets/examples.tsx
+  s_4ac0698afcb5f8::t_95f6e3a2dd2185 313,355
+packages/react/src/content.ts
+  s_4ac0698afcb5f8::t_33385c527b0463 341,356-359
+packages/react/src/playground.ts
+  s_4ac0698afcb5f8::t_2f9220d65bf770 32,52,58,60
+packages/react/src/resource-preview.ts
+  s_4ac0698afcb5f8::t_18be76597bab60 13,25,31,44,47,98,112,118,142
+packages/site/src/server-renderer.ts
+  s_4ac0698afcb5f8::t_c4eefdcf441be7 22,232-236,289-290,297-308,310-314,316-335,339
+scripts/test-framework-pack.ts
+  s_4ac0698afcb5f8::t_c9f28a1e60ad2e 634-643,645,649,810-811,814-834,837-840,1148-1168
+tests/production-server.test.ts
+  s_4ac0698afcb5f8::t_ec6eeaf5d8b164 11,165,167,172,181,184-190,218,231-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f98ee7312e545deed9b65ca5de368325bb2712c1",
+  "prompts": {},
+  "sessions": {
+    "s_4ac0698afcb5f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cbd-6af2-7022-bcae-20c67d1bdb3f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+docs/design-audit/experience.md
+  s_82470075271117::t_9c0b83688ecec4 180,199,321-328
+packages/solid/src/scroll-spy.ts
+  s_82470075271117::t_92a7c3110d46ef 12,42-43,51-52,55,59,65-67
+tests/navigation-host.spec.ts
+  s_82470075271117::t_a2e8eec77c6ede 144-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aeb0c1a66a2149ae3fd9c6a4486f2164d448b248",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

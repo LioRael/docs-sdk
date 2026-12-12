@@ -1,0 +1,19 @@
+packages/cli/docs/getting-started.md
+  s_ecdd1db99423ad::t_83d28a2b46f31e 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "153649620067e3c2887d09788072d5bee4a95234",
+  "prompts": {},
+  "sessions": {
+    "s_ecdd1db99423ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0a033fd-780b-453e-a97a-4c430b9c0239",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

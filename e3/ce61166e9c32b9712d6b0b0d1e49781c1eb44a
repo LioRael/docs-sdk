@@ -1,0 +1,25 @@
+tests/site.spec.ts
+  s_02491e83d02f5b::t_e8bc1e251f7217 942,952-954
+.changeset/default-theme-mobile-toc.md
+  s_02491e83d02f5b::t_b8e407a632036e 1-6
+tests/official-navigation.spec.ts
+  s_02491e83d02f5b::t_ecdc1086fe769e 111-123
+tests/react-starter.spec.ts
+  s_02491e83d02f5b::t_7e4cb1a6e3fb54 178-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e3ce61166e9c32b9712d6b0b0d1e49781c1eb44a",
+  "prompts": {},
+  "sessions": {
+    "s_02491e83d02f5b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fc0-da87-7d01-a58a-9d1828605561",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

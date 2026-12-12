@@ -1,0 +1,33 @@
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_67c5b5bac72a76 14,23-27,33,50
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_67c5b5bac72a76 1,118,225,227,325,332,342
+tests/public.test.ts
+  s_34df4e8eda88a6::t_67c5b5bac72a76 6,26-33
+packages/cli/src/templates.ts
+  s_34df4e8eda88a6::t_67c5b5bac72a76 82
+.changeset/captured-public-assets.md
+  s_34df4e8eda88a6::t_7eeb72e54faddf 1-5
+content/pages/guide/deploy.md
+  s_34df4e8eda88a6::t_b38f7b10d9f403 86-87
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_0f83e466ecfd13 21
+packages/cli/docs/deploy.md
+  s_34df4e8eda88a6::t_a5f54d73250342 82-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4c4f205682cc8040bebc0f8587b141afb3604610",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

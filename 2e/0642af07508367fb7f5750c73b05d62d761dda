@@ -1,0 +1,52 @@
+packages/node/src/project.ts
+  s_6a569441ce4074::t_72285454361cb6 113
+packages/node/src/universal-registry.ts
+  s_6a569441ce4074::t_5eb1bfc622e126 336,355
+packages/node/src/workbench.ts
+  s_6a569441ce4074::t_5eb1bfc622e126 156
+packages/node/src/registry-migration.ts
+  s_6a569441ce4074::t_5eb1bfc622e126 80,99-104
+packages/node/src/refactor-write.ts
+  s_6a569441ce4074::t_5eb1bfc622e126 98-107,136,262,286
+packages/cli/src/dependency.ts
+  s_6a569441ce4074::t_72285454361cb6 30-33,36,64-66,83
+  s_6a569441ce4074::t_13beadbe22d8fe 29
+packages/cli/src/operations-verification.ts
+  s_6a569441ce4074::t_72285454361cb6 195-196,200-203
+packages/node/src/project-analysis.ts
+  s_6a569441ce4074::t_72285454361cb6 51,67,77
+packages/cli/src/refactor.ts
+  s_6a569441ce4074::t_5eb1bfc622e126 993-994,1026-1031,1055
+  s_6a569441ce4074::t_72285454361cb6 23,479-485
+packages/node/src/project-snapshot.ts
+  s_6a569441ce4074::t_72285454361cb6 91,93-95,105-120,126-141
+  s_6a569441ce4074::t_e357ad75c64633 24,121-124
+packages/cli/src/verify-examples.ts
+  s_6a569441ce4074::t_72285454361cb6 10,13-17,67-69,103,123
+packages/node/src/template-registry.ts
+  s_6a569441ce4074::t_5eb1bfc622e126 1,8-9,188,191,199-209
+packages/node/src/host-project.ts
+  s_6a569441ce4074::t_72285454361cb6 8
+packages/node/src/registry-source.ts
+  s_6a569441ce4074::t_e897e2a7b0d61e 58,64,250
+tests/snapshot-inputs.test.ts
+  s_6a569441ce4074::t_5509888f1f797e 10,45-68
+tests/universal-registry.test.ts
+  s_6a569441ce4074::t_3ab0bbc83e373e 80-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2e0642af07508367fb7f5750c73b05d62d761dda",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

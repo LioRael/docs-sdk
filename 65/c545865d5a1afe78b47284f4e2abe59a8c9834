@@ -1,0 +1,30 @@
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_9228fac6c1d38c 91-106
+.changeset/review-markdown-source-block.md
+  s_34df4e8eda88a6::t_9228fac6c1d38c 3
+  s_34df4e8eda88a6::t_af63541764fae8 1-2,4-6
+tests/authoring-eval.test.ts
+  s_34df4e8eda88a6::t_9228fac6c1d38c 1-3,37-51
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_9228fac6c1d38c 87-102
+packages/core/src/edit.ts
+  s_34df4e8eda88a6::t_f97f0a062d5f69 2,22,33-48
+tests/edit-session.test.ts
+  s_34df4e8eda88a6::t_9debf256523823 120-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "65c545865d5a1afe78b47284f4e2abe59a8c9834",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,107 @@
+examples/next/docs.config.ts
+  s_9af15ee1996904::t_736135d11f39b7 12
+packages/next/src/build-profile.ts
+  s_9af15ee1996904::t_a41c6b31306dae 68-80,82-84,87,90
+packages/next/README.md
+  s_9af15ee1996904::t_829413fcdb51e6 44-49
+packages/react/src/client.ts
+  s_9af15ee1996904::t_7d30fbc4f56d0e 19
+  s_9af15ee1996904::t_d8b83e121786b6 8
+packages/web/src/resource-preview.ts
+  s_9af15ee1996904::t_468a16a9ceb425 39-40,42,48-52,54-55,60-65,68-69,71,74-75,77-83,97,114
+  s_9af15ee1996904::t_7d30fbc4f56d0e 1-2,13-28
+  s_9af15ee1996904::t_736135d11f39b7 3,6-12,29-38,41,43-45,53,66-67,70,84-86,89,113,115
+  s_9af15ee1996904::t_e1c4ccee3fa963 46-47,56-59,72-73,76
+packages/web/src/island-adapter.ts
+  s_9af15ee1996904::t_468a16a9ceb425 26-28,35,40-55
+packages/react/src/server.ts
+  s_9af15ee1996904::t_a3b7113df8de69 1,13,17,120-124
+  s_9af15ee1996904::t_f61a2362fd9395 8,61,64,79
+packages/node/src/project.ts
+  s_9af15ee1996904::t_736135d11f39b7 569
+  s_9af15ee1996904::t_a41c6b31306dae 556,560-568
+packages/create/hosts/next/lib/docs-page.js
+  s_9af15ee1996904::t_8769f1dd5949a3 2,10
+packages/react/src/playground.ts
+  s_9af15ee1996904::t_cb76147a112a1c 3,10,13-14,21-22,29-30,35,38-48,64
+packages/react/README.md
+  s_9af15ee1996904::t_829413fcdb51e6 22-27
+scripts/test-framework-pack.ts
+  s_9af15ee1996904::t_829413fcdb51e6 50,52-58
+packages/next/src/client.ts
+  s_9af15ee1996904::t_8769f1dd5949a3 1-35,37
+  s_9af15ee1996904::t_e78009fbfbb73f 36
+packages/next/src/server.ts
+  s_9af15ee1996904::t_7d30fbc4f56d0e 13-14,224-232
+  s_9af15ee1996904::t_75e4dd74db6455 233
+packages/web/src/island-preview.ts
+  s_9af15ee1996904::t_cb76147a112a1c 40-42
+  s_9af15ee1996904::t_f61a2362fd9395 19-23,25-26,28,38-39,43
+  s_9af15ee1996904::t_b3d18b2f7287a9 1-18,24,27,29-37,44-47
+examples/next/content/pages/guide/profile-variants.mdx
+  s_9af15ee1996904::t_8769f1dd5949a3 1-8
+tests/resources.test.ts
+  s_9af15ee1996904::t_515301bfe2c928 270-288
+examples/next/content/pages/guide/start.md
+  s_9af15ee1996904::t_829413fcdb51e6 2
+packages/react/src/resource-preview.ts
+  s_9af15ee1996904::t_736135d11f39b7 4,6,12,17,35,41-43
+  s_9af15ee1996904::t_e78009fbfbb73f 7,20-21,45,54
+packages/next/package.json
+  s_9af15ee1996904::t_8769f1dd5949a3 28-31
+packages/core/src/resource-build.ts
+  s_9af15ee1996904::t_f61a2362fd9395 1
+  s_9af15ee1996904::t_736135d11f39b7 17,83-84
+  s_9af15ee1996904::t_a41c6b31306dae 21-22,90-91
+packages/create/hosts/next/app/api/island-preloads/[...slug]/route.js
+  s_9af15ee1996904::t_8769f1dd5949a3 1-7
+tests/next.spec.ts
+  s_9af15ee1996904::t_829413fcdb51e6 410
+  s_9af15ee1996904::t_8769f1dd5949a3 292-301,303-317,369-397,404,408-409,418-424,427
+  s_9af15ee1996904::t_a4e92354ffb60d 426,428,442-454
+packages/react/src/content.ts
+  s_9af15ee1996904::t_f61a2362fd9395 1,15-27,105,109-110,171-185,187,194,202-203,232-233,242
+  s_9af15ee1996904::t_736135d11f39b7 126
+  s_9af15ee1996904::t_941e3c263dc644 151
+packages/react/src/context.ts
+  s_9af15ee1996904::t_e78009fbfbb73f 8,15,54,57,64-66,71-75
+packages/react/src/island-resources.ts
+  s_9af15ee1996904::t_829413fcdb51e6 1,6-8,10
+  s_9af15ee1996904::t_7d30fbc4f56d0e 13
+  s_9af15ee1996904::t_a3b7113df8de69 2-5,9,11-12
+examples/next/app/api/island-preloads/[...slug]/route.ts
+  s_9af15ee1996904::t_7d30fbc4f56d0e 1-7
+examples/next/content/pages/guide/profiles.mdx
+  s_9af15ee1996904::t_8769f1dd5949a3 7,11
+  s_9af15ee1996904::t_dcbad2d7312fee 9
+  s_9af15ee1996904::t_7e4259886d860a 1-4
+examples/next/lib/docs-page.tsx
+  s_9af15ee1996904::t_736135d11f39b7 31
+  s_9af15ee1996904::t_af920bf4ff9b01 29
+  s_9af15ee1996904::t_8769f1dd5949a3 37
+  s_9af15ee1996904::t_d5c19f4ac80a72 3-5,8,15-23
+packages/react/src/navigation.ts
+  s_9af15ee1996904::t_7d30fbc4f56d0e 7,82-83
+examples/next/lib/preview.tsx
+  s_9af15ee1996904::t_d3c8c04c7f96db 6-7,17,24-30
+examples/next/site/vue-preview.ts
+  s_9af15ee1996904::t_32f96f503f5ff6 1
+packages/web/package.json
+  s_9af15ee1996904::t_865c9423817f65 48-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2a90025ff0b5d89c9d20f0a30e667ab9cbae5d3c",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

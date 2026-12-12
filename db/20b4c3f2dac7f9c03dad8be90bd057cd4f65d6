@@ -1,0 +1,25 @@
+.changeset/scroll-long-site-navigation.md
+  s_34df4e8eda88a6::t_3ec21611f3f23a 1-5
+packages/solid/README.md
+  s_34df4e8eda88a6::t_2605725c62df73 6-7
+packages/solid/assets/style.css
+  s_34df4e8eda88a6::t_483d2a68b6c15f 217-225,533-534
+tests/site.spec.ts
+  s_34df4e8eda88a6::t_9856ab687e24b1 422-446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db20b4c3f2dac7f9c03dad8be90bd057cd4f65d6",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+.changeset/scoped-contract-waivers.md
+  s_34df4e8eda88a6::t_3d4bfeb801698e 1-5
+content/pages/guide/contracts.md
+  s_34df4e8eda88a6::t_4600699341a55c 42
+packages/core/src/contracts.ts
+  s_34df4e8eda88a6::t_d614fa0e7389ea 166-168,184-185,193,197,199-200,203-204,208,210
+tests/contracts.test.ts
+  s_34df4e8eda88a6::t_972a15670f0bcc 94-114
+packages/cli/docs/contracts.md
+  s_34df4e8eda88a6::t_e29f48e5c026b3 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "94fa0100eaed588f2c20c83b252f1974041cbc78",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

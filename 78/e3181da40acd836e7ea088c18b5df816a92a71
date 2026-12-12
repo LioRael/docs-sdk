@@ -1,0 +1,21 @@
+.changeset/content-authoring-contracts.md
+  s_34df4e8eda88a6::t_9f76d0a35bf319 1-6
+.changeset/search-media-and-development.md
+  s_34df4e8eda88a6::t_b4121cf0f27bed 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "78e3181da40acd836e7ea088c18b5df816a92a71",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,84 @@
+packages/core/src/index.ts
+  s_34765956b6958a::t_b56106fc48d898 15
+packages/web/src/feedback.ts
+  s_34765956b6958a::t_635d5fbd4894b0 1-2,6,37-41
+apps/web/content/pages/agent/@locale=zh-CN/maintenance.md
+  s_34765956b6958a::t_99cc425b1bb9cd 1-22
+packages/web/src/search-behavior.ts
+  s_34765956b6958a::t_635d5fbd4894b0 1-4,21,112-114,160-167,173-174,211-215
+apps/web/content/pages/agent/_meta.json
+  s_34765956b6958a::t_99cc425b1bb9cd 6-14
+skills/docs-sdk/references/verification.md
+  s_34765956b6958a::t_99cc425b1bb9cd 10-11
+packages/cli/src/commands.ts
+  s_34765956b6958a::t_0a7c66d9a364d5 885-887
+  s_34765956b6958a::t_84d2f1f320c6dc 252-256,875-884,888
+  s_34765956b6958a::t_463ff23c288aef 251,889-891
+tests/production-lifecycle.test.ts
+  s_34765956b6958a::t_2c79fdf47f2569 1-13,15-88,90-127,129-131,136-167
+  s_34765956b6958a::t_c915d95aa23363 14,89,128,132-135
+packages/cli/src/guide-summary.ts
+  s_34765956b6958a::t_99cc425b1bb9cd 17-18
+apps/web/content/pages/framework/_meta.json
+  s_34765956b6958a::t_99cc425b1bb9cd 10-11
+apps/web/content/pages/agent/maintenance.md
+  s_34765956b6958a::t_99cc425b1bb9cd 1-23
+packages/web/src/reading.ts
+  s_34765956b6958a::t_635d5fbd4894b0 1-4,12,37,39-44,175-202
+  s_34765956b6958a::t_27c14d7748a380 203
+packages/core/package.json
+  s_34765956b6958a::t_b56106fc48d898 49-52
+.github/actions/docs-impact/action.yml
+  s_34765956b6958a::t_0a7c66d9a364d5 22-24,28-30,54-72,74-81,83-86,88-92,94,102
+  s_34765956b6958a::t_b56106fc48d898 25-27,73,82,87,117,125
+apps/web/content/pages/framework/events.md
+  s_34765956b6958a::t_99cc425b1bb9cd 1-51
+apps/web/content/extensions/api-modules.ts
+  s_34765956b6958a::t_99cc425b1bb9cd 20
+packages/solid/src/search-ui.ts
+  s_34765956b6958a::t_635d5fbd4894b0 31
+packages/cli/src/check.ts
+  s_34765956b6958a::t_84d2f1f320c6dc 33-37,106
+.changeset/documentation-events-review.md
+  s_34765956b6958a::t_99cc425b1bb9cd 1-10
+apps/web/content/pages/framework/@locale=zh-CN/events.md
+  s_34765956b6958a::t_99cc425b1bb9cd 1-50
+packages/react/src/search.ts
+  s_34765956b6958a::t_635d5fbd4894b0 168
+  s_34765956b6958a::t_99cc425b1bb9cd 73-75
+packages/core/src/extensions.ts
+  s_34765956b6958a::t_b56106fc48d898 46,98-99,222-228,425
+packages/cli/src/cli.ts
+  s_34765956b6958a::t_84d2f1f320c6dc 373-378,382
+  s_34765956b6958a::t_0a7c66d9a364d5 379-381
+  s_34765956b6958a::t_11c2e3f5031314 372
+.github/workflows/ci.yml
+  s_34765956b6958a::t_b56106fc48d898 91
+  s_34765956b6958a::t_0a7c66d9a364d5 89-90
+packages/cli/src/maintenance.ts
+  s_34765956b6958a::t_0a7c66d9a364d5 56-60,62,80-82
+  s_34765956b6958a::t_84d2f1f320c6dc 1-55,61,63-79,83-97
+packages/core/src/events.ts
+  s_34765956b6958a::t_635d5fbd4894b0 18-19,27,172-178
+  s_34765956b6958a::t_b56106fc48d898 1-17,20-26,28-171,179
+packages/cli/src/operations.ts
+  s_34765956b6958a::t_f722fcf41c6f14 4908-4971
+packages/node/src/build.ts
+  s_34765956b6958a::t_88051de80a52ab 2,8,35-36,53-54,93-148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9b63393d1ff78e3721f5fd3097f8290f200ba92a",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

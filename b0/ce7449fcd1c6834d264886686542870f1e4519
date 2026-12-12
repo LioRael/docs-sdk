@@ -1,0 +1,29 @@
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_3cecd47642579e 45,132,135,138,394,406-407
+.changeset/openapi-upstream-evidence.md
+  s_34df4e8eda88a6::t_3cecd47642579e 1-5
+tests/git-source.test.ts
+  s_34df4e8eda88a6::t_3cecd47642579e 219
+tests/openapi.test.ts
+  s_34df4e8eda88a6::t_3cecd47642579e 143-156
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_02e1c4d1cfc839 163
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_ea6b14510f4478 159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b0ce7449fcd1c6834d264886686542870f1e4519",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

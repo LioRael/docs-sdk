@@ -1,0 +1,170 @@
+packages/node/src/load-config.ts
+  s_4811c3ddcae7e8::t_37ada8db066f39 259,766,1155-1159,1161-1164,1167
+  s_4811c3ddcae7e8::t_d358489736414d 889,937-938,940-942,945
+  s_4811c3ddcae7e8::t_b0587f66e3b160 761-763
+  s_4811c3ddcae7e8::t_9473f0b22f5bab 1-2,155,746,751,760,764-765,772-773,882-888,890-892,939,943-944,949-951,1053,1089,1160,1165-1166
+apps/web/content/pages/framework/components/@locale=zh-CN/catalog.metadata.ts
+  s_4811c3ddcae7e8::t_9a18850076f06d 1-6
+apps/web/content/pages/framework/generation.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 52,74-79
+packages/core/src/example-discovery.ts
+  s_4811c3ddcae7e8::t_37ada8db066f39 5,8-13,115-139,145-147,171-184,187-190,247-248
+  s_4811c3ddcae7e8::t_cda479b7e8a389 191-214,216-246,249-259
+packages/core/src/example-set.ts
+  s_4811c3ddcae7e8::t_b0587f66e3b160 1-32,34-41,43-60
+  s_4811c3ddcae7e8::t_d3f6afcde03b79 33,42
+skills/docs-site/SKILL.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 25-26
+packages/node/src/project-discovery.ts
+  s_4811c3ddcae7e8::t_32844b2d3ceaed 56
+packages/core/src/dimension-directories.ts
+  s_4811c3ddcae7e8::t_32844b2d3ceaed 1-17
+packages/core/src/index.ts
+  s_4811c3ddcae7e8::t_9f1ad41f251b30 119
+apps/web/content/pages/get-started/agent-task.template.ts
+  s_4811c3ddcae7e8::t_ffd99c9d4e2354 153
+  s_4811c3ddcae7e8::t_17113f247dece5 2,12,14-63,66-67,70-76,78-89,91-116,118-146,148-152,154-160
+apps/web/content/examples/framework-examples.extension.ts
+  s_4811c3ddcae7e8::t_b0587f66e3b160 1,3-61,63-65,67-71,74-177,179-235,237-240,242,255,258,273-274,288-289,295-296,306,308-316,320-321
+  s_4811c3ddcae7e8::t_c06227b2d57bcb 2,62,66,72,178,236,241,243-254,256-257,259-272,275-287,290-294,297-305,307,317-319
+apps/web/docs.config.ts
+  s_4811c3ddcae7e8::t_9f1ad41f251b30 3,23-24,27
+apps/web/content/pages/framework/@locale=zh-CN/sources.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 38-53
+apps/web/content/contexts/framework.context.ts
+  s_4811c3ddcae7e8::t_9a18850076f06d 61-62
+  s_4811c3ddcae7e8::t_9f1ad41f251b30 1,4-16,20
+packages/node/src/metadata-inputs.ts
+  s_4811c3ddcae7e8::t_9a18850076f06d 1,58,68-69
+packages/core/src/sources.ts
+  s_4811c3ddcae7e8::t_37ada8db066f39 26
+  s_4811c3ddcae7e8::t_5d85608c36801b 34
+apps/web/content/pages/get-started/project-structure.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 15
+  s_4811c3ddcae7e8::t_f4e217e34fe034 10-14,16-20
+packages/node/src/document-views.ts
+  s_4811c3ddcae7e8::t_ac4ade94a76beb 37,43,54,56-73,75-106,115,141,201,204
+  s_4811c3ddcae7e8::t_c2de8ff61dda15 1-36,38-42,44-53,55,74,107-114,116-140,142-200,202-203
+packages/cli/skills/docs-site/SKILL.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 25-26
+packages/core/src/dimension-context.ts
+  s_4811c3ddcae7e8::t_9a18850076f06d 49,109-110
+packages/create/template/AGENTS.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 3
+starter/AGENTS.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 3
+packages/core/src/pages.ts
+  s_4811c3ddcae7e8::t_32844b2d3ceaed 1,237-239
+packages/core/src/context.ts
+  s_4811c3ddcae7e8::t_9a18850076f06d 78-79,83,105,113
+packages/node/src/dimension-data.ts
+  s_4811c3ddcae7e8::t_32844b2d3ceaed 1,3-14,16-35,37-39
+  s_4811c3ddcae7e8::t_d4b4539f80131b 2,15,40-41
+apps/web/content/pages/get-started/@locale=zh-CN/project-structure.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 14
+  s_4811c3ddcae7e8::t_2571aa7fba8930 9-13,15-19
+tests/semantic-conventions.test.ts
+  s_4811c3ddcae7e8::t_04162173af25be 1-175
+packages/core/src/dimension-values.ts
+  s_4811c3ddcae7e8::t_f7195d9a38f189 61-65
+  s_4811c3ddcae7e8::t_97065284521673 66-67
+apps/web/content/pages/framework/@locale=zh-CN/generation.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 51,73-78
+skills/docs-framework/SKILL.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 24-25
+apps/web/content/pages/framework/sources.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 39-54
+packages/node/src/project.ts
+  s_4811c3ddcae7e8::t_ac4ade94a76beb 1,1415-1418,1423-1435,1606-1616
+  s_4811c3ddcae7e8::t_32844b2d3ceaed 3,564,1414
+  s_4811c3ddcae7e8::t_e7dc3c6b7df8e3 2,1617
+packages/cli/skills/docs-framework/SKILL.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 24-25
+skills/docs-sdk/SKILL.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 22-23
+packages/cli/skills/docs-sdk/SKILL.md
+  s_4811c3ddcae7e8::t_9940f4ed977be3 22-23
+packages/core/src/authoring.ts
+  s_4811c3ddcae7e8::t_b0587f66e3b160 1
+  s_4811c3ddcae7e8::t_aab4762d00672f 4-8,36-41,118,145-147
+docs/semantic-conventions-dx-2.md
+  s_4811c3ddcae7e8::t_f3922ceaa22caf 1-37
+apps/web/content/pages/framework/@locale=zh-CN/agent-quick-start.md
+  s_4811c3ddcae7e8::t_2fb0fb3c9dc99f 2
+apps/web/content/pages/framework/@locale=zh-CN/api-reference-example.mdx
+  s_4811c3ddcae7e8::t_f8e53525d47066 9,12
+apps/web/content/pages/framework/api-reference-example.mdx
+  s_4811c3ddcae7e8::t_3a80585a454584 10,13
+apps/web/content/pages/framework/components/catalog.view.ts
+  s_4811c3ddcae7e8::t_31bb0e3e1c7a43 1,6-11,13,15
+apps/web/content/pages/get-started/@locale=zh-CN/agent-task.data.json
+  s_4811c3ddcae7e8::t_fb938dbce3fe9e 1-2,5,7,9,11-15,18-22,25-29,32-37,39-45,47-52,54-60,62-65,67-70,72-75,77-92
+apps/web/content/pages/get-started/@locale=zh-CN/quick-start.md
+  s_4811c3ddcae7e8::t_61bb27e2a4c450 2
+apps/web/content/pages/get-started/agent-task.data.json
+  s_4811c3ddcae7e8::t_8159b9f71aa110 1-92
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_4811c3ddcae7e8::t_87fbe4f9be5dd7 2-757
+apps/web/content/pages/reference/@locale=zh-CN/backup.data.json
+  s_4811c3ddcae7e8::t_6f681f5bd4ac95 1-41,43-58
+apps/web/content/pages/reference/@locale=zh-CN/cli.data.json
+  s_4811c3ddcae7e8::t_d39e7d8a009dd8 1-107
+apps/web/content/pages/reference/api.extension.ts
+  s_4811c3ddcae7e8::t_2b704d24381bec 10
+apps/web/content/pages/reference/backup-api.extension.ts
+  s_4811c3ddcae7e8::t_51c649cba4102c 1,3-6
+apps/web/content/pages/reference/cli.extension.ts
+  s_4811c3ddcae7e8::t_c2c6e0ec08704d 6
+apps/web/content/pages/sdk/@locale=zh-CN/agent-quick-start.md
+  s_4811c3ddcae7e8::t_7d95eab7d442eb 2
+apps/web/content/pages/site/@locale=zh-CN/agent-quick-start.md
+  s_4811c3ddcae7e8::t_7c2d8f27d11f5e 2
+packages/cli/src/reference.ts
+  s_4811c3ddcae7e8::t_f1e32e65f2d60f 1,7-8,17-38,45,51,61-111
+packages/cli/src/templates.ts
+  s_4811c3ddcae7e8::t_7ae2b560433f8e 195
+packages/core/src/dimension-data.ts
+  s_4811c3ddcae7e8::t_2f22d1622d02cd 1-59
+packages/core/src/extensions.ts
+  s_4811c3ddcae7e8::t_ee8fbcc76bdbd0 40,125
+packages/core/src/model.ts
+  s_4811c3ddcae7e8::t_89cc00c61e9a6c 194
+packages/core/src/project-resources.ts
+  s_4811c3ddcae7e8::t_8d4c92343ba65c 7,53-96
+packages/core/src/resources.ts
+  s_4811c3ddcae7e8::t_fffec3602a162f 1
+packages/core/src/template.ts
+  s_4811c3ddcae7e8::t_7334e9a00acd77 1822-1826
+packages/node/src/config.ts
+  s_4811c3ddcae7e8::t_6ddcbeaf973819 3-7,39
+packages/node/src/project-resources.ts
+  s_4811c3ddcae7e8::t_3177583880a1b3 1,8,33,92-95,108
+packages/openapi/src/index.ts
+  s_4811c3ddcae7e8::t_d751954c0e35fa 1,27,1785-1847,1866-1867,1907-1931,1933-1950,1952-1973
+packages/typescript/src/module-reference.ts
+  s_4811c3ddcae7e8::t_a43645e8b63d4a 1-2,35,49,54-81,124,126,140-141,171,188,191,228,230-231,241
+scripts/check-official-coverage.ts
+  s_4811c3ddcae7e8::t_9c1aef42f83f2c 32
+scripts/package-docs.ts
+  s_4811c3ddcae7e8::t_85a7c6b31eeb0b 14-15,22,52
+tests/official-examples.test.ts
+  s_4811c3ddcae7e8::t_3db78118a3fcfd 8
+tests/official-ui-reference.spec.ts
+  s_4811c3ddcae7e8::t_72c2e75cde8e68 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "51809db049a12c1a9791e5d8fbb3fd30790dd9ac",
+  "prompts": {},
+  "sessions": {
+    "s_4811c3ddcae7e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a8-e60b-74a2-9cdb-23a10de40c68",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

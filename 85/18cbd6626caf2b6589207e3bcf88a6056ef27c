@@ -1,0 +1,115 @@
+packages/core/src/authoring.ts
+  s_c86777ada0407e::t_5466cafa9ba3ff 2-40
+  s_c86777ada0407e::t_053f5888d7ff29 1,41-44
+packages/cli/src/load-config.ts
+  s_c86777ada0407e::t_5466cafa9ba3ff 1,17,20-21,36,52-53,56-61,63,66,79-80,84-89
+packages/framework-solid/src/index.ts
+  s_c86777ada0407e::t_5466cafa9ba3ff 39,42-43,50-53
+  s_c86777ada0407e::t_9074b6ad957f6c 3,54
+packages/cli/src/config.ts
+  s_c86777ada0407e::t_5466cafa9ba3ff 8
+  s_c86777ada0407e::t_4f3c2d4deb4aa6 1,11
+packages/cli/src/project.ts
+  s_c86777ada0407e::t_5466cafa9ba3ff 375,378,444,475-510,514-520,529-531
+  s_c86777ada0407e::t_852d49bc244a3a 13,238,240-241,275-277,521-528
+.changeset/experience-authoring-reader.md
+  s_c86777ada0407e::t_f3ff699e131398 1-9
+content/pages/guide/agents.md
+  s_c86777ada0407e::t_513bec83ecbd4b 160-161
+content/pages/guide/component-reference.md
+  s_c86777ada0407e::t_62781d935e5efc 93-111
+content/pages/guide/configuration.md
+  s_c86777ada0407e::t_31041ed7b12b09 266-290
+docs/documentation-dependencies.md
+  s_c86777ada0407e::t_47ab47899b53d8 115-154
+packages/cli/docs/agents.md
+  s_22a23ac556190c::t_1dda3faed48af8 155-156
+packages/cli/docs/component-reference.md
+  s_22a23ac556190c::t_f9f87053c61938 89-107
+packages/cli/docs/configuration.md
+  s_22a23ac556190c::t_9a78614361db30 262-286
+packages/cli/src/commands.ts
+  s_c86777ada0407e::t_ee4dd01ff6eff3 12,54,115-118,200-206
+packages/cli/src/dependency.ts
+  s_c86777ada0407e::t_9034701eefba3f 8,15-16,24,26-28
+packages/cli/src/operations.ts
+  s_c86777ada0407e::t_31b9f4c9e05c1e 612-624
+packages/cli/src/web.ts
+  s_c86777ada0407e::t_9ba5a375b9e2fd 165-174,179
+packages/core/package.json
+  s_c86777ada0407e::t_967a1a48a9c9ff 66-69
+packages/core/src/content-json.ts
+  s_c86777ada0407e::t_dcb1cc3f65c706 5,28-32,67-73
+packages/core/src/contracts.ts
+  s_c86777ada0407e::t_0fb3e2ab8bc2ba 74-77,87-90
+packages/core/src/document-reader.ts
+  s_c86777ada0407e::t_c669d9ba24a7fd 2
+packages/core/src/frontmatter.ts
+  s_c86777ada0407e::t_9bae191f5db19b 2,38
+packages/core/src/markdown.ts
+  s_c86777ada0407e::t_a2f2de2fa9a187 1051,1117
+packages/core/src/pages.ts
+  s_c86777ada0407e::t_268da84eeca038 2-3,40,94-105,108,122-125,174,218,234
+packages/core/src/search.ts
+  s_c86777ada0407e::t_58bb820505d45e 5-6
+packages/core/src/template.ts
+  s_c86777ada0407e::t_7f1d158b4af30e 1-2,4,7,23,275-292,294,296
+packages/reader/package.json
+  s_c86777ada0407e::t_f0d2ab1cc8b1cf 46-49
+packages/reader/src/composition.ts
+  s_c86777ada0407e::t_39e37d722c7603 107-118
+packages/reader/src/content-schema.ts
+  s_c86777ada0407e::t_1776522a420ef5 67-70,256-258
+packages/reader/src/index.ts
+  s_c86777ada0407e::t_d8c7423c55adfd 8-9
+packages/reader/src/node.ts
+  s_c86777ada0407e::t_925eb5d714db0b 1,116-125
+packages/reader/src/open-docs.ts
+  s_c86777ada0407e::t_35f99ddc88cf35 1-40
+packages/reader/src/references.ts
+  s_c86777ada0407e::t_fe1382be743c91 1-14
+packages/reader/src/search.ts
+  s_c86777ada0407e::t_92ed4473078d6f 1-276
+packages/typescript/src/components.ts
+  s_c86777ada0407e::t_b313fa2f59a10d 1-93
+packages/typescript/src/index.ts
+  s_c86777ada0407e::t_dbcb97498b3d56 245
+scripts/test-pack.ts
+  s_c86777ada0407e::t_938c8628fb0799 183,199-204
+tests/commands.test.ts
+  s_c86777ada0407e::t_0becfd3ebbb3cf 10
+tests/content.test.ts
+  s_c86777ada0407e::t_cb6ec264358b5a 755-764
+tests/documentation-dependency.test.ts
+  s_c86777ada0407e::t_76370476c3a341 5,11,58-60
+tests/experience.test.ts
+  s_c86777ada0407e::t_07ca573bf5cfcc 1-96
+tests/operations.test.ts
+  s_c86777ada0407e::t_f975e2308a0dea 83
+tests/public.test.ts
+  s_c86777ada0407e::t_24c0982ee917f1 116-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8518cbd6626caf2b6589207e3bcf88a6056ef27c",
+  "prompts": {},
+  "sessions": {
+    "s_22a23ac556190c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23116-8e2d-7940-abfe-92c5d4418559",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

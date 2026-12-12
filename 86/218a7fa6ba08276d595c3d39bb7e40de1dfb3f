@@ -1,0 +1,100 @@
+packages/vite/src/index.ts
+  s_6a569441ce4074::t_455037598eeebc 121
+packages/web/styles/site.css
+  s_6a569441ce4074::t_34ccf4a9b2ec5e 283-288
+packages/site/assets/render-navigation.tsx
+  s_6a569441ce4074::t_db043660ab6a20 11,32,43,151,164-167
+  s_6a569441ce4074::t_746b0a13fd5eb1 168-169,172,181,263
+tests/site-renderers.spec.ts
+  s_6a569441ce4074::t_cb4f5980796de1 299,335-338,410-412
+  s_6a569441ce4074::t_8ff9898f8f6cca 413-414,428
+packages/solid/src/experience.tsx
+  s_6a569441ce4074::t_cb4f5980796de1 211-214,221
+  s_6a569441ce4074::t_0f5afc3b788373 1
+apps/web/content/pages/framework/@locale=zh-CN/custom-layout.md
+  s_6a569441ce4074::t_71f3a9b1376823 101,105
+apps/web/content/pages/framework/@locale=zh-CN/theme-customization.md
+  s_6a569441ce4074::t_cb2dd900911906 1-77
+apps/web/content/pages/site/navigation.md
+  s_6a569441ce4074::t_cb4f5980796de1 56
+apps/web/content/pages/site/@locale=zh-CN/navigation.md
+  s_6a569441ce4074::t_cb4f5980796de1 55
+packages/node/src/load-config.ts
+  s_6a569441ce4074::t_b5ca4e176a850f 211,1257
+packages/core/src/model.ts
+  s_6a569441ce4074::t_b5ca4e176a850f 393-394
+packages/node/src/web-publication.ts
+  s_6a569441ce4074::t_455037598eeebc 530
+packages/node/src/project.ts
+  s_6a569441ce4074::t_69e18434b713f3 2027-2030,2057-2061
+packages/site/assets/render.tsx
+  s_6a569441ce4074::t_db043660ab6a20 51,148-149,361,647
+apps/web/content/products.navigation.ts
+  s_6a569441ce4074::t_71f3a9b1376823 156-161
+packages/web/src/theme.ts
+  s_6a569441ce4074::t_34ccf4a9b2ec5e 134-135
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_9311ef3746825f 94
+packages/node/src/project-symbols.ts
+  s_6a569441ce4074::t_51817d18b67894 194-201,572-579,584
+  s_6a569441ce4074::t_597cece32f45c2 364,437,441-442,444-446,537,540
+  s_6a569441ce4074::t_69e18434b713f3 51,223,567-571,580-583,585-586
+  s_6a569441ce4074::t_6fe7113e55193e 5,14,436,438-440,443,447-457,459-460,536,538-539,541-545,548-549,555-556,561-564
+apps/web/content/pages/framework/custom-layout.md
+  s_6a569441ce4074::t_71f3a9b1376823 102,106
+packages/solid/src/navigation.tsx
+  s_6a569441ce4074::t_34ccf4a9b2ec5e 82-87
+  s_6a569441ce4074::t_9e2a0b9d780238 32
+packages/react/src/navigation.ts
+  s_6a569441ce4074::t_34ccf4a9b2ec5e 100-101,157-161
+  s_6a569441ce4074::t_733878e32c3eed 162,168
+tests/typed-page-source.test.ts
+  s_6a569441ce4074::t_27734294985207 592
+  s_6a569441ce4074::t_9311ef3746825f 596,643,655-656,664-665
+  s_6a569441ce4074::t_455037598eeebc 13,574-591,593-594,631-634,639,644,652-654,657-663
+  s_6a569441ce4074::t_ce8f5acb81d041 624-625,635-638
+  s_6a569441ce4074::t_597cece32f45c2 595,597
+packages/react/src/server.ts
+  s_6a569441ce4074::t_0f5afc3b788373 210
+  s_6a569441ce4074::t_db043660ab6a20 43
+  s_6a569441ce4074::t_032b7f45fcdf5e 211-215,223-224,235,444
+packages/core/src/template.ts
+  s_6a569441ce4074::t_6fe7113e55193e 286-296,298-302
+  s_6a569441ce4074::t_a65e7e35b6264f 297
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_9311ef3746825f 95
+apps/web/content/pages/framework/theme-customization.md
+  s_6a569441ce4074::t_cb2dd900911906 1-78
+packages/node/src/build.ts
+  s_6a569441ce4074::t_455037598eeebc 2,173-176
+packages/react/src/experience.ts
+  s_6a569441ce4074::t_0f5afc3b788373 161-162,176
+tests/fixtures/framework-api.snapshot.json
+  s_08b4b7c7d226e4::t_ad8856f3bd4910 13,15,67,76,132,205
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_19d8b92c7555b1 443,550-557,872,936
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "86218a7fa6ba08276d595c3d39bb7e40de1dfb3f",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

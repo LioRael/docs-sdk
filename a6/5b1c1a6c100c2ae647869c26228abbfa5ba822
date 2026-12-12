@@ -1,0 +1,27 @@
+.changeset/openapi-media-dependencies.md
+  s_34df4e8eda88a6::t_d99aa2f91a2cc2 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_ba07f9f691bac7 45
+packages/openapi/README.md
+  s_34df4e8eda88a6::t_0bd3e67109724a 15
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_af4943bf3f75c2 20-21,254-259,327,330-334,351-352,433-446,458,485-486,557-558,560-562,569,571,575,577
+tests/openapi.test.ts
+  s_34df4e8eda88a6::t_6a2b81391791ef 487-519
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a65b1c1a6c100c2ae647869c26228abbfa5ba822",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

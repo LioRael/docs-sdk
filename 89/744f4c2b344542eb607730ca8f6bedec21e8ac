@@ -1,0 +1,27 @@
+apps/web/content/pages/framework/rendering.md
+  s_7ce949f11c7d93::t_acc52562e2ad6f 21-26
+apps/web/content/pages/get-started/quick-start.md
+  s_7ce949f11c7d93::t_fa0439dcaa53d9 8-10
+apps/web/content/templates/quick-start.template.ts
+  s_7ce949f11c7d93::t_d55ebd7693b2c2 7,43
+packages/cli/docs/framework/rendering.md
+  s_7ce949f11c7d93::t_4af542c515169d 17-22
+packages/cli/docs/get-started/quick-start.md
+  s_7ce949f11c7d93::t_49be8027e3d4c7 3-5,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "89744f4c2b344542eb607730ca8f6bedec21e8ac",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

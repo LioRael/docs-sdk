@@ -1,0 +1,31 @@
+.changeset/portable-hard-line-breaks.md
+  s_34df4e8eda88a6::t_eecb6925d84ec3 1-5
+examples/editor/README.md
+  s_34df4e8eda88a6::t_0693d8173f18c7 5
+examples/editor/src/adapter.ts
+  s_34df4e8eda88a6::t_98c12ef2c14217 39,45-46,68,81-82,121-129
+packages/core/src/content-schema.ts
+  s_34df4e8eda88a6::t_b1f939ddae024b 5,53
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_3d6dbd906d22be 21-22,26-31,520,622,653-654,690
+tests/content.test.ts
+  s_34df4e8eda88a6::t_1fb8d11bcbc1bc 440-460
+tests/editor.spec.ts
+  s_34df4e8eda88a6::t_228d6a4d7e54c5 199-213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e7240b90d62bade0abc6aba0fbce6f1435c3fea5",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_d5d21a2c250468 71,124-125
+  s_34df4e8eda88a6::t_98b4c371e7aba3 126
+tests/impact.test.ts
+  s_34df4e8eda88a6::t_d5d21a2c250468 142-164
+packages/core/src/dependency-impact.ts
+  s_34df4e8eda88a6::t_d5d21a2c250468 1-56
+packages/core/src/impact.ts
+  s_34df4e8eda88a6::t_d5d21a2c250468 1,147-148,236-240,242
+.changeset/transitive-impact.md
+  s_34df4e8eda88a6::t_fd0b7f7baa84e2 1-6
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_a3e29bc2ed4d0e 40-43
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_94fceda776d627 22
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_647da45cfb32e1 36-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aaff75a24242ca6f97257ac10d4e0c77badf63bb",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

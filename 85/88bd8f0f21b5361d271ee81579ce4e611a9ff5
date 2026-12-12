@@ -1,0 +1,33 @@
+.changeset/default-reader-appearance.md
+  s_34df4e8eda88a6::t_e00a858b4a2ae5 1-6
+content/pages/guide/configuration.md
+  s_34df4e8eda88a6::t_9ca69b29692945 91-92
+packages/cli/docs/configuration.md
+  s_34df4e8eda88a6::t_ac0446293108cd 87-88
+packages/solid/assets/client.tsx
+  s_34df4e8eda88a6::t_cc73b5d0273c4a 66-94
+packages/solid/assets/labels.ts
+  s_34df4e8eda88a6::t_2c6e6acb447492 21,64
+packages/solid/assets/render.tsx
+  s_34df4e8eda88a6::t_6c33a3af24ba55 200-202
+packages/solid/assets/style.css
+  s_34df4e8eda88a6::t_55c397f3c14e68 25-37,423-425,665-666
+tests/site.spec.ts
+  s_34df4e8eda88a6::t_4440ece5a9c7a5 295,375-394
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8588bd8f0f21b5361d271ee81579ce4e611a9ff5",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

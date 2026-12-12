@@ -1,0 +1,63 @@
+.changeset/inline-component-examples.md
+  s_734dcfc9ba62e7::t_451eababc33de5 1-7
+tests/site.spec.ts
+  s_734dcfc9ba62e7::t_8269f5e61b6512 194
+  s_734dcfc9ba62e7::t_451eababc33de5 168-170,187,189-190,200-203,220-224,1215,1249-1254
+packages/web/styles/site.css
+  s_734dcfc9ba62e7::t_320e28ebb93192 886,903,910-919,951
+  s_734dcfc9ba62e7::t_451eababc33de5 440,520-541,543,778-885,904-909,920,930,935,939,945-947,952
+packages/site/assets/examples.tsx
+  s_734dcfc9ba62e7::t_320e28ebb93192 5-8,38-96,98-106,109-133,135-222,224-238,240-259,270,283,292,324,331,336,344,348-356,522-531,533-545,547-550,592-596,659,664-674,683
+packages/site/assets/render.tsx
+  s_734dcfc9ba62e7::t_451eababc33de5 1370,1390-1394
+apps/web/content/examples/_components/framework/demo.css
+  s_734dcfc9ba62e7::t_d0125a94b4ac5d 123-132
+apps/web/content/examples/_components/framework/steps.solid.tsx
+  s_734dcfc9ba62e7::t_a6563788ee9b53 1-19
+apps/web/content/examples/_components/framework/surfaces.solid.tsx
+  s_734dcfc9ba62e7::t_766e3a80cf55df 358
+apps/web/content/examples/_components/framework/table.solid.tsx
+  s_734dcfc9ba62e7::t_33eeb706e506d7 1-28
+apps/web/content/extensions/framework-examples.extension.ts
+  s_734dcfc9ba62e7::t_9281783cd0b8e0 1,8-9,23,109,112-113,146,189-213,238-245
+apps/web/content/pages/framework/components/content/@locale=zh-CN/steps.mdx
+  s_734dcfc9ba62e7::t_276269fdd4ec48 10
+apps/web/content/pages/framework/components/content/steps.mdx
+  s_734dcfc9ba62e7::t_6512d488c8efd4 10
+apps/web/localization.ts
+  s_734dcfc9ba62e7::t_fee22dc41f2788 67-71
+packages/core/src/markdown.ts
+  s_734dcfc9ba62e7::t_feece9eff9b039 199-202,204,218-219,341,348
+packages/core/src/source-reference.ts
+  s_734dcfc9ba62e7::t_3fe207920d001c 220-221,286,336
+packages/site/src/web.ts
+  s_734dcfc9ba62e7::t_8d4b7ec3a1eb82 206-213
+packages/web/src/labels.ts
+  s_734dcfc9ba62e7::t_aba189a6b54e65 89-93,197-201,284-288
+tests/contextual-example.spec.ts
+  s_734dcfc9ba62e7::t_4590fb6a57b4ad 95
+tests/notion-button.spec.ts
+  s_734dcfc9ba62e7::t_19c798d9508a11 176-185
+tests/official-ui-reference.spec.ts
+  s_734dcfc9ba62e7::t_6e4b6da9ba2673 25-132,174-181,288-295
+tests/registered-examples.spec.ts
+  s_734dcfc9ba62e7::t_43d134cdc73ee9 112,199-203,209-213,238-242
+tests/source-references.test.ts
+  s_734dcfc9ba62e7::t_c81118a47c1170 62,76-77,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8ab965618eff8dbe2d724d99863f838c7ca6ae99",
+  "prompts": {},
+  "sessions": {
+    "s_734dcfc9ba62e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d8d-fe9c-7810-be8c-f999ab040dff",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

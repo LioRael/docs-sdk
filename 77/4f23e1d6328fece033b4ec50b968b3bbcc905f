@@ -1,0 +1,23 @@
+tests/compact-navigation.test.ts
+  s_34df4e8eda88a6::t_c1805547df360d 37,69,102,104-105
+packages/cli/docs/configuration.md
+  s_34df4e8eda88a6::t_c1805547df360d 151
+tests/editions.test.ts
+  s_34df4e8eda88a6::t_c1805547df360d 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "774f23e1d6328fece033b4ec50b968b3bbcc905f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_8d2e00baa00f2c 52
+tests/mcp-client.test.ts
+  s_34df4e8eda88a6::t_d893c506cac94f 372-378,423-429,469-473,477-478
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_61992dfa7957b2 80-99,583-585,662-664
+.changeset/semantic-result-schemas.md
+  s_34df4e8eda88a6::t_d893c506cac94f 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4dc8bb3fcd528a98bd5b21c6494bf960b94f8364",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

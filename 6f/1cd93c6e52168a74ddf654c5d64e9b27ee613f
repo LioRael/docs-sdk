@@ -1,0 +1,75 @@
+packages/create/hosts/next/lib/docs-page.js
+  s_3431c88dbb6dee::t_138acdbca759d0 3-4,16
+packages/create/hosts/react/page.mjs
+  s_3431c88dbb6dee::t_0e4bdac6ee5c89 5,10
+packages/create/hosts/react/server.mjs
+  s_3431c88dbb6dee::t_0e4bdac6ee5c89 48-52,112-113,148-149,152-159,187-191
+  s_3431c88dbb6dee::t_d0cc98d5d2b64c 10,194,200
+packages/create/hosts/react/build.mjs
+  s_3431c88dbb6dee::t_138acdbca759d0 5,11
+packages/node/src/island-runtime.ts
+  s_3431c88dbb6dee::t_167fd2faeb895f 1-67
+tests/web-foundation.test.ts
+  s_3431c88dbb6dee::t_4859128c2bd95e 359-416
+scripts/test-framework-pack.ts
+  s_3431c88dbb6dee::t_4859128c2bd95e 151,199,206-211,243-245
+packages/next/src/build.ts
+  s_3431c88dbb6dee::t_138acdbca759d0 14,62
+packages/create/hosts/react/client.mjs
+  s_3431c88dbb6dee::t_0e4bdac6ee5c89 16,19-25
+  s_3431c88dbb6dee::t_19191e08139d7c 2,4-5,8-15,17-18,26
+tests/fixtures/content-dx-package/index.mjs
+  s_3431c88dbb6dee::t_4fc87f0dedb1fc 1,7-13
+packages/react/src/client.ts
+  s_3431c88dbb6dee::t_138acdbca759d0 11,15
+tests/fixtures/content-dx-package/client.mjs
+  s_3431c88dbb6dee::t_167fd2faeb895f 3-4
+  s_3431c88dbb6dee::t_4fc87f0dedb1fc 1-2,5-8
+tests/package-islands.spec.ts
+  s_3431c88dbb6dee::t_167fd2faeb895f 92-99,104,108
+  s_3431c88dbb6dee::t_4fc87f0dedb1fc 1-12,17-23,29-32,40-41,56,61-62,67,71-82,86-91,100-103,105-107,109-119
+  s_3431c88dbb6dee::t_5f4ac43ec8fd39 13-16,24-28,33-39,42-55,57-60,63-66,68-70,83-85
+packages/node/src/web-publication.ts
+  s_3431c88dbb6dee::t_138acdbca759d0 13,87,261,323
+packages/site/assets/components.tsx
+  s_3431c88dbb6dee::t_167fd2faeb895f 4-9,12-25,27-34
+packages/react/src/server.ts
+  s_3431c88dbb6dee::t_138acdbca759d0 77,90,199
+tests/fixtures/content-dx-package/package.json
+  s_3431c88dbb6dee::t_4fc87f0dedb1fc 6-10
+apps/web/content/pages/framework/hosts.mdx
+  s_3431c88dbb6dee::t_4859128c2bd95e 54-61
+packages/react/src/reading.ts
+  s_3431c88dbb6dee::t_167fd2faeb895f 3,6,48,54-77
+  s_3431c88dbb6dee::t_898581d1430ec0 78
+packages/core/src/components.ts
+  s_3431c88dbb6dee::t_638eab70bea4c4 343-351
+packages/node/src/index.ts
+  s_3431c88dbb6dee::t_c16f3ccc0ce2ad 5
+packages/node/src/load-config.ts
+  s_3431c88dbb6dee::t_63ae8fa5e517c1 35,51,427,429-432,434-445
+packages/node/src/package-islands.ts
+  s_3431c88dbb6dee::t_3ae28db642761e 1-89
+packages/site/src/adapter.ts
+  s_3431c88dbb6dee::t_cd41212a28fb81 1
+packages/web/src/island-adapter.ts
+  s_3431c88dbb6dee::t_d2b355511be0a6 50-105
+scripts/test-installed-extension.ts
+  s_3431c88dbb6dee::t_ef811215403fb7 26,52,57,109,128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6f1cd93c6e52168a74ddf654c5d64e9b27ee613f",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

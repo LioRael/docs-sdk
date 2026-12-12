@@ -1,0 +1,57 @@
+packages/core/src/navigation.ts
+  s_82470075271117::t_4d90ab665b9d46 1,62-65
+  s_82470075271117::t_3f0f766760d90d 5-6,10-11,43,55-56,59,61
+packages/reader/src/document-reader.ts
+  s_82470075271117::t_3f0f766760d90d 7-8,59,140-143,145-153,159-162
+  s_82470075271117::t_7338600a74b20e 144
+tests/navigation-views.test.ts
+  s_82470075271117::t_e55f38159307ff 51-63,74-75,95-101,112-113
+packages/reader/src/index.ts
+  s_82470075271117::t_3f0f766760d90d 13
+packages/core/src/edition-model.ts
+  s_82470075271117::t_ab5fcbc7efe9fe 126
+tests/general-dimensions.test.ts
+  s_82470075271117::t_bd0e4c3e404451 35
+packages/cli/src/web.ts
+  s_82470075271117::t_c4a97f4463d3ca 347
+  s_82470075271117::t_7338600a74b20e 359
+packages/solid/src/navigation.ts
+  s_82470075271117::t_27d61e511c08f2 8-27,41-60,62-69,71-72,76-94
+packages/core/README.md
+  s_82470075271117::t_f921890e1eddb6 132
+packages/solid/src/runtime.ts
+  s_82470075271117::t_d06383b4c42ba3 55
+packages/solid/src/scroll-spy.ts
+  s_82470075271117::t_4b04468547f924 34,53-54
+packages/site-solid/assets/style.css
+  s_82470075271117::t_474817e25722a5 236-240
+packages/reader/src/directory-navigation.ts
+  s_82470075271117::t_3f0f766760d90d 1-100
+packages/reader/src/outline.ts
+  s_82470075271117::t_2cf8a2624d9efc 4,13,30-31,39,43-45,47-53
+packages/site-solid/assets/render.tsx
+  s_82470075271117::t_112b32d19ca9e5 4,7,70,75,109,134,160
+packages/solid/README.md
+  s_82470075271117::t_12059e1285c631 47,66
+  s_82470075271117::t_a3609ae085860b 65
+tests/navigation-host.spec.ts
+  s_82470075271117::t_fd8c82144454c7 63-106
+packages/reader/src/content-schema.ts
+  s_82470075271117::t_e63c0c511afddf 288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b28b832b0d273d8954a5dd7cf4155a8327a74987",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": null
+    }
+  }
+}

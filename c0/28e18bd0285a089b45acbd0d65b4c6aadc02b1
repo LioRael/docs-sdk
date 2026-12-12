@@ -1,0 +1,52 @@
+packages/site/assets/render.tsx
+  s_6a569441ce4074::t_b43b20a0115caa 21-26,651-676,678-681,1245-1282,1324-1332,1550,1557,1564,1582,1584-1586,1589
+  s_6a569441ce4074::t_12ec59e5d9ecc5 361,363-364,590-591,608,700,727,1211,1222,1235,1243-1244,1283-1284,1286,1322-1323,1333-1334,1384
+  s_6a569441ce4074::t_a69575f3b0142d 1403,1426
+  s_6a569441ce4074::t_a01f032b7d24f4 47,362
+packages/site/src/web.ts
+  s_6a569441ce4074::t_62adac6adbc65c 9-13,170,172,175,178
+  s_6a569441ce4074::t_805fed53c5a846 8
+packages/site/assets/react-render.ts
+  s_6a569441ce4074::t_a69575f3b0142d 209,260-264
+  s_6a569441ce4074::t_12ec59e5d9ecc5 16,165
+packages/site/assets/scoped-themes.ts
+  s_6a569441ce4074::t_a69575f3b0142d 12,71-83,102
+tests/fixtures/site-renderer-project.ts
+  s_6a569441ce4074::t_a69575f3b0142d 23-39,66
+tests/site-renderers.spec.ts
+  s_6a569441ce4074::t_a69575f3b0142d 128,149-160
+packages/node/src/project-discovery.ts
+  s_6a569441ce4074::t_62adac6adbc65c 30-34,63,89
+packages/web/src/theme.ts
+  s_6a569441ce4074::t_12ec59e5d9ecc5 9-21,118-119,185,219-222,226
+  s_6a569441ce4074::t_b43b20a0115caa 223-225
+  s_6a569441ce4074::t_c2980d199b7806 227-229
+packages/react/src/server.ts
+  s_6a569441ce4074::t_b43b20a0115caa 23-27,237,314-320,346-350,386-417
+  s_6a569441ce4074::t_12ec59e5d9ecc5 244-246,305,307-313,321-322,339-340,344,371,382,418
+  s_6a569441ce4074::t_3d0a04e3f79c55 22
+packages/site/assets/route-transition.ts
+  s_6a569441ce4074::t_a69575f3b0142d 9,11,42-43
+packages/react/src/theme.ts
+  s_6a569441ce4074::t_9a2f1670c84348 19-20
+packages/node/src/host-project.ts
+  s_6a569441ce4074::t_e1fb1f2fc80468 34-35
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_fe50385ae7b5ad 13,24,26,30-31,33,37,39,41,45,55,62,76,78,83,88,98,125,171,176,200,205,211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c028e18bd0285a089b45acbd0d65b4c6aadc02b1",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

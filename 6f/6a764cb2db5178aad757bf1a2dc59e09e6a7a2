@@ -1,0 +1,43 @@
+apps/web/content/pages/framework/theme-customization.md
+  s_6a569441ce4074::t_e7146bfda8f662 76
+  s_6a569441ce4074::t_48435e0a2b7230 40,61
+  s_6a569441ce4074::t_324c9fb2dc7014 38,46-47,49,67-71
+  s_6a569441ce4074::t_698e35ffa32d89 72-73
+apps/web/content/pages/framework/@locale=zh-CN/theme-customization.md
+  s_6a569441ce4074::t_a95a98428a0afa 75
+  s_6a569441ce4074::t_b0fe6d5903a91a 37,45-46,48,66-70
+  s_6a569441ce4074::t_48435e0a2b7230 39,60
+  s_08b4b7c7d226e4::t_f220d0370003e5 71-72
+tests/official-examples.test.ts
+  s_6a569441ce4074::t_a95a98428a0afa 25,55-57,59-60,76,79
+  s_6a569441ce4074::t_2e09b3cba1d1e4 26,29
+  s_6a569441ce4074::t_48435e0a2b7230 3,11-23,34-38,42-50,52-54,61-62,67-70,75,85
+  s_6a569441ce4074::t_448b8b6f4b6a4a 51,71-74
+  s_6a569441ce4074::t_b0fe6d5903a91a 24,27-28,30-33,39-41,58
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_076a855dce6970 555
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6f6a764cb2db5178aad757bf1a2dc59e09e6a7a2",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

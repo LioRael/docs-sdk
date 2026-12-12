@@ -1,0 +1,39 @@
+scripts/test-framework-pack.ts
+  s_279eb3c9b01ece::t_11e4016fa499e2 1,493-495
+scripts/test-site-footprint.ts
+  s_279eb3c9b01ece::t_11e4016fa499e2 11,260
+  s_279eb3c9b01ece::t_6789f911e9cf9b 6
+scripts/packed-install.ts
+  s_279eb3c9b01ece::t_11e4016fa499e2 3,10-20
+  s_279eb3c9b01ece::t_091a4d0ad16ff3 21-22
+scripts/test-vite-pack.ts
+  s_279eb3c9b01ece::t_11e4016fa499e2 1,17-18
+.github/workflows/ci.yml
+  s_279eb3c9b01ece::t_11e4016fa499e2 62,64,66,72
+.github/workflows/publish.yml
+  s_279eb3c9b01ece::t_11e4016fa499e2 42-43
+AGENTS.md
+  s_279eb3c9b01ece::t_7b7858d5bdd43a 10
+README.md
+  s_279eb3c9b01ece::t_52ef2d71ab480f 46
+package.json
+  s_279eb3c9b01ece::t_d37e4aa0a26d09 20,66
+tsdown.config.mjs
+  s_279eb3c9b01ece::t_de76f5d63e2856 3,14-15,18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "64b5dcd5804f8f01f483de57fb07e45ef77c17d6",
+  "prompts": {},
+  "sessions": {
+    "s_279eb3c9b01ece": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2441b-a80d-7ed2-af6a-74b95c6efa95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

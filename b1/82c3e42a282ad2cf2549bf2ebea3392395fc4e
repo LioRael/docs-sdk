@@ -1,0 +1,21 @@
+docs/design-audit/architecture-clauses.md
+  s_82470075271117::t_fbdf300682268a 948
+docs/design-audit/runtime-template.md
+  s_82470075271117::t_2238749578c2b8 66-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b182c3e42a282ad2cf2549bf2ebea3392395fc4e",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

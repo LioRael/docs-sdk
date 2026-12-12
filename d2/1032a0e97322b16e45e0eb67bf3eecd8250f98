@@ -1,0 +1,92 @@
+README.md
+  s_e2850f6967d416::t_fa9bdbd2c41bc2 373-376,390
+  s_e2850f6967d416::t_35b3ebbed4077c 391
+packages/solid/src/theme.ts
+  s_e2850f6967d416::t_bf4df43e3d3ed3 1-26
+packages/cli/src/operations.ts
+  s_e2850f6967d416::t_bf4df43e3d3ed3 241
+packages/solid/src/index.ts
+  s_e2850f6967d416::t_a23390ac3659f1 1-2,19,21,348-350,352-356,358-359,379,383,387-388
+  s_e2850f6967d416::t_bf4df43e3d3ed3 235,346
+  s_e2850f6967d416::t_89a9058e50eacf 347,351,357
+packages/solid/assets/client.tsx
+  s_e2850f6967d416::t_a23390ac3659f1 1,23
+packages/cli/src/web.ts
+  s_e2850f6967d416::t_a23390ac3659f1 1,16,175,451
+  s_e2850f6967d416::t_bf4df43e3d3ed3 41,257-259
+packages/core/package.json
+  s_e2850f6967d416::t_a23390ac3659f1 58-61
+skills/docs-sdk/SKILL.md
+  s_e2850f6967d416::t_a23390ac3659f1 37-40
+tests/theme.spec.ts
+  s_e2850f6967d416::t_3ca75a935d1ede 1-67
+packages/cli/skills/docs-sdk/SKILL.md
+  s_e2850f6967d416::t_a23390ac3659f1 37-40
+starter/README.md
+  s_e2850f6967d416::t_a23390ac3659f1 69-72
+packages/create/template/README.md
+  s_e2850f6967d416::t_a23390ac3659f1 11-14
+tests/editions.test.ts
+  s_e2850f6967d416::t_a23390ac3659f1 53
+packages/cli/docs/configuration.md
+  s_e2850f6967d416::t_a23390ac3659f1 87-144,146-153,155,158,160,164,168
+  s_e2850f6967d416::t_378c12b2037d5c 145,154
+content/pages/guide/configuration.md
+  s_e2850f6967d416::t_a23390ac3659f1 91-148,150-157,159,162,164,168,172
+  s_e2850f6967d416::t_e69e96fc54bf35 149,158
+packages/cli/src/templates.ts
+  s_e2850f6967d416::t_a23390ac3659f1 95
+packages/core/src/theme.ts
+  s_e2850f6967d416::t_bf4df43e3d3ed3 1-152
+packages/site/src/config.ts
+  s_e2850f6967d416::t_a23390ac3659f1 1
+packages/solid/assets/appearance.tsx
+  s_e2850f6967d416::t_a23390ac3659f1 1,9-13
+packages/solid/assets/style.css
+  s_e2850f6967d416::t_a23390ac3659f1 3-11,15-16,51-53,60,81,92,117,119,121,166,186-187,190,193,196,201,211,230,280,314,341,343,346,367,391-392,395-396,398,422,424-425,446,452,463,475,488,506,544,563,578,583,591,609,624,637,652,661,666,684,708,719,745,762-763,765,784,798,814-819
+packages/solid/assets/render.tsx
+  s_e2850f6967d416::t_bf4df43e3d3ed3 150
+  s_e2850f6967d416::t_a23390ac3659f1 3,49,127-128,130-132,179,188,208,211
+packages/solid/README.md
+  s_e2850f6967d416::t_a23390ac3659f1 5
+tests/fixtures/theme-site/site/article.css
+  s_e2850f6967d416::t_3ca75a935d1ede 1-4
+tests/fixtures/theme-site/site/theme.tsx
+  s_e2850f6967d416::t_3ca75a935d1ede 1-6
+packages/cli/src/config.ts
+  s_e2850f6967d416::t_a23390ac3659f1 1-2,26
+.changeset/theme-foundation.md
+  s_e2850f6967d416::t_5e69731d8c0cd1 1-9
+package.json
+  s_e2850f6967d416::t_5e474d90e7d169 22
+packages/solid/assets/preference.ts
+  s_e2850f6967d416::t_482729be45575d 1-32
+scripts/compare-theme.ts
+  s_e2850f6967d416::t_f3bc1ec1e2f8f3 1-42
+scripts/test-pack.ts
+  s_e2850f6967d416::t_f570b4dd54fa37 123-135
+tests/fixtures/theme-site/content/pages/guide/start.md
+  s_e2850f6967d416::t_bcca7994c9b1f9 1-9
+tests/fixtures/theme-site/docs.config.ts
+  s_e2850f6967d416::t_372a71fae9fd06 1-11
+tests/fixtures/theme-site/site/style.css
+  s_e2850f6967d416::t_b7e5a24d04ab68 1
+tests/theme.test.ts
+  s_e2850f6967d416::t_b9eaaa15d31a22 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d21032a0e97322b16e45e0eb67bf3eecd8250f98",
+  "prompts": {},
+  "sessions": {
+    "s_e2850f6967d416": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22262-a853-7a23-80ce-26ab185cb1ae",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

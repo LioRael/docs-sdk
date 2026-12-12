@@ -1,0 +1,47 @@
+packages/site/assets/client.tsx
+  s_9af15ee1996904::t_d2bf94ced1bc3e 2,40-42,103
+  s_9af15ee1996904::t_c266ce8e119d7f 71,73-91,94-100
+  s_9af15ee1996904::t_468a16a9ceb425 43-44,102,105
+packages/site/src/web.ts
+  s_9af15ee1996904::t_468a16a9ceb425 71,102
+  s_9af15ee1996904::t_85033e2177ab56 47-48
+tests/site-island-preview.spec.ts
+  s_9af15ee1996904::t_6155c9fd35ed65 18-19,23-24
+  s_9af15ee1996904::t_b3d18b2f7287a9 64-66
+  s_9af15ee1996904::t_85a41e3b7c7baf 1-17,20-22,25-63,67-80
+packages/site/assets/virtual.d.ts
+  s_9af15ee1996904::t_468a16a9ceb425 23-26
+  s_9af15ee1996904::t_d2bf94ced1bc3e 22
+packages/site/README.md
+  s_9af15ee1996904::t_db9828e5cafd74 12-17
+packages/site/assets/render.tsx
+  s_9af15ee1996904::t_315910d3ff750e 454,458
+  s_9af15ee1996904::t_11fd2961875070 402,404
+packages/site/assets/island-plan.ts
+  s_9af15ee1996904::t_b3d18b2f7287a9 49,53,71
+packages/solid/src/theme.ts
+  s_9af15ee1996904::t_468a16a9ceb425 11-14
+packages/site/assets/components.tsx
+  s_9af15ee1996904::t_468a16a9ceb425 39-45
+packages/solid/src/render.ts
+  s_9af15ee1996904::t_468a16a9ceb425 1,10-11,16-31,37-38,40,46-49,66
+packages/site/src/adapter.ts
+  s_9af15ee1996904::t_468a16a9ceb425 279,293-294,297,501,572
+  s_9af15ee1996904::t_d2bf94ced1bc3e 295-296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a9f7abe9687e5aa690cfeeae407083ce04fcff95",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

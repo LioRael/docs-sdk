@@ -1,0 +1,49 @@
+content/pages/guide/configuration.md
+  s_e2850f6967d416::t_8e8bfec9d1396b 123-125,140,142-143,145,159
+  s_e2850f6967d416::t_304011852812a9 141
+packages/core/src/theme.ts
+  s_e2850f6967d416::t_e2520f546be4bb 3,19-21,25,27,29-30,38-41,44,80,83-86,110
+  s_e2850f6967d416::t_2f9d4459ceb0b7 22-23
+packages/solid/assets/style.css
+  s_e2850f6967d416::t_e2520f546be4bb 59,68,85,91,138,149,175,179,199,201,210,229,242,253,272,278,289,345-349,387,406,426,440,559,592,598,617,658,673,691,825-834
+packages/solid/assets/render.tsx
+  s_e2850f6967d416::t_8e8bfec9d1396b 6,48,202
+packages/solid/assets/highlight.ts
+  s_e2850f6967d416::t_8e8bfec9d1396b 2-7,24-29,41-42,48,67-71,73-76,78-80,87
+  s_e2850f6967d416::t_a646b815f5a2c2 81-86,88
+packages/cli/docs/configuration.md
+  s_e2850f6967d416::t_8e8bfec9d1396b 119-121,136,138-139,141,155
+  s_e2850f6967d416::t_8942343ce2fd93 137
+packages/solid/src/theme.ts
+  s_e2850f6967d416::t_8e8bfec9d1396b 1-9
+tests/highlight.test.ts
+  s_e2850f6967d416::t_8e8bfec9d1396b 37-58
+tests/theme.spec.ts
+  s_e2850f6967d416::t_8e8bfec9d1396b 33-41
+tests/theme.test.ts
+  s_e2850f6967d416::t_8e8bfec9d1396b 9,12,17-19,34
+packages/solid/src/index.ts
+  s_e2850f6967d416::t_8e8bfec9d1396b 2,21-22,360-362
+tests/fixtures/theme-site/content/pages/guide/start.md
+  s_e2850f6967d416::t_8e8bfec9d1396b 11
+  s_e2850f6967d416::t_6a7e07dcd76d15 7-8
+tests/fixtures/theme-site/docs.config.ts
+  s_e2850f6967d416::t_8e8bfec9d1396b 5,11
+  s_e2850f6967d416::t_fc73a01df45dac 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "248df4fb910de22736562dc7c1e815bb7b0888e9",
+  "prompts": {},
+  "sessions": {
+    "s_e2850f6967d416": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22262-a853-7a23-80ce-26ab185cb1ae",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

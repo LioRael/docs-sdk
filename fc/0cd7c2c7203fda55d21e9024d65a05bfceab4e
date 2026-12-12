@@ -1,0 +1,124 @@
+tests/react-example.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,9-10
+apps/playground/package.json
+  s_7ce949f11c7d93::t_71cc25e355c6e5 1-18
+tests/editions.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,4,27
+tests/starter.test.ts
+  s_7ce949f11c7d93::t_a51f27e5c0feab 18-19
+docs/official-content-audit.md
+  s_7ce949f11c7d93::t_86eae374947a3e 1-26
+tests/apply-safety.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,4,17
+scripts/bench.ts
+  s_7ce949f11c7d93::t_3829636a92169d 18,68,71
+tests/site.spec.ts
+  s_7ce949f11c7d93::t_3829636a92169d 9,114-115,797
+tests/migrate.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,288-289
+package.json
+  s_7ce949f11c7d93::t_71cc25e355c6e5 6,17-18,20,24,31-33
+apps/web/docs.config.ts
+  s_7ce949f11c7d93::t_71cc25e355c6e5 1-18
+tsconfig.json
+  s_7ce949f11c7d93::t_71cc25e355c6e5 8
+tests/web-cache.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,7,72,128
+tests/edition-urls.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,4,92
+tests/fixtures/playground.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1-12
+apps/web/package.json
+  s_7ce949f11c7d93::t_71cc25e355c6e5 1-17
+.github/actions/docs-impact/action.yml
+  s_7ce949f11c7d93::t_a51f27e5c0feab 7-9,11,34,39-44,50,57
+tests/dev.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,5,45
+tests/workflow.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,146
+scripts/starter.ts
+  s_7ce949f11c7d93::t_a51f27e5c0feab 1,13-16,23-24,31-32
+AGENTS.md
+  s_7ce949f11c7d93::t_a51f27e5c0feab 23,26-27,39,50
+apps/web/content/pages/_meta.json
+  s_7ce949f11c7d93::t_71cc25e355c6e5 1
+vercel.json
+  s_7ce949f11c7d93::t_a51f27e5c0feab 1-7
+tests/edit-session.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,114-115,118,122-123
+tests/embedded-solid.spec.ts
+  s_7ce949f11c7d93::t_3829636a92169d 15
+tests/playground.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 37
+tests/fumadocs-site.spec.ts
+  s_7ce949f11c7d93::t_3829636a92169d 16
+tests/translations.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,4,18
+.github/workflows/ci.yml
+  s_7ce949f11c7d93::t_a51f27e5c0feab 25,27-38,43-46,48
+tests/frontmatter.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,4,16
+scripts/bench-cli-search-memory.mjs
+  s_7ce949f11c7d93::t_3829636a92169d 11
+tests/public.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,4,17
+tests/impact-fallback.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,15
+.gitignore
+  s_7ce949f11c7d93::t_71cc25e355c6e5 6
+scripts/playground-inputs.mjs
+  s_7ce949f11c7d93::t_71cc25e355c6e5 1-7
+tests/theme.spec.ts
+  s_7ce949f11c7d93::t_3829636a92169d 154-155
+tests/openapi.test.ts
+  s_7ce949f11c7d93::t_55be575df49f40 29,37,393,406,429
+  s_7ce949f11c7d93::t_3829636a92169d 15
+apps/web/redirects.ts
+  s_7ce949f11c7d93::t_71cc25e355c6e5 1-25
+tests/semantic.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 108,128,148
+tests/commands.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 6
+tests/impact.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 11,82,95
+tests/site-mount.spec.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,13
+tests/contracts.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 12,140
+tests/compact-navigation.test.ts
+  s_7ce949f11c7d93::t_3829636a92169d 1,4,22,88
+bun.lock
+  s_7ce949f11c7d93::t_b2ee078c408786 31-56,912-915
+examples/embedded-solid/README.md
+  s_7ce949f11c7d93::t_828bb5d9a12857 3
+examples/embedded-solid/vite.config.ts
+  s_7ce949f11c7d93::t_944e99a0521d1f 25
+examples/fumadocs/src/coverage.ts
+  s_7ce949f11c7d93::t_93dddb26d859e5 29
+examples/react/README.md
+  s_7ce949f11c7d93::t_0c5d59074c4fa9 15
+examples/react/vercel/build.mjs
+  s_7ce949f11c7d93::t_250a129a06eadc 9
+scripts/bench-site.ts
+  s_7ce949f11c7d93::t_32a130a149f6ef 7,32,38
+tests/fumadocs-loader.test.ts
+  s_7ce949f11c7d93::t_aa15d64559f811 56
+tests/source-composition.test.ts
+  s_7ce949f11c7d93::t_75f140ee8fb642 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fc0cd7c2c7203fda55d21e9024d65a05bfceab4e",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

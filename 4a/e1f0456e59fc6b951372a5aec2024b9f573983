@@ -1,0 +1,42 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_e0207ab038ef29 25
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_e0207ab038ef29 59-62
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_e0207ab038ef29 4-5,8,81-83
+  s_34df4e8eda88a6::t_155cc2cef5692f 232
+packages/core/src/template.ts
+  s_34df4e8eda88a6::t_e0207ab038ef29 101-104,111-112,115
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_e0207ab038ef29 4,115-121,184,226-228
+packages/core/src/outputs.ts
+  s_34df4e8eda88a6::t_e0207ab038ef29 103,135,141-148,163
+.changeset/published-links.md
+  s_34df4e8eda88a6::t_e0207ab038ef29 1-6
+packages/cli/docs/authoring.md
+  s_34df4e8eda88a6::t_e0207ab038ef29 53-56
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_e0207ab038ef29 95
+tests/public.test.ts
+  s_34df4e8eda88a6::t_e0207ab038ef29 89-90
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_e0207ab038ef29 3,6,83
+tests/redirects.test.ts
+  s_34df4e8eda88a6::t_e0207ab038ef29 128-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ae1f0456e59fc6b951372a5aec2024b9f573983",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

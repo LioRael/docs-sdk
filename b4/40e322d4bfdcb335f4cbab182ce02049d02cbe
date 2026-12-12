@@ -1,0 +1,309 @@
+apps/web/content/pages/framework/@locale=zh-CN/extensions.md
+  s_6c5624fa96c12e::t_efc237bd62a698 66,109-114
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/reading-progress.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-26,43-49
+apps/web/content/pages/sdk/reader.md
+  s_6c5624fa96c12e::t_efc237bd62a698 20-21,49-50,85-89
+apps/web/content/pages/framework/components/content/@locale=zh-CN/cards.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-26,37-43
+apps/web/content/pages/framework/components/content/@locale=zh-CN/heading.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-27,38-45
+apps/web/content/pages/framework/components/examples/playground.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 45-51
+apps/web/content/pages/framework/components/disclosure/accordion.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-30,43-52
+apps/web/content/pages/framework/events.md
+  s_6c5624fa96c12e::t_efc237bd62a698 2
+apps/web/content/pages/framework/rendering.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 14,86-89,93-116,153-164
+docs/source-catalog-adapters.md
+  s_6c5624fa96c12e::t_efc237bd62a698 24-27
+package.json
+  s_6c5624fa96c12e::t_efc237bd62a698 14-15
+apps/web/content/pages/framework/components/content/callout.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-26,37-42
+apps/web/content/pages/framework/components/content/heading.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-28,39-46
+apps/web/content/pages/framework/primitives/application.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 31-40,53-63
+apps/web/content/pages/framework/components/document/document.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 23-33,48-58,69-75
+apps/web/content/pages/framework/components/navigation/dimension-picker.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-23,36-39
+apps/playground/content/pages/guide/authoring.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 9,22-27
+examples/embedded-solid/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 15-18
+apps/web/content/pages/framework/hosts.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 111-117,129-135
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/playground.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 44-50
+apps/web/content/pages/framework/components/content/type-table.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 28-33
+examples/next/content/pages/guide/profile-variants.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 4-9
+apps/web/content/pages/framework/components/references/@locale=zh-CN/api-reference.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-29,42-50
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/document-navigation.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-27,40-45
+apps/web/content/pages/framework/components/content/@locale=zh-CN/steps.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-31,42-53
+packages/core/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 57-62,65,94-121,148-156
+starter/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 90-91
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 110-116,128-134
+apps/web/content/pages/framework/behaviors/reading.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22
+apps/web/content/pages/framework/@locale=zh-CN/generation.md
+  s_6c5624fa96c12e::t_efc237bd62a698 31
+apps/web/content/pages/framework/components/code/code-group.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 23-44,58-85
+apps/web/content/pages/framework/components/document/@locale=zh-CN/search.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-27,41,44-62
+apps/web/content/pages/framework/components/reading/reading-progress.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-27,44-50
+apps/web/content/pages/sdk/@locale=zh-CN/linker.md
+  s_6c5624fa96c12e::t_efc237bd62a698 21-23
+apps/web/content/pages/framework/components/references/reference-link.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-25,36-40
+docs/mdx-components.md
+  s_6c5624fa96c12e::t_efc237bd62a698 32,71-76,84-85
+apps/web/content/pages/framework/components/content/table.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-37,48-64
+apps/web/content/pages/site/content-components.md
+  s_6c5624fa96c12e::t_efc237bd62a698 16,22
+apps/web/content/pages/framework/primitives/@locale=zh-CN/interactive.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 46-57,72-86
+apps/web/content/pages/framework/components/content/@locale=zh-CN/file-list.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-31,42-53
+apps/web/content/pages/framework/components/document/@locale=zh-CN/document-content.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-30,45-53
+apps/playground/content/_notes/embedded-help.md
+  s_6c5624fa96c12e::t_efc237bd62a698 4-7
+apps/web/content/pages/sdk/@locale=zh-CN/reader.md
+  s_6c5624fa96c12e::t_efc237bd62a698 19-20,48-49,84-88
+apps/web/content/pages/framework/components/disclosure/@locale=zh-CN/media-zoom.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-29,42-51
+apps/web/content/pages/framework/components/references/@locale=zh-CN/reference-link.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-24,35-39
+apps/web/content/pages/framework/generation.md
+  s_6c5624fa96c12e::t_efc237bd62a698 32
+apps/web/content/pages/framework/behaviors/navigation.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 26-28
+apps/web/content/pages/site/@locale=zh-CN/navigation.md
+  s_6c5624fa96c12e::t_efc237bd62a698 46-53
+apps/web/content/pages/framework/components/code/copy.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-25,38-42
+apps/web/content/pages/framework/components/disclosure/tabs.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-30,43-52
+apps/web/content/pages/agent/maintenance.md
+  s_6c5624fa96c12e::t_efc237bd62a698 2
+docs/gitbook-migration.md
+  s_6c5624fa96c12e::t_efc237bd62a698 15-19
+apps/web/content/pages/framework/components/code/@locale=zh-CN/code-group.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-43,57-84
+apps/web/content/pages/framework/behaviors/@locale=zh-CN/reading.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/navigation-tree.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-27,41-47
+apps/web/content/pages/framework/primitives/content.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 43-56,67-80
+docs/documentation-dependencies.md
+  s_6c5624fa96c12e::t_efc237bd62a698 73-75,151-154
+apps/web/content/pages/site/access.md
+  s_6c5624fa96c12e::t_efc237bd62a698 37,39,84
+docs/source-provider-lifecycle.md
+  s_6c5624fa96c12e::t_efc237bd62a698 26-34,49-54
+apps/web/content/pages/framework/components/disclosure/media-zoom.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-30,43-52
+apps/web/content/pages/framework/@locale=zh-CN/application.md
+  s_6c5624fa96c12e::t_efc237bd62a698 23-26
+apps/web/content/pages/framework/components/content/@locale=zh-CN/media.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-25,36-41
+apps/web/content/pages/framework/content-primitives.md
+  s_6c5624fa96c12e::t_efc237bd62a698 17-41,52-76,96-115,130-149
+apps/web/content/pages/site/@locale=zh-CN/access.md
+  s_6c5624fa96c12e::t_efc237bd62a698 36,38,83
+apps/web/content/pages/framework/application.md
+  s_6c5624fa96c12e::t_efc237bd62a698 23-26
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/dimension-picker.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 19-22,35-38
+apps/web/content/pages/framework/components/navigation/document-navigation.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 23-28,41-46
+apps/web/content/pages/sdk/composition.md
+  s_6c5624fa96c12e::t_efc237bd62a698 15-19
+apps/web/content/pages/framework/components/references/api-reference.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-30,43-51
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6c5624fa96c12e::t_efc237bd62a698 150-158
+.prettierignore
+  s_6c5624fa96c12e::t_efc237bd62a698 30-31
+apps/web/content/pages/site/authoring.md
+  s_6c5624fa96c12e::t_efc237bd62a698 151-159
+apps/web/content/pages/framework/components/reading/appearance.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21,34
+apps/web/content/pages/framework/@locale=zh-CN/rendering.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 13,85-88,92-115,152-163
+.prettierrc.json
+  s_6c5624fa96c12e::t_efc237bd62a698 6
+docs/public-experience-examples.md
+  s_6c5624fa96c12e::t_efc237bd62a698 21-23,27-33,69-70,74-75
+apps/web/content/pages/framework/components/code/code-block.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 26-39,53-73
+apps/web/content/pages/sdk/reader-storage.md
+  s_6c5624fa96c12e::t_efc237bd62a698 26-28,52-53
+AGENTS.md
+  s_6c5624fa96c12e::t_efc237bd62a698 42
+apps/web/content/pages/framework/behaviors/@locale=zh-CN/search.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 31
+apps/web/content/pages/sdk/@locale=zh-CN/publication.md
+  s_6c5624fa96c12e::t_efc237bd62a698 69-84,106-110,133-143
+apps/web/content/pages/framework/components/document/@locale=zh-CN/agent-actions.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 18-20
+apps/web/content/pages/framework/components/document/document-content.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 23-31,46-54
+apps/web/content/pages/framework/@locale=zh-CN/reading.md
+  s_6c5624fa96c12e::t_efc237bd62a698 16-20,55-59,63-69,82-86,90,118-128,140-150,175-177
+apps/web/content/pages/framework/components/content/media.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-26,37-42
+apps/web/content/pages/framework/components/content/cards.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-27,38-44
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/variant-playground.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 34-43
+apps/web/content/pages/framework/components/code/@locale=zh-CN/package-install.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 24-36,49-61
+apps/web/content/pages/site/appearance.md
+  s_6c5624fa96c12e::t_efc237bd62a698 53-61,63,168-171,187-189
+apps/web/content/pages/site/@locale=zh-CN/content-components.md
+  s_6c5624fa96c12e::t_efc237bd62a698 15,21
+apps/web/content/pages/framework/components/disclosure/@locale=zh-CN/accordion.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-29,42-51
+apps/web/content/pages/framework/@locale=zh-CN/vite.md
+  s_6c5624fa96c12e::t_efc237bd62a698 21-28
+apps/web/content/pages/framework/components/reading/feedback.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-23,25-32,46-59
+packages/create/template/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 52-53
+apps/web/content/pages/framework/components/content/@locale=zh-CN/table.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-36,47-63
+apps/web/content/pages/framework/components/references/reference-preview.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-33,47-58
+examples/next/content/pages/guide/profiles.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 9
+examples/blog/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 30-36
+apps/web/content/pages/framework/components/navigation/outline.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-30,42-50
+packages/reader/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 28-41,54-62,85,88-91
+apps/web/content/pages/framework/@locale=zh-CN/content-primitives.md
+  s_6c5624fa96c12e::t_efc237bd62a698 16-40,51-75,95-114,129-148
+apps/web/content/pages/framework/components/navigation/navigation-tree.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-28,42-48
+apps/web/content/pages/framework/components/document/@locale=zh-CN/document.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-32,47-57,68-74
+packages/linker/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 11-19,21,30
+apps/web/content/pages/framework/primitives/interactive.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 47-58,73-87
+apps/web/content/pages/framework/primitives/@locale=zh-CN/document.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 41-47,59-65
+apps/web/content/pages/sdk/@locale=zh-CN/composition.md
+  s_6c5624fa96c12e::t_efc237bd62a698 14-18
+apps/web/content/pages/framework/components/document/agent-actions.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 19-21
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/feedback.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-22,24-31,45-58
+apps/web/content/pages/framework/behaviors/search.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 32
+apps/web/content/pages/framework/components/disclosure/file-tree.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-30,45-53
+apps/web/content/pages/framework/behaviors/@locale=zh-CN/navigation.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 25-27
+apps/web/content/pages/framework/reading.md
+  s_6c5624fa96c12e::t_efc237bd62a698 17-21,56-60,64-70,83-87,91,119-129,141-151,176-178
+apps/web/content/pages/site/navigation.md
+  s_6c5624fa96c12e::t_efc237bd62a698 47-54
+packages/typescript/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 9-12,29-36,50-51
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/sandbox-preview.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 13-17
+apps/web/content/pages/sdk/publication.md
+  s_6c5624fa96c12e::t_efc237bd62a698 70-85,107-111,134-144
+apps/web/content/pages/framework/components/content/file-list.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-32,43-54
+docs/content-foundation.md
+  s_6c5624fa96c12e::t_efc237bd62a698 109-112
+apps/web/content/pages/framework/components/code/@locale=zh-CN/code-block.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 25-38,52-72
+apps/web/content/pages/framework/components/code/@locale=zh-CN/copy.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-24,37-41
+apps/web/content/pages/framework/extensions.md
+  s_6c5624fa96c12e::t_efc237bd62a698 67,110-115
+packages/cli/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 29-31,70-78
+apps/web/content/pages/framework/components/document/search.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 22-28,42,45-63
+apps/web/content/pages/framework/components/examples/variant-playground.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 35-44
+packages/solid/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 26-46,73-80,96,99-103
+apps/web/content/pages/framework/components/code/package-install.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 25-37,50-62
+apps/web/content/pages/framework/components/references/@locale=zh-CN/reference-preview.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-32,46-57
+apps/web/content/pages/framework/components/examples/sandbox-preview.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 14-18
+examples/editor/index.html
+  s_6c5624fa96c12e::t_efc237bd62a698 8-120
+apps/web/content/pages/framework/components/content/@locale=zh-CN/callout.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-25,36-41
+apps/web/content/pages/framework/components/content/steps.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-32,43-54
+apps/web/content/pages/framework/components/disclosure/@locale=zh-CN/tabs.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20-29,42-51
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/outline.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-29,41-49
+apps/web/content/pages/sdk/linker.md
+  s_6c5624fa96c12e::t_efc237bd62a698 22-24
+apps/web/content/pages/framework/primitives/document.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 42-48,60-66
+apps/web/content/pages/framework/primitives/@locale=zh-CN/application.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 30-39,52-62
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_6c5624fa96c12e::t_efc237bd62a698 52-60,62,167-170,186-188
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/appearance.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 20,33
+apps/web/content/pages/sdk/@locale=zh-CN/reader-storage.md
+  s_6c5624fa96c12e::t_efc237bd62a698 25-27,51-52
+examples/editor/collaboration.html
+  s_6c5624fa96c12e::t_efc237bd62a698 8-33
+apps/web/content/pages/framework/primitives/@locale=zh-CN/content.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 42-55,66-79
+apps/web/content/pages/framework/vite.md
+  s_6c5624fa96c12e::t_efc237bd62a698 21-28
+packages/openapi/README.md
+  s_6c5624fa96c12e::t_efc237bd62a698 8-12,48-57
+apps/web/content/pages/framework/components/disclosure/@locale=zh-CN/file-tree.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 21-29,44-52
+apps/web/content/pages/framework/components/content/@locale=zh-CN/type-table.mdx
+  s_6c5624fa96c12e::t_efc237bd62a698 27-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b440e322d4bfdcb335f4cbab182ce02049d02cbe",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

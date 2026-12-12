@@ -1,0 +1,16 @@
+packages/react/src/content.ts
+  h_9d56aba080c170 85-89,176-177,181,190
+packages/web/src/island-preview.ts
+  h_9d56aba080c170 14-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e5129a323a585254aa447b93f56318d11abdf75b",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

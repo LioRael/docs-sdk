@@ -1,0 +1,22 @@
+scripts/test-one-pack.ts
+  s_285cddd02b189e::t_582a0aa305d626 1-290
+  s_285cddd02b189e::t_361e1aa9a0a9ba 291-292
+package.json
+  s_285cddd02b189e::t_1e447da21360f3 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "874b07d0a9c3852b779098f24dd9949d4757be23",
+  "prompts": {},
+  "sessions": {
+    "s_285cddd02b189e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ce8edff-408b-471b-9482-4c0f4088984e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

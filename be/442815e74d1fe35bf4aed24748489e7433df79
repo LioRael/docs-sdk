@@ -1,0 +1,23 @@
+packages/site/assets/fumadocs/theme.css
+  s_3431c88dbb6dee::t_9ddabb67681a1c 1048-1050
+packages/web/styles/site.css
+  s_3431c88dbb6dee::t_0504ee0ec8672e 207-209
+tests/browser-typescript.spec.ts
+  s_3431c88dbb6dee::t_b3fc9517047f73 35-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "be442815e74d1fe35bf4aed24748489e7433df79",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

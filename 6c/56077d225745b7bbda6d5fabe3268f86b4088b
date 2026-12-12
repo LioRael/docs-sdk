@@ -1,0 +1,27 @@
+tests/experience.test.ts
+  s_c86777ada0407e::t_521dcd5b291542 667-693
+packages/cli/src/config.ts
+  s_c86777ada0407e::t_521dcd5b291542 15-16
+packages/cli/src/load-config.ts
+  s_c86777ada0407e::t_521dcd5b291542 82-102,106,111-117
+content/pages/guide/generating-documentation.md
+  s_c86777ada0407e::t_d130d9135e1635 113-116
+packages/cli/docs/generating-documentation.md
+  s_c86777ada0407e::t_8b509669bf37ab 109-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c56077d225745b7bbda6d5fabe3268f86b4088b",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

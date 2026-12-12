@@ -1,0 +1,40 @@
+.changeset/notion-page-tree-source.md
+  s_82470075271117::t_df86a385538e66 1-6
+content/pages/guide/primitives.md
+  s_82470075271117::t_13957e0eaf722d 292-338
+packages/cli/package.json
+  s_82470075271117::t_db0f006a2ac67f 59-62
+packages/cli/src/notion.ts
+  s_82470075271117::t_b9e677fe6ff30d 1-477
+packages/cli/src/project.ts
+  s_82470075271117::t_a36137815ea4d3 392-395,590
+packages/cli/src/source-session.ts
+  s_82470075271117::t_3d49f082efa1ac 185-187,232,238-245,263
+  s_82470075271117::t_37a878d45eccbe 5
+packages/core/src/authoring.ts
+  s_82470075271117::t_143fca20511874 30
+packages/core/src/template.ts
+  s_82470075271117::t_de53fd8cebf015 19-20,416
+tests/notion-source.test.ts
+  s_82470075271117::t_2e7faa15e520b2 1-266
+packages/cli/docs/primitives.md
+  s_82470075271117::t_3059dca9eacbf5 288-334
+packages/cli/src/load-config.ts
+  s_82470075271117::t_37a878d45eccbe 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5700f3996ea93cda0c0bbe6066f725a84fe75b2f",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

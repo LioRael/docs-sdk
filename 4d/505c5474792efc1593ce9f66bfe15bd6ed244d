@@ -1,0 +1,28 @@
+docs/performance-architecture-2.md
+  s_e920095a86a73e::t_b98efcc32edf36 130-132
+  s_e920095a86a73e::t_5b42727796607c 140
+  s_e920095a86a73e::t_f5c962ef4976d5 92-107,109-115,117-125
+  s_e920095a86a73e::t_b0978ffdb5e03f 108,116
+docs/performance-regression-matrix.md
+  s_e920095a86a73e::t_ba887b40b7ee26 1-6,8-10,24-26,31-36,67-78,81,83-93,98
+  s_e920095a86a73e::t_ebff186af7c851 37-38,40-47,49-66
+  s_e920095a86a73e::t_375ecf1d4fde71 7,11-23,99
+  s_e920095a86a73e::t_7a7a053fbb050c 27-30,39,79-80,82,94-97
+  s_e920095a86a73e::t_8224dd2196a693 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4d505c5474792efc1593ce9f66bfe15bd6ed244d",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

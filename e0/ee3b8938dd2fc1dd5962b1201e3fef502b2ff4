@@ -1,0 +1,23 @@
+.changeset/nested-stylesheet-inputs.md
+  s_34df4e8eda88a6::t_56a420e7a986c8 1-5
+packages/solid/src/index.ts
+  s_34df4e8eda88a6::t_64af0151bf2262 155-178,257,260
+tests/web-cache.test.ts
+  s_34df4e8eda88a6::t_69207af6897f35 3-4,21-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e0ee3b8938dd2fc1dd5962b1201e3fef502b2ff4",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

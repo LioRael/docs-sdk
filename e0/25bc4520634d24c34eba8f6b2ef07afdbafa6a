@@ -1,0 +1,48 @@
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_a262e4b4aeedd8 168-177
+  s_34df4e8eda88a6::t_6dc4217fa9c1b7 9-12
+packages/solid/src/index.ts
+  s_34df4e8eda88a6::t_a262e4b4aeedd8 3,19,114,172-183,187-188
+tests/site.spec.ts
+  s_34df4e8eda88a6::t_a262e4b4aeedd8 407-421
+packages/solid/assets/labels.ts
+  s_34df4e8eda88a6::t_a262e4b4aeedd8 33,77,105
+packages/solid/assets/render.tsx
+  s_34df4e8eda88a6::t_a262e4b4aeedd8 47,126-128
+packages/solid/assets/diagrams.ts
+  s_34df4e8eda88a6::t_a262e4b4aeedd8 1-43
+packages/solid/assets/client.tsx
+  s_34df4e8eda88a6::t_a262e4b4aeedd8 40-41
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_a262e4b4aeedd8 33-34,37
+.changeset/local-mermaid-source.md
+  s_34df4e8eda88a6::t_ec7ad4fd624146 1-6
+bun.lock
+  s_34df4e8eda88a6::t_d4b4d64c8d496b 20,137-142,156-159,190-199,284-287,302-303,390-451,458-459,472-473,482-483,518-519,536-537,544-617,622-623,632-633,638-639,650-651,710-711,746-747,780-781,784-785,810-811,818-819,860-861,968-969,984-987,1044-1045,1050-1051,1054-1055,1106-1107,1120-1121,1184-1193,1196-1197,1205-1208
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_70f90dbc7cd711 54
+packages/cli/docs/authoring.md
+  s_34df4e8eda88a6::t_779405dd89a028 5-8,156-165
+packages/solid/package.json
+  s_34df4e8eda88a6::t_63aabeaadfc50b 45-52
+tests/web-cache.test.ts
+  s_34df4e8eda88a6::t_2c40c508eadea6 40-44
+package.json
+  s_34df4e8eda88a6::t_f828150e1a4e4c 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e025bc4520634d24c34eba8f6b2ef07afdbafa6a",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

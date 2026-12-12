@@ -1,0 +1,21 @@
+scripts/test-framework-pack.ts
+  s_279eb3c9b01ece::t_0b686897498f2b 18-24,1096
+tests/twoslash.test.ts
+  s_279eb3c9b01ece::t_54ea01bff3ea6f 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "141876618dbc06c90b92598a9b4c2796d882b62f",
+  "prompts": {},
+  "sessions": {
+    "s_279eb3c9b01ece": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2441b-a80d-7ed2-af6a-74b95c6efa95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

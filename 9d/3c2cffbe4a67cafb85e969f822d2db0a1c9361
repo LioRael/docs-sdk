@@ -1,0 +1,228 @@
+packages/cli/src/workflow.ts
+  s_f25f513bb1b261::t_79ddbded703922 13,222-231,292-300
+  s_f25f513bb1b261::t_e1cc532d9cbe9a 221
+  s_f25f513bb1b261::t_d2ffc1a29bfefc 291,301-303
+packages/cli/docs/reference/api/reader-content-schema.md
+  s_f25f513bb1b261::t_84862184820ac7 23-31,33,59-60,71
+  s_f25f513bb1b261::t_f247661208cb50 72-74
+tests/value-reference.test.ts
+  s_f25f513bb1b261::t_5bbfb07a1b7713 139
+packages/web/src/document-state.ts
+  s_f25f513bb1b261::t_b0a3f50a928b6b 228,249-259
+  s_f25f513bb1b261::t_82ba38eea97a64 203
+  s_f25f513bb1b261::t_b1ff9d4998d56a 1-202,204-227,229-248,260-267
+packages/core/src/values.ts
+  s_f25f513bb1b261::t_5bbfb07a1b7713 28,52,54,249-250
+  s_f25f513bb1b261::t_88e11e80a610b9 27,86,89-91,124-129,134,137-140,251-255
+packages/cli/docs/reference/api/solid-islands.md
+  s_f25f513bb1b261::t_84862184820ac7 36-37
+packages/cli/docs/reference/api/web-island-adapter.md
+  s_f25f513bb1b261::t_84862184820ac7 34-35
+tests/document-props.test.ts
+  s_f25f513bb1b261::t_45aee7507b5de7 1-5,9-48,52-56,62-64,70,73-76,78,80-85,97-103,216
+  s_f25f513bb1b261::t_79ddbded703922 6,49-51,57-61,65-69,71-72,86-96,104-106,108-154,176-215
+  s_f25f513bb1b261::t_82ba38eea97a64 155,157-175
+  s_f25f513bb1b261::t_a0f4fce34f378e 7-8,77,79,107,156
+packages/core/src/markdown.ts
+  s_f25f513bb1b261::t_82ba38eea97a64 92,135,310,317,324-326,368,370-371,373,392-401
+  s_f25f513bb1b261::t_e9073f3f94b24b 83,446,452,470
+packages/cli/skills/docs-site/SKILL.md
+  s_f25f513bb1b261::t_84862184820ac7 24
+  s_f25f513bb1b261::t_40bed95b1c34ed 23
+packages/core/src/markdown-renderer.ts
+  s_f25f513bb1b261::t_6b4f7661f64859 19-23,25-27,31-40,77-79,81-90,92-93,132-136,142,145,149,154,157,159-160,165,310,339-340
+  s_f25f513bb1b261::t_a167121977f38e 24,28-30,75-76,80,91,137-141,143-144,146-148,150-153,155-156,158,161-164,166,341-344,423,433-434,436-437,479,481-490,493,520-521,523-524,529-530
+packages/cli/src/lsp-service.ts
+  s_f25f513bb1b261::t_e1cc532d9cbe9a 3,14,1001-1002,1040-1041,1138-1142,1144-1147,1149-1164
+  s_f25f513bb1b261::t_5ee6e41932f58b 21-25,1000,1003-1039,1042-1046,1143,1148,1165-1168
+packages/core/src/markdown-includes.ts
+  s_f25f513bb1b261::t_18978d080f19f4 2-3,9-12,15,148-155,394,646-665,667-678,680-681,688-695,699-700,702,710-762,766
+  s_f25f513bb1b261::t_6b4f7661f64859 18-19,23,25,29-33,35,129,300,317,326,328,402,405-406,409-410,413,415-418,420-427,430-431,433-434,438-457,459,461,528-529,779,812,853-855,867-868
+  s_f25f513bb1b261::t_0465e2caad82da 1,4-8,13-14,20-22,24,34,97-107,123-128,130,135-136,142,301-305,310-316,318-325,327,379-393,396-401,403-404,407-408,411-412,414,419,458,460,468,518-527,630,643-645,666,696-698,701,770-778,780-781,783-791,800-811,820,823,826-828,846,852,856-866
+packages/node/src/project-symbols.ts
+  s_f25f513bb1b261::t_e1cc532d9cbe9a 1,6-8,291-295,299-319,321,323-336,338-340,360-365
+  s_f25f513bb1b261::t_0fd0c47ccad8e1 2-5,296-298,320,322,337,366-367
+packages/cli/docs/zh-CN/site/composition.md
+  s_f25f513bb1b261::t_ba1f43645d62e9 7-13,24-86
+  s_f25f513bb1b261::t_bf256c1850794e 87-88
+tests/fixtures/document-session.ts
+  s_f25f513bb1b261::t_82ba38eea97a64 1-6,8-22
+  s_f25f513bb1b261::t_f45f7f231b48b5 7
+packages/core/src/markdown-components.ts
+  s_f25f513bb1b261::t_18978d080f19f4 2,63,65-67,82-86,339-347,357-380,382-387,390-395,398,401-404,406,410,412-416
+  s_f25f513bb1b261::t_3f18aa6afb2b3d 64,381,388-389,396-397,399-400,405,407-409,411,417-418
+packages/cli/docs/site/composition.md
+  s_f25f513bb1b261::t_84862184820ac7 16,18,23-24,28
+  s_f25f513bb1b261::t_dd0dc487f646d7 3,5,15,17,19-22,25-27
+examples/next/lib/document-session.tsx
+  s_f25f513bb1b261::t_1f396499a3ca2d 47
+  s_f25f513bb1b261::t_66536c5ab88cc4 1-46,48-66
+packages/reader/src/content-schema.ts
+  s_f25f513bb1b261::t_79ddbded703922 407-412,420-424,426-455,478,486,588
+  s_f25f513bb1b261::t_5bbfb07a1b7713 161-162,164-165,167,194,398-402,404,413,419,425,456,459,461,463,466,469,473-476
+  s_f25f513bb1b261::t_b172f1f27446b9 92,97-113,118
+packages/web/src/island-adapter.ts
+  s_f25f513bb1b261::t_0faf9898c715ad 1,7-22,82-90,99,101-114,116,122-123,125,130-145,153
+packages/cli/docs/reference/api/web-islands.md
+  s_f25f513bb1b261::t_84862184820ac7 61-62,67
+  s_f25f513bb1b261::t_2d5c202ec6442f 11-12,68
+packages/cli/src/operations-authoring-workflows.ts
+  s_f25f513bb1b261::t_0faf9898c715ad 75-80
+packages/cli/docs/reference/api/core-content.md
+  s_f25f513bb1b261::t_84862184820ac7 35-36,85
+  s_f25f513bb1b261::t_ad90b0437cea7e 86
+packages/cli/docs/reference/api/core.md
+  s_f25f513bb1b261::t_84862184820ac7 314-315,615-616,1183
+  s_f25f513bb1b261::t_83a60080e71d70 1184
+packages/cli/docs/zh-CN/reference/api/web-islands.md
+  s_f25f513bb1b261::t_84862184820ac7 61-62,67
+  s_f25f513bb1b261::t_cb869a2a17729a 11-12,68
+examples/astro/src/components/react-document-session.tsx
+  s_f25f513bb1b261::t_1f396499a3ca2d 19
+  s_f25f513bb1b261::t_cd01db0c43b368 1-18,20-38
+packages/core/src/content.ts
+  s_f25f513bb1b261::t_5bbfb07a1b7713 36
+  s_f25f513bb1b261::t_70352488ab15af 23
+packages/cli/docs/zh-CN/reference/api/web-island-adapter.md
+  s_f25f513bb1b261::t_84862184820ac7 34-35
+packages/core/src/template.ts
+  s_f25f513bb1b261::t_6b4f7661f64859 1284
+  s_f25f513bb1b261::t_c6fcc92dd5a3a0 1-2,24-35,70,100-104,106-108,184-214,752,756,861-865,879-881,971-975,1076-1080,1164,1186,1243-1245,1249-1251,1254-1256,1285-1288,1294,1335,1342,1345-1348,1397,1533,1539,1541-1575,1641-1642,1644-1649,1700,1710,1717,1728,1864-1867,2020-2025
+tests/bound-tabs.test.ts
+  s_f25f513bb1b261::t_5bbfb07a1b7713 90,101,114,133
+packages/cli/docs/zh-CN/reference/api/core-content.md
+  s_f25f513bb1b261::t_ba1f43645d62e9 35-36,85
+  s_f25f513bb1b261::t_6c707969192348 86
+packages/cli/docs/reference/api/reader-node.md
+  s_f25f513bb1b261::t_437ce73af57e63 35-37
+  s_f25f513bb1b261::t_1a92d9060a4459 38,626-635
+packages/cli/docs/reference/api/reader.md
+  s_f25f513bb1b261::t_437ce73af57e63 792-795
+packages/cli/docs/zh-CN/reference/api/solid-islands.md
+  s_f25f513bb1b261::t_ba1f43645d62e9 36-37
+packages/reader/src/composition.ts
+  s_f25f513bb1b261::t_5bbfb07a1b7713 187
+  s_f25f513bb1b261::t_00a23b6f33b6bb 159,163,171,196-207,255,261-270,296,388
+packages/cli/docs/zh-CN/reference/api/core.md
+  s_f25f513bb1b261::t_84862184820ac7 306-307,586-587,1102
+  s_f25f513bb1b261::t_3c1161ca8e0bdc 1103
+packages/cli/docs/zh-CN/reference/api/reader-content-schema.md
+  s_f25f513bb1b261::t_84862184820ac7 23-31,33,59-60,71
+  s_f25f513bb1b261::t_58145da7c50946 72-74
+.changeset/document-components.md
+  s_f25f513bb1b261::t_cf93c36cbc9538 1-12
+apps/web/content/pages/site/@locale=zh-CN/composition.md
+  s_f25f513bb1b261::t_338b08ca67532e 28-92
+apps/web/content/pages/site/composition.md
+  s_f25f513bb1b261::t_81a712f34cda41 8,10,20-33
+apps/web/docs.derivations.json
+  s_f25f513bb1b261::t_6d6d0b6879fb2f 878
+examples/astro/docs/content/pages/guide/_shared/session-panel.mdx
+  s_f25f513bb1b261::t_2793b039008afa 1-15
+examples/astro/docs/content/pages/guide/document-session.mdx
+  s_f25f513bb1b261::t_08ce63befae7ba 1-5
+examples/astro/docs/docs.config.ts
+  s_f25f513bb1b261::t_a397791e57dcfe 1,6-15
+examples/astro/docs/document-counter.ts
+  s_f25f513bb1b261::t_1ad6039a6a06e8 1-12
+examples/astro/src/components/react-reading-page.tsx
+  s_f25f513bb1b261::t_996e61d6603847 4,16-37
+examples/astro/src/pages/[...slug].astro
+  s_f25f513bb1b261::t_72947c7c59ad38 23-24,26
+examples/next/content/pages/guide/_shared/session-panel.mdx
+  s_f25f513bb1b261::t_48d9b65049a36e 1-15
+examples/next/content/pages/guide/document-session.mdx
+  s_f25f513bb1b261::t_4f049a6fe29228 1-5
+examples/next/docs.config.ts
+  s_f25f513bb1b261::t_67512d9378d293 119-126
+examples/next/lib/docs-page.tsx
+  s_f25f513bb1b261::t_5a51a820cf1040 14,87-91
+examples/next/site/document-counter.ts
+  s_f25f513bb1b261::t_af99374134b1a8 1-13
+packages/cli/docs/reference/api/core-context.md
+  s_f25f513bb1b261::t_2e74c79166ef09 98-101,146-147
+packages/cli/docs/zh-CN/reference/api/core-context.md
+  s_f25f513bb1b261::t_e454c5d2886cf8 98-101,146-147
+packages/cli/docs/zh-CN/reference/api/reader-node.md
+  s_f25f513bb1b261::t_d3931cc948558e 35-38,626-635
+packages/cli/docs/zh-CN/reference/api/reader.md
+  s_f25f513bb1b261::t_9a1f1a142f01f5 786-789
+packages/cli/src/dependency.ts
+  s_f25f513bb1b261::t_a80fc3e399e1e5 2,10,15,21,74-75,232-300,305,332
+packages/core/src/context.ts
+  s_f25f513bb1b261::t_e2e07c1c635d92 6-8,51-95
+packages/core/src/index.ts
+  s_f25f513bb1b261::t_227a54ef09877d 53,98
+packages/core/src/markdown-context.ts
+  s_f25f513bb1b261::t_63129bfe890811 52-58
+packages/core/src/markdown-inspection.ts
+  s_f25f513bb1b261::t_edd18405966f13 5,67
+packages/core/src/markdown-mdx-projection.ts
+  s_f25f513bb1b261::t_a661c440aaef48 4-5,309-312
+packages/core/src/markdown-mdx.ts
+  s_f25f513bb1b261::t_8ed9996cf9cc0e 3,8-36
+packages/core/src/markdown-parser.ts
+  s_f25f513bb1b261::t_8353feb4bb770d 16-20
+packages/core/src/metadata-authoring.ts
+  s_f25f513bb1b261::t_10aa70107642bd 8-10
+packages/core/src/pages.ts
+  s_f25f513bb1b261::t_d4d8ae24bf6ecf 12-19,56-58,316-333,481-483
+packages/node/src/package-includes.ts
+  s_f25f513bb1b261::t_f950f6ac5576c0 129,155,160
+packages/node/src/project.ts
+  s_f25f513bb1b261::t_915153ea1bb1d9 47-48,63,96,715-716,752,761-762,1232-1233,1235-1265,1273,1276-1281,1290-1309,1311,1313-1325,1330-1337,1346-1371,1373-1382,1385,1388-1395,1402-1403,1424-1454,1492-1493,1519-1520,1527-1528,1583-1584,1645
+packages/react/src/island-effects.ts
+  s_f25f513bb1b261::t_fe8279378c0a4a 14-16,19,24,26,40-43,45,58
+packages/reader/src/module.ts
+  s_f25f513bb1b261::t_18d442557770b2 1-6,14-16,19-23,61-62,65-72,167-185,284-295
+packages/reader/src/references.ts
+  s_f25f513bb1b261::t_2614c9538e2bc5 1,31-35
+packages/site/assets/components.tsx
+  s_f25f513bb1b261::t_e64860c3dfac9f 35
+packages/site/assets/context-bridge.ts
+  s_f25f513bb1b261::t_5d1a0bc884745a 43-48,102-108
+packages/site/assets/react-islands.ts
+  s_f25f513bb1b261::t_d331cb4e6df228 40
+packages/site/assets/render.tsx
+  s_f25f513bb1b261::t_c00b7f66bd717d 744-746,1225-1231,1308-1312
+packages/site/src/dev-inspector.ts
+  s_f25f513bb1b261::t_20cb2d7da69949 1,65-66,69-87,121,135-138,220
+packages/solid/src/document.tsx
+  s_f25f513bb1b261::t_87ba0e40d1155a 146,170,172
+packages/web/src/context-bridge.ts
+  s_f25f513bb1b261::t_ac63b5d5204eff 31,184-192
+packages/web/src/islands.ts
+  s_f25f513bb1b261::t_64bb9decd8c033 1,30,87-97,105,115-122,252-264,272,274,282,323-324
+scripts/packed-api-signatures.json
+  s_f25f513bb1b261::t_6351b22dc9c4d4 58
+scripts/unsafe-types.json
+  s_f25f513bb1b261::t_bb6c3771bb1377 35
+skills/docs-site/SKILL.md
+  s_f25f513bb1b261::t_83bdb45008e8df 23-24
+tests/astro.spec.ts
+  s_f25f513bb1b261::t_a4310c973ed9a4 1,118-119
+tests/document-state.spec.ts
+  s_f25f513bb1b261::t_a0ded0bf523f59 1-286
+tests/fixtures/framework-api.snapshot.json
+  s_f25f513bb1b261::t_92a1566699d4e0 13,15-16,18,39,55,72,83,87-88,90,130,171,182,185
+tests/next.spec.ts
+  s_f25f513bb1b261::t_4d1d93e3fc43ef 1,93-96
+tests/package-document.spec.ts
+  s_f25f513bb1b261::t_d280f17a3ecee3 1-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d3c2cffbe4a67cafb85e969f822d2db0a1c9361",
+  "prompts": {},
+  "sessions": {
+    "s_f25f513bb1b261": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24c05-6d1b-7370-814d-93bd9534f644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

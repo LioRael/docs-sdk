@@ -1,0 +1,19 @@
+tests/official-examples.test.ts
+  s_7480fdf63e61e1::t_294c0176dd3e45 43-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c183f87c73ded391927c3d1e81488eef2ef8e44a",
+  "prompts": {},
+  "sessions": {
+    "s_7480fdf63e61e1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b68aca4c-4785-4c46-a3fe-2a664f669eac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

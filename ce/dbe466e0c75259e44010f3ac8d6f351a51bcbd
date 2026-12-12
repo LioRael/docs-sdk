@@ -1,0 +1,251 @@
+packages/site/src/dev-inspector.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-7,160-174,267-298,310,341-359,361
+  s_3431c88dbb6dee::t_0fc21067289d8b 360
+packages/cli/src/operations.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 3077-3090
+packages/web/src/metadata.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-89
+examples/next/app/private/[...slug]/page.tsx
+  s_3431c88dbb6dee::t_a9cad627833ba9 14
+packages/site/src/dev-builder.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 14-19,22,39,46-48,53
+tests/og-images.test.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-147
+packages/node/src/metadata-publication.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-293
+packages/core/src/diagnostics.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1,9,30-35
+packages/cli/docs/site/metadata.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-153
+packages/site/src/server-renderer.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 23,76,224
+packages/cli/skills/docs-sdk/references/site.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 18-23
+tests/site-audit.test.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 138-143
+packages/cli/src/diagnostics.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 7-8,16,19-20,33,40-66,82-91
+packages/core/src/resource-discovery.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 114,126-128,148-152
+  s_3431c88dbb6dee::t_14e67973fbe08c 113
+packages/core/src/access-view.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 12,43,80-81,492-506,537,540-542,556
+packages/site/src/site-server.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 28-33,91-105,143-145
+apps/web/content/pages/site/metadata.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-157
+packages/core/src/pages.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 23-24,57,136-138,334-353,517
+packages/react/src/metadata.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-25
+packages/next/src/server.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 6,30,36,52,60,81-82,86,89,92-94,107-120,148,150,156-163,174-180,219-221,257-258,288-292,314-318,321-329,379-382,391-397,401-402,433-435
+  s_3431c88dbb6dee::t_57044004c578cd 436
+tests/package-islands.spec.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 63,98
+packages/cli/docs/reference/api/core-authoring.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 139-159
+apps/web/content/pages/reference/migration.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 22-27
+.github/workflows/ci.yml
+  s_3431c88dbb6dee::t_a9cad627833ba9 59,62
+tests/metadata-authoring.test.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-272
+tests/official-metadata.spec.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-50
+packages/site/src/dev.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 3,12-17,219,265,380-385,390-392
+packages/cli/docs/reference/migration.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 18-23
+packages/cli/docs/reference/api/core-extensions.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 32-34,91-93
+packages/core/src/metadata-authoring.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-213
+packages/core/src/og.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-47
+packages/create/hosts/next/next.config.mjs
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-5,10-13,16
+skills/docs-sdk/references/site.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 18-23
+packages/react/src/server.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 38,56
+  s_3431c88dbb6dee::t_4c975a5977b2ed 2,243
+packages/node/src/source-views.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 127
+packages/core/src/extensions.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 81-83,432-434
+packages/cli/docs/reference/api/site-config.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 24-27
+packages/node/src/entry-overlays.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 23,68,169
+apps/web/content/pages/reference/_meta.json
+  s_3431c88dbb6dee::t_a9cad627833ba9 3-12
+packages/core/src/index.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 15-22
+packages/react/README.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 11-12
+packages/create/hosts/next/lib/docs-page.js
+  s_3431c88dbb6dee::t_a9cad627833ba9 7,14-44
+.changeset/public-metadata-and-social-cards.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-12
+skills/docs-sdk/SKILL.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 21
+packages/create/hosts/next/app/api/docs-discovery/[asset]/route.js
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-7
+packages/node/src/og-images.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-435
+packages/node/src/load-config.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 61-62,136,336-369,917-919
+apps/web/content/extensions/api.extension.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 31-33,36-39
+  s_3431c88dbb6dee::t_0c591252d00193 40
+packages/cli/skills/docs-sdk/SKILL.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 21
+  s_3431c88dbb6dee::t_1bf6cc8e1cb1ea 23
+packages/cli/docs/reference/metadata-api.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-31
+packages/core/package.json
+  s_3431c88dbb6dee::t_a9cad627833ba9 96-99
+tests/metadata.test.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-202
+packages/node/src/og-renderer.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-280
+packages/core/src/metadata.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-611
+packages/node/src/web.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-2,116-122,125,232,324-326,447,619,662,742-744,996,1044-1056,1308-1310,1323-1345,1357,1403,1543
+scripts/test-installed-extension.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 88,102
+  s_3431c88dbb6dee::t_2673a9e66a79a9 89-98
+packages/node/src/access-publication.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 5-6,20-24,45,82,130-159,201-202
+packages/create/hosts/react/server.mjs
+  s_3431c88dbb6dee::t_a9cad627833ba9 8,10,16,22,25,28-29,42-43,46-47,76-95,109,112,114-130,140,160,170,172,234-244,247,271-272,304
+  s_3431c88dbb6dee::t_83cf8ce87659fd 96-108,110-111,113
+packages/site/assets/render.tsx
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-3,99-119,1485-1496,1525
+scripts/test-framework-pack.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 16-22,265-338,405-406,451,484,549,555-557,577-586,730-758,779-791,871,876-878,880,882-884,886-907,910-911,914,917,943-945,947-949
+  s_3431c88dbb6dee::t_9a6b8502f6ac5a 226-230,544,552-554,558-559,568-576,587-588,821,830-834,865,881,885,922,933,954,973
+packages/node/src/project-resources.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 13-18,36-38,149-173
+packages/next/src/metadata.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-69
+packages/core/src/model.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 209,327-329
+apps/web/content/pages/site/_meta.json
+  s_3431c88dbb6dee::t_a9cad627833ba9 3-12
+examples/next/app/resource-assets/[...path]/route.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 6
+packages/core/src/contracts.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 37-39
+packages/create/hosts/next/README.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 3-5
+tests/sitemap.test.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 10-15,200
+apps/web/content/pages/reference/metadata-api.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-35
+packages/next/README.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 13-18
+packages/next/src/publication.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 8,33-36,55
+packages/web/package.json
+  s_3431c88dbb6dee::t_a9cad627833ba9 152-155
+packages/site/assets/routes.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 10
+packages/web/src/islands.ts
+  s_3431c88dbb6dee::t_2430ce218ff5f2 54-56,59-77,244,271,284-288
+  s_3431c88dbb6dee::t_31e5b40652d598 289
+  s_3431c88dbb6dee::t_adca63bde8324a 204,245-246,260,304
+  s_3431c88dbb6dee::t_67444a67737bac 57-58,78,142,276,290,345
+tests/island-outline-anchor.spec.ts
+  s_3431c88dbb6dee::t_adca63bde8324a 1-41,43-46,49-67
+  s_3431c88dbb6dee::t_1c590a45d5d9a1 42,47-48
+packages/node/src/page-modules.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 17,237-241,610-611,647-650
+packages/node/src/web-publication-reader.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-2,36,40,85-86
+packages/core/src/template.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 51,74,1302,1396-1399
+packages/node/src/og-resource.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-52
+packages/cli/src/site-audit.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1,26,30-42,48,67-88,118-121,129-140,149-163,172-208,229-240,250-252,254-263,265-296
+packages/create/hosts/react/page.mjs
+  s_3431c88dbb6dee::t_a9cad627833ba9 6,10-16,26
+packages/node/src/project.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 930-951
+apps/web/content/metadata.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-6
+packages/site/src/web.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 36-40,100-106,109
+packages/node/src/config.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 2,61-64
+packages/node/src/web-adapter.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-2,67,88
+packages/cli/docs/reference/api/metadata.md
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-100
+tests/next.spec.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 80,132,140-147,175-180,293
+tests/react-starter.spec.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 149
+packages/core/src/authoring.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 14-16
+packages/next/src/build.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 144-161
+apps/web/package.json
+  s_3431c88dbb6dee::t_a9cad627833ba9 19-21
+examples/next/next.config.mjs
+  s_3431c88dbb6dee::t_a9cad627833ba9 3-7,15-18,36
+packages/node/src/web-publication.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 31-38,113,147-184,187-196,215,249-251,427
+  s_3431c88dbb6dee::t_4057979b7cd4bc 30
+packages/node/src/build.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 20,32,48,100
+packages/core/src/project-resources.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 46
+packages/create/hosts/react/build.mjs
+  s_3431c88dbb6dee::t_a9cad627833ba9 11,42,79-82
+examples/next/app/api/docs-discovery/[asset]/route.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-7
+packages/node/src/metadata-inputs.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-169
+examples/next/lib/docs-page.tsx
+  s_3431c88dbb6dee::t_a9cad627833ba9 12,57-87,89-100
+packages/node/src/og-fonts.ts
+  s_3431c88dbb6dee::t_a9cad627833ba9 1-96
+apps/web/content/examples/storage-estimate.component.ts
+  s_3431c88dbb6dee::t_193c316c279809 7
+apps/web/content/pages/framework/rendering.mdx
+  s_3431c88dbb6dee::t_0f29e5ce9b731e 101,107
+bun.lock
+  s_3431c88dbb6dee::t_ac0ad84c9d85f0 60-61,560-561,768-787
+packages/cli/docs/framework/rendering.md
+  s_3431c88dbb6dee::t_b4f67d691397b0 97,103
+packages/cli/docs/index.md
+  s_3431c88dbb6dee::t_ee68629706f282 32,57,80
+packages/cli/docs/reference/api/next-server.md
+  s_3431c88dbb6dee::t_55524e3c391322 1132-1133,1142
+packages/cli/docs/reference/api/react-content.md
+  s_3431c88dbb6dee::t_195eff9d87fa1d 22,31-32
+packages/cli/docs/reference/api/react-document.md
+  s_3431c88dbb6dee::t_1e8bd801373d8d 19,23-25,34,37,43,79,83,94,97,99,101,108-110,116,118,124,304,308-310,319,322,328,364,368,379,382,384,386,393-395,401,403,409,590,594-596,605,608,614,650,654,665,668,670,672,679-681,687,689,695,878,882-884,893,896,902,938,942,953,956,958,960,967-969,975,977,983,1166,1170-1172,1181,1184,1190,1226,1230,1241,1244,1246,1248,1255-1257,1263,1265,1271,1453,1457-1459,1469,1472,1478,1514,1518,1529,1532,1534,1536,1543-1545,1551,1553,1559,1735-1740
+packages/create/hosts/react/README.md
+  s_3431c88dbb6dee::t_862966d65bb199 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cedbe466e0c75259e44010f3ac8d6f351a51bcbd",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

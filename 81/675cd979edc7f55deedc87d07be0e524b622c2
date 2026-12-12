@@ -1,0 +1,23 @@
+packages/cli/docs/reference/api/core-extensions.md
+  s_ffa53fe76bae4f::t_685437eede1e99 182
+packages/site/src/web.ts
+  s_ffa53fe76bae4f::t_5d6ae51dc8866d 101-107,110
+scripts/test-installed-extension.ts
+  s_ffa53fe76bae4f::t_0996f5d489fc8a 23-33,37-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "81675cd979edc7f55deedc87d07be0e524b622c2",
+  "prompts": {},
+  "sessions": {
+    "s_ffa53fe76bae4f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e1-9da0-7f82-8945-497304b25e66",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

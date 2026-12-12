@@ -1,0 +1,19 @@
+tests/fixtures/astro-site.ts
+  s_805cd0a929eea5::t_a6cc180c6067e1 50-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4e2f07f8852c31d19093293ae93bd65ecd2dfb52",
+  "prompts": {},
+  "sessions": {
+    "s_805cd0a929eea5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cc1-8ac4-7fe2-831d-8585208df4e4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+tests/access-site.test.ts
+  s_4fd0a46bf14a7f::t_05ec87dfc0b5f1 5-6
+tests/navigation-views.test.ts
+  s_4fd0a46bf14a7f::t_03836f6c9c97ff 5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ebc03fb509934d1a6228251cf0f9a00cb327df3b",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

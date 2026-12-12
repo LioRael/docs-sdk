@@ -1,0 +1,54 @@
+examples/editor/network.html
+  s_1728d7067c5950::t_7309f14b020801 1-4
+docs/content-foundation.md
+  s_1728d7067c5950::t_7309f14b020801 51,101-113
+  s_1728d7067c5950::t_077a3974ad528b 114
+tests/editor.spec.ts
+  s_1728d7067c5950::t_7309f14b020801 11,197-237
+  s_1728d7067c5950::t_77e92a2048b88f 238-239
+.changeset/scroll-long-site-navigation.md
+  s_1728d7067c5950::t_7309f14b020801 1-5
+tests/editor-journal.test.ts
+  s_1728d7067c5950::t_7309f14b020801 1-58
+examples/editor/src/step-journal.ts
+  s_1728d7067c5950::t_7309f14b020801 1-39
+examples/editor/src/adapter.ts
+  s_1728d7067c5950::t_7309f14b020801 194-205,209
+packages/solid/assets/style.css
+  s_1728d7067c5950::t_7309f14b020801 217-225,533-534
+scripts/bench-site.ts
+  s_1728d7067c5950::t_7309f14b020801 3,14-22,30,33-34,43,65-75,93
+tests/site.spec.ts
+  s_1728d7067c5950::t_7309f14b020801 442-466
+tests/fixtures/editor-room-server.mjs
+  s_1728d7067c5950::t_7309f14b020801 1-7
+README.md
+  s_1728d7067c5950::t_7309f14b020801 388-389
+examples/editor/vite.config.ts
+  s_1728d7067c5950::t_7309f14b020801 9-76
+  s_1728d7067c5950::t_b1af863cc5e677 2-7
+tsconfig.json
+  s_1728d7067c5950::t_7309f14b020801 8
+packages/solid/README.md
+  s_1728d7067c5950::t_7309f14b020801 6-7
+examples/editor/README.md
+  s_1728d7067c5950::t_7309f14b020801 15-16
+examples/editor/src/network.ts
+  s_1728d7067c5950::t_7309f14b020801 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "79686ab37b6bfad0dae53356fcba2d6e77f58aee",
+  "prompts": {},
+  "sessions": {
+    "s_1728d7067c5950": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22182-99a5-7280-81f2-27c8db37c5d9",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

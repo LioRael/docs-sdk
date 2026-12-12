@@ -1,0 +1,27 @@
+package.json
+  s_6a569441ce4074::t_7b4dea7d95b8bc 31,41
+packages/cli/src/guide.ts
+  s_6a569441ce4074::t_7b4dea7d95b8bc 41
+scripts/test-pack.ts
+  s_6a569441ce4074::t_7b4dea7d95b8bc 124,1082-1084
+tests/packaged-docs.test.ts
+  s_6a569441ce4074::t_4f186bd574ccab 3
+packages/cli/README.md
+  s_6a569441ce4074::t_7b4dea7d95b8bc 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c73fe068b5eea69c4547c5fff0419fe204638c7a",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

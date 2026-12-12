@@ -1,0 +1,39 @@
+packages/web/src/dimension.ts
+  s_a437cc7e732eb9::t_afd3d1d077c27c 199-206
+packages/react/src/sidebar-preference.ts
+  s_a437cc7e732eb9::t_b46b8c454cd71e 207
+  s_a437cc7e732eb9::t_d5d46f10531f04 84-89,92-94,96-97,100,105,107
+  s_a437cc7e732eb9::t_332fcc44ec6bc1 3-10,59-60,62-63,83,90-91,99,103-104,106,110,125-144,146-148,150-160,162-163
+  s_a437cc7e732eb9::t_4c357642790b77 1-2,11-58,61,64-82,98,101-102,108-109,111-124,145,161,164-206,208-210
+  s_a437cc7e732eb9::t_b330f1ac343996 95
+  s_a437cc7e732eb9::t_bad8a341a93577 149
+tests/react-starter.spec.ts
+  s_a437cc7e732eb9::t_416b711613d5ef 362-363,367
+  s_a437cc7e732eb9::t_a67b467feaff17 317
+  s_a437cc7e732eb9::t_c73b1215127824 287,289-316,318
+  s_a437cc7e732eb9::t_47c6c4bc361852 319-320
+packages/site/assets/dimension-label.tsx
+  s_a437cc7e732eb9::t_f2fd29e68bc54f 1-2,27,29-30
+packages/react/src/server.ts
+  s_a437cc7e732eb9::t_08602c923c3de5 59,178-201,304-314,477-480,486-496,579-580
+packages/react/src/sidebar-preference-select.ts
+  s_a437cc7e732eb9::t_d5d46f10531f04 10,17,25
+  s_a437cc7e732eb9::t_dfbe24eb6bddd5 4
+  s_a437cc7e732eb9::t_961552d8d7e62b 1-3,5-9,11-16,18-24,26-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ee35ea625515e087120d2cb58a083c4dcedf3dcd",
+  "prompts": {},
+  "sessions": {
+    "s_a437cc7e732eb9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "772f5277-4091-474e-b86f-497a95236f6e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

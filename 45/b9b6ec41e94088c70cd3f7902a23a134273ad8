@@ -1,0 +1,35 @@
+docs/convention-first-dx-acceptance.md
+  s_da435c7b8b0908::t_10796708af56b0 41-61
+packages/node/src/web-adapter.ts
+  s_da435c7b8b0908::t_e9b447c2c49176 28,104
+packages/node/src/web.ts
+  s_da435c7b8b0908::t_ddf3ede0bfc0c6 660,1325,1334,1500-1501
+packages/site/assets/highlight.ts
+  s_da435c7b8b0908::t_34ee204175a48f 177-181,186-192,197-198,203
+packages/site/assets/render.tsx
+  s_da435c7b8b0908::t_0aa404226dc1bf 71,1403-1409
+packages/site/src/adapter.ts
+  s_da435c7b8b0908::t_44423eabca9430 53,1069-1077,1240-1243
+packages/site/src/server-renderer.ts
+  s_da435c7b8b0908::t_9c316223a2f326 83
+packages/solid/src/twoslash.ts
+  s_da435c7b8b0908::t_bdb3d6e5ff4061 1-2,14-27
+tests/theme-plugins.spec.ts
+  s_da435c7b8b0908::t_38eb918a40abd8 5,13-19,215-228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "45b9b6ec41e94088c70cd3f7902a23a134273ad8",
+  "prompts": {},
+  "sessions": {
+    "s_da435c7b8b0908": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e45-f939-7e92-a422-668d14032362",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+scripts/bench-astro-site.ts
+  s_6a569441ce4074::t_bf89dd90794411 112,187,189
+tests/fixtures/astro-site.ts
+  s_6a569441ce4074::t_fda6029ff77e46 91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f7b55b3baca13a15e6a77ea10eae85768e10095",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

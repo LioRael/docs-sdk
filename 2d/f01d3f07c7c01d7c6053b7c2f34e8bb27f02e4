@@ -1,0 +1,38 @@
+packages/site/src/dev-inspector.ts
+  s_e920095a86a73e::t_285136bc3aa54b 353-358
+  s_e920095a86a73e::t_0d7170f6ce9206 41-55,110-113
+packages/site/src/adapter.ts
+  s_e920095a86a73e::t_b02abd2dbe54f2 1231,1234-1250
+  s_e920095a86a73e::t_54577c16a27240 37-42,53-57,1202-1229,1251-1254
+packages/node/src/web-adapter.ts
+  s_e920095a86a73e::t_b609257fbbad4e 18-19,29
+packages/site/src/style-graph.ts
+  s_e920095a86a73e::t_b609257fbbad4e 1-2,23-43,51-54,57-99
+  s_e920095a86a73e::t_bdd0348aba03b1 50
+  s_e920095a86a73e::t_714eace3969fdc 44-46,55-56
+  s_e920095a86a73e::t_e682c09b7f97f0 100
+tests/contextual-example.spec.ts
+  s_e920095a86a73e::t_285136bc3aa54b 68-70
+packages/site/assets/page-resources.ts
+  s_e920095a86a73e::t_a2baa7eeb010c2 2,15,17-18,22-23,29-31
+tests/site-island-resources.test.ts
+  s_e920095a86a73e::t_4f34c935c3afe7 5-10,91-118
+tests/site-style-planning.spec.ts
+  s_e920095a86a73e::t_fe948407fe5a47 1-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2df01d3f07c7c01d7c6053b7c2f34e8bb27f02e4",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

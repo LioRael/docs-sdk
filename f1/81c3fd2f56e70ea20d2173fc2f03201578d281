@@ -1,0 +1,32 @@
+tests/web-cache.test.ts
+  s_34df4e8eda88a6::t_8d09ab6c95c836 10,202-237
+  s_34df4e8eda88a6::t_71d8a1993c1556 238-241
+  s_34df4e8eda88a6::t_0fc2e78db49d79 242-243
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_2dd3fb8a1d398e 124-125,142
+  s_34df4e8eda88a6::t_6583acfb83c0a6 8,106,126,141,209,215
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_6583acfb83c0a6 3,73,348-349
+packages/cli/src/snapshot-inputs.ts
+  s_34df4e8eda88a6::t_6583acfb83c0a6 10,30
+.changeset/web-environment-impact.md
+  s_34df4e8eda88a6::t_2dd3fb8a1d398e 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_2dd3fb8a1d398e 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f181c3fd2f56e70ea20d2173fc2f03201578d281",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

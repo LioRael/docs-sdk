@@ -1,0 +1,44 @@
+packages/core/src/dependency-impact.ts
+  s_34df4e8eda88a6::t_e6c0163a768fa5 1-56
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_e6c0163a768fa5 38-43
+packages/core/src/semantic.ts
+  s_34df4e8eda88a6::t_e6c0163a768fa5 88,213-215,217-223,280-281,284-288
+tests/impact.test.ts
+  s_34df4e8eda88a6::t_e6c0163a768fa5 142-164
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_e6c0163a768fa5 72,125-126
+  s_34df4e8eda88a6::t_6b50854cd43450 127
+packages/core/src/impact.ts
+  s_34df4e8eda88a6::t_e6c0163a768fa5 1,147-148,236-240,242
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_e6c0163a768fa5 40-43
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_e6c0163a768fa5 42-47
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_e6c0163a768fa5 19,22
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_e6c0163a768fa5 36-39
+tests/semantic.test.ts
+  s_34df4e8eda88a6::t_e6c0163a768fa5 186-206
+.changeset/relation-context.md
+  s_34df4e8eda88a6::t_e6c0163a768fa5 1-5
+.changeset/transitive-impact.md
+  s_34df4e8eda88a6::t_e6c0163a768fa5 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "020ed8f80a85afa6ef242fd6214f2944201adcc8",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+packages/cli/src/check.ts
+  s_6a569441ce4074::t_456ad91c9e0ff2 1,66-67
+packages/cli/src/diagnostics.ts
+  s_6a569441ce4074::t_bc59191e8f2ece 19-20,72
+packages/cli/src/impact.ts
+  s_6a569441ce4074::t_6726bb0136530d 1,319,377-378
+packages/cli/src/lsp-service.ts
+  s_6a569441ce4074::t_7e282910301a76 1,306-307,508-509
+packages/cli/src/workflow.ts
+  s_6a569441ce4074::t_be5ab9b30d522c 16,43,75-79
+packages/node/src/derivations.ts
+  s_6a569441ce4074::t_3beafacb2d3a31 1,35-36
+packages/node/src/host-authoring.ts
+  s_6a569441ce4074::t_230f56b7d2fd01 4
+packages/node/src/host-project.ts
+  s_6a569441ce4074::t_0fb94c9c354a03 1
+packages/node/src/project-analysis.ts
+  s_6a569441ce4074::t_aa4633b5e250c4 1-40
+packages/node/src/project-symbols.ts
+  s_6a569441ce4074::t_3ae71e405f7ebc 1,28,114,209-217
+packages/node/src/web.ts
+  s_6a569441ce4074::t_26d5f34cebbefe 4,593-594,597-602
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7663ebdc9a2e48fd855334df7960e7a6876890d2",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

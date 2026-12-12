@@ -1,0 +1,26 @@
+package.json
+  s_64a7d17be9e22a::t_8716ebb2a5b4c5 20-21
+.github/workflows/ci.yml
+  s_64a7d17be9e22a::t_8716ebb2a5b4c5 4,6-13,16,18-21,23-26,28-39,48
+  s_64a7d17be9e22a::t_b4dcc0004cedf7 17,22,27
+.github/actions/setup-workspace/action.yml
+  s_64a7d17be9e22a::t_8716ebb2a5b4c5 1-13
+AGENTS.md
+  s_64a7d17be9e22a::t_c97e1c040ccf81 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "86cdd7b91a222d6188017fbb473bd1538d03213f",
+  "prompts": {},
+  "sessions": {
+    "s_64a7d17be9e22a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23982-894a-7052-8214-bf70baf063e7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

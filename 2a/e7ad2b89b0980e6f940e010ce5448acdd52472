@@ -1,0 +1,43 @@
+.changeset/portable-inline-annotations.md
+  s_34df4e8eda88a6::t_75c11c9d882f4b 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_ed9b2395ad4007 47
+examples/blog/README.md
+  s_34df4e8eda88a6::t_bead332cf0bba0 16-17
+examples/blog/posts/seedlings.json
+  s_34df4e8eda88a6::t_b9b3eec9cfa8aa 4-5
+examples/blog/src/archive.ts
+  s_34df4e8eda88a6::t_d2323b66fc5fb0 58-64,67
+examples/editor/src/adapter.ts
+  s_34df4e8eda88a6::t_eedc42592de376 83,87-95,131,146-147
+packages/core/README.md
+  s_34df4e8eda88a6::t_028b8dc697984b 62-80
+packages/core/src/content-schema.ts
+  s_34df4e8eda88a6::t_5f8ca2ecb142e0 4-5,49-50,58-60,84-88,91,95,97,99-100,174
+packages/core/src/content.ts
+  s_34df4e8eda88a6::t_0cf0dfaa24989c 6,12,132-137,139-144
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_d02acfe1deeaa8 3-4,787-809,821,823
+packages/core/src/model.ts
+  s_34df4e8eda88a6::t_15b94ebc33c54b 118
+tests/blog-site.spec.ts
+  s_34df4e8eda88a6::t_48d5ed3441d394 29
+tests/content.test.ts
+  s_34df4e8eda88a6::t_b12f363a9f99f4 572-607
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2ae7ad2b89b0980e6f940e010ce5448acdd52472",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

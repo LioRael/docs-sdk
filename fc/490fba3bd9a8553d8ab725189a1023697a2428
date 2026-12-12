@@ -1,0 +1,39 @@
+scripts/rust-build-lab/.gitignore
+  s_8aecf337cd608b::t_dc005e42a8398a 1-2
+scripts/rust-build-lab/Cargo.lock
+  s_8aecf337cd608b::t_1164279ac9fc4a 1-994
+scripts/rust-build-lab/Cargo.toml
+  s_8aecf337cd608b::t_2d9682b8dd6e65 1-17
+scripts/rust-build-lab/compare.py
+  s_8aecf337cd608b::t_fe691e56d55078 1-180
+scripts/rust-build-lab/src/main.rs
+  s_8aecf337cd608b::t_6fcf05bdba4b53 1-534
+scripts/rust-build-lab/runner.mjs
+  s_4811c3ddcae7e8::t_e83b0f4e8f64f1 1-348
+scripts/rust-build-lab/verify-markdown.mjs
+  s_4811c3ddcae7e8::t_4a52d05460b381 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fc490fba3bd9a8553d8ab725189a1023697a2428",
+  "prompts": {},
+  "sessions": {
+    "s_4811c3ddcae7e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a8-e60b-74a2-9cdb-23a10de40c68",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_8aecf337cd608b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243ab-bf30-7231-956a-801d4a39e8e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

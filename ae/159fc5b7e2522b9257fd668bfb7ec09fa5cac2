@@ -1,0 +1,27 @@
+examples/fumadocs/README.md
+  s_34df4e8eda88a6::t_18ca297c009bdd 33-34
+examples/fumadocs/content/support/terms.mdx
+  s_34df4e8eda88a6::t_27f3e938d46213 1-9
+examples/fumadocs/src/generated.mjs
+  s_34df4e8eda88a6::t_8711be2e5cf835 5,7,14,16-23,25-48
+tests/fumadocs-generated.test.ts
+  s_34df4e8eda88a6::t_ee5664f2d22879 26
+tests/fumadocs-site.spec.ts
+  s_34df4e8eda88a6::t_c1faef278e9ddf 4-6,71-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ae159fc5b7e2522b9257fd668bfb7ec09fa5cac2",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

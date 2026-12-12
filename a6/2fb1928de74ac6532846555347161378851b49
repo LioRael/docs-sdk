@@ -1,0 +1,62 @@
+packages/create/hosts/next/app/api/agent/[...slug]/route.js
+  s_ace4695c8d373d::t_10977ea3b453bb 1-7
+packages/create/hosts/react/page.mjs
+  s_ace4695c8d373d::t_3e9ccb1041b3ca 1-10
+packages/create/hosts/next/app/api/search/route.js
+  s_ace4695c8d373d::t_10977ea3b453bb 1-6
+packages/create/hosts/next/lib/docs.js
+  s_ace4695c8d373d::t_10977ea3b453bb 1-5
+packages/create/hosts/react/README.md
+  s_ace4695c8d373d::t_3e9ccb1041b3ca 3-5
+packages/create/hosts/next/app/[[...slug]]/page.js
+  s_ace4695c8d373d::t_10977ea3b453bb 2,4-5,14-16,19-20
+packages/react/src/copy.ts
+  s_ace4695c8d373d::t_d35fcfc84382c5 10-11,14-24
+tests/react-starter.spec.ts
+  s_ace4695c8d373d::t_b450f076e47f4d 21-48
+  s_ace4695c8d373d::t_313a302ba4f0be 18-20
+  s_ace4695c8d373d::t_59197854ed60f6 49-51
+  s_ace4695c8d373d::t_164846a7e80ead 1-17,52-67
+docs/multiframework-implementation.md
+  s_ace4695c8d373d::t_7b7caa7f93d24a 27-33,58
+packages/create/hosts/next/app/api/markdown/[...slug]/route.js
+  s_ace4695c8d373d::t_10977ea3b453bb 1-7
+packages/create/src/index.ts
+  s_ace4695c8d373d::t_df887179bc41d9 51,54-55
+packages/create/hosts/react/build.mjs
+  s_ace4695c8d373d::t_3e9ccb1041b3ca 1-14
+packages/create/hosts/react/server.mjs
+  s_ace4695c8d373d::t_3e9ccb1041b3ca 1,3,5-7,10,12,14,19-25,27,29-42,44-46,48-56
+packages/react/src/content.ts
+  s_ace4695c8d373d::t_d35fcfc84382c5 1,14-30,33
+packages/create/hosts/next/README.md
+  s_ace4695c8d373d::t_7b7caa7f93d24a 5
+packages/create/hosts/react/client.mjs
+  s_ace4695c8d373d::t_3e9ccb1041b3ca 1-7
+bun.lock
+  s_ace4695c8d373d::t_57687c0164e7f5 305,366
+packages/node/src/web-publication.ts
+  s_ace4695c8d373d::t_df9fca6ae1c2c7 4,6,23-25,34
+packages/react/package.json
+  s_ace4695c8d373d::t_b76831c8babee0 69-70
+packages/solid/package.json
+  s_ace4695c8d373d::t_44a28c3601d5d2 166-167
+scripts/test-framework-pack.ts
+  s_ace4695c8d373d::t_498a32510993e1 6,10,12,17-18,23,37-40,48-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a62fb1928de74ac6532846555347161378851b49",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

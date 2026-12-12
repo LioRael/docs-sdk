@@ -1,0 +1,42 @@
+examples/sdk-reference/README.md
+  s_34df4e8eda88a6::t_96d0067e4a3db8 1-14
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_96d0067e4a3db8 64
+packages/cli/docs/component-reference.md
+  s_34df4e8eda88a6::t_96d0067e4a3db8 65-70
+content/pages/guide/component-reference.md
+  s_34df4e8eda88a6::t_96d0067e4a3db8 69-74
+examples/sdk-reference/docs.config.ts
+  s_34df4e8eda88a6::t_14befe5cef5903 25
+  s_34df4e8eda88a6::t_e9e955721965d2 1-24,26-36
+tests/typescript-sdk-reference.test.ts
+  s_34df4e8eda88a6::t_14befe5cef5903 1-74
+scripts/test-pack.ts
+  s_34df4e8eda88a6::t_96d0067e4a3db8 372-388
+.changeset/typescript-sdk-reference.md
+  s_34df4e8eda88a6::t_e71922c5563bc4 1-5
+examples/sdk-reference/content/sources/site-config.json
+  s_34df4e8eda88a6::t_1778daa82250b0 1-101
+examples/sdk-reference/src/capture.ts
+  s_34df4e8eda88a6::t_3612144a4df3c6 1-21
+packages/typescript/src/index.ts
+  s_34df4e8eda88a6::t_f769b32b2b36fe 244
+packages/typescript/src/sdk-exports.ts
+  s_34df4e8eda88a6::t_e3ca68f855ee50 1-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4c5124629136aaadeae20ffd8b97add0fced2c3",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

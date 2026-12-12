@@ -1,0 +1,19 @@
+packages/web/src/island-preload.ts
+  s_9af15ee1996904::t_fa971ffa6387f1 61-62,109-116,174,188-189,197,202-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9dad3d2516d0c9b89ea2a03937ce65cf1eda7c80",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
