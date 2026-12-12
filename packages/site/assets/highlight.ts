@@ -40,7 +40,11 @@ export const defaults: CodePresentation = { light: "github", dark: "github", lin
 const hex = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
 export type Piece = { text: string; light?: string; dark?: string }
 
+// A dev server can see an unbounded sequence of code edits. Limit retained source
+// across palettes, and keep small, frequently reused examples hot.
+const maxCachedCharacters = 512 * 1024
 const cache = new Map<string, Piece[][] | null>()
+let cachedCharacters = 0
 
 /** The colored tokens of each line, or null to keep the block as it is (unknown language, or tokens that do not
  * reproduce the source exactly). */
@@ -51,7 +55,11 @@ export function tokenize(
 ): Piece[][] | null {
   const key = `${options.light}:${options.dark}:${language}\n${code}`
   const cached = cache.get(key)
-  if (cached !== undefined) return cached
+  if (cached !== undefined) {
+    cache.delete(key)
+    cache.set(key, cached)
+    return cached
+  }
   let result: Piece[][] | null = null
   if (language !== "ansi" && isSupportedLanguage(language)) {
     try {
@@ -81,7 +89,14 @@ export function tokenize(
       result = null
     }
   }
+  if (key.length > maxCachedCharacters) return result
+  while (cachedCharacters + key.length > maxCachedCharacters) {
+    const oldest = cache.keys().next().value!
+    cachedCharacters -= oldest.length
+    cache.delete(oldest)
+  }
   cache.set(key, result)
+  cachedCharacters += key.length
   return result
 }
 

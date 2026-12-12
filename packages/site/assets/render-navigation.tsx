@@ -259,11 +259,7 @@ export function createNavigationRenderer({
       ...siblings(
         node.items,
         (item) => !!item.current,
-        (item) => (
-          <li data-docs-nav-key={item.route} style={indent}>
-            {link(item)}
-          </li>
-        ),
+        (item) => <li style={indent}>{link(item)}</li>,
         railGap,
       ),
       ...siblings(

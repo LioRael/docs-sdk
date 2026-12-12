@@ -13,7 +13,7 @@ import { isContentTree } from "@docs-sdk-dev/reader/content-schema"
 
 const rounds = Number(process.argv[2] ?? 14)
 if (!Number.isSafeInteger(rounds) || rounds < 2) throw Error("Supply at least two measured rounds.")
-const paths = execFileSync("git", ["ls-files", "-z", "--", "content/pages/*.md"], {
+const paths = execFileSync("git", ["ls-files", "-z", "--", "apps/web/content/pages/*.md"], {
   encoding: "utf8",
 })
   .split("\0")
@@ -36,51 +36,61 @@ for (const { path, bytes } of corpus) {
 
 // This target delivers searchable visible text as a newline-terminated plain-text file.
 const plainText = defineProjectionTarget("plainText", (input) => input.search.trimEnd() + "\n")
+/** @satisfies {Parameters<typeof projectTargets>[1]} */
 const targets = ["markdown", "html", "search"]
-const select = (content, names) => projectTargets(content, names).outputs
+/** @param {string} serialized */
 const structured = (serialized) => {
+  /** @type {unknown} */
   const tree = JSON.parse(serialized)
   if (!isContentTree(tree)) throw Error("Invalid structured article")
   return tree
 }
 for (const { content, serialized } of corpus) {
-  const full = select(content, targets)
-  const portable = select(content, ["markdown", "search"])
+  const full = projectTargets(content, targets).outputs
+  const portable = projectTargets(content, ["markdown", "search"]).outputs
   assert.deepEqual(portable, { markdown: full.markdown, search: full.search })
-  assert.deepEqual(select(content, ["markdown"]), { markdown: full.markdown })
-  assert.deepEqual(select(content, ["search"]), { search: full.search })
-  assert.deepEqual(select(content, [plainText]), { plainText: full.search.trimEnd() + "\n" })
+  assert.deepEqual(projectTargets(content, ["markdown"]).outputs, { markdown: full.markdown })
+  assert.deepEqual(projectTargets(content, ["search"]).outputs, { search: full.search })
+  assert.deepEqual(projectTargets(content, [plainText]).outputs, {
+    plainText: full.search.trimEnd() + "\n",
+  })
   assert.deepEqual(structured(serialized), content)
 }
 
+/** @typedef {typeof targets[number] | typeof plainText} Target */
+/** @type {{ name: string, targets?: Target[], observations: number[], outputUnits?: number }[]} */
 const cases = [
-  { name: "complete", targets },
-  { name: "markdownAndSearch", targets: ["markdown", "search"] },
-  { name: "markdownOnly", targets: ["markdown"] },
-  { name: "searchOnly", targets: ["search"] },
-  { name: "customPlainText", targets: [plainText] },
-  { name: "structuredJsonRead" },
+  { name: "complete", targets, observations: [] },
+  { name: "markdownAndSearch", targets: ["markdown", "search"], observations: [] },
+  { name: "markdownOnly", targets: ["markdown"], observations: [] },
+  { name: "searchOnly", targets: ["search"], observations: [] },
+  { name: "customPlainText", targets: [plainText], observations: [] },
+  { name: "structuredJsonRead", observations: [] },
 ]
-const observations = new Map(cases.map((item) => [item.name, []]))
-const outputUnits = new Map()
 const warmups = 3
 for (let round = 0; round < rounds + warmups; round++) {
   // Rotate the first scenario so CPU warm-up and GC do not always favor one target.
   for (let offset = 0; offset < cases.length; offset++) {
-    const { name, targets } = cases[(round + offset) % cases.length]
+    const scenario = cases[(round + offset) % cases.length]
+    const { targets } = scenario
     let units = 0
     const start = performance.now()
     for (const { content, serialized } of corpus) {
       if (targets) {
-        for (const value of Object.values(select(content, targets))) units += value.length
+        for (const value of Object.values(projectTargets(content, targets).outputs))
+          units += value.length
       } else units += structured(serialized).blocks.length
     }
     const ms = performance.now() - start
-    if (outputUnits.has(name)) assert.equal(units, outputUnits.get(name))
-    else outputUnits.set(name, units)
-    if (round >= warmups) observations.get(name).push(ms)
+    if (scenario.outputUnits !== undefined) assert.equal(units, scenario.outputUnits)
+    else scenario.outputUnits = units
+    if (round >= warmups) scenario.observations.push(ms)
   }
 }
+/**
+ * @param {number[]} values
+ * @param {number} p
+ */
 function percentile(values, p) {
   const sorted = [...values].sort((a, b) => a - b)
   const position = (sorted.length - 1) * p,
@@ -101,11 +111,11 @@ console.log(
       blocks: corpus.reduce((n, item) => n + item.content.blocks.length, 0),
       warmups,
       rounds,
-      scenarios: cases.map(({ name }) => ({
+      scenarios: cases.map(({ name, observations, outputUnits }) => ({
         name,
-        medianMs: percentile(observations.get(name), 0.5),
-        p90Ms: percentile(observations.get(name), 0.9),
-        outputUnits: outputUnits.get(name),
+        medianMs: percentile(observations, 0.5),
+        p90Ms: percentile(observations, 0.9),
+        outputUnits,
       })),
     },
     null,

@@ -18,6 +18,10 @@ const weights = new Map([
   ["next", 15],
 ])
 
+/**
+ * @param {readonly string[]} files
+ * @param {number} shardCount
+ */
 export function distributeBrowserSpecs(files, shardCount) {
   const weight = (path) => weights.get(path.slice("tests/".length, -".spec.ts".length)) ?? 5
   const shards = Array.from({ length: shardCount }, () => ({ cost: 0, files: [] }))

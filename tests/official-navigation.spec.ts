@@ -333,6 +333,7 @@ for (const width of [390, 1440]) {
     const links = group.getByRole("link")
     const scrollRoot = page.locator(mobile ? ".docs-mobile-menu-panel > div" : ".sidebar")
     await expect(links).toHaveCount(routes.length)
+    await expect(group.locator("li[data-docs-nav-key] > a")).toHaveCount(0)
     const ordered = await links.evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("href")!),
     )
