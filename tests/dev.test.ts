@@ -352,7 +352,10 @@ test("SSR dev builds a request renderer without prebuilding page HTML and refres
   t.after(() => rm(root, { force: true, recursive: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   const source = resolve(root, "content/pages/guide/start.md")
-  await writeFile(source, "# Request-time guide\n\nFirst version.\n")
+  await writeFile(
+    source,
+    "# Request-time guide\n\nFirst version.\n\n```ts\nconst count = 42\n```\n",
+  )
   const server = await serveDev(root, { ssr: true, port: 0, workbench: true })
   try {
     const page = () => fetch(new URL("/guide/start/", server.url))
@@ -363,6 +366,12 @@ test("SSR dev builds a request renderer without prebuilding page HTML and refres
     const html = await first.text()
     assert.match(html, /First version\./)
     assert.match(html, /docs-dev-toolbar/)
+    assert.match(html, /data-docs-code-frame/)
+    const { buildRevision } = JSON.parse(
+      await readFile(resolve(site, "manifest.json"), "utf8"),
+    ) as { buildRevision: string }
+    const manifest = resolve(root, ".docs-sdk/dev-ssr/dist/server", buildRevision, "manifest.json")
+    assert.equal(Object.hasOwn(JSON.parse(await readFile(manifest, "utf8")), "codeBlocks"), false)
     const next = server.next()
     await writeFile(source, "# Request-time guide\n\nSecond version.\n")
     const result = await next
@@ -429,4 +438,61 @@ test("dev reports whether a page changed since an earlier publication", async (t
     "a path that leaves the earlier publication",
   )
   assert.equal(await changed("/docs/%E0%A4%A/", first), true, "a malformed path")
+})
+
+test("cold SSR serves nested routes before publishing whole-site indexes", async (t) => {
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/cold-dev-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await writeFile(
+    resolve(root, "content/pages/guide/start.md"),
+    "# Getting started\n\nFirst body.\n",
+  )
+  await writeFile(resolve(root, "content/pages/guide/next.md"), "# Next steps\n\nSecond body.\n")
+  const server = await serveDev(root, { ssr: true, port: 0 })
+  try {
+    const get = async (path: string) => {
+      const response = await fetch(new URL(path, server.url))
+      assert.equal(response.status, 200)
+      return response.text()
+    }
+    const [first, repeat] = await Promise.all([get("/guide/start/"), get("/guide/start/")])
+    assert.match(first, /First body\./)
+    assert.match(first, /Next steps/)
+    assert.match(repeat, /First body\./)
+    assert.match(await get("/guide/next/"), /Second body\./)
+    const manifest = resolve(root, ".docs-sdk/dev-ssr/dist/site/manifest.json")
+    await assert.rejects(readFile(manifest), { code: "ENOENT" })
+    assert.equal(JSON.parse(await get("/manifest.json")).documents.length, 2)
+    assert.match(await get("/search.json"), /Second body/)
+  } finally {
+    await server.close()
+  }
+})
+
+test("cold SSR compiles includes but defers errors in unrelated page bodies until a full build", async (t) => {
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/cold-include-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(resolve(pages, "intro.mdx"), '# Intro\n\n<Include ref="guide/shared" />\n')
+  await writeFile(resolve(pages, "shared.md"), "# Shared\n\nIncluded text.\n")
+  const broken = resolve(pages, "unfinished.mdx")
+  await writeFile(broken, '# Unfinished\n\n<Include ref="guide/missing" />\n')
+  const server = await serveDev(root, { ssr: true, port: 0 })
+  try {
+    const page = () => fetch(new URL("/guide/intro/", server.url))
+    assert.match(await (await page()).text(), /Included text/)
+    const failure = server.next()
+    assert.equal((await fetch(new URL("/manifest.json", server.url))).status, 503)
+    assert.equal((await failure).type, "failed")
+    const rebuilt = server.next()
+    await writeFile(broken, "# Finished\n\nReady.\n")
+    assert.equal((await rebuilt).type, "built")
+    assert.match(await (await page()).text(), /Finished/)
+  } finally {
+    await server.close()
+  }
 })

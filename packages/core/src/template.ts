@@ -890,9 +890,6 @@ export function createCompiler(
   const scopedRegistries = new Map<string, ComponentRegistry>()
   const preparedAssets = new Map<DefinedExample, DefinedExample>()
   const compiledVariants = new WeakSet<NonNullable<DefinedExample["example"]["variants"]>>()
-  // Equivalent fallback sources can be rebuilt as new group objects for different page projections.
-  // Cache the successful HTML only; diagnostics still come from the source being compiled.
-  const exampleFallbacks = new Map<string, string>()
   function selectExample(asset: DefinedExample, effective: Record<string, string>) {
     if (!asset.example.variants) return asset
     if (compiledVariants.has(asset.example.variants)) return projectExample(asset, effective)
@@ -905,18 +902,13 @@ export function createCompiler(
       ) {
         if (blocks)
           return projectContentBlocks(blocks, undefined, source, [], undefined, resolveLink).html
-        const key = JSON.stringify([source, markdown])
-        const cached = exampleFallbacks.get(key)
-        if (cached !== undefined) {
-          exampleFallbacks.delete(key)
-          exampleFallbacks.set(key, cached)
-          return cached
-        }
-        const html = compileMarkdown(markdown, source + ".md").html
-        exampleFallbacks.set(key, html)
-        if (exampleFallbacks.size > 512)
-          exampleFallbacks.delete(exampleFallbacks.keys().next().value!)
-        return html
+        // Page compilers share projections. Only plain fallbacks are independent of the route resolver.
+        const key = JSON.stringify(["example-fallback", source, markdown])
+        const cached = cache.get(key)
+        if (cached) return cached.html
+        const projection = compileMarkdown(markdown, source + ".md")
+        cache.set(key, projection)
+        return projection.html
       }
       const variants = asset.example.variants.map((variant) => ({
         ...variant,
@@ -1810,6 +1802,10 @@ export function createCompiler(
 
   return {
     withNativeView,
+    /** Resolve the navigation metadata of a page without executing its body or template. */
+    describe(scope: string, entry: Parameters<typeof baseDocument>[1], source: string): Document {
+      return { ...baseDocument(scope, entry, source), mode: "markdown", sections: [], omitted: [] }
+    },
     includeEntry,
     entryDefaults: entryDefaults ?? (<Data>(_scope: string, entry: Entry<Data>) => entry),
     async page(

@@ -1,3 +1,4 @@
+import { deserialize, serialize } from "node:v8"
 import type { SourceReceipt, SourceOutput } from "@docs-sdk-dev/core/sources"
 
 export interface CachedSource {
@@ -23,6 +24,37 @@ export interface SourceCacheStore {
 }
 
 export function createSourceCache(store?: SourceCacheStore) {
+  return createSourceCacheForHost({ store })
+}
+
+export function createSourceCacheForHost({
+  store,
+  declarationRoot,
+}:
+  | { store?: SourceCacheStore; declarationRoot?: never }
+  | { store?: never; declarationRoot?: string }) {
+  // Only projects with installed declaration providers pay for the compiler fingerprint.
+  async function open(root: string) {
+    const { openBuildCache } = await import("./projection-cache.js")
+    return openBuildCache(
+      root,
+      "declarations",
+      (value): value is string => typeof value === "string",
+    )
+  }
+  let disk: ReturnType<typeof open> | undefined
+  async function persist(root: string, entries: Map<string, DeclarationExtraction>) {
+    const target = await (disk ??= open(root))
+    if (!target) return
+    for (const [key, entry] of entries) {
+      try {
+        target.cache.set(key, serialize(entry).toString("base64"))
+      } catch {
+        // A value too large for the serializer remains usable in memory.
+      }
+    }
+    await target.save()
+  }
   let generation = 0,
     hits = 0,
     loads = 0
@@ -37,6 +69,7 @@ export function createSourceCache(store?: SourceCacheStore) {
         next = new Map<string, CachedSource>()
       const capturedDeclarations = declarations
       const nextDeclarations = new Map<string, DeclarationExtraction>()
+      const writes = new Map<string, DeclarationExtraction>()
       let reused = 0,
         extracted = 0
       return {
@@ -44,8 +77,32 @@ export function createSourceCache(store?: SourceCacheStore) {
         getDeclaration(key: string) {
           return capturedDeclarations.get(key)
         },
-        saveDeclaration(key: string, extraction: DeclarationExtraction) {
+        async loadDeclaration(persistentKey: string) {
+          if (!declarationRoot) return
+          const encoded = (await (disk ??= open(declarationRoot)))?.cache.get(persistentKey)
+          if (!encoded) return
+          try {
+            const entry: unknown = deserialize(Buffer.from(encoded, "base64"))
+            if (
+              entry &&
+              typeof entry === "object" &&
+              "value" in entry &&
+              "inputs" in entry &&
+              entry.inputs instanceof Map &&
+              [...entry.inputs].every(
+                ([path, revision]) =>
+                  typeof path === "string" &&
+                  (revision === undefined || typeof revision === "string"),
+              )
+            )
+              return { value: entry.value, inputs: entry.inputs as Map<string, string | undefined> }
+          } catch {
+            // Re-extract when the serialized value cannot be decoded.
+          }
+        },
+        saveDeclaration(key: string, extraction: DeclarationExtraction, persistentKey?: string) {
           nextDeclarations.set(key, extraction)
+          if (declarationRoot && persistentKey) writes.set(persistentKey, extraction)
         },
         save(key: string, value: CachedSource, hit: boolean) {
           next.set(key, value)
@@ -59,6 +116,7 @@ export function createSourceCache(store?: SourceCacheStore) {
           declarations = nextDeclarations
           hits += reused
           loads += extracted
+          if (declarationRoot && writes.size) return persist(declarationRoot, writes)
           if (!store) return
           const staged = saving
             ? saving.catch(() => undefined).then(() => store.save(next))

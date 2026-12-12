@@ -1209,8 +1209,22 @@ export function project(
   }
 
   async function compile(
-    options: { checkLinks?: boolean; draftPage?: PageInput } = {},
+    options: { checkLinks?: boolean; draftPage?: PageInput; previewRoute?: string } = {},
   ): Promise<Document[]> {
+    let previewRoute = options.previewRoute
+    // Navigation links to headings need their text and anchor IDs in every edition.
+    const navigationBodies = new Set<string>()
+    function visit(node: import("@docs-sdk-dev/core").NavigationDefinition | { kind: "auto" }) {
+      if (node.kind === "document" && (node.anchor || node.ref.section))
+        navigationBodies.add(node.ref.scope + "/" + node.ref.id)
+      if (node.kind === "query") previewRoute = undefined
+      if (node.kind === "directory" || node.kind === "group") node.children?.forEach(visit)
+    }
+    if (previewRoute)
+      for (const view of Object.values(definition.site?.navigation?.views ?? {}))
+        if (!("records" in view)) view.forEach(visit)
+    const needsBody = (page: { scope: string; id: string }) =>
+      navigationBodies.has(page.scope + "/" + page.id)
     const draftPage = options.draftPage
     const inputs = await Promise.all(
       pages
@@ -1375,7 +1389,7 @@ export function project(
           options,
         }))
         return {
-          pending: cache ? undefined : entries,
+          pending: cache && !previewRoute ? undefined : entries,
           metadata: cached ?? entries ?? [],
           assemble(projection: string) {
             const active = collection.generated ? generated : compiler
@@ -2179,7 +2193,18 @@ export function project(
       }
     }
     for (const [index, entries] of discovered.entries()) {
-      if (entries) for (const entry of entries) outputs[index]!.push(await compileEntry(entry))
+      if (entries)
+        for (const entry of entries) {
+          const summary =
+            previewRoute &&
+            entry.route !== previewRoute &&
+            !needsBody(entry.identity) &&
+            entry.describe &&
+            !overlays.has(entry.key)
+              ? entry.describe()
+              : undefined
+          outputs[index]!.push(summary ?? (await compileEntry(entry)))
+        }
     }
     let publishedLocalAssets: Map<string, Uint8Array> | undefined
     function finishDocument(document: Document): Document {
@@ -2251,12 +2276,19 @@ export function project(
       )
         ? snapshot.revision
         : undefined
-    const standalone =
-      assemblies &&
-      !definition.values &&
-      !hasValueLayers &&
-      !definition.site?.context &&
-      !resolvePackageInclude
+    const standalone = previewRoute
+      ? await Promise.all(
+          validated.map((page) =>
+            routeOfPage(page) === previewRoute || needsBody(page)
+              ? compilePage(page)
+              : compiler.describe(page.scope, page, page.file),
+          ),
+        )
+      : assemblies &&
+          !definition.values &&
+          !hasValueLayers &&
+          !definition.site?.context &&
+          !resolvePackageInclude
         ? await assemblies.assemble(
             validated,
             compilePage,
@@ -2421,7 +2453,8 @@ export function project(
       style,
       generatedDirectories.map((directory) => directory.slice(0, -1)),
     )
-    const broken = options.checkLinks === false ? undefined : siteLinks(documents)[0]
+    const broken =
+      previewRoute || options.checkLinks === false ? undefined : siteLinks(documents)[0]
     if (broken)
       throw new DocsError(
         "DOCS_REFERENCE_UNKNOWN",

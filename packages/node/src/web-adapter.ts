@@ -130,6 +130,7 @@ export interface SitePageRenderInput {
   renderDefault(): string
 }
 export interface SiteSsrInput {
+  requestOnly?: boolean
   documents: Document[]
   revision: string
   protected?: boolean

@@ -350,12 +350,20 @@ export function sourceSession(
             extraction.accessRevision ?? null,
             source.sourceId ?? scope,
             source.implementationRevision ?? null,
+            policy?.version ?? null,
+            policy?.permissions ?? null,
             scope,
             routeParameters ?? null,
             key,
           ])
           const read = context.readDeclaration!
-          const cached = reuse.cache.getDeclaration(cacheKey)
+          const persistentKey =
+            reliable && policy?.inputs === "context" && policy.version
+              ? fingerprint([reuse.hostRevision, cacheKey])
+              : undefined
+          const cached =
+            reuse.cache.getDeclaration(cacheKey) ??
+            (persistentKey ? await reuse.cache.loadDeclaration(persistentKey) : undefined)
           if (
             cached &&
             [...cached.inputs].every(([path, revision]) => read(path)?.revision === revision)
@@ -370,7 +378,11 @@ export function sourceSession(
             return input
           })
           if (portableData(value, true))
-            reuse.cache.saveDeclaration(cacheKey, { value: structuredClone(value), inputs })
+            reuse.cache.saveDeclaration(
+              cacheKey,
+              { value: structuredClone(value), inputs },
+              reliable ? persistentKey : undefined,
+            )
           return value
         }),
       async readSource(child, options) {

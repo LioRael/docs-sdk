@@ -97,15 +97,8 @@ function publication(input: SiteSsrInput, assets: Assets): ServerPublication {
         .map(([key, value]): [string, number] => [key, setting(value)]),
     }
   })
-  const codeBlocks: StoredCodeBlocks[] = []
-  const seen = new Set<string>()
-  for (const [page, document] of documents.entries())
-    for (const [section, row] of document.sections.entries())
-      for (const [artifact, { html }] of row.artifacts.entries()) {
-        if (!html.includes("<pre") || seen.has(html)) continue
-        seen.add(html)
-        codeBlocks.push([page, section, artifact, projectedCodeBlocks(html)])
-      }
+  // Dev requests use highlightHtml's per-artifact scanner. Keep production SSR precomputed.
+  const codeBlocks = input.requestOnly ? [] : collectCodeBlocks(documents)
 
   return {
     format: 1,
@@ -119,6 +112,20 @@ function publication(input: SiteSsrInput, assets: Assets): ServerPublication {
     ...(input.protected && { protected: true }),
     ...(input.og && { og: input.og }),
   }
+}
+
+function collectCodeBlocks(documents: Document[]) {
+  const codeBlocks: StoredCodeBlocks[] = []
+  const seen = new Set<string>()
+  for (const [page, document] of documents.entries())
+    for (const [section, row] of document.sections.entries())
+      for (const [artifact, { html }] of row.artifacts.entries()) {
+        if (!html.includes("<pre") || seen.has(html)) continue
+        seen.add(html)
+        codeBlocks.push([page, section, artifact, projectedCodeBlocks(html)])
+      }
+
+  return codeBlocks
 }
 
 /** Package the same compiled theme and renderer used by the static build for deployment in a Node host. */

@@ -18,6 +18,7 @@ export {
   checkSite,
   type OutputBuilders,
   preparePublication,
+  prepareDevRoute,
   publicationOptions,
   publish,
   siteAccessAssets,

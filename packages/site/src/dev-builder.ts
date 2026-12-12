@@ -38,7 +38,10 @@ async function openDevCaches(root: string) {
   const disk = stores.projections
   return {
     projections: disk ? { ...disk.cache, stats: () => disk.stats } : createProjectionCache(),
-    assemblies: createPageAssemblyCache({ persisted: stores.assemblies?.cache }),
+    assemblies: createPageAssemblyCache({
+      persisted: stores.assemblies?.cache,
+      declarationRoot: root,
+    }),
     builders: {
       entities: createSemanticIndexBuilder(stores.entities?.cache),
       manifest: createManifestBuilder(),

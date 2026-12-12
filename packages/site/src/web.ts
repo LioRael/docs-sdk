@@ -33,6 +33,7 @@ export function siteWeb(liveThemeStyles: boolean, editorSource: boolean): WithWe
 }
 
 export const withWeb: WithWeb = siteWeb(false, false)
+export const withLiveThemeStyles: WithWeb = siteWeb(true, false)
 
 async function buildWeb(
   liveThemeStyles: boolean,
