@@ -22,6 +22,7 @@ import { mountListInput, taskInput } from "./list-input.ts"
 import { cjkPunctuation, convertPunctuation } from "./cjk-input.ts"
 import { mountPairDeletion, pairedInput } from "./paired-input.ts"
 import { mountSelectionScopes } from "./selection-scopes.ts"
+import { mountDraftOutline } from "./draft-outline.ts"
 
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
@@ -1031,6 +1032,7 @@ export function mountDocumentSurface(
   article.setAttribute("aria-label", "Edit document")
   const controller = new AbortController()
   const { signal } = controller
+  mountDraftOutline(article, signal)
   let composing = false
 
   function draft() {

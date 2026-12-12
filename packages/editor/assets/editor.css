@@ -574,3 +574,21 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
     }
   }
 }
+/* WebKit can skip native margin keyframes on a heading just inserted by
+   an editing command. Drive the layout margins through typed lengths. */
+@property --docs-editor-margin-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --docs-editor-margin-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+[data-docs-editor-surface] [data-docs-editor-type-motion] {
+  margin-block-start: var(--docs-editor-margin-start);
+  margin-block-end: var(--docs-editor-margin-end);
+}

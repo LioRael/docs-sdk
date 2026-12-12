@@ -18,8 +18,8 @@ function typography(block: HTMLElement) {
     lineHeight: style.lineHeight,
     letterSpacing: style.letterSpacing === "normal" ? "0px" : style.letterSpacing,
     paddingInlineStart: style.paddingInlineStart,
-    marginTop: style.marginTop,
-    marginBottom: style.marginBottom,
+    "--docs-editor-margin-start": style.marginBlockStart,
+    "--docs-editor-margin-end": style.marginBlockEnd,
     color: style.color,
   }
 }
@@ -32,10 +32,11 @@ const metrics = [
   "lineHeight",
   "letterSpacing",
   "paddingInlineStart",
-  "marginTop",
-  "marginBottom",
+  "--docs-editor-margin-start",
+  "--docs-editor-margin-end",
 ] as const
 type Velocity = Partial<Record<(typeof metrics)[number], number>>
+const typeMotion = "data-docs-editor-type-motion"
 
 export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, align: () => void) {
   const doc = article.ownerDocument
@@ -51,9 +52,14 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
   const slopes = new WeakMap<Animation, () => Velocity>()
   let frame = 0
 
+  function cancel(node: HTMLElement, animation: Animation) {
+    node.removeAttribute(typeMotion)
+    animation.cancel()
+  }
+
   function stop() {
     win.cancelAnimationFrame(frame)
-    for (const animation of active.values()) animation.cancel()
+    for (const [node, animation] of active) cancel(node, animation)
     active.clear()
     frame = 0
   }
@@ -67,7 +73,7 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
         animation.playState === "idle" ||
         !node.isConnected
       ) {
-        animation.cancel()
+        cancel(node, animation)
         active.delete(node)
       }
     }
@@ -75,9 +81,15 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     if (active.size) frame = win.requestAnimationFrame(follow)
   }
 
-  function start(node: HTMLElement, frames: Keyframe[], duration: number, timing = easing) {
-    active.get(node)?.cancel()
-    const animation = node.animate(frames, { duration, easing: timing })
+  function start(node: HTMLElement, frames: Keyframe[], duration: number, resize = false) {
+    const previous = active.get(node)
+    if (previous) cancel(node, previous)
+    const animation = node.animate(frames, {
+      duration,
+      easing: resize ? "linear" : easing,
+      fill: resize ? "both" : "none",
+    })
+    if (resize) node.setAttribute(typeMotion, "")
     active.set(node, animation)
     if (!frame) follow()
     return animation
@@ -106,7 +118,7 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
       }
       return keyframe
     })
-    const motion = start(node, frames, duration, "linear")
+    const motion = start(node, frames, duration, true)
     slopes.set(motion, () => {
       const time = Number(motion.currentTime)
       const velocity: Velocity = {}
@@ -331,6 +343,7 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
   }
 
   let update: (() => void) | undefined
+  let previousBeforeInput: InputEvent | undefined
   article.addEventListener(
     "keydown",
     (event) => {
@@ -360,6 +373,10 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
   article.addEventListener(
     "beforeinput",
     (event) => {
+      // WebKit dispatches another beforeinput inside the native edit command.
+      // Keep the geometry captured while the outer event is still dispatching.
+      if (previousBeforeInput && previousBeforeInput.eventPhase !== Event.NONE) return
+      previousBeforeInput = event
       update = capture(event)
     },
     { capture: true, signal },
