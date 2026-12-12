@@ -120,11 +120,11 @@ try {
         }
       }
       if (pkg.name === "@docs-sdk-dev/site") {
-        for (const entry of ["workbench", "dev-toolbar"]) {
-          assert.ok(paths.includes(`dist/${entry}-client.js`))
-          assert.ok(!paths.includes(`assets/${entry}.tsx`))
-        }
+        // The local server compiles each entry on demand from the installed Site.
+        for (const entry of ["workbench", "dev-toolbar"])
+          assert.ok(paths.includes(`assets/${entry}.tsx`))
         assert.ok(paths.includes("assets/dev-toolbar.css"))
+        assert.ok(!paths.some((path) => /dist\/(?:workbench|dev-toolbar)-client\./.test(path)))
       }
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
@@ -144,9 +144,6 @@ try {
             : ["dist/index.js", "dist/index.d.ts"]),
       ])
         assert.ok(paths.includes(path))
-      if (pkg.name === "@docs-sdk-dev/site") {
-        assert.ok(!paths.some((path) => /dist\/(?:workbench|dev-toolbar)-client\./.test(path)))
-      }
       if (pkg.name === "@docs-sdk-dev/editor") {
         assert.ok(!paths.some((path) => path.startsWith("dist/")))
       }

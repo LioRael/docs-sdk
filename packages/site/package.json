@@ -19,9 +19,7 @@
     "dist/*.js",
     "dist/*.js.map",
     "dist/*.d.ts",
-    "assets",
-    "!assets/workbench.tsx",
-    "!assets/dev-toolbar.tsx"
+    "assets"
   ],
   "exports": {
     "./build-profile": {
