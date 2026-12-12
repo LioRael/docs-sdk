@@ -2116,6 +2116,18 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   /* docs:end-examples */
 
   /* docs:article */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :scope:not([data-docs-motion-reduced]) {
+      /* Keep label rasterization stable when the marker behind it starts or ends a fade. */
+      .prose
+        :is([data-docs-content-tabs], .docs-tabs > [data-slot="tabs"])
+        > [role="tablist"]
+        > [role="tab"] {
+        transform: translateZ(0);
+      }
+    }
+  }
+
   .prose :is(.docs-tabs, [data-docs-content-tabs]) > [role="tablist"],
   .prose .docs-tabs > [data-slot="tabs"] > [role="tablist"],
   .prose .playground-views {
@@ -2652,14 +2664,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     :scope:not([data-docs-motion-reduced]) {
-      /* Keep label rasterization stable when the marker behind it starts or ends a fade. */
-      .prose
-        :is([data-docs-content-tabs], .docs-tabs > [data-slot="tabs"])
-        > [role="tablist"]
-        > [role="tab"] {
-        transform: translateZ(0);
-      }
-
       .islands-hover-indicator {
         transition: opacity 100ms ease-out;
       }
