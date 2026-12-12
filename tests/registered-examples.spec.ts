@@ -292,25 +292,20 @@ test("one registered example selects its native module and matching source acros
     const staticPage = await noJS.newPage()
     for (const route of ["/guide/variants/", "/guide/directive/", "/reference/variants/"]) {
       await staticPage.goto(address(route))
-      const snapshot = staticPage.locator("[data-docs-example-prerender]")
-      await expect(snapshot.getByText("react 0", { exact: true })).toBeVisible()
       await expect(
         staticPage.getByText("Portable variant for react.", { exact: true }),
-      ).toHaveCount(0)
+      ).toBeVisible()
       expect(
         await readFile(resolve(root, "dist/site/content" + route + "index.md"), "utf8"),
       ).toContain("Portable variant for react.")
     }
     await staticPage.goto(address("/guide/platform/"))
-    await expect(
-      staticPage.locator("[data-docs-example-prerender]").getByText("react 0", { exact: true }),
-    ).toBeVisible()
-    await expect(staticPage.getByText("Browser preview.", { exact: true })).toHaveCount(0)
+    await expect(staticPage.getByText("Browser preview.", { exact: true })).toBeVisible()
     await page.goto(address("/guide/platform/"))
     await expect(page.getByRole("button", { name: "react 0", exact: true })).toBeVisible()
     await page.getByRole("main").getByRole("combobox", { name: "platform" }).selectOption("desktop")
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
-    await expect(page.getByText("Desktop preview.", { exact: true })).toHaveCount(0)
+    await expect(page.getByText("Desktop preview.", { exact: true })).toBeVisible()
     expect(page.url()).toBe(address("/guide/platform/"))
     const requested: Response[] = []
     page.on("response", (response) => {
@@ -346,17 +341,17 @@ test("one registered example selects its native module and matching source acros
     await page.getByRole("tab", { name: "Preview", exact: true }).click()
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     await expect(page.getByRole("button", { name: "react 0", exact: true })).toHaveCount(0)
-    await expect(page.getByText("Portable variant for vue.", { exact: true })).toHaveCount(0)
+    await expect(page.getByText("Portable variant for vue.", { exact: true })).toBeVisible()
     await expect(page.getByText("Portable variant for react.", { exact: true })).toHaveCount(0)
     expect(new URL(page.url()).pathname).toBe("/guide/variants/")
     for (const route of ["/guide/compare/", "/guide/scopes/", "/reference/compare/"]) {
       await staticPage.goto(address(route))
       if (route === "/guide/scopes/")
         await expect(staticPage.getByText("Scoped text uses vue.")).toBeVisible()
-      const snapshots = staticPage.locator("[data-docs-example-prerender]")
-      await expect(snapshots.getByText("vue 0", { exact: true })).toBeVisible()
-      await expect(snapshots.getByText("react 0", { exact: true })).toBeVisible()
-      await expect(staticPage.locator("[data-docs-example-fallback]")).toHaveCount(0)
+      await expect(staticPage.getByText("Portable variant for vue.", { exact: true })).toBeVisible()
+      await expect(
+        staticPage.getByText("Portable variant for react.", { exact: true }),
+      ).toBeVisible()
       await page.goto(address(route + "?ctx.framework=svelte"))
       await expect(page.getByRole("button", { name: "svelte 0", exact: true })).toBeVisible()
       await page.locator("[data-docs-example-frame]").last().scrollIntoViewIfNeeded()

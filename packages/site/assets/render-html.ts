@@ -173,7 +173,11 @@ export function usesSnapshotInsteadOfCopy(
     (!variants ||
       variants.every(
         (variant) =>
-          !variant.resource && variant.serverPreview !== false && plain(variant.fallbackHtml),
+          !variant.resource &&
+          variant.serverPreview !== false &&
+          // A live-only framework still needs its portable projection when readers switch to it.
+          (variant.framework === undefined || variant.framework === "react") &&
+          plain(variant.fallbackHtml),
       ))
   )
 }
