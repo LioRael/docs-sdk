@@ -8,3 +8,20 @@
   > [data-docs-example-fallback] {
   display: none;
 }
+
+/* The manifest example has no static rendering. Its summary and the loading
+   workspace share a row until the live output replaces the summary. */
+@media (scripting: enabled) {
+  html[data-docs-islands-theme]
+    #main
+    [data-docs-stable-example]:has(> [data-docs-example-name="framework-resource-preview"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: calc(256px + 44px + var(--islands-gap));
+
+    > [data-docs-example-fallback],
+    > [data-docs-example-variants] {
+      grid-area: 1 / 1;
+    }
+  }
+}

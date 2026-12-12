@@ -1,4 +1,5 @@
 import { defineTheme } from "@docs-sdk-dev/solid/theme"
 import "./component-reference.css"
 
-export default defineTheme({})
+// The sidebar and outline arrive after the header in streamed component guides.
+export default defineTheme({ blockPaintUntilDocumentReady: true })
