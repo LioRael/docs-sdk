@@ -1,8 +1,4 @@
-import {
-  editorialLinkSuffix,
-  literalHardBreakParagraph,
-  literalListLabels,
-} from "./markdown-editorial.js"
+import { editorialFence, editorialProse, literalListLabels } from "./markdown-editorial.js"
 import { isScalar, LineCounter, parseDocument } from "yaml"
 import { parseMdx } from "./markdown-mdx.js"
 import { markdownParser } from "./markdown-parser.js"
@@ -104,14 +100,7 @@ export function inspectPageFrontmatter(lines: string[], source: string) {
   }
 }
 
-type EditorialInline = {
-  value: string
-  mark?: "strong" | "emphasis" | "link" | "break"
-  raw: string
-  linkSuffix?: string
-}
-
-/** Locate editable one-line prose without rewriting protected inline or MDX content. */
+/** Locate editable prose in the original UTF-16 source, including its line endings. */
 export function pageEditorialSpans(source: string, bodyStart: number, file: string) {
   const body = source.slice(bodyStart)
   const precedingLines = source.slice(0, bodyStart).split("\n").length - 1
@@ -128,59 +117,33 @@ export function pageEditorialSpans(source: string, bodyStart: number, file: stri
             }))
           : [],
       )
-  const prose = tree.children.flatMap((block) => {
-    if (block.type !== "paragraph" && block.type !== "heading") return []
-    const start = block.children[0]?.position?.start.offset
-    const end = block.children.at(-1)?.position?.end.offset
-    if (start === undefined || end === undefined) return []
-    const raw = body.slice(start, end)
-    const hardBreaks =
-      !file.endsWith(".mdx") && block.type === "paragraph" && literalHardBreakParagraph(block)
-    // Only explicit, provenance-mapped hard breaks may span source lines.
-    if ((!hardBreaks && /[\r\n]/.test(raw)) || /(?:^|[^\\])(?:\\\\)*[{}]/.test(raw)) return []
-    const inline: EditorialInline[] = []
-    for (const child of block.children) {
-      const marked = child.type === "strong" || child.type === "emphasis" || child.type === "link"
-      if (marked && (block.type !== "paragraph" || child.children.length !== 1)) return []
-      const text = marked ? child.children[0] : child
-      const from = child.position?.start.offset
-      const to = child.position?.end.offset
-      if (from === undefined || to === undefined) return []
-      if (hardBreaks && child.type === "break") {
-        inline.push({ value: "\n", mark: "break", raw: body.slice(from, to) })
-        continue
-      }
-      if (text?.type !== "text") return []
-      const linkSuffix = child.type === "link" ? editorialLinkSuffix(body, child) : undefined
-      // Keep references, autolinks and MDX links outside the editable source map.
-      if (child.type === "link" && (file.endsWith(".mdx") || !linkSuffix)) return []
-      inline.push({
-        value: text.value,
-        mark: marked ? child.type : undefined,
-        raw: body.slice(from, to),
-        ...(linkSuffix && { linkSuffix }),
-      })
-    }
-    const value = inline.map((part) => part.value).join("")
-    if (!value.trim()) return []
-    // Preserve non-ATX syntax (for example underline headings) in Workbench only.
-    const prefix = body.slice(block.position!.start.offset!, start)
-    const depth = block.type === "heading" ? block.depth : undefined
-    if (depth !== undefined && (depth < 2 || !/^#{2,6}[ \t]+$/.test(prefix))) return []
-    const blockPosition = block.position!
+  const fences = tree.children.flatMap((block) => {
+    if (block.type !== "code") return []
+    const mapped = editorialFence(body, block)
+    if (!mapped) return []
     return [
       {
-        line: precedingLines + blockPosition.start.line,
-        range: [bodyStart + start, bodyStart + end] as const,
-        blockRange: [
-          bodyStart + blockPosition.start.offset!,
-          bodyStart + blockPosition.end.offset!,
-        ] as const,
-        depth,
-        value,
-        ...(inline.some((part) => part.mark) ? { inline } : {}),
+        line: precedingLines + mapped.line,
+        range: [bodyStart + mapped.start, bodyStart + mapped.end] as const,
+        value: mapped.value,
       },
     ]
   })
-  return { prose, listItems }
+  const prose = tree.children.flatMap((block) => {
+    if (block.type !== "paragraph" && block.type !== "heading") return []
+    const mapped = editorialProse(body, block, file.endsWith(".mdx"))
+    if (!mapped) return []
+    const { start, end, blockStart, blockEnd, line, value, inline } = mapped
+    return [
+      {
+        line: precedingLines + line,
+        range: [bodyStart + start, bodyStart + end] as const,
+        blockRange: [bodyStart + blockStart, bodyStart + blockEnd] as const,
+        depth: block.type === "heading" ? block.depth : undefined,
+        value,
+        ...(inline.some((part) => part.mark) || value.includes("\n") ? { inline } : {}),
+      },
+    ]
+  })
+  return { prose, listItems, fences }
 }

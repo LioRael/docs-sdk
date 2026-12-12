@@ -1,9 +1,24 @@
 # Docs SDK Editor
 
-The in-page editor used by Docs SDK DevTools. Enable the local Workbench in a Docs Site and choose **Edit page** to load the editor. The browser entry is compiled on demand by the local server, not by `docs build`.
+Edit a local Markdown or MDX page directly in a Docs Site. The editor uses the article you are reading in both Solid and React sites, with one browser selection and undo history.
 
-The document surface controller is independent of Solid and of the toolbar styling. The Site adapter
-mounts it on the rendered article, with a single native selection and undo history. Adjacent
-supported Markdown paragraphs and headings can be selected, split, or joined. Rich inline
-markup, lists, code and MDX components stay protected in this version; their original source
-is retained. Use Workbench to make changes inside those regions.
+## Edit a page
+
+1. Add the matching version of `@docs-sdk-dev/editor` as a development dependency of the site.
+2. Start the site with `docs dev --workbench` in a trusted workspace. Open **Docs DevTools** and choose **Edit page**.
+3. Click the text to edit it. Drag across adjacent paragraphs or headings to replace a passage. Use **Bold** or **Italic** on plain paragraph text.
+4. Choose **Save page** or press ⌘S on macOS or Ctrl+S on Windows and Linux. The local server checks the draft against the current source and rebuilds the page and outline.
+
+If another process changes the file, the draft stays open. Copy any text you want to keep before choosing **Discard** to reload the current file.
+
+## What you can edit
+
+- Change a plain title or description. On an empty page, press Enter at the end of the title to start writing.
+- Edit prose, simple emphasis, inline code and link labels. Link destinations stay intact.
+- In Markdown, split or join items in a simple list. Press Enter on an empty final item to continue in a paragraph.
+- Edit the contents of ordinary fenced code examples, including titled examples. Saving preserves the language and title and expands the fence if pasted text would close it.
+- When the current page appears in a sidebar, use **Sidebar** to rename its title or review and create a sibling page. Renaming the title keeps the URL.
+
+Generated content, component internals, decorated code, complex lists and ambiguous source mappings stay protected. Open `/__docs/workbench` for source edits.
+
+The local server compiles the editor on demand. Published static and SSR sites omit its assets and editing endpoints.

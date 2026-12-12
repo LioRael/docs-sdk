@@ -1,3 +1,5 @@
+import { bindFences, fenceReplacement, type FenceRegion, type FenceTarget } from "./fenced-code.ts"
+
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
 type Span = readonly [number, number]
@@ -6,7 +8,7 @@ type InlineFormat = boolean | "mixed"
 export type FormatState = Readonly<Partial<Record<FormatAction, InlineFormat>>>
 type InlinePart = {
   value: string
-  mark?: "strong" | "emphasis" | "link" | "break"
+  mark?: "strong" | "emphasis" | "link" | "break" | "inlineCode"
   linkId?: string
 }
 type SourceInline = InlinePart & { raw: string; linkSuffix?: string }
@@ -31,7 +33,9 @@ export interface EditSource {
   revision: string
   prose: ProseTarget[]
   listItems?: (FieldTarget & { line: number })[]
+  fences?: FenceTarget[]
   bodySections: string[]
+  emptyBody?: boolean
   title?: FieldTarget
   description?: FieldTarget
 }
@@ -56,6 +60,7 @@ type Region =
   | { kind: "body"; start: Comment; end: Comment; blocks: Block[] }
   | { kind: "field"; node: HTMLElement; target: FieldTarget }
   | ListRegion
+  | FenceRegion
 
 const atomMessage =
   "This selection crosses protected document content. Edit within the text or use Workbench."
@@ -157,6 +162,14 @@ function readInline(
       } else if (
         !heading &&
         !mark &&
+        child.matches("code") &&
+        !child.attributes.length &&
+        !child.children.length
+      ) {
+        parts.push({ value: child.textContent ?? "", mark: "inlineCode" })
+      } else if (
+        !heading &&
+        !mark &&
         child.matches(reading ? "a[href]" : `a[${editorLink}]:not([href])`) &&
         !child.children.length
       ) {
@@ -191,6 +204,44 @@ function inlineBoundary(value: string | undefined, atEnd: boolean) {
   return /[\p{P}\p{S}]/u.test(character) ? "punctuation" : "word"
 }
 
+function writeCodeSpan(value: string, original?: SourceInline) {
+  if (!value.trim() || /[\r\n]/.test(value)) throw new Error(markupMessage)
+  if (original?.mark === "inlineCode" && original.value === value) return original.raw
+  // Reuse the author's delimiter when possible. CommonMark removes one
+  // surrounding space on both sides of a non-blank code span.
+  let length = original?.raw.match(/^`+/)?.[0].length ?? 1
+  for (const match of value.matchAll(/`+/g)) length = Math.max(length, match[0].length + 1)
+  const fence = "`".repeat(length)
+  const pad =
+    value.startsWith("`") || value.endsWith("`") || (value.startsWith(" ") && value.endsWith(" "))
+      ? " "
+      : ""
+  return fence + pad + value + pad + fence
+}
+
+function writeHeadingTitle(value: string) {
+  // The leading H1 is page metadata. Its reader takes the raw label, so
+  // escaping Markdown punctuation here would display literal backslashes.
+  if (/[`\r\n]|#$/.test(value))
+    throw new Error("Use a single line without backticks or a closing hash for the page title.")
+  return value
+}
+
+function writePlainText(value: string, original: SourceInline | undefined, eol: string) {
+  if (!value.includes("\n")) return literal(value)
+  const previous = original?.value.split("\n")
+  const raw = original?.raw.split(/\r?\n/)
+  return value
+    .split("\n")
+    .map((line, i, lines) => {
+      if (!original?.mark && raw && raw.length === previous?.length && previous[i] === line)
+        return raw[i]
+      // Keep the space before a following inline mark on the last line.
+      return literal(i === lines.length - 1 ? line : line.trimEnd())
+    })
+    .join(eol)
+}
+
 function writeInline(
   parts: readonly InlinePart[],
   original: ProseTarget["inline"],
@@ -208,6 +259,10 @@ function writeInline(
         return "[" + literal(part.value) + bound.source.linkSuffix
       }
       const existing = original?.[index]
+      if (part.mark === "inlineCode") {
+        if (parts[index - 1]?.mark === "inlineCode") throw new Error(markupMessage)
+        return writeCodeSpan(part.value, existing)
+      }
       const left = inlineBoundary(parts[index - 1]?.value, true)
       const right = inlineBoundary(parts[index + 1]?.value, false)
       if (
@@ -218,7 +273,7 @@ function writeInline(
             right === inlineBoundary(original?.[index + 1]?.value, false)))
       )
         return existing.raw
-      if (!part.mark) return literal(part.value)
+      if (!part.mark) return writePlainText(part.value, existing, eol)
       // Spaces selected at the edge of a mark belong outside the Markdown
       // delimiters, otherwise the text comes back unstyled on the next render.
       const text = part.value.trim()
@@ -340,15 +395,19 @@ function extractBlocks(fragment: DocumentFragment, links: ReadonlyMap<string, Bo
       const depth = child.tagName.startsWith("H") ? Number(child.tagName.slice(1)) : undefined
       const inline = readInline(child, false, depth !== undefined, links)
       for (const part of inline) part.value = part.value.replace(/\u00a0/g, " ")
-      while (inline.length && inline[0]!.mark !== "link" && !inline[0]!.value.trim()) inline.shift()
-      while (inline.length && inline.at(-1)!.mark !== "link" && !inline.at(-1)!.value.trim())
-        inline.pop()
+      const trim = (part: InlinePart) => part.mark !== "link" && part.mark !== "inlineCode"
+      while (inline.length && trim(inline[0]!) && !inline[0]!.value.trim()) inline.shift()
+      while (inline.length && trim(inline.at(-1)!) && !inline.at(-1)!.value.trim()) inline.pop()
       if (inline.length) {
-        if (inline[0]!.mark !== "link") inline[0]!.value = inline[0]!.value.trimStart()
-        if (inline.at(-1)!.mark !== "link") inline.at(-1)!.value = inline.at(-1)!.value.trimEnd()
+        if (trim(inline[0]!)) inline[0]!.value = inline[0]!.value.trimStart()
+        if (trim(inline.at(-1)!)) inline.at(-1)!.value = inline.at(-1)!.value.trimEnd()
       }
       const value = inline.map((part) => part.value).join("")
-      if (inline.some((part) => part.mark !== "break" && /[\r\n]/.test(part.value)))
+      if (
+        inline.some(
+          (part) => (part.mark || depth) && part.mark !== "break" && /[\r\n]/.test(part.value),
+        )
+      )
         throw new Error(markupMessage)
       if (
         inline.some(
@@ -409,7 +468,9 @@ function bodyReplacement(
     const value =
       compatible && sameInline(block.inline, compatible.inline ?? [{ value: compatible.value }])
         ? source.source.slice(...compatible.range)
-        : writeInline(block.inline, compatible ? compatible.inline : undefined, links, eol)
+        : depth === 1
+          ? writeHeadingTitle(block.value)
+          : writeInline(block.inline, compatible ? compatible.inline : undefined, links, eol)
     const prefix = compatible
       ? source.source.slice(compatible.blockRange[0], compatible.range[0])
       : depth
@@ -606,8 +667,26 @@ export function mountDocumentSurface(
   const regions: Region[] = []
   const nodes = new Set<Element>()
   const bodyGroups = bodyPlan(article, source)
+  // A page created from the sidebar only has a title. Give its empty body a
+  // native insertion point, without adding placeholder text to the source.
+  const emptyProse =
+    source.emptyBody && source.bodySections.includes("body")
+      ? article.querySelector<HTMLElement>(
+          ":scope > section#body:only-of-type > .prose:only-child:empty",
+        )
+      : null
+  const initial = emptyProse && doc.createElement("p")
+  if (initial && emptyProse) {
+    initial.append(doc.createElement("br"))
+    emptyProse.append(initial)
+    const at = source.source.length
+    const range = [at, at] as const
+    bodyGroups.push([
+      { node: initial, id: String(at), target: { value: "", range, blockRange: range } },
+    ])
+  }
   const boundLinks = bodyGroups.flatMap((group) => group.flatMap((block) => block.links ?? []))
-  const joinedTitle = titleProseBlock(article, source, bodyGroups[0]?.[0])
+  const joinedTitle = initial ? undefined : titleProseBlock(article, source, bodyGroups[0]?.[0])
   if (joinedTitle) bodyGroups[0]!.unshift(joinedTitle)
   let title: HTMLElement | undefined = joinedTitle?.node
   for (const key of ["title", "description"] as const) {
@@ -621,6 +700,11 @@ export function mountDocumentSurface(
     regions.push({ kind: "field", node, target })
   }
   const allowedSections = new Set(source.bodySections)
+  for (const fence of bindFences(article, allowedSections, source.revision, source.fences ?? [])) {
+    fence.node.setAttribute(editorField, "code")
+    nodes.add(fence.node)
+    regions.push(fence)
+  }
   const listByStamp = new Map(
     source.listItems?.map((item) => [`${source.revision}:${item.line}`, item]),
   )
@@ -769,8 +853,17 @@ export function mountDocumentSurface(
           )
         changes.push({
           span: region.target.range,
-          value: region.target.syntax === "yaml" ? JSON.stringify(value) : literal(value),
+          value:
+            region.target.syntax === "yaml"
+              ? JSON.stringify(value)
+              : region.target.syntax === "heading"
+                ? writeHeadingTitle(value)
+                : literal(value),
         })
+      } else if (region.kind === "fence") {
+        if (!article.contains(region.node)) throw new Error(markupMessage)
+        const value = fenceReplacement(source.source, region)
+        if (value !== undefined) changes.push({ span: region.target.range, value })
       } else if (region.kind === "list") {
         const value = listReplacement(article, source, region)
         if (value !== source.source.slice(...region.range))
@@ -780,7 +873,16 @@ export function mountDocumentSurface(
           region.blocks[0]!.target.blockRange[0],
           region.blocks.at(-1)!.target.blockRange[1],
         ] as const
-        const value = bodyReplacement(source, region, regionRange(doc, region))
+        let value = bodyReplacement(source, region, regionRange(doc, region))
+        if (value && region.blocks[0]!.node === initial) {
+          const eol = source.source.includes("\r\n") ? "\r\n" : "\n"
+          const prefix = /\n[ \t]*\r?\n$/.test(source.source)
+            ? ""
+            : source.source.endsWith("\n")
+              ? eol
+              : eol + eol
+          value = prefix + value + (source.source.endsWith("\n") ? eol : "")
+        }
         if (value !== source.source.slice(...span)) changes.push({ span, value })
       }
     }
@@ -794,36 +896,35 @@ export function mountDocumentSurface(
     return candidate
   }
 
-  let replacingLink = false
+  let replacingInline = false
   let formatting = false
 
-  function wholeLinkReplacement(edit: Range, value: string) {
+  function wholeInlineReplacement(edit: Range, value: string) {
     if (edit.collapsed || !value.trim() || /[\r\n]/.test(value)) return false
-    const link =
-      edit.startContainer.parentElement?.closest(`[${editorLink}]`) ??
-      (edit.startContainer instanceof Element && edit.startContainer.matches(`[${editorLink}]`)
-        ? edit.startContainer
-        : undefined)
-    if (!link || !link.contains(edit.endContainer) || edit.toString() !== link.textContent)
+    const start = edit.startContainer
+    const inline = (start instanceof Element ? start : start.parentElement)?.closest(
+      `[${editorLink}], p[${editorBlock}] > code`,
+    )
+    if (!inline || !inline.contains(edit.endContainer) || edit.toString() !== inline.textContent)
       return false
-    // Chromium can unlink an anchor when typing over its entire label. Replace
-    // the inert wrapper in one native undo transaction, escaping inserted text.
-    const replacement = link.cloneNode(false) as Element
+    // Chromium may drop a link or code wrapper when replacing its entire label.
+    // Use a single native undo transaction and escape inserted text.
+    const replacement = inline.cloneNode(false) as Element
     replacement.textContent = value
     const selection = doc.getSelection()
     if (!selection) return false
     const whole = doc.createRange()
-    whole.selectNode(link)
+    whole.selectNode(inline)
     selection.removeAllRanges()
     selection.addRange(whole)
-    replacingLink = true
+    replacingInline = true
     try {
       if (doc.execCommand("insertHTML", false, replacement.outerHTML)) return true
       selection.removeAllRanges()
       selection.addRange(edit)
       return false
     } finally {
-      replacingLink = false
+      replacingInline = false
     }
   }
 
@@ -844,13 +945,14 @@ export function mountDocumentSurface(
     )
   }
 
-  function atListBoundary(node: HTMLElement, edit: Range | undefined, action: string) {
+  function atRegionBoundary(node: HTMLElement, edit: Range | undefined, action: string) {
     if (!edit?.collapsed || !/^delete.*(?:Backward|Forward)$/.test(action)) return false
     if (!node.contains(edit.startContainer)) return true
     const edge = doc.createRange()
     edge.selectNodeContents(node)
     if (action.endsWith("Backward")) edge.setEnd(edit.startContainer, edit.startOffset)
     else edge.setStart(edit.endContainer, edit.endOffset)
+    if (node.matches("pre")) return !edge.toString() && !edge.cloneContents().querySelector("br")
     return !edge.toString().trim()
   }
 
@@ -877,7 +979,7 @@ export function mountDocumentSurface(
       (action.endsWith("Backward") && item === list.node.firstElementChild) ||
       (action.endsWith("Forward") && item === list.node.lastElementChild)
     )
-      return atListBoundary(item, edit, action)
+      return atRegionBoundary(item, edit, action)
     return false
   }
 
@@ -893,13 +995,25 @@ export function mountDocumentSurface(
   }
 
   function guard(event: InputEvent) {
-    if (replacingLink || (formatting && /^(?:formatBold|formatItalic)$/.test(event.inputType)))
+    if (replacingInline || (formatting && /^(?:formatBold|formatItalic)$/.test(event.inputType)))
       return
     if (options.busy()) return event.preventDefault()
     if (/^history(?:Undo|Redo)$/.test(event.inputType)) return
     const selection = doc.getSelection()
     const targetRanges = event.getTargetRanges?.() ?? []
     const selected = selection?.rangeCount ? selection.getRangeAt(0) : undefined
+    if (
+      initial?.isConnected &&
+      event.inputType === "insertParagraph" &&
+      selected?.collapsed &&
+      title?.contains(selected.startContainer) &&
+      selected.startContainer === title.firstChild &&
+      selected.startOffset === title.textContent.length
+    ) {
+      event.preventDefault()
+      selection?.collapse(initial, 0)
+      return
+    }
     // Browsers can narrow a beforeinput target to the editable side of an atom.
     // Keep the reader's full selection in the guard, so a cross-atom mutation
     // never silently edits just the narrowed portion.
@@ -922,7 +1036,7 @@ export function mountDocumentSurface(
       const crossesOuterEdge =
         selected?.collapsed &&
         edge.contains(selected.startContainer) &&
-        atListBoundary(edge, selected, event.inputType)
+        atRegionBoundary(edge, selected, event.inputType)
       if (
         crossesOuterEdge ||
         /^format|^insert(?:OrderedList|UnorderedList|FromDrop|LineBreak)$/.test(event.inputType)
@@ -949,15 +1063,21 @@ export function mountDocumentSurface(
       !allowed ||
       /^format|^insert(?:OrderedList|UnorderedList|FromDrop)$/.test(event.inputType) ||
       (event.inputType === "insertLineBreak" &&
+        allowed.kind !== "fence" &&
         (allowed.kind !== "body" || !canInsertHardBreak(selected))) ||
+      (allowed.kind === "fence" && atRegionBoundary(allowed.node, selected, event.inputType)) ||
       (allowed.kind === "field" &&
         (event.inputType === "insertParagraph" ||
           (allowed.target.syntax === "list" &&
-            atListBoundary(allowed.node, selected, event.inputType)))) ||
+            atRegionBoundary(allowed.node, selected, event.inputType)))) ||
       (allowed.kind === "list" && listStructureBlocked(allowed, selected, event.inputType))
     ) {
       event.preventDefault()
       options.notice(atomMessage)
+    } else if (allowed.kind === "fence" && event.inputType === "insertParagraph") {
+      // A native paragraph break would clone a block-level <code> container.
+      event.preventDefault()
+      doc.execCommand("insertLineBreak")
     } else if (affected.some((edit) => linkBoundary(edit, event.inputType === "insertParagraph"))) {
       event.preventDefault()
       options.notice(linkBoundaryMessage)
@@ -966,7 +1086,7 @@ export function mountDocumentSurface(
       event.inputType === "insertText" &&
       !event.isComposing &&
       event.data &&
-      wholeLinkReplacement(selected, event.data)
+      wholeInlineReplacement(selected, event.data)
     )
       event.preventDefault()
   }
@@ -1018,7 +1138,7 @@ export function mountDocumentSurface(
   function isFormatAllowed(kind: FormatAction, paragraphs: Element[], range: Range) {
     const opposite = kind === "bold" ? "em, i" : "strong, b"
     return !paragraphs.some((paragraph) =>
-      Array.from(paragraph.querySelectorAll(`${opposite}, [${editorLink}]`)).some((mark) =>
+      Array.from(paragraph.querySelectorAll(`${opposite}, code, [${editorLink}]`)).some((mark) =>
         range.intersectsNode(mark),
       ),
     )
@@ -1167,19 +1287,23 @@ export function mountDocumentSurface(
       if (!value || !edit || options.busy()) return
       const multiline = /[\r\n]/.test(value)
       if (linkBoundary(edit, multiline)) return options.notice(linkBoundaryMessage)
-      if (
-        !regions.some((region) => {
-          if (region.kind === "list" && listExitProseFor(region, [edit])) return true
-          const range = regionRange(doc, region)
-          return (
-            contains(range, edit.startContainer, edit.startOffset) &&
-            contains(range, edit.endContainer, edit.endOffset) &&
-            (region.kind === "body" || !multiline)
-          )
-        })
-      )
-        return options.notice(atomMessage)
-      if (!wholeLinkReplacement(edit, value)) doc.execCommand("insertText", false, value)
+      const allowed = regions.find((region) => {
+        if (region.kind === "list" && listExitProseFor(region, [edit])) return true
+        const range = regionRange(doc, region)
+        return (
+          contains(range, edit.startContainer, edit.startOffset) &&
+          contains(range, edit.endContainer, edit.endOffset) &&
+          (region.kind === "body" || region.kind === "fence" || !multiline)
+        )
+      })
+      if (!allowed) return options.notice(atomMessage)
+      if (allowed.kind === "fence" && multiline) {
+        // Insert a single text node so each newline stays inside the same
+        // code element. Never use the clipboard's HTML representation.
+        const text = doc.createElement("span")
+        text.textContent = value.replace(/\r\n?/g, "\n")
+        doc.execCommand("insertHTML", false, text.innerHTML)
+      } else if (!wholeInlineReplacement(edit, value)) doc.execCommand("insertText", false, value)
     },
     { signal },
   )
@@ -1195,6 +1319,9 @@ export function mountDocumentSurface(
   article.addEventListener("auxclick", suppressNavigation, { signal })
 
   return {
+    get composing() {
+      return composing
+    },
     toggleFormat,
     draft() {
       return composing ? undefined : draft()
@@ -1213,7 +1340,9 @@ export function mountDocumentSurface(
           region.start.remove()
           region.end.remove()
         } else if (region.kind === "list") region.end?.remove()
+        else if (region.kind === "fence") region.restore()
       }
+      if (initial && !initial.textContent) initial.remove()
       for (const { node, anchor } of wrappedHeadings) {
         if (!article.contains(node)) continue
         anchor.replaceChildren(...Array.from(node.childNodes))

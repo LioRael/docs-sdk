@@ -101,19 +101,20 @@ export function highlightHtml(
     sharedPalette?: boolean
   },
 ) {
-  if (
-    !html.includes("<pre><code") &&
-    !html.includes("<pre data-docs-twoslash") &&
-    !html.includes("data-docs-decorated-code")
-  )
-    return html
+  if (!html.includes("<pre")) return html
   const sharedPalette = annotate?.sharedPalette ?? false
   let offset = 0
   const output: string[] = []
   for (const block of annotate?.blocks ?? scanProjection(html)) {
     const rendered = render(block)
     if (rendered == null) continue
-    output.push(html.slice(offset, block.start), rendered)
+    const source = block.sourceAttribute
+    output.push(
+      html.slice(offset, block.start),
+      source
+        ? rendered.replace("<pre", () => `<pre ${source.name}="${attribute(source.value)}"`)
+        : rendered,
+    )
     offset = block.end
   }
   if (offset === 0) return html

@@ -61,6 +61,7 @@ export function openPageEditor(request: Request, close: () => void, host: HTMLEl
         request={request}
         route={route}
         dirty={dirty}
+        close={close}
         finish={(reload) => {
           if (reload || deferred) {
             // Keep one surface until the refreshed document commits. Do not
@@ -85,6 +86,7 @@ function PageEditor(props: {
   request: Request
   route: string
   dirty: { current: () => boolean }
+  close(): void
   finish(reload?: boolean): void
 }) {
   const [source, setSource] = createSignal<EditSource>()
@@ -104,6 +106,12 @@ function PageEditor(props: {
     surface?.dispose()
   })
   untrack(() => (props.dirty.current = isDirty))
+
+  function currentPageHint() {
+    return source()?.emptyBody && editable()
+      ? "Press Enter after the title to start writing."
+      : "Click text to edit. Complex blocks stay read-only."
+  }
 
   function failure(error: unknown) {
     setStatus(error instanceof Error ? error.message : String(error))
@@ -179,6 +187,15 @@ function PageEditor(props: {
 
   const shortcuts = new AbortController()
   window.addEventListener(
+    "docs:before-page-change",
+    (event) => {
+      if (!isDirty() && !busy() && !surface?.composing) return props.close()
+      event.preventDefault()
+      setStatus("Save or discard your changes before leaving this page.")
+    },
+    { signal: shortcuts.signal },
+  )
+  window.addEventListener(
     "keydown",
     (event) => {
       if (
@@ -206,9 +223,7 @@ function PageEditor(props: {
           <span>Editing page</span>
           <Show when={source()}>
             <small>
-              {editable()
-                ? "Click text to edit. Complex blocks stay read-only."
-                : "This page has no editable plain text."}{" "}
+              {editable() ? currentPageHint() : "This page has no editable text."}{" "}
               <Show when={!isDirty() && !editable()}>
                 <a href="/__docs/workbench"> Open Workbench</a>
               </Show>

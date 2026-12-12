@@ -231,6 +231,7 @@ export function workbenchHandler(root: string, publishSourceEdit: () => Promise<
               "route" in created
                 ? { ...created, route: (manifest.basePath ?? "") + created.route }
                 : created
+            if (applying) await publishSourceEdit()
           } else if (url.pathname === path + "/inline-source") {
             const matches = pages.filter(({ route }) => route === input.route)
             const page = matches.length === 1 && matches[0]

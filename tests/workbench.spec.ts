@@ -562,7 +562,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await page.keyboard.press("Enter")
     await expect(page.locator(".prose > :is(p, div)", { hasText: /^First\s*$/ })).toBeVisible()
     await expect(page.locator(".prose > :is(p, div)", { hasText: /^paragraph\.$/ })).toBeVisible()
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(paragraphAtStart).toHaveText("First paragraph.")
     const adjacent = page.locator(".prose p", { hasText: "Adjacent paragraph." })
     await adjacent.click()
@@ -571,7 +571,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await expect(
       page.locator(".prose p", { hasText: "First paragraph.Adjacent paragraph." }),
     ).toBeVisible()
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(adjacent).toHaveText("Adjacent paragraph.")
     const dragEnd = await adjacent.evaluate((node) => {
       const paragraph = node as HTMLElement
@@ -591,7 +591,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await expect(
       page.locator(".prose p", { hasText: "First middleacent paragraph." }),
     ).toBeVisible()
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(paragraphAtStart).toHaveText("First paragraph.")
     // Keep one native cross-paragraph replacement in the saved source, not
     // just the live DOM. Chromium can wrap the surviving tail to preserve paint.
@@ -802,9 +802,9 @@ test("DevTools edits only the selected copy of repeated source text", async ({ p
     await paragraph.selectText()
     await page.keyboard.insertText(edited)
     await expect(paragraph).toHaveText(edited)
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(paragraph).toHaveText("重复文案。")
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(paragraph).toHaveText(edited)
     await page.getByRole("button", { name: "Save page" }).click()
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
@@ -862,9 +862,9 @@ test("DevTools preserves editable literal punctuation after a cross-paragraph pa
     await expect(paragraphs.first()).toHaveText("First *中文*")
     await expect(paragraphs.nth(1)).toHaveText("---")
     await expect(paragraphs.nth(2)).toHaveText("{literal} paragraph.")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(paragraphs.nth(1)).toHaveText("Second paragraph.")
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(paragraphs.nth(1)).toHaveText("---")
     await expect(paragraphs.nth(2)).toHaveText("{literal} paragraph.")
     const save = page.getByRole("button", { name: "Save page" })
@@ -926,15 +926,15 @@ test("DevTools inserts and reopens a native line break in a Markdown paragraph",
     await page.goto(new URL("/start/", server.url).href)
     await edit()
     await expect(prose.nth(1)).toHaveAttribute("data-docs-editor-block")
-    await expect(prose.nth(2)).toHaveAttribute("contenteditable", "false")
+    await expect(prose.nth(2)).toHaveAttribute("data-docs-editor-block")
     await first.click()
     await first.evaluate((p) => getSelection()!.setPosition(p.firstChild!, "First line".length))
     await page.keyboard.press("Shift+Enter")
     await expect(first.locator("br")).toHaveCount(1)
     await expect(prose).toHaveCount(3)
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(first.locator("br")).toHaveCount(0)
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(first.locator("br")).toHaveCount(1)
     await save()
     const saved = original.replace("First lineSecond", "First line\\\r\nSecond")
@@ -945,7 +945,7 @@ test("DevTools inserts and reopens a native line break in a Markdown paragraph",
     await page.keyboard.press("Delete")
     await expect(first.locator("br")).toHaveCount(0)
     await expect(first).toHaveText("First lineSecond line.")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(first.locator("br")).toHaveCount(1)
     await first.locator("br").evaluate((br) => {
       const next = br.nextSibling!
@@ -954,7 +954,7 @@ test("DevTools inserts and reopens a native line break in a Markdown paragraph",
     await page.keyboard.press("Backspace")
     await expect(first.locator("br")).toHaveCount(0)
     await expect(first).toHaveText("First lineSecond line.")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(first.locator("br")).toHaveCount(1)
     await first.evaluate((p) => getSelection()!.setPosition(p.firstChild!, "First line".length))
     await page.keyboard.insertText(" revised")
@@ -1008,9 +1008,9 @@ test("DevTools edits inline emphasis in place and joins the next paragraph", asy
     await bold.selectText()
     await page.keyboard.insertText("粗体")
     await expect(bold).toHaveText("粗体")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(bold).toHaveText("bold")
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(bold).toHaveText("粗体")
     await expect(italic).toHaveText("italic")
     await page.evaluate(() => {
@@ -1099,10 +1099,10 @@ test("DevTools shares keyboard formatting and rich paragraph edits in one undo h
     await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
     await expect(italicControl).toHaveAttribute("aria-pressed", "true")
     await expect(lead.locator("i, em")).toHaveText("tilted text")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(lead.locator("i, em")).toHaveCount(0)
     await expect(lead.locator("b, strong")).toHaveText("bold words")
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(lead.locator("i, em")).toHaveText("tilted text")
     await page.evaluate(() => {
       const text = document.querySelector("#main .prose > p :is(b,strong)")!.firstChild!
@@ -1115,7 +1115,7 @@ test("DevTools shares keyboard formatting and rich paragraph edits in one undo h
     await page.keyboard.press("Backspace")
     await expect(lines).toHaveCount(2)
     await expect(lead).toHaveText("Set bold words and tilted text.")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(lines).toHaveCount(3)
     const reload = workbenchDocumentReload(page)
     await page.getByRole("button", { name: "Save page" }).click()
@@ -1169,12 +1169,12 @@ test("DevTools formats adjacent paragraphs and exposes a mixed state", async ({ 
     await expect(bold).toHaveAttribute("aria-pressed", "false")
     await expect(lines.first().locator("b,strong")).toHaveCount(0)
     await expect(lines.nth(1).locator("b,strong")).toHaveCount(0)
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(bold).toHaveAttribute("aria-pressed", "true")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(lines.first().locator("strong")).toHaveText("this bit")
     await expect(lines.nth(1).locator("b,strong")).toHaveCount(0)
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     const reload = workbenchDocumentReload(page)
     await page.getByRole("button", { name: "Save page" }).click()
     await reload
@@ -1231,9 +1231,9 @@ test("DevTools edits literal link labels without changing their destination", as
     await link.selectText()
     await page.keyboard.insertText("Guide [v2]")
     await expect(link).toHaveText("Guide [v2]")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(link).toHaveText("old guide")
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(link).toHaveText("Guide [v2]")
     const reload = page.waitForEvent("framenavigated", {
       predicate: (frame) => frame === page.mainFrame(),
@@ -1335,10 +1335,10 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
     await page.keyboard.insertText("joined ")
     await expect(heading).toHaveText("Section joined paragraph.")
     await expect(prose).toHaveText(["Keep this."])
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(heading).toHaveText("Section title")
     await expect(prose).toHaveText(["First paragraph.", "Keep this."])
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(heading).toHaveText("Section joined paragraph.")
     await saveAndWaitForReload()
     await expect(heading).toHaveAttribute("id", "section-joined-paragraph")
@@ -1356,9 +1356,9 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
     await page.keyboard.press("Enter")
     await expect(heading.first()).toHaveText("Section")
     await expect(page.locator("#main")).toContainText("joined paragraph.")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(heading).toHaveText("Section joined paragraph.")
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(heading.first()).toHaveText("Section")
     await saveAndWaitForReload()
     expect(await readFile(file, "utf8")).toBe(
@@ -1428,10 +1428,10 @@ test("DevTools keeps the authored Markdown title and body in one edit history", 
     await page.keyboard.insertText("edited ")
     await expect(title).toHaveText("Document edited paragraph.")
     await expect(prose).toHaveText(["Keep this."])
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(title).toHaveText("Document title")
     await expect(prose).toHaveText(["First paragraph.", "Keep this."])
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(title).toHaveText("Document edited paragraph.")
     const navigation = page.waitForEvent("framenavigated", {
       predicate: (frame) => frame === page.mainFrame(),
@@ -1453,7 +1453,7 @@ test("DevTools keeps the authored Markdown title and body in one edit history", 
     await expect(title.first()).toHaveText("Document")
     await page.keyboard.press("Backspace")
     await expect(title).toHaveText("Document edited paragraph.")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(title.first()).toHaveText("Document")
     const splitNavigation = page.waitForEvent("framenavigated", {
       predicate: (frame) => frame === page.mainFrame(),
@@ -1522,9 +1522,9 @@ test("DevTools edits literal list labels without renumbering or restructuring th
     await bullet.selectText()
     await page.keyboard.insertText("新的条目")
     await expect(bullet).toHaveText("新的条目")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(bullet).toHaveText("Second label")
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(bullet).toHaveText("新的条目")
     await numbered.click()
     await numbered.selectText()
@@ -1599,11 +1599,11 @@ for (const { markers, expected, tag, name, start } of [
       ).toBe(true)
       await page.keyboard.press("Backspace")
       await expect(items).toHaveText(["First part Second part", "Leave this item."])
-      await page.keyboard.press("Control+z")
+      await page.keyboard.press("ControlOrMeta+z")
       await expect(items).toHaveText(["First part", "Second part", "Leave this item."])
-      await page.keyboard.press("Control+Shift+z")
+      await page.keyboard.press("ControlOrMeta+Shift+z")
       await expect(items).toHaveCount(2)
-      await page.keyboard.press("Control+z")
+      await page.keyboard.press("ControlOrMeta+z")
       await expect(items).toHaveCount(3)
       await items.nth(1).click()
       await items.nth(1).evaluate((item) => getSelection()!.setPosition(item.firstChild!, 0))
@@ -1618,10 +1618,10 @@ for (const { markers, expected, tag, name, start } of [
       await page.keyboard.press("Enter")
       await expect(items).toHaveCount(3)
       await expect(exit).toHaveText("")
-      await page.keyboard.press("Control+z")
+      await page.keyboard.press("ControlOrMeta+z")
       await expect(items).toHaveText(["First part", "New Second part", "Leave this item."])
       await expect(exit).toHaveText("Following paragraph.")
-      await page.keyboard.press("Control+Shift+z")
+      await page.keyboard.press("ControlOrMeta+Shift+z")
       await expect(items).toHaveCount(3)
       await expect(exit).toHaveText("")
       await page.keyboard.insertText("New paragraph.")
@@ -1629,17 +1629,17 @@ for (const { markers, expected, tag, name, start } of [
       const nextProse = page.locator(`#main .prose > ${tag} + :is(div, p) + :is(div, p)`).first()
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
       await page.evaluate(() => navigator.clipboard.writeText("\nAnother new paragraph."))
-      await page.keyboard.press("Control+v")
+      await page.keyboard.press("ControlOrMeta+v")
       await expect(nextProse).toHaveText("Another new paragraph.")
-      await page.keyboard.press("Control+z")
+      await page.keyboard.press("ControlOrMeta+z")
       await expect(nextProse).toHaveText("Following paragraph.")
-      await page.keyboard.press("Control+Shift+z")
+      await page.keyboard.press("ControlOrMeta+Shift+z")
       await expect(nextProse).toHaveText("Another new paragraph.")
       await nextProse.evaluate((paragraph) => {
         const following = paragraph.nextElementSibling!
         getSelection()!.setBaseAndExtent(paragraph.firstChild!, 0, following.firstChild!, 2)
       })
-      await page.keyboard.press("Control+v")
+      await page.keyboard.press("ControlOrMeta+v")
       await expect(nextProse).toHaveText("Another new paragraph.")
       await expect(page.getByText("Following paragraph.", { exact: true })).toBeVisible()
       await expect(page.getByText(/selection crosses protected document content/)).toBeVisible()
@@ -1652,7 +1652,7 @@ for (const { markers, expected, tag, name, start } of [
       await nextProse.evaluate((paragraph) => getSelection()!.setPosition(paragraph.firstChild!, 0))
       await page.keyboard.press("Backspace")
       await expect(exit).toHaveText("New paragraph.Another new paragraph.")
-      await page.keyboard.press("Control+z")
+      await page.keyboard.press("ControlOrMeta+z")
       await expect(nextProse).toHaveText("Another new paragraph.")
       await exit.evaluate((paragraph) => {
         getSelection()!.setBaseAndExtent(
@@ -1664,10 +1664,10 @@ for (const { markers, expected, tag, name, start } of [
       })
       await page.keyboard.insertText(" combined")
       await expect(exit).toHaveText("New combined new paragraph.")
-      await page.keyboard.press("Control+z")
+      await page.keyboard.press("ControlOrMeta+z")
       await expect(exit).toHaveText("New paragraph.")
       await expect(nextProse).toHaveText("Another new paragraph.")
-      await page.keyboard.press("Control+Shift+z")
+      await page.keyboard.press("ControlOrMeta+Shift+z")
       await expect(exit).toHaveText("New combined new paragraph.")
       const reload = workbenchDocumentReload(page)
       await page.getByRole("button", { name: "Save page" }).click()
@@ -1762,14 +1762,39 @@ export default { site: { navigation: { views: { sidebar: [nav.directory("guides"
     const title = page.locator('[data-docs-editor-field="title"]')
     await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
     await title.selectText()
-    await page.keyboard.insertText("First walkthrough")
+    await page.keyboard.insertText("First_walkthrough [v2]")
+    await page.keyboard.press("End")
+    await page.keyboard.press("Enter")
+    await page.keyboard.insertText("First paragraph.")
+    await page.keyboard.press("Enter")
+    await page.keyboard.insertText("Second paragraph.")
+    const paragraphs = page.locator("#main .prose > p")
+    await expect(paragraphs).toHaveText(["First paragraph.", "Second paragraph."])
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(page.locator("#main .prose")).not.toContainText("Second paragraph.")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    const previous = page.locator('[data-docs-nav="sidebar"] a[href="/guides/start/"]').first()
+    await previous.click()
+    await expect(page.locator(".docs-dev-page-editor [role=status]")).toContainText(
+      "Save or discard",
+    )
+    await expect(page).toHaveURL(origin + "/guides/walkthrough/")
+    await expect(paragraphs.last()).toHaveText("Second paragraph.")
+    expect(await readFile(sibling, "utf8")).toBe("# Walkthrough\n")
     await page.getByRole("button", { name: "Save page" }).click()
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
-    await expect(page.getByRole("heading", { name: "First walkthrough" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "First_walkthrough [v2]" })).toBeVisible({
       timeout: 20_000,
     })
     await expect(page).toHaveURL(origin + "/guides/walkthrough/")
-    expect(await readFile(sibling, "utf8")).toBe("# First walkthrough\n")
+    expect(await readFile(sibling, "utf8")).toBe(
+      "# First_walkthrough [v2]\n\nFirst paragraph.\n\nSecond paragraph.\n",
+    )
+    await open()
+    await expect(paragraphs.first()).toHaveAttribute("data-docs-editor-block")
+    await previous.click()
+    await expect(page).toHaveURL(origin + payload.route)
+    await expect(page.locator(".docs-dev-page-editor")).toHaveCount(0)
     const published = await readFile(join(root, "dist/site/guides/walkthrough/index.html"), "utf8")
     expect(published).not.toContain("docs-dev-sidebar-edit")
     expect(published).not.toContain("/__docs/workbench")
@@ -1863,6 +1888,10 @@ test("React Site DevTools edits and saves the rendered Markdown document in plac
     await expect(heading).toHaveAttribute("data-docs-editor-block")
     await expect(page.getByRole("textbox", { name: "Edit document", exact: true })).toHaveCount(1)
     await expect(first).toHaveAttribute("data-docs-editor-block")
+    await expect(code).toHaveAttribute("data-docs-editor-field", "code")
+    await code.locator("code").selectText()
+    await page.keyboard.insertText("Updated code")
+    await expect(code).toHaveText("Updated code")
     await heading.click()
     await page.keyboard.press("End")
     await page.keyboard.insertText(" first")
@@ -1871,9 +1900,9 @@ test("React Site DevTools edits and saves the rendered Markdown document in plac
     await first.evaluate((p) => getSelection()!.setPosition(p.firstChild!, "First line".length))
     await page.keyboard.press("Shift+Enter")
     await expect(first.locator("br")).toHaveCount(1)
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(first.locator("br")).toHaveCount(0)
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(first.locator("br")).toHaveCount(1)
     const reload = workbenchDocumentReload(page)
     await page.getByRole("button", { name: "Save page" }).click()
@@ -1884,9 +1913,10 @@ test("React Site DevTools edits and saves the rendered Markdown document in plac
       "href",
       "https://example.test/docs?q=1",
     )
-    await expect(code).toHaveText("Original code")
+    await expect(code).toHaveText("Updated code")
     expect(await readFile(file, "utf8")).toBe(
       original
+        .replace("Original code", "Updated code")
         .replace("## Read this", "## Read this first")
         .replace("First lineSecond", "First line\\\r\nSecond"),
     )
@@ -2020,16 +2050,16 @@ test("DevTools keeps keyboard copy and cut in one native document surface", asyn
     await page.keyboard.press("Home")
     for (let i = 0; i < 6; i++) await page.keyboard.press("Shift+ArrowLeft")
     expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe("Alpha")
-    await page.keyboard.press("Control+c")
+    await page.keyboard.press("ControlOrMeta+c")
     expect((await clipboard()).trim()).toBe("Alpha")
     await page.evaluate(() => navigator.clipboard.writeText("clipboard sentinel"))
-    await page.keyboard.press("Control+x")
+    await page.keyboard.press("ControlOrMeta+x")
     await expect(prose.first()).toHaveText("First Beta stays")
     expect((await clipboard()).trim()).toBe("Alpha")
-    await page.keyboard.press("Control+z")
+    await page.keyboard.press("ControlOrMeta+z")
     await expect(prose.first()).toHaveText("First Alpha")
     await expect(prose.nth(1)).toHaveText("Beta stays")
-    await page.keyboard.press("Control+Shift+z")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
     await expect(prose.first()).toHaveText("First Beta stays")
 
     const code = page.locator("#main .prose pre").first()
@@ -2039,9 +2069,9 @@ test("DevTools keeps keyboard copy and cut in one native document surface", asyn
       const before = after.parentElement!.querySelector("p")!
       getSelection()!.setBaseAndExtent(after.firstChild!, 2, before.firstChild!, 6)
     })
-    await page.keyboard.press("Control+c")
+    await page.keyboard.press("ControlOrMeta+c")
     expect(await clipboard()).toContain("protectedValue")
-    await page.keyboard.press("Control+x")
+    await page.keyboard.press("ControlOrMeta+x")
     await expect(page.getByRole("status")).toContainText("protected document content")
     await expect(code).toContainText("protectedValue")
     await expect(prose.last()).toHaveText("After code.")
@@ -2128,6 +2158,192 @@ test("an in-flight dev refresh cannot replace a newly opened document draft", as
     await expect(prose).toHaveText("Original paragraph.")
   } finally {
     resume()
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools edits source-wrapped prose and inline code without losing Markdown delimiters", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-inline-code-"))
+  const file = join(root, "content/pages/start.md")
+  const original = [
+    "# Start",
+    "",
+    "Run `example({x})` and keep `` literal ``.",
+    "",
+    "Wrap this line",
+    "and **keep** this [guide](/start/).",
+    "",
+    "Only `one` span here.",
+    "",
+    "After code.",
+    "",
+    "Keep [**mixed**](/start/) protected.",
+    "",
+  ].join("\r\n")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const paragraphs = page.locator("#main .prose > p")
+  const code = paragraphs.first().locator("code").first()
+  async function open() {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    await expect(paragraphs.first()).toHaveAttribute("data-docs-editor-block")
+  }
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await open()
+    await expect(paragraphs.nth(1)).toHaveAttribute("data-docs-editor-block")
+    await expect(paragraphs.last()).toHaveAttribute("contenteditable", "false")
+    await code.selectText()
+    await expect(page.getByRole("button", { name: "Bold", exact: true })).toBeDisabled()
+    await page.keyboard.insertText("`a` & <b>")
+    await expect(code).toHaveText("`a` & <b>")
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(code).toHaveText("example({x})")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect(code).toHaveText("`a` & <b>")
+    await paragraphs
+      .nth(1)
+      .evaluate((p) => getSelection()!.setBaseAndExtent(p.firstChild!, 0, p.firstChild!, 4))
+    await page.keyboard.insertText("Change")
+    await paragraphs
+      .nth(2)
+      .locator("code")
+      .evaluate((code) => getSelection()!.collapse(code.firstChild!, 1))
+    await page.keyboard.insertText("ffli")
+    await expect(paragraphs.nth(2).locator("code")).toHaveText("offline")
+    await paragraphs.nth(3).evaluate((p) => getSelection()!.collapse(p.firstChild!, 0))
+    await page.keyboard.press("Backspace")
+    await expect(paragraphs.nth(2)).toHaveText("Only offline span here.After code.")
+    const reload = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await reload
+    expect(await readFile(file, "utf8")).toBe(
+      original
+        .replace("`example({x})`", "`` `a` & <b> ``")
+        .replace("Wrap this", "Change this")
+        .replace("one` span here.\r\n\r\n", "offline` span here."),
+    )
+    await open()
+    await expect(code).toHaveText("`a` & <b>")
+    await expect(paragraphs.nth(2).locator("code")).toHaveText("offline")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools edits a highlighted fence in place and keeps pasted fences inside the example", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-fence-"))
+  const file = join(root, "content/pages/start.mdx")
+  const original = [
+    "# Start",
+    "",
+    "Use `example({x})` or [read this](/start/).",
+    "",
+    '```ts title="example.ts"',
+    "const count = 1",
+    "const next = 2",
+    "```",
+    "",
+    "<Callout>",
+    "",
+    "Keep this untouched.",
+    "",
+    "</Callout>",
+    "",
+    "~~~text",
+    "const count = 1",
+    "const next = 2",
+    "~~~",
+    "",
+  ].join("\r\n")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const blocks = page.locator("#main .prose pre")
+  const code = blocks.first().locator("code")
+  const caption = page.locator("#main figcaption").first()
+  async function open() {
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    await expect(blocks.first()).toHaveAttribute("data-docs-editor-field", "code")
+  }
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    const before = await code.innerHTML()
+    await open()
+    await expect(caption).toHaveAttribute("contenteditable", "false")
+    await expect(page.locator("#main .prose > p").first()).toHaveAttribute("data-docs-editor-block")
+    await expect(blocks).toHaveCount(2)
+    await expect(code.locator("[data-docs-token]").first()).toBeVisible()
+    await page
+      .locator(".docs-dev-page-editor")
+      .getByRole("button", { name: "Close", exact: true })
+      .click()
+    await expect(blocks.first()).not.toHaveAttribute("data-docs-editor-field")
+    expect(await code.innerHTML()).toBe(before)
+    await open()
+    await code.click()
+    await code.evaluate((node) => {
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+      let at = "const count = 1".length
+      for (let leaf = walker.nextNode(); leaf; leaf = walker.nextNode()) {
+        const size = leaf.textContent!.length
+        if (at <= size) {
+          getSelection()!.collapse(leaf, at)
+          return
+        }
+        at -= size
+      }
+      throw Error("Missing code")
+    })
+    await page.keyboard.press("Enter")
+    await page.keyboard.insertText("  // 注释")
+    await expect(code).toContainText("// 注释")
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(code).not.toContainText("// 注释")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect(code).toContainText("// 注释")
+    await code.evaluate((node) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData("text/plain", "\n```\n  <div>not markup</div>")
+      node.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+      )
+    })
+    await expect(code).toContainText("<div>not markup</div>")
+    await expect(code.locator("div")).toHaveCount(0)
+    const reload = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await reload
+    expect(await readFile(file, "utf8")).toBe(
+      original
+        .replace("```ts", "````ts")
+        .replace(
+          "1\r\nconst next = 2\r\n```",
+          "1\r\n  // 注释\r\n```\r\n  <div>not markup</div>\r\nconst next = 2\r\n````",
+        ),
+    )
+    await expect(blocks).toHaveCount(2)
+    await expect(caption).toContainText("example.ts")
+    await open()
+    await expect(code).toContainText("<div>not markup</div>")
+  } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
   }

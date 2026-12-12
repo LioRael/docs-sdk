@@ -1,0 +1,102 @@
+export type FenceTarget = {
+  line: number
+  range: readonly [number, number]
+  value: string
+}
+
+export type FenceRegion = {
+  kind: "fence"
+  node: HTMLElement
+  target: FenceTarget
+  restore(): void
+}
+
+/** Preserve the highlighter's spans. Only authored text and native line breaks are source. */
+function codeText(pre: HTMLElement) {
+  let value = ""
+  function read(parent: Element) {
+    for (const child of parent.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) value += child.textContent
+      else if (child instanceof Element && child.matches("br")) {
+        // The last BR holds the caret on an otherwise empty line.
+        if (child !== parent.lastChild || (parent !== pre && parent !== pre.firstElementChild))
+          value += "\n"
+      } else if (child instanceof Element && child.matches("code, span")) read(child)
+      else if (child.nodeType !== Node.COMMENT_NODE)
+        throw new Error("Unexpected code markup. Undo the change before saving.")
+    }
+  }
+  if (pre.querySelectorAll(":scope > code").length > 1)
+    throw new Error("The code block was split. Undo the change before saving.")
+  read(pre)
+  return value
+}
+
+export function bindFences(
+  article: HTMLElement,
+  allowed: ReadonlySet<string>,
+  revision: string,
+  targets: readonly FenceTarget[],
+): FenceRegion[] {
+  if (!targets.length) return []
+  const candidates = new Map<string, HTMLElement | null>()
+  for (const pre of article.querySelectorAll<HTMLElement>(
+    ":scope > section[id] > .prose > pre[data-docs-editor-source], :scope > section[id] > .prose > :is(figure, [data-docs-code-frame]) > pre[data-docs-editor-source]",
+  )) {
+    const stamp = pre.getAttribute("data-docs-editor-source")!
+    candidates.set(stamp, candidates.has(stamp) ? null : pre)
+  }
+  const regions: FenceRegion[] = []
+  for (const target of targets) {
+    const node = candidates.get(revision + ":" + target.line)
+    const code = node?.querySelector(":scope > code:only-child")
+    if (
+      !node ||
+      !code ||
+      !allowed.has(node.closest("section[id]")!.id) ||
+      node.matches("[data-docs-twoslash], [data-docs-decorated-code]") ||
+      code.querySelector(":not(span)") ||
+      code.textContent !== (target.value ? target.value + "\n" : "")
+    )
+      continue
+
+    // Markdown adds one display newline. Keep real trailing blank lines, and
+    // restore the exact reading DOM if the editor is closed without saving.
+    const last = code.lastChild
+    if (target.value) {
+      if (!(last instanceof Text) || !last.data.endsWith("\n")) continue
+      last.deleteData(last.length - 1, 1)
+    }
+    const placeholder = !target.value ? node.ownerDocument.createElement("br") : undefined
+    if (placeholder) code.append(placeholder)
+    regions.push({
+      kind: "fence",
+      node,
+      target,
+      restore() {
+        placeholder?.remove()
+        if (target.value && last instanceof Text && last.isConnected) last.appendData("\n")
+      },
+    })
+  }
+  return regions
+}
+
+export function fenceReplacement(source: string, { node, target }: FenceRegion) {
+  const value = codeText(node)
+  if (value === target.value) return
+  const raw = source.slice(...target.range)
+  const eol = raw.includes("\r\n") ? "\r\n" : "\n"
+  const opening = raw.slice(0, raw.indexOf("\n") + 1)
+  const closing = raw.slice(raw.lastIndexOf("\n") + 1)
+  const marker = opening[0]!
+  let width = opening.match(/^[`~]+/)![0].length
+  // Pasting a closing fence into an example must never escape into the page.
+  for (const line of value.split("\n")) {
+    const run = /^ {0,3}(`+|~+)[ \t]*$/.exec(line)?.[1]
+    if (run?.startsWith(marker)) width = Math.max(width, run.length + 1)
+  }
+  const resize = (line: string) => line.replace(/`+|~+/, (run) => run.padEnd(width, marker))
+  const content = value ? value.replaceAll("\n", eol) + eol : ""
+  return resize(opening) + content + resize(closing)
+}

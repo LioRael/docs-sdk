@@ -71,13 +71,21 @@ export async function inlineWorkbenchSource(root: string, file: string, displaye
     }
   }
   const description = field("description")
-  let editorial: ReturnType<typeof pageEditorialSpans> = { prose: [], listItems: [] }
+  let editorial: ReturnType<typeof pageEditorialSpans> = { prose: [], listItems: [], fences: [] }
   try {
     editorial = pageEditorialSpans(source, bodyStart, file)
   } catch {
     // Hosts may accept source extensions outside the literal prose editor.
   }
-  return { file, source, revision: input.revision, title, description, ...editorial }
+  return {
+    file,
+    source,
+    revision: input.revision,
+    title,
+    description,
+    ...(title && !source.slice(bodyStart).trim() && { emptyBody: true }),
+    ...editorial,
+  }
 }
 
 function workbenchTemplates(

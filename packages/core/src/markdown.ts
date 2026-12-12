@@ -24,11 +24,7 @@ import type { ProjectedOutline } from "@docs-sdk-dev/reader"
 import { visibleMarkdownText, projectedHeadings, treeHeadingPositions } from "./markdown-parser.js"
 import { planWebContent } from "./render-plan.js"
 import { nodeRange } from "./markdown-block-edits.js"
-import {
-  editorialLinkSuffix,
-  literalHardBreakParagraph,
-  literalListLabels,
-} from "./markdown-editorial.js"
+import { editorialFence, editorialProse, literalListLabels } from "./markdown-editorial.js"
 import { type MdxSourceOptions } from "./markdown-mdx.js"
 import type { LiteralBlock, AnnotationProjection, BlockOrigin } from "./content.js"
 export { inspectMdx, markdownFileReferences, type MdxConstruct } from "./markdown-inspection.js"
@@ -104,25 +100,19 @@ export function compileMarkdown(
                 ({ start }) =>
                   [start.offset!, { tag: "li", stamp: editorRevision + ":" + start.line }] as const,
               )
+            if (node.type === "code") {
+              const fence = editorialFence(text, node)
+              return fence
+                ? [[fence.start, { tag: "pre", stamp: editorRevision + ":" + fence.line }] as const]
+                : []
+            }
             if (node.type !== "paragraph" && node.type !== "heading") return []
-            const start = node.position?.start
-            if (
-              start?.offset === undefined ||
-              !node.children.length ||
-              (!(node.type === "paragraph" && !isMdx && literalHardBreakParagraph(node)) &&
-                !node.children.every(
-                  (child) =>
-                    child.type === "text" ||
-                    (node.type === "paragraph" &&
-                      (((child.type === "strong" || child.type === "emphasis") &&
-                        child.children.length === 1 &&
-                        child.children[0]?.type === "text") ||
-                        (!isMdx && child.type === "link" && !!editorialLinkSuffix(text, child)))),
-                ))
-            )
-              return []
+            const mapped = editorialProse(text, node, isMdx)
+            if (!mapped) return []
             const tag = node.type === "paragraph" ? "p" : `h${node.depth}`
-            return [[start.offset, { tag, stamp: editorRevision + ":" + start.line }] as const]
+            return [
+              [mapped.blockStart, { tag, stamp: editorRevision + ":" + mapped.line }] as const,
+            ]
           }),
         )
       : undefined
@@ -500,7 +490,10 @@ function prepareProjection(
         }
         for (const node of (hast as HastNode).children ?? []) {
           stamp(node)
-          if (node.type === "element" && (node.tagName === "ul" || node.tagName === "ol"))
+          if (
+            node.type === "element" &&
+            (node.tagName === "ul" || node.tagName === "ol" || node.tagName === "figure")
+          )
             for (const item of node.children ?? []) stamp(item)
         }
       }

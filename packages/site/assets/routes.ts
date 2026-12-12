@@ -121,8 +121,16 @@ export function mountRoutes(options: {
     const refresh = mode === "refresh"
     const contextChange = mode === "context"
     const preserve = refresh || contextChange
-    const deferRefresh = () =>
-      refresh && !dispatchEvent(new Event("docs:before-dev-update-commit", { cancelable: true }))
+    const blocked = () => {
+      const event = refresh ? "docs:before-dev-update-commit" : "docs:before-page-change"
+      if (dispatchEvent(new Event(event, { cancelable: true }))) return false
+      // A history traversal has already changed the URL. Keep the displayed
+      // document addressable, with the requested destination one Back away.
+      if (mode === "traversal" && location.href !== displayed.href)
+        history.pushState({ [stateKey]: entry }, "", displayed.href)
+      return true
+    }
+    if (!refresh && blocked()) return
     if (mode === "push") {
       remember()
       persist()
@@ -131,6 +139,7 @@ export function mountRoutes(options: {
     const controller = new AbortController()
     request = controller
     const fallback = () => {
+      if (!refresh && blocked()) return
       if (preserve) throw new Error("The updated page cannot replace the displayed one in place.")
       if (mode === "traversal" || location.href === url.href) location.reload()
       else location.assign(url.href)
@@ -174,9 +183,8 @@ export function mountRoutes(options: {
         fallback()
         return
       }
-      // An editor can open while the refresh fetches or prepares the next
-      // page. Recheck immediately before replacing the live document.
-      if (deferRefresh()) return
+      // A draft can open while the next page is in flight.
+      if (blocked()) return
       const { next, state } = route
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
@@ -205,7 +213,7 @@ export function mountRoutes(options: {
     } catch (error) {
       if (controller.signal.aborted) return
       if (refresh) {
-        if (deferRefresh()) return
+        if (blocked()) return
         throw error
       }
       console.error("Could not complete documentation navigation.", error)
