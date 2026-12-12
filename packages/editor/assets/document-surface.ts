@@ -9,6 +9,8 @@ import {
   listMarker,
   replaceBlock,
 } from "./markdown-input.ts"
+import { pairedInput } from "./paired-input.ts"
+import { mountSelectionScopes } from "./selection-scopes.ts"
 
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
@@ -1203,14 +1205,18 @@ export function mountDocumentSurface(
     } else if (affected.some((edit) => linkBoundary(edit, event.inputType === "insertParagraph"))) {
       event.preventDefault()
       options.notice(linkBoundaryMessage)
-    } else if (
-      selected &&
-      event.inputType === "insertText" &&
-      !event.isComposing &&
-      event.data &&
-      wholeInlineReplacement(selected, event.data)
-    )
-      event.preventDefault()
+    } else if (selection && selected && !composing && !event.isComposing) {
+      if (allowed.kind === "body" || allowed.kind === "list") {
+        const pair = pairedInput(event, selected)
+        if (pair) return perform(event, () => pair(selection))
+      }
+      if (
+        event.inputType === "insertText" &&
+        event.data &&
+        wholeInlineReplacement(selected, event.data)
+      )
+        event.preventDefault()
+    }
   }
 
   function report() {
@@ -1375,6 +1381,7 @@ export function mountDocumentSurface(
     doc.addEventListener("focusin", updateFormat, { signal })
   }
 
+  mountSelectionScopes(article, signal)
   article.addEventListener("beforeinput", guard, { signal })
   article.addEventListener(
     "compositionstart",

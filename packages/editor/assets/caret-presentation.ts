@@ -1,3 +1,4 @@
+import { editingViewport } from "./editing-viewport.ts"
 import { movingBox, selectionInk, selectionLines, textPoint, type Box } from "./selection-motion.ts"
 
 // Use the browser's actual focus end, including a backwards selection. A
@@ -47,6 +48,7 @@ export function mountIslandsCaret(article: HTMLElement) {
   plane.append(highlight, cue)
   layer.append(plane)
   const pane = article.closest<HTMLElement>("[data-docs-layout] > main")
+  const viewport = pane && editingViewport(pane, signal)
   doc.body.append(layer)
   const caret = movingBox(cue, 105)
   const lines = selectionInk(highlight)
@@ -66,6 +68,7 @@ export function mountIslandsCaret(article: HTMLElement) {
   function native() {
     if (frame !== undefined) view.cancelAnimationFrame(frame)
     frame = undefined
+    viewport?.cancel()
     snap = active = reveal = false
     if (layer.hidden) return
     article.removeAttribute("data-docs-editor-ink")
@@ -75,7 +78,7 @@ export function mountIslandsCaret(article: HTMLElement) {
     pulse.cancel()
   }
 
-  function draw() {
+  function draw(now: number) {
     frame = undefined
     const selection = doc.getSelection()
     const focus = selection?.focusNode
@@ -109,18 +112,9 @@ export function mountIslandsCaret(article: HTMLElement) {
     const pre = parent.closest("pre")
     const clip = pre?.getBoundingClientRect()
     const scroll = pane?.scrollTop ?? 0
-    // Leave room for the next line before native editing recenters a whole
-    // screen. Scrolling by hand or placing a caret does not request a reveal.
-    let destination: number | undefined
-    if (reveal && pane && !dragging && pane.scrollHeight > pane.clientHeight) {
-      const bounds = pane.getBoundingClientRect()
-      const margin = Math.min(3 * box.height, bounds.height / 6)
-      const above = box.y - bounds.y
-      const below = bounds.bottom - box.y - box.height
-      if (below < margin && scroll + pane.clientHeight < pane.scrollHeight)
-        destination = scroll + 2 * margin - below
-      else if (above < margin && scroll > 0) destination = scroll + above - 2 * margin
-    }
+    // Read in the old coordinate system. Advance the pane and its overlaid
+    // ink together, without waiting for the next scroll event.
+    const top = viewport?.follow(box, scroll, reveal && !dragging, now) ?? scroll
     reveal = false
     // Spring targets stay in document coordinates while the pane moves.
     box.y += scroll
@@ -129,14 +123,14 @@ export function mountIslandsCaret(article: HTMLElement) {
     const wake = active || layer.hidden
     snap = active = false
 
-    plane.style.transform = "translateY(" + -scroll + "px)"
+    plane.style.transform = "translateY(" + -top + "px)"
     layer.style.clipPath = clip
       ? "inset(" +
-        clip.top +
+        (clip.top + scroll - top) +
         "px " +
         (view.innerWidth - clip.right) +
         "px " +
-        (view.innerHeight - clip.bottom) +
+        (view.innerHeight - clip.bottom + top - scroll) +
         "px " +
         clip.left +
         "px)"
@@ -153,7 +147,7 @@ export function mountIslandsCaret(article: HTMLElement) {
     const mode = rows ? "selection" : "caret"
     if (article.getAttribute("data-docs-editor-ink") !== mode)
       article.setAttribute("data-docs-editor-ink", mode)
-    if (destination !== undefined) pane?.scrollTo({ top: destination, behavior: "smooth" })
+    if (viewport?.moving()) schedule()
   }
 
   function schedule() {
@@ -178,6 +172,15 @@ export function mountIslandsCaret(article: HTMLElement) {
   }
   article.addEventListener("focus", activity, { signal })
   article.addEventListener("blur", interrupted, { signal })
+  article.addEventListener(
+    "beforeinput",
+    (event) => {
+      // Typing a matching closer can advance the native selection without
+      // changing the text or emitting an input event.
+      if (event.defaultPrevented && event.inputType === "insertText") reposition()
+    },
+    { signal },
+  )
   article.addEventListener(
     "input",
     () => {

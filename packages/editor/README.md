@@ -16,6 +16,8 @@ If another process changes the file, the draft stays open. Copy any text you wan
 - Change a plain title or description. On an empty page, press Enter at the end of the title to start writing.
 - Type `#` or `##` and a space at the start of a plain paragraph for a section heading (H2). The page title owns H1. Use three to six hashes for H3 through H6. Type a new prefix to change the level, or press Backspace at the start of the heading to return to a paragraph.
 - Edit prose, simple emphasis, inline code and link labels. Link destinations stay intact.
+- In plain text, type an opening bracket or double quote to insert its partner. Type the closing character to move past it, or press Backspace inside an empty pair to remove both. Select text first to wrap it and keep the selection.
+- Press Ctrl+Alt+Shift+→ (⌘⌥⇧→ on macOS) to expand the selection from a word to an inline mark, sentence or paragraph. Use the same modifiers with ← to return through the previous selections. Ctrl+A or ⌘A still selects the document.
 - In a Markdown paragraph, type `**bold**`, `*italic*` or `` `code` `` followed by a space. Continue typing in plain text. Pasted markers stay literal.
 - Start a simple Markdown list with `-`, `+`, `*`, `1.` or `3)` and a space. Enter splits an item. Press Enter on an empty last item to return to a paragraph. Saving preserves the marker and starting number.
 - Edit the contents of ordinary fenced code examples, including titled examples. Saving preserves the language and title and expands the fence if pasted text would close it.

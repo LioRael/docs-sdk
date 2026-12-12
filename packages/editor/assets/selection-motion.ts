@@ -39,7 +39,7 @@ export function movingBox(element: HTMLElement, period: number) {
   function place(box: Box, immediate: boolean, origin?: Pose) {
     const prior = target
     if (
-      !immediate &&
+      (!immediate || !flight || flight.animation.playState === "finished") &&
       prior?.x === box.x &&
       prior.y === box.y &&
       prior.width === box.width &&
@@ -77,7 +77,7 @@ export function movingBox(element: HTMLElement, period: number) {
     flight = { animation: element.animate(frames, { duration }), start }
   }
 
-  return { element, current, place, reset }
+  return { element, current, place, reset, onLine: (box: Box) => target?.y === box.y }
 }
 
 // Browser selection endpoints at a paragraph boundary may point to the
@@ -149,7 +149,10 @@ export function selectionInk(layer: HTMLElement) {
     rows.length = 0
   }
   function paint(boxes: Box[], immediate: boolean) {
-    const previous = rows.map((row) => row.current()!)
+    // Scrolling a selection does not change the lines in document space.
+    // Only sample the running springs when the selection changes rows.
+    const same = boxes.length === rows.length && boxes.every((box, i) => rows[i]!.onLine(box))
+    const previous = same || immediate ? [] : rows.map((row) => row.current()!)
     if (!rows.length && !immediate)
       fade = layer.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: 160,
@@ -169,14 +172,14 @@ export function selectionInk(layer: HTMLElement) {
         row = movingBox(line, 120)
         rows.push(row)
       }
-      // When extending upward, the first new line belongs to the top of
-      // the old highlight, not the line formerly at the same array index.
-      if (previous.length && previous.length !== boxes.length) {
-        const nearest = previous.reduce((a, b) =>
-          Math.abs(a.box.y - box.y) <= Math.abs(b.box.y - box.y) ? a : b,
-        )
+      // A shifted selection can cover different lines with the same count.
+      // Start at the nearest drawn line, including mixed text heights.
+      if (previous.length && !row.onLine(box)) {
+        const middle = box.y + box.height / 2
+        const distance = (pose: Pose) => Math.abs(pose.box.y + pose.box.height / 2 - middle)
+        const nearest = previous.reduce((a, b) => (distance(a) <= distance(b) ? a : b))
         row.reset()
-        row.place(box, immediate, nearest)
+        row.place(box, false, nearest)
       } else row.place(box, immediate)
     })
   }

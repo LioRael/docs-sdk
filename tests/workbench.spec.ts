@@ -1579,6 +1579,142 @@ test("DevTools animates new list rows and saves consecutive inline shortcuts", a
   }
 })
 
+test("DevTools expands and restores text selections and pairs punctuation in one edit history", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-pairs-"))
+  const file = join(root, "content/pages/start.md")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  const original = "# Start\r\n\r\nWrite clearly. Keep going.\r\n\r\nKeep `code` literal.\r\n"
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    const line = page.locator("#main .prose > p").first()
+    await expect(line).toHaveAttribute("data-docs-editor-block")
+    await line.click()
+    const focus = (a: number, b = a) =>
+      line.evaluate(
+        (node, [anchor, head]) => {
+          getSelection()!.setBaseAndExtent(node.firstChild!, anchor, node.firstChild!, head)
+        },
+        [a, b] as const,
+      )
+    const selection = () => page.evaluate(() => getSelection()!.toString())
+    const grow = "ControlOrMeta+Alt+Shift+ArrowRight"
+    const shrink = "ControlOrMeta+Alt+Shift+ArrowLeft"
+    await focus(6)
+    for (const expected of ["clearly", "Write clearly.", "Write clearly. Keep going."]) {
+      await page.keyboard.press(grow)
+      expect(await selection()).toBe(expected)
+    }
+    for (const expected of ["Write clearly.", "clearly", ""]) {
+      await page.keyboard.press(shrink)
+      expect(await selection()).toBe(expected)
+    }
+    expect(await page.evaluate(() => getSelection()!.focusOffset)).toBe(6)
+    await focus(13, 6)
+    await page.keyboard.press(grow)
+    await page.keyboard.press(shrink)
+    await page.keyboard.type("(")
+    await expect(line).toHaveText("Write (clearly). Keep going.")
+    expect(await selection()).toBe("clearly")
+    expect(await page.evaluate(() => getSelection()!.focusOffset)).toBe(7)
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(line).toHaveText("Write clearly. Keep going.")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await line.evaluate((node) =>
+      getSelection()!.collapse(node.firstChild, node.textContent!.length),
+    )
+    await page.keyboard.type(" (")
+    await expect(line).toHaveText("Write (clearly). Keep going. ()")
+    await page.keyboard.type("test) [")
+    await page.keyboard.press("Backspace")
+    await page.keyboard.insertText("（")
+    await page.keyboard.insertText("中文")
+    await page.keyboard.insertText("）")
+    const expected = "Write (clearly). Keep going. (test) （中文）"
+    await expect(line).toHaveText(expected)
+    const navigation = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await navigation
+    expect(await readFile(file, "utf8")).toBe(
+      original.replace("Write clearly. Keep going.", expected),
+    )
+    await expect(line).toHaveText(expected)
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools moves the caret layer with the reading pane and yields to manual scroll", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-viewport-"))
+  const file = join(root, "content/pages/start.md")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  const paragraphs = Array.from({ length: 48 }, (_, i) => "Paragraph number " + i)
+  await writeFile(file, ["# Start", ...paragraphs].join("\n\n") + "\n")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  try {
+    await page.setViewportSize({ width: 1300, height: 700 })
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await page.goto(new URL("/start/", server.url).href)
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    const surface = page.locator("[data-docs-editor-surface]")
+    await surface.evaluate(async (node) => {
+      await document.fonts.ready
+      const pane = node.closest<HTMLElement>("[data-docs-layout] > main")!
+      const text = node.querySelectorAll(".prose > p")[20]!.firstChild!
+      node.focus({ preventScroll: true })
+      const selection = getSelection()!
+      selection.collapse(text, 4)
+      const rect = selection.getRangeAt(0).getBoundingClientRect()
+      const gap = pane.getBoundingClientRect().bottom - rect.bottom
+      pane.scrollTop += 3 * rect.height - gap
+    })
+    await expect(surface).toHaveAttribute("data-docs-editor-ink", "caret")
+    await surface.evaluate((node) => {
+      const pane = node.closest<HTMLElement>("[data-docs-layout] > main")!
+      const plane = document.querySelector<HTMLElement>(".docs-dev-caret-cue")!.parentElement!
+      const start = pane.scrollTop
+      const sample = () => {
+        if (pane.scrollTop <= start) return
+        pane.removeEventListener("scroll", sample)
+        const offset = new DOMMatrixReadOnly(getComputedStyle(plane).transform).m42
+        node.setAttribute("data-test-aligned", String(Math.abs(offset + pane.scrollTop) < 0.5))
+        pane.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: -50 }))
+        pane.scrollTop -= 50
+        const stopped = pane.scrollTop
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            node.setAttribute("data-test-stopped", String(pane.scrollTop === stopped))
+          }),
+        )
+      }
+      pane.addEventListener("scroll", sample)
+    })
+    await page.keyboard.press("ArrowDown")
+    await expect(surface).toHaveAttribute("data-test-aligned", "true")
+    await expect(surface).toHaveAttribute("data-test-stopped", "true")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools keeps the authored Markdown title and body in one edit history", async ({
   page,
 }, info) => {
