@@ -7,13 +7,20 @@ export function watchInputs(
   root: string,
   includes: (path: string) => boolean,
   onChange: () => void,
+  subscribe = watch,
 ) {
   const watchers = new Map<string, { watcher: FSWatcher; stat: BigIntStats }>()
   let observedDirectories = new Map<string, BigIntStats>()
   let timer: NodeJS.Timeout | undefined
+  let polling: NodeJS.Timeout | undefined
+  // Bun on macOS can silently lose native events when the system watch limit is reached.
+  // Keep native save latency and reconcile the selected tree as a backstop.
+  const reconcileFiles = process.platform === "darwin" && !!process.versions.bun
+  const backstop = reconcileFiles ? setInterval(poll, 1000) : undefined
+  let previousInputs: Map<string, BigIntStats> | undefined
   let structuralChange = false
   let closed = false
-  const directoryStat = (directory: string) =>
+  const inputStat = (directory: string) =>
     lstatSync(resolve(root, directory), { bigint: true, throwIfNoEntry: false })
   const windows = process.platform === "win32"
   function sameDirectory(previous: BigIntStats, current: BigIntStats) {
@@ -43,18 +50,40 @@ export function watchInputs(
     onChange()
   }
 
-  function refresh() {
+  // Exhausted native watches cannot be repaired by rebuilding. Switch once and compare
+  // only selected inputs so writes to the staging directory never trigger another build.
+  function fallback(error: unknown) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code !== "EMFILE" && code !== "ENFILE" && code !== "ENOSPC") return false
+    if (polling || closed) return true
+    for (const { watcher } of watchers.values()) watcher.close()
+    watchers.clear()
+    observedDirectories.clear()
+    clearInterval(backstop)
+    polling = setInterval(poll, 500)
+    poll()
+    return true
+  }
+
+  function poll() {
+    if (polling || reconcileFiles) refresh(true)
+  }
+
+  function refresh(detectChanges = false) {
     if (closed) return
+    // Preserve a baseline across asynchronous failures during subscription.
+    const inputs =
+      polling || reconcileFiles || !previousInputs ? new Map<string, BigIntStats>() : undefined
     const seen = new Set<string>()
     const observed = new Map<string, BigIntStats>()
     function visit(directory: string) {
       const path = resolve(root, directory)
       try {
-        const stat = directoryStat(directory)
+        const stat = inputStat(directory)
         if (!stat?.isDirectory()) return
-        if (windows) observed.set(directory, stat)
+        if (windows && !polling) observed.set(directory, stat)
         const previous = watchers.get(directory)
-        if (!previous || !sameDirectory(previous.stat, stat)) {
+        if (!polling && (!previous || !sameDirectory(previous.stat, stat))) {
           // Close the stale path subscription before subscribing to its replacement.
           // Runtimes can share native subscriptions for concurrent watches of the same path.
           if (previous) {
@@ -62,7 +91,7 @@ export function watchInputs(
             previous.watcher.close()
           }
           const recursive = windows && directory === ""
-          const watcher = watch(path, { recursive }, (kind, name) => {
+          const watcher = subscribe(path, { recursive }, (kind, name) => {
             if (closed) return
             if (name) {
               const changed = join(directory, name.toString())
@@ -72,10 +101,11 @@ export function watchInputs(
             }
             schedule(kind !== "change" || !name)
           })
-          watcher.on("error", () => {
+          watcher.on("error", (error) => {
             // A deleted directory can invalidate the watch asynchronously on Windows.
             // The next rebuild refreshes subscriptions from the current input tree.
             if (closed || watchers.get(directory)?.watcher !== watcher) return
+            if (fallback(error)) return
             watchers.delete(directory)
             watcher.close()
             schedule(true)
@@ -86,20 +116,50 @@ export function watchInputs(
         seen.add(directory)
         for (const entry of entries) {
           const child = join(directory, entry.name)
-          if (entry.isDirectory() && includes(child)) visit(child)
+          if (entry.isDirectory()) {
+            if (includes(child)) visit(child)
+          } else if (inputs && includes(child)) {
+            const info = inputStat(child)
+            if (info) inputs.set(child, info)
+          }
         }
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
         // A concurrent rename can remove this entry. Keep refreshing its siblings.
       }
     }
-    visit("")
-    observedDirectories = observed
-    for (const [directory, { watcher }] of watchers)
-      if (!seen.has(directory)) {
-        watcher.close()
-        watchers.delete(directory)
+    try {
+      visit("")
+    } catch (error) {
+      if (fallback(error)) return
+      throw error
+    }
+    if (!polling) {
+      observedDirectories = observed
+      for (const [directory, { watcher }] of watchers)
+        if (!seen.has(directory)) {
+          watcher.close()
+          watchers.delete(directory)
+        }
+    }
+    if (inputs) {
+      const before = previousInputs
+      previousInputs = inputs
+      // A build refreshes the selection itself, including new inputs in its capture.
+      if (!detectChanges || !before) return
+      if (before.size !== inputs.size) return schedule(true)
+      for (const [path, current] of inputs) {
+        const prior = before.get(path)
+        if (
+          !prior ||
+          prior.ino !== current.ino ||
+          prior.mtimeNs !== current.mtimeNs ||
+          prior.ctimeNs !== current.ctimeNs ||
+          prior.size !== current.size
+        )
+          return schedule(true)
       }
+    }
   }
 
   // ReadDirectoryChangesW can leave a live handle on a directory moved away from its watched path.
@@ -107,7 +167,7 @@ export function watchInputs(
     ? setInterval(() => {
         for (const [directory, previous] of observedDirectories) {
           try {
-            const current = directoryStat(directory)
+            const current = inputStat(directory)
             if (current?.isDirectory() && sameDirectory(previous, current)) continue
           } catch {
             // Let refresh report the filesystem error through the normal build path.
@@ -122,10 +182,12 @@ export function watchInputs(
     closed = true
     clearTimeout(timer)
     clearInterval(reconcile)
+    clearInterval(polling)
+    clearInterval(backstop)
     for (const { watcher } of watchers.values()) watcher.close()
     watchers.clear()
   }
-  return { refresh, close }
+  return { refresh, close, poll }
 }
 
 /** Run serial rebuilds from project inputs, keeping the previous output when an edit fails. */

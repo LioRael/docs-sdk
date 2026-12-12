@@ -80,6 +80,7 @@ import { projectMetadataLayer } from "./metadata-inputs.js"
 type Compilation = ReturnType<typeof createCompiler>
 type Options = Parameters<Compilation["collection"]>[2]
 export interface DiscoveredEntry {
+  describe?(): Document
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   identity: Document["identity"]
   slug?: string
@@ -107,6 +108,16 @@ function prepareCollection<Data>(
       return records.map((entry) => {
         const resolved = compiler.entryDefaults(collection.scope, entry)
         return {
+          describe: () => ({
+            ...compiler.describe(
+              collection.scope,
+              resolved,
+              resolved.source ?? collection.source ?? collection.template.source,
+            ),
+            binding: collection.id,
+            mode: "template" as const,
+            template: { id: collection.template.id, revision: options.definitionRevision },
+          }),
           dimensionDeclarations: documentDimensions(
             collection.scope,
             resolved,
