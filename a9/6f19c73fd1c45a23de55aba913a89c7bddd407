@@ -1,0 +1,46 @@
+packages/solid/src/workbench.ts
+  s_c86777ada0407e::t_3b6985a8e6abec 1-15
+packages/solid/package.json
+  s_c86777ada0407e::t_3b6985a8e6abec 31-34
+packages/cli/src/dev.ts
+  s_c86777ada0407e::t_9f21dee8f37590 125,235,258-259,298
+packages/solid/assets/workbench.tsx
+  s_c86777ada0407e::t_45719b4c4548e3 8-10,21-60
+  s_c86777ada0407e::t_1bb0ce80ec2fb1 1-7,11-20,61-110,112-119,121-142
+  s_c86777ada0407e::t_23377e9a481a05 111,120
+packages/cli/src/workbench.ts
+  s_c86777ada0407e::t_9f21dee8f37590 5,35
+  s_c86777ada0407e::t_45719b4c4548e3 18-23
+  s_c86777ada0407e::t_3b6985a8e6abec 1-4,6-17,24-34,36-54
+packages/cli/src/project.ts
+  s_c86777ada0407e::t_45719b4c4548e3 568,571
+packages/cli/src/commands.ts
+  s_c86777ada0407e::t_9f21dee8f37590 73
+packages/cli/src/workbench-http.ts
+  s_c86777ada0407e::t_9f21dee8f37590 1-14,17-63
+  s_c86777ada0407e::t_4f9af7760600a4 15-16
+packages/cli/src/cli.ts
+  s_c86777ada0407e::t_9f21dee8f37590 45
+content/pages/guide/generating-documentation.md
+  s_c86777ada0407e::t_c71f2d979088ab 105-110
+packages/cli/docs/generating-documentation.md
+  s_c86777ada0407e::t_75e1c2d914bb77 101-106
+tests/workbench.spec.ts
+  s_c86777ada0407e::t_189e4c975406ad 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a96f19c73fd1c45a23de55aba913a89c7bddd407",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

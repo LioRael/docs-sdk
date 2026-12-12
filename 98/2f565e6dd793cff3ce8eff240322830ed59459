@@ -1,0 +1,67 @@
+examples/next/app/layout.tsx
+  s_da435c7b8b0908::t_90f3c703ec7040 4
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_da435c7b8b0908::t_28d3fc35a0d28a 24-25
+  s_da435c7b8b0908::t_703416648cfce5 29
+  s_da435c7b8b0908::t_a6148abbe5f68b 2
+scripts/test-framework-pack.ts
+  s_da435c7b8b0908::t_90f3c703ec7040 377
+  s_da435c7b8b0908::t_7a86d4c0cf1e6b 378-386
+packages/next/styles/site.css
+  s_da435c7b8b0908::t_90f3c703ec7040 1-4
+packages/cli/docs/zh-CN/framework/hosts.md
+  s_da435c7b8b0908::t_0a899803a77556 17-18,21
+packages/create/hosts/next/app/layout.js
+  s_da435c7b8b0908::t_90f3c703ec7040 3
+apps/web/content/pages/framework/hosts.mdx
+  s_da435c7b8b0908::t_28d3fc35a0d28a 24-25
+  s_da435c7b8b0908::t_703416648cfce5 29
+packages/cli/docs/zh-CN/reference/api/react-search.md
+  s_da435c7b8b0908::t_0a899803a77556 39
+packages/cli/skills/docs-sdk/references/integration.md
+  s_da435c7b8b0908::t_0a899803a77556 15
+skills/docs-sdk/references/integration.md
+  s_da435c7b8b0908::t_703416648cfce5 15
+packages/next/package.json
+  s_da435c7b8b0908::t_90f3c703ec7040 47-48
+packages/cli/docs/framework/hosts.md
+  s_da435c7b8b0908::t_0a899803a77556 17-18,21
+packages/cli/docs/reference/api/react-search.md
+  s_da435c7b8b0908::t_0a899803a77556 39
+packages/create/hosts/next/lib/docs-page.js
+  s_da435c7b8b0908::t_c59dc007255bc3 8-9
+packages/create/hosts/react/client.mjs
+  s_da435c7b8b0908::t_0444dda8aeff5e 4
+packages/create/hosts/react/page.mjs
+  s_da435c7b8b0908::t_b2ebf73a5cd98a 3-4
+packages/react/package.json
+  s_da435c7b8b0908::t_1edc903aac5e68 24-35
+packages/react/src/context-client.ts
+  s_da435c7b8b0908::t_077abb8e8ceb10 1-9
+packages/react/src/search-dialog-enhanced.ts
+  s_da435c7b8b0908::t_e17803f572a779 1-159
+packages/react/src/search-dialog.ts
+  s_da435c7b8b0908::t_c8483ca8bf6737 1-86
+packages/react/src/search-trigger-text.ts
+  s_da435c7b8b0908::t_8b616ed790f4c8 1-26
+packages/react/src/search.ts
+  s_da435c7b8b0908::t_b57803b3425b8c 234
+tests/react-product-navigation.spec.ts
+  s_da435c7b8b0908::t_a55b44644a9b89 120-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "982f565e6dd793cff3ce8eff240322830ed59459",
+  "prompts": {},
+  "sessions": {
+    "s_da435c7b8b0908": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e45-f939-7e92-a422-668d14032362",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

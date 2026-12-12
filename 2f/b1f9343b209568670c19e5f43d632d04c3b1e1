@@ -1,0 +1,27 @@
+docs/competitive-blume-maintenance.md
+  s_82470075271117::t_43fd3c01c38fbc 1-22
+  s_82470075271117::t_310e7acd2ebbe8 23-32
+scripts/competitive/blume-maintenance-results.json
+  s_82470075271117::t_0a981a6f3919a4 1-689
+scripts/competitive/blume-maintenance.mjs
+  s_82470075271117::t_7a89de56e8739e 1-5,7-29,31-37,39-74,77,82-119
+  s_82470075271117::t_dcdbd689a7162a 6,30,38,75-76,78-81
+scripts/competitive/blume-maintenance.lock
+  s_82470075271117::t_b8f6f3bbf798f0 1-1881
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2fb1f9343b209568670c19e5f43d632d04c3b1e1",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

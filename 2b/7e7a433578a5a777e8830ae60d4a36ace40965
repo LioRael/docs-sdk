@@ -1,0 +1,23 @@
+tests/site-style-planning.spec.ts
+  s_e920095a86a73e::t_65e57cb74c9b1d 47-56,60-72,81,84
+packages/site/assets/routes.ts
+  s_e920095a86a73e::t_65e57cb74c9b1d 172-174
+  s_e920095a86a73e::t_adbe98eec10393 120-128,130-136,138-139,141,175-176,178,319-321
+  s_e920095a86a73e::t_6820d458ee6fd4 142,148,160,322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2b7e7a433578a5a777e8830ae60d4a36ace40965",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

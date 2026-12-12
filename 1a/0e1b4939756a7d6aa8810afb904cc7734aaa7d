@@ -1,0 +1,40 @@
+packages/core/src/markdown.ts
+  s_82470075271117::t_7580a43520a737 680-690
+  s_82470075271117::t_1f60b98a8cdd76 442,444,468-486,488,495,500-501,520-521,528
+packages/core/src/extensions.ts
+  s_82470075271117::t_6713985e9443c7 2,13,15-21,52,54,64-67,70,119,132-135,168-170,178-184,189
+  s_82470075271117::t_89db65d52d4535 1
+packages/core/src/content-registry.ts
+  s_82470075271117::t_7580a43520a737 12,85-87,109
+packages/core/src/semantic.ts
+  s_82470075271117::t_6713985e9443c7 2,37-38,60-61,75,93
+  s_82470075271117::t_13fdd6af378623 16,51,59
+packages/reader/src/semantic.ts
+  s_82470075271117::t_6713985e9443c7 34,45,101
+packages/core/src/components.ts
+  s_82470075271117::t_1f60b98a8cdd76 2,28,37-38,40-41,43,65-67,87-89
+docs/mdx-components.md
+  s_82470075271117::t_7580a43520a737 95-98
+packages/core/src/providers.ts
+  s_82470075271117::t_6713985e9443c7 109
+packages/reader/src/document-reader.ts
+  s_82470075271117::t_9be55df31f4e02 61-62,64
+tests/content-registry.test.ts
+  s_82470075271117::t_22e47faee2404b 7,61-81,92-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a0e1b4939756a7d6aa8810afb904cc7734aaa7d",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

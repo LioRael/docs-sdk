@@ -1,0 +1,21 @@
+packages/site/src/adapter-theme.ts
+  s_e920095a86a73e::t_f3559c704cf91d 39-43,52-53,58-61,83
+tests/site-mount.spec.ts
+  s_e920095a86a73e::t_f3559c704cf91d 80-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c82689c1ceeecb5ba51e99902d071d1d60dbbf64",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

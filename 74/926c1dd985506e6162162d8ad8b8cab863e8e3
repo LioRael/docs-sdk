@@ -1,0 +1,29 @@
+packages/cli/docs/contracts.md
+  s_c86777ada0407e::t_a253f55978994d 56-75
+tests/experience.test.ts
+  s_c86777ada0407e::t_a253f55978994d 618-648
+content/pages/guide/contracts.md
+  s_c86777ada0407e::t_a253f55978994d 60-79
+packages/core/src/authoring.ts
+  s_c86777ada0407e::t_7cca3961483a17 115-116
+packages/core/src/contracts.ts
+  s_c86777ada0407e::t_9b90f9df75287c 1-3,36-37,42-69,227-233,235
+packages/reader/src/composition.ts
+  s_c86777ada0407e::t_56f30ffc578928 53,62-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74926c1dd985506e6162162d8ad8b8cab863e8e3",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

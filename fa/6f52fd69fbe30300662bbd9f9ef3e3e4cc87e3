@@ -1,0 +1,39 @@
+packages/web/src/renderers.ts
+  s_ace4695c8d373d::t_0208d27edea14a 63-67
+scripts/bench-native-interaction.mjs
+  s_ace4695c8d373d::t_f42c2b99f3a9c2 1-43,45-68
+  s_ace4695c8d373d::t_3df695f4149f1a 44
+packages/create/hosts/react/server.mjs
+  s_ace4695c8d373d::t_00a2055881baff 4,25-27,40-47
+packages/site/assets/render.tsx
+  s_ace4695c8d373d::t_0208d27edea14a 2,130
+scripts/test-framework-pack.ts
+  s_ace4695c8d373d::t_ed66adbd00b068 53,55-58
+docs/multiframework-implementation.md
+  s_ace4695c8d373d::t_0f373c0ee89f64 29-31,47,53-58,65-71,78
+  s_ace4695c8d373d::t_10016b750dffe8 22,59-64
+tests/next.spec.ts
+  s_ace4695c8d373d::t_00a2055881baff 69
+packages/react/src/client.ts
+  s_ace4695c8d373d::t_ed66adbd00b068 3-5,8-12
+packages/react/src/server.ts
+  s_ace4695c8d373d::t_0208d27edea14a 5,28,35-36
+tests/react-starter.spec.ts
+  s_ace4695c8d373d::t_00a2055881baff 35-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fa6f52fd69fbe30300662bbd9f9ef3e3e4cc87e3",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

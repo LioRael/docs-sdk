@@ -1,0 +1,22 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_1e98a1f6472814 59
+tests/editor-reconnect.spec.ts
+  s_34df4e8eda88a6::t_9f34153ea71001 10,18-21,79-93,110,118,131,143
+  s_34df4e8eda88a6::t_1e98a1f6472814 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35ce6c70ca8077933e6be27d167324afa192ca10",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

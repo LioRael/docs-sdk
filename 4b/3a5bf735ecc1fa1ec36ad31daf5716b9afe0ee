@@ -1,0 +1,34 @@
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_1c2187430d311b 186
+  s_34df4e8eda88a6::t_7bca1eea069797 4,25-27,33-40,45,62,72,112,116-117,141
+.changeset/impact-baseline-pin.md
+  s_34df4e8eda88a6::t_83c69ab21d26ef 1-5
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_7ce055f5800154 35-36
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_5100fea6507a0e 41,117-119
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_f4baab8d2b8731 591,593-594,596
+tests/workflow.test.ts
+  s_34df4e8eda88a6::t_ea184c87cbe6d9 100-111
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_015da7cf55d0c4 31-32
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_d1e193a43e51ff 535
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4b3a5bf735ecc1fa1ec36ad31daf5716b9afe0ee",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

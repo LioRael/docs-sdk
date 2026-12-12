@@ -1,0 +1,29 @@
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_1af4e6c838ae08 65,74,83-106,108
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_df86d622be6ba6 171-172
+.changeset/review-published-reference.md
+  s_34df4e8eda88a6::t_df86d622be6ba6 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_5a1f6816a66c3c 51
+tests/artifacts.test.ts
+  s_34df4e8eda88a6::t_df86d622be6ba6 185-187,192,231-256,261-263
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_6555f59a4677a4 167-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a78d28a70ebadb8e0b27c28cb9faf2b120151f45",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

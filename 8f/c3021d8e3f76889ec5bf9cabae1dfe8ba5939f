@@ -1,0 +1,38 @@
+tests/read-heading.test.ts
+  s_34df4e8eda88a6::t_8f7f5bffe7acf6 89,92-98,100-106
+  s_34df4e8eda88a6::t_2a7f8f918bc9ed 73-80,82-88,90-91,107
+  s_34df4e8eda88a6::t_0756c27522bbaa 99
+  s_34df4e8eda88a6::t_2df672f84c5042 81
+packages/core/src/model.ts
+  s_34df4e8eda88a6::t_076ec2e939d54d 125-127,137
+packages/core/src/markdown-parser.ts
+  s_34df4e8eda88a6::t_076ec2e939d54d 10-11,13,17
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_12f1182c5960dc 56
+packages/core/src/outputs.ts
+  s_34df4e8eda88a6::t_076ec2e939d54d 12-19,21-24,35
+  s_34df4e8eda88a6::t_8f7f5bffe7acf6 20
+packages/core/src/document-reader.ts
+  s_34df4e8eda88a6::t_076ec2e939d54d 2,27-29,107-111
+  s_34df4e8eda88a6::t_8f7f5bffe7acf6 112-115
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_14654b522977fa 45,71,83-86,88,93,97,100-102,639,647-649
+.changeset/authored-heading-locations.md
+  s_34df4e8eda88a6::t_8f7f5bffe7acf6 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8fc3021d8e3f76889ec5bf9cabae1dfe8ba5939f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

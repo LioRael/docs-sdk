@@ -1,0 +1,48 @@
+packages/site/src/workbench-http.ts
+  s_e1ab9ab5e83c72::t_fca12c77491f53 6,10,126
+packages/site/assets/workbench.tsx
+  s_e1ab9ab5e83c72::t_f18057689bd804 321-324
+  s_e1ab9ab5e83c72::t_fca12c77491f53 325,327-331
+tests/workbench.spec.ts
+  s_e1ab9ab5e83c72::t_fca12c77491f53 147,150
+packages/node/src/workbench.ts
+  s_e1ab9ab5e83c72::t_f18057689bd804 36-41,52-55,58-63
+  s_e1ab9ab5e83c72::t_fca12c77491f53 15,42-45,50-51,56-57
+packages/node/src/host-site-build.ts
+  s_e1ab9ab5e83c72::t_f18057689bd804 44-49
+packages/node/src/scaffold.ts
+  s_e1ab9ab5e83c72::t_0ea3753507b678 110-134,136,140
+  s_e1ab9ab5e83c72::t_fca12c77491f53 24,141-145,147-148,156,160-161
+  s_e1ab9ab5e83c72::t_5feadf6b16f5b0 162-163
+packages/node/src/watch-inputs.ts
+  s_e1ab9ab5e83c72::t_d45c396d6d2345 11,15-16,37,75,96,100
+  s_e1ab9ab5e83c72::t_f18057689bd804 76-95
+packages/next/docs/framework/hosts.md
+  s_e1ab9ab5e83c72::t_b54f6f497aba54 42-43
+packages/next/docs/zh-CN/framework/hosts.md
+  s_e1ab9ab5e83c72::t_6b3e6173cd8d54 42-43
+packages/react/docs/framework/hosts.md
+  s_e1ab9ab5e83c72::t_a8351c4e548bff 38-39
+packages/react/docs/zh-CN/framework/hosts.md
+  s_e1ab9ab5e83c72::t_75e1f9e8403505 38-39
+packages/solid/docs/framework/hosts.md
+  s_e1ab9ab5e83c72::t_582582d85c8d6c 48-49
+packages/solid/docs/zh-CN/framework/hosts.md
+  s_e1ab9ab5e83c72::t_1a1b775dc7386f 48-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cc43cccb1013bfe5a9161fc74b2a16629677697a",
+  "prompts": {},
+  "sessions": {
+    "s_e1ab9ab5e83c72": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24f47-afcc-7250-832b-19e7233b3158",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 246,284,362,375
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 248,254,261
+tests/search.test.ts
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 180-201
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 3,59,63
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 41,75
+  s_34df4e8eda88a6::t_5c4717cad15c5d 76
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 1,429,445-463,468-469
+packages/core/src/search.ts
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 112,117,163-195
+packages/core/package.json
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 55
+.changeset/reuse-search-body-text.md
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 1-6
+packages/cli/src/dev.ts
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 6,74,89
+.changeset/migration-escaped-url-suffix.md
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 1-6
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 182,270,272,274
+scripts/bench-site.ts
+  s_34df4e8eda88a6::t_f06d9eab0f6a36 1,48,59,62,64
+bun.lock
+  s_34df4e8eda88a6::t_c7767a80188421 82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "523c8839024177cb1787f0894c7eba96d5714444",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

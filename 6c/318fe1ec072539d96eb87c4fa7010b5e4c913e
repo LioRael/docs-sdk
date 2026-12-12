@@ -1,0 +1,30 @@
+tests/human-output.test.ts
+  s_ecdd1db99423ad::t_f6a886e3d24bc1 1-54
+README.md
+  s_ecdd1db99423ad::t_f31c972323abcd 342
+packages/cli/src/commands.ts
+  s_ecdd1db99423ad::t_78f3480788e244 75-103
+.changeset/readable-cli-output.md
+  s_ecdd1db99423ad::t_f31c972323abcd 1-6
+packages/cli/src/cli.ts
+  s_ecdd1db99423ad::t_78f3480788e244 5,27
+  s_ecdd1db99423ad::t_93dce41b597602 6,12-19,66,76-80,84
+packages/cli/src/human.ts
+  s_ecdd1db99423ad::t_0a567f1e22b018 1-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c318fe1ec072539d96eb87c4fa7010b5e4c913e",
+  "prompts": {},
+  "sessions": {
+    "s_ecdd1db99423ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0a033fd-780b-453e-a97a-4c430b9c0239",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

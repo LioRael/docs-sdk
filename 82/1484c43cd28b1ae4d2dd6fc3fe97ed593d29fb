@@ -1,0 +1,115 @@
+examples/next/package.json
+  s_ace4695c8d373d::t_af61b952463876 23
+  s_ace4695c8d373d::t_38dc8ff745cf0e 18-20
+packages/solid/src/playground.ts
+  s_ace4695c8d373d::t_7d11c883ca8897 1-13
+examples/next/docs.config.ts
+  s_ace4695c8d373d::t_083df58e7f2a5c 2-14,18-22
+  s_ace4695c8d373d::t_38dc8ff745cf0e 25,27,29
+  s_ace4695c8d373d::t_af61b952463876 26,28
+examples/next/site/vue-counter.vue
+  s_ace4695c8d373d::t_8c41b9067acd69 1-9
+packages/react/src/content.ts
+  s_ace4695c8d373d::t_cfc36f25aae39a 4,8,69,75,90,93-95,97-105
+  s_ace4695c8d373d::t_f8d9b17c53809f 58,64-65,91-92,96
+packages/web/src/playground.ts
+  s_ace4695c8d373d::t_7d11c883ca8897 3-4,15,17-23,25-27,31,34
+packages/react/src/playground.ts
+  s_ace4695c8d373d::t_3e2e1eb2f390f4 1-9,12,14-15,37-65,67-73
+  s_ace4695c8d373d::t_52ab6ec4c5e83f 66
+  s_ace4695c8d373d::t_f734743f26da24 34-35
+  s_ace4695c8d373d::t_79e338aa6a1c8d 10-11,13,16-33,36
+examples/next/content/pages/guide/preview.mdx
+  s_ace4695c8d373d::t_38dc8ff745cf0e 7-10
+examples/next/lib/vue-loader.cjs
+  s_ace4695c8d373d::t_8c41b9067acd69 1-7
+examples/next/vercel.json
+  s_ace4695c8d373d::t_86baefbe81d339 1-6
+packages/create/hosts/react/server.mjs
+  s_ace4695c8d373d::t_7ddfef9c560f92 13,54
+examples/next/content/pages/guide/reference.mdx
+  s_ace4695c8d373d::t_07eb47a36890e0 21-24
+packages/react/src/context.ts
+  s_ace4695c8d373d::t_cfc36f25aae39a 18,65,70
+  s_ace4695c8d373d::t_601e4d6cac0f9c 1-17,19-30,34-35,38-44,46-48,50-64,66-69,71-87
+  s_ace4695c8d373d::t_f734743f26da24 31-32
+  s_ace4695c8d373d::t_991ef31a9c30b2 33,36-37,45,49
+packages/site/assets/context-bridge.ts
+  s_ace4695c8d373d::t_7ddfef9c560f92 2,15
+packages/next/src/server.ts
+  s_ace4695c8d373d::t_7ddfef9c560f92 18,71-72
+examples/next/app/[[...slug]]/page.tsx
+  s_ace4695c8d373d::t_38dc8ff745cf0e 3,26,32-34
+  s_ace4695c8d373d::t_79e338aa6a1c8d 6,27,31
+packages/next/src/publication.ts
+  s_ace4695c8d373d::t_7ddfef9c560f92 8,31-32
+packages/web/src/agent.ts
+  s_ace4695c8d373d::t_7d11c883ca8897 48
+packages/node/src/web-publication.ts
+  s_ace4695c8d373d::t_991ef31a9c30b2 40
+  s_ace4695c8d373d::t_7ddfef9c560f92 4-5,16,28-30,50,58
+  s_ace4695c8d373d::t_f8d9b17c53809f 31-39,41-49
+examples/next/lib/preview.tsx
+  s_ace4695c8d373d::t_af61b952463876 14,22
+  s_ace4695c8d373d::t_38dc8ff745cf0e 3-4,15-21,23-30,32,36-37
+packages/react/src/client.ts
+  s_ace4695c8d373d::t_3a653145da9c0a 8
+  s_ace4695c8d373d::t_5491a5772770a3 13
+  s_ace4695c8d373d::t_79e338aa6a1c8d 12
+tests/next.spec.ts
+  s_ace4695c8d373d::t_e8ed4e33038c42 4-5,28-39,43-44,50
+  s_ace4695c8d373d::t_79e338aa6a1c8d 161-162,167-169
+  s_ace4695c8d373d::t_07eb47a36890e0 189-197
+  s_ace4695c8d373d::t_8e0fbce9fae91a 139-160,163-166,170-177,179-188
+  s_ace4695c8d373d::t_f734743f26da24 178
+examples/next/README.md
+  s_ace4695c8d373d::t_07eb47a36890e0 3,8-10,13-14
+examples/next/lib/previews.d.ts
+  s_ace4695c8d373d::t_af61b952463876 1-6
+  s_ace4695c8d373d::t_fcce11ba212867 7-11
+examples/next/content/pages/guide/start.md
+  s_ace4695c8d373d::t_083df58e7f2a5c 16-17
+examples/next/site/svelte-counter.svelte
+  s_ace4695c8d373d::t_fcce11ba212867 1-5
+examples/next/site/react-badge.ts
+  s_ace4695c8d373d::t_fcce11ba212867 1-5
+examples/next/next.config.mjs
+  s_ace4695c8d373d::t_e8ed4e33038c42 3,10-11
+  s_ace4695c8d373d::t_af61b952463876 6-8,13,15
+  s_ace4695c8d373d::t_38dc8ff745cf0e 2,14,16-17
+examples/next/lib/native-preview.tsx
+  s_ace4695c8d373d::t_fcce11ba212867 1-2,4-6,8-15,25
+  s_ace4695c8d373d::t_083df58e7f2a5c 7
+  s_ace4695c8d373d::t_79e338aa6a1c8d 3,16-24
+packages/react/src/progressive-tabs.ts
+  s_ace4695c8d373d::t_cfc36f25aae39a 4,6,12,16,19,21-30,44,49,51-55,57-58
+packages/react/src/server.ts
+  s_ace4695c8d373d::t_3a653145da9c0a 3,10,21,46,58-59
+packages/react/src/reference.ts
+  s_ace4695c8d373d::t_3e2e1eb2f390f4 1-31
+packages/web/src/context-bridge.ts
+  s_ace4695c8d373d::t_7ddfef9c560f92 2,11-22
+  s_ace4695c8d373d::t_526764a03500b3 23
+tests/react-starter.spec.ts
+  s_ace4695c8d373d::t_f734743f26da24 4,21-34,79-83
+examples/next/lib/svelte-loader.cjs
+  s_ace4695c8d373d::t_fcce11ba212867 1-6
+bun.lock
+  s_ace4695c8d373d::t_8286522d788a69 141-142,147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "821484c43cd28b1ae4d2dd6fc3fe97ed593d29fb",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

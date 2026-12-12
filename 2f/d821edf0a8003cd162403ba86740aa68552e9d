@@ -1,0 +1,39 @@
+packages/node/src/project.ts
+  s_6a569441ce4074::t_844c6a87e2c695 18,253,257-259
+packages/core/src/components.ts
+  s_6a569441ce4074::t_6638f9bedc0735 312-336
+  s_6a569441ce4074::t_a80d7116fb0bc7 3,13,293-311,337-341
+tests/example-discovery.spec.ts
+  s_6a569441ce4074::t_6638f9bedc0735 131,140,142-155
+  s_6a569441ce4074::t_316efe7afb1bb1 75,123-130,132-139,141,156-161
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_58e72842dea51d 101
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_18ebd5d932c4be 102
+packages/core/src/example-discovery.ts
+  s_6a569441ce4074::t_c2243a280aa84d 12,96-99,108,144
+packages/core/src/markdown-includes.ts
+  s_6a569441ce4074::t_9d821d13b1bf73 30,349-353
+packages/core/src/markdown-mdx-projection.ts
+  s_6a569441ce4074::t_42fe1b8fd51b7e 33,106
+packages/core/src/source-reference.ts
+  s_6a569441ce4074::t_854760c8b8f657 20-25
+packages/core/src/template.ts
+  s_6a569441ce4074::t_d8817ac2aa829d 37,1193-1198,1200-1204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2fd821edf0a8003cd162403ba86740aa68552e9d",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_a348e9b51473c9 4,56,58
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_a348e9b51473c9 64-65,101-112
+  s_34df4e8eda88a6::t_0e39e185a1b6b3 113
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_a348e9b51473c9 19,24
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_a348e9b51473c9 9,133,162-165,171
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_a348e9b51473c9 163,189,191-214
+tests/artifacts.test.ts
+  s_34df4e8eda88a6::t_a348e9b51473c9 121-122,131-140
+.changeset/provider-input-cache.md
+  s_34df4e8eda88a6::t_a348e9b51473c9 1-6
+packages/cli/src/dev.ts
+  s_34df4e8eda88a6::t_a348e9b51473c9 5,72,77
+examples/content/content/project.ts
+  s_34df4e8eda88a6::t_a348e9b51473c9 7-9
+packages/core/src/providers.ts
+  s_34df4e8eda88a6::t_a348e9b51473c9 21-22,25-26,36,47-51,57-63,72-73
+.changeset/pinned-project-consumers.md
+  s_34df4e8eda88a6::t_a348e9b51473c9 1-5
+tests/providers.test.ts
+  s_34df4e8eda88a6::t_a348e9b51473c9 87-131
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_a348e9b51473c9 60-61,97-108
+  s_34df4e8eda88a6::t_b869ea1b3afc0e 109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "afef89c863c5962cb7ad0c0e288e94fdd467791b",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

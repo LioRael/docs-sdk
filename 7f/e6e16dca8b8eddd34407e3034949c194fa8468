@@ -1,0 +1,74 @@
+apps/web/content/pages/sdk/persistence.md
+  s_4ac0698afcb5f8::t_4a06338a5de291 1-28,38-40,48-63,78-79,81-85,87-94
+  s_4ac0698afcb5f8::t_a940d77aaa5220 29-37,41-47,86
+  s_4ac0698afcb5f8::t_17e7c92559bc49 64-77,80
+apps/web/content/pages/sdk/context.md
+  s_4ac0698afcb5f8::t_4a06338a5de291 27-28
+scripts/build-playground-fixture.ts
+  s_4ac0698afcb5f8::t_17e7c92559bc49 14-17
+tests/fixtures/playground-persistence/content/templates/scoped-reading-persistence.template.ts
+  s_4ac0698afcb5f8::t_ca5572bf94738f 1-19
+docs/official-documentation-capabilities.json
+  s_4ac0698afcb5f8::t_8cade31f930c0b 183-191
+  s_4ac0698afcb5f8::t_a940d77aaa5220 182,640-647
+apps/web/content/pages/sdk/extensions.md
+  s_4ac0698afcb5f8::t_4a06338a5de291 38-39
+apps/web/content/extensions/api-modules.ts
+  s_4ac0698afcb5f8::t_7081bd659e8eb8 141
+packages/site/assets/product-switcher.tsx
+  s_4ac0698afcb5f8::t_7106c5499eb633 25-26,49
+  s_4ac0698afcb5f8::t_df7180cc0715b5 4,20-24,27-31
+apps/web/content/pages/framework/components/code/package-install.mdx
+  s_4ac0698afcb5f8::t_2c47f101398b4c 7-10
+skills/docs-sdk/references/persistence.md
+  s_4ac0698afcb5f8::t_4a06338a5de291 1-9
+skills/docs-sdk/SKILL.md
+  s_4ac0698afcb5f8::t_7106c5499eb633 25
+apps/web/docs.config.ts
+  s_4ac0698afcb5f8::t_11b2f99f155607 7-8,11-13
+  s_4ac0698afcb5f8::t_7081bd659e8eb8 14-19,23
+  s_4ac0698afcb5f8::t_7106c5499eb633 9-10
+apps/web/navigation.ts
+  s_4ac0698afcb5f8::t_4a06338a5de291 175
+apps/web/content/contexts/package-manager.context.ts
+  s_4ac0698afcb5f8::t_7081bd659e8eb8 1-16
+tests/fixtures/playground-persistence/content/pages/guide/scoped-reading-persistence.md
+  s_4ac0698afcb5f8::t_ca5572bf94738f 1-7
+tests/official-navigation.spec.ts
+  s_4ac0698afcb5f8::t_7106c5499eb633 194-230
+  s_4ac0698afcb5f8::t_484d1d51621ad0 161-166
+.changeset/context-dimension-persistence.md
+  s_4ac0698afcb5f8::t_983ba91066e64d 1-13
+apps/playground/content/settings.ts
+  s_4ac0698afcb5f8::t_11b2f99f155607 15
+apps/web/content/pages/reference/configuration.md
+  s_4ac0698afcb5f8::t_a940d77aaa5220 145-169
+tests/fixtures/playground-persistence/content/extensions/reading-persistence.extension.ts
+  s_4ac0698afcb5f8::t_ca5572bf94738f 1-33
+tests/site.spec.ts
+  s_4ac0698afcb5f8::t_8cade31f930c0b 1298-1355,1357
+  s_4ac0698afcb5f8::t_ca5572bf94738f 1358-1369
+  s_4ac0698afcb5f8::t_97445b6bf266b9 1356
+scripts/packed-api-signatures.json
+  s_4ac0698afcb5f8::t_786ecb3f8894fd 24-42
+tests/fixtures/playground-persistence/content/pages/guide/reading-persistence.mdx
+  s_4ac0698afcb5f8::t_5dd2ca13ce1763 1-23
+tests/fixtures/playground-persistence/site/reading-persistence.ts
+  s_4ac0698afcb5f8::t_17009a2179ac66 1-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7fe6e16dca8b8eddd34407e3034949c194fa8468",
+  "prompts": {},
+  "sessions": {
+    "s_4ac0698afcb5f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cbd-6af2-7022-bcae-20c67d1bdb3f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

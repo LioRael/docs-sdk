@@ -1,0 +1,113 @@
+tsconfig.package.json
+  s_aa90a7cb644d15::t_0524e271be5364 5-6,10-11
+.github/workflows/ci.yml
+  s_aa90a7cb644d15::t_a95b609b4fffb1 71,74,76-77,86,88-89,98,110,122,125,127,143
+package.json
+  s_aa90a7cb644d15::t_52fa5d996d935a 61,76
+  s_aa90a7cb644d15::t_0524e271be5364 39
+scripts/build-packages.mjs
+  s_aa90a7cb644d15::t_0524e271be5364 2-5,8-12,14-30,33-52,54-68,70,74-79,81-103,105-111,113-132,135-158,161-163
+  s_aa90a7cb644d15::t_af6a9179ae544f 53,71-73,112,133-134,159-160,164-166
+AGENTS.md
+  s_aa90a7cb644d15::t_0524e271be5364 23-24,51,68
+scripts/starter.ts
+  s_aa90a7cb644d15::t_0524e271be5364 18-19,22,43
+.github/actions/restore-ci-publications/action.yml
+  s_aa90a7cb644d15::t_a95b609b4fffb1 2,15
+bun.lock
+  s_aa90a7cb644d15::t_38988ee12c0c27 22,37,997-1036,1877-1878
+packages/cli/docs/reference/api/core-extensions.md
+  s_aa90a7cb644d15::t_94d6e0a251bdcf 93-102,105,108,115,118,121,155-163
+packages/cli/docs/reference/api/next-server.md
+  s_aa90a7cb644d15::t_2a4350c041dc44 589-593,687,1265-1269,1363
+packages/cli/docs/reference/api/react-dimension-picker.md
+  s_aa90a7cb644d15::t_858e15551d5df4 258,377
+packages/cli/docs/reference/api/react-document.md
+  s_aa90a7cb644d15::t_7ab5e77334bcc8 38-41
+packages/cli/docs/reference/api/react-outline.md
+  s_aa90a7cb644d15::t_d468aec358f909 71,74
+packages/cli/docs/reference/api/react-search.md
+  s_aa90a7cb644d15::t_d381f4bf53c92d 63-67
+packages/cli/docs/reference/api/reader-node.md
+  s_aa90a7cb644d15::t_82b66b06a6dac5 36-53,143-155,245-275,365-367,459-460,560-572,581,583,590-596,598,689-695,697,707-713,719,722,729-730,736,738,747-748,750,796-807,812-813,815-819,822-830,834-851,941-953,1043-1073,1163-1165,1257-1258,1358-1370,1379,1381,1388-1394,1396,1487-1493,1495,1507,1513
+packages/cli/docs/reference/api/reader.md
+  s_aa90a7cb644d15::t_be8cf1ff64fb49 651-655,709,938-944,1037,1043-1047,1049-1069,1160-1166,1168,1276-1282,1375,1381-1385,1387-1407,1498-1504,1506,1612-1618,1711,2271-2275,2369
+packages/cli/docs/reference/api/solid-outline.md
+  s_aa90a7cb644d15::t_af2b1fb860952f 71,74
+packages/cli/docs/reference/api/web-context-bridge.md
+  s_aa90a7cb644d15::t_96f2448abf732e 43-44
+packages/cli/docs/reference/api/web-runtime.md
+  s_aa90a7cb644d15::t_e5203ddecb2dde 141
+packages/cli/docs/zh-CN/reference/api/core-extensions.md
+  s_aa90a7cb644d15::t_7af8a65f6015f2 93-102,105,108,115,118,121,155-163
+packages/cli/docs/zh-CN/reference/api/next-server.md
+  s_aa90a7cb644d15::t_afdaf6225fcd8e 588-592,686,1264-1268,1362
+packages/cli/docs/zh-CN/reference/api/react-dimension-picker.md
+  s_aa90a7cb644d15::t_f6625acf8c93dc 258,377
+packages/cli/docs/zh-CN/reference/api/react-document.md
+  s_aa90a7cb644d15::t_f42f0dafdb4aa7 38-41
+packages/cli/docs/zh-CN/reference/api/react-outline.md
+  s_aa90a7cb644d15::t_06b78f3ecb7cc8 71,74
+packages/cli/docs/zh-CN/reference/api/react-search.md
+  s_aa90a7cb644d15::t_b874248c613354 63-67
+packages/cli/docs/zh-CN/reference/api/reader-node.md
+  s_aa90a7cb644d15::t_db8c43232da4b7 36-53,143-155,245-275,365-367,459-460,560-572,581,583,590-596,598,689-695,697,707-713,719,722,729-730,736,738,747-748,750,796-807,812-813,815-819,822-830,834-851,941-953,1043-1073,1163-1165,1257-1258,1358-1370,1379,1381,1388-1394,1396,1487-1493,1495,1507,1513
+packages/cli/docs/zh-CN/reference/api/reader.md
+  s_aa90a7cb644d15::t_9347c2137aa460 646-650,704,931-937,1030,1036-1040,1042-1062,1153-1159,1161,1269-1275,1368,1374-1378,1380-1400,1491-1497,1499,1605-1611,1704,2264-2268,2362
+packages/cli/docs/zh-CN/reference/api/solid-outline.md
+  s_aa90a7cb644d15::t_3abd72187e96da 71,74
+packages/cli/docs/zh-CN/reference/api/web-context-bridge.md
+  s_aa90a7cb644d15::t_56b8db8e3afd3c 43-44
+packages/cli/docs/zh-CN/reference/api/web-runtime.md
+  s_aa90a7cb644d15::t_38a89b7dd12dee 141
+packages/cli/package.json
+  s_aa90a7cb644d15::t_a7f76f60eb2d65 20
+packages/core/package.json
+  s_aa90a7cb644d15::t_a86cd034696683 22
+packages/create/package.json
+  s_aa90a7cb644d15::t_e657de4d75262b 20
+packages/linker/package.json
+  s_aa90a7cb644d15::t_f8cefe15c7eed4 21
+packages/next/package.json
+  s_aa90a7cb644d15::t_3ee9650de175ae 11
+packages/node/package.json
+  s_aa90a7cb644d15::t_edc266e634c6ca 21
+packages/openapi/package.json
+  s_aa90a7cb644d15::t_9f25400c6fdeaa 20
+packages/react/package.json
+  s_aa90a7cb644d15::t_f647c7ec5c784c 11
+packages/reader/package.json
+  s_aa90a7cb644d15::t_1ea0f4349a3b91 22
+packages/site/package.json
+  s_aa90a7cb644d15::t_5208cfa6c65906 20
+packages/solid/package.json
+  s_aa90a7cb644d15::t_5d324330a14872 21
+packages/solid/tsconfig.json
+  s_aa90a7cb644d15::t_ecaa6ff552e46d 6
+packages/typescript/package.json
+  s_aa90a7cb644d15::t_b69ca6ffc7d482 20
+packages/vite/package.json
+  s_aa90a7cb644d15::t_13522af1a7bf26 20
+packages/web/package.json
+  s_aa90a7cb644d15::t_756e10f5ac6bbc 21
+tests/fixtures/framework-api.snapshot.json
+  s_aa90a7cb644d15::t_a7c3e93da25f3a 9-10,13,16,52,55,63,69,76,83,108-109,111,126,149,155,187
+tests/package-boundaries.test.ts
+  s_aa90a7cb644d15::t_c281ebb73e58d1 3,328-352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "37cad204028d7d80042e8b076a9bf42216b90150",
+  "prompts": {},
+  "sessions": {
+    "s_aa90a7cb644d15": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24302-0bd2-76c0-982c-1aaba23458b0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

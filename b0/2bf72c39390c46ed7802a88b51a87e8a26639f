@@ -1,0 +1,21 @@
+packages/cli/docs/reference/api/react-content.md
+  s_4fd0a46bf14a7f::t_b9f3dab16c84e8 22,31-32
+packages/cli/docs/reference/api/react-document.md
+  s_4fd0a46bf14a7f::t_b6a3aea1691ff5 18-20,24-27,303-305,309-312,589-591,595-598,877-879,883-886,1165-1167,1171-1174,1452-1455,1459-1462
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b02bf72c39390c46ed7802a88b51a87e8a26639f",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

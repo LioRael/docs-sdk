@@ -1,0 +1,23 @@
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_9419c0ec90ca7e 37,39-41
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_7718fbe42f35b0 33,35-37
+tests/interrupted-publication.test.ts
+  s_34df4e8eda88a6::t_415fa086be3759 3-4,12-13,47-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "23e0b67d48e0201e69668aefa5e7327d7c9de75e",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

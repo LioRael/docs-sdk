@@ -1,0 +1,31 @@
+packages/site-solid/assets/dimension-controls.tsx
+  s_82470075271117::t_8c7148d3356545 25
+packages/site-solid/assets/render.tsx
+  s_82470075271117::t_82f07503bbdc3e 95-96,102-121,294
+tests/scoped-edition-links.spec.ts
+  s_eaf7f97b7da647::t_76b27f86c10860 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5f597bb87d11dcced2e10f1889ed56ddf7b23ce7",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_eaf7f97b7da647": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2379a-3afa-7350-9b9e-6d879cabe25b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

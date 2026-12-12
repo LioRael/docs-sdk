@@ -1,0 +1,27 @@
+.changeset/complete-operation-output-contracts.md
+  s_34df4e8eda88a6::t_321f9c4ba16727 1-6
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_209ff99ded4f41 5-15,65
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_b0dc297fc75287 86-93,313,316-318,428-430,613-615,943-947,960,989-991,1000-1005
+packages/core/src/impact.ts
+  s_34df4e8eda88a6::t_9aa67d30dc0f5d 138-139
+tests/operations.test.ts
+  s_34df4e8eda88a6::t_477b49f24f29e5 76-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "44ae0698a2a771aeffb86f96a0329fcd32486594",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

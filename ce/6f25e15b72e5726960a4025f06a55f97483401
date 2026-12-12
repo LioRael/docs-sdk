@@ -1,0 +1,37 @@
+apps/web/content/pages/framework/hosts/astro.md
+  s_6a569441ce4074::t_28ca76e678b1fe 59,63-78,81
+packages/site/assets/react-render.ts
+  s_6a569441ce4074::t_4204b25fc6326b 225-232
+tests/search-behavior.spec.ts
+  s_6a569441ce4074::t_ba5a51bb2cbf89 341-342
+tests/site-renderers.spec.ts
+  s_6a569441ce4074::t_2ec65808c67379 187-196
+packages/astro/docs/framework/hosts/astro.md
+  s_08b4b7c7d226e4::t_469ce04cda46c6 54,58-73,76
+packages/cli/docs/framework/hosts/astro.md
+  s_08b4b7c7d226e4::t_29041203c0ef97 54,58-73,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ce6f25e15b72e5726960a4025f06a55f97483401",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

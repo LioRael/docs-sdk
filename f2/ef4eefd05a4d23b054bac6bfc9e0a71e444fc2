@@ -1,0 +1,19 @@
+docs/competitive-agent-benchmark.md
+  s_9b9bf92fc6e66d::t_f4ab7c6e7cd190 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f2ef4eefd05a4d23b054bac6bfc9e0a71e444fc2",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

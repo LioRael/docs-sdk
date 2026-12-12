@@ -1,0 +1,27 @@
+packages/node/src/refactor-write.ts
+  s_6a569441ce4074::t_466bb151ea9d9b 175,178,184,200,218,220
+packages/cli/src/refactor.ts
+  s_6a569441ce4074::t_466bb151ea9d9b 1006-1032,1036
+packages/node/src/universal-registry.ts
+  s_6a569441ce4074::t_466bb151ea9d9b 333-334,337,339,342,347,349-361
+tests/refactor.test.ts
+  s_6a569441ce4074::t_de76ca47236467 105-134
+tests/universal-registry.test.ts
+  s_6a569441ce4074::t_71a5e9d9cffd6c 66-70,74-89,92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a6657f9cc967def0d49ede2109bbe5458ab9306d",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

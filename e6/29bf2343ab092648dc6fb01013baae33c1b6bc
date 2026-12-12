@@ -1,0 +1,19 @@
+tests/content-registry.test.ts
+  s_3431c88dbb6dee::t_43b9dfbe222c56 120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e629bf2343ab092648dc6fb01013baae33c1b6bc",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+examples/runtime/content/snapshots/solid/evidence/report.json
+  s_34df4e8eda88a6::t_25db9e564e0ba9 1-74
+examples/runtime/content/snapshots/solid/example.json
+  s_34df4e8eda88a6::t_25db9e564e0ba9 1-49
+examples/runtime/content/snapshots/react/example.json
+  s_34df4e8eda88a6::t_25db9e564e0ba9 1-49
+examples/runtime/content/snapshots/react/manifest.json
+  s_34df4e8eda88a6::t_25db9e564e0ba9 1-72
+packages/cli/src/example-runtime.ts
+  s_34df4e8eda88a6::t_f3c0c3986390b9 1-44
+packages/cli/package.json
+  s_34df4e8eda88a6::t_f3c0c3986390b9 37-40
+examples/runtime/content/project.ts
+  s_34df4e8eda88a6::t_f3c0c3986390b9 1-24
+examples/runtime/content/snapshots/react/evidence/report.json
+  s_34df4e8eda88a6::t_25db9e564e0ba9 1-74
+examples/runtime/content/snapshots/solid/manifest.json
+  s_34df4e8eda88a6::t_25db9e564e0ba9 1-73
+.changeset/runtime-evidence.md
+  s_34df4e8eda88a6::t_930b975fe0bd5f 1-5
+content/pages/guide/component-reference.md
+  s_34df4e8eda88a6::t_5dc3b1195c61fe 61-66
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_2f873827a0cfc5 33
+tests/example-runtime.test.ts
+  s_34df4e8eda88a6::t_a4a3b093410d3f 1-50
+packages/cli/docs/component-reference.md
+  s_34df4e8eda88a6::t_af7d74b847fc99 57-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c8330bcde4c19b3f63a33711fd868f04066a0c7f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

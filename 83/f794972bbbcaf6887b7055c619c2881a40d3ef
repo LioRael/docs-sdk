@@ -1,0 +1,45 @@
+README.md
+  s_cd3d73251b851c::t_fe76dcb876eaf8 82
+content/pages/guide/configuration.md
+  s_cd3d73251b851c::t_adae7c0a3d6bd6 37
+content/pages/guide/editions.md
+  s_cd3d73251b851c::t_744e5914e65de7 33-40
+content/project.ts
+  s_cd3d73251b851c::t_24233d6f766a92 62
+packages/cli/src/project.ts
+  s_cd3d73251b851c::t_fe5fbd921fb8e1 4,86
+packages/cli/src/web.ts
+  s_cd3d73251b851c::t_bf9d4c6fafb802 5,114,151,173,177,179-180,319
+packages/core/src/navigation.ts
+  s_cd3d73251b851c::t_7ff4a3835053e4 2-19
+packages/core/src/pages.ts
+  s_cd3d73251b851c::t_3b7ad2facdea02 2,34-35,110-120,131-132,193-194
+packages/solid/assets/render.tsx
+  s_cd3d73251b851c::t_8eae8b5f2d79b6 3,8-9,51,56-62
+packages/solid/src/index.ts
+  s_cd3d73251b851c::t_6dfc3117ee04f9 15
+tests/compact-navigation.test.ts
+  s_cd3d73251b851c::t_adec6906f595d7 96-97
+tests/editions.test.ts
+  s_cd3d73251b851c::t_2a2c0dde0e2b4a 22,41-43
+tests/navigation.test.ts
+  s_cd3d73251b851c::t_60ebbc7db3fedd 116-125
+tests/pages.test.ts
+  s_cd3d73251b851c::t_ec8a50406672a2 60-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "83f794972bbbcaf6887b7055c619c2881a40d3ef",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

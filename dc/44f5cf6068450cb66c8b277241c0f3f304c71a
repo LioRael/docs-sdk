@@ -1,0 +1,49 @@
+packages/cli/src/operations.ts
+  s_82470075271117::t_6abf11b2a6ac08 571,575
+  s_82470075271117::t_8b40c781394695 570
+packages/cli/src/source-session.ts
+  s_82470075271117::t_6abf73950d34f3 1,22-29,35-38,40,77-79,81-83,89-90,92-94,98-99,103-105,116,121,125-128,130-137,141-163
+  s_82470075271117::t_2172dc4f7b284b 41-45,100-102,129
+  s_82470075271117::t_15605858071e20 30-34,57,60-63,80,91,138-140
+packages/cli/src/project.ts
+  s_82470075271117::t_6abf11b2a6ac08 1,266,373
+  s_82470075271117::t_ea063abba3253f 389,397
+packages/typescript/src/components.ts
+  s_82470075271117::t_6abf11b2a6ac08 166
+packages/cli/src/load-config.ts
+  s_82470075271117::t_6abf11b2a6ac08 1,32,160,170
+packages/cli/src/source-cache.ts
+  s_82470075271117::t_6abf11b2a6ac08 1-42
+packages/openapi/src/index.ts
+  s_82470075271117::t_6abf11b2a6ac08 937
+packages/core/src/authoring.ts
+  s_82470075271117::t_6abf11b2a6ac08 29-31,58,68,99,106
+content/pages/guide/primitives.md
+  s_82470075271117::t_fe74b0365e70b9 70-74
+.changeset/progressive-development.md
+  s_82470075271117::t_87b0dd00d3b148 13-14
+packages/cli/docs/primitives.md
+  s_82470075271117::t_bc7e1bf218f423 66-70
+packages/cli/src/dev-builder.ts
+  s_82470075271117::t_d107a16c2c718c 19,27
+packages/cli/src/dev.ts
+  s_82470075271117::t_c64d0a6348047b 27
+tests/source-cache.test.ts
+  s_82470075271117::t_d720ea99b8411d 1-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dc44f5cf6068450cb66c8b277241c0f3f304c71a",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

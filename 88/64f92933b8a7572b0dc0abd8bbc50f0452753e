@@ -1,0 +1,27 @@
+.changeset/agent-shared-edit-recipes.md
+  s_34df4e8eda88a6::t_a34e617e4b59bb 1-5
+packages/cli/skills/docs-sdk/SKILL.md
+  s_34df4e8eda88a6::t_a34e617e4b59bb 3,24-28,36
+skills/docs-sdk/SKILL.md
+  s_34df4e8eda88a6::t_a34e617e4b59bb 3,24-28,36
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_a34e617e4b59bb 70-81
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_a34e617e4b59bb 74-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8864f92933b8a7572b0dc0abd8bbc50f0452753e",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

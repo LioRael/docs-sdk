@@ -1,0 +1,32 @@
+tests/mcp-client.test.ts
+  s_34df4e8eda88a6::t_835f81e9f4cf45 89-99,102-105,109-118,147-149
+  s_34df4e8eda88a6::t_c2ef543c83ab68 100-101
+  s_34df4e8eda88a6::t_54133af28b436d 106-108
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_c2ef543c83ab68 120-121
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_f14dd4f098fbef 52
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_f14dd4f098fbef 462
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_c2ef543c83ab68 110,511-514
+  s_34df4e8eda88a6::t_54133af28b436d 6,98,103-107,501,504-507,515
+.changeset/pin-markdown-read.md
+  s_34df4e8eda88a6::t_54133af28b436d 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a5b2ebcee5a343a95b7319028e36f736d58de1ea",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

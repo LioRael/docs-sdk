@@ -1,0 +1,98 @@
+tests/theme.test.ts
+  s_6a569441ce4074::t_b082eac4f67b52 106-110,113
+  s_6a569441ce4074::t_ceed567468de68 111-112
+packages/web/src/document.ts
+  s_6a569441ce4074::t_e0a488110be2dd 203-204,211,217,227
+packages/react/src/experience.ts
+  s_6a569441ce4074::t_e6d091635c0973 110
+  s_6a569441ce4074::t_c1f6df9b3e5faa 208-209,213
+packages/web/src/surface-content.ts
+  s_6a569441ce4074::t_c767b41b5a7623 10,22,25,36,49-54,56,77,100-107,120-130,139-145,147,149-163,174-191,193,195-213
+  s_6a569441ce4074::t_e0a488110be2dd 2,4-9,11-21,23-24,26-35,37-48,55,57-76,78-82,113,138,148,164-173,192,194,214-216
+  s_6a569441ce4074::t_f5b8cc6b9681f0 108
+packages/site/assets/render.tsx
+  s_6a569441ce4074::t_c1f6df9b3e5faa 55-60,294,1363-1366
+  s_6a569441ce4074::t_3a88bad3400921 1378-1443,1445-1449,1571,1582,1584-1585
+  s_6a569441ce4074::t_b082eac4f67b52 477
+  s_6a569441ce4074::t_6049117748c9bc 1444
+packages/core/src/theme.ts
+  s_6a569441ce4074::t_b082eac4f67b52 147-148,156,421
+packages/site/src/adapter.ts
+  s_6a569441ce4074::t_b082eac4f67b52 60,567-571,582-583,686
+packages/react/src/content-properties.ts
+  s_6a569441ce4074::t_e6d091635c0973 1-18
+packages/solid/src/document.tsx
+  s_6a569441ce4074::t_e6d091635c0973 34-36,149,177,182,190,195,251,257-258,283,293-294,306,334-336,370-371,491-492
+  s_6a569441ce4074::t_c767b41b5a7623 54-56,259-268
+  s_6a569441ce4074::t_fde78072a0ffcc 126,129
+packages/solid/src/surface-markup.ts
+  s_6a569441ce4074::t_e6d091635c0973 1-8,11-27
+  s_6a569441ce4074::t_ae73cbc6ac9f3a 9-10
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_f8c010238c370d 76,78,98,144
+  s_08b4b7c7d226e4::t_36114a9b58cbd7 28,41,176
+tests/theme.spec.ts
+  s_6a569441ce4074::t_b082eac4f67b52 197-205,210-211,213-214,216,218
+  s_6a569441ce4074::t_30974f0795889d 206-209,212,215,217
+packages/react/src/theme.ts
+  s_6a569441ce4074::t_c1f6df9b3e5faa 82,88,91
+packages/solid/src/experience.tsx
+  s_6a569441ce4074::t_e6d091635c0973 120
+  s_6a569441ce4074::t_c1f6df9b3e5faa 90-91,256
+apps/web/content/pages/framework/@locale=zh-CN/custom-layout.md
+  s_6a569441ce4074::t_b082eac4f67b52 97-98
+  s_6a569441ce4074::t_fd2d778d2e4cca 95-96
+packages/react/src/document-client.ts
+  s_6a569441ce4074::t_c767b41b5a7623 42-44,182-185,194-195,197-198
+  s_6a569441ce4074::t_e6d091635c0973 24-26,113-114,160-163,176,196,212,221,228-229,242,253,261,272,325
+packages/react/src/content.ts
+  s_6a569441ce4074::t_e6d091635c0973 13
+packages/react/src/surface-markup.ts
+  s_6a569441ce4074::t_e6d091635c0973 1-27
+  s_6a569441ce4074::t_63be0041fed919 28-32
+packages/solid/src/theme.tsx
+  s_6a569441ce4074::t_c1f6df9b3e5faa 85,90
+tests/document-surfaces.spec.ts
+  s_6a569441ce4074::t_c1f6df9b3e5faa 65-67,96,114,116,147-154,186-191,244
+  s_6a569441ce4074::t_65e10e8a6048c1 5-39,52,62-63,265,275-286
+packages/node/src/web.ts
+  s_6a569441ce4074::t_b082eac4f67b52 548,551
+tests/site-renderers.spec.ts
+  s_6a569441ce4074::t_9d9707134f9e8a 413,431-455
+  s_6a569441ce4074::t_fee1e0e10af428 283
+packages/react/package.json
+  s_6a569441ce4074::t_e6d091635c0973 176-177
+apps/web/content/pages/framework/custom-layout.md
+  s_6a569441ce4074::t_b082eac4f67b52 98-99
+  s_6a569441ce4074::t_b457e50ed1c5f8 96-97
+packages/web/src/scoped-themes.ts
+  s_6a569441ce4074::t_b082eac4f67b52 121
+apps/web/docs.derivations.json
+  s_08b4b7c7d226e4::t_e6a17bf7b81d5d 443
+bun.lock
+  s_6a569441ce4074::t_87553b6f1b5f69 400
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cbbe334a9181d5c916579f6bbe90bc59d6dc5e80",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

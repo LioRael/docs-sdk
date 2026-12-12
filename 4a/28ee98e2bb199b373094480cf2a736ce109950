@@ -1,0 +1,51 @@
+packages/cli/docs/reference/api.md
+  s_4811c3ddcae7e8::t_d5d135358d1a14 9-11,13-20
+packages/cli/docs/reference/api/module-index.md
+  s_4811c3ddcae7e8::t_cef60e97b04f6e 5-72,74-172
+packages/cli/docs/reference/cli.md
+  s_4811c3ddcae7e8::t_9c107e4d8cb611 7-17,80-86
+packages/cli/docs/reference/compatibility.md
+  s_4811c3ddcae7e8::t_b6524fb14ba134 5-11,32-37
+packages/cli/docs/reference/configuration.md
+  s_4811c3ddcae7e8::t_4417bc0bc15205 17-30,95-134,147-172
+packages/cli/docs/reference/diagnostics.md
+  s_4811c3ddcae7e8::t_568669005848e4 8-14,16-23,27-42,44-54,58-100,104-137,141-151,155-183,187-215,219-250,254-263,267-314,318-347
+packages/cli/docs/reference/metadata-api.md
+  s_4811c3ddcae7e8::t_8afaf26c06def6 5-13
+packages/cli/docs/reference/syntax.md
+  s_4811c3ddcae7e8::t_bce3e1c64d9438 3-9
+packages/cli/docs/zh-CN/reference/api.md
+  s_4811c3ddcae7e8::t_cb75dab34c175b 9-20
+packages/cli/docs/zh-CN/reference/api/module-index.md
+  s_4811c3ddcae7e8::t_4c7a86a7f88b9b 5-72,74-172
+packages/cli/docs/zh-CN/reference/cli.md
+  s_4811c3ddcae7e8::t_f15d384eaf9e1d 7-17,80-86
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_4811c3ddcae7e8::t_540a4e6e5f26f5 5-12,34-39
+packages/cli/docs/zh-CN/reference/configuration.md
+  s_4811c3ddcae7e8::t_71d7b53d1275d0 17-30,97-136,149-174
+packages/cli/docs/zh-CN/reference/diagnostics.md
+  s_4811c3ddcae7e8::t_4f57c902b45526 8-23,27-54,58-100,104-137,141-151,155-183,187-215,219-250,254-263,267-314,318-347
+packages/cli/docs/zh-CN/reference/metadata-api.md
+  s_4811c3ddcae7e8::t_2d821b21c7301d 5-13
+packages/cli/docs/zh-CN/reference/syntax.md
+  s_4811c3ddcae7e8::t_91bcb7fd3c7577 3-6,8-9
+scripts/package-docs.ts
+  s_4811c3ddcae7e8::t_d2b3b5e1dd212d 3,87-103,110,119-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a28ee98e2bb199b373094480cf2a736ce109950",
+  "prompts": {},
+  "sessions": {
+    "s_4811c3ddcae7e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a8-e60b-74a2-9cdb-23a10de40c68",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

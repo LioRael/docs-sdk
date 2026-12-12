@@ -1,0 +1,149 @@
+tests/site-renderers.spec.ts
+  s_6a569441ce4074::t_5de479e66fe81a 283-292,298-300,302-323,327-329,331-333,335-336,339-344
+  s_6a569441ce4074::t_0fab37356071e1 13-14,16-17,22,25-26,30,32
+  s_6a569441ce4074::t_940fd95d9cec18 8,88
+  s_6a569441ce4074::t_8bbf59bbacf076 3-7,9-10,42-87,89-208,211-217,219,293-297,301,324-326,330,334,337-338
+examples/astro-site/src/dev.ts
+  s_6a569441ce4074::t_c7e7da4556b942 2-25
+  s_6a569441ce4074::t_eca7422e152cc1 1,26-33
+packages/site/src/site-access.ts
+  s_6a569441ce4074::t_3d35f92a554293 49-50,272
+  s_6a569441ce4074::t_4c556a5515e8f2 36,44-48,51-53,140,163,170-174,177,181-183,187,191-202,204-255,275-309,312-322,324-372
+  s_6a569441ce4074::t_33dc2c66d5ee4e 256-260,262-271,273-274
+examples/astro/src/components/react-reading-page.tsx
+  s_6a569441ce4074::t_940fd95d9cec18 2-34
+  s_6a569441ce4074::t_e6963bd5dae562 1
+packages/site/src/site-server.ts
+  s_6a569441ce4074::t_00459703d06014 231,242-243,248-251,255,277
+  s_6a569441ce4074::t_484d4cf479ce7a 9-10,18,21-23,71-75,77,79-83,86,88-106,114,117,126,135,140-141,143-144,168,176-178,185,200,214-215,220-230,232-241,244-247,252-254,256-272,274-276,278-281
+tests/astro.spec.ts
+  s_6a569441ce4074::t_940fd95d9cec18 8,140-148
+  s_6a569441ce4074::t_cc5dc7b1b4a603 55,200
+  s_6a569441ce4074::t_6004862111cb3d 5-7,125,132,137,139
+  s_6a569441ce4074::t_c7e7da4556b942 136,206-213
+  s_6a569441ce4074::t_08707d0afc76ca 3-4,9,46,52,124,126-131,133-135,138
+examples/next/content/pages/guide/reference-inputs/stations.collection.ts
+  s_6a569441ce4074::t_153a33f9c7de1a 1-11,13-15,17-20
+  s_6a569441ce4074::t_f3bf8ae1c7356e 12
+  s_6a569441ce4074::t_5928ead7eaa706 16
+scripts/test-framework-pack.ts
+  s_6a569441ce4074::t_e8d62f532bb847 1387,1389-1395
+tests/fixtures/reference-publication.ts
+  s_6a569441ce4074::t_6004862111cb3d 78-80,87-89,92-93
+  s_6a569441ce4074::t_153a33f9c7de1a 23
+  s_6a569441ce4074::t_f28756093d8e1a 3,8-17,25-30,32-36,42-77,81-86,90-91,94-112,116-127,129-130
+  s_6a569441ce4074::t_940fd95d9cec18 113-115
+  s_6a569441ce4074::t_4733ff27e6b105 19,128,131-132
+tests/embedded-solid.spec.ts
+  s_6a569441ce4074::t_6004862111cb3d 4,6-7,98,100,107-132
+  s_6a569441ce4074::t_cdd906d0dbd6da 3
+packages/create/hosts/react/server.mjs
+  s_6a569441ce4074::t_6004862111cb3d 14,19-21,23,36,194-197,199,202-206,209,356-357
+  s_6a569441ce4074::t_532821510e39ab 22,198,200-201,207-208
+packages/site/src/published-file.ts
+  s_6a569441ce4074::t_eed586aa59d04d 3,63,76,84,93-98,112-116,119-127,132-133,142-143,150,156-157,164,168-190,192-196,202-203,210,212
+  s_6a569441ce4074::t_0fd820c87c9319 4,117-118,197-201,204-209
+scripts/bench-astro-site.ts
+  s_6a569441ce4074::t_fe102cd0885121 1-15,18-28,30-63,65-68,70-149,151-153,155-160,163,166-197
+  s_6a569441ce4074::t_5bdd4365d1a8db 16-17,29,64,69,150,154,161-162,164-165
+tests/fixtures/astro-site.ts
+  s_6a569441ce4074::t_fe102cd0885121 26,43-44,46-49,51,54-57,60,68-70,105
+  s_6a569441ce4074::t_f28756093d8e1a 27-42,85-86,90-94
+  s_6a569441ce4074::t_9e812cd4da349a 1-25,45,50,52-53,58-59,61-67,71-84,87-89,95-104
+tests/react-starter.spec.ts
+  s_6a569441ce4074::t_940fd95d9cec18 8-10,33,152-154
+  s_6a569441ce4074::t_6004862111cb3d 5-7,155-157,159-168,170
+  s_6a569441ce4074::t_826e955719b534 3-4,158,169
+examples/next/content/pages/guide/reference.mdx
+  s_6a569441ce4074::t_153a33f9c7de1a 38-40
+  s_6a569441ce4074::t_79d83553986816 30-37
+packages/site/src/node-response.ts
+  s_6a569441ce4074::t_eed586aa59d04d 1-26
+tests/next.spec.ts
+  s_6a569441ce4074::t_940fd95d9cec18 6-8,93-94
+  s_6a569441ce4074::t_6004862111cb3d 1-4,9,95-101
+  s_6a569441ce4074::t_62991221f3dcd8 5,34,68-69,78,92,204
+tests/fixtures/site-renderer-project.ts
+  s_6a569441ce4074::t_f28756093d8e1a 1-3,5-28,49,52-56,73-74,80-93,101-102,108-111
+  s_6a569441ce4074::t_0fab37356071e1 4,29-48,50-51,57-72,75-79,94-100,103-107,112-116
+examples/next/content/pages/guide/reference-inputs/inspection.template.ts
+  s_6a569441ce4074::t_4c556a5515e8f2 4
+  s_6a569441ce4074::t_529defd8c376d1 1-3,5-12
+examples/next/content/extensions/reference-reading.extension.ts
+  s_6a569441ce4074::t_153a33f9c7de1a 1-19
+examples/astro/src/pages/[...slug].astro
+  s_6a569441ce4074::t_940fd95d9cec18 6,17-21,32-35
+examples/astro/src/pages/search-index.json.ts
+  s_6a569441ce4074::t_940fd95d9cec18 1-3
+  s_6a569441ce4074::t_00459703d06014 4-5
+examples/next/content/pages/guide/reference-inputs/regions/europe/field-check.md
+  s_6a569441ce4074::t_153a33f9c7de1a 1-7
+examples/astro/src/publication.ts
+  s_6a569441ce4074::t_00459703d06014 67-68
+  s_6a569441ce4074::t_940fd95d9cec18 11
+  s_6a569441ce4074::t_a05e9eae2ef69c 4,36,45-47
+.gitignore
+  s_6a569441ce4074::t_0ef7ebee72bf60 8
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_6a569441ce4074::t_ee526b8ddafbaf 2840-2843
+apps/web/content/pages/site/@locale=zh-CN/deploy.md
+  s_6a569441ce4074::t_70e57f2a9cd0e1 81-82
+apps/web/content/pages/site/deploy.md
+  s_6a569441ce4074::t_ff5d5ccdb52801 80-81
+bun.lock
+  s_6a569441ce4074::t_3beafedf821254 101,114-122,756-757
+examples/astro-site/README.md
+  s_6a569441ce4074::t_8440841de43279 1-25
+examples/astro-site/astro.config.mjs
+  s_6a569441ce4074::t_cc1898e9a341d0 1-23
+examples/astro-site/package.json
+  s_6a569441ce4074::t_d74a701830e5bc 1-16
+examples/astro-site/src/pages/[...path].ts
+  s_6a569441ce4074::t_287fafd7c14f1b 1-22
+examples/astro/astro.config.mjs
+  s_6a569441ce4074::t_4c892a9243cd26 19-26
+examples/astro/package.json
+  s_6a569441ce4074::t_ab09fef50ddd2d 18
+examples/astro/src/pages/markdown/[...slug].txt.ts
+  s_6a569441ce4074::t_5514dddad1a87d 6,9
+examples/next/app/api/markdown/[...slug]/route.ts
+  s_6a569441ce4074::t_52ec2883683bab 1,6-10
+examples/next/content/pages/guide/reference-inputs/regions/europe/alpine.md
+  s_6a569441ce4074::t_b096de646408d4 1-6
+examples/next/content/pages/guide/reference-inputs/regions/europe/coastal.md
+  s_6a569441ce4074::t_510ff5bfd8b9fb 1-6
+packages/next/src/server.ts
+  s_6a569441ce4074::t_407d8a52e7791b 17,258-259,282-289,376-377,498,500
+tests/fixtures/reference-workflow.mdx
+  s_6a569441ce4074::t_ac59f128c3faba 1-19
+packages/cli/docs/reference/api/next-server.md
+  s_6a569441ce4074::t_0179a3f371433f 45,73,75,128,135,163,165,225,253,255,315,343,345,405,433,435,497,525,527,580,587,602,630,632,690,698-699,721,749,751,804,811,839,841,901,929,931,991,1019,1021,1081,1109,1111,1173,1201,1203,1256,1263,1278,1306,1308,1366,1374-1375,1401,1403
+packages/cli/docs/reference/api/site-server.md
+  s_6a569441ce4074::t_2e7164e055172c 7-10
+packages/cli/docs/site/deploy.md
+  s_6a569441ce4074::t_feb5dea5dc78fb 75-76
+packages/cli/docs/zh-CN/reference/api/next-server.md
+  s_6a569441ce4074::t_25145c821c7ee7 44,72,74,127,134,162,164,224,252,254,314,342,344,404,432,434,496,524,526,579,586,601,629,631,689,697-698,720,748,750,803,810,838,840,900,928,930,990,1018,1020,1080,1108,1110,1172,1200,1202,1255,1262,1277,1305,1307,1365,1373-1374,1400,1402
+packages/cli/docs/zh-CN/reference/api/site-server.md
+  s_6a569441ce4074::t_d5cbeb8904bb3d 7-10
+packages/cli/docs/zh-CN/site/deploy.md
+  s_6a569441ce4074::t_a5844b52cd524e 77-78
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_d377953f81b9ce 33,37,100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d265dd239039e1a6b1135755e694ff11c581b412",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+tests/navigation-host.spec.ts
+  s_4fd0a46bf14a7f::t_f97d4749ed281e 245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a229e9af1089667daa274148c8f4e1f0557b58fe",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

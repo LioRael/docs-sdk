@@ -1,0 +1,39 @@
+packages/cli/src/registry-source.ts
+  s_82470075271117::t_d6d8f7e5165687 66
+  s_82470075271117::t_e0b044988079e8 9,18-22,24,32-38,65,67-120
+.changeset/pinned-registry-source.md
+  s_82470075271117::t_b56fc7644c84a5 5
+  s_82470075271117::t_03ac8098371be9 1-4
+content/pages/guide/primitives.md
+  s_82470075271117::t_058016b5f529a3 345-346
+docs/design-audit/experience.md
+  s_82470075271117::t_e084f54d105814 64,177,246
+docs/source-catalog-adapters.md
+  s_82470075271117::t_9f21ed8f0d3505 42
+packages/cli/docs/primitives.md
+  s_82470075271117::t_99e29f977886be 341-342
+packages/cli/src/commands.ts
+  s_82470075271117::t_241c45e3edda53 161,197-203
+packages/cli/src/project.ts
+  s_82470075271117::t_c1ff9ad4667dc3 38,55,62
+packages/cli/src/registry-install.ts
+  s_82470075271117::t_214df9eb6a3663 4,16
+tests/eject.test.ts
+  s_82470075271117::t_552f5dfa37549f 163-169,207-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "029d5f1fc1c50fca7e252a1319cf8038d5426804",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

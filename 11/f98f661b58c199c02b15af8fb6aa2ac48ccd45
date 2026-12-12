@@ -1,0 +1,29 @@
+packages/cli/src/web.ts
+  s_82470075271117::t_340ae48999ce9b 432-448,450-454,457-465,467-493,495,497-501,525,530
+packages/cli/docs/portable-publication.md
+  s_6d43b82b6c7de4::t_e971e76a765007 47-55,71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "11f98f661b58c199c02b15af8fb6aa2ac48ccd45",
+  "prompts": {},
+  "sessions": {
+    "s_6d43b82b6c7de4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235e5-7ee8-7890-a786-72545e92ee02",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

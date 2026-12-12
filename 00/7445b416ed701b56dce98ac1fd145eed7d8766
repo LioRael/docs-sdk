@@ -1,0 +1,45 @@
+scripts/bench-page-load.mjs
+  s_e920095a86a73e::t_a248a035d05667 16,31-32,40,54-82,84,122,155-156,164,211-212,289,291,338-342,344,346-348,350-357,361-363
+  s_e920095a86a73e::t_45863d81438e40 22,343
+  s_e920095a86a73e::t_df5e86e0b146e7 128-138,252-258,273-278
+  s_e920095a86a73e::t_84b671d568d606 180-187,202
+  s_e920095a86a73e::t_db9f78fd90aaf4 1-2,6,52-53,83,86-93,229,300-332,334,337,349,364-373
+  s_e920095a86a73e::t_674f16a11fb851 235-236
+  s_e920095a86a73e::t_da045b5609391b 3-5,7-15,17-21,23-30,33-39,41-51,85,94-121,123-127,139-154,157-163,165-179,188-201,203-210,213-228,230-234,237-251,259-272,279-288,290,292-299,333,335-336,345,358-360,374-375
+.github/workflows/ci.yml
+  s_e920095a86a73e::t_345f3c32620012 58-59
+docs/performance-architecture-2.md
+  s_e920095a86a73e::t_2c3f587ddfdfe3 57-81
+  s_e920095a86a73e::t_42d9ba7f39fc34 29-30,56
+  s_e920095a86a73e::t_674f16a11fb851 33-36
+  s_e920095a86a73e::t_29b7a389ec9fe5 1-28,31-32,37-55
+scripts/check-site-startup.mjs
+  s_e920095a86a73e::t_16b357351c9b62 3,7-30,37,55,61,72,74,78,81,88-89,96-119,123-129,131,134-150
+  s_e920095a86a73e::t_345f3c32620012 1-2,4-6,31-36,38-54,56-60,62-71,73,75-77,79-80,82-87,90-95,120-122,130,132-133,151
+apps/web/content/pages/site/@locale=zh-CN/deploy.md
+  s_e920095a86a73e::t_da045b5609391b 2,75-80
+apps/web/content/pages/site/deploy.md
+  s_e920095a86a73e::t_d6d4b3a2c77d54 73-78
+packages/cli/docs/site/deploy.md
+  s_e920095a86a73e::t_874dfebbbe1fc3 68-73
+packages/cli/docs/zh-CN/site/deploy.md
+  s_e920095a86a73e::t_d86f05a29766b0 70-75
+skills/docs-sdk/references/islands.md
+  s_e920095a86a73e::t_e0bae9e2a84cee 10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "007445b416ed701b56dce98ac1fd145eed7d8766",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

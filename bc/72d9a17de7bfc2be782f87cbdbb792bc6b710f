@@ -1,0 +1,33 @@
+docs/documentation-dependencies.md
+  s_82470075271117::t_daa070a40fb417 95-103
+packages/cli/llms.txt
+  s_82470075271117::t_cb9ad3a7a65f49 8
+packages/cli/src/commands.ts
+  s_82470075271117::t_3a251fcac78ee2 55,224-227
+packages/cli/src/guide-summary.ts
+  s_82470075271117::t_7afeca8a55f613 11
+packages/cli/src/mcp.ts
+  s_82470075271117::t_3b2f382eaabb94 230
+packages/cli/src/operations.ts
+  s_82470075271117::t_b13450416077a4 41-103,131-138,1128,1130-1131,1136-1137,1140
+scripts/competitive/maintenance.mjs
+  s_82470075271117::t_63765225630c4a 36-41,88
+tests/integration-recipe.test.ts
+  s_82470075271117::t_6285823cd2a0f7 66-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bc72d9a17de7bfc2be782f87cbdbb792bc6b710f",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

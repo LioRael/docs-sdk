@@ -1,0 +1,25 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_e50106245bda5e 49,74
+tests/fixtures/interrupt-sqlite-write.mjs
+  s_34df4e8eda88a6::t_98b0ff97f602cd 1-24
+tests/fixtures/sqlite-recovery.ts
+  s_34df4e8eda88a6::t_1c0c9ace51eb08 1-62
+tests/sqlite-store.test.ts
+  s_34df4e8eda88a6::t_eabbcdcb6da3a1 22-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aab54af609f972986d8bfaec601f231dc8ace6c0",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

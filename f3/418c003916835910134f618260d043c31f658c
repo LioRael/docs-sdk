@@ -1,0 +1,40 @@
+packages/cli/src/federation.ts
+  s_c86777ada0407e::t_a254c5b17b5f8e 17-18,22,24-28,30,32,42,51-56,78,82
+  s_c86777ada0407e::t_d945dcc2d0eab7 1-16,19-21,23,29,31,33-41,43-50,57-77,79-81,83
+packages/cli/src/config.ts
+  s_c86777ada0407e::t_d945dcc2d0eab7 14
+packages/cli/src/load-config.ts
+  s_c86777ada0407e::t_d945dcc2d0eab7 19
+packages/cli/src/project.ts
+  s_c86777ada0407e::t_d945dcc2d0eab7 303,379,394
+  s_c86777ada0407e::t_a254c5b17b5f8e 410
+packages/core/src/authoring.ts
+  s_c86777ada0407e::t_d945dcc2d0eab7 97-110
+packages/cli/src/package-includes.ts
+  s_c86777ada0407e::t_237a4b6d269811 6
+  s_c86777ada0407e::t_a254c5b17b5f8e 1,37-45
+  s_c86777ada0407e::t_d945dcc2d0eab7 9-12,16,20-25,46
+tests/experience.test.ts
+  s_c86777ada0407e::t_ae2a92d0aa81d5 484-494,496-518,529-536
+  s_c86777ada0407e::t_237a4b6d269811 495,519-528
+packages/core/src/markdown.ts
+  s_c86777ada0407e::t_a254c5b17b5f8e 724-725,792-798
+packages/cli/README.md
+  s_c86777ada0407e::t_d8d21399204078 58-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f3418c003916835910134f618260d043c31f658c",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+scripts/test-framework-pack.ts
+  s_6a569441ce4074::t_e5ac3f75a9b35f 1393-1395
+  s_6a569441ce4074::t_56a39e343aa9be 1383-1384,1386-1392
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d88360f94478635e77c85f9373133a5e5a1ab761",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

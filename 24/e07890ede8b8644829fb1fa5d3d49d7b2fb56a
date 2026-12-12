@@ -1,0 +1,41 @@
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_ef57b666008ad6 18,71
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_9e1a23a6553b88 566-624
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_ef57b666008ad6 10
+packages/core/src/edit.ts
+  s_34df4e8eda88a6::t_9e1a23a6553b88 2-3,21,32-35
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_ef57b666008ad6 53-70
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_ef57b666008ad6 7,71-80
+packages/cli/src/mdx-preview.ts
+  s_34df4e8eda88a6::t_ef57b666008ad6 1-23
+.changeset/mdx-property-edit.md
+  s_34df4e8eda88a6::t_4cab4f00df679c 1-6
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_c9890e199725a5 63-78
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_cdd39ab07b1d38 29
+packages/cli/docs/authoring.md
+  s_34df4e8eda88a6::t_a784853bf30de8 57-72
+tests/edit-session.test.ts
+  s_34df4e8eda88a6::t_7c76f718aaa90b 52-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "24e07890ede8b8644829fb1fa5d3d49d7b2fb56a",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

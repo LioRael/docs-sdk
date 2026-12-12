@@ -1,0 +1,25 @@
+.changeset/semantic-impact-worklist.md
+  s_8aecf337cd608b::t_c99cf166f2fcaf 1-5
+packages/core/src/dependency-impact.ts
+  s_8aecf337cd608b::t_d4341a89815d42 19-20,22-41,52,55,57-62,85-86
+packages/core/src/impact.ts
+  s_8aecf337cd608b::t_d26144a6a5feb9 79-83,85-87,124,130,136,156,160-162,166-167,173,179,183,194-196,275-285,289-294,304,316,356,399-400
+tests/impact.test.ts
+  s_8aecf337cd608b::t_c68b0d313b6bd6 6-11,126-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b3acc43e4cce3cf5e1e64a67e900c5cc6f406ad2",
+  "prompts": {},
+  "sessions": {
+    "s_8aecf337cd608b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243ab-bf30-7231-956a-801d4a39e8e0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

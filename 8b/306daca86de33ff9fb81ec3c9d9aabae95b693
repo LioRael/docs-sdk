@@ -1,0 +1,23 @@
+docs/design-audit/architecture.md
+  s_82470075271117::t_ce52d28f61d467 92-93
+docs/design-audit/example-runtime.md
+  s_82470075271117::t_94aac600a72bb4 3,11,14-18,34,38-39
+docs/design-audit/receipts/example-runtime-live.json
+  s_82470075271117::t_6f729d042e4e81 6,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b306daca86de33ff9fb81ec3c9d9aabae95b693",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

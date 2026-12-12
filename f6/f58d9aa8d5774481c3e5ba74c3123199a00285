@@ -1,0 +1,21 @@
+packages/core/src/access-view.ts
+  s_4fd0a46bf14a7f::t_a928d09a7abe60 410-421,438-447
+tests/access-site.test.ts
+  s_4fd0a46bf14a7f::t_9d37d16bba3da0 5,55-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6f58d9aa8d5774481c3e5ba74c3123199a00285",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

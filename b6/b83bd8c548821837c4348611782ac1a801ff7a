@@ -1,0 +1,52 @@
+tests/experience.test.ts
+  s_82470075271117::t_e83d64e0663a39 7,217-218,248-257,303,697-722
+  s_82470075271117::t_935ac18356b53d 723
+packages/cli/src/load-config.ts
+  s_82470075271117::t_e83d64e0663a39 90-110,124-125,130-136
+packages/reader/src/open-docs.ts
+  s_82470075271117::t_e83d64e0663a39 3-4,10-15,41-56,58
+content/pages/guide/generating-documentation.md
+  s_82470075271117::t_d62523ad17e979 113-116
+docs/thousand-page-build.md
+  s_82470075271117::t_9611d888dd99b5 88
+examples/database/README.md
+  s_82470075271117::t_a851b16b29128e 1-12
+examples/database/docs.config.ts
+  s_82470075271117::t_07999371ec41fc 1-23
+examples/database/export.mjs
+  s_82470075271117::t_f49dc4a1013201 1-19
+packages/cli/docs/generating-documentation.md
+  s_82470075271117::t_ff5c8bdb42cacb 109-112
+packages/cli/src/config.ts
+  s_82470075271117::t_096e87dedf3aae 20-21
+packages/core/src/authoring.ts
+  s_82470075271117::t_8202a3e3f71bb0 5-6
+packages/reader/README.md
+  s_82470075271117::t_3a6bfb650ef9fd 75-78
+packages/reader/src/collection-view.ts
+  s_82470075271117::t_73de650d2e92e6 1,111,117-125
+packages/reader/src/references.ts
+  s_82470075271117::t_2baca404e1962c 1,16-31
+scripts/competitive/component-lifecycle.mjs
+  s_82470075271117::t_f7c710157dfa1d 8,76-88,92-95
+tests/database-source.test.ts
+  s_82470075271117::t_104b3c2505354c 1-46
+tests/dev.test.ts
+  s_82470075271117::t_7493655f1a2d45 131,152-153,155-156,164-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b6b83bd8c548821837c4348611782ac1a801ff7a",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

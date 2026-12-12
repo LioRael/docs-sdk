@@ -1,0 +1,35 @@
+packages/next/src/dev-events.ts
+  s_30498ec8267900::t_d834f039933884 3-4,27-47,101-102
+packages/next/src/build.ts
+  s_30498ec8267900::t_615ba5fc24f376 19,123-124,136-141
+.changeset/devnext-refresh-hint.md
+  s_30498ec8267900::t_c121b33ca6b407 1-5
+apps/web/content/pages/framework/hosts.mdx
+  s_30498ec8267900::t_c121b33ca6b407 29
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_30498ec8267900::t_c121b33ca6b407 29
+  s_30498ec8267900::t_1ca47ad76c3afb 2
+tests/next-dev-events.test.ts
+  s_30498ec8267900::t_dfe4ea463d9c72 2,4-5,8,57,65,132-149
+  s_30498ec8267900::t_138169b99d598c 150
+packages/cli/docs/framework/hosts.md
+  s_30498ec8267900::t_4183d8ab723ad6 21
+packages/cli/docs/zh-CN/framework/hosts.md
+  s_30498ec8267900::t_381771ae28a1d6 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bd4c8920772a937d4a54171a81cd3a1c2b21c354",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

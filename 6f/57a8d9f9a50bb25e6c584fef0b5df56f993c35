@@ -1,0 +1,23 @@
+packages/web/src/islands.ts
+  s_9af15ee1996904::t_179d3b81596a2b 94-98,101,103,113,125,128,154,166,174,183,186-190,200-203
+tests/island-host.spec.ts
+  s_9af15ee1996904::t_179d3b81596a2b 103,129-131
+apps/web/content/pages/framework/rendering.mdx
+  s_9af15ee1996904::t_179d3b81596a2b 139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6f57a8d9f9a50bb25e6c584fef0b5df56f993c35",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

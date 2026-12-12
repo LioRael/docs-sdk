@@ -1,0 +1,35 @@
+scripts/competitive/maintenance-fixture.mjs
+  s_9b9bf92fc6e66d::t_4f1e76d762ca26 2-3,66
+  s_9b9bf92fc6e66d::t_c5c4c6b3e44b69 46-48,120
+  s_9b9bf92fc6e66d::t_0dac4bf1603b89 4-45,49-65,67-119,121-124
+  s_9b9bf92fc6e66d::t_8f0e70bcd74ff0 1
+scripts/competitive/maintenance.mjs
+  s_9b9bf92fc6e66d::t_4f1e76d762ca26 4-57,112-127,137-183
+  s_9b9bf92fc6e66d::t_8f0e70bcd74ff0 81-95,185-188
+  s_9b9bf92fc6e66d::t_13456355d8e9af 131-133
+  s_9b9bf92fc6e66d::t_77a76981987d8d 1-3,58-80,96-111,128-130,134-136,184,189-191
+scripts/competitive/maintenance-report.mjs
+  s_9b9bf92fc6e66d::t_2369602daf64bc 8,62
+  s_9b9bf92fc6e66d::t_5a695218b1691a 1-7,9-61,63-65
+scripts/competitive/maintenance-grade.mjs
+  s_9b9bf92fc6e66d::t_c5c4c6b3e44b69 1-19
+  s_9b9bf92fc6e66d::t_2369602daf64bc 20-60
+docs/competitive-maintenance.md
+  s_9b9bf92fc6e66d::t_f834a9ae74b19e 1-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a5a4b1d51b10e1ef97ebe35f79d9b13f2e650df6",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

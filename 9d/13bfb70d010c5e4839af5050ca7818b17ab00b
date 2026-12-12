@@ -1,0 +1,77 @@
+.github/workflows/ci.yml
+  s_cd3d73251b851c::t_b4e34db0dc971d 1-22
+README.md
+  s_34df4e8eda88a6::t_178aebae799323 1-62
+bun.lock
+  s_34df4e8eda88a6::t_59869f6a1a925e 1-4572
+content/notes/disclosure-after.md
+  s_d39c2010d4304b::t_dde38f0498842c 1
+content/notes/disclosure-fr.md
+  s_cd3d73251b851c::t_915bc54537c6e1 1
+content/notes/embedded-help.md
+  s_d39c2010d4304b::t_8991b84dc0415e 1-6
+content/project.ts
+  s_34df4e8eda88a6::t_0040a7cae80fe7 1-108
+package.json
+  s_34df4e8eda88a6::t_11457a10028a77 1-31
+packages/core/package.json
+  s_34df4e8eda88a6::t_e0fa26507fe4a9 1-20
+packages/core/src/index.ts
+  s_34df4e8eda88a6::t_c1f46e38872fee 1-4
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_90cbea28bd5896 1-68
+packages/core/src/model.ts
+  s_34df4e8eda88a6::t_5c4aaddd2df93a 1-103
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_3049fdce25f704 1-36
+packages/core/src/template.ts
+  s_34df4e8eda88a6::t_741bf3f832a360 1-174
+scripts/bench.ts
+  s_cd3d73251b851c::t_6a933b1d1395a1 1-48
+site/card.tsx
+  s_cd3d73251b851c::t_bc991e2b1ae581 1-12
+site/disclosure.tsx
+  s_cd3d73251b851c::t_bcbee4d8f81887 1-19
+tests/core.test.ts
+  s_34df4e8eda88a6::t_84eeb5ffbecfd4 1-85
+tests/site.spec.ts
+  s_34df4e8eda88a6::t_64cdced2e7528a 1-62
+tests/workflow.test.ts
+  s_34df4e8eda88a6::t_5d9111b2cf0630 1-55
+tsconfig.json
+  s_cd3d73251b851c::t_9bb510181ce0ad 1-9
+packages/core/src/outputs.ts
+  s_34df4e8eda88a6::t_e82796f426cf90 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9d13bfb70d010c5e4839af5050ca7818b17ab00b",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_d39c2010d4304b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "884f877f-dbc1-44b8-ba99-bd71ad282a95",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

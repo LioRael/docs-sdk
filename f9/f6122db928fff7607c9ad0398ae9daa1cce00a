@@ -1,0 +1,27 @@
+README.md
+  s_cd3d73251b851c::t_3da3cf338b4299 70
+packages/cli/src/migrate.ts
+  s_cd3d73251b851c::t_852e2782be737d 166,169-178
+packages/cli/src/project.ts
+  s_cd3d73251b851c::t_f2e54ba27890df 91-92
+packages/core/src/markdown.ts
+  s_cd3d73251b851c::t_4cd655ce9e5ade 216,218-220
+tests/migrate.test.ts
+  s_cd3d73251b851c::t_3b785a52984ea3 153-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f9f6122db928fff7607c9ad0398ae9daa1cce00a",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

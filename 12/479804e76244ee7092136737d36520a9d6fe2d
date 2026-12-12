@@ -1,0 +1,24 @@
+scripts/competitive/reading.mjs
+  s_9b9bf92fc6e66d::t_e2bfd5f5158b7a 96-97
+  s_9b9bf92fc6e66d::t_ad4eb872f5377b 95
+docs/reading-benchmark.md
+  s_9b9bf92fc6e66d::t_e550dcb8bdf7c0 45-57
+scripts/competitive/reading-results.json
+  s_9b9bf92fc6e66d::t_027fd240873a57 1-256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "12479804e76244ee7092136737d36520a9d6fe2d",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

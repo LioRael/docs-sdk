@@ -1,0 +1,29 @@
+examples/next/content/pages/guide/reference-inputs/regions/europe/field-check.mdx
+  s_6a569441ce4074::t_9018a983df9067 10-13
+packages/core/src/template.ts
+  s_6a569441ce4074::t_924a261ddf9837 1061,1072,1901,1974-1978,1981,1985,1988,1992-1994,1996-2001,2003-2009,2015-2048,2092,2258
+packages/node/src/project.ts
+  s_6a569441ce4074::t_ee11a674b68ba5 109-110,1627,1697,1705,1709-1715,1724-1727,1815,1821,1865-1871,1875,1883,1885,1888-1924,1926-1980,2044,2131
+tests/context-driven-projection.test.ts
+  s_6a569441ce4074::t_7ee2af4c7cb078 37-41,63-70,196-201,214,339-345,357-371
+tests/embedded-solid.spec.ts
+  s_6a569441ce4074::t_628d9a52422efe 6,160-167
+tests/fixtures/reference-publication.ts
+  s_6a569441ce4074::t_fa25a7290f5d98 259-263,267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3d7a587a52ed5829bb8748fc98c99e482baaf9a8",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

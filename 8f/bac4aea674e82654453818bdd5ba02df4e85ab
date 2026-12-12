@@ -1,0 +1,37 @@
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_f52edd2ba62c16 39
+packages/cli/src/artifacts.ts
+  s_34df4e8eda88a6::t_f52edd2ba62c16 5,69
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_f52edd2ba62c16 40-43
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_f52edd2ba62c16 5,64
+packages/cli/src/publications.ts
+  s_34df4e8eda88a6::t_f52edd2ba62c16 1,4,39-45,95
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_f52edd2ba62c16 8,290,366,393
+.changeset/verified-source-attribution.md
+  s_34df4e8eda88a6::t_827e65833c7fee 1-6
+content/pages/guide/deploy.md
+  s_34df4e8eda88a6::t_a69bed87d9d95c 115
+packages/cli/docs/deploy.md
+  s_34df4e8eda88a6::t_75690acd92ce35 111
+tests/public.test.ts
+  s_34df4e8eda88a6::t_583ff3a5ce3e81 52-59,62-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8fbac4aea674e82654453818bdd5ba02df4e85ab",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

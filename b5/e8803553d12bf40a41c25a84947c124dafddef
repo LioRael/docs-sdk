@@ -1,0 +1,29 @@
+tests/site.spec.ts
+  s_3431c88dbb6dee::t_27998276509fa1 319-320,463-465,579,586
+packages/cli/src/workflow.ts
+  s_3431c88dbb6dee::t_956a6713d7eed4 34,60-69,224,277-278
+packages/web/src/anchor-navigation.ts
+  s_3431c88dbb6dee::t_db9f2809157176 112,116
+packages/web/src/scroll-spy.ts
+  s_3431c88dbb6dee::t_411439f8526e63 35-40,122,165-166,169,172-173,190,205
+tests/navigation-host.spec.ts
+  s_3431c88dbb6dee::t_a0b7bc8725029e 295-296,299-300
+tests/workflow-dx.test.ts
+  s_3431c88dbb6dee::t_048a958bbfb45e 207-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b5e8803553d12bf40a41c25a84947c124dafddef",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,75 @@
+packages/react/src/dimension-picker.ts
+  s_4fd0a46bf14a7f::t_2fd112f36606a4 3-21,48-86,88-108
+  s_4fd0a46bf14a7f::t_6220dc9cc1884c 87
+packages/solid/src/search.ts
+  s_4fd0a46bf14a7f::t_b3928889b1960f 3-6,8-14,16-54,57,63,73-75,78,84,94-96
+  s_4fd0a46bf14a7f::t_a5a019eeea6a46 15
+packages/react/src/navigation.ts
+  s_4fd0a46bf14a7f::t_86818dfda77997 2,95,141-142
+  s_4fd0a46bf14a7f::t_b8707d5be6d4cf 3,5-6,10-11,13-14,17-18,33-34,36,54,65,108-126,129-138
+  s_4fd0a46bf14a7f::t_c5717ed853cab2 19-30,35,37,51
+  s_4fd0a46bf14a7f::t_d534566c00c895 8,12,153,157-158
+  s_4fd0a46bf14a7f::t_17b081036e4e63 1,7,94,97-99,103-107
+  s_4fd0a46bf14a7f::t_8352e93eb245cf 4,69,71
+  s_4fd0a46bf14a7f::t_2f9f9bf75b72d5 139
+packages/react/src/dimension-switcher.ts
+  s_4fd0a46bf14a7f::t_e50d15011ec47d 1-15
+tests/search-behavior.spec.ts
+  s_4fd0a46bf14a7f::t_b4877fc66429f4 84-159
+  s_4fd0a46bf14a7f::t_18630774f47d25 250-257,259,261-278,282-297,299-303
+  s_4fd0a46bf14a7f::t_b557eefa58a1bc 304
+  s_4fd0a46bf14a7f::t_71e1100b8fc1b9 258,260,279-281,298
+packages/solid/src/search-behavior.ts
+  s_4fd0a46bf14a7f::t_722171e8f3a0da 1,4-5,12,16-23
+  s_4fd0a46bf14a7f::t_d06a73056efce3 14-15
+packages/web/src/navigation.ts
+  s_4fd0a46bf14a7f::t_4cdd9c4ed372ed 2,50-54,56,61,64,71
+  s_4fd0a46bf14a7f::t_193bfd10987fe4 55,57-60
+packages/solid/README.md
+  s_4fd0a46bf14a7f::t_29d9458cc5b30f 48
+packages/reader/src/dimension-runtime.ts
+  s_4fd0a46bf14a7f::t_8cd0269e7e513d 294,306,317
+packages/reader/src/context-store.ts
+  s_4fd0a46bf14a7f::t_b16afc2d4729de 35,168-172
+tests/document-navigation-model.test.ts
+  s_4fd0a46bf14a7f::t_a6cb2f60c7bca7 7,9,75-85,95-109
+  s_4fd0a46bf14a7f::t_57979ad65913a6 6,86-94
+packages/react/README.md
+  s_4fd0a46bf14a7f::t_177297f11dfd06 13-15,19-21,23
+packages/solid/src/navigation.ts
+  s_4fd0a46bf14a7f::t_e462f912245f96 4-5
+packages/solid/src/context.ts
+  s_4fd0a46bf14a7f::t_89cf092423aaf8 5
+packages/web/src/search-behavior.ts
+  s_4fd0a46bf14a7f::t_23bea884bda439 93,105,107,149,151,153,156
+packages/react/src/navigation-tree.ts
+  s_4fd0a46bf14a7f::t_77bfb1a01937f6 3-4,7-8,10-17,20-24,27,31-36
+  s_4fd0a46bf14a7f::t_2f49e86d2d2646 5,9
+tests/navigation-host.spec.ts
+  s_4fd0a46bf14a7f::t_c10a9ae2afe25d 257,260-262,273-281,290-291,301-307
+  s_4fd0a46bf14a7f::t_0db1a2debfaa45 103-155
+packages/solid/src/dimension-picker.ts
+  s_4fd0a46bf14a7f::t_627b8a3473a41a 1-10,36-101
+packages/web/src/dimension.ts
+  s_4fd0a46bf14a7f::t_4fa1007a0adbdd 1-4,14,16-27,51-52,54
+  s_4fd0a46bf14a7f::t_b6a37b7dd9b764 53,55
+  s_4fd0a46bf14a7f::t_8885d267a1a493 56-57
+packages/react/src/search.ts
+  s_4fd0a46bf14a7f::t_ec22055c867559 3-4,8-9,11-12,14,16-24,26,28-85,96,100,107,110-113,117,120-121,141-142,147-151,166,172,182-184,187,193,203-205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f415d61288ed6d465170d6318dc5de348db8daeb",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

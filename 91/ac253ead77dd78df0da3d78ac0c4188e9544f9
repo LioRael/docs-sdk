@@ -1,0 +1,31 @@
+scripts/bench-large-native.mjs
+  s_3431c88dbb6dee::t_35646e9427a44c 58,62
+tests/react-starter.spec.ts
+  s_3431c88dbb6dee::t_35646e9427a44c 23,27
+tests/create.test.ts
+  s_3431c88dbb6dee::t_35646e9427a44c 19-20
+tests/package-islands.spec.ts
+  s_3431c88dbb6dee::t_cfe67db08f001a 46
+tests/native-web-dev.spec.ts
+  s_3431c88dbb6dee::t_35646e9427a44c 58
+apps/playground/content/reference-collections.ts
+  s_3431c88dbb6dee::t_f2af1b7299ae81 113-114,135
+tests/fixtures/playground-retrieval.json
+  s_3431c88dbb6dee::t_c93ef53d689125 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "91ac253ead77dd78df0da3d78ac0c4188e9544f9",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

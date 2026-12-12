@@ -1,0 +1,27 @@
+.changeset/git-cache-restore-retry.md
+  s_34df4e8eda88a6::t_b6aed670835345 1-5
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_b72ce6b18cc7e4 192
+packages/cli/src/git-source.ts
+  s_34df4e8eda88a6::t_8402d345af64cd 3,88-97,101
+tests/git-source.test.ts
+  s_34df4e8eda88a6::t_82069bdbc941a1 4,42-55
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_0e7b781d8d2385 188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a29b441bcd784e25fd04c84e80ca56adbd0797d3",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

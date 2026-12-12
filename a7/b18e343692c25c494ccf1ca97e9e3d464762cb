@@ -1,0 +1,91 @@
+packages/cli/llms.txt
+  s_61f4816a1a22c1::t_462f779d9f107e 3
+packages/cli/src/guide-summary.ts
+  s_61f4816a1a22c1::t_462f779d9f107e 12
+apps/web/content/pages/agent/@locale=zh-CN/skills.md
+  s_61f4816a1a22c1::t_462f779d9f107e 7
+  s_61f4816a1a22c1::t_9b1ecd63fc76ff 2,11,21,27,35
+apps/web/content/pages/agent/skills.md
+  s_61f4816a1a22c1::t_462f779d9f107e 8,12,19,22,28,30
+  s_61f4816a1a22c1::t_3090ad264edf5b 3,34,36
+.changeset/product-docs-skill.md
+  s_61f4816a1a22c1::t_2a67000448f6f1 1-6
+AGENTS.md
+  s_61f4816a1a22c1::t_05734a4676e205 16-17
+README.md
+  s_61f4816a1a22c1::t_0c83852fdcd7f5 16
+apps/web/content/pages/agent/@locale=zh-CN/documentation.md
+  s_61f4816a1a22c1::t_ac166fa43ef992 9
+apps/web/content/pages/agent/@locale=zh-CN/overview.md
+  s_61f4816a1a22c1::t_b174fbcf4b5442 7
+apps/web/content/pages/agent/documentation.md
+  s_61f4816a1a22c1::t_bfef5068e05546 14
+apps/web/content/pages/agent/overview.md
+  s_61f4816a1a22c1::t_9726fc4666f7d2 8
+apps/web/content/pages/get-started/@locale=zh-CN/agent-task.data.json
+  s_61f4816a1a22c1::t_e792ebfe0a8c9d 60-61,215-216
+apps/web/content/pages/get-started/@locale=zh-CN/quick-start.md
+  s_61f4816a1a22c1::t_628107c86cd5e6 11-12
+apps/web/content/pages/get-started/agent-task.data.json
+  s_61f4816a1a22c1::t_2de3c9eee05a03 20,68
+apps/web/content/pages/get-started/agent-task.template.ts
+  s_61f4816a1a22c1::t_008fee2b4b93ec 74
+apps/web/content/pages/get-started/quick-start.md
+  s_61f4816a1a22c1::t_79d5d50b4b535a 12-13
+apps/web/docs.derivations.json
+  s_61f4816a1a22c1::t_db5bc5783d4a6f 9,17,25,606,851
+apps/web/public/agent-instructions.md
+  s_61f4816a1a22c1::t_b281d0645a5804 9
+packages/create/src/index.ts
+  s_61f4816a1a22c1::t_5100b4cd0c35f7 122
+packages/create/template/AGENTS.md
+  s_61f4816a1a22c1::t_4ee93b9e2f0bb2 7,9-10,12
+skills/product-docs/SKILL.md
+  s_61f4816a1a22c1::t_392e3aaa35faf2 1-35
+skills/product-docs/references/capabilities.md
+  s_61f4816a1a22c1::t_49dcd8225576a3 1-60
+skills/product-docs/references/examples.md
+  s_61f4816a1a22c1::t_23d2b798bdb591 1-19
+skills/product-docs/references/information-architecture.md
+  s_61f4816a1a22c1::t_3722bfa4564ad5 1-17
+skills/product-docs/references/maintenance.md
+  s_61f4816a1a22c1::t_805586b47a356c 1-9
+skills/product-docs/references/product-discovery.md
+  s_61f4816a1a22c1::t_9fb06f3d99ac89 1-15
+skills/product-docs/references/validation.md
+  s_61f4816a1a22c1::t_73f61cafb77366 1-16
+skills/product-docs/references/writing.md
+  s_61f4816a1a22c1::t_03dd0253f15e8b 1-16
+starter/AGENTS.md
+  s_61f4816a1a22c1::t_2ccaeb238a90e1 7,9-10,12
+tests/agent-evals/README.md
+  s_61f4816a1a22c1::t_102ce2c02b83c2 56-67
+tests/agent-evals/product_docs.py
+  s_61f4816a1a22c1::t_1bcafbca61096f 1-183
+tests/agent-evals/run.py
+  s_61f4816a1a22c1::t_861ab41ee295d9 8,16,56,81,98,100-103,123,132-135,161-180,229-231
+tests/agent-evals/tasks.py
+  s_61f4816a1a22c1::t_9323b2d2f93a97 8-9,67,100,102-104,251-253
+tests/official-onboarding.spec.ts
+  s_61f4816a1a22c1::t_892b9091356ad1 51-52,66,87,93-109
+tests/packaged-docs.test.ts
+  s_61f4816a1a22c1::t_bb798842bc8170 40
+tests/starter.test.ts
+  s_61f4816a1a22c1::t_4906ae9f8cc538 33-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7b18e343692c25c494ccf1ca97e9e3d464762cb",
+  "prompts": {},
+  "sessions": {
+    "s_61f4816a1a22c1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2500d-5eb0-7c81-b331-ce2b8bad4f04",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

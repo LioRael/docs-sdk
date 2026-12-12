@@ -1,0 +1,42 @@
+packages/cli/src/impact.ts
+  s_cd3d73251b851c::t_b78d814b54f956 1-38
+packages/core/src/impact.ts
+  s_cd3d73251b851c::t_631ec358cab642 1-137
+  s_cd3d73251b851c::t_ad87e54f0ee3d9 138-142
+AGENTS.md
+  s_cd3d73251b851c::t_f30d0641a36801 37,41,43,54,62
+README.md
+  s_cd3d73251b851c::t_951226ea06505b 102-117,130
+packages/cli/src/cli.ts
+  s_cd3d73251b851c::t_f6fa2400012585 8,57-58
+packages/cli/src/templates.ts
+  s_cd3d73251b851c::t_c84aecf0960813 81
+packages/cli/src/web.ts
+  s_cd3d73251b851c::t_235829a1b7031a 3,32-37,39,48-51,77,87,105-110
+packages/core/README.md
+  s_cd3d73251b851c::t_c3dbbf2959d39c 16
+packages/core/src/reader.ts
+  s_cd3d73251b851c::t_2ef7d0d96f30ba 2,22-28,214
+scripts/bench.ts
+  s_cd3d73251b851c::t_e2b66bea6c4c07 5,49-52
+tests/impact.test.ts
+  s_cd3d73251b851c::t_76adb09f3d8f8c 1-77
+tests/workflow.test.ts
+  s_cd3d73251b851c::t_459dc5105ded08 8,69-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3eba5d398deaa3dade3619a514a4580e6482e1fc",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

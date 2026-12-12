@@ -1,0 +1,29 @@
+packages/core/src/content-schema.ts
+  s_34df4e8eda88a6::t_474597177d41d1 89-108
+examples/editor/README.md
+  s_34df4e8eda88a6::t_474597177d41d1 10-11
+tests/content.test.ts
+  s_34df4e8eda88a6::t_474597177d41d1 310-336
+.changeset/nested-custom-block-upgrades.md
+  s_34df4e8eda88a6::t_474597177d41d1 1-5
+packages/core/src/content.ts
+  s_34df4e8eda88a6::t_474597177d41d1 10
+examples/editor/src/main.ts
+  s_34df4e8eda88a6::t_474597177d41d1 2,11-15,17,24,26-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "18141fedcb05a28ca2b47093ed6bc1426f8fdd0f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

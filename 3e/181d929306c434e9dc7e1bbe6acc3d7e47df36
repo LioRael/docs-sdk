@@ -1,0 +1,274 @@
+packages/create/hosts/react/server.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3-4,16-18,20-39,41-91,93-94,96-123,125-129,131-140
+  s_9eb5659fd3a03d::t_df82f93b812edc 141
+packages/create/hosts/react/README.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,5
+packages/cli/skills/docs-sdk/SKILL.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,27
+skills/docs-sdk/SKILL.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,27
+packages/create/hosts/next/app/[...slug]/page.js
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-13
+packages/create/hosts/react/build.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-3,5,7-49
+examples/next/content/pages/guide/native-author.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-20
+packages/create/template/package.json
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 11-12,16-23
+.github/workflows/ci.yml
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 4,6-13,16-39,48
+packages/site/assets/routes.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 8,12,123-124
+packages/cli/skills/docs-sdk/references/site.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 5-10
+packages/next/src/publication.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 5,8,14,22,24,27,29,32,36-37
+apps/web/content/pages/framework/hosts.mdx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 7,28-30,57
+  s_9eb5659fd3a03d::t_993075309bd117 58
+packages/node/src/web-adapter.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 13,49
+packages/next/README.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3-11,42-43
+packages/next/src/server.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 9,20-26,33,105,111-120,218,220,226-231
+packages/node/package.json
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 46
+packages/node/src/project.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1,6,20,28-30,142,144-192,198,209,279-291,293-301,322,336,383-447,460,465,467,535,677-679,713,756,760-763,863,991,994,1001,1013-1014,1017-1022
+packages/react/src/theme.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 20-23
+  s_9eb5659fd3a03d::t_521d4a290723f0 24-27
+packages/react/src/content.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 5-6,176-207,210,215-216
+  s_9eb5659fd3a03d::t_af21b4c51e4a98 217
+examples/next/content/pages/guide/native-layout.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-12
+packages/create/hosts/next/tsconfig.json
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-20
+scripts/test-pack.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 569-594,604-605,607-613,758-797
+  s_9eb5659fd3a03d::t_09f8ee107911d8 798
+examples/next/content/pages/guide/_components/author-server.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-5
+.changeset/universal-content-authoring.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-14
+packages/create/template/content/pages/guide/writing.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 21-22
+packages/create/src/index.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 49,51-52,54-55,66
+.github/actions/setup-workspace/action.yml
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-13
+packages/next/src/build.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-3,5-7,9,11-86,103-105,110
+tests/create.test.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 16,19-22
+packages/site/src/web.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 9,66-68,70,102
+packages/web/src/content-anchors.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,9-14,20,23-35,45,47,57-67,102-130
+packages/node/src/web-publication.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1,4-6,8,18-45,50,52-53,56,63-64,80-81,86-87,91,96,99,108-146,160,162-163,167,188-189
+packages/cli/docs/site/authoring.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3-15,27-103,105-107,109-114,116,118-119,121-126,129-131,133
+tests/native-solid.spec.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-176
+packages/create/hosts/next/lib/docs-page.js
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-11
+packages/site/src/config.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1
+tests/access-site.test.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 77-88,91,115-119,121,131-136
+.gitignore
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 10
+docs/universal-content-authoring-implementation.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-77
+packages/site/assets/native-view.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-59
+packages/reader/src/model.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 28
+examples/next/app/[...slug]/page.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-17
+packages/solid/src/index.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 4
+tests/navigation-edit.test.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 78-91
+packages/create/hosts/react/client.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 6-7
+packages/solid/src/native-page.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-38
+packages/create/hosts/next/dev.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-4
+packages/core/src/template.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 12,32-33,54-71,221-225,588,595,625,627
+tests/authored-view.test.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-101
+packages/site/assets/client.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,15,28-37,126
+packages/site/assets/native-fragment.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-14
+tests/web-foundation.test.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,5,10-12,15,18,39-135,197-198
+packages/cli/docs/reference/api/site-config.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 20,55,58-66
+packages/node/src/web-publication-reader.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 30
+packages/core/src/pages.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 4,11,48-72,143-144,146-147,160-163,192-193,225-227,234-237,275,277,279,288,304,319
+packages/node/src/source-views.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1,5,19-46,49
+examples/next/content/pages/private/guide/confidential.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-7
+apps/web/content/pages/reference/syntax.mdx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-159
+package.json
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 20-21
+AGENTS.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 38,42,55,62
+packages/create/template/tsconfig.json
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-14
+packages/create/hosts/next/build.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 2,4
+tests/native-web-dev.spec.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-83
+packages/node/config-inputs.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,26-46,54-62,84-85
+apps/web/content/pages/site/authoring.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 2,7-19,31-107,109-111,113-118,120,122-123,125-130,133-135,137
+packages/web/src/renderers.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 4-20
+packages/node/config-inputs.d.mts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 4,7,9
+packages/node/src/load-config.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1,45,83,145,150-151,242
+packages/cli/docs/framework/extensions.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 30-63
+packages/core/src/frontmatter.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 2,33,38
+packages/reader/src/content-schema.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 280
+examples/next/content/pages/guide/native-client.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-16
+examples/next/lib/docs-page.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-27
+examples/next/prepare.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,5-8
+apps/web/content/pages/framework/extensions.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 34-67
+packages/node/src/config.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 25-32,42,47,69,72-77
+packages/create/hosts/next/README.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,6-7
+packages/site/assets/render.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 4-5,14-15,20,25,71,138-143,399-406,412,428-435,463,508-509,511,540-542,550-552,557,559-563
+  s_9eb5659fd3a03d::t_d79122f868c412 564
+packages/web/styles/default-theme.css
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 137,140
+packages/cli/docs/reference/syntax.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3-15,43-149
+tests/access-authoring.test.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 4,6,10,147-211
+  s_9eb5659fd3a03d::t_44694a75f875a2 212
+packages/solid/src/content.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 8
+packages/site/src/adapter.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 8,22-86,335-336,495,516-518,523,540,562,566,569-583,642,676-677,680,682,684-691,703
+packages/create/template/README.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 12-15
+tests/content-registry.test.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 170-178,185
+packages/next/src/native-routes.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-90
+packages/create/hosts/next/native-routes.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1
+packages/cli/src/guide-summary.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 8
+packages/cli/docs/framework/hosts.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,21-23,47
+  s_9eb5659fd3a03d::t_02424562ba5fa7 48
+packages/core/src/resources.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 7
+packages/create/hosts/next/prepare.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-4
+packages/site/assets/registry/layout.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 7,22
+examples/next/lib/private-view.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-7
+packages/node/src/web.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 357-364,377-378,410,425-429,439,449,458-472
+packages/create/hosts/react/tsconfig.json
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-13
+examples/next/native-routes.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1
+packages/create/hosts/next/next.config.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 5
+packages/cli/llms.txt
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3
+skills/docs-sdk/references/site.md
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 5-10
+scripts/test-framework-pack.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 2,4-5,65-83,86,88,91-95,104-137,139
+packages/core/src/access-view.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 18,70,318-342,362-363,367-368,370-371,376-377,413,429-430,518,540
+packages/core/src/model.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 188-196,200
+examples/next/next.config.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 10
+tests/typed-page-source.test.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-270
+examples/next/content/pages/guide/_components/author-counter.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-14
+packages/site/assets/native-client.tsx
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-31
+scripts/bench-universal-authoring.mjs
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-101
+packages/site/src/dev.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 11,177,197,291
+packages/node/src/watch-inputs.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-90
+packages/core/src/content.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 5,16,18
+packages/web/src/theme.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 55
+  s_9eb5659fd3a03d::t_5d9539207480ff 41-42
+packages/react/src/server.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1,7,10,20,29-39,44-55,57-65,75-78,84,93,100,105,107-110,113-117
+  s_9eb5659fd3a03d::t_d9ea6e22b03b0a 118
+packages/node/src/snapshot-inputs.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 6-7
+packages/site/assets/virtual.d.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 25-53
+packages/solid/package.json
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 125-128
+packages/node/src/page-modules.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 1-382
+tests/next.spec.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 65,72-81,86,121-127,201-237
+  s_9eb5659fd3a03d::t_ff68c9f318fcca 238-239
+packages/reader/src/search.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 15-16
+examples/next/lib/docs.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 4-5,8-12
+packages/cli/src/navigation-edit.ts
+  s_9eb5659fd3a03d::t_a09ba3c192ead0 3,20-21,44
+bun.lock
+  s_9eb5659fd3a03d::t_ee02c51acbb10b 277
+packages/react/README.md
+  s_9eb5659fd3a03d::t_afcd8e98f3acae 9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e181d929306c434e9dc7e1bbe6acc3d7e47df36",
+  "prompts": {},
+  "sessions": {
+    "s_9eb5659fd3a03d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23982-165d-7b81-87de-e8ef133e605d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

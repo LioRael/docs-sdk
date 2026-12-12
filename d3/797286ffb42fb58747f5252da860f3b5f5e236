@@ -1,0 +1,53 @@
+tests/site-island-resources.test.ts
+  s_9af15ee1996904::t_7e0eaef9acffb1 1-19
+packages/site/assets/routes.ts
+  s_9af15ee1996904::t_a3b7113df8de69 8
+packages/site/assets/examples.tsx
+  s_9af15ee1996904::t_358c6c67bb5687 15,135,140,145,157,194,223-224,232,236,261-265
+  s_9af15ee1996904::t_9d1bb765686339 13,266-276,279
+packages/site/assets/client.tsx
+  s_9af15ee1996904::t_a3b7113df8de69 7,68-81
+  s_9af15ee1996904::t_7dfeadc69d333c 6,82,86,101
+packages/site/assets/island-plan.ts
+  s_9af15ee1996904::t_97a6201158164f 4,9-31,72,85-89
+  s_9af15ee1996904::t_358c6c67bb5687 2,66
+  s_9af15ee1996904::t_9c0f00e8e3af92 3,5-7,33,35-60,67-71,73-84,90
+  s_9af15ee1996904::t_7e0eaef9acffb1 34
+  s_9af15ee1996904::t_03f781f9c4a970 1,8,32,61-65
+packages/site/src/build-profile.ts
+  s_9af15ee1996904::t_921e78b7e2636b 5,46-47,53-57,60-63
+  s_9af15ee1996904::t_3d6a4e2116db97 64
+packages/node/src/web-adapter.ts
+  s_9af15ee1996904::t_358c6c67bb5687 13
+  s_9af15ee1996904::t_4261f272ddcd67 1
+packages/site/src/adapter.ts
+  s_9af15ee1996904::t_921e78b7e2636b 15-16,598,605-609,709-714,716-731,733-740,742
+  s_9af15ee1996904::t_358c6c67bb5687 741
+  s_9af15ee1996904::t_778eecf4f36379 732
+packages/site/src/chunk-closure.ts
+  s_9af15ee1996904::t_921e78b7e2636b 1-24
+packages/site/assets/render.tsx
+  s_9af15ee1996904::t_a3b7113df8de69 447-448
+  s_9af15ee1996904::t_358c6c67bb5687 454
+  s_9af15ee1996904::t_9c0f00e8e3af92 1,168-169,424,445-446,547-551
+packages/site/assets/components.tsx
+  s_9af15ee1996904::t_432c09e3303247 5,39-42
+tests/site.spec.ts
+  s_9af15ee1996904::t_c9874f610c61ff 149-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d3797286ffb42fb58747f5252da860f3b5f5e236",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

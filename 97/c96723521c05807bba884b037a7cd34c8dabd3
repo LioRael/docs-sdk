@@ -1,0 +1,39 @@
+.changeset/discover-content-store.md
+  s_34df4e8eda88a6::t_5feb3702eb6471 1-5
+content/pages/guide/existing-host.md
+  s_34df4e8eda88a6::t_f0bf33fde1d4bd 77-80
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_c6fba577a36bb0 49
+examples/content/src/editorial-preview.ts
+  s_34df4e8eda88a6::t_6be65ac0a369a6 4,9,12-13,21-24,26
+packages/cli/docs/existing-host.md
+  s_34df4e8eda88a6::t_43d87331930da7 73-76
+packages/core/src/edit.ts
+  s_34df4e8eda88a6::t_56fd8126493ea9 3
+packages/core/src/store-capabilities.ts
+  s_34df4e8eda88a6::t_6ad75e994df921 1-14
+packages/core/src/testing.ts
+  s_34df4e8eda88a6::t_ce7d92893a3a55 1,78-96
+scripts/test-pack.ts
+  s_34df4e8eda88a6::t_ff0dca1f21dbb1 117,121
+tests/fixtures/sqlite-publication.ts
+  s_34df4e8eda88a6::t_717231e21f53f8 3,13-21
+tests/store-conformance.test.ts
+  s_34df4e8eda88a6::t_b28bfa78e2fa09 7-8,18-19,26-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "97c96723521c05807bba884b037a7cd34c8dabd3",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

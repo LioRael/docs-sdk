@@ -1,0 +1,27 @@
+.changeset/retain-migration-link-suffixes.md
+  s_34df4e8eda88a6::t_10ad42b4b845d8 1-5
+content/pages/guide/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_5fe17420881c8c 19,29
+packages/cli/docs/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_0ca040fb744301 15,25
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_bc34b865ae0452 182,193-195,197
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_246075374cfbc3 4,218-237
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bdf19fabc7729fb4b33542aac0bba4f15e6c1439",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

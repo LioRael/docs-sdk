@@ -1,0 +1,45 @@
+packages/solid/package.json
+  s_34df4e8eda88a6::t_86cb0b661ef6c9 42
+.changeset/solid-static-equations.md
+  s_34df4e8eda88a6::t_1cda8552baafc1 1-6
+bun.lock
+  s_34df4e8eda88a6::t_670fec76fe1a45 125,414-415,582-583
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_6723ee4ef67840 154-163
+packages/cli/docs/authoring.md
+  s_34df4e8eda88a6::t_2818519ab79ee9 142-151
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_e1e06e448f00c8 34-35
+packages/solid/assets/highlight.ts
+  s_34df4e8eda88a6::t_372238c36449f1 56,61
+packages/solid/assets/math.ts
+  s_34df4e8eda88a6::t_a7b6500fbe38d5 1-11
+packages/solid/assets/render.tsx
+  s_34df4e8eda88a6::t_cb73c0306128ec 6,176
+packages/solid/assets/virtual.d.ts
+  s_34df4e8eda88a6::t_a3db3bb671253a 12-16
+packages/solid/src/index.ts
+  s_34df4e8eda88a6::t_7170aed2e32dd1 46-52,113,121,135
+tests/highlight.test.ts
+  s_34df4e8eda88a6::t_46d15744082f04 3,29-36
+tests/site.spec.ts
+  s_34df4e8eda88a6::t_1e71d2b59b284d 395-406
+tests/web-cache.test.ts
+  s_34df4e8eda88a6::t_5ba9deebdff90f 38-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d56b572c9f1c3a7aa73701204f501db739d60ba",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

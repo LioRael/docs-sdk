@@ -1,0 +1,23 @@
+.changeset/documentation-dependencies.md
+  s_22a23ac556190c::t_0c723156154f92 1-10
+AGENTS.md
+  s_22a23ac556190c::t_977b97dfa4ae04 5,7
+README.md
+  s_22a23ac556190c::t_bf3c1d04c21320 3-5,13,29,33-35,50-53,64,68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5aa76e8c14d9e922473c2d2ec9fb007b7de688b3",
+  "prompts": {},
+  "sessions": {
+    "s_22a23ac556190c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23116-8e2d-7940-abfe-92c5d4418559",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

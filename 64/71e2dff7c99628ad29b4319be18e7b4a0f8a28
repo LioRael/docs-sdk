@@ -1,0 +1,43 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_e210e396f48c2a 51
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_edc86b26dbc0e2 14,66-67,71
+  s_34df4e8eda88a6::t_3150edc8f800be 141-165,383,387-400
+  s_34df4e8eda88a6::t_b7ec1e41f9241e 401
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_e210e396f48c2a 310-326
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_3150edc8f800be 14,81
+packages/cli/src/publication-diff.ts
+  s_34df4e8eda88a6::t_56feb1d5eb91f1 72-77
+  s_34df4e8eda88a6::t_b1b2c7c92f7ecf 3,10-27,30,46-49,51-52,54-71,78-96,98-102
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_56feb1d5eb91f1 10
+.changeset/publication-diff-pages.md
+  s_34df4e8eda88a6::t_903ff90571b073 1-5
+tests/artifacts.test.ts
+  s_34df4e8eda88a6::t_e0dde47d9562a1 124
+  s_34df4e8eda88a6::t_56feb1d5eb91f1 99-100,103,112-114,126-151,161-165,169-174
+  s_34df4e8eda88a6::t_903ff90571b073 152-160
+  s_34df4e8eda88a6::t_71bf54897c68c9 106-109,166-168
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_903ff90571b073 61-64
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_3c0f32ee95402d 57-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6471e2dff7c99628ad29b4319be18e7b4a0f8a28",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

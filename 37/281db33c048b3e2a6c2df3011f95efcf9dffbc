@@ -1,0 +1,57 @@
+packages/cli/docs/authoring.md
+  s_34df4e8eda88a6::t_49ded531ba05ec 194-203
+examples/editor/README.md
+  s_34df4e8eda88a6::t_49ded531ba05ec 39
+tests/site-media.test.ts
+  s_34df4e8eda88a6::t_49ded531ba05ec 60
+  s_34df4e8eda88a6::t_c174ee441d91a5 3-4
+  s_34df4e8eda88a6::t_dcdf5ae81f7d28 9-32,50,53-54,56,61,63,66-91
+  s_34df4e8eda88a6::t_a4fe673710fa96 1-2,5-8,33-49,51-52,55,57-59,62,64-65
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_49ded531ba05ec 188-197
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_49ded531ba05ec 66
+.changeset/site-native-media.md
+  s_34df4e8eda88a6::t_49ded531ba05ec 1-7
+packages/cli/src/dev.ts
+  s_34df4e8eda88a6::t_dcdf5ae81f7d28 269-271
+  s_34df4e8eda88a6::t_f847fc90b61fe6 1,7,37,41-63
+tests/editor.spec.ts
+  s_34df4e8eda88a6::t_c174ee441d91a5 615
+  s_34df4e8eda88a6::t_40160be5a7085c 573,585
+tests/site-mount.spec.ts
+  s_34df4e8eda88a6::t_c174ee441d91a5 16-22,71-74,90-97
+  s_34df4e8eda88a6::t_638cdbcb426e8b 75-89
+AGENTS.md
+  s_34df4e8eda88a6::t_a660f6cf3e1a27 79
+examples/editor/src/main.tsx
+  s_34df4e8eda88a6::t_31dc2a0c9c8ada 129-130,206,208
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_94f7373fdb57bd 269,283-287
+packages/core/src/content-schema.ts
+  s_34df4e8eda88a6::t_476f807188690a 27-38,40
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_d030fa5b1a2732 3,168,358-393,395,422-423,529,566,571,576-577,599,611,615,623-627,629,640-641,662,665,667,700-703,874-875,878-880,995-996,1011-1012
+packages/core/src/model.ts
+  s_34df4e8eda88a6::t_75e4c6ab11e0f5 134
+packages/core/src/outputs.ts
+  s_34df4e8eda88a6::t_32e2f4393821f4 166
+packages/solid/assets/style.css
+  s_34df4e8eda88a6::t_3ba1dd81dc1257 420-426
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "37281db33c048b3e2a6c2df3011f95efcf9dffbc",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

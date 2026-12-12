@@ -1,0 +1,69 @@
+packages/site-solid/assets/render.tsx
+  s_82470075271117::t_4adbda0ec8692d 382
+  s_82470075271117::t_c78355f4d1b6f9 59
+packages/site-solid/assets/client.tsx
+  s_82470075271117::t_4adbda0ec8692d 17
+  s_82470075271117::t_a152da73ad746d 18-19,51,66
+packages/site-solid/assets/context-bridge.ts
+  s_82470075271117::t_4adbda0ec8692d 7
+  s_82470075271117::t_c26a2214598aad 1-6,8-34
+packages/cli/src/config.ts
+  s_82470075271117::t_10e15ef85d633f 53
+packages/cli/src/web.ts
+  s_82470075271117::t_dbe2c814ec868f 371
+  s_82470075271117::t_8a75600ce46430 23,34,51,511,516-517,524,551,557,567,570
+packages/core/src/context.ts
+  s_82470075271117::t_75a183f626bea4 203-225
+packages/site-solid/assets/components.tsx
+  s_82470075271117::t_cbb3efc8f14c33 10-14,17-18
+packages/site-solid/assets/examples.tsx
+  s_82470075271117::t_d255c02fa605fb 17,52,76,90,108,114,119,122,141,149
+packages/site-solid/src/index.ts
+  s_82470075271117::t_1302254a75816c 23
+packages/solid/src/islands.ts
+  s_82470075271117::t_d6ad9f483be2ff 7-8,21,58
+tests/fixtures/registered-examples/docs.config.ts
+  s_82470075271117::t_1cbb91abebacb2 18-19
+tests/fixtures/registered-examples/site/react.tsx
+  s_82470075271117::t_a3b447698bc178 1,4-6,9-11,14
+tests/fixtures/registered-examples/site/solid.tsx
+  s_82470075271117::t_7df97818ea952c 4-6,9
+tests/fixtures/registered-examples/site/svelte-counter.svelte
+  s_82470075271117::t_956bae85b39b76 3-9,13
+tests/fixtures/registered-examples/site/vue.vue
+  s_82470075271117::t_9c8ad267494a60 4-7,10
+tests/registered-examples.spec.ts
+  s_82470075271117::t_bef28b759bf5ce 65-66
+packages/cli/src/operations.ts
+  s_82470075271117::t_8a75600ce46430 8-9,550,554-556,565,816-837,1299,1303,1313-1314,1325-1328
+packages/cli/src/commands.ts
+  s_82470075271117::t_8a75600ce46430 19,58,146,292-297
+packages/cli/src/guide-summary.ts
+  s_82470075271117::t_8a75600ce46430 10
+tests/commands.test.ts
+  s_82470075271117::t_8a75600ce46430 11
+packages/cli/docs/editors.md
+  s_82470075271117::t_8a75600ce46430 54-60
+packages/cli/llms.txt
+  s_82470075271117::t_8a75600ce46430 6
+content/pages/guide/editors.md
+  s_82470075271117::t_8a75600ce46430 58-64
+tests/isolated-build.test.ts
+  s_82470075271117::t_8a75600ce46430 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "753881472bb9f43bd5dbdf14e7aebc4fb6931907",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

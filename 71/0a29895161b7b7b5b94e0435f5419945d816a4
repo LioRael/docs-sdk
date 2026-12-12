@@ -1,0 +1,533 @@
+tests/official-navigation.spec.ts
+  s_3e0ea40769da90::t_386329969ce3e3 391
+.changeset/product-agent-guides.md
+  s_3e0ea40769da90::t_e7be283813bb3b 1-14
+.prettierignore
+  s_3e0ea40769da90::t_348edfd92952fe 21
+README.md
+  s_3e0ea40769da90::t_7e2bf8e5addf86 16
+apps/web/content/contexts/framework.context.ts
+  s_3e0ea40769da90::t_8ed96de5eeed1c 13-45,49,51
+apps/web/content/examples/_components/framework/reading-density.react.tsx
+  s_3e0ea40769da90::t_f325105b59054f 1-29
+apps/web/content/examples/_components/framework/reading-density.solid.tsx
+  s_3e0ea40769da90::t_de41287fd5137b 1-25
+apps/web/content/extensions/framework-examples.extension.ts
+  s_3e0ea40769da90::t_265eb4aa80f691 34-39,47-48,236-247,289
+apps/web/content/navigation/products.navigation.ts
+  s_3e0ea40769da90::t_70b7571773de51 77-82,86-91,155,233
+apps/web/content/pages/agent/@locale=zh-CN/documentation.md
+  s_3e0ea40769da90::t_23c160c626ff7d 9-11
+apps/web/content/pages/agent/@locale=zh-CN/skills.md
+  s_3e0ea40769da90::t_8aaaf7279126b8 2,7,9-13,15,17,20-22,25,27,31,33
+apps/web/content/pages/agent/documentation.md
+  s_3e0ea40769da90::t_68455f1145490b 10-12
+apps/web/content/pages/agent/skills.md
+  s_3e0ea40769da90::t_39d3cd2890255e 3,6,8,10-14,16,18,21-23,26,28,32,34
+apps/web/content/pages/framework/@locale=zh-CN/agent-quick-start.md
+  s_3e0ea40769da90::t_cbb0318ac73e64 2-4,7,9,11
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_3e0ea40769da90::t_57bc50a8630c58 32,35-38,40-46,49,51,62,65-68,70-76,79,81,96
+apps/web/content/pages/framework/@locale=zh-CN/vite.md
+  s_3e0ea40769da90::t_33baf453fe4005 40
+apps/web/content/pages/framework/agent-quick-start.md
+  s_3e0ea40769da90::t_04ed1cba0f0a1e 3-5,10,12
+apps/web/content/pages/framework/components/document/@locale=zh-CN/document-content.mdx
+  s_3e0ea40769da90::t_dff45f1f536bdc 16-17,32-33,47-57,67,85-86,90
+apps/web/content/pages/framework/components/document/@locale=zh-CN/document.mdx
+  s_3e0ea40769da90::t_9af7a161376ef4 16-17,34-35,51-65,75,93-94
+apps/web/content/pages/framework/components/document/@locale=zh-CN/search.mdx
+  s_3e0ea40769da90::t_a9ac6f08760934 51-54,60-61,85,102
+apps/web/content/pages/framework/components/document/document-content.mdx
+  s_3e0ea40769da90::t_faa4e59f59b516 17-18,33-34,48-58,68,86-87
+apps/web/content/pages/framework/components/document/document.mdx
+  s_3e0ea40769da90::t_19f1818734dba7 17-18,35-36,52-66,76,94-95
+apps/web/content/pages/framework/components/document/search.mdx
+  s_3e0ea40769da90::t_398ca92413c5df 52-55,61-62,86
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/dimension-picker.mdx
+  s_3e0ea40769da90::t_a17ce9c357559f 46,75
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/document-navigation.mdx
+  s_3e0ea40769da90::t_baaa9021cf9d6b 21,23-24,56-57
+apps/web/content/pages/framework/components/navigation/@locale=zh-CN/outline.mdx
+  s_3e0ea40769da90::t_955e34ee430df2 56
+apps/web/content/pages/framework/components/navigation/dimension-picker.mdx
+  s_3e0ea40769da90::t_fcec372e3c09d3 47
+apps/web/content/pages/framework/components/navigation/document-navigation.mdx
+  s_3e0ea40769da90::t_f3548c5cf6cf86 22,24-25,57-58
+apps/web/content/pages/framework/components/navigation/outline.mdx
+  s_3e0ea40769da90::t_b57976de805de6 57
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/feedback.mdx
+  s_3e0ea40769da90::t_71680014cbbec8 55,92
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/reading-mode.mdx
+  s_3e0ea40769da90::t_a47737e6e884f4 11-12
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/reading-preferences.mdx
+  s_3e0ea40769da90::t_a3b80e739bf371 9-11,22,35,48,60
+apps/web/content/pages/framework/components/reading/@locale=zh-CN/reading-progress.mdx
+  s_3e0ea40769da90::t_896a817d524642 46
+apps/web/content/pages/framework/components/reading/feedback.mdx
+  s_3e0ea40769da90::t_27de5efd4be5af 56
+apps/web/content/pages/framework/components/reading/reading-mode.mdx
+  s_3e0ea40769da90::t_8e5a601c570a7b 12-13
+apps/web/content/pages/framework/components/reading/reading-preferences.mdx
+  s_3e0ea40769da90::t_62c1feaf6c862a 10-12,23,36,49,61
+apps/web/content/pages/framework/components/reading/reading-progress.mdx
+  s_3e0ea40769da90::t_370bd39b199403 47
+apps/web/content/pages/framework/hosts.mdx
+  s_3e0ea40769da90::t_97b9347fbe63e4 33,36-39,41-47,50,52,63,66-69,71-77,80,82,97
+apps/web/content/pages/framework/vite.md
+  s_3e0ea40769da90::t_62e733c5c2ff3c 40
+apps/web/content/pages/get-started/@locale=zh-CN/installation.md
+  s_3e0ea40769da90::t_8c08dab53afb39 41
+apps/web/content/pages/get-started/@locale=zh-CN/quick-start.md
+  s_3e0ea40769da90::t_caa470de157e79 8
+apps/web/content/pages/get-started/installation.md
+  s_3e0ea40769da90::t_67ee05bc9e9378 42
+apps/web/content/pages/get-started/quick-start.md
+  s_3e0ea40769da90::t_0d50a8cb162ea3 9
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_3e0ea40769da90::t_f2504edad4cf52 24-25,27-28,32-33
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_3e0ea40769da90::t_533ba20a23a3c6 23-28
+apps/web/content/pages/reference/@locale=zh-CN/migration.md
+  s_3e0ea40769da90::t_23f7268efde4bc 45
+apps/web/content/pages/reference/compatibility.md
+  s_3e0ea40769da90::t_9bacefe25431eb 23,26-27,31-32
+apps/web/content/pages/reference/diagnostics.md
+  s_3e0ea40769da90::t_b4bf5369bb4dc7 24-29
+apps/web/content/pages/reference/migration.md
+  s_3e0ea40769da90::t_be7d0ed2da7a2b 46
+apps/web/content/pages/sdk/@locale=zh-CN/agent-quick-start.md
+  s_3e0ea40769da90::t_0d933d0114246c 2-4,7,9,11
+apps/web/content/pages/sdk/@locale=zh-CN/composition.md
+  s_3e0ea40769da90::t_2f26d647b84e1c 46-73
+apps/web/content/pages/sdk/@locale=zh-CN/linker.md
+  s_3e0ea40769da90::t_c680e6e37b68f5 40-55
+apps/web/content/pages/sdk/@locale=zh-CN/publication.md
+  s_3e0ea40769da90::t_0d5b72ffdd3db0 57-148
+apps/web/content/pages/sdk/@locale=zh-CN/reader-storage.md
+  s_3e0ea40769da90::t_e621988ead7f2d 39-71
+apps/web/content/pages/sdk/@locale=zh-CN/reader.md
+  s_3e0ea40769da90::t_5a00bf0cf55d12 73-99
+apps/web/content/pages/sdk/@locale=zh-CN/sdk-validation.md
+  s_3e0ea40769da90::t_0bf34b4aff80c4 25-44
+apps/web/content/pages/sdk/@locale=zh-CN/sources.md
+  s_3e0ea40769da90::t_f2318e5ea99e6c 45-69
+apps/web/content/pages/sdk/agent-quick-start.md
+  s_3e0ea40769da90::t_c9546a6299123a 3-5,10,12
+apps/web/content/pages/sdk/composition.md
+  s_3e0ea40769da90::t_b9d11d9d8769c8 47-74
+apps/web/content/pages/sdk/linker.md
+  s_3e0ea40769da90::t_71a32a875b59ae 41-56
+apps/web/content/pages/sdk/publication.md
+  s_3e0ea40769da90::t_457ec48018c1e1 58-149
+apps/web/content/pages/sdk/reader-storage.md
+  s_3e0ea40769da90::t_f02b64c02ac402 40-72
+apps/web/content/pages/sdk/reader.md
+  s_3e0ea40769da90::t_e69eda89cc4643 74-100
+apps/web/content/pages/sdk/sdk-validation.md
+  s_3e0ea40769da90::t_2d540251498ae3 26-45
+apps/web/content/pages/sdk/sources.md
+  s_3e0ea40769da90::t_482a61d01c88c7 46-70
+apps/web/content/pages/site/@locale=zh-CN/agent-quick-start.md
+  s_3e0ea40769da90::t_571bea7f1bcbfc 2-4,7,9,11
+apps/web/content/pages/site/agent-quick-start.md
+  s_3e0ea40769da90::t_e0a5f264b08b66 3-5,10,12
+apps/web/content/templates/agent-task-zh-cn.template.ts
+  s_3e0ea40769da90::t_5bea9b93433a63 5-35,37-56,58-66,68-76,79-94,97-99,102-108
+apps/web/content/templates/agent-task.template.ts
+  s_3e0ea40769da90::t_be640b49e840f3 3-11,13-118,120-123,125-129,131-134,138-140,143-150,153-161,163-172,175,178-194,197-226,229-231
+apps/web/docs.derivations.json
+  s_3e0ea40769da90::t_29660aaf84d657 5,11,23,98,101,104,122,125,131,137,140,143,146,173,202-204,212,221,230,236,242,248,251,269,278,281,284,290,293,299
+docs/official-documentation-capabilities.json
+  s_3e0ea40769da90::t_dab44d4cf80aa8 3-235,239-245,250-256,261-267,272-278,284-292,298-303,308-314,319,323-328,333-339,344-350,355-365,371-376,381,386-391,396-402,407-413,418-424,429-435,453-458,464-469,474,479-484,489-495,500-506,511-521,526-532,537-543,549-554,560-571,576,581-586,592-597,607-612,618-623,629-634,639-645,650-656,661-667,672-678,683-692,697-703,714,719-724,745-756,761-770,775,780-785,790-796,802-810,816-821,826-832,837-847,853-858,863-869,874-884,890-895,900-906,911-917,923-928,934-939,945-950,955-961,966-972,978-983,988-994,1000-1005,1011-1016,1022-1027,1487
+docs/official-documentation-coverage.md
+  s_3e0ea40769da90::t_1d21d3c64ba0df 17-18,25,34-49
+packages/cli/llms.txt
+  s_3e0ea40769da90::t_4c711845cbd75e 3
+packages/cli/src/guide-summary.ts
+  s_3e0ea40769da90::t_3ab0603a4a9f4f 12
+packages/core/README.md
+  s_3e0ea40769da90::t_55e69ee3f6af1c 3-4
+packages/core/package.json
+  s_3e0ea40769da90::t_176b81dcbd513e 20
+packages/create/src/index.ts
+  s_3e0ea40769da90::t_82ad278c58b285 86
+packages/create/template/AGENTS.md
+  s_3e0ea40769da90::t_66dab83291231e 7-12
+packages/linker/README.md
+  s_3e0ea40769da90::t_6277b29a756443 3-4
+packages/linker/package.json
+  s_3e0ea40769da90::t_367defd66883dc 19
+packages/next/README.md
+  s_3e0ea40769da90::t_c6856eb00f79e8 3-4
+packages/next/package.json
+  s_3e0ea40769da90::t_f3892b2a72f18a 9
+packages/node/README.md
+  s_3e0ea40769da90::t_7bb30576d91be3 3-4
+packages/node/package.json
+  s_3e0ea40769da90::t_013eb1032713e5 19
+packages/react/README.md
+  s_3e0ea40769da90::t_98aacc9c6ca60b 3-4
+packages/react/package.json
+  s_3e0ea40769da90::t_6364ab89db08e7 9
+packages/reader/README.md
+  s_3e0ea40769da90::t_315e80dfe5af65 3-4
+packages/reader/package.json
+  s_3e0ea40769da90::t_32b89206531488 20
+packages/solid/README.md
+  s_3e0ea40769da90::t_0b602a2c19761f 3-4
+packages/solid/package.json
+  s_3e0ea40769da90::t_6541c55d969b72 19
+packages/web/README.md
+  s_3e0ea40769da90::t_eb6c09b9cfd6d5 3-4
+packages/web/package.json
+  s_3e0ea40769da90::t_e23028454c8f07 19
+scripts/check-official-coverage.ts
+  s_3e0ea40769da90::t_d591552e397041 14,17-22,28-29,66-132,351-361,396,398-399,401-409,411-417,427,519-524,538-555,765,811,813-819
+scripts/package-docs.ts
+  s_3e0ea40769da90::t_40dd0698f0942f 1,63-105,115,127,133,153-188,198-199,241-246
+scripts/test-pack.ts
+  s_3e0ea40769da90::t_ec5e66d0f63f3d 95-107,641-645,1083-1096,1104-1107,1116-1117,1119
+skills/docs-framework/SKILL.md
+  s_3e0ea40769da90::t_df13fb866be49c 1-26
+skills/docs-framework/references/integration.md
+  s_3e0ea40769da90::t_fc62280053d3d3 3,5-7,9
+skills/docs-framework/references/persistence.md
+  s_3e0ea40769da90::t_15055910cf0f82 3
+skills/docs-sdk/SKILL.md
+  s_3e0ea40769da90::t_3f5a4ddad42057 3,6,8,10,12,14,16-18,20,24
+skills/docs-sdk/references/assurance.md
+  s_3e0ea40769da90::t_7d33a48d2eeb6d 1-8
+skills/docs-sdk/references/extension.md
+  s_3e0ea40769da90::t_c4484ddd6fa33b 1,3,5-9
+skills/docs-sdk/references/sdk.md
+  s_3e0ea40769da90::t_98c0c84bfb9189 1,3-7
+skills/docs-site/SKILL.md
+  s_3e0ea40769da90::t_59b07e43e9499b 1-27
+skills/docs-site/references/migrate-docusaurus.md
+  s_3e0ea40769da90::t_38ea06186e015d 5,8
+skills/docs-site/references/migrate-fumadocs.md
+  s_3e0ea40769da90::t_d90196e4f92bcf 5,8
+skills/docs-site/references/migrate-mintlify.md
+  s_3e0ea40769da90::t_46bfc19c949b70 5,8
+skills/docs-site/references/migrate-nextra.md
+  s_3e0ea40769da90::t_86a34a57079b1f 5,8
+skills/docs-site/references/migrate-starlight.md
+  s_3e0ea40769da90::t_c015864dce95cd 5,8
+skills/docs-site/references/migrate-vitepress.md
+  s_3e0ea40769da90::t_c44376c833a479 5,8
+skills/docs-site/references/migrate.md
+  s_3e0ea40769da90::t_3872c331a1fbce 1-10
+skills/docs-site/references/setup.md
+  s_3e0ea40769da90::t_27c77c26e77ce4 5
+starter/AGENTS.md
+  s_3e0ea40769da90::t_5a6d3a44844c49 7-12
+tests/official-guides.test.ts
+  s_3e0ea40769da90::t_f4db07b30b3889 2-3,6-7,9-11,16-24,61-138
+tests/official-onboarding.spec.ts
+  s_3e0ea40769da90::t_470110a61aa125 27-30,34-47,50-56,58,60-63,68-86
+tests/official-ui-reference.spec.ts
+  s_3e0ea40769da90::t_41fa48dba53f20 54-55,64-111,427,430,472-481,497-498,503,675-696
+tests/packaged-docs.test.ts
+  s_3e0ea40769da90::t_a523509cc04957 7,10-11,33-60,74-77,80-110,112
+tests/starter.test.ts
+  s_3e0ea40769da90::t_2a7566698f15f2 33-36
+packages/cli/docs/agent/documentation.md
+  s_3e0ea40769da90::t_9b5d1a06143cd5 5-7
+packages/cli/docs/agent/skills.md
+  s_3e0ea40769da90::t_9cb020a3d6b1e0 1,3,5-9,11,13,16-18,21,23,27,29
+packages/cli/docs/b97b93c237e73613a2bae3586514ff7b2a705989c02fcce1eea2cd99b1887418/artifacts.json
+  s_3e0ea40769da90::t_f984401e956a2b 1
+packages/cli/docs/b97b93c237e73613a2bae3586514ff7b2a705989c02fcce1eea2cd99b1887418/content/get-started/installation/index.md
+  s_3e0ea40769da90::t_928d8cab4a6176 37
+packages/cli/docs/b97b93c237e73613a2bae3586514ff7b2a705989c02fcce1eea2cd99b1887418/content/get-started/installation/sections/body.md
+  s_3e0ea40769da90::t_2d6468694f6dff 35
+packages/cli/docs/b97b93c237e73613a2bae3586514ff7b2a705989c02fcce1eea2cd99b1887418/manifest.json
+  s_3e0ea40769da90::t_cddd62bc178341 1
+packages/cli/docs/framework/agent-quick-start.md
+  s_3e0ea40769da90::t_b6f12f9b33ba4e 3,5,7,9-11,14-23,26,28
+packages/cli/docs/framework/components/document/document-content.md
+  s_3e0ea40769da90::t_e2733fd8ca8f4d 9-10,28
+packages/cli/docs/framework/components/document/document.md
+  s_3e0ea40769da90::t_01dfff7a936e51 9-10,30
+packages/cli/docs/framework/components/document/search.md
+  s_3e0ea40769da90::t_4054098ac66400 34
+packages/cli/docs/framework/components/navigation/dimension-picker.md
+  s_3e0ea40769da90::t_2ff2801d0f3fca 23
+packages/cli/docs/framework/components/navigation/document-navigation.md
+  s_3e0ea40769da90::t_374d6ef1da3bd9 14,16-17,30-31
+packages/cli/docs/framework/components/navigation/outline.md
+  s_3e0ea40769da90::t_c7eaee092d02ec 32-33
+packages/cli/docs/framework/components/reading/feedback.md
+  s_3e0ea40769da90::t_0c7a703bbdb108 24
+packages/cli/docs/framework/components/reading/reading-mode.md
+  s_3e0ea40769da90::t_b1ce9a9114625e 7-8
+packages/cli/docs/framework/components/reading/reading-preferences.md
+  s_3e0ea40769da90::t_d1918c8cdc3d3e 5-7,15,25,29
+packages/cli/docs/framework/components/reading/reading-progress.md
+  s_3e0ea40769da90::t_e9e871eaca88a6 19
+packages/cli/docs/framework/hosts.md
+  s_3e0ea40769da90::t_d7a6834d3ac705 44
+packages/cli/docs/framework/vite.md
+  s_3e0ea40769da90::t_8fa0e990e1561c 34
+packages/cli/docs/get-started/installation.md
+  s_3e0ea40769da90::t_aac6d336706c56 37
+packages/cli/docs/get-started/quick-start.md
+  s_3e0ea40769da90::t_ec7b986ee84575 3,7,12-21,26-30
+packages/cli/docs/index.md
+  s_3e0ea40769da90::t_28f2fc405aac42 3,26,50,85,209
+packages/cli/docs/reference/compatibility.md
+  s_3e0ea40769da90::t_8dcf5f71f494ea 18,21-22,26-27
+packages/cli/docs/reference/diagnostics.md
+  s_3e0ea40769da90::t_bc0db756e0f34a 19-24
+packages/cli/docs/reference/migration.md
+  s_3e0ea40769da90::t_88e48b5e44c1be 41
+packages/cli/docs/sdk/agent-quick-start.md
+  s_3e0ea40769da90::t_bd94d1985c6fbb 3-11,14-23,26-28
+packages/cli/docs/sdk/composition.md
+  s_3e0ea40769da90::t_0e19cb72e1c672 42-69
+packages/cli/docs/sdk/linker.md
+  s_3e0ea40769da90::t_0c2d2da3e8bae9 36-51
+packages/cli/docs/sdk/publication.md
+  s_3e0ea40769da90::t_190996c0537a8e 53-144
+packages/cli/docs/sdk/reader-storage.md
+  s_3e0ea40769da90::t_1ed3ea332b0cbe 35-67
+packages/cli/docs/sdk/reader.md
+  s_3e0ea40769da90::t_52bb7819c44b5f 69-95
+packages/cli/docs/sdk/sdk-validation.md
+  s_3e0ea40769da90::t_b826d1a1774016 21-40
+packages/cli/docs/sdk/sources.md
+  s_3e0ea40769da90::t_c113026a0ee74d 41-65
+packages/cli/docs/site/agent-quick-start.md
+  s_3e0ea40769da90::t_3beefe0867d8cf 3-11,14-23,26-28
+packages/cli/docs/zh-CN/agent/documentation.md
+  s_3e0ea40769da90::t_3871f7fefce6de 5-7
+packages/cli/docs/zh-CN/agent/skills.md
+  s_3e0ea40769da90::t_886722381dcfc7 3,5-9,11,13,16-18,21,23,27,29
+packages/cli/docs/zh-CN/framework/agent-quick-start.md
+  s_3e0ea40769da90::t_be5f89e7031dbf 1,3,5,7,9,11,13-23,26,28
+packages/cli/docs/zh-CN/framework/components/document/document-content.md
+  s_3e0ea40769da90::t_9fd4b44382677f 9-10,28,38
+packages/cli/docs/zh-CN/framework/components/document/document.md
+  s_3e0ea40769da90::t_fec2dc49610311 9-10,30
+packages/cli/docs/zh-CN/framework/components/document/search.md
+  s_3e0ea40769da90::t_66e549654289c4 34,40
+packages/cli/docs/zh-CN/framework/components/navigation/dimension-picker.md
+  s_3e0ea40769da90::t_894a2b6ce84e63 23,33
+packages/cli/docs/zh-CN/framework/components/navigation/document-navigation.md
+  s_3e0ea40769da90::t_5bc1d257ed30c5 14,16-17,30-31
+packages/cli/docs/zh-CN/framework/components/navigation/outline.md
+  s_3e0ea40769da90::t_301d52b6500e66 32-33
+packages/cli/docs/zh-CN/framework/components/reading/feedback.md
+  s_3e0ea40769da90::t_1503d7d92c1d60 24,42
+packages/cli/docs/zh-CN/framework/components/reading/reading-mode.md
+  s_3e0ea40769da90::t_485b749b378818 7-8
+packages/cli/docs/zh-CN/framework/components/reading/reading-preferences.md
+  s_3e0ea40769da90::t_cc8746633efcdf 5-7,15,25,29
+packages/cli/docs/zh-CN/framework/components/reading/reading-progress.md
+  s_3e0ea40769da90::t_62c347cec69e2c 19
+packages/cli/docs/zh-CN/framework/hosts.md
+  s_3e0ea40769da90::t_11f1d97bee8ee5 44
+packages/cli/docs/zh-CN/framework/vite.md
+  s_3e0ea40769da90::t_dc33e60df0fce3 34
+packages/cli/docs/zh-CN/get-started/installation.md
+  s_3e0ea40769da90::t_7edc9134d2276c 37
+packages/cli/docs/zh-CN/get-started/quick-start.md
+  s_3e0ea40769da90::t_676aa879169d07 3,7,12-21,26-30
+packages/cli/docs/zh-CN/index.md
+  s_3e0ea40769da90::t_f9a2895907c078 3,26,44,111
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_3e0ea40769da90::t_b082934faafd26 20-21,23-24,28-29
+packages/cli/docs/zh-CN/reference/diagnostics.md
+  s_3e0ea40769da90::t_597ae433b25623 19-24
+packages/cli/docs/zh-CN/reference/migration.md
+  s_3e0ea40769da90::t_41cd5f2a34b978 41
+packages/cli/docs/zh-CN/sdk/agent-quick-start.md
+  s_3e0ea40769da90::t_052e184906a880 1,3-11,14,16-23,26-28
+packages/cli/docs/zh-CN/sdk/composition.md
+  s_3e0ea40769da90::t_1eb1595d24ef6d 42-69
+packages/cli/docs/zh-CN/sdk/linker.md
+  s_3e0ea40769da90::t_aa265edcd7e4df 36-51
+packages/cli/docs/zh-CN/sdk/publication.md
+  s_3e0ea40769da90::t_65979e6dad4302 53-144
+packages/cli/docs/zh-CN/sdk/reader-storage.md
+  s_3e0ea40769da90::t_a9c691f125d303 35-67
+packages/cli/docs/zh-CN/sdk/reader.md
+  s_3e0ea40769da90::t_ad35d2f1ba383e 69-95
+packages/cli/docs/zh-CN/sdk/sdk-validation.md
+  s_3e0ea40769da90::t_b0e2b28c1537d2 21-40
+packages/cli/docs/zh-CN/sdk/sources.md
+  s_3e0ea40769da90::t_040dd17a3c12e2 41-65
+packages/cli/docs/zh-CN/site/agent-quick-start.md
+  s_3e0ea40769da90::t_dd46df2473bc55 1,3-11,14-23,26-28
+packages/cli/package.json
+  s_3e0ea40769da90::t_a6312900d59774 93
+packages/cli/skills/docs-framework/SKILL.md
+  s_3e0ea40769da90::t_0bfe78a12b8893 1-26
+packages/cli/skills/docs-framework/references/integration.md
+  s_3e0ea40769da90::t_6604c6382708df 3,5-7,9
+packages/cli/skills/docs-framework/references/persistence.md
+  s_3e0ea40769da90::t_ccc3d5b6ef6802 3
+packages/cli/skills/docs-sdk/SKILL.md
+  s_3e0ea40769da90::t_da0664c6c9c47c 3,6,8,10,12,14,16-18,20,24
+packages/cli/skills/docs-sdk/references/assurance.md
+  s_3e0ea40769da90::t_291a3cbaa6cfad 1-8
+packages/cli/skills/docs-sdk/references/extension.md
+  s_3e0ea40769da90::t_c8e88f2024357b 1,3,5-9
+packages/cli/skills/docs-sdk/references/sdk.md
+  s_3e0ea40769da90::t_6a29ec72c8870f 1,3-7
+packages/cli/skills/docs-site/SKILL.md
+  s_3e0ea40769da90::t_c56da175ef0926 1-27
+packages/cli/skills/docs-site/references/migrate-docusaurus.md
+  s_3e0ea40769da90::t_576f256f10da64 5,8
+packages/cli/skills/docs-site/references/migrate-fumadocs.md
+  s_3e0ea40769da90::t_1a0730434286b6 5,8
+packages/cli/skills/docs-site/references/migrate-mintlify.md
+  s_3e0ea40769da90::t_35aaec3012b538 5,8
+packages/cli/skills/docs-site/references/migrate-nextra.md
+  s_3e0ea40769da90::t_8ae3d0da6fd669 5,8
+packages/cli/skills/docs-site/references/migrate-starlight.md
+  s_3e0ea40769da90::t_d1afbfab2689ef 5,8
+packages/cli/skills/docs-site/references/migrate-vitepress.md
+  s_3e0ea40769da90::t_5d9c525f9cdcab 5,8
+packages/cli/skills/docs-site/references/migrate.md
+  s_3e0ea40769da90::t_726fe2025a0c5d 1-10
+packages/cli/skills/docs-site/references/setup.md
+  s_3e0ea40769da90::t_d747ecde872832 5
+packages/core/docs/index.md
+  s_3e0ea40769da90::t_b320db9a94d493 1-16
+packages/core/docs/sdk/content-model.md
+  s_3e0ea40769da90::t_ef2240f71c72eb 1-25
+packages/core/docs/sdk/context.md
+  s_3e0ea40769da90::t_bf09cd5276831c 1-94
+packages/core/docs/sdk/contracts.md
+  s_3e0ea40769da90::t_96a1e52352a839 1-21
+packages/core/docs/sdk/identity.md
+  s_3e0ea40769da90::t_c343bfdc089f41 1-15
+packages/core/docs/sdk/persistence.md
+  s_3e0ea40769da90::t_6e307767d750c8 1-90
+packages/core/docs/sdk/resource-generation.md
+  s_3e0ea40769da90::t_5b875d7ce0404b 1-52
+packages/core/docs/zh-CN/sdk/content-model.md
+  s_3e0ea40769da90::t_4437be00a1f10b 1-25
+packages/core/docs/zh-CN/sdk/context.md
+  s_3e0ea40769da90::t_3e7ebb7777d364 1-5,8-11,16-19,21-94
+packages/core/docs/zh-CN/sdk/contracts.md
+  s_3e0ea40769da90::t_9306566a508f90 1-21
+packages/core/docs/zh-CN/sdk/identity.md
+  s_3e0ea40769da90::t_f447d8134a576a 1-15
+packages/core/docs/zh-CN/sdk/persistence.md
+  s_3e0ea40769da90::t_6053887ab749b3 1-90
+packages/core/docs/zh-CN/sdk/resource-generation.md
+  s_3e0ea40769da90::t_0ff4e7bec31d5b 1-52
+packages/linker/docs/index.md
+  s_3e0ea40769da90::t_b009eed3c10967 1-6
+packages/linker/docs/sdk/linker.md
+  s_3e0ea40769da90::t_a941d314544d65 1-51
+packages/linker/docs/zh-CN/sdk/linker.md
+  s_3e0ea40769da90::t_d48adc45947457 1-51
+packages/next/docs/framework/hosts.md
+  s_3e0ea40769da90::t_82092897314009 1-89
+packages/next/docs/framework/hosts/next-native-preview.md
+  s_3e0ea40769da90::t_feb513706a96e8 1-21
+packages/next/docs/index.md
+  s_3e0ea40769da90::t_0217a13eee9ae6 1-8
+packages/next/docs/zh-CN/framework/hosts.md
+  s_3e0ea40769da90::t_aa51242f79d7ad 1-91
+packages/next/docs/zh-CN/framework/hosts/next-native-preview.md
+  s_3e0ea40769da90::t_beb38c0baddf9c 1-21
+packages/node/docs/index.md
+  s_3e0ea40769da90::t_43d38dc8b4ceee 1-14
+packages/node/docs/sdk/extensions.md
+  s_3e0ea40769da90::t_553376df7fbbf0 1-44
+packages/node/docs/sdk/publication.md
+  s_3e0ea40769da90::t_fe66fa00a4ca57 1-144
+packages/node/docs/sdk/reader-storage.md
+  s_3e0ea40769da90::t_49132fc9dfae4a 1-67
+packages/node/docs/sdk/sdk-validation.md
+  s_3e0ea40769da90::t_5ec44cac3a0d59 1-40
+packages/node/docs/sdk/sources.md
+  s_3e0ea40769da90::t_04fdb025d3abc0 1-65
+packages/node/docs/zh-CN/sdk/extensions.md
+  s_3e0ea40769da90::t_49cd9a57dc7cbe 1-44
+packages/node/docs/zh-CN/sdk/publication.md
+  s_3e0ea40769da90::t_ebcc4af9b1ef4e 1-144
+packages/node/docs/zh-CN/sdk/reader-storage.md
+  s_3e0ea40769da90::t_6836b0198e9cfb 1-67
+packages/node/docs/zh-CN/sdk/sdk-validation.md
+  s_3e0ea40769da90::t_ce41bc0fb7ac4d 1-40
+packages/node/docs/zh-CN/sdk/sources.md
+  s_3e0ea40769da90::t_701356d55b003f 1-65
+packages/react/docs/framework/hosts.md
+  s_3e0ea40769da90::t_46e704d1e2ce32 1-85
+packages/react/docs/framework/rendering.md
+  s_3e0ea40769da90::t_113bb1e59e723d 1-105
+packages/react/docs/index.md
+  s_3e0ea40769da90::t_ce45b3b7ae7611 1-8
+packages/react/docs/zh-CN/framework/hosts.md
+  s_3e0ea40769da90::t_0e6c83dafdce0d 1-85
+packages/react/docs/zh-CN/framework/rendering.md
+  s_3e0ea40769da90::t_de3af84fd87cdd 1-105
+packages/reader/docs/index.md
+  s_3e0ea40769da90::t_5c1accb51ca156 1-10
+packages/reader/docs/sdk/composition.md
+  s_3e0ea40769da90::t_614a2f38acc6a3 1-69
+packages/reader/docs/sdk/reader-storage.md
+  s_3e0ea40769da90::t_9153b085629bf0 1-67
+packages/reader/docs/sdk/reader.md
+  s_3e0ea40769da90::t_e6a366456007be 1-95
+packages/reader/docs/zh-CN/sdk/composition.md
+  s_3e0ea40769da90::t_053a379f261be8 1-69
+packages/reader/docs/zh-CN/sdk/reader-storage.md
+  s_3e0ea40769da90::t_28fdc68dd77e16 1-67
+packages/reader/docs/zh-CN/sdk/reader.md
+  s_3e0ea40769da90::t_9f7baaec5dccd3 1-95
+packages/solid/docs/framework/hosts.md
+  s_3e0ea40769da90::t_fc8c634142f417 1-93
+packages/solid/docs/framework/rendering.md
+  s_3e0ea40769da90::t_b54d0e1ed0cb51 1-139
+packages/solid/docs/framework/vite.md
+  s_3e0ea40769da90::t_4f1b231559c21a 1-90
+packages/solid/docs/index.md
+  s_3e0ea40769da90::t_ecefa9a70d8080 1-10
+packages/solid/docs/zh-CN/framework/hosts.md
+  s_3e0ea40769da90::t_502de9ce069cd8 1-95
+packages/solid/docs/zh-CN/framework/rendering.md
+  s_3e0ea40769da90::t_bb89081a6415f4 1-139
+packages/solid/docs/zh-CN/framework/vite.md
+  s_3e0ea40769da90::t_7ee6be75beadff 1-90
+packages/web/docs/framework/application.md
+  s_3e0ea40769da90::t_519fb650c0db00 1-52
+packages/web/docs/framework/events.md
+  s_3e0ea40769da90::t_670f5b7dd540f3 1-52
+packages/web/docs/framework/rendering.md
+  s_3e0ea40769da90::t_72ac60202b990d 1-139
+packages/web/docs/framework/surfaces.md
+  s_3e0ea40769da90::t_abf3d6e4cd3981 1-70
+packages/web/docs/index.md
+  s_3e0ea40769da90::t_1bfbf8135899ea 1-12
+packages/web/docs/zh-CN/framework/application.md
+  s_3e0ea40769da90::t_5927233505a251 1-52
+packages/web/docs/zh-CN/framework/events.md
+  s_3e0ea40769da90::t_ba0a39a3bb3887 1-52
+packages/web/docs/zh-CN/framework/rendering.md
+  s_3e0ea40769da90::t_e8b4af1c0992fd 1-139
+packages/web/docs/zh-CN/framework/surfaces.md
+  s_3e0ea40769da90::t_3af0e380fd4c94 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "710a29895161b7b7b5b94e0435f5419945d816a4",
+  "prompts": {},
+  "sessions": {
+    "s_3e0ea40769da90": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24025-1b37-7db3-9752-e2f20a9203b8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+tests/fixtures/theme-plugins-site/site/plugins/ask-ai.ts
+  s_34765956b6958a::t_d774676a372e9f 1-3
+skills/docs-sdk/references/site.md
+  s_34765956b6958a::t_e1d1863ed09176 28-31
+  s_34765956b6958a::t_e433a19778a3c4 17-18
+  s_34765956b6958a::t_c7dd6be545ee46 15-16
+apps/web/content/get-started/@locale=zh-CN/choosing-an-approach.md
+  s_34765956b6958a::t_e433a19778a3c4 2,15-25
+packages/node/src/project.ts
+  s_34765956b6958a::t_d774676a372e9f 2494-2502
+  s_34765956b6958a::t_5650228829ad17 1433,2491-2493,2503-2512
+tests/fixtures/theme-plugins-site/site/plugins/twoslash.ts
+  s_34765956b6958a::t_d774676a372e9f 1-3
+tests/theme-plugins.test.ts
+  s_34765956b6958a::t_d774676a372e9f 3-4,44-82
+  s_34765956b6958a::t_e6d3fb4cafc577 83
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_34765956b6958a::t_e433a19778a3c4 2,32-46
+  s_34765956b6958a::t_1201dd8de97a8e 47
+tests/fixtures/theme-plugins-site/site/plugins/page-actions.ts
+  s_34765956b6958a::t_d774676a372e9f 1-3
+tests/fixtures/theme-plugins-site/site/plugins/image-zoom.ts
+  s_34765956b6958a::t_d774676a372e9f 1-3
+tests/fixtures/theme-plugins-site/site/theme.tsx
+  s_34765956b6958a::t_d774676a372e9f 4-8
+.changeset/site-plugin-conventions.md
+  s_34765956b6958a::t_106a513bdeda57 1-5
+apps/web/content/get-started/choosing-an-approach.md
+  s_34765956b6958a::t_c082b5a07d99c9 15-25
+apps/web/content/pages/site/appearance.md
+  s_34765956b6958a::t_1783bced8f959c 32-47
+packages/site/assets/client.tsx
+  s_34765956b6958a::t_d012b2945fee54 2-6,103-105
+packages/site/assets/registry/ask-ai.ts
+  s_34765956b6958a::t_096d6ffca8f84d 1-3
+packages/site/assets/registry/image-zoom.ts
+  s_34765956b6958a::t_8f2dfa509d0ad6 1-3
+packages/site/assets/registry/page-actions.ts
+  s_34765956b6958a::t_b7cd401e71ca01 1-3
+packages/site/assets/registry/twoslash.ts
+  s_34765956b6958a::t_eb72b30290777d 1-3
+packages/site/assets/render.tsx
+  s_34765956b6958a::t_63f6272f150bb2 210-218,1772
+packages/site/assets/virtual.d.ts
+  s_34765956b6958a::t_00dc31147f2d43 24-27
+packages/site/package.json
+  s_34765956b6958a::t_03fc907fb7952b 55-74,135-166
+packages/site/src/adapter.ts
+  s_34765956b6958a::t_231067eab9031c 472-473,479,515-520,524-535,539-540,547,809,859,932,948-954,985-991
+packages/site/src/plugin-ask-ai.ts
+  s_34765956b6958a::t_357ef0a8fed2ea 1-2
+packages/site/src/plugin-image-zoom.ts
+  s_34765956b6958a::t_fdd8a5c9456ba9 1-2
+packages/site/src/plugin-page-actions.ts
+  s_34765956b6958a::t_344e4f5ebad7cc 1-2
+packages/site/src/plugin-twoslash.ts
+  s_34765956b6958a::t_3d35051f3d5b00 1-2
+packages/site/src/theme-plugins.ts
+  s_34765956b6958a::t_095e79681c7e6f 1-68
+packages/site/src/web.ts
+  s_34765956b6958a::t_4ca28152645649 7-12,208
+tests/fixtures/theme-plugins-site/content/pages/guide/@locale=ar/arabic.md
+  s_34765956b6958a::t_1edf2bf34cbded 1-11
+tests/fixtures/theme-plugins-site/site/plugins/reading-marker.client.ts
+  s_34765956b6958a::t_47b9aa91d03696 1-6
+tests/fixtures/theme-plugins-site/site/plugins/reading-marker.tsx
+  s_34765956b6958a::t_ada64059efa8eb 1-13
+tests/theme-plugins.spec.ts
+  s_34765956b6958a::t_3b27e6993161d9 221-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef04033b4051a1318a7ab592b2b7aa14e9dadf8f",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

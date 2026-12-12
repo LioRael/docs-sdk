@@ -1,0 +1,21 @@
+tests/fixtures/sqlite-recovery.ts
+  s_34df4e8eda88a6::t_70fae4868034fe 6-7,11,16-35,38-43,45-51,53-65
+tests/sqlite-store.test.ts
+  s_34df4e8eda88a6::t_c5d0e0db24898d 24-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef1c14a89a385ed7ad9b0b873f2082ebdb4b5c14",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

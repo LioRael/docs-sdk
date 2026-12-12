@@ -1,0 +1,25 @@
+.changeset/changed-contract-snapshot.md
+  s_34df4e8eda88a6::t_a488f1cd6381ef 1-5
+packages/cli/src/check.ts
+  s_34df4e8eda88a6::t_7537f1cfe181bd 24-25
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_ae2be312e60f83 3-4,6-13,32,53,137,143-150
+tests/project-contract-rules.test.ts
+  s_34df4e8eda88a6::t_6c6650e90ffb7d 34-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f773d3ccd36dfd580055b56cd8e43f7f6b23bde9",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

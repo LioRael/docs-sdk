@@ -1,0 +1,44 @@
+packages/cli/src/refactor.ts
+  s_6a569441ce4074::t_bcdd826b18251d 27,661-664
+packages/node/src/host-project.ts
+  s_6a569441ce4074::t_bcdd826b18251d 36
+packages/node/src/project-discovery.ts
+  s_6a569441ce4074::t_bcdd826b18251d 53-58,102
+packages/node/src/project.ts
+  s_6a569441ce4074::t_bcdd826b18251d 18,102,703-720,1924-1926,1932-1941
+  s_6a569441ce4074::t_9bb235bd5b19c8 1920-1923,1927-1931,1942
+.changeset/scoped-authoring-hosts.md
+  s_6a569441ce4074::t_d1cbf3b712e9ad 13
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_a77699b60e0c0f 110-111
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_be6c4bf81c448d 111-112
+tests/refactor.test.ts
+  s_6a569441ce4074::t_30ae6496b75183 6,129-165
+apps/web/docs.derivations.json
+  s_08b4b7c7d226e4::t_bb7e2d48267bf3 866
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c035c4c4d476173e639a95bafcbad7f8b0e3665a",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

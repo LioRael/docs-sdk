@@ -1,0 +1,25 @@
+.changeset/declared-environment-impact.md
+  s_34df4e8eda88a6::t_2263e86575c547 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_27c575d1fae93b 52
+tests/snapshot-inputs.test.ts
+  s_34df4e8eda88a6::t_dc4ed4fc0a6e00 217-228
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_2263e86575c547 200-201,214,221-223
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07c3a77416f9e63188cbf45ec67b77fc0b99f791",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

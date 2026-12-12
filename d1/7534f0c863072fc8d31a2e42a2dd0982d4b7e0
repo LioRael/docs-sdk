@@ -1,0 +1,40 @@
+packages/node/src/web-adapter.ts
+  s_08b4b7c7d226e4::t_0bcb4d5c9c33ff 36
+packages/site/assets/page-resources.ts
+  s_08b4b7c7d226e4::t_0bcb4d5c9c33ff 25-28,32
+packages/web/styles/islands.css
+  s_08b4b7c7d226e4::t_0bcb4d5c9c33ff 3344-3359
+  s_08b4b7c7d226e4::t_a9a63b69f7444e 1544,3048
+packages/site/src/adapter-theme.ts
+  s_08b4b7c7d226e4::t_0bcb4d5c9c33ff 73,79,81
+tests/official-navigation.spec.ts
+  s_08b4b7c7d226e4::t_0bcb4d5c9c33ff 294-298
+tests/official-ui-reference.spec.ts
+  s_08b4b7c7d226e4::t_0bcb4d5c9c33ff 293,839,882,888,900,904
+scripts/test-framework-pack.ts
+  s_08b4b7c7d226e4::t_0bcb4d5c9c33ff 375-376,380
+tests/official-context.spec.ts
+  s_08b4b7c7d226e4::t_0bcb4d5c9c33ff 9-10,30-32,66,81,92-94,107,115,123,134,189-196,198,301-303
+packages/site/assets/reading-restore.ts
+  s_08b4b7c7d226e4::t_b35f6c65506dc2 196-211
+scripts/check-site-startup.mjs
+  s_08b4b7c7d226e4::t_b3798c5e72772f 43,68,82,103-107
+tests/fixtures/site-resource-budgets.json
+  s_08b4b7c7d226e4::t_7ea31c986bc897 6-8,12,15-17,21,24-26,32-34,40-42,45,50-52,56,59-61,67-69,75-77,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d17534f0c863072fc8d31a2e42a2dd0982d4b7e0",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

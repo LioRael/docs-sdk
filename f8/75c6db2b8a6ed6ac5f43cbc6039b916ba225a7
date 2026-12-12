@@ -1,0 +1,44 @@
+packages/cli/docs/zh-CN/framework/overview.md
+  s_17c499862c922b::t_c5b78b4b6a4de7 15,22
+docs/framework-2-architecture.md
+  s_17c499862c922b::t_688cb8619be3c0 76
+scripts/test-pack.ts
+  s_17c499862c922b::t_688cb8619be3c0 909-917
+  s_17c499862c922b::t_a51614e7c2474e 728-730,771
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_17c499862c922b::t_c54ab292ea6af3 2
+apps/web/content/pages/framework/@locale=zh-CN/overview.md
+  s_17c499862c922b::t_bb41ef0986afb8 2,20,27
+apps/web/content/pages/framework/behaviors/@locale=zh-CN/content.mdx
+  s_17c499862c922b::t_3f4de71413ec71 2
+apps/web/content/pages/framework/components/document/@locale=zh-CN/agent-actions.mdx
+  s_17c499862c922b::t_a9175a528ca3a5 2
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_17c499862c922b::t_e2f23cbf90b24c 2
+apps/web/content/pages/reference/@locale=zh-CN/configuration.md
+  s_17c499862c922b::t_632d967061efe8 2
+apps/web/content/pages/reference/@locale=zh-CN/syntax.mdx
+  s_17c499862c922b::t_ee724d77bbc9a1 2
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_17c499862c922b::t_d68997ecca7142 2
+packages/node/src/web.ts
+  s_17c499862c922b::t_318bd6d3f4217c 1243,1407-1408,1454-1459
+tests/legacy-publication.test.ts
+  s_17c499862c922b::t_84a590520d2461 6,11,31,47-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f875c6db2b8a6ed6ac5f43cbc6039b916ba225a7",
+  "prompts": {},
+  "sessions": {
+    "s_17c499862c922b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23ef9-e70f-77b3-942f-9994c79ab9fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

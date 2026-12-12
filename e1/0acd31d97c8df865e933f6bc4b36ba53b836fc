@@ -1,0 +1,93 @@
+scripts/package-docs.ts
+  s_6c5624fa96c12e::t_ead2f62d102d51 1-2,41-46,55
+scripts/print-declaration.ts
+  s_6c5624fa96c12e::t_ead2f62d102d51 1-5,7-44
+  s_6c5624fa96c12e::t_ef7b0c9e20817f 6
+scripts/framework-api-snapshot.ts
+  s_6c5624fa96c12e::t_ead2f62d102d51 6,59-61,63-64,67,69
+  s_6c5624fa96c12e::t_749da48be7e42f 62,68
+packages/cli/docs/reference/api/core-authoring.md
+  s_6c5624fa96c12e::t_cc14bf845f7b52 76,110,120,142-143
+packages/cli/docs/reference/api/core-extensions.md
+  s_6c5624fa96c12e::t_5715c0a02b59ff 104,106,117,119,130-132,145,187
+packages/cli/docs/reference/api/core-sources.md
+  s_6c5624fa96c12e::t_e9c79d7182cdbd 170
+packages/cli/docs/reference/api/metadata.md
+  s_6c5624fa96c12e::t_0074115f74d119 17,21-28,30-31,33-39,43-44,49-50,81
+packages/cli/docs/reference/api/next-server.md
+  s_6c5624fa96c12e::t_d98d7ec9d6d3d6 38,52,60,66,127-128,142,150,156,217,232,240,246,322,330,336,412,420,426,487,504,512,518,580,586,604,612,618,681-688,714,728,736,742,803-804,818,826,832,893,908,916,922,998,1006,1012,1088,1096,1102,1163,1180,1188,1194,1256,1262,1280,1288,1294,1357-1364
+packages/cli/docs/reference/api/react-content.md
+  s_6c5624fa96c12e::t_1bdad8b322191b 27,30
+packages/cli/docs/reference/api/react-dimension-picker.md
+  s_6c5624fa96c12e::t_0f94624847fdf3 77,85,91,167,181,189,195,256,286,300,308,314,375,404,412,418,493,501,507,583,591,597,665,669,685,693,699,775,783,789
+packages/cli/docs/reference/api/react-outline.md
+  s_6c5624fa96c12e::t_1334547a47e6f4 71,74
+packages/cli/docs/reference/api/react-search.md
+  s_6c5624fa96c12e::t_13d64becfea876 66
+packages/cli/docs/reference/api/react-theme.md
+  s_6c5624fa96c12e::t_7be138ece46201 18
+packages/cli/docs/reference/api/reader-node.md
+  s_6c5624fa96c12e::t_e308c9ce509073 38-39,55,63,69,130,132,148,156,162,223,225-226,242,250,256,317,336,344,350,411,417,433,441,447,508,515,525-526,547,552,554,589,597,603,664,666,671,673,682-692,694,699,701,713-764,812-813,829,837,843,904,906,922,930,936,997,999-1000,1016,1024,1030,1091,1110,1118,1124,1185,1191,1207,1215,1221,1282,1289,1299-1300,1321,1326,1328,1363,1371,1377,1438,1440,1445,1447,1456-1466,1468,1473,1475,1488-1530
+packages/cli/docs/reference/api/reader.md
+  s_6c5624fa96c12e::t_cefaeef9861215 338,355,363,369,387,389,406,414,420,438,456,464,470,506,514,520,556,564,570,588,608,616,622,641,647,669,677,683,703-710,840,861,869,875,936,952,960,966,1027,1035-1040,1066,1074,1080,1141,1143,1148,1150,1159-1161,1178,1199,1207,1213,1274,1290,1298,1304,1365,1373-1378,1380-1389,1404,1412,1418,1479-1499,1502-1505,1508-1520,1535,1543,1549,1610-1611,1626,1634,1640,1701-1705,1707-1708,1720,1734,1742,1748,1809-1810,1824,1832,1838,1899,1914,1922,1928,2004,2012,2018,2094,2102,2108,2169,2186,2194,2200,2262,2268,2286,2294,2300,2363-2370,2382-2386
+packages/cli/docs/reference/api/solid-outline.md
+  s_6c5624fa96c12e::t_de228dee3be334 71,74
+packages/cli/docs/reference/api/solid.md
+  s_6c5624fa96c12e::t_ffb592d3a939dc 42
+packages/cli/docs/reference/api/web-application.md
+  s_6c5624fa96c12e::t_06ee87306c0b98 29,31
+packages/cli/docs/reference/api/web-context-bridge.md
+  s_6c5624fa96c12e::t_b73197448f17e2 41,64,70,74-75
+packages/cli/docs/reference/api/web-runtime.md
+  s_6c5624fa96c12e::t_e6181445858a9f 33,83,85-87
+packages/cli/docs/zh-CN/reference/api/core-authoring.md
+  s_6c5624fa96c12e::t_50b3d2b091ffda 76,110,120,142-143
+packages/cli/docs/zh-CN/reference/api/core-extensions.md
+  s_6c5624fa96c12e::t_ab1eaf8161429b 104,106,117,119,130-132,145,187
+packages/cli/docs/zh-CN/reference/api/core-sources.md
+  s_6c5624fa96c12e::t_54b9de3e2e5d91 170
+packages/cli/docs/zh-CN/reference/api/metadata.md
+  s_6c5624fa96c12e::t_c8dc9f874ba38d 17,21-28,30-31,33-39,43-44,49-50,81
+packages/cli/docs/zh-CN/reference/api/next-server.md
+  s_6c5624fa96c12e::t_00ffcdde34db74 37,51,59,65,126-127,141,149,155,216,231,239,245,321,329,335,411,419,425,486,503,511,517,579,585,603,611,617,680-687,713,727,735,741,802-803,817,825,831,892,907,915,921,997,1005,1011,1087,1095,1101,1162,1179,1187,1193,1255,1261,1279,1287,1293,1356-1363
+packages/cli/docs/zh-CN/reference/api/react-content.md
+  s_6c5624fa96c12e::t_cd6a812f7bc0e1 27,30
+packages/cli/docs/zh-CN/reference/api/react-dimension-picker.md
+  s_6c5624fa96c12e::t_8bc34c25ae9a94 77,85,91,167,181,189,195,256,286,300,308,314,375,404,412,418,493,501,507,583,591,597,665,669,685,693,699,775,783,789
+packages/cli/docs/zh-CN/reference/api/react-outline.md
+  s_6c5624fa96c12e::t_b642a3e32988f0 71,74
+packages/cli/docs/zh-CN/reference/api/react-search.md
+  s_6c5624fa96c12e::t_9cadcd6f10ae6e 66
+packages/cli/docs/zh-CN/reference/api/react-theme.md
+  s_6c5624fa96c12e::t_c73254e636c7fc 18
+packages/cli/docs/zh-CN/reference/api/reader-node.md
+  s_6c5624fa96c12e::t_1989a8a805e1d3 38-39,55,63,69,130,132,148,156,162,223,225-226,242,250,256,317,336,344,350,411,417,433,441,447,508,515,525-526,547,552,554,589,597,603,664,666,671,673,682-692,694,699,701,713-764,812-813,829,837,843,904,906,922,930,936,997,999-1000,1016,1024,1030,1091,1110,1118,1124,1185,1191,1207,1215,1221,1282,1289,1299-1300,1321,1326,1328,1363,1371,1377,1438,1440,1445,1447,1456-1466,1468,1473,1475,1488-1530
+packages/cli/docs/zh-CN/reference/api/reader.md
+  s_6c5624fa96c12e::t_fe19da7a392087 333,350,358,364,382,384,401,409,415,433,451,459,465,501,509,515,551,559,565,583,603,611,617,636,642,664,672,678,698-705,833,854,862,868,929,945,953,959,1020,1028-1033,1059,1067,1073,1134,1136,1141,1143,1152-1154,1171,1192,1200,1206,1267,1283,1291,1297,1358,1366-1371,1373-1382,1397,1405,1411,1472-1492,1495-1498,1501-1513,1528,1536,1542,1603-1604,1619,1627,1633,1694-1698,1700-1701,1713,1727,1735,1741,1802-1803,1817,1825,1831,1892,1907,1915,1921,1997,2005,2011,2087,2095,2101,2162,2179,2187,2193,2255,2261,2279,2287,2293,2356-2363,2375-2379
+packages/cli/docs/zh-CN/reference/api/solid-outline.md
+  s_6c5624fa96c12e::t_b215507b7adf50 71,74
+packages/cli/docs/zh-CN/reference/api/solid.md
+  s_6c5624fa96c12e::t_2f2be6d4221ef5 42
+packages/cli/docs/zh-CN/reference/api/web-application.md
+  s_6c5624fa96c12e::t_ceaa13cd8e6477 29,31
+packages/cli/docs/zh-CN/reference/api/web-context-bridge.md
+  s_6c5624fa96c12e::t_2517f3376895c8 41,64,70,74-75
+packages/cli/docs/zh-CN/reference/api/web-runtime.md
+  s_6c5624fa96c12e::t_c1114800b0448a 33,83,85-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e10acd31d97c8df865e933f6bc4b36ba53b836fc",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+scripts/prepare-react-island-benchmark.mjs
+  s_9af15ee1996904::t_11bca50346c5b3 35-39
+docs/island-resource-benchmark.md
+  s_9af15ee1996904::t_d0ac43b5aa3e9b 1-73
+  s_9af15ee1996904::t_c3dd434f871a32 74-83,85-89,91-93,95-98
+  s_9af15ee1996904::t_fe46b253b6d921 90,94
+  s_9af15ee1996904::t_d42ac33f2ac82b 99-127
+  s_9af15ee1996904::t_72332a89db8a59 84
+scripts/bench-island-resources.mjs
+  s_9af15ee1996904::t_9b7233f2e00453 94-96
+scripts/prepare-island-benchmark.mjs
+  s_9af15ee1996904::t_f07618558b0ee3 9-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d1f42f8262d7f77f263e7b6462b03b202e689ec",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

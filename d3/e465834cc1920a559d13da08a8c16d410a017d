@@ -1,0 +1,23 @@
+docs/framework-2-architecture.md
+  s_17c499862c922b::t_7ffbdaa948d5b4 72-77
+scripts/test-pack.ts
+  s_17c499862c922b::t_7c3cf497e25666 1377
+tests/island-host.spec.ts
+  s_17c499862c922b::t_31cec3cf382136 193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3e465834cc1920a559d13da08a8c16d410a017d",
+  "prompts": {},
+  "sessions": {
+    "s_17c499862c922b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23ef9-e70f-77b3-942f-9994c79ab9fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

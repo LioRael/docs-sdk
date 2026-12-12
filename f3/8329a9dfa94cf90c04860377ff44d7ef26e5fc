@@ -1,0 +1,35 @@
+tests/git-source.test.ts
+  s_34df4e8eda88a6::t_e68afe6a6cc5b4 249,267-268,272,284,292
+  s_34df4e8eda88a6::t_d8fb8f8502bd52 253,262-266,269,271,273-274,282-283,285-291,294-295,297,299-301,304-312,317,319,325-326,328-329,331-336,344-348
+packages/cli/src/source-operations.ts
+  s_34df4e8eda88a6::t_635fcadacdcc4d 70,73-78
+  s_34df4e8eda88a6::t_4bd9125ad46998 92-94,105-107,109,115
+.changeset/select-pinned-provider-inputs.md
+  s_34df4e8eda88a6::t_5399385d85a05b 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_a42f0ec8aee803 61
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_a42f0ec8aee803 200-218
+  s_34df4e8eda88a6::t_df39b7437adb6e 219
+examples/content/src/git-api.ts
+  s_34df4e8eda88a6::t_90a87e677d95d6 1-19
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_5399385d85a05b 204-222
+  s_34df4e8eda88a6::t_e68afe6a6cc5b4 223
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f38329a9dfa94cf90c04860377ff44d7ef26e5fc",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

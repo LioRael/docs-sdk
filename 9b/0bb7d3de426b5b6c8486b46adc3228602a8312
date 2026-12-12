@@ -1,0 +1,50 @@
+apps/web/content/pages/sdk/linker.md
+  s_6a569441ce4074::t_7f9b66a36963ca 3,8,11-19,23,33,35,39
+apps/web/content/pages/framework/@locale=zh-CN/custom-layout.md
+  s_6a569441ce4074::t_03928b984de46e 46-47
+  s_6a569441ce4074::t_d93be0711831a0 25-43
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_6a569441ce4074::t_528458ac52b276 21,134
+apps/web/content/pages/framework/@locale=zh-CN/reading.md
+  s_6a569441ce4074::t_b876f4611826c0 10-11
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_03928b984de46e 60-88
+  s_6a569441ce4074::t_b876f4611826c0 41-59
+apps/web/content/pages/framework/custom-layout.md
+  s_6a569441ce4074::t_03928b984de46e 47-48
+  s_6a569441ce4074::t_bc529ac1004fe1 26-44
+apps/web/content/pages/sdk/@locale=zh-CN/linker.md
+  s_6a569441ce4074::t_7f9b66a36963ca 7,10-18,22,32,34,38
+apps/web/content/pages/framework/@locale=zh-CN/extensions.md
+  s_6a569441ce4074::t_03928b984de46e 33-44
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_03928b984de46e 42-89
+apps/web/content/pages/reference/diagnostics.md
+  s_6a569441ce4074::t_528458ac52b276 22,135
+apps/web/content/pages/framework/extensions.md
+  s_6a569441ce4074::t_03928b984de46e 34-45
+.changeset/shared-reading-surfaces.md
+  s_6a569441ce4074::t_b322fcc4f65ca7 1-11
+apps/web/content/pages/framework/reading.md
+  s_6a569441ce4074::t_49743c0b1891b1 11-12
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_6a569441ce4074::t_34090d58b2eff8 1291-1292
+packages/cli/README.md
+  s_6a569441ce4074::t_bc1aa66f9af58e 5-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9b0bb7d3de426b5b6c8486b46adc3228602a8312",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

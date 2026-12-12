@@ -1,0 +1,21 @@
+tests/agent-evals/run.py
+  s_3431c88dbb6dee::t_d4e2b2cf824a2c 269-270,274-275,304-306,309-322
+tests/agent-evals/tasks.py
+  s_3431c88dbb6dee::t_f5d4e4da0674a7 227-231,239-241,243-244,248-250,255-256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8e324b904a8752edfadaa1b4dbcc4ba12ac2c8c5",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

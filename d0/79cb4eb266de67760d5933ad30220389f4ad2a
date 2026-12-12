@@ -1,0 +1,23 @@
+docs/experience-architecture-acceptance.md
+  s_82470075271117::t_5dc0a428d9f06e 22
+docs/fumadocs-migration-coverage.md
+  s_82470075271117::t_f3f1b8001a72c6 3,7-9,14-17,30-31
+scripts/competitive/fumadocs-broad-migration.mjs
+  s_82470075271117::t_7e91cd103d0640 141,147-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d079cb4eb266de67760d5933ad30220389f4ad2a",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

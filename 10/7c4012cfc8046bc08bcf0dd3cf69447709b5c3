@@ -1,0 +1,21 @@
+packages/react/src/outline.ts
+  s_6c5624fa96c12e::t_57aa9e11bf4558 46-57
+scripts/framework-api-snapshot.ts
+  s_6c5624fa96c12e::t_d8022657996465 43-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "107c4012cfc8046bc08bcf0dd3cf69447709b5c3",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

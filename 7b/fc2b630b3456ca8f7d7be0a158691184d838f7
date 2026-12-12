@@ -1,0 +1,32 @@
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_440ab7fa1ac62b 17-18,22,414,440,749,752-753,757,761
+  s_34df4e8eda88a6::t_8db807cf7bb3de 23,141,416,425,431-439,441-447,545,550-551,591,746-748,750-751,758-760
+tests/openapi.test.ts
+  s_34df4e8eda88a6::t_6a921557fb94b9 711-768
+tests/fixtures/github-openapi/README.md
+  s_34df4e8eda88a6::t_e8c97add8794bf 1
+.changeset/openapi-response-headers.md
+  s_34df4e8eda88a6::t_e8c97add8794bf 1-5
+packages/openapi/README.md
+  s_34df4e8eda88a6::t_e8c97add8794bf 21-22
+tests/fixtures/github-openapi/automation-pagination.json
+  s_34df4e8eda88a6::t_ae9c798b4d427e 1-29
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_8c66604c62bd6c 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7bfc2b630b3456ca8f7d7be0a158691184d838f7",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

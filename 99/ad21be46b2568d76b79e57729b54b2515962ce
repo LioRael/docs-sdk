@@ -1,0 +1,21 @@
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_cce05507f7b9e3 7
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_cce05507f7b9e3 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "99ad21be46b2568d76b79e57729b54b2515962ce",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

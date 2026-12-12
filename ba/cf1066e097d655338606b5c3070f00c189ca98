@@ -1,0 +1,23 @@
+docs/confirmed-design-implementation.md
+  s_82470075271117::t_18d70a4c4e59b7 27-30
+skills/docs-sdk/SKILL.md
+  s_82470075271117::t_eb309d8994cb0b 16-17
+packages/cli/skills/docs-sdk/SKILL.md
+  s_82470075271117::t_1cb05da2451afd 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bacf1066e097d655338606b5c3070f00c189ca98",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

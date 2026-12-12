@@ -1,0 +1,29 @@
+tests/official-onboarding.spec.ts
+  s_7ce949f11c7d93::t_abdd10fa9117cc 5,13-16,35-53
+apps/web/content/pages/framework/_meta.json
+  s_7ce949f11c7d93::t_5cc053f6270671 2
+apps/web/content/pages/reference/_meta.json
+  s_7ce949f11c7d93::t_b3c5bf6e308773 2
+apps/web/content/pages/sdk/_meta.json
+  s_7ce949f11c7d93::t_7322d90653cc95 2
+apps/web/content/pages/site/_meta.json
+  s_7ce949f11c7d93::t_f154af6f3d4d7b 2
+apps/web/redirects.ts
+  s_7ce949f11c7d93::t_6d5295f3deef74 5,19,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d9662ace91aee78cbf91c68bff94c7de01fbdbb8",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

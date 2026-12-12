@@ -1,0 +1,41 @@
+scripts/test-pack.ts
+  s_34765956b6958a::t_e433a19778a3c4 1454-1510
+package.json
+  s_34765956b6958a::t_aa2da1d7954e6f 34
+scripts/competitive/run.mjs
+  s_34765956b6958a::t_d18f43bee06c52 24-26,42-46,52-59,65-67,136,175,183-209,213-220,223,247,249,259-297,316,329-337,350-351,364
+  s_34765956b6958a::t_f78d61146318ca 27-28,228
+  s_34765956b6958a::t_6083cc902a771c 15,229
+.github/workflows/publish.yml
+  s_34765956b6958a::t_ea4935a57f86e3 22,37-38,40-50
+apps/web/content/extensions/api-modules.ts
+  s_34765956b6958a::t_d0edeeb7495a2b 44-47,93,102-109
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_34765956b6958a::t_c54cc18053fdc4 34-35,43-46
+apps/web/content/pages/site/appearance.md
+  s_34765956b6958a::t_7952363b5f2aee 34-35,43-46
+docs/competitive-agent-benchmark.md
+  s_34765956b6958a::t_8e7d98bf2ace65 37-51
+scripts/bench-site-pair.mjs
+  s_34765956b6958a::t_1c1582cec70c0d 12-17,30,77,80-81,86,90,99-103
+scripts/bench-site.ts
+  s_34765956b6958a::t_b2865f8c0351ad 10,23,46-47,123-132,138,275
+scripts/pack-release.mjs
+  s_34765956b6958a::t_3c9ae9e6be9784 1-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "edf67356527e94c23ab8ba542ce528511669073b",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

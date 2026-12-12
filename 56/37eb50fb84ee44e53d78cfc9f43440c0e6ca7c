@@ -1,0 +1,19 @@
+tests/notion-button.spec.ts
+  s_c4731bcf6b9d28::t_f23701cbde6371 141-146,148,165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5637eb50fb84ee44e53d78cfc9f43440c0e6ca7c",
+  "prompts": {},
+  "sessions": {
+    "s_c4731bcf6b9d28": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ffd-8a5b-7b33-be65-02a9d1434193",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

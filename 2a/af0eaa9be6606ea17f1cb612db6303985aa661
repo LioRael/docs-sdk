@@ -1,0 +1,23 @@
+.changeset/hybrid-publication-and-hosts.md
+  s_82470075271117::t_f6b9599af31772 13-14
+content/pages/guide/migrate-from-fumadocs.md
+  s_82470075271117::t_0bfd62f52bba7e 44-66
+packages/cli/docs/migrate-from-fumadocs.md
+  s_82470075271117::t_3bb4ee1d53553e 40-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2aaf0eaa9be6606ea17f1cb612db6303985aa661",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

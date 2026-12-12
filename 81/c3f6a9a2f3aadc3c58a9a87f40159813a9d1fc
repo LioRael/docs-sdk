@@ -1,0 +1,45 @@
+.changeset/steady-reading-settings.md
+  s_bccb7168a41035::t_4df08730ea3505 1-6
+apps/web/docs.config.ts
+  s_bccb7168a41035::t_36bbbbce7c778b 4,54
+apps/web/site/reader-appearance/client.tsx
+  s_bccb7168a41035::t_fe9e7c2a6d7e7d 2,9,102-104,125-126,149-152,159,164,168-171,232,234,236,239-240,247,249-252,255-257,264
+apps/web/site/reader-appearance/panel.tsx
+  s_bccb7168a41035::t_b67ee0ac6306a5 20,60,63-64,71,73,76-78
+apps/web/site/reader-appearance/preferences.ts
+  s_bccb7168a41035::t_a54d2306b70c8d 1-11
+apps/web/site/reader-appearance/reader-appearance.css
+  s_bccb7168a41035::t_677b213db88923 11-13,16,126-131
+apps/web/site/reader-appearance/theme.tsx
+  s_bccb7168a41035::t_26da220eb308a9 2-3,8-10
+packages/site/assets/navigation.tsx
+  s_bccb7168a41035::t_604bb408efbd39 43
+packages/site/assets/render.tsx
+  s_bccb7168a41035::t_e35547fcc71c1e 403,520,531,876,1809
+packages/web/src/theme.ts
+  s_bccb7168a41035::t_51096bfa967822 12
+packages/web/styles/islands.css
+  s_bccb7168a41035::t_9c61aab4b5dd3b 2468,2496-2499,4018-4025,4237,4243,4263-4265,4269-4274,4276-4278,4280-4282,4284-4293,4295-4306,4344-4355
+packages/web/styles/ui-sdk-layout.css
+  s_bccb7168a41035::t_d6673958005d75 302-306
+tests/fixtures/framework-api.snapshot.json
+  s_bccb7168a41035::t_d200e56258c7ca 210
+tests/official-navigation.spec.ts
+  s_bccb7168a41035::t_b10ff21bb9cf7b 1,1263-1389,1690-1698
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "81c3f6a9a2f3aadc3c58a9a87f40159813a9d1fc",
+  "prompts": {},
+  "sessions": {
+    "s_bccb7168a41035": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263e9-8c9e-7992-b45d-b91f238cbfcc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

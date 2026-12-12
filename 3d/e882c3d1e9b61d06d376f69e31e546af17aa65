@@ -1,0 +1,21 @@
+scripts/competitive/maintenance.mjs
+  s_6a569441ce4074::t_8c99192bb1e4b9 296-301,307-309
+scripts/unsafe-types.json
+  s_6a569441ce4074::t_dcd900e5453667 5,7,9,25,30-31,34,36,44-45,47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3de882c3d1e9b61d06d376f69e31e546af17aa65",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

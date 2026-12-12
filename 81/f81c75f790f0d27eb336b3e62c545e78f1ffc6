@@ -1,0 +1,85 @@
+packages/react/src/reference-parts.ts
+  s_4fd0a46bf14a7f::t_a90aad50c6e1d1 7-11
+  s_4fd0a46bf14a7f::t_97e7978fa04c5e 5-6,12-13
+  s_4fd0a46bf14a7f::t_ed3c9af050c381 1-4,14
+packages/react/src/content-client.ts
+  s_4fd0a46bf14a7f::t_50cdfa49467455 14-15
+  s_4fd0a46bf14a7f::t_97e7978fa04c5e 6,8
+  s_4fd0a46bf14a7f::t_e043dc79d5fbd8 1-4,9-13
+  s_4fd0a46bf14a7f::t_88d9b20b7bda23 5,7
+packages/react/src/choices.ts
+  s_4fd0a46bf14a7f::t_e043dc79d5fbd8 3-4,9-10
+apps/web/content/pages/framework/_meta.json
+  s_4fd0a46bf14a7f::t_9ed5e0ba06c4f7 8
+packages/web/src/anchor-navigation.ts
+  s_4fd0a46bf14a7f::t_e043dc79d5fbd8 12-14
+  s_4fd0a46bf14a7f::t_46f13aeedfa28b 10-11
+tests/react-content.spec.ts
+  s_4fd0a46bf14a7f::t_b6a37b7dd9b764 28-29,77,93,161,183
+  s_4fd0a46bf14a7f::t_3fb6c173581f29 168
+  s_4fd0a46bf14a7f::t_9c94664cbb230f 64,70-73,79-81,125-127,129-132,199-203
+  s_4fd0a46bf14a7f::t_dc68323a077267 69
+  s_4fd0a46bf14a7f::t_be7499cc16550e 59-61,82-91,128,186-187
+  s_4fd0a46bf14a7f::t_18b85fd8d91c0a 1-27,30-58,62-63,65-68,74-76,78,92,94-124,133-160,162-167,169-182,184-185,188-198,204-217
+packages/solid/src/content.ts
+  s_4fd0a46bf14a7f::t_50cdfa49467455 8,45-48,53-54
+  s_4fd0a46bf14a7f::t_e043dc79d5fbd8 3,36,42
+apps/web/content/pages/framework/content-primitives.md
+  s_4fd0a46bf14a7f::t_dc68323a077267 1-68
+packages/react/src/content-interactive.ts
+  s_4fd0a46bf14a7f::t_a90aad50c6e1d1 42-48
+  s_4fd0a46bf14a7f::t_e043dc79d5fbd8 1-41,49-68
+packages/site/assets/accordions.tsx
+  s_4fd0a46bf14a7f::t_9ed5e0ba06c4f7 1,3,14-16,22
+  s_4fd0a46bf14a7f::t_9e2f2d9aa9e58d 10
+  s_4fd0a46bf14a7f::t_0caec149142844 23
+packages/solid/src/content-interactive.ts
+  s_4fd0a46bf14a7f::t_50cdfa49467455 1-2,6-7
+packages/react/src/accordion-panels.ts
+  s_4fd0a46bf14a7f::t_9e2f2d9aa9e58d 1-3,6-7,10-12,14,17,20,22-24
+  s_4fd0a46bf14a7f::t_97e7978fa04c5e 8,13,18
+  s_4fd0a46bf14a7f::t_9ed5e0ba06c4f7 4-5,9,15,19
+  s_4fd0a46bf14a7f::t_52a69e767477f9 16,21
+packages/react/src/reference.ts
+  s_4fd0a46bf14a7f::t_be7499cc16550e 22,27-32
+  s_4fd0a46bf14a7f::t_db3fe1e1fee122 6-17,19-21,23,25-26,34-50
+packages/react/src/content-primitives.ts
+  s_4fd0a46bf14a7f::t_e043dc79d5fbd8 1-41
+packages/react/src/progressive-accordion.ts
+  s_4fd0a46bf14a7f::t_97e7978fa04c5e 8,17,24,32-35,40
+  s_4fd0a46bf14a7f::t_9e2f2d9aa9e58d 1-2,4-7,9-12,14-15,18-19,22,25-27,36-38,42
+  s_4fd0a46bf14a7f::t_75e781937ae163 3,13,16,20-21,23,28-31,39,41
+packages/web/src/choices.ts
+  s_4fd0a46bf14a7f::t_9ed5e0ba06c4f7 44-50
+  s_4fd0a46bf14a7f::t_9e2f2d9aa9e58d 51,78-79
+packages/react/src/content.ts
+  s_4fd0a46bf14a7f::t_97e7978fa04c5e 174
+  s_4fd0a46bf14a7f::t_88cb92242fd4d8 232-233,236-237
+  s_4fd0a46bf14a7f::t_e043dc79d5fbd8 16-19,22
+  s_4fd0a46bf14a7f::t_3fb6c173581f29 10,165-167,169,171-173,175-176,179
+  s_4fd0a46bf14a7f::t_9e2f2d9aa9e58d 26,63,164,168,170,177-178
+  s_4fd0a46bf14a7f::t_50cdfa49467455 20-21
+  s_4fd0a46bf14a7f::t_3b94f399e27066 180
+packages/react/package.json
+  s_4fd0a46bf14a7f::t_ce8c3fb74ea8cc 24-27
+packages/react/src/api-request.ts
+  s_4fd0a46bf14a7f::t_132a9eb67e22c4 3,14-25,29-30
+packages/react/src/playground.ts
+  s_4fd0a46bf14a7f::t_b49d330ad3f7c3 34,37-41,63,73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "81f81c75f790f0d27eb336b3e62c545e78f1ffc6",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

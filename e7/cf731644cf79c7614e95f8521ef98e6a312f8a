@@ -1,0 +1,59 @@
+content/pages/guide/configuration.md
+  s_82470075271117::t_69f87e8aaa2849 202,221
+examples/solid-reading-themes/package.json
+  s_82470075271117::t_69f87e8aaa2849 13
+examples/reading-themes/package.json
+  s_82470075271117::t_69f87e8aaa2849 7
+packages/cli/docs/overview.md
+  s_82470075271117::t_69f87e8aaa2849 31
+scripts/test-pack.ts
+  s_82470075271117::t_69f87e8aaa2849 18,56,60,634
+examples/reading-themes/src/embedded.tsx
+  s_82470075271117::t_69f87e8aaa2849 2-3
+tests/framework-theme.test.ts
+  s_82470075271117::t_69f87e8aaa2849 6
+examples/solid-reading-themes/src/archive.tsx
+  s_82470075271117::t_69f87e8aaa2849 1
+docs/architecture-rfc-acceptance.md
+  s_82470075271117::t_69f87e8aaa2849 51,59
+content/pages/guide/overview.md
+  s_82470075271117::t_69f87e8aaa2849 41
+tests/theme.spec.ts
+  s_82470075271117::t_69f87e8aaa2849 400
+examples/solid-reading-themes/src/scrub.tsx
+  s_82470075271117::t_69f87e8aaa2849 1
+tests/reading-layouts.spec.ts
+  s_82470075271117::t_69f87e8aaa2849 78
+README.md
+  s_82470075271117::t_69f87e8aaa2849 39
+packages/cli/docs/configuration.md
+  s_82470075271117::t_69f87e8aaa2849 198,217
+scripts/competitive/reading-setup.mjs
+  s_82470075271117::t_69f87e8aaa2849 45
+packages/site-solid/src/index.ts
+  s_82470075271117::t_69f87e8aaa2849 505
+packages/solid/README.md
+  s_82470075271117::t_69f87e8aaa2849 15
+docs/confirmed-design-implementation.md
+  s_82470075271117::t_69f87e8aaa2849 19
+.changeset/remove-framework-solid.md
+  s_82470075271117::t_b175376777e643 1-6
+bun.lock
+  s_82470075271117::t_17c715855ae287 116,129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e7cf731644cf79c7614e95f8521ef98e6a312f8a",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+docs/convention-first-dx-acceptance.md
+  s_da435c7b8b0908::t_6d4a53e0f29e25 61,65-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f0f77a0742a2096842adb769bafd0b7d7eabc6a3",
+  "prompts": {},
+  "sessions": {
+    "s_da435c7b8b0908": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e45-f939-7e92-a422-668d14032362",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

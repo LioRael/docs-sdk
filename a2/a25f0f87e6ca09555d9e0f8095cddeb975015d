@@ -1,0 +1,65 @@
+.oxlintrc.json
+  s_285cddd02b189e::t_18f6f33c61d59e 11
+packages/cli/src/commands.ts
+  s_285cddd02b189e::t_acd3e63f65f9d6 602-603
+packages/create/hosts/one/build.mjs
+  s_285cddd02b189e::t_aeeda480ea92b8 1-5
+packages/create/hosts/one/bunfig.toml
+  s_285cddd02b189e::t_afd942f1776ede 1-3
+packages/create/hosts/one/dev.mjs
+  s_285cddd02b189e::t_b9bb824c8a1129 1-4
+packages/create/hosts/one/lib/docs-page.tsx
+  s_285cddd02b189e::t_3abc340f13a2e0 1-47
+packages/create/hosts/one/lib/docs.ts
+  s_285cddd02b189e::t_1588e0e99fd6a1 1-9
+packages/create/hosts/one/npmrc
+  s_285cddd02b189e::t_57c330471ca1aa 1-3
+packages/create/hosts/one/one-routes.mjs
+  s_285cddd02b189e::t_c073550d7e1736 1-5
+packages/create/hosts/one/one.config.ts
+  s_285cddd02b189e::t_75c96865080645 1-7
+packages/create/hosts/one/routes/[...slug]+ssg.tsx
+  s_285cddd02b189e::t_91c7a3ef8d7e67 1-15
+packages/create/hosts/one/routes/_layout.web.tsx
+  s_285cddd02b189e::t_11080c2217c416 1-24
+packages/create/hosts/one/routes/_middleware.ts
+  s_285cddd02b189e::t_8cf94002a52117 1-18
+packages/create/hosts/one/routes/api/agent/[...slug]+api.ts
+  s_285cddd02b189e::t_ec490144190ab8 1-7
+packages/create/hosts/one/routes/api/markdown/[...slug]+api.ts
+  s_285cddd02b189e::t_55831a189cd827 1-8
+packages/create/hosts/one/routes/api/search+api.ts
+  s_285cddd02b189e::t_f0003e6b3b8cf6 1-13
+packages/create/hosts/one/routes/resource-assets/[...path]+api.ts
+  s_285cddd02b189e::t_16e64b7ab3c721 1-7
+packages/create/hosts/one/routes/robots.txt+api.ts
+  s_285cddd02b189e::t_e6edb2c0b9a7fd 1-7
+packages/create/hosts/one/routes/sitemap.xml+api.ts
+  s_285cddd02b189e::t_e13b050cdd2efb 1-7
+packages/create/hosts/one/site/theme.ts
+  s_285cddd02b189e::t_1b32278dc4dd8a 1-3
+packages/create/hosts/one/tsconfig.json
+  s_285cddd02b189e::t_cc856b0c4c1ec7 1-16
+packages/create/src/cli.ts
+  s_285cddd02b189e::t_f984d524ee7786 8
+packages/create/src/index.ts
+  s_285cddd02b189e::t_0982aae36d8120 17,43-44,46,92-93,131-132,202-242
+tests/fixtures/framework-api.snapshot.json
+  s_285cddd02b189e::t_117b9904a7edb7 33,37,46-48,216
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a2a25f0f87e6ca09555d9e0f8095cddeb975015d",
+  "prompts": {},
+  "sessions": {
+    "s_285cddd02b189e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ce8edff-408b-471b-9482-4c0f4088984e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

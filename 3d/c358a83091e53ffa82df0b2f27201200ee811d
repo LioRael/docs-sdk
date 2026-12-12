@@ -1,0 +1,41 @@
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_8779da5669c5dc 118-119
+  s_34df4e8eda88a6::t_e52ac4dc5662d4 122
+README.md
+  s_34df4e8eda88a6::t_8779da5669c5dc 389
+tests/compact-navigation.test.ts
+  s_34df4e8eda88a6::t_8779da5669c5dc 15
+  s_34df4e8eda88a6::t_eb5acc7fe77f75 42-60,62,104,108
+.changeset/window-site-navigation.md
+  s_34df4e8eda88a6::t_f72f19a89a3663 1-6
+content/pages/guide/configuration.md
+  s_34df4e8eda88a6::t_cf19c0c0979dab 36
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_153965c47a70b6 115-116
+packages/cli/docs/configuration.md
+  s_34df4e8eda88a6::t_5d842a84ef8ee2 32
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_96dcb929093921 142,179,189-190,192,194
+packages/solid/assets/render.tsx
+  s_34df4e8eda88a6::t_d46acfc32eb3f0 48,72,84-105
+packages/solid/src/index.ts
+  s_34df4e8eda88a6::t_d8a5208fc1fb27 25
+scripts/bench-site.ts
+  s_34df4e8eda88a6::t_4550b7cdd69fe9 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3dc358a83091e53ffa82df0b2f27201200ee811d",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

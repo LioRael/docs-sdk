@@ -1,0 +1,39 @@
+packages/cli/src/load-config.ts
+  s_34df4e8eda88a6::t_e613ba94a569ee 19
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_49f669c3858029 79-80
+tests/projection.test.ts
+  s_34df4e8eda88a6::t_49f669c3858029 92
+  s_34df4e8eda88a6::t_3a9fbf95adb535 4,77-91,93-99
+packages/core/src/model.ts
+  s_34df4e8eda88a6::t_e613ba94a569ee 13,68-73,79
+packages/core/src/template.ts
+  s_34df4e8eda88a6::t_e613ba94a569ee 222,242-246,278-280
+  s_34df4e8eda88a6::t_49f669c3858029 45-55,221
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_b729e34d800ea2 650-656
+packages/cli/src/templates.ts
+  s_34df4e8eda88a6::t_e613ba94a569ee 40
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_e613ba94a569ee 738
+.changeset/template-projection-contract.md
+  s_34df4e8eda88a6::t_c071132d688249 1-7
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_baedfab36695b9 83-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "70953b24d60d58045c8041a32f478acbb1e95083",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

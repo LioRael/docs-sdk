@@ -1,0 +1,23 @@
+examples/editor/README.md
+  s_34df4e8eda88a6::t_e907671cc2c817 3
+examples/editor/src/main.tsx
+  s_34df4e8eda88a6::t_52ffccaab40448 9-10,19-20,67-89,91-97,172-174
+tests/editor.spec.ts
+  s_34df4e8eda88a6::t_8ca00e0356bb55 184-191,194,203-204,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80e7bb808f100a9ecffa9ce8c42e35d6638ee4f5",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

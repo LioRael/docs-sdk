@@ -1,0 +1,49 @@
+packages/openapi/src/index.ts
+  s_cd3d73251b851c::t_d7132cdcbe06a4 1-201
+AGENTS.md
+  s_cd3d73251b851c::t_fb19791e147bdf 43
+README.md
+  s_cd3d73251b851c::t_1f5c1d1bbb302e 21,27,39,54,126-137,147-148
+bun.lock
+  s_cd3d73251b851c::t_1c199fed91e699 10,54-61,92-93
+content/api/components.openapi.json
+  s_cd3d73251b851c::t_aa9391b2b71306 1-85
+content/evals/retrieval.json
+  s_cd3d73251b851c::t_c9532e65af8d4e 6-127
+content/project.ts
+  s_cd3d73251b851c::t_b8111504d7106d 4,43-44
+package.json
+  s_cd3d73251b851c::t_67abf9aff36477 23
+packages/core/src/contracts.ts
+  s_cd3d73251b851c::t_693f43317b8de8 69-82
+packages/openapi/LICENSE
+  s_cd3d73251b851c::t_2e4effbb8570f5 1-21
+packages/openapi/README.md
+  s_cd3d73251b851c::t_99db0864db0c20 1-11
+packages/openapi/package.json
+  s_cd3d73251b851c::t_47afaeac6fd08e 1-27
+packages/openapi/tsconfig.json
+  s_cd3d73251b851c::t_fcbd287ea4670d 1-16
+scripts/test-pack.ts
+  s_cd3d73251b851c::t_638814c8057903 13,134-135,147-149,181
+tests/openapi.test.ts
+  s_cd3d73251b851c::t_bd919c699b5456 1-88
+tsconfig.packages.json
+  s_cd3d73251b851c::t_b9a907da1d3ec9 6-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9c53c188bb6ab3f56d8201adb33704ef4355dd87",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

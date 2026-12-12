@@ -1,0 +1,24 @@
+tests/site-audit.test.ts
+  s_ffa53fe76bae4f::t_2d6555bea768c8 138-141,143
+  s_ffa53fe76bae4f::t_cf403c475dbc99 142
+packages/cli/src/site-audit.ts
+  s_ffa53fe76bae4f::t_2d6555bea768c8 292
+tests/package-islands.spec.ts
+  s_ffa53fe76bae4f::t_71ff862f48c906 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bd64cb94089d983d4854ac9ab1cc5ffa30ab6e89",
+  "prompts": {},
+  "sessions": {
+    "s_ffa53fe76bae4f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e1-9da0-7f82-8945-497304b25e66",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

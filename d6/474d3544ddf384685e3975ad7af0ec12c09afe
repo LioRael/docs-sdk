@@ -1,0 +1,29 @@
+packages/cli/src/web.ts
+  s_82470075271117::t_6a62ca6eb27261 47
+packages/core/src/source-reference.ts
+  s_82470075271117::t_3e3b9b1646ce39 2,33,39,43,46-64
+packages/site-solid/assets/examples.tsx
+  s_82470075271117::t_85d263ab0efe5d 52,60,69-74,84,154
+tests/fixtures/registered-examples/content/pages/guide/playground.mdx
+  s_82470075271117::t_c239ceb22acf7b 1-3
+tests/fixtures/registered-examples/docs.config.ts
+  s_82470075271117::t_5d389215751b6a 1,17-18
+tests/registered-examples.spec.ts
+  s_82470075271117::t_e553e547934926 81-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d6474d3544ddf384685e3975ad7af0ec12c09afe",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+packages/core/src/navigation-builder.ts
+  s_82470075271117::t_67796ddec11844 3,109-112
+  s_82470075271117::t_8bf875e38461bc 2,16-34,57,108,113-114,146-153
+packages/cli/src/config.ts
+  s_82470075271117::t_85f81a0014926e 19-21,27,86
+packages/core/src/template.ts
+  s_82470075271117::t_85f81a0014926e 24,172-173,175,181-188,190,192,381,393-394
+packages/cli/src/source-views.ts
+  s_82470075271117::t_8bf875e38461bc 1,3,20-21,34,44-45,69-77,79-81,83-84,86-89,91,93-105
+  s_82470075271117::t_67796ddec11844 82,85
+  s_82470075271117::t_64e83a65a23902 78,90
+packages/core/src/editions.ts
+  s_82470075271117::t_85f81a0014926e 112,123,199
+  s_82470075271117::t_a5acc5a78177e0 200
+packages/core/src/model.ts
+  s_82470075271117::t_85f81a0014926e 166
+packages/core/README.md
+  s_82470075271117::t_67796ddec11844 143-144
+packages/cli/src/project.ts
+  s_82470075271117::t_67796ddec11844 513-515,704
+packages/cli/src/load-config.ts
+  s_82470075271117::t_bfa88bc7218c56 7,104,112,142-148,216-217
+tests/source-views.test.ts
+  s_82470075271117::t_a132d4b6f291f1 74-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "903cd31551c95b4bd139d68a099759f575405019",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

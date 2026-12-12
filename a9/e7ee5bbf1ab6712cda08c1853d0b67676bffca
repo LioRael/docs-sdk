@@ -1,0 +1,39 @@
+packages/core/src/authoring.ts
+  s_82470075271117::t_8437c49a3063c9 5
+packages/core/src/markdown.ts
+  s_82470075271117::t_8437c49a3063c9 807-819,840,858,927
+packages/cli/src/load-config.ts
+  s_82470075271117::t_8437c49a3063c9 5,10-16,34,151-159
+tests/experience.test.ts
+  s_82470075271117::t_8437c49a3063c9 7,201-234,334-350
+  s_82470075271117::t_9b5337d033835f 754-755,759-762,767-768,773,776-785
+content/pages/guide/mdx-components.md
+  s_82470075271117::t_8437c49a3063c9 99-118
+packages/cli/src/project.ts
+  s_82470075271117::t_8437c49a3063c9 4,516-527,529-530,538,563-564,567,569-572,581-587,590-591,599-619,626,655-661
+packages/core/src/template.ts
+  s_82470075271117::t_8437c49a3063c9 4,7-8,63-78,260-263
+packages/reader/src/references.ts
+  s_82470075271117::t_8437c49a3063c9 32-35
+packages/core/src/model.ts
+  s_82470075271117::t_8437c49a3063c9 52
+  s_82470075271117::t_c9a945b48321eb 53
+packages/cli/docs/mdx-components.md
+  s_82470075271117::t_5a97647ea61146 95-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a9e7ee5bbf1ab6712cda08c1853d0b67676bffca",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

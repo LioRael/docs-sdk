@@ -1,0 +1,19 @@
+tests/site-island-preview.spec.ts
+  s_734dcfc9ba62e7::t_be70da2cb333e5 15-18,90,104,116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f8331e663748c565867f6b48df77a40247a9dd8e",
+  "prompts": {},
+  "sessions": {
+    "s_734dcfc9ba62e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d8d-fe9c-7810-be8c-f999ab040dff",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

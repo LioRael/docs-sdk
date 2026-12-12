@@ -1,0 +1,55 @@
+apps/web/content/pages/framework/extensions.md
+  s_3431c88dbb6dee::t_55a33b65275d24 21-32,73-89
+  s_3431c88dbb6dee::t_c9bfb6a18e0b75 90
+packages/core/src/catalog-sources.ts
+  s_3431c88dbb6dee::t_f2253d71b009c8 4-5,30-31,49,153,164
+  s_3431c88dbb6dee::t_862468a85e0974 42-43,45-46,50-52
+  s_3431c88dbb6dee::t_478ba980e536b0 36-41,44,48
+  s_3431c88dbb6dee::t_e064b6d5444c82 154-158
+packages/node/src/registry-source.ts
+  s_3431c88dbb6dee::t_f89895087a697f 5,7
+  s_3431c88dbb6dee::t_f2253d71b009c8 33,138-140,179,186,198,203-212,238,250,252,262
+  s_3431c88dbb6dee::t_79df9bb20f7edc 39,48,58,147
+  s_3431c88dbb6dee::t_862468a85e0974 223-227
+  s_3431c88dbb6dee::t_eebcd650c455bc 158-164,166-171,180
+  s_3431c88dbb6dee::t_13fe93f318f54c 146,148-157,172-173
+  s_3431c88dbb6dee::t_265e3073d1cd89 165
+  s_3431c88dbb6dee::t_e064b6d5444c82 141-145,174-178,181-185,216,218,233-236,257-261,302-305
+  s_3431c88dbb6dee::t_478ba980e536b0 213,217,237
+skills/docs-sdk/references/extension.md
+  s_3431c88dbb6dee::t_55a33b65275d24 11-12
+packages/cli/src/registry-install.ts
+  s_3431c88dbb6dee::t_f89895087a697f 24-25
+packages/cli/src/operations.ts
+  s_3431c88dbb6dee::t_f89895087a697f 1915
+packages/node/src/registry-catalog.ts
+  s_3431c88dbb6dee::t_f2253d71b009c8 74-78
+tests/eject.test.ts
+  s_3431c88dbb6dee::t_728fd8c09c8c0f 474-479,488
+  s_3431c88dbb6dee::t_7c554afffa9dc8 376-380,408,410,414-425,427-429,437-438,446-447,456-458,467-470
+  s_3431c88dbb6dee::t_d2cf868ccd007f 400,402-405,407,409,411-413,426,430-434,436,439-445,448-455,459-466,471-473,480-487,489-490
+  s_3431c88dbb6dee::t_a451dbcd2348de 401,406
+  s_3431c88dbb6dee::t_2b1efe8c47ea0f 435
+  s_3431c88dbb6dee::t_24ae6df5aa6ccb 491-492
+packages/node/src/snapshot-inputs.ts
+  s_3431c88dbb6dee::t_f89895087a697f 6
+packages/node/src/project.ts
+  s_3431c88dbb6dee::t_f89895087a697f 31,144-145,148-149
+  s_3431c88dbb6dee::t_7c554afffa9dc8 146-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2156acdce511cc152e14f74ddeb997d803fd916",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

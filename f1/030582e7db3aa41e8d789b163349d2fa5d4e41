@@ -1,0 +1,39 @@
+examples/cms/README.md
+  s_3431c88dbb6dee::t_721a7b13978291 3
+packages/core/src/extensions.ts
+  s_3431c88dbb6dee::t_a5599067b8008f 34,60-66,74,186-200
+  s_3431c88dbb6dee::t_e9d34198f2ca68 13
+packages/core/src/authoring.ts
+  s_3431c88dbb6dee::t_a5599067b8008f 69-79,81,133,152-156
+packages/core/src/cms-sources.ts
+  s_3431c88dbb6dee::t_721a7b13978291 349-351
+  s_3431c88dbb6dee::t_d542b35805c1a4 1-2,334-348,352-356
+examples/cms/content/extensions/notion.extension.ts
+  s_3431c88dbb6dee::t_721a7b13978291 1-8
+packages/node/src/source-session.ts
+  s_3431c88dbb6dee::t_a5599067b8008f 72-90,215,265-278,417-430
+examples/cms/docs.config.ts
+  s_3431c88dbb6dee::t_721a7b13978291 2
+packages/core/src/sources.ts
+  s_3431c88dbb6dee::t_d4aa319f6ac864 14-20
+packages/site/assets/registry/notion.extension.ts
+  s_3431c88dbb6dee::t_842dfe9eef2165 1-8
+packages/site/package.json
+  s_3431c88dbb6dee::t_30458f561d1aaf 115-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f1030582e7db3aa41e8d789b163349d2fa5d4e41",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,67 @@
+examples/next/app/api/agent/[...slug]/route.ts
+  s_ace4695c8d373d::t_8036bcec9e9414 1-6
+packages/next/src/server.ts
+  s_ace4695c8d373d::t_8036bcec9e9414 5-6,19-20,37,40,42-45,79-80,92-105
+examples/next/docs.config.ts
+  s_ace4695c8d373d::t_8036bcec9e9414 5
+packages/node/src/web-publication.ts
+  s_ace4695c8d373d::t_8036bcec9e9414 4,6,14,21,27-32
+packages/next/src/publication.ts
+  s_ace4695c8d373d::t_8036bcec9e9414 2-3,8,10-11,17-34
+tests/next.spec.ts
+  s_ace4695c8d373d::t_3cdb228981d94d 26,28
+  s_ace4695c8d373d::t_8036bcec9e9414 75-77
+  s_ace4695c8d373d::t_fe64fd2cb6b4c1 50-52,67-68,72-74,78,124-141
+examples/next/app/[[...slug]]/page.tsx
+  s_ace4695c8d373d::t_8036bcec9e9414 21-22
+examples/next/README.md
+  s_ace4695c8d373d::t_0c8747339eab3c 1-10
+examples/next/content/pages/guide/reference.mdx
+  s_ace4695c8d373d::t_16f5b51a11eb56 6-20
+examples/next/content/pages/guide/start.md
+  s_ace4695c8d373d::t_1460d618a8364d 15
+examples/next/next.config.mjs
+  s_ace4695c8d373d::t_786bc9f45a18ff 1-3,5-11
+packages/create/hosts/next/jsconfig.json
+  s_ace4695c8d373d::t_7da7914de4a5f4 1-7
+packages/create/hosts/react/server.mjs
+  s_ace4695c8d373d::t_8717bcbf6724e8 5,15,25
+packages/next/README.md
+  s_ace4695c8d373d::t_3a249401324b5f 6-7
+packages/react/src/content.ts
+  s_ace4695c8d373d::t_76b6f22e13857f 5,7,12-13,15,36-53,73-76
+packages/react/src/progressive-tabs.ts
+  s_ace4695c8d373d::t_b7662154a21327 1-42
+packages/web/src/island-adapter.ts
+  s_ace4695c8d373d::t_722f95c159a291 27,32,37
+packages/web/src/islands.ts
+  s_ace4695c8d373d::t_2b7df8811536e8 19-20,66-67
+scripts/bench-site-pair.mjs
+  s_ace4695c8d373d::t_48ae83ab70cb0f 22
+scripts/competitive/component-lifecycle.mjs
+  s_ace4695c8d373d::t_d0b65f443be2f9 9
+scripts/competitive/source-cache.mjs
+  s_ace4695c8d373d::t_47f144a3b27b9b 8
+tests/artifacts.test.ts
+  s_ace4695c8d373d::t_43e95f664f1535 76
+tests/fixtures/interrupt-store-publication.mjs
+  s_ace4695c8d373d::t_30c46c2836e796 20
+tests/island-host.spec.ts
+  s_ace4695c8d373d::t_8e85aa9e9bee45 16-17,31,40,42,45,58,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "02af1b65c3a298cc1cb24f730187fa9058deff25",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

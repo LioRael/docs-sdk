@@ -1,0 +1,21 @@
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_a5a39bea4e4c6d 95
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_c11cf2a3cc0b3e 26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b0af39b789f55d6753e3c50e4f85e9f8438a4b03",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

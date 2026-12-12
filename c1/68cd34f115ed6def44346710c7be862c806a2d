@@ -1,0 +1,36 @@
+.changeset/publication-recovery-owner.md
+  s_34df4e8eda88a6::t_f129f104211fff 1-5
+content/pages/guide/deploy.md
+  s_34df4e8eda88a6::t_f129f104211fff 116
+tests/interrupted-publication.test.ts
+  s_34df4e8eda88a6::t_f129f104211fff 7,49-88
+  s_34df4e8eda88a6::t_ed52372ca4e952 89-90
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_f129f104211fff 42
+packages/cli/docs/deploy.md
+  s_34df4e8eda88a6::t_f129f104211fff 112
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_bc4ac1ee6dfdcb 221
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_3162ecff6b0ca3 209-213
+packages/cli/src/publications.ts
+  s_34df4e8eda88a6::t_d09ee7b81194ce 3,65-78,80,83-84,89,94-97
+tests/fixtures/interrupt-store-publication.mjs
+  s_34df4e8eda88a6::t_0077d2b25d1620 1,6-7,12-13,19-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c168cd34f115ed6def44346710c7be862c806a2d",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

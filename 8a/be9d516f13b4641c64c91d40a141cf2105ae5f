@@ -1,0 +1,49 @@
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_388e00381d9b48 18,59-63
+.changeset/trace-step-limit.md
+  s_34df4e8eda88a6::t_388e00381d9b48 1-6
+examples/fumadocs/src/help.ts
+  s_34df4e8eda88a6::t_388e00381d9b48 1-29
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_388e00381d9b48 64-65
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_388e00381d9b48 131-133,144-145,232,235
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_388e00381d9b48 21,28,37
+tests/fumadocs-loader.test.ts
+  s_34df4e8eda88a6::t_388e00381d9b48 1-28
+packages/core/src/operations.ts
+  s_34df4e8eda88a6::t_388e00381d9b48 17,56-57
+examples/fumadocs/README.md
+  s_34df4e8eda88a6::t_388e00381d9b48 1-15
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_388e00381d9b48 68-69
+tests/semantic.test.ts
+  s_34df4e8eda88a6::t_388e00381d9b48 173-177
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_388e00381d9b48 147-148,150,152
+examples/fumadocs/package.json
+  s_34df4e8eda88a6::t_388e00381d9b48 1-11
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_388e00381d9b48 132
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_388e00381d9b48 48-57
+bun.lock
+  s_34df4e8eda88a6::t_7fa6c4cca47289 36-44,173-174,241-242,301-316,387-388,407-408,411-412,427-434,437-438,443-444,451-452,611-616,653-658,663-664,681-682,691-692,703-706,747-748
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8abe9d516f13b4641c64c91d40a141cf2105ae5f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

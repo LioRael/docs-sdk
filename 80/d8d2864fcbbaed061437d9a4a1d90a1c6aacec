@@ -1,0 +1,271 @@
+packages/web/src/island-preload.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 13-39,47-57,59-60,69-70,95-98,103,106-107,109-121,123-139,141-164,174-181,186-192,202-212,218-220,225-226,237-241,247-251,269,274-284,292,311-312,319-324,333-341,344-348,354-355
+  s_3431c88dbb6dee::t_40b5c42182b32b 1-12,40-46,58,61-68,71-94,99-102,104-105,108,122,140,165-173,182-185,193-201,213-217,221-224,227-236,242-246,252-268,270-273,285-291,293-310,313-318,325-332,342-343,349-353
+packages/node/src/web-adapter.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1
+  s_30498ec8267900::t_a72d7e1803c3fe 17-21,53
+packages/site/assets/render.tsx
+  s_3431c88dbb6dee::t_31e5b40652d598 1,320-323,1053-1060,1062-1063,1065,1173,1177
+  s_30498ec8267900::t_fc8ccf86f8f5d9 1045,1051-1052,1061,1064,1066,1118,1170-1172,1174-1176,1190-1191,1194-1201,1228,1492-1510
+apps/web/content/pages/framework/rendering.mdx
+  s_3431c88dbb6dee::t_31e5b40652d598 1-128,130-139
+  s_3431c88dbb6dee::t_9f9425dc71cd35 129
+tests/site.spec.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 215-217
+packages/web/src/island-adapter.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 26-28,110-114,117-122,128-133,143-144
+  s_3431c88dbb6dee::t_ba760bccd18ea6 40,48,115-116,123-127,134-142
+packages/react/src/context.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 22,33,36-37,101,104-106,108,110,117,122-123,137,139-144,146-147
+  s_30498ec8267900::t_f437d3fec72a21 34-35,107,109,136,138,145
+examples/next/app/api/island-preloads/[...slug]/route.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-6,8-9
+  s_3431c88dbb6dee::t_95bd815e92fc1f 7
+packages/site/src/dev-inspector.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 8,34-38,40-42,44-58,60-66,71-76,78,80-83,85-95,102-112,114-117,119-121,123-138,140-141,143-144,146-151,254,297
+  s_30498ec8267900::t_033cc7e5055062 5,39,43,59,67-70,77,79,84,96-101,113,118,122,139,142,145
+tests/site-island-resources.test.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-19
+  s_3431c88dbb6dee::t_da932b79d0b5ab 20-24
+examples/next/lib/docs-page.tsx
+  s_3431c88dbb6dee::t_31e5b40652d598 4-7,9-11,14,34-43,45-46
+  s_3431c88dbb6dee::t_ad7dfb481e7eaf 8,44,47,58,63,89-95
+packages/solid/src/render.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1,25-39,41-43,45-48,58-59,61,78-85,87
+  s_ffa53fe76bae4f::t_f0d3ccdfc8f382 13-14,16,40,44,86,88,106
+tests/site-island-preview.spec.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-80
+  s_3431c88dbb6dee::t_42b197f0f3f4ee 81-111
+tests/official-onboarding.spec.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 128-144
+  s_3431c88dbb6dee::t_e7bc89ffc07a0b 145-148
+tests/island-host.spec.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 121-184
+  s_3431c88dbb6dee::t_3da8549544ad58 185-213
+packages/react/src/resource-preview.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 12,14-15,24,29,35,46-49,51,53,80,98,100-105,111,113
+  s_3431c88dbb6dee::t_d48a1606d04fde 50,52,132-139
+tests/island-preload.test.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-32
+  s_3431c88dbb6dee::t_2ae8509489b09b 33-44
+packages/site/assets/client.tsx
+  s_3431c88dbb6dee::t_31e5b40652d598 2,6-7,47-58,88-90,92-102,104-106,108-125,127-128,130,132,147
+  s_30498ec8267900::t_f2e5b1b733ff82 91,103,107,129
+skills/docs-sdk/references/islands.md
+  s_3431c88dbb6dee::t_31e5b40652d598 1-9
+examples/next/content/pages/guide/profiles.mdx
+  s_3431c88dbb6dee::t_31e5b40652d598 1-4,7,9,11
+packages/site/src/server-renderer.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 207
+  s_30498ec8267900::t_aabceaa76dee12 210-217
+packages/next/README.md
+  s_3431c88dbb6dee::t_31e5b40652d598 44-49
+packages/core/src/markdown.ts
+  s_3431c88dbb6dee::t_3f2001a16c157c 2590-2594
+  s_3431c88dbb6dee::t_31e5b40652d598 46,49,70,208,247,349,362,1400,2580,2605-2606
+  s_3431c88dbb6dee::t_7ac38902cd79f7 9,2587,2607
+scripts/prepare-island-benchmark.mjs
+  s_3431c88dbb6dee::t_40b5c42182b32b 10-11,18-24,26-38,40-49,54-66,68,70-79,81-95,102-107
+  s_3431c88dbb6dee::t_31e5b40652d598 1-9,12-17,25,39,50-53,67,69,80,96-101,108-113
+packages/solid/src/theme.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 29-30,34
+  s_3431c88dbb6dee::t_40b5c42182b32b 31-33
+.changeset/island-resource-scheduling.md
+  s_3431c88dbb6dee::t_31e5b40652d598 1-9
+packages/cli/docs/framework/rendering.md
+  s_3431c88dbb6dee::t_31e5b40652d598 84,86,88-99,103,111-112,118-135
+packages/cli/skills/docs-sdk/references/islands.md
+  s_3431c88dbb6dee::t_31e5b40652d598 1-9
+scripts/bench-island-resources.mjs
+  s_3431c88dbb6dee::t_40b5c42182b32b 15-21,33,47,63-66,71-73,79,85,97,99-100,103-104,109-115,122-127,142-146,155-156,160-161,164,167-185,191-197,199-202,207-209,215-222,226-229,234-255,278-282,290-292,294-304,306-325,328-334
+  s_3431c88dbb6dee::t_31e5b40652d598 1-14,22-32,34-46,48-62,67-70,74-78,80-84,86-96,98,101-102,105-108,116-121,128-141,147-154,157-159,162-163,165-166,186-190,198,203-206,210-214,223-225,230-233,256-277,283-289,293,305,326-327,335-338
+apps/web/content/examples/storage-estimate.tsx
+  s_3431c88dbb6dee::t_31e5b40652d598 1-4,6-11,13-17
+  s_3431c88dbb6dee::t_6b1efee5ac1874 5,12
+tests/next.spec.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 382-395,397-422,490-541,561,576,578,582,587
+  s_ffa53fe76bae4f::t_6f5f395280e5aa 551-554,558-560,562-563,571-575,577,579-581,583-584,586,588,608-622
+packages/react/README.md
+  s_3431c88dbb6dee::t_31e5b40652d598 26-31
+packages/react/src/island-effects.ts
+  s_3431c88dbb6dee::t_cf8503f1797816 6,16-17,19-32,34-37
+packages/cli/skills/docs-sdk/SKILL.md
+  s_3431c88dbb6dee::t_31e5b40652d598 23
+packages/create/hosts/next/lib/docs-page.js
+  s_3431c88dbb6dee::t_31e5b40652d598 2,18,20-22
+  s_3431c88dbb6dee::t_b7f38b268d007c 16-17,19
+examples/next/content/pages/guide/start.md
+  s_3431c88dbb6dee::t_31e5b40652d598 2
+packages/next/src/client.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-9,11-16,19-32,34-65,67-68
+  s_3431c88dbb6dee::t_b04fc8e9e8736f 10,17-18,33,66
+docs/island-resource-implementation.md
+  s_3431c88dbb6dee::t_31e5b40652d598 1-7,9-28
+  s_3431c88dbb6dee::t_aa12a972516fee 8
+packages/react/src/server.ts
+  s_3431c88dbb6dee::t_78efd45c477440 1,18
+  s_3431c88dbb6dee::t_31e5b40652d598 30,35,96,323-331,333
+  s_3431c88dbb6dee::t_269ee27603d69f 112,172-173,332
+packages/web/src/content-anchors.ts
+  s_3431c88dbb6dee::t_599a79c76ce58e 129-131
+  s_3431c88dbb6dee::t_4cec333619257f 149
+packages/site/src/chunk-closure.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-7,12-27
+  s_3431c88dbb6dee::t_cf8503f1797816 8-11
+packages/web/src/island-preview.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-7,11-14,30-35,40-42,48-51,54,63-67,74-77
+  s_3431c88dbb6dee::t_40b5c42182b32b 8-10,15-29,36-39,43-47,52-53,55-62,68-73
+scripts/prepare-react-island-benchmark.mjs
+  s_3431c88dbb6dee::t_31e5b40652d598 1-22,27,41-47,52-54,59-63,70-78,81-85
+  s_3431c88dbb6dee::t_40b5c42182b32b 23-26,28-40,48-51,55-58,64-69,79-80
+packages/core/src/resource-build.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1,17,21-22
+  s_30498ec8267900::t_b03337e6a626a5 140-146,172-176
+scripts/summarize-island-benchmark.mjs
+  s_3431c88dbb6dee::t_31e5b40652d598 1-16,43-53
+  s_3431c88dbb6dee::t_40b5c42182b32b 17-42
+packages/site/src/build-profile.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 5,94-95,105-107,110-111
+  s_30498ec8267900::t_a159a38411df13 104,108-109,112-121
+packages/core/src/components.ts
+  s_3431c88dbb6dee::t_3f2001a16c157c 5
+  s_3431c88dbb6dee::t_31e5b40652d598 2-4,6,8,79-80,203-207
+  s_3431c88dbb6dee::t_fb2ca8d09a8bed 7
+docs/island-resource-benchmark.md
+  s_3431c88dbb6dee::t_31e5b40652d598 1-79,81-87,89-110,112-117,119-126,128-133
+  s_3431c88dbb6dee::t_01416dbcc21dc4 80,88,111,118,127
+packages/next/package.json
+  s_3431c88dbb6dee::t_31e5b40652d598 28-31
+packages/next/src/server.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 327-335,337-338
+  s_3431c88dbb6dee::t_78efd45c477440 21-23
+  s_3431c88dbb6dee::t_c7a252327c30fa 336,339
+packages/react/src/client.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 77
+  s_30498ec8267900::t_167f5cfe36d34d 29
+packages/next/src/build-profile.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 146-159,161-163,166-167,169
+  s_30498ec8267900::t_9165b342c70473 140-142,168,175-176
+examples/next/lib/preview.tsx
+  s_3431c88dbb6dee::t_31e5b40652d598 11-12,34-37
+  s_30498ec8267900::t_55613e67321b14 26,33,38,41
+packages/site/assets/components.tsx
+  s_3431c88dbb6dee::t_31e5b40652d598 10
+  s_3431c88dbb6dee::t_a82815ef0f5ca7 42-43,45-53,55-64
+packages/web/package.json
+  s_3431c88dbb6dee::t_31e5b40652d598 60-63,68-71
+packages/site/assets/examples.tsx
+  s_3431c88dbb6dee::t_31e5b40652d598 20,22,279,285,294,325,381,421-422,442,453,494-503
+  s_30498ec8267900::t_88907204e11e84 504-527,534
+packages/react/src/content.ts
+  s_3431c88dbb6dee::t_78efd45c477440 53-58
+  s_3431c88dbb6dee::t_31e5b40652d598 92-96,98-102,104-110,112-119,122,217,219-220,222,224-226,268-269,278-281,285,314,343,425,427-443,445-451,453-461,463,482,510-511,513,582-583,593-594
+  s_3431c88dbb6dee::t_87c954eb7af566 7-8,97,103,111,218,221,223,426,444,452,630-631
+packages/site/src/site-server.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 57
+  s_ffa53fe76bae4f::t_b5961cd7a295d4 65
+packages/web/src/island-plan.ts
+  s_3431c88dbb6dee::t_40b5c42182b32b 9-15,20-23,28,30-33
+  s_3431c88dbb6dee::t_31e5b40652d598 1-8,16-19,24-27,29,34-39
+packages/web/src/islands.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1,4-16,21-22,34,36-41,61-67,70-72,101,106-107,118-139,141-143,145-165,169,175,177-178,184-189,192-201,208-212,217,231-232,242,244-245,247,251-255,257,269-271,274-278,288
+  s_ffa53fe76bae4f::t_79c94236c8024f 286-287,289-298
+packages/core/src/model.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 57-69,76-77
+  s_30498ec8267900::t_c7376167976abd 82,104,282-284
+apps/web/content/examples/storage-estimate.component.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-10
+packages/react/src/island-head.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-9,12-15
+  s_3431c88dbb6dee::t_cf8503f1797816 10-11
+packages/create/hosts/next/app/api/island-preloads/[...slug]/route.js
+  s_3431c88dbb6dee::t_31e5b40652d598 1-6,8-9
+  s_3431c88dbb6dee::t_2a68961f9e3ac9 7
+packages/site/assets/island-plan.ts
+  s_3431c88dbb6dee::t_cf8503f1797816 5-9,21-25,28-36,42-45,47-51,57-62,69-134,136,139-142,150-153,157,161-166
+  s_3431c88dbb6dee::t_31e5b40652d598 1-4,10-20,26-27,37-41,46,52-56,63-68,135,137-138,143-149,154-156,158-160,167-168
+packages/web/src/resource-preview.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1-3,6-123,129,140-141
+  s_ffa53fe76bae4f::t_77ba42ed16cb89 142-144,173-175
+scripts/bench-static-server.mjs
+  s_3431c88dbb6dee::t_31e5b40652d598 15
+  s_ffa53fe76bae4f::t_17f67f1617174a 45
+scripts/test-framework-pack.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 296-304,306-317,319,322,427-444
+  s_3431c88dbb6dee::t_9bf30150c0f93d 305,318,320-321,366,421
+examples/next/site/vue-preview.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1
+packages/react/src/island-resources.ts
+  s_3431c88dbb6dee::t_cf8503f1797816 7-13
+  s_3431c88dbb6dee::t_31e5b40652d598 1-6,14-18
+skills/docs-sdk/SKILL.md
+  s_3431c88dbb6dee::t_31e5b40652d598 23
+tests/registered-examples.spec.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 237
+  s_3431c88dbb6dee::t_658f6eac1f89d5 238-239
+tests/source-references.test.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 131-132
+  s_3431c88dbb6dee::t_85fa0f8e728443 76
+tests/resources.test.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 477-495
+  s_3431c88dbb6dee::t_7642b7b23072c8 496-507
+packages/core/src/source-reference.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 216,239,249-252,265-266
+  s_30498ec8267900::t_6b39f58141da5c 18-27,253-254,262-264,267-268,328
+packages/site/README.md
+  s_3431c88dbb6dee::t_31e5b40652d598 12-17
+packages/node/src/project.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 1096-1097
+  s_30498ec8267900::t_3b0434fa65de27 1081-1086,1095,1098-1111,1116,1118,1127
+examples/next/content/pages/guide/profile-variants.mdx
+  s_3431c88dbb6dee::t_31e5b40652d598 1-8
+packages/react/src/playground.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 25-29,31,34,41-42,57-58,72-77,79,92-93,98-99,101-109,116,118-120
+  s_3431c88dbb6dee::t_71ff20b29a50d8 7,30,78,110-115,117,121,146
+packages/site/src/adapter.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 43-44,420,453-457,729,897,946,953-955,957,1115-1142
+  s_3431c88dbb6dee::t_5d3fdef46f9187 956,958,1096,1098-1102,1114,1143-1151,1157-1161
+packages/site/assets/virtual.d.ts
+  s_3431c88dbb6dee::t_31e5b40652d598 23,26-28
+  s_30498ec8267900::t_86a310b3edcab8 25,29
+examples/next/docs.config.ts
+  s_3431c88dbb6dee::t_e3bd04b0fa46a2 18
+packages/site/assets/routes.ts
+  s_30498ec8267900::t_80d51b374879a6 10
+packages/site/src/web.ts
+  s_ffa53fe76bae4f::t_ee7991ead73da0 96-101,199,271
+tests/mdx-components.test.ts
+  s_ffa53fe76bae4f::t_e88b0e4f54cc7e 40,51,84-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80d8d2864fcbbaed061437d9a4a1d90a1c6aacec",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_ffa53fe76bae4f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e1-9da0-7f82-8945-497304b25e66",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

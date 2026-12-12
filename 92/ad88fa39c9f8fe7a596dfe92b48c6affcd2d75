@@ -1,0 +1,27 @@
+tests/web-cache.test.ts
+  s_34df4e8eda88a6::t_6c8845c7d6b0a6 52-54,59-60,63,74-77,160-164,168-169,172,186-189,194,202-204
+.changeset/capture-web-url-assets.md
+  s_34df4e8eda88a6::t_a6d463109202d6 1-6
+content/pages/guide/configuration.md
+  s_34df4e8eda88a6::t_ae71b72b2f71d5 118
+packages/cli/docs/configuration.md
+  s_34df4e8eda88a6::t_e0655ebb430fde 114
+packages/solid/src/index.ts
+  s_34df4e8eda88a6::t_b409147f5f4dc8 2,4,66,68,71,75-79,81,83-91,98,107,151,169-172,174,177-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92ad88fa39c9f8fe7a596dfe92b48c6affcd2d75",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

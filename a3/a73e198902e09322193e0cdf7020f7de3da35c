@@ -1,0 +1,22 @@
+tests/embedded-solid.spec.ts
+  s_7ce949f11c7d93::t_7d66ad332977a9 23-24,27
+  s_7ce949f11c7d93::t_46442f3d238ffd 22
+apps/playground/content/pages/guide/overview.md
+  s_7ce949f11c7d93::t_50119ab721fd81 13-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a3a73e198902e09322193e0cdf7020f7de3da35c",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

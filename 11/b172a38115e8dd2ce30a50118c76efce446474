@@ -1,0 +1,32 @@
+tests/compact-navigation.test.ts
+  s_3431c88dbb6dee::t_e3278e4a824003 39-40
+examples/fumadocs/content/support/terms.mdx
+  s_3431c88dbb6dee::t_e3278e4a824003 7
+.prettierignore
+  s_3431c88dbb6dee::t_e3278e4a824003 28-29
+tests/content-json.test.ts
+  s_3431c88dbb6dee::t_e3278e4a824003 108,234
+tests/eject.test.ts
+  s_3431c88dbb6dee::t_e3278e4a824003 71,88
+tests/pages.test.ts
+  s_3431c88dbb6dee::t_e3278e4a824003 147-149
+  s_3431c88dbb6dee::t_b9a56cb91ab91b 150-151
+tests/public.test.ts
+  s_3431c88dbb6dee::t_e3278e4a824003 223-224,237,251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "11b172a38115e8dd2ce30a50118c76efce446474",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

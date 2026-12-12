@@ -1,0 +1,46 @@
+packages/core/src/folder-defaults.ts
+  s_6a569441ce4074::t_b596d530b9569d 11,50
+packages/core/src/navigation-builder.ts
+  s_6a569441ce4074::t_851ff4a3531283 114-117,119,341,624
+  s_6a569441ce4074::t_b596d530b9569d 112,120-121
+  s_6a569441ce4074::t_c8eff4a8163e3d 113,118
+packages/core/src/pages.ts
+  s_6a569441ce4074::t_851ff4a3531283 23,130-132,138-139,144-145,147,662,670-676,885-888,890-892,901-903,924-935,937-942,947,954-955,962-966,977,1062
+  s_6a569441ce4074::t_5ea2747353faf5 12,133-137,146,889,893-900,904-923,936,978,1038-1047,1055-1061
+examples/next/content/pages/guide/reference-inputs/receiver-workshop/_meta.json
+  s_6a569441ce4074::t_3a9bea2967f0c1 1-15
+packages/node/src/access-publication.ts
+  s_6a569441ce4074::t_eb57cfc6762135 268-286,295,297,299
+packages/node/src/folder-metadata.ts
+  s_6a569441ce4074::t_b54f1e8e60843e 3,98,100-120,124
+packages/node/src/load-config.ts
+  s_6a569441ce4074::t_b365f908e4130d 159-161
+packages/node/src/project-discovery.ts
+  s_6a569441ce4074::t_cc90e09bab7ff8 336-386
+packages/node/src/project.ts
+  s_6a569441ce4074::t_343f03e1a2e4e4 26,308,463-466,602,732,735-736,738,741
+packages/node/src/web.ts
+  s_6a569441ce4074::t_901bac234916ff 81,473-476,749,752,756
+tests/embedded-solid.spec.ts
+  s_6a569441ce4074::t_27795262ef5296 118-122
+tests/fixtures/reference-publication.ts
+  s_6a569441ce4074::t_fd85fb73f809a6 164
+tests/navigation-conventions.test.ts
+  s_6a569441ce4074::t_0110ded45a6c9a 390-461
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "97982fb8f15e4072ffc296c89eeb75b4bb59f262",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

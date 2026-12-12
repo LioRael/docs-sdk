@@ -1,0 +1,20 @@
+tests/site-island-resources.test.ts
+  s_38a8040b0df9c7::t_526b85d781b512 92
+  s_38a8040b0df9c7::t_5cfb8e46eadddb 93-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "69f5b28e2fa4b95e6ad6b35b458319a81438cb2d",
+  "prompts": {},
+  "sessions": {
+    "s_38a8040b0df9c7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ab2-9b78-7020-8472-999ef40c965d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

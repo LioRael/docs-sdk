@@ -1,0 +1,51 @@
+docs/thousand-page-build.md
+  s_82470075271117::t_1198f88468a0b5 85-88
+examples/fumadocs/README.md
+  s_82470075271117::t_52d9ebb782688c 35-36
+packages/cli/README.md
+  s_82470075271117::t_34669f074053cf 81-82
+packages/cli/skills/docs-sdk/SKILL.md
+  s_82470075271117::t_ec2888046033e1 17-20
+packages/cli/src/dependency-adapter.ts
+  s_82470075271117::t_71a06702790323 1,9-10,24-25,27-30,32,47-56,63,70
+packages/cli/src/dependency.ts
+  s_82470075271117::t_7f6c3e082d358d 16,32
+packages/cli/src/workbench-http.ts
+  s_82470075271117::t_93cfb62f9f7cd4 10
+packages/core/src/markdown.ts
+  s_82470075271117::t_982b221fe6b4ae 36
+packages/reader/src/module.ts
+  s_82470075271117::t_0b6d2d9e9d2ce7 130,135,143
+packages/site-solid/assets/workbench.tsx
+  s_82470075271117::t_7a44691cff0f41 1,61-94,105,148-150,179
+packages/typescript/src/declarations.ts
+  s_82470075271117::t_aa3d32e00f0d46 1-37
+packages/typescript/src/index.ts
+  s_82470075271117::t_421c4e951ca471 251-252
+scripts/competitive/component-lifecycle.mjs
+  s_82470075271117::t_0973c059afe9b8 1-109
+scripts/competitive/fumadocs-adoption.mjs
+  s_82470075271117::t_3c2b000dbff46d 1-100
+skills/docs-sdk/SKILL.md
+  s_82470075271117::t_7a23793fbf5c0b 17-20
+tests/experience.test.ts
+  s_82470075271117::t_076f73fea4792f 8,473,486-494
+tests/workbench.spec.ts
+  s_82470075271117::t_57be16a3bff57f 61-65,75-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6afb0ad434c7fe2c96039ba3273603e590dd0716",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

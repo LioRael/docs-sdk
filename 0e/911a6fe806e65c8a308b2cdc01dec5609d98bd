@@ -1,0 +1,19 @@
+package.json
+  s_aa90a7cb644d15::t_93821acbe11d9b 33,40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e911a6fe806e65c8a308b2cdc01dec5609d98bd",
+  "prompts": {},
+  "sessions": {
+    "s_aa90a7cb644d15": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24302-0bd2-76c0-982c-1aaba23458b0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

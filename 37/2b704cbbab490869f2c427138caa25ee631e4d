@@ -1,0 +1,40 @@
+.changeset/config.json
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 1-19
+packages/core/package.json
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 10-14
+.github/workflows/publish.yml
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 1-66
+packages/cli/package.json
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 10-14
+packages/openapi/package.json
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 10-14
+README.md
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 57-64
+packages/typescript/package.json
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 10-14
+packages/create/package.json
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 10-14
+packages/solid/package.json
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 10-14
+package.json
+  s_cdd3ab8c936c47::t_8e9bd6a378f84b 26
+  s_cdd3ab8c936c47::t_dd4420133047b2 38
+bun.lock
+  s_cdd3ab8c936c47::t_c8f56458f819f0 16,112-145,224-229,238-239,330-331,368-373,386-389,402-407,548-549,586-587,592-595,604-605
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "372b704cbbab490869f2c427138caa25ee631e4d",
+  "prompts": {},
+  "sessions": {
+    "s_cdd3ab8c936c47": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21da4-331f-7903-8e22-991f9a36a849",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

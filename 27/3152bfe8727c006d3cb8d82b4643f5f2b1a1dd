@@ -1,0 +1,68 @@
+tests/official-ui-reference.spec.ts
+  s_36a3852ed28b3e::t_9d4fd93c1fdd1c 889,1045-1046,1049-1050,1060,1062,1067-1072,1103-1111,1113,1214
+  s_36a3852ed28b3e::t_5ce7e5bd85058d 7,9
+  s_36a3852ed28b3e::t_9a5d25e7a1cf8a 8,17-23,70,74-75,85-87,1125-1130
+  s_36a3852ed28b3e::t_55a5532defcf3b 1135-1151,1194,1196,1198
+tests/site.spec.ts
+  s_36a3852ed28b3e::t_9d4fd93c1fdd1c 359-361,363
+  s_36a3852ed28b3e::t_0f83b4303a4be2 52,134-137
+tests/official-navigation.spec.ts
+  s_36a3852ed28b3e::t_9d4fd93c1fdd1c 1
+tests/web-foundation.test.ts
+  s_36a3852ed28b3e::t_b92dd997b11781 350-351,354,357-358,374-381
+tests/dev.test.ts
+  s_36a3852ed28b3e::t_9d4fd93c1fdd1c 4,319,329
+tests/official-examples.test.ts
+  s_36a3852ed28b3e::t_9a50b2296b04b8 18-19,32-42,50-61,133-136,142-150,168,172,177-188
+  s_36a3852ed28b3e::t_14b9236c824dac 189
+tests/public.test.ts
+  s_36a3852ed28b3e::t_118b02b1512a44 3,26,28-31,73,86,141,172,192-203,205
+tests/page-actions.spec.ts
+  s_36a3852ed28b3e::t_4ce349c3c28229 44-45
+  s_36a3852ed28b3e::t_b92dd997b11781 2,6,10-12,14,16,36-43,46-51,55,59-66
+tests/projection.test.ts
+  s_36a3852ed28b3e::t_bff7113f43fe74 253-256
+tests/verified-examples.test.ts
+  s_36a3852ed28b3e::t_1d685bdf893a52 114,116,121-122,163-166
+tests/apply-safety.test.ts
+  s_36a3852ed28b3e::t_9a50b2296b04b8 17-31
+  s_36a3852ed28b3e::t_66aecc29c03b55 3,16
+tests/mcp-client.test.ts
+  s_36a3852ed28b3e::t_8826911c2e7f95 250
+tests/web-cache.test.ts
+  s_36a3852ed28b3e::t_118b02b1512a44 520
+  s_36a3852ed28b3e::t_9c726298c9523f 167-201
+tests/create.test.ts
+  s_36a3852ed28b3e::t_bff7113f43fe74 8
+  s_36a3852ed28b3e::t_b92dd997b11781 14,18
+tests/highlight.test.ts
+  s_36a3852ed28b3e::t_1d685bdf893a52 19-20
+tests/ask-ai.test.ts
+  s_36a3852ed28b3e::t_160a04958bab46 10,12-13,32,39,52,75,97
+  s_36a3852ed28b3e::t_5ce7e5bd85058d 11,16,41-43,98-100,103,107
+  s_36a3852ed28b3e::t_226bc7c400d6f0 40
+tests/framework-theme.test.ts
+  s_36a3852ed28b3e::t_1d685bdf893a52 94-96
+tests/official-onboarding.spec.ts
+  s_36a3852ed28b3e::t_b92dd997b11781 27,34,42-45,60-64,90
+tests/fixtures/page-actions-site/site/theme.tsx
+  s_36a3852ed28b3e::t_b92dd997b11781 4-7
+tests/compact-navigation.test.ts
+  s_36a3852ed28b3e::t_118b02b1512a44 3,15-16,18-22,24-25,34-39,42,64,82,85,87,90,95,102-103,105-108,110,127,150,154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "273152bfe8727c006d3cb8d82b4643f5f2b1a1dd",
+  "prompts": {},
+  "sessions": {
+    "s_36a3852ed28b3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a249b6-0482-75e2-88fb-264ed43b4aee",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

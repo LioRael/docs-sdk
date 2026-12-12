@@ -1,0 +1,62 @@
+packages/site/src/chunk-closure.ts
+  s_e920095a86a73e::t_edb43c5efec095 11-14,21,28
+packages/site/assets/search.tsx
+  s_e920095a86a73e::t_8d3b33a4d4e7db 21-28,98-99
+packages/site/src/adapter.ts
+  s_e920095a86a73e::t_862ad8cdc21638 37,1195,1204
+  s_e920095a86a73e::t_edb43c5efec095 1152,1187,1189-1194,1197-1198,1200-1203,1205,1241,1287
+  s_e920095a86a73e::t_5b8eed159c94e0 1186,1188,1196,1199,1208
+packages/site/src/dev-inspector.ts
+  s_e920095a86a73e::t_8d3b33a4d4e7db 41,52,63-82,93-100,336,400
+  s_e920095a86a73e::t_9c0cc839329a88 181
+packages/site/src/adapter-theme.ts
+  s_e920095a86a73e::t_9c0cc839329a88 34,37-40,44,47-52,54-55,77
+packages/site/assets/package-manager.ts
+  s_e920095a86a73e::t_e214e1e39e4e72 8-14
+packages/web/styles/fonts/README.md
+  s_e920095a86a73e::t_9c0cc839329a88 3,13
+packages/site/assets/scoped-context.ts
+  s_e920095a86a73e::t_e214e1e39e4e72 9
+packages/web/styles/fonts.css
+  s_e920095a86a73e::t_9c0cc839329a88 7-17,24-29,36-46,53-58
+packages/site/src/style-graph.ts
+  s_e920095a86a73e::t_862ad8cdc21638 1
+  s_e920095a86a73e::t_3068851826403c 5-11,14-19,24-27
+  s_e920095a86a73e::t_383142aaf7684f 4,12,20-23
+  s_e920095a86a73e::t_edb43c5efec095 2-3,13,28-57
+packages/site/assets/diagrams.ts
+  s_e920095a86a73e::t_345f3c32620012 9-34,36-39,42-43,51,86-99,101-103
+  s_e920095a86a73e::t_8752ca9a0a4c91 35,100
+packages/site/assets/client.tsx
+  s_e920095a86a73e::t_e214e1e39e4e72 245-251
+  s_e920095a86a73e::t_8d3b33a4d4e7db 275
+  s_e920095a86a73e::t_533e1b6b14729d 207-221,223-228
+packages/node/src/web-adapter.ts
+  s_e920095a86a73e::t_edb43c5efec095 27
+packages/site/assets/page-resources.ts
+  s_e920095a86a73e::t_a479f6e40fcd61 1-45
+packages/site/assets/routes.ts
+  s_e920095a86a73e::t_7398723e565787 10-13,18,20,26,118-168,293,306-308
+tests/official-onboarding.spec.ts
+  s_e920095a86a73e::t_7f224e1ffc7b95 152-178
+tests/site-island-resources.test.ts
+  s_e920095a86a73e::t_d8d6acb2e9ee63 3-5,28-85
+packages/site/assets/render.tsx
+  s_e920095a86a73e::t_b605615c7992b0 7,186-191,193,500-519,1882-1883,1904-1906,1908-1915
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e8a760312fa000805cd6908affdfdbca1f676149",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

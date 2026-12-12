@@ -1,0 +1,21 @@
+apps/web/content/examples/_components/storage-estimate.tsx
+  s_da77e5b6e3fb0e::t_ebd7d6e67077dc 2,9,12-13
+packages/web/styles/ui-sdk-layout.css
+  s_da77e5b6e3fb0e::t_9f2d367875864b 28,40,44-47,84-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8885845a2f6f85c19ee19317e8527d4c09719c44",
+  "prompts": {},
+  "sessions": {
+    "s_da77e5b6e3fb0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a9-69f5-73b1-8bb3-a2f7731c7043",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

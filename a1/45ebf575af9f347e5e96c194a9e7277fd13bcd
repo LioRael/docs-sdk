@@ -1,0 +1,93 @@
+packages/node/src/config.ts
+  s_3431c88dbb6dee::t_755f43c110db77 14-15,20-23
+examples/http-source/content/collections/articles.collection.ts
+  s_3431c88dbb6dee::t_f77fa652853f1f 1-17
+packages/core/src/extensions.ts
+  s_3431c88dbb6dee::t_2e8e462c24d949 42-43,220-222
+  s_3431c88dbb6dee::t_f77fa652853f1f 44
+  s_3431c88dbb6dee::t_7666dd55498af4 1-3,32-35,38-41,60-61,63-68,90-93,95-97,99-114,116,119-120,122,126-129,131-141,143-144,209-211,225
+packages/node/src/load-config.ts
+  s_3431c88dbb6dee::t_5c9953e785d407 110
+  s_3431c88dbb6dee::t_629430dbb56413 4-7,43-45,73-74,84-87,92-109,111-130,172-182,184,204-215,217,230-241,268-274,321,327
+  s_3431c88dbb6dee::t_7d7d9053fe6495 8,10-11,183,185-201,203,229,242,282-288,291-310,312,325-326,328-329,341,360
+  s_3431c88dbb6dee::t_2e8e462c24d949 315-319
+  s_3431c88dbb6dee::t_b21da8f06fe3a3 275-276,320
+packages/core/src/resources.ts
+  s_3431c88dbb6dee::t_755f43c110db77 7
+packages/core/src/access-view.ts
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 352
+packages/core/src/source-reference.ts
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 8,17-21,32-35
+  s_3431c88dbb6dee::t_6223bdf9aa73e8 36
+packages/core/src/resource-discovery.ts
+  s_3431c88dbb6dee::t_755f43c110db77 70-110
+apps/web/content/pages/framework/sources.md
+  s_3431c88dbb6dee::t_f77fa652853f1f 19,23
+skills/docs-sdk/references/extension.md
+  s_3431c88dbb6dee::t_f77fa652853f1f 7-11
+packages/site/src/web.ts
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 45,58-59,62
+packages/core/src/components.ts
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 2,49,101-106
+packages/node/src/project.ts
+  s_3431c88dbb6dee::t_5c9953e785d407 28,146,151-152,161,475-478,492
+packages/core/src/markdown.ts
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 1228,1234-1237
+packages/core/src/authoring.ts
+  s_3431c88dbb6dee::t_755f43c110db77 1
+packages/core/package.json
+  s_3431c88dbb6dee::t_7666dd55498af4 112-114
+apps/web/package.json
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 14
+packages/core/src/model.ts
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 176
+packages/core/src/project-resources.ts
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 9,14-15
+  s_3431c88dbb6dee::t_7666dd55498af4 11
+  s_3431c88dbb6dee::t_629430dbb56413 3
+  s_3431c88dbb6dee::t_755f43c110db77 1-2,4-8,10,12-13,16-50
+scripts/test-installed-extension.ts
+  s_3431c88dbb6dee::t_5c9953e785d407 25-113
+  s_3431c88dbb6dee::t_4f313c799393ea 1-24,114-123
+apps/web/content/pages/get-started/project-structure.md
+  s_3431c88dbb6dee::t_f77fa652853f1f 13-14,20
+  s_3431c88dbb6dee::t_f6ff6b46b5eb54 21
+packages/site/src/adapter.ts
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 112,120,122,130
+packages/cli/src/guide-summary.ts
+  s_3431c88dbb6dee::t_f77fa652853f1f 13
+apps/web/content/pages/framework/extensions.md
+  s_3431c88dbb6dee::t_f77fa652853f1f 7,9-23,29,31-32,39-41,45,51,82-89
+packages/node/src/project-resources.ts
+  s_3431c88dbb6dee::t_629430dbb56413 3-16,18-23,25-46,48-59,61-77,80-91,93-95,97-107
+  s_3431c88dbb6dee::t_7d7d9053fe6495 1,17,24,47,60
+  s_3431c88dbb6dee::t_c0f3d3d66422ae 2,78-79,92,96
+.changeset/quiet-content-resources.md
+  s_3431c88dbb6dee::t_71366c0d38df01 1-10
+apps/web/content/pages/reference/configuration.md
+  s_3431c88dbb6dee::t_69a4f6db474876 30,36-37
+bun.lock
+  s_3431c88dbb6dee::t_61a05403482134 229-231
+packages/cli/src/lsp.ts
+  s_3431c88dbb6dee::t_0a0bf8b1ef3405 101-102,104,561,568-569
+scripts/test-pack.ts
+  s_3431c88dbb6dee::t_ba1e58e1e6a564 13,65
+tests/resource-discovery.test.ts
+  s_3431c88dbb6dee::t_dd3bf6664064dc 1-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a145ebf575af9f347e5e96c194a9e7277fd13bcd",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+tests/theme.spec.ts
+  s_71eeba5be397e9::t_6c699d4cc2d0af 305-317
+packages/solid/assets/fumadocs.css
+  s_71eeba5be397e9::t_d5e9b9ec8acce0 22-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "65d5261771558c0359e95105b8b3427dda65cd5a",
+  "prompts": {},
+  "sessions": {
+    "s_71eeba5be397e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22370-486c-74e3-805d-379738e28022",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,71 @@
+README.md
+  s_cd3d73251b851c::t_8cc672cff09e72 44-58
+content/pages/guide/agents.md
+  s_cd3d73251b851c::t_34ef1f80d9e555 2
+content/pages/guide/getting-started.md
+  s_cd3d73251b851c::t_72c4d0b571ff27 9-23
+package.json
+  s_cd3d73251b851c::t_c183945a52b633 25-26
+packages/cli/docs/agents.md
+  s_cd3d73251b851c::t_4bf620c228d35d 1-57
+packages/cli/docs/api-reference.md
+  s_cd3d73251b851c::t_7416abbc72ed89 1-32
+packages/cli/docs/authoring.md
+  s_cd3d73251b851c::t_61ec7a15236a00 1-52
+packages/cli/docs/component-reference.md
+  s_cd3d73251b851c::t_a34fa87c404dd1 1-34
+packages/cli/docs/configuration.md
+  s_cd3d73251b851c::t_a7e9b0909f840c 1-59
+packages/cli/docs/contracts.md
+  s_cd3d73251b851c::t_f8ca3dbfd8343a 1-47
+packages/cli/docs/editions.md
+  s_cd3d73251b851c::t_be68d330a68deb 1-58
+packages/cli/docs/getting-started.md
+  s_cd3d73251b851c::t_296d8bc739510d 1-41
+packages/cli/docs/impact.md
+  s_cd3d73251b851c::t_6fc72517dde182 1-35
+packages/cli/docs/index.md
+  s_cd3d73251b851c::t_6c2e66fc0881cb 1-17
+packages/cli/docs/migrate-from-fumadocs.md
+  s_cd3d73251b851c::t_6635bec666737b 1-27
+packages/cli/docs/overview.md
+  s_cd3d73251b851c::t_38349b0ed3b3c9 1-43
+packages/cli/docs/primitives.md
+  s_cd3d73251b851c::t_cfd0d5d447dd28 1-37
+packages/cli/docs/search.md
+  s_cd3d73251b851c::t_2aafcb26b3ee78 1-53
+packages/cli/package.json
+  s_cd3d73251b851c::t_af037e58ad8665 16-18
+packages/cli/skills/docs-sdk/SKILL.md
+  s_cd3d73251b851c::t_2622de955afb8f 1-50
+scripts/package-docs.ts
+  s_cd3d73251b851c::t_b3b34afb6bdbf5 1-33
+scripts/starter.ts
+  s_cd3d73251b851c::t_aaf09bc0de0257 24-25
+scripts/test-pack.ts
+  s_cd3d73251b851c::t_a53a9be5a80bf6 158-161,192
+starter/AGENTS.md
+  s_cd3d73251b851c::t_ef9d70e3f7dec4 1-8
+tests/packaged-docs.test.ts
+  s_cd3d73251b851c::t_83174bc7e5fbb0 1-28
+tests/site.spec.ts
+  s_cd3d73251b851c::t_897959b888558b 265
+tests/starter.test.ts
+  s_cd3d73251b851c::t_421804c2af2ab1 19-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5878556a40bbc09b7773e07c625ba960ba3e58c5",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

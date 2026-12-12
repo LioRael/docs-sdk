@@ -1,0 +1,55 @@
+tests/fixtures/page-actions-site/content/pages/guide/start.md
+  s_30498ec8267900::t_826ef3fa8adf6c 1-7
+apps/web/content/pages/site/appearance.md
+  s_30498ec8267900::t_a16d85e7e2f76b 22-35
+packages/solid/styles/page-actions.css.d.ts
+  s_30498ec8267900::t_5da98e0a285954 1-2
+tests/fixtures/page-actions-site/docs.config.ts
+  s_30498ec8267900::t_826ef3fa8adf6c 1-3
+.changeset/page-actions.md
+  s_30498ec8267900::t_a16d85e7e2f76b 2,7
+packages/cli/docs/site/appearance.md
+  s_30498ec8267900::t_a16d85e7e2f76b 18-31
+packages/solid/package.json
+  s_30498ec8267900::t_5da98e0a285954 121-124
+  s_30498ec8267900::t_a0257bd9627851 117-120
+apps/web/content/pages/agent/documentation.md
+  s_30498ec8267900::t_a16d85e7e2f76b 29
+tests/page-actions.spec.ts
+  s_30498ec8267900::t_196d04a8bb0014 19-26,36-42,45-50,59-61,66-73,77-79,86-93
+  s_30498ec8267900::t_948fe762d0500d 1-18,27-35,43-44,51-58,62-65,74-76,80-85,94
+tests/fixtures/page-actions-site/site/theme.tsx
+  s_30498ec8267900::t_826ef3fa8adf6c 1-5
+packages/cli/docs/agent/documentation.md
+  s_30498ec8267900::t_a16d85e7e2f76b 25
+tests/fixtures/page-actions-site/content/pages/guide/next.md
+  s_30498ec8267900::t_826ef3fa8adf6c 1-3
+packages/site/assets/render.tsx
+  s_30498ec8267900::t_196d04a8bb0014 1423
+  s_30498ec8267900::t_826ef3fa8adf6c 1417
+packages/solid/styles/page-actions.css
+  s_30498ec8267900::t_a0257bd9627851 1-37
+packages/solid/src/page-actions.ts
+  s_30498ec8267900::t_fe768a9adbdc4e 1-41,46-52,60-64,69-75
+  s_30498ec8267900::t_196d04a8bb0014 42-45,53-59,65-68
+tests/page-actions.test.ts
+  s_30498ec8267900::t_196d04a8bb0014 25
+packages/node/src/web.ts
+  s_30498ec8267900::t_fe6758c51e2ef6 662
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "73f3373cf53531885096eaa98c94a6533de92f18",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+packages/site/assets/client.tsx
+  s_9eb5659fd3a03d::t_f30ca570e9e2a3 21,23
+  s_9eb5659fd3a03d::t_fdad92fc7c1ccc 18
+packages/site/assets/dimension-controls.tsx
+  s_9eb5659fd3a03d::t_f30ca570e9e2a3 5,29-31
+.changeset/cross-framework-document-ui.md
+  s_9eb5659fd3a03d::t_155dc1ebb2bbb3 10
+packages/site/assets/dimension-preference.tsx
+  s_9eb5659fd3a03d::t_f30ca570e9e2a3 1-18
+docs/cross-framework-document-ui.md
+  s_9eb5659fd3a03d::t_155dc1ebb2bbb3 52-66
+packages/core/package.json
+  s_9eb5659fd3a03d::t_4534b6cb89440b 7
+packages/core/src/document-reader.ts
+  s_9eb5659fd3a03d::t_07c070e9602665 1,17-24
+packages/core/src/outputs.ts
+  s_9eb5659fd3a03d::t_cb379abc701fa9 5,8
+packages/web/src/compiled-publication.ts
+  s_9eb5659fd3a03d::t_24ff8b9fadcd8d 1-2,4
+tests/react-starter.spec.ts
+  s_9eb5659fd3a03d::t_cf63846fca1604 158-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e858854e7beeb6f954b7e5f221b21cfeb8dc6083",
+  "prompts": {},
+  "sessions": {
+    "s_9eb5659fd3a03d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23982-165d-7b81-87de-e8ef133e605d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

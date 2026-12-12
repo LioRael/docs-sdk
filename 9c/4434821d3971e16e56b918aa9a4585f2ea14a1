@@ -1,0 +1,23 @@
+docs/site-minimum-footprint.md
+  s_04b4f4620746e1::t_00959110015892 20-55
+packages/site/assets/appearance-entry.ts
+  s_04b4f4620746e1::t_b50cd7a5284c15 1,19-36
+packages/site/src/adapter-theme.ts
+  s_04b4f4620746e1::t_0e3b0e7cfc2d55 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9c4434821d3971e16e56b918aa9a4585f2ea14a1",
+  "prompts": {},
+  "sessions": {
+    "s_04b4f4620746e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24370-165f-7660-bdf3-f26eddf56e9d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

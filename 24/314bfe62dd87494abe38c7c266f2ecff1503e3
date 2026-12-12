@@ -1,0 +1,35 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_f906ce7f9f6dc2 19
+tests/project-contract-rules.test.ts
+  s_34df4e8eda88a6::t_f906ce7f9f6dc2 1-28
+examples/content/content/project.ts
+  s_34df4e8eda88a6::t_364f31ea464bca 2,14-24
+packages/cli/src/check.ts
+  s_34df4e8eda88a6::t_b72e1aaca3ff7f 22-23,45
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_42edcb14f9e767 59,142
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_48558e785c3c37 9,85-86
+packages/cli/src/templates.ts
+  s_34df4e8eda88a6::t_2b66ee5a618a73 94
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_a817076d9ed641 4,139,229,235,246,270
+packages/core/src/contracts.ts
+  s_34df4e8eda88a6::t_7c315ec65c023b 170,172,175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "24314bfe62dd87494abe38c7c266f2ecff1503e3",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

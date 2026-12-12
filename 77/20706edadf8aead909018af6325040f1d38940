@@ -1,0 +1,23 @@
+.changeset/locate-native-block-errors.md
+  s_34df4e8eda88a6::t_a26e37801ffd92 1-5
+packages/core/src/content-json.ts
+  s_34df4e8eda88a6::t_b13dec04f09f08 31-50
+tests/content-json.test.ts
+  s_34df4e8eda88a6::t_ce9fb4be3f1888 37-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7720706edadf8aead909018af6325040f1d38940",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

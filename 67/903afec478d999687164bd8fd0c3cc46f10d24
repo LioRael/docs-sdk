@@ -1,0 +1,41 @@
+.changeset/shared-solid-layouts.md
+  s_9b9bf92fc6e66d::t_a0df0154fa80b5 10-11
+content/pages/guide/configuration.md
+  s_9b9bf92fc6e66d::t_45cb4b0c6c2945 221-222
+examples/reading-themes/README.md
+  s_9b9bf92fc6e66d::t_1056264bf3bdeb 18
+examples/reading-themes/src/embedded.tsx
+  s_9b9bf92fc6e66d::t_98526d4ad04ade 2-3,20,26-28
+packages/cli/docs/configuration.md
+  s_9b9bf92fc6e66d::t_48af0094a8c6f6 217-218
+packages/framework-solid/README.md
+  s_9b9bf92fc6e66d::t_b22a6e81379341 29-41
+packages/framework-solid/package.json
+  s_9b9bf92fc6e66d::t_edfadb32940471 20-21,28
+packages/framework-solid/src/theme.ts
+  s_9b9bf92fc6e66d::t_afa1b6e5478b34 37-54
+packages/framework-solid/styles/ui-sdk-layout.css
+  s_9b9bf92fc6e66d::t_f2ce8589954b48 1-20
+packages/solid/assets/render.tsx
+  s_9b9bf92fc6e66d::t_2397ac2b568bc5 6,85,223,228,346,390,425,436-437,473,477-479
+tests/framework-theme.test.ts
+  s_9b9bf92fc6e66d::t_3e3d2acce4b83e 6,34-41
+tests/reading-layouts.spec.ts
+  s_9b9bf92fc6e66d::t_f1e7bf9eade604 69-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "67903afec478d999687164bd8fd0c3cc46f10d24",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

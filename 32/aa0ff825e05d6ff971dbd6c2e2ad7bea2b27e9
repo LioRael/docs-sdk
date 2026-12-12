@@ -1,0 +1,21 @@
+.changeset/template-projection-contract.md
+  s_34df4e8eda88a6::t_2032f1e5a4b09c 6
+content/reference-collections.ts
+  s_34df4e8eda88a6::t_60dc9a348866f8 50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "32aa0ff825e05d6ff971dbd6c2e2ad7bea2b27e9",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

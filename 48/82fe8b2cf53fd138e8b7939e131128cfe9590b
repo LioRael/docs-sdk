@@ -1,0 +1,40 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_1488af3788538b 22
+tests/workflow.test.ts
+  s_34df4e8eda88a6::t_1ef89c8b994967 159-199
+  s_34df4e8eda88a6::t_bb71957c34b76d 200
+.changeset/template-impact-pages.md
+  s_34df4e8eda88a6::t_fac9c68d331ab5 1-5
+README.md
+  s_34df4e8eda88a6::t_67f0b35edd56f3 193-195
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_2679206de5922c 22,117-128
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_b565f549f71d0f 18,66-67
+packages/cli/src/guide.ts
+  s_34df4e8eda88a6::t_dfd49a4c9a6612 60
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_c4984c2493a2f2 14,128-135
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_a2057a88acda55 233-234
+packages/cli/src/templates.ts
+  s_34df4e8eda88a6::t_fa7bdd15b3a154 4,11-12,73-76,78-90,98,127,134-148
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_a13ba30d9e27ab 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4882fe8b2cf53fd138e8b7939e131128cfe9590b",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

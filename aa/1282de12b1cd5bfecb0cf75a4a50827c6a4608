@@ -1,0 +1,51 @@
+apps/web/content/pages/framework/components/examples/playground.mdx
+  s_da77e5b6e3fb0e::t_5930787f325706 12-13
+packages/web/src/labels-translations.ts
+  s_da77e5b6e3fb0e::t_7efbe5d31929c7 116-118,217-218
+  s_da77e5b6e3fb0e::t_2ef02c02dc7633 115,216
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/playground.mdx
+  s_da77e5b6e3fb0e::t_5930787f325706 11-12
+packages/site/assets/examples.tsx
+  s_da77e5b6e3fb0e::t_7efbe5d31929c7 2-11,17-18,64-66,74,123-126,175-176,178-190,192-197,199-205,207-212,340-406,408-409,411-424,426,428-443,445-463,477,481,484,507-508,510,512-517,519-531,533-539,547,598-600,616-618
+  s_da77e5b6e3fb0e::t_5930787f325706 511
+  s_da77e5b6e3fb0e::t_5db05203ba3674 42,63,67-72,191,198,206,444,509,518,532
+.changeset/playground-event-trace.md
+  s_da77e5b6e3fb0e::t_5930787f325706 1-6
+packages/web/src/labels-runtime.ts
+  s_da77e5b6e3fb0e::t_7efbe5d31929c7 114-115,163-164
+  s_da77e5b6e3fb0e::t_a28884a4bd6561 113,162
+packages/site/assets/render-artifacts.tsx
+  s_da77e5b6e3fb0e::t_7efbe5d31929c7 117,119-132
+packages/site/assets/example-trace.css
+  s_da77e5b6e3fb0e::t_bf0c222389aef3 1-32
+packages/site/assets/render-page-state.ts
+  s_da77e5b6e3fb0e::t_3270c4e47332a5 9,97-101
+packages/web/styles/site.css
+  s_da77e5b6e3fb0e::t_96489f0f1ec7e1 573,963-964,967-970,973-975,1006-1008
+tests/fixtures/framework-api.snapshot.json
+  s_da77e5b6e3fb0e::t_d020216084f513 158,174
+tests/official-ui-reference.spec.ts
+  s_da77e5b6e3fb0e::t_b82f60ea40ab43 378,389-393
+tests/site.spec.ts
+  s_da77e5b6e3fb0e::t_a7b76ab36c2816 194,201-217
+packages/cli/docs/framework/components/examples/playground.md
+  s_da77e5b6e3fb0e::t_a0553d956c5a95 7-8
+packages/cli/docs/zh-CN/framework/components/examples/playground.md
+  s_da77e5b6e3fb0e::t_6486ea71654d6b 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aa1282de12b1cd5bfecb0cf75a4a50827c6a4608",
+  "prompts": {},
+  "sessions": {
+    "s_da77e5b6e3fb0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a9-69f5-73b1-8bb3-a2f7731c7043",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

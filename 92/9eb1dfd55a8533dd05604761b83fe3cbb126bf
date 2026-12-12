@@ -1,0 +1,38 @@
+package.json
+  s_3431c88dbb6dee::t_851e37f32c1eae 14-15
+  s_3431c88dbb6dee::t_c803d6627df3a5 58-59
+.prettierignore
+  s_3431c88dbb6dee::t_851e37f32c1eae 1-29
+bun.lock
+  s_3431c88dbb6dee::t_0f3b7dd080744c 25-26,1485-1488
+.github/workflows/ci.yml
+  s_3431c88dbb6dee::t_851e37f32c1eae 34
+.vscode/settings.json
+  s_3431c88dbb6dee::t_851e37f32c1eae 1-7
+.prettierrc.json
+  s_3431c88dbb6dee::t_851e37f32c1eae 1-7,15
+  s_3431c88dbb6dee::t_97e93fc29645c7 8-14
+.editorconfig
+  s_3431c88dbb6dee::t_851e37f32c1eae 1-8
+.vscode/extensions.json
+  s_3431c88dbb6dee::t_851e37f32c1eae 1-3
+AGENTS.md
+  s_3431c88dbb6dee::t_851e37f32c1eae 21-22,42
+  s_3431c88dbb6dee::t_407d6805c6e0ea 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "929eb1dfd55a8533dd05604761b83fe3cbb126bf",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

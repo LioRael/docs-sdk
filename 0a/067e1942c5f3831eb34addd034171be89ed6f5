@@ -1,0 +1,27 @@
+.github/workflows/ci.yml
+  s_82470075271117::t_a748a9cb7eaaca 26-27
+packages/cli/src/dev-inspector.ts
+  s_82470075271117::t_de3d23edfa8bc0 1,51-56,74
+packages/core/src/diagnostics.ts
+  s_82470075271117::t_e16e5850396d1a 60-63
+packages/core/src/template.ts
+  s_82470075271117::t_2520ad0048b80b 291
+tests/experience.test.ts
+  s_82470075271117::t_badb6278ad9876 801-823
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a067e1942c5f3831eb34addd034171be89ed6f5",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

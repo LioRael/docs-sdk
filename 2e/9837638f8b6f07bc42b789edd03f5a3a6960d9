@@ -1,0 +1,31 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_874064ce8781bf 47
+examples/blog/README.md
+  s_34df4e8eda88a6::t_f407cc761a743f 14-15
+examples/blog/posts/sowing-notes.portable.json
+  s_34df4e8eda88a6::t_3826889e2ad12f 11-12,16-18
+examples/blog/src/archive.ts
+  s_34df4e8eda88a6::t_59c26ae574c6fb 10,19-21,24,26,33,36,44,62,65,68-74
+examples/blog/src/portable-text.ts
+  s_34df4e8eda88a6::t_55d49ee1ab49df 6,15,19,24,28-29,33-46,52
+examples/blog/src/site.ts
+  s_34df4e8eda88a6::t_7c2bcd07f2f852 13
+tests/blog-site.spec.ts
+  s_34df4e8eda88a6::t_42e90a04916ad7 106-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2e9837638f8b6f07bc42b789edd03f5a3a6960d9",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

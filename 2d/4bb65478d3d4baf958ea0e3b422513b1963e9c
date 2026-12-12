@@ -1,0 +1,23 @@
+packages/openapi/src/index.ts
+  s_4811c3ddcae7e8::t_0e89ff2eb6dacf 1913,1916,1920
+tests/metadata.test.ts
+  s_4811c3ddcae7e8::t_228e48cc759e82 298,300
+tests/source-cache.test.ts
+  s_4811c3ddcae7e8::t_c54b059314c8fc 360-361
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2d4bb65478d3d4baf958ea0e3b422513b1963e9c",
+  "prompts": {},
+  "sessions": {
+    "s_4811c3ddcae7e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a243a8-e60b-74a2-9cdb-23a10de40c68",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

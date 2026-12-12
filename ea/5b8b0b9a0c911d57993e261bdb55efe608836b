@@ -1,0 +1,25 @@
+tests/database-source.test.ts
+  s_c86777ada0407e::t_72636d9264e623 1-46
+examples/database/README.md
+  s_c86777ada0407e::t_72636d9264e623 1-12
+examples/database/docs.config.ts
+  s_c86777ada0407e::t_72636d9264e623 1-23
+examples/database/export.mjs
+  s_c86777ada0407e::t_72636d9264e623 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea5b8b0b9a0c911d57993e261bdb55efe608836b",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

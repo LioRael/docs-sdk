@@ -1,0 +1,25 @@
+.changeset/template-plan-result-schema.md
+  s_34df4e8eda88a6::t_c6034fd86f6d95 1-5
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_f9675e0ab5270c 101-134,328,335-336,353-354
+tests/operations.test.ts
+  s_34df4e8eda88a6::t_42298b8ed0c1dd 133-143
+tests/workflow.test.ts
+  s_34df4e8eda88a6::t_e6576af7ac5cbe 229-231,233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e15023726fe3e088f44a6b355fbd034628c1b1b6",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

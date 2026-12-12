@@ -1,0 +1,53 @@
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/variant-playground.mdx
+  s_6a569441ce4074::t_a256f53b0fbff7 50-51
+apps/web/content/pages/framework/components/examples/variant-playground.mdx
+  s_6a569441ce4074::t_bd45526b6f969c 51-52
+packages/core/src/example-set.ts
+  s_6a569441ce4074::t_d4538407bafa2c 10,69
+packages/core/src/markdown-context.ts
+  s_6a569441ce4074::t_1a38d56cfb4ffb 1-7,32,34-39,46,99-108,125-135,150,161,164-171,173-179,242-249
+packages/core/src/model.ts
+  s_6a569441ce4074::t_cd654c35280239 131
+packages/core/src/reading.ts
+  s_6a569441ce4074::t_566ca994280d11 11-12
+packages/core/src/source-reference.ts
+  s_6a569441ce4074::t_2822e0978a0e84 5-7,237,246,255,263-270,278,288,291,386,397,411-422,454-460
+packages/core/src/template.ts
+  s_6a569441ce4074::t_aa75fded8a6eb2 1064-1080
+packages/node/src/project.ts
+  s_6a569441ce4074::t_06a48158cf22aa 1,105,896-897,1831-1857,1874-1877
+packages/node/src/web-modules.ts
+  s_6a569441ce4074::t_0db58126c4ea7c 17-22,24-27,30-32,41,65
+packages/site/src/web.ts
+  s_6a569441ce4074::t_07648233943482 113-114,129-130
+tests/context-driven-projection.test.ts
+  s_6a569441ce4074::t_235d1d934b56cc 29-34,36-39,46-57,320-331
+tests/registered-examples.spec.ts
+  s_6a569441ce4074::t_8ab88d51b43479 388-444
+apps/web/docs.derivations.json
+  s_08b4b7c7d226e4::t_6a06f0245a8107 308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c221a47aeb6e47a90d4831a4b0d5f4ed4dfae245",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

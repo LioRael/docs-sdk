@@ -1,0 +1,28 @@
+scripts/packed-install.ts
+  s_6a569441ce4074::t_8da4edcd146947 19
+scripts/test-pack.ts
+  s_6a569441ce4074::t_8da4edcd146947 24,72-74,153,156-158,160-161
+  s_6a569441ce4074::t_4143b38d5a2908 190,1294,1325,1600
+.github/workflows/publish.yml
+  s_6a569441ce4074::t_8da4edcd146947 41-43,52-82,86,109-114
+scripts/pack-release.mjs
+  s_6a569441ce4074::t_8da4edcd146947 75
+scripts/release-artifacts.mjs
+  s_6a569441ce4074::t_8da4edcd146947 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8eead81b7c462ec8f0da9483e4861784e759a1ca",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

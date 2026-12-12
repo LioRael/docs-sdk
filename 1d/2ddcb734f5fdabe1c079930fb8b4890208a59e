@@ -1,0 +1,29 @@
+.changeset/openapi-transitive-field-inheritance.md
+  s_34df4e8eda88a6::t_79a695a6d63b8f 1-5
+packages/openapi/README.md
+  s_34df4e8eda88a6::t_79a695a6d63b8f 17-18
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_2010bc46f7bfde 55
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_79a695a6d63b8f 343,355-361
+  s_34df4e8eda88a6::t_e966694e9e7680 364-365
+tests/openapi.test.ts
+  s_34df4e8eda88a6::t_79a695a6d63b8f 610-613
+  s_34df4e8eda88a6::t_3c290d2cccf051 564-566,574
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1d2ddcb734f5fdabe1c079930fb8b4890208a59e",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

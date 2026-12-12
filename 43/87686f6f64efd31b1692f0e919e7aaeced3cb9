@@ -1,0 +1,26 @@
+examples/react/README.md
+  s_34df4e8eda88a6::t_e1a6d577d7de60 15
+tests/vercel-publication.test.ts
+  s_34df4e8eda88a6::t_504cc0061b55eb 5,56
+  s_34df4e8eda88a6::t_aca57d8f7f8d93 2-3,11,16-17,19-39,41,43,46-55,57-62,67-78
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_504cc0061b55eb 63
+examples/react/vercel/build.mjs
+  s_34df4e8eda88a6::t_e1a6d577d7de60 20-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4387686f6f64efd31b1692f0e919e7aaeced3cb9",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

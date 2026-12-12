@@ -1,0 +1,28 @@
+tests/theme.spec.ts
+  s_35a617958be516::t_af1d30169777e0 112,124-126,146,187-188
+  s_35a617958be516::t_fb2ce273d30556 1,149,151-158,189-190,192
+  s_35a617958be516::t_633641e4300b0a 178-186
+  s_35a617958be516::t_75a8f06683f8a8 73-111,113-123,127-145,147-148,150,159-177,191,193-201
+packages/site/assets/render.tsx
+  s_35a617958be516::t_0b5b89f2ec6e15 356-361,364
+  s_35a617958be516::t_0d6df776144e90 355,362-363,365-367,498,507-514,867,1049-1050
+packages/web/styles/islands.css
+  s_35a617958be516::t_5fb9fc43a55e71 3888-3893,3895,3899,3906-3920,3992-4005
+  s_35a617958be516::t_0a6b027bcaeac4 4006
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0272da88bc1c43298355aaafd4e82c523d3529c5",
+  "prompts": {},
+  "sessions": {
+    "s_35a617958be516": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e00c679-0488-4750-a189-db6182bb31a2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

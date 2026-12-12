@@ -1,0 +1,176 @@
+packages/cli/docs/zh-CN/reference/api/web-banner.md
+  s_30498ec8267900::t_a14222d0bfda68 1-17
+packages/web/src/image-zoom.ts
+  s_30498ec8267900::t_d75424a9279d96 1-96
+packages/solid/styles/banner.css
+  s_30498ec8267900::t_178305dfc8124c 2
+packages/web/src/banner.ts
+  s_30498ec8267900::t_d75424a9279d96 1-41
+packages/react/src/plugin-clients.ts
+  s_30498ec8267900::t_64a5a39a6b113b 1-74
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_30498ec8267900::t_3cd6e86b886828 44,209-237
+  s_30498ec8267900::t_604c30bf39476b 2
+  s_30498ec8267900::t_660f73df9688ca 238
+packages/solid/styles/image-zoom.css
+  s_30498ec8267900::t_178305dfc8124c 2
+packages/cli/docs/reference/api/react-image-zoom.md
+  s_30498ec8267900::t_a14222d0bfda68 1-13
+packages/cli/docs/reference/api/react.md
+  s_30498ec8267900::t_a14222d0bfda68 124-127
+packages/cli/docs/reference/api/web-ask-ai.md
+  s_30498ec8267900::t_a14222d0bfda68 1-13
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_30498ec8267900::t_a14222d0bfda68 43-45
+packages/react/styles/image-zoom.css.d.ts
+  s_30498ec8267900::t_319d39aecca8c4 1-2
+packages/cli/docs/reference/compatibility.md
+  s_30498ec8267900::t_a14222d0bfda68 43-45
+packages/cli/docs/zh-CN/reference/api/web-image-zoom.md
+  s_30498ec8267900::t_a14222d0bfda68 1-13
+apps/web/content/extensions/api-modules.ts
+  s_30498ec8267900::t_3cd6e86b886828 47-48,66,70,144,146,158
+packages/cli/docs/zh-CN/reference/api/react-page-actions.md
+  s_30498ec8267900::t_a14222d0bfda68 1-11
+tests/web-foundation.test.ts
+  s_30498ec8267900::t_116c1ba3f4f4e1 379-386
+examples/next/content/pages/guide/types.md
+  s_30498ec8267900::t_60cd25bdbe1f75 8-9
+.changeset/react-theme-plugins.md
+  s_30498ec8267900::t_8f43addfa9581e 1-8
+packages/web/styles/image-zoom.css
+  s_30498ec8267900::t_9c5c1ad30696c2 1-58
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_30498ec8267900::t_604c30bf39476b 2
+  s_30498ec8267900::t_3cd6e86b886828 48-50
+apps/web/content/pages/reference/compatibility.md
+  s_30498ec8267900::t_3cd6e86b886828 48-50
+packages/site/assets/ask-ai.ts
+  s_30498ec8267900::t_d75424a9279d96 1,4,6-8
+packages/cli/docs/zh-CN/reference/api/react.md
+  s_30498ec8267900::t_a14222d0bfda68 123-126
+packages/cli/docs/zh-CN/site/appearance.md
+  s_30498ec8267900::t_a14222d0bfda68 39,204-232
+  s_30498ec8267900::t_99ffe2aa8233c9 233
+packages/cli/docs/reference/api/react-ask-ai.md
+  s_30498ec8267900::t_a14222d0bfda68 1-13
+packages/react/styles/ask-ai.css.d.ts
+  s_30498ec8267900::t_319d39aecca8c4 1-2
+packages/react/package.json
+  s_30498ec8267900::t_278b798fcb840b 80-95
+  s_30498ec8267900::t_319d39aecca8c4 114-133
+packages/react/styles/page-actions.css
+  s_30498ec8267900::t_278b798fcb840b 1-2
+packages/web/styles/page-actions.css
+  s_30498ec8267900::t_9c5c1ad30696c2 1-46
+packages/cli/docs/zh-CN/index.md
+  s_30498ec8267900::t_a14222d0bfda68 168-169,178,182,256,258,270
+packages/cli/docs/zh-CN/reference/api/react-theme.md
+  s_30498ec8267900::t_a14222d0bfda68 33-36
+packages/site/assets/banner.ts
+  s_30498ec8267900::t_d75424a9279d96 1,5
+apps/web/content/extensions/api-comments.zh-CN.json
+  s_30498ec8267900::t_65169ee0efb066 473-505
+apps/web/content/pages/site/appearance.md
+  s_30498ec8267900::t_3cd6e86b886828 44,209-237
+  s_30498ec8267900::t_494157beaec990 238
+packages/cli/docs/zh-CN/reference/api/web-ask-ai.md
+  s_30498ec8267900::t_a14222d0bfda68 1-11
+packages/react/src/ask-ai.ts
+  s_30498ec8267900::t_278b798fcb840b 1-113
+packages/web/src/ask-ai.ts
+  s_30498ec8267900::t_d75424a9279d96 1-167
+packages/cli/docs/site/appearance.md
+  s_30498ec8267900::t_a14222d0bfda68 39,204-232
+  s_30498ec8267900::t_255702f46ed21a 233
+packages/cli/docs/reference/api/web-image-zoom.md
+  s_30498ec8267900::t_a14222d0bfda68 1-16
+examples/next/app/api/ask/route.ts
+  s_30498ec8267900::t_60cd25bdbe1f75 1-19
+packages/react/src/page-actions.ts
+  s_30498ec8267900::t_278b798fcb840b 1,66-67,71-75
+  s_30498ec8267900::t_64a5a39a6b113b 2-65,68-70,76-107
+examples/next/public/release-flow.svg
+  s_30498ec8267900::t_60cd25bdbe1f75 1
+packages/solid/styles/page-actions.css
+  s_30498ec8267900::t_178305dfc8124c 2
+packages/cli/docs/index.md
+  s_30498ec8267900::t_a14222d0bfda68 318-321,338-339,346-347,494-495,498-499,522-523
+packages/react/src/image-zoom.ts
+  s_30498ec8267900::t_278b798fcb840b 1-39
+packages/cli/docs/zh-CN/reference/api/react-server.md
+  s_30498ec8267900::t_a14222d0bfda68 123-126
+packages/cli/docs/reference/api/react-banner.md
+  s_30498ec8267900::t_a14222d0bfda68 1-21
+packages/web/styles/ask-ai.css
+  s_30498ec8267900::t_9c5c1ad30696c2 1-134
+packages/react/src/banner.ts
+  s_30498ec8267900::t_278b798fcb840b 1-92
+tests/next.spec.ts
+  s_30498ec8267900::t_5afb202e2634c0 106-107,728
+  s_30498ec8267900::t_9d2ebc8db16e53 701-727,729-730,732-747
+  s_30498ec8267900::t_c13d945cf99a12 731
+packages/react/styles/image-zoom.css
+  s_30498ec8267900::t_278b798fcb840b 1-2
+examples/next/app/layout.tsx
+  s_30498ec8267900::t_60cd25bdbe1f75 6-9
+packages/cli/docs/reference/api/react-page-actions.md
+  s_30498ec8267900::t_a14222d0bfda68 1-12
+packages/solid/src/banner.ts
+  s_30498ec8267900::t_178305dfc8124c 4,29,80
+packages/cli/docs/zh-CN/reference/api/react-ask-ai.md
+  s_30498ec8267900::t_a14222d0bfda68 1-11
+packages/react/styles/banner.css
+  s_30498ec8267900::t_278b798fcb840b 1-2
+packages/web/styles/banner.css
+  s_30498ec8267900::t_9c5c1ad30696c2 1-51
+packages/react/src/theme.ts
+  s_30498ec8267900::t_60cd25bdbe1f75 5,35-37
+  s_30498ec8267900::t_287d54ba4b6a20 38
+packages/cli/docs/zh-CN/reference/api/react-banner.md
+  s_30498ec8267900::t_a14222d0bfda68 1-19
+packages/cli/docs/reference/api/react-server.md
+  s_30498ec8267900::t_a14222d0bfda68 124-127
+packages/cli/docs/zh-CN/reference/api/react-image-zoom.md
+  s_30498ec8267900::t_a14222d0bfda68 1-11
+packages/react/styles/banner.css.d.ts
+  s_30498ec8267900::t_319d39aecca8c4 1-2
+packages/react/styles/page-actions.css.d.ts
+  s_30498ec8267900::t_319d39aecca8c4 1-2
+packages/web/package.json
+  s_30498ec8267900::t_178305dfc8124c 116-127,155-158
+packages/solid/styles/ask-ai.css
+  s_30498ec8267900::t_178305dfc8124c 2
+packages/site/assets/image-zoom.ts
+  s_30498ec8267900::t_d75424a9279d96 1,4,6
+packages/react/styles/twoslash.css.d.ts
+  s_30498ec8267900::t_319d39aecca8c4 1-2
+packages/cli/docs/reference/api/module-index.md
+  s_30498ec8267900::t_a14222d0bfda68 51-52,61,65,139,141,153
+examples/next/lib/docs-page.tsx
+  s_30498ec8267900::t_60cd25bdbe1f75 5,17-20,23-36,38,82
+packages/cli/docs/reference/api/react-theme.md
+  s_30498ec8267900::t_a14222d0bfda68 33-36
+packages/cli/docs/zh-CN/reference/api/module-index.md
+  s_30498ec8267900::t_a14222d0bfda68 51-52,61,65,139,141,153
+packages/react/styles/ask-ai.css
+  s_30498ec8267900::t_278b798fcb840b 1-2
+packages/cli/docs/reference/api/web-banner.md
+  s_30498ec8267900::t_a14222d0bfda68 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "218c4f1efe745fb4bdb4924a4f496aa0da8db897",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

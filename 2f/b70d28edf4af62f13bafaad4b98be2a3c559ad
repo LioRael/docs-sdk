@@ -1,0 +1,19 @@
+scripts/test-pack.ts
+  s_3944ec75547c08::t_31f9641cf05212 765
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2fb70d28edf4af62f13bafaad4b98be2a3c559ad",
+  "prompts": {},
+  "sessions": {
+    "s_3944ec75547c08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2392c-bbc0-78f0-9c0a-c90a479295bc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

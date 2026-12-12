@@ -1,0 +1,37 @@
+packages/cli/src/project.ts
+  s_ecdd1db99423ad::t_e1d75d14e34e3e 13,426-436,460,464
+packages/cli/docs/authoring.md
+  s_ecdd1db99423ad::t_42ad46304997bf 78-92
+packages/cli/src/config.ts
+  s_ecdd1db99423ad::t_e1d75d14e34e3e 3-4,24-28
+content/pages/guide/authoring.mdx
+  s_ecdd1db99423ad::t_42ad46304997bf 84-98
+README.md
+  s_ecdd1db99423ad::t_42ad46304997bf 97
+packages/core/src/frontmatter.ts
+  s_ecdd1db99423ad::t_880408bfa120d7 1-54
+packages/site/src/config.ts
+  s_ecdd1db99423ad::t_e1d75d14e34e3e 2
+tests/frontmatter-schema.test.ts
+  s_ecdd1db99423ad::t_7dffb32b125bf1 1-60
+.changeset/frontmatter-schema.md
+  s_ecdd1db99423ad::t_42ad46304997bf 1-7
+packages/core/src/index.ts
+  s_ecdd1db99423ad::t_e1d75d14e34e3e 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "488f94b7f8be9db1075ca69ac20abd6ca20617a4",
+  "prompts": {},
+  "sessions": {
+    "s_ecdd1db99423ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0a033fd-780b-453e-a97a-4c430b9c0239",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

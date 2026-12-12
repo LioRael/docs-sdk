@@ -1,0 +1,41 @@
+packages/cli/src/read-chunk.ts
+  s_34df4e8eda88a6::t_268a96aa9c3412 1-15
+content/pages/guide/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_092d25abfd8801 45-46
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_268a96aa9c3412 51,145
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_268a96aa9c3412 18-19,36,598,611,620,812-824
+  s_34df4e8eda88a6::t_5a0d3b0b9e6c4a 825
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_268a96aa9c3412 12
+.changeset/migration-file-chunks.md
+  s_34df4e8eda88a6::t_092d25abfd8801 1-5
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_268a96aa9c3412 8,449-464
+  s_34df4e8eda88a6::t_d4a7400dd93d07 465-466
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_13f484825bb600 54
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_092d25abfd8801 8-81
+packages/cli/docs/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_1581d421c497e8 41-42
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_7b3545b91e1c1f 628-646
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "511d5c6603eadc60f7b3aac046f802277ca86b0b",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

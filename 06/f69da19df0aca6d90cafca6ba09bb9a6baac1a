@@ -1,0 +1,31 @@
+.changeset/locale-alternate-identity.md
+  s_34df4e8eda88a6::t_93c0b95814fd7f 1-5
+content/pages/guide/deploy.md
+  s_34df4e8eda88a6::t_398650f4bed230 120
+examples/react/src/delivery.ts
+  s_34df4e8eda88a6::t_a11cb7b6eba132 4,9-11,35-40,42-44
+packages/cli/docs/deploy.md
+  s_34df4e8eda88a6::t_2b61db840eda48 116
+packages/core/src/navigation.ts
+  s_34df4e8eda88a6::t_0753fda1d0e51b 1,178
+tests/artifacts.test.ts
+  s_34df4e8eda88a6::t_72666c0573869f 164-167,208-213
+tests/sitemap.test.ts
+  s_34df4e8eda88a6::t_0c78eae6f94af3 40-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "06f69da19df0aca6d90cafca6ba09bb9a6baac1a",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

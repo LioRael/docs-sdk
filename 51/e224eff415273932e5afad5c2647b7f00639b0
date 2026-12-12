@@ -1,0 +1,23 @@
+packages/cli/src/operations.ts
+  s_82470075271117::t_eb0625e34fcea9 488-491
+tests/workflow.test.ts
+  s_82470075271117::t_d9f8c0187149ae 468-488
+packages/cli/src/templates.ts
+  s_82470075271117::t_eb0625e34fcea9 67-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "51e224eff415273932e5afad5c2647b7f00639b0",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,71 @@
+packages/typescript/src/index.ts
+  s_6a569441ce4074::t_bebb9ac9efd30d 128-133,152,154-155,158-160,162,178
+tests/typescript.test.ts
+  s_6a569441ce4074::t_bebb9ac9efd30d 67-84
+tests/conditional-dimensions.test.ts
+  s_6a569441ce4074::t_1c0621b7de8d1f 118-149
+packages/cli/src/cli.ts
+  s_6a569441ce4074::t_a9b2471a9eb19a 359-360,370-371
+packages/reader/src/condition.ts
+  s_6a569441ce4074::t_1c0621b7de8d1f 55-84
+packages/core/src/template.ts
+  s_6a569441ce4074::t_442035d6667e5c 1161,1327-1331
+  s_6a569441ce4074::t_a9b2471a9eb19a 1212,1225-1232
+packages/cli/src/check.ts
+  s_6a569441ce4074::t_084c31dccce143 85-87,105,118-120,181
+  s_6a569441ce4074::t_dc2b8db5c95fcd 182-183
+packages/cli/src/impact.ts
+  s_6a569441ce4074::t_084c31dccce143 54,409-419,425-427
+  s_6a569441ce4074::t_85afca55a8810c 428
+packages/cli/src/commands.ts
+  s_6a569441ce4074::t_a9b2471a9eb19a 443-444,446-456,464-465,467-473,475-480
+  s_6a569441ce4074::t_6ebaef4c8f8760 445,466
+packages/core/src/model.ts
+  s_6a569441ce4074::t_442035d6667e5c 167-172
+tests/projection.test.ts
+  s_6a569441ce4074::t_39f37f58b3f2b8 487-493,495-508
+  s_6a569441ce4074::t_3cdd1fe169ce0b 494
+packages/node/src/source-write.ts
+  s_6a569441ce4074::t_5a95b1b2f4fd6f 1-13,15,18,22-96,101-107,109-122,126
+  s_6a569441ce4074::t_81b7ca223945c1 14,108
+packages/core/src/semantic.ts
+  s_6a569441ce4074::t_442035d6667e5c 175
+packages/create/src/index.ts
+  s_6a569441ce4074::t_07b3eebc57bd19 1-2,45-51,53,64-66,73-79,169,173-175,177-186
+  s_6a569441ce4074::t_084c31dccce143 67-72
+tests/apply-safety.test.ts
+  s_6a569441ce4074::t_39f37f58b3f2b8 3-4,7-10,161-185,187-193,195-209,211-217
+  s_6a569441ce4074::t_fe03bd7bb18530 186,194,210,218
+packages/solid/src/component-reference.ts
+  s_6a569441ce4074::t_442035d6667e5c 329,341,350,358-360,362,384
+  s_6a569441ce4074::t_85018f49456802 361
+tests/create.test.ts
+  s_6a569441ce4074::t_07b3eebc57bd19 4,33-61
+  s_6a569441ce4074::t_0e6e95630efd67 62-63
+tests/commands.test.ts
+  s_6a569441ce4074::t_39f37f58b3f2b8 250-269,271-274,276-281
+  s_6a569441ce4074::t_2e07ba992172ef 270,275
+packages/openapi/src/index.ts
+  s_6a569441ce4074::t_442035d6667e5c 1593,1644,1674-1676,1678,1698,1782
+  s_6a569441ce4074::t_31819d41326d41 1677
+packages/reader/src/dimension-runtime.ts
+  s_6a569441ce4074::t_1c0621b7de8d1f 1-6,521-539,544-551,553-554,562,564,568-580,582,587-589
+tests/semantic.test.ts
+  s_6a569441ce4074::t_1271c13d4b53e3 216-245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "460f2cdcbb037caf0a1f95e745625102f416e8cc",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

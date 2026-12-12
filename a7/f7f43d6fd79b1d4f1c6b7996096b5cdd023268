@@ -1,0 +1,39 @@
+tests/official-navigation.spec.ts
+  s_08b4b7c7d226e4::t_c43339acffe3a6 86
+packages/site/assets/render.tsx
+  s_08b4b7c7d226e4::t_65be7ea79ba716 57,426-438,459
+  s_08b4b7c7d226e4::t_c43339acffe3a6 107-108,114
+  s_08b4b7c7d226e4::t_bd579d3b5ea40a 109-113
+packages/node/src/web-adapter.ts
+  s_08b4b7c7d226e4::t_c43339acffe3a6 42-43
+packages/site/src/adapter-theme.ts
+  s_08b4b7c7d226e4::t_65be7ea79ba716 80,86,88
+  s_08b4b7c7d226e4::t_c43339acffe3a6 196,236-239
+packages/web/styles/islands.css
+  s_08b4b7c7d226e4::t_65be7ea79ba716 200,314
+  s_08b4b7c7d226e4::t_90ac7902fa532f 315
+packages/site/assets/page-resources.ts
+  s_08b4b7c7d226e4::t_bd579d3b5ea40a 124-127,133-137
+  s_08b4b7c7d226e4::t_65be7ea79ba716 18
+  s_08b4b7c7d226e4::t_c43339acffe3a6 36-37,128
+packages/site/src/adapter.ts
+  s_08b4b7c7d226e4::t_c43339acffe3a6 596-607
+tests/site-island-resources.test.ts
+  s_08b4b7c7d226e4::t_c43339acffe3a6 61-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7f7f43d6fd79b1d4f1c6b7996096b5cdd023268",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

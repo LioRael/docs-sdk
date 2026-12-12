@@ -1,0 +1,34 @@
+tests/collection-view.test.ts
+  s_34df4e8eda88a6::t_bec74dc6dc96e0 3,39-49
+  s_34df4e8eda88a6::t_ecf596950735c8 50
+packages/core/src/collection-view.ts
+  s_34df4e8eda88a6::t_bec74dc6dc96e0 17,22-35,59-60,66-72,81-82
+examples/blog/src/site.ts
+  s_34df4e8eda88a6::t_bec74dc6dc96e0 2,23-29
+.changeset/collection-tag-groups.md
+  s_34df4e8eda88a6::t_bec74dc6dc96e0 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_d8ca84182e87b9 47
+examples/blog/posts/seedlings.json
+  s_34df4e8eda88a6::t_1cc28a6fa338b7 3
+packages/core/README.md
+  s_34df4e8eda88a6::t_3a903593dd6c10 39
+tests/blog-site.spec.ts
+  s_34df4e8eda88a6::t_c64dc398d45ae0 33-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3ea9382492467b50805986ef575e91bb22ab771b",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

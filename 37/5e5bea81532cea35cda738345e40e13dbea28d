@@ -1,0 +1,102 @@
+packages/solid/src/experience.tsx
+  s_6a569441ce4074::t_dffb31f869f022 15,77-79,81-83
+  s_6a569441ce4074::t_1651fc09543b59 24,99-111
+  s_6a569441ce4074::t_33ce77c6f3a751 84-86
+  s_6a569441ce4074::t_acd4cd646cc323 26-30,144-151
+packages/web/src/scoped-themes.ts
+  s_6a569441ce4074::t_dffb31f869f022 1-116
+packages/react/src/theme.ts
+  s_6a569441ce4074::t_1651fc09543b59 11,31-37
+  s_6a569441ce4074::t_3e84b4c2720f8d 38
+packages/cli/src/check.ts
+  s_6a569441ce4074::t_1651fc09543b59 15-19,62-63
+packages/node/src/web-publication.ts
+  s_6a569441ce4074::t_33ce77c6f3a751 2,26,39,142-145,148-152,154,170,193,238
+  s_6a569441ce4074::t_b17713c512d0df 1
+packages/reader/src/navigation-view.ts
+  s_6a569441ce4074::t_33ce77c6f3a751 144-158
+packages/cli/src/diagnostics.ts
+  s_6a569441ce4074::t_1651fc09543b59 11,31-32
+tests/document-surfaces.spec.ts
+  s_6a569441ce4074::t_835fe13c9f6fc9 34,40-47,189-190,216-218
+  s_6a569441ce4074::t_5162218bb27a40 219-220
+packages/solid/src/theme.tsx
+  s_6a569441ce4074::t_1651fc09543b59 23,38-44,46,48-51
+  s_6a569441ce4074::t_f0db90519ad969 13,45,47
+packages/node/src/project-symbols.ts
+  s_6a569441ce4074::t_dffb31f869f022 1,28,284-285
+packages/cli/src/workflow.ts
+  s_6a569441ce4074::t_1651fc09543b59 22,40
+  s_6a569441ce4074::t_33ce77c6f3a751 31-32,34,43-44,124-129,210,259-270,340,342,344
+packages/cli/src/lsp-service.ts
+  s_6a569441ce4074::t_1651fc09543b59 29,260-261,268-269
+packages/site/assets/react-render.ts
+  s_6a569441ce4074::t_dffb31f869f022 34
+  s_6a569441ce4074::t_3981f4bf2052cc 16-20,81-82
+packages/site/assets/render.tsx
+  s_6a569441ce4074::t_1651fc09543b59 26,49,58,126-135,384-398
+  s_6a569441ce4074::t_dffb31f869f022 54
+  s_6a569441ce4074::t_4cea5ae6e08110 23,1054
+packages/node/src/host-publication.ts
+  s_6a569441ce4074::t_33ce77c6f3a751 26
+packages/node/src/publication-plan.ts
+  s_6a569441ce4074::t_33ce77c6f3a751 1-4,6-34
+  s_6a569441ce4074::t_046a532b8ed35a 5
+packages/node/src/web.ts
+  s_6a569441ce4074::t_33ce77c6f3a751 1,675,1422,1424-1433,1597,1602-1604,1725,1773-1774,1794
+  s_6a569441ce4074::t_7c2fe6691cb5b9 1893-1901,1953
+packages/web/src/theme.ts
+  s_6a569441ce4074::t_33ce77c6f3a751 1
+  s_6a569441ce4074::t_dffb31f869f022 300-301
+  s_6a569441ce4074::t_1651fc09543b59 52-55
+packages/node/src/derivations.ts
+  s_6a569441ce4074::t_dffb31f869f022 1,12,25-26
+apps/web/content/pages/framework/@locale=zh-CN/custom-layout.md
+  s_6a569441ce4074::t_6b71256fdbad05 93-94
+apps/web/content/pages/framework/custom-layout.md
+  s_6a569441ce4074::t_eec0e787f742c3 94-95
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_e738c30eee0a25 99-100
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_fcc3968693b032 100-101
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_87768c106c7005 443,866
+packages/cli/src/operations-authoring-workflows.ts
+  s_6a569441ce4074::t_6878a16512a5be 75
+packages/node/src/build.ts
+  s_6a569441ce4074::t_ffc0140a5e9b8b 1,90-91,93-95,97,99,117
+packages/node/src/host-project.ts
+  s_6a569441ce4074::t_3054348c0875e5 1
+packages/node/src/project-analysis.ts
+  s_6a569441ce4074::t_091eef87566fa8 1-7,47-91
+packages/react/src/experience.ts
+  s_6a569441ce4074::t_36fc4db871a6f1 33-40,80-87,96,135-136
+packages/react/src/server.ts
+  s_6a569441ce4074::t_bd0a2a1d152a80 25,46-52,154-158,251-252
+packages/site/assets/render-artifacts.tsx
+  s_6a569441ce4074::t_e7c878425fc5eb 17-18,36,50,57-58,215-216,224,229
+tests/site-renderers.spec.ts
+  s_6a569441ce4074::t_63a47728c4ff23 297,337-342,414-426
+tests/verified-examples.test.ts
+  s_6a569441ce4074::t_de4f3e3bb82054 69,72,196
+tests/workflow-dx.test.ts
+  s_6a569441ce4074::t_4b2377b5a568fc 71,97-105
+tests/fixtures/framework-api.snapshot.json
+  s_6a569441ce4074::t_86b785a1565868 76,78,83,144,205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "375e5bea81532cea35cda738345e40e13dbea28d",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+examples/next/lib/docs-page.tsx
+  s_6a569441ce4074::t_e64a17bfd4e328 31
+tests/next.spec.ts
+  s_6a569441ce4074::t_f14048dc57f16d 737
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9b4bee444107a1587eaddb10d37a8582d1503184",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

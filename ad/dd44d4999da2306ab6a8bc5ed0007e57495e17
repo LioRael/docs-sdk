@@ -1,0 +1,31 @@
+skills/docs-sdk/references/setup.md
+  s_7ce949f11c7d93::t_d5a70724701d85 1-9
+skills/docs-sdk/references/verification.md
+  s_7ce949f11c7d93::t_d5a70724701d85 1-7
+skills/docs-sdk/references/migrate.md
+  s_7ce949f11c7d93::t_d5a70724701d85 1-7
+skills/docs-sdk/SKILL.md
+  s_7ce949f11c7d93::t_d5a70724701d85 3,6,8,10,12,14,16,18-32
+skills/docs-sdk/references/site.md
+  s_7ce949f11c7d93::t_d5a70724701d85 1-9
+skills/docs-sdk/references/integration.md
+  s_7ce949f11c7d93::t_d5a70724701d85 1-7
+skills/docs-sdk/references/extension.md
+  s_7ce949f11c7d93::t_d5a70724701d85 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "addd44d4999da2306ab6a8bc5ed0007e57495e17",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

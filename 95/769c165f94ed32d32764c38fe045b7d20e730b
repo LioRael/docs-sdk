@@ -1,0 +1,43 @@
+scripts/test-vite-pack.ts
+  s_6c5624fa96c12e::t_3d91d33bde1f8b 1
+  s_6c5624fa96c12e::t_ff92a1f51719d3 52,66
+scripts/test-framework-pack.ts
+  s_6c5624fa96c12e::t_3d91d33bde1f8b 1,511,599-607,1106-1115
+.oxlintrc.json
+  s_6c5624fa96c12e::t_a94cda199be801 4-5,15-17,35-36,53-54,56-66
+  s_6c5624fa96c12e::t_3ae8b8c8033299 37-52,55,67
+tests/lint-gates.test.ts
+  s_6c5624fa96c12e::t_234f23677b0335 3,9,12,32
+  s_6c5624fa96c12e::t_a471ba33f482ba 1-2,4-8,10,13-31,33-55
+  s_6c5624fa96c12e::t_aa6c93eadfb79c 11
+scripts/packed-install.ts
+  s_6c5624fa96c12e::t_3d91d33bde1f8b 1-40
+.github/workflows/ci.yml
+  s_6c5624fa96c12e::t_50d05385fdce3f 43-59,61,63
+AGENTS.md
+  s_6c5624fa96c12e::t_90dceced50d6c3 36-37,42-45,63,99
+bun.lock
+  s_6c5624fa96c12e::t_dbfff9c9d4ddb1 28,1263-1266,1271-1272,1363-1364,1377,1393-1394,1419-1420,1423-1424,1797,1857-1858,1919-1920,1929-1930,1949-1951
+package.json
+  s_6c5624fa96c12e::t_806b3390f3244d 23,67
+scripts/lint.mjs
+  s_6c5624fa96c12e::t_b416e4a4c7fc63 1-82
+scripts/unsafe-types.json
+  s_6c5624fa96c12e::t_a9ab941cddf38f 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95769c165f94ed32d32764c38fe045b7d20e730b",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

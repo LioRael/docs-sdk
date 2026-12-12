@@ -1,0 +1,289 @@
+packages/core/src/access.ts
+  s_6a569441ce4074::t_1d5ef3ef65bb89 7-8,12-21
+apps/web/content/pages/site/@locale=zh-CN/content-components.md
+  s_6a569441ce4074::t_8509734fc0d4ee 59-68
+packages/core/src/reading.ts
+  s_6a569441ce4074::t_5ac9dc2619a3e7 1-10
+packages/react/src/navigation.ts
+  s_6a569441ce4074::t_b344a80b728c35 41-46,158,160-199,206
+packages/web/src/product-search.ts
+  s_6a569441ce4074::t_5ac9dc2619a3e7 1-7
+packages/cli/src/operations-verification.ts
+  s_6a569441ce4074::t_9a28dde8aeeaa7 46,171-174,196-198
+packages/reader/src/navigation-view.ts
+  s_6a569441ce4074::t_a5963a36fefeaf 18-20,77-78,84-85,87,95,97-98
+  s_6a569441ce4074::t_404f03d661dca1 86,88-94,96
+  s_6a569441ce4074::t_ec856522bcbd5b 99-100
+packages/cli/src/operations-derivations.ts
+  s_6a569441ce4074::t_0d920885b3aaa4 3-4,126,163-164,191,224-225
+  s_6a569441ce4074::t_474c0ef8c4564f 127,192,252-253
+packages/web/styles/page-actions.css
+  s_6a569441ce4074::t_1bc241b88c87ea 28
+packages/web/styles/code-lines.css
+  s_6a569441ce4074::t_67012d0b948d4b 1-14
+packages/node/src/captured-code-source.ts
+  s_6a569441ce4074::t_b73bcdf2640cca 36-37,40-41,43
+  s_6a569441ce4074::t_20a3cd7c2b37b2 1,3-25,28-35,38-39,44-46,52-75,78-85
+  s_6a569441ce4074::t_fa1b21aa044706 2,26-27,42,47-51,76-77
+packages/core/src/code-lines.ts
+  s_6a569441ce4074::t_9834e76caad009 1-42
+packages/site/src/web.ts
+  s_6a569441ce4074::t_ad644881ba722e 229,234
+packages/site/assets/highlight-html.ts
+  s_6a569441ce4074::t_1f5f8161ec965d 80-85,98-113
+packages/solid/src/page-actions.tsx
+  s_6a569441ce4074::t_7c885b99d322d6 1,67,111
+  s_6a569441ce4074::t_7e5229c3439bc8 3-10,13-19,38-59,65-66,68-110,112,121,123-128
+  s_6a569441ce4074::t_64f8f070b50c62 60-64,113-114
+packages/cli/src/operations-impact.ts
+  s_6a569441ce4074::t_474c0ef8c4564f 309-310,363-364,378-379,415-416
+  s_6a569441ce4074::t_0d920885b3aaa4 3-4
+  s_6a569441ce4074::t_9a28dde8aeeaa7 16-17
+packages/cli/src/refactor.ts
+  s_6a569441ce4074::t_1abc7a456be700 280
+  s_6a569441ce4074::t_b73bcdf2640cca 12,260-266,318,321-326,331-345
+  s_6a569441ce4074::t_0e0d7d12f497aa 278-279,282,346,628,648
+packages/core/package.json
+  s_6a569441ce4074::t_5ac9dc2619a3e7 36-39
+examples/astro/src/publication.ts
+  s_6a569441ce4074::t_2dc2f63c83d888 63-65,67-69
+packages/cli/src/operations-sources.ts
+  s_6a569441ce4074::t_0d920885b3aaa4 67
+  s_6a569441ce4074::t_474c0ef8c4564f 25-26,68-73
+packages/cli/src/operations-templates.ts
+  s_6a569441ce4074::t_474c0ef8c4564f 280-281,315-316,491-492
+  s_6a569441ce4074::t_0d920885b3aaa4 3,238,241,340,343,379,382,415,418,468-469
+packages/web/src/compiled-publication.ts
+  s_6a569441ce4074::t_5ac9dc2619a3e7 2-3
+packages/core/src/markdown-inspection.ts
+  s_6a569441ce4074::t_b73bcdf2640cca 153-193
+  s_6a569441ce4074::t_20a3cd7c2b37b2 5,71
+packages/core/src/markdown-includes.ts
+  s_6a569441ce4074::t_9834e76caad009 1,661,671
+  s_6a569441ce4074::t_20a3cd7c2b37b2 15,62,286-289,291,314,650-660,662-663,665-670,672-675
+  s_6a569441ce4074::t_006bbb692bf12a 47,290,664
+tests/site-renderers.spec.ts
+  s_6a569441ce4074::t_67012d0b948d4b 347,355,372-374,376
+  s_6a569441ce4074::t_3f27b4236f90f3 320,340-346,348-354,356-357,360-361,367-371,375,377
+packages/core/src/values.ts
+  s_6a569441ce4074::t_cbc52ff9349b74 269-270
+apps/web/content/pages/site/content-components.md
+  s_6a569441ce4074::t_8509734fc0d4ee 60-69
+packages/core/src/template.ts
+  s_6a569441ce4074::t_20a3cd7c2b37b2 783,1350-1351
+  s_6a569441ce4074::t_a607562ef5a952 1310
+packages/cli/src/operations-delivery.ts
+  s_6a569441ce4074::t_9a28dde8aeeaa7 92,177,289
+  s_6a569441ce4074::t_5e2bb5d9b1aff0 6
+packages/web/src/labels.ts
+  s_6a569441ce4074::t_5ac9dc2619a3e7 1
+packages/core/src/access-view.ts
+  s_6a569441ce4074::t_1d5ef3ef65bb89 152-183,186,218,226-232,252-258,290,300-302,307-310,312-320,327,333-342,346,348,355-362,374,377,381,388-398,427-433,435,437,444,446-447,449,453,457,459-466,508,542-546,552,568-571,593,663-674,694,699,713,719,764-766,770,791,814,818,832-851
+  s_6a569441ce4074::t_b344a80b728c35 6,871-882
+packages/cli/src/lsp-service.ts
+  s_6a569441ce4074::t_cbc52ff9349b74 1500-1501,1503-1547,1560
+  s_6a569441ce4074::t_1bc241b88c87ea 1048-1098
+tests/lsp.test.ts
+  s_6a569441ce4074::t_7a3294aa5d7227 99-106,142,256-266
+  s_6a569441ce4074::t_7c885b99d322d6 223-236
+  s_6a569441ce4074::t_cbc52ff9349b74 343-366
+  s_6a569441ce4074::t_b9abb2ca89ae1b 267
+apps/web/content/pages/site/navigation.md
+  s_6a569441ce4074::t_6f86249ada9fe6 23-41
+  s_6a569441ce4074::t_404f03d661dca1 42-57
+scripts/eval-content-dx.ts
+  s_6a569441ce4074::t_e6df8a46d189a4 371-411,440-441
+packages/node/src/web-adapter.ts
+  s_6a569441ce4074::t_67012d0b948d4b 20-26
+scripts/unsafe-types.json
+  s_6a569441ce4074::t_60619b57ba6b4f 23,42
+packages/web/src/content-anchors.ts
+  s_6a569441ce4074::t_5ac9dc2619a3e7 2-3
+packages/solid/src/navigation.tsx
+  s_6a569441ce4074::t_b344a80b728c35 20-21,26-36,47-60,66,68,74
+packages/site/assets/page-resources.ts
+  s_6a569441ce4074::t_67012d0b948d4b 26
+  s_6a569441ce4074::t_2cd4a7442167b6 16-17,20-21,25
+apps/web/content/pages/framework/@locale=zh-CN/custom-layout.md
+  s_6a569441ce4074::t_8509734fc0d4ee 73-76
+packages/vite/src/index.ts
+  s_6a569441ce4074::t_df21feeccafb31 28,121,169-174
+apps/web/content/pages/site/@locale=zh-CN/navigation.md
+  s_6a569441ce4074::t_6f86249ada9fe6 23-40
+  s_6a569441ce4074::t_404f03d661dca1 41-56
+  s_6a569441ce4074::t_362557095b2822 22
+packages/cli/src/operations-schemas.ts
+  s_6a569441ce4074::t_9a28dde8aeeaa7 185-200
+packages/core/src/navigation-builder.ts
+  s_6a569441ce4074::t_b344a80b728c35 102-110,340-343,405-407,457,630-632
+  s_6a569441ce4074::t_a5963a36fefeaf 3,26-33,38-39,42-47,52,56,60,126-128,254-259,261-262,268-269,272-275,277,286,288,322,324-328,344-352,359-373,375-381,385,388,404,418-427,442,444-451,488-489
+apps/web/content/pages/framework/custom-layout.md
+  s_6a569441ce4074::t_8509734fc0d4ee 74-77
+packages/site/src/adapter-theme.ts
+  s_6a569441ce4074::t_67012d0b948d4b 29-61,121-124
+  s_6a569441ce4074::t_eed21fe2277b6c 125
+packages/cli/src/commands.ts
+  s_6a569441ce4074::t_e6df8a46d189a4 672-675
+  s_6a569441ce4074::t_cbd26dde86c2bb 1,665-671,676-677,686,701-777,1052-1077,1080-1085,1088-1092,1095-1098,1101-1110,1114-1115
+packages/core/src/markdown-components.ts
+  s_6a569441ce4074::t_20a3cd7c2b37b2 554-558,566-570
+  s_6a569441ce4074::t_9834e76caad009 1,559-565,582-585,606-608
+  s_6a569441ce4074::t_b73bcdf2640cca 28
+packages/site/src/adapter.ts
+  s_6a569441ce4074::t_67012d0b948d4b 573
+packages/web/package.json
+  s_6a569441ce4074::t_67012d0b948d4b 200
+packages/cli/src/impact.ts
+  s_6a569441ce4074::t_9a28dde8aeeaa7 47,574
+packages/core/src/index.ts
+  s_6a569441ce4074::t_b73bcdf2640cca 92
+apps/web/content/pages/framework/@locale=zh-CN/vite.md
+  s_6a569441ce4074::t_6f86249ada9fe6 53,69,96
+packages/web/src/page-actions.ts
+  s_6a569441ce4074::t_7e5229c3439bc8 5,10-38,55,61-67
+packages/cli/src/operations-registry.ts
+  s_6a569441ce4074::t_0d920885b3aaa4 2-6,238-239
+  s_6a569441ce4074::t_474c0ef8c4564f 117-118,135-136,204-205,262-263,277-278,291-292
+  s_6a569441ce4074::t_9a28dde8aeeaa7 174-177,179-180
+packages/web/src/dimension.ts
+  s_6a569441ce4074::t_5ac9dc2619a3e7 8,11
+packages/web/src/navigation.ts
+  s_6a569441ce4074::t_404f03d661dca1 55-66
+  s_6a569441ce4074::t_b344a80b728c35 48-49,53,105,109
+tests/refactor.test.ts
+  s_6a569441ce4074::t_82c3ae938cd0c5 106,109,121-124
+  s_6a569441ce4074::t_1abc7a456be700 104-105,107-108,110-120,125-127
+  s_6a569441ce4074::t_9d4f12991906f7 24-28,62-66
+tests/navigation-conventions.test.ts
+  s_6a569441ce4074::t_404f03d661dca1 73-118,120-123
+  s_6a569441ce4074::t_7c885b99d322d6 119
+  s_6a569441ce4074::t_04c52e0924f64d 11,55-72,124-129
+tests/access-site.test.ts
+  s_6a569441ce4074::t_9b4a1627dfa106 445-478,480-545
+  s_6a569441ce4074::t_d2988745c4bef0 479
+packages/core/src/markdown.ts
+  s_6a569441ce4074::t_b73bcdf2640cca 29
+apps/web/content/pages/framework/vite.md
+  s_6a569441ce4074::t_6f86249ada9fe6 53,69,96
+tests/framework-theme.test.ts
+  s_6a569441ce4074::t_862eb15b9c32c6 148-154,156-179
+  s_6a569441ce4074::t_404f03d661dca1 180-225
+  s_6a569441ce4074::t_81a9c69fc75734 28-39,132,155
+packages/node/src/web-publication.ts
+  s_6a569441ce4074::t_df21feeccafb31 501,509-511,520-521
+  s_6a569441ce4074::t_b1f48228db58ac 499
+packages/node/src/project.ts
+  s_6a569441ce4074::t_1bc241b88c87ea 2258
+  s_6a569441ce4074::t_20a3cd7c2b37b2 71
+  s_6a569441ce4074::t_e158ccd9576e55 70,272,659-696,709-711,778-779,807,861,1002-1017,1073,1122,1949,1951,2166-2170,2257
+packages/node/src/html-code-blocks.ts
+  s_6a569441ce4074::t_1f5f8161ec965d 9-10,29-30,33-35,47-77
+tests/package-boundaries.test.ts
+  s_6a569441ce4074::t_5ac9dc2619a3e7 239
+  s_6a569441ce4074::t_4546a478393c5b 238
+packages/react/src/page-actions.ts
+  s_6a569441ce4074::t_7e5229c3439bc8 3-7,11-17,37-91,97,99-100,104-105
+packages/web/styles/site.css
+  s_6a569441ce4074::t_67012d0b948d4b 2
+  s_6a569441ce4074::t_b344a80b728c35 326-339
+packages/core/src/markdown-renderer.ts
+  s_6a569441ce4074::t_9834e76caad009 11,260,282-315,351-356,393-395
+.changeset/scoped-authoring-hosts.md
+  s_6a569441ce4074::t_a2ab6ba5549ded 1-15
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_6a569441ce4074::t_7a4781f764a29d 1947-1948,1971-1972,1992-1993,2016-2017,2798-2799,2822-2823,3174-3175,3198-3199,3219-3220,3243-3244
+apps/web/content/pages/site/@locale=zh-CN/access.md
+  s_6a569441ce4074::t_c7248a00377979 90-91
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_6a569441ce4074::t_5baf6fe2f89a5d 119-122
+apps/web/content/pages/site/access.md
+  s_6a569441ce4074::t_59519a1813e72a 91-92
+apps/web/content/pages/site/authoring.md
+  s_6a569441ce4074::t_a57016104e52aa 120-123
+apps/web/docs.derivations.json
+  s_08b4b7c7d226e4::t_18eb31ac4439d4 443,556,842,867,883,931
+examples/next/content/pages/guide/reference-inputs/body-override.mdx
+  s_6a569441ce4074::t_61d4607c424048 1-5
+examples/next/content/pages/guide/reference-inputs/body-override.render.tsx
+  s_6a569441ce4074::t_80df43da6b6112 1-4
+examples/next/content/pages/guide/reference-inputs/receiver-checklist.txt
+  s_6a569441ce4074::t_731785a134b1f5 1
+examples/next/content/pages/guide/reference-inputs/receiver-diagram.svg
+  s_6a569441ce4074::t_311f26ec0864e8 1-6
+examples/next/content/pages/guide/reference-inputs/receiver.ts
+  s_6a569441ce4074::t_dc59cd66abca7d 1-7
+examples/next/content/pages/guide/reference.mdx
+  s_6a569441ce4074::t_c9c81525a1bdb9 30-42
+packages/cli/src/cli.ts
+  s_6a569441ce4074::t_fef0e37cf12bd9 6-15,40-43,51,67-81,87-88,123-127,130-142,176,233-235,255-260,269-271,378,383,390
+packages/cli/src/verify-examples.ts
+  s_6a569441ce4074::t_33a404dd2113f1 17,45-50,52,57-61,63
+packages/core/src/resource-discovery.ts
+  s_6a569441ce4074::t_fdb38972b5a1fb 117,170-179,188-191
+packages/node/package.json
+  s_6a569441ce4074::t_fae035f12d98f4 72-75
+packages/node/src/authored-assets.ts
+  s_6a569441ce4074::t_323187cc0e0ff1 1-99
+packages/node/src/build-phases.ts
+  s_6a569441ce4074::t_aac8641300b830 1-19
+packages/node/src/build.ts
+  s_6a569441ce4074::t_bd734410fd207f 25-26
+packages/node/src/load-config.ts
+  s_6a569441ce4074::t_ced5c4e81b6642 176,1036-1042
+packages/node/src/project-resources.ts
+  s_6a569441ce4074::t_75a78b617975ee 40,126
+packages/node/src/template-registry.ts
+  s_6a569441ce4074::t_833367a8a416fd 4,139,141,143,147-148,150-154,157
+packages/node/src/web-publication-reader.ts
+  s_6a569441ce4074::t_c2422940a0929b 48-54
+packages/reader/src/document-reader.ts
+  s_6a569441ce4074::t_871d7b160f4989 427,430-431,433-434
+packages/site/src/site-access.ts
+  s_6a569441ce4074::t_59169ae4e8093b 18,34,94,97-106,369-372,378
+scripts/bench-theme-resources.ts
+  s_08b4b7c7d226e4::t_f2f63083bf5b59 1-134
+tests/astro.spec.ts
+  s_6a569441ce4074::t_babe63648bfaa1 56,149-151
+tests/embedded-solid.spec.ts
+  s_6a569441ce4074::t_df289b542650b4 224
+tests/experience.test.ts
+  s_6a569441ce4074::t_ab7c0b4da31534 1098
+tests/fixtures/framework-api.snapshot.json
+  s_08b4b7c7d226e4::t_177f54da3cec72 13,24,39,41,55,60,67,70,76,83,98,123-124,132,135,175,188-189
+tests/fixtures/reference-publication.ts
+  s_6a569441ce4074::t_ce12ec76b86bee 60-67,77-81,86-95,108-114,135-138,157-158
+tests/human-output.test.ts
+  s_6a569441ce4074::t_ac7bce9de482eb 7-8,10-52
+tests/vite-integration.test.ts
+  s_6a569441ce4074::t_929d3b7b9db832 145,147,160-162
+tests/web-foundation.test.ts
+  s_6a569441ce4074::t_c90b27bb6979e8 62
+packages/solid/docs/framework/vite.md
+  s_6a569441ce4074::t_5a08f2ca36daca 47,90
+packages/solid/docs/zh-CN/framework/vite.md
+  s_6a569441ce4074::t_80349d0951ebf8 47,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b77f87de21fe2b328a01f5242282ae84bdd058e2",
+  "prompts": {},
+  "sessions": {
+    "s_08b4b7c7d226e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b4-b444-7b80-a2e4-b5c83191bd03",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

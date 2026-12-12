@@ -1,0 +1,142 @@
+packages/react/src/navigation.ts
+  s_ace4695c8d373d::t_eb44d3e9a3a398 3,8-9,11-17,19,21-23
+examples/next/app/[[...slug]]/page.tsx
+  s_ace4695c8d373d::t_9db2c9035f220d 4,11-14,32
+packages/create/src/index.ts
+  s_ace4695c8d373d::t_4c631bdd41007c 55
+packages/react/src/playground.ts
+  s_ace4695c8d373d::t_19a4acb5e8a7a9 13,26
+packages/react/src/content.ts
+  s_ace4695c8d373d::t_24d9919e460fd2 153,155-156
+  s_ace4695c8d373d::t_be791e5b9820e5 5
+  s_ace4695c8d373d::t_9931d61775238b 85-113,126,132,140,146
+  s_ace4695c8d373d::t_f25457d5305c3f 4,9,11,73-74,77-78,150-151,160
+examples/next/package.json
+  s_ace4695c8d373d::t_4c631bdd41007c 6
+packages/react/src/server.ts
+  s_ace4695c8d373d::t_f25457d5305c3f 22,41
+  s_ace4695c8d373d::t_eb44d3e9a3a398 33,56
+examples/next/content/profiles/accent.ts
+  s_ace4695c8d373d::t_c2d4240f9b72bd 1-11
+examples/next/content/profiles/marker.svg
+  s_ace4695c8d373d::t_c2d4240f9b72bd 1
+tests/next.spec.ts
+  s_ace4695c8d373d::t_9db2c9035f220d 69-71,201-208,210-216,218-230
+  s_ace4695c8d373d::t_dac8ce40a6f033 209,217
+  s_ace4695c8d373d::t_dff772ff50e3a0 231-232
+tests/solid-content.test.ts
+  s_ace4695c8d373d::t_e78593ab8f8bab 62
+skills/docs-sdk/references/integration.md
+  s_ace4695c8d373d::t_55a1a59e3b6fbe 13-14
+packages/react/package.json
+  s_ace4695c8d373d::t_24d9919e460fd2 24-27
+examples/next/content/profiles/plain.ts
+  s_ace4695c8d373d::t_c2d4240f9b72bd 1-8
+scripts/bench-large-native.mjs
+  s_ace4695c8d373d::t_ca494a0cb03979 1-76
+examples/next/content/pages/guide/profiles.mdx
+  s_ace4695c8d373d::t_c2d4240f9b72bd 1-10
+examples/next/app/resource-assets/[...path]/route.ts
+  s_ace4695c8d373d::t_dece553c580ef3 1-7
+examples/next/README.md
+  s_ace4695c8d373d::t_55a1a59e3b6fbe 11-13
+packages/web/src/navigation.ts
+  s_ace4695c8d373d::t_eb44d3e9a3a398 1-9
+packages/web/src/resource-preview.ts
+  s_ace4695c8d373d::t_f25457d5305c3f 4-5,23,30
+  s_ace4695c8d373d::t_826e78bda824bc 1-3,6-22,24,26-29,31-37
+  s_ace4695c8d373d::t_a5dc2d79ddf33b 25
+packages/react/src/context.ts
+  s_ace4695c8d373d::t_19a4acb5e8a7a9 3-4,65-70
+  s_ace4695c8d373d::t_0140c48727e14d 71-72
+packages/web/package.json
+  s_ace4695c8d373d::t_69deb3a9394a0f 76-79,116-117
+  s_ace4695c8d373d::t_19a4acb5e8a7a9 44-47
+tests/web-foundation.test.ts
+  s_ace4695c8d373d::t_9db2c9035f220d 10-14,35-56
+  s_ace4695c8d373d::t_eb63a9f48edef0 2,15-34
+examples/next/lib/docs.ts
+  s_ace4695c8d373d::t_ade8192c06a82d 2,5
+packages/site/assets/examples.tsx
+  s_ace4695c8d373d::t_a5dc2d79ddf33b 14,141-142
+packages/node/src/web-publication.ts
+  s_ace4695c8d373d::t_eb63a9f48edef0 31
+  s_ace4695c8d373d::t_dece553c580ef3 9-11,19,27-30,33-34,66
+scripts/bench-native-interaction.mjs
+  s_ace4695c8d373d::t_c05574cc6117f7 43,54-55,63
+packages/create/hosts/next/app/resource-assets/[...path]/route.js
+  s_ace4695c8d373d::t_dece553c580ef3 1-7
+packages/create/hosts/next/build.mjs
+  s_ace4695c8d373d::t_4c631bdd41007c 1-3
+apps/web/content/pages/framework/hosts.mdx
+  s_ace4695c8d373d::t_55a1a59e3b6fbe 21-22,30
+  s_ace4695c8d373d::t_15e4a3ee1e9d49 31
+packages/web/src/content-anchors.ts
+  s_ace4695c8d373d::t_dac8ce40a6f033 2,31-36
+  s_ace4695c8d373d::t_be791e5b9820e5 3
+  s_ace4695c8d373d::t_24d9919e460fd2 1,4-30,37-71
+tests/hybrid-render.test.ts
+  s_ace4695c8d373d::t_e78593ab8f8bab 7
+packages/web/src/renderers.ts
+  s_ace4695c8d373d::t_be791e5b9820e5 3-8
+packages/next/src/build-profile.ts
+  s_ace4695c8d373d::t_eb63a9f48edef0 22
+  s_ace4695c8d373d::t_84e3941f5cf6eb 1-21,23-35,37-58,60-88
+  s_ace4695c8d373d::t_7c6174206795ce 36,59
+examples/next/content/profiles/accent.css
+  s_ace4695c8d373d::t_c2d4240f9b72bd 1-4
+packages/next/package.json
+  s_ace4695c8d373d::t_f3170e2505153c 36-39,51-52
+examples/next/prepare.ts
+  s_ace4695c8d373d::t_4c631bdd41007c 2,5
+examples/next/docs.config.ts
+  s_ace4695c8d373d::t_dac8ce40a6f033 11
+  s_ace4695c8d373d::t_9836a8556e42ad 5-6,9-10,23-24,26-30
+packages/react/src/validation.ts
+  s_ace4695c8d373d::t_24d9919e460fd2 1
+packages/next/src/server.ts
+  s_ace4695c8d373d::t_dece553c580ef3 8-9,22,37-42,75,81,101-113
+  s_ace4695c8d373d::t_4c631bdd41007c 15
+packages/create/hosts/react/server.mjs
+  s_ace4695c8d373d::t_24d9919e460fd2 8,65-69
+packages/next/src/build.ts
+  s_ace4695c8d373d::t_4c631bdd41007c 1-4,6,18-32
+packages/react/src/resource-preview.ts
+  s_ace4695c8d373d::t_f25457d5305c3f 18-20
+  s_ace4695c8d373d::t_826e78bda824bc 1-2,4-17,21-34,36-39,43-45,54
+  s_ace4695c8d373d::t_9836a8556e42ad 35
+  s_ace4695c8d373d::t_9931d61775238b 3,40-42,46-53
+docs/multiframework-implementation.md
+  s_ace4695c8d373d::t_312496d684b1e7 28-29,76,84-104,107,109
+packages/site/assets/render.tsx
+  s_ace4695c8d373d::t_69deb3a9394a0f 3
+  s_ace4695c8d373d::t_a5dc2d79ddf33b 4
+packages/next/src/publication.ts
+  s_ace4695c8d373d::t_4c631bdd41007c 1,7-20
+  s_ace4695c8d373d::t_dece553c580ef3 23,47
+  s_ace4695c8d373d::t_0abb1d50a14801 21
+packages/create/hosts/next/lib/docs.js
+  s_ace4695c8d373d::t_4c631bdd41007c 1,4
+bun.lock
+  s_ace4695c8d373d::t_70d04a6fb0ad39 258,394
+packages/cli/docs/framework/hosts.md
+  s_ace4695c8d373d::t_d30868869b83f4 15-16,23-24
+packages/cli/skills/docs-sdk/references/integration.md
+  s_ace4695c8d373d::t_c35822e15d2bba 13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "29b38b8d5a0a2a3cb48dbe1790a7428fe969bba1",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

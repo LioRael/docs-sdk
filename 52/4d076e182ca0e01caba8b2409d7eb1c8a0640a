@@ -1,0 +1,31 @@
+packages/cli/docs/reference/api/react-content-client.md
+  s_4fd0a46bf14a7f::t_0333e7ad0b1715 11-14,33-35
+packages/cli/docs/reference/api/react-document.md
+  s_4fd0a46bf14a7f::t_1ca36f67eb7f08 17,20,24,30,35,39
+packages/react/src/choices.ts
+  s_4fd0a46bf14a7f::t_f21704fa62d3e3 6-11
+packages/react/src/content-interactive.ts
+  s_4fd0a46bf14a7f::t_f3f5178cb9d101 29-35,37,40
+packages/react/src/document-client.ts
+  s_4fd0a46bf14a7f::t_35f396c2722af8 24,47
+packages/react/src/document-parts.ts
+  s_4fd0a46bf14a7f::t_a0d4a38fd8a62d 1,8,14,18,25,35,43,52,59
+packages/react/src/document.ts
+  s_4fd0a46bf14a7f::t_37db5d1c9e6578 1,19,24,39,50,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "524d076e182ca0e01caba8b2409d7eb1c8a0640a",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

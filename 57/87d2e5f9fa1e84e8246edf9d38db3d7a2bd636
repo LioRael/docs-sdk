@@ -1,0 +1,49 @@
+packages/cli/src/human.ts
+  s_e920095a86a73e::t_6519979f6ad0d5 296-302,307-308,310
+packages/cli/docs/zh-CN/reference/cli/commands.md
+  s_e920095a86a73e::t_8f3a1f0854f861 55,58
+packages/cli/docs/reference/cli/commands.md
+  s_e920095a86a73e::t_8f3a1f0854f861 55,58
+tests/isolated-build.test.ts
+  s_e920095a86a73e::t_32607d8c742b4d 58-59,61,66-71,73-83
+packages/cli/src/guide-summary.ts
+  s_e920095a86a73e::t_32607d8c742b4d 15
+tests/human-output.test.ts
+  s_e920095a86a73e::t_32607d8c742b4d 29-37
+scripts/bench-snapshot.mjs
+  s_e920095a86a73e::t_6add16ea954426 1-96
+packages/node/src/project.ts
+  s_e920095a86a73e::t_de15c4b59e5ba7 224
+  s_e920095a86a73e::t_d81eb348d6b2aa 307
+  s_e920095a86a73e::t_f36b50e9a31e50 119-120,136-165,174-175,183,215-223,231-233,236-240,243,245-246
+packages/node/src/build.ts
+  s_e920095a86a73e::t_6519979f6ad0d5 25-44,46,65,82,95,114,119,173,175,179,184,190,192,213
+packages/cli/src/operations.ts
+  s_e920095a86a73e::t_6519979f6ad0d5 3-6,425-445,2852-2853,2874,2878-2882,2885-2886,2965,2983,2986-2990,2997
+  s_e920095a86a73e::t_7f54353d2d65e9 2
+packages/cli/src/commands.ts
+  s_e920095a86a73e::t_6519979f6ad0d5 139-142,155,624,630-633,636,640
+  s_e920095a86a73e::t_85b2183f9883c9 138
+packages/cli/skills/docs-sdk/references/islands.md
+  s_e920095a86a73e::t_8f3a1f0854f861 10-11
+packages/cli/llms.txt
+  s_e920095a86a73e::t_c86e0cf21903bb 6
+tests/snapshot-inputs.test.ts
+  s_e920095a86a73e::t_a05b727a1e1d42 11,15-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5787d2e5f9fa1e84e8246edf9d38db3d7a2bd636",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+tests/fixtures/github-openapi/LICENSE
+  s_34df4e8eda88a6::t_42be4aa760fd9f 1
+  s_34df4e8eda88a6::t_8ec562cbb355fe 2-21
+tests/fixtures/github-openapi/languages.json
+  s_34df4e8eda88a6::t_42be4aa760fd9f 1-105
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_42be4aa760fd9f 307-316,318-319,321,616-621,662,676
+  s_34df4e8eda88a6::t_1886b39ed2a6b1 317
+tests/fixtures/github-openapi/README.md
+  s_34df4e8eda88a6::t_42be4aa760fd9f 1
+packages/openapi/README.md
+  s_34df4e8eda88a6::t_42be4aa760fd9f 22-23
+.changeset/openapi-dictionary-values.md
+  s_34df4e8eda88a6::t_42be4aa760fd9f 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_8d0a20cb0f6d6f 60-61
+tests/openapi.test.ts
+  s_34df4e8eda88a6::t_33b22708898605 676-707
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "661168c3e1c5a371e429942c422ba3930bdedd2f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

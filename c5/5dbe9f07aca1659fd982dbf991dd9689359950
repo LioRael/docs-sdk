@@ -1,0 +1,135 @@
+packages/core/src/reader.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 27-30
+packages/core/src/resource-discovery.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 113,124,145
+packages/core/src/navigation.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 212-214
+  s_3431c88dbb6dee::t_356cfe27ef5dc3 162-167
+packages/core/src/extensions.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 79
+  s_3431c88dbb6dee::t_78688c4411787c 419
+packages/core/src/folder-defaults.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 1
+  s_3431c88dbb6dee::t_41579a24c379a7 2-6,19,52,101-102,220,241-242
+packages/node/src/project-resources.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 1,28,131-133
+  s_3431c88dbb6dee::t_86dcdb5b67d213 134
+packages/core/src/template.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 59,1308,1385
+packages/reader/src/outline.ts
+  s_3431c88dbb6dee::t_356cfe27ef5dc3 21-22,25,29,31-32,34,55-64,68-83,105,113-114,116-119,147,151,158,233-240,242-274,279,285,290,292
+  s_3431c88dbb6dee::t_956b93d63f506b 36-54
+  s_3431c88dbb6dee::t_e35bcfadfca808 229-231
+  s_3431c88dbb6dee::t_dbd1ac069f34c8 35,65-67,159-160,162-165,167,232,241,275-278,280-284,286-289,291,293-302
+packages/core/src/outputs.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 142
+  s_3431c88dbb6dee::t_cb4060ebb243eb 135
+packages/core/src/pages.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 41,114,300,304,314,474
+packages/node/src/load-config.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 30-38,119,129,131-133,222-241,300-320,324
+  s_3431c88dbb6dee::t_4f3a9506ec44e8 321-323,325-332,854,877-879,918
+packages/core/src/model.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 180,214-215,240-243,290-291,296
+packages/node/src/config.ts
+  s_3431c88dbb6dee::t_956b93d63f506b 67,147
+packages/site/assets/render.tsx
+  s_3431c88dbb6dee::t_956b93d63f506b 748
+  s_3431c88dbb6dee::t_25bc172290c582 749-753
+packages/cli/src/human.ts
+  s_3431c88dbb6dee::t_d04076810baba4 177-187
+packages/cli/src/lsp.ts
+  s_3431c88dbb6dee::t_6f84bcbb0c6621 19,104,205,207,1242
+packages/cli/src/project-symbols.ts
+  s_3431c88dbb6dee::t_7dd8824d36a678 117-118,276
+packages/cli/src/workflow.ts
+  s_3431c88dbb6dee::t_476b99a8f30d0d 220-226,253-275
+packages/core/src/components.ts
+  s_3431c88dbb6dee::t_81c04718e4ce22 267-268
+packages/core/src/contracts.ts
+  s_3431c88dbb6dee::t_6814e441c5b0fc 18
+packages/core/src/markdown.ts
+  s_3431c88dbb6dee::t_e83e0ca23bf6dc 66,192-198,202,1193,1239-1268,1271,1494,2823-2825,3299,3302-3305,3324-3333,3337,3355-3360,3363-3369,3378-3405,3426,3442,3449-3451,3453-3457,3470-3480,3505-3509
+packages/core/src/search.ts
+  s_3431c88dbb6dee::t_0321dcb9925a22 39-45,56,68
+packages/node/src/authoring-references.ts
+  s_3431c88dbb6dee::t_5e25ce82f445c4 10,112,295-298
+packages/node/src/project.ts
+  s_3431c88dbb6dee::t_c4941f21a13279 23,2163-2176,2343
+packages/node/src/web-publication-reader.ts
+  s_3431c88dbb6dee::t_73c7160ff7e7ab 29-42,46-49,52-56,58-71,97,189
+packages/node/src/web-publication.ts
+  s_3431c88dbb6dee::t_4c73b1d1525721 162,248
+packages/node/src/web.ts
+  s_3431c88dbb6dee::t_50904c4093ca2d 314,327,606,661,1180,1227
+packages/openapi/src/index.ts
+  s_3431c88dbb6dee::t_d74a9308232f32 1,1301-1316,1611-1635,1637-1639,1724-1746,1748-1749,1769-1770
+packages/react/src/document-client.ts
+  s_3431c88dbb6dee::t_49422a4f2ce531 3-13,17,31-37,44-53,64-66,68-74,85-95,103-105,108-111,113-124,133-136,139-145,148-154,157-189
+packages/react/src/outline-binding.ts
+  s_3431c88dbb6dee::t_145e692fda06a4 3-12,20-23,26-29,35-36,38-39
+packages/react/src/outline.ts
+  s_3431c88dbb6dee::t_f63df925e3e609 5-14,16-20,35-40,44-53,56-60
+packages/react/src/reading-controls.ts
+  s_3431c88dbb6dee::t_21f45c62a1ed47 3-25,35-45,50-72,81-88,94-96,98,103-109,118-129
+packages/react/src/reading.ts
+  s_3431c88dbb6dee::t_8c443667a1c852 6
+packages/reader/src/content-schema.ts
+  s_3431c88dbb6dee::t_df0b29230e3529 81-87,558,565-568
+packages/reader/src/document-reader.ts
+  s_3431c88dbb6dee::t_1b110652928fcd 25-31,98,135,151,314,316-327
+packages/solid/src/document.ts
+  s_3431c88dbb6dee::t_f8428233d46d0d 5,22,36,60-67,251-279,281
+packages/solid/src/outline.ts
+  s_3431c88dbb6dee::t_d10191cbfa81d0 5,53-57,64,66,84-85
+packages/solid/src/reading.ts
+  s_3431c88dbb6dee::t_b6b5850ac823a0 12,18,115,119
+packages/web/src/anchor-navigation.ts
+  s_3431c88dbb6dee::t_f78b8d3327fdec 110-118
+packages/web/src/content-anchors.ts
+  s_3431c88dbb6dee::t_740c806d06d1bb 58,76,116-118,121-124,153,167-173
+packages/web/src/reading.ts
+  s_3431c88dbb6dee::t_e9ca4ecb67afea 1-2,14-16,18-19,25-28,39-41,49-52,57-61,73-85,92-99,102-110,114-115,119-124,131-144,147-162
+packages/web/src/runtime.ts
+  s_3431c88dbb6dee::t_7bc39a849012fa 13,165-169,177,181-185
+packages/web/src/scroll-spy.ts
+  s_3431c88dbb6dee::t_6862178e208fcd 6,102-106,143-156
+scripts/test-framework-pack.ts
+  s_3431c88dbb6dee::t_075fa16e980228 102,109-110,141,145,435-439,445-446,498-501,505,523-524,583,600-601
+tests/content-registry.test.ts
+  s_3431c88dbb6dee::t_7529bc588038da 475-483
+tests/fixtures/content-extension/index.mjs
+  s_3431c88dbb6dee::t_7f8dfdbcf34259 11,25
+tests/navigation-host.spec.ts
+  s_3431c88dbb6dee::t_dcdd0347521205 92
+tests/openapi.test.ts
+  s_3431c88dbb6dee::t_d2338504d7926b 18,1147-1161
+tests/react-content.spec.ts
+  s_3431c88dbb6dee::t_43c9893e44617f 13-16,23-25,48-52,65-69,153-158,160-164,170-172,181-187,189-191,196-198,206-209,212-215,219-221,225-230
+tests/react-starter.spec.ts
+  s_3431c88dbb6dee::t_35a1325118cf5f 44
+tests/semantic-outline.test.ts
+  s_3431c88dbb6dee::t_573474eb43de84 1-79
+tests/source-references.test.ts
+  s_3431c88dbb6dee::t_433d86f6feb931 66,77-94
+tests/web-foundation.test.ts
+  s_3431c88dbb6dee::t_0fa5a367fcba4d 233,238-242,257-260
+tests/workflow-dx.test.ts
+  s_3431c88dbb6dee::t_f557a50313253e 197-230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c55dbe9f07aca1659fd982dbf991dd9689359950",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,102 @@
+apps/web/content/pages/get-started/choosing-an-approach.md
+  s_7ce949f11c7d93::t_d4bbc58edb4953 7
+apps/web/content/pages/get-started/quick-start.md
+  s_7ce949f11c7d93::t_d4bbc58edb4953 8
+apps/web/content/pages/site/deploy.md
+  s_7ce949f11c7d93::t_d4bbc58edb4953 5,9-12,23,32-45,53-54
+  s_7ce949f11c7d93::t_30247451c972b2 46-52
+apps/web/content/pages/agent/overview.md
+  s_7ce949f11c7d93::t_5e751eb10fbcad 7
+packages/cli/src/guide-summary.ts
+  s_7ce949f11c7d93::t_fe479f5be6534c 8
+apps/web/content/pages/agent/skills.md
+  s_7ce949f11c7d93::t_5e751eb10fbcad 2,5,7,9-19,26-36,38
+apps/web/content/pages/agent/documentation.md
+  s_7ce949f11c7d93::t_5e751eb10fbcad 9
+packages/create/template/AGENTS.md
+  s_7ce949f11c7d93::t_325b6407ce57e5 7
+apps/web/content/pages/agent/validation.md
+  s_7ce949f11c7d93::t_5e751eb10fbcad 14-15
+apps/web/content/pages/get-started/installation.md
+  s_7ce949f11c7d93::t_d4bbc58edb4953 27,41
+skills/docs-sdk/SKILL.md
+  s_7ce949f11c7d93::t_5e751eb10fbcad 12,20
+apps/web/content/templates/quick-start.template.ts
+  s_7ce949f11c7d93::t_d4bbc58edb4953 6-25,37,41-43,52,60
+skills/docs-sdk/references/setup.md
+  s_7ce949f11c7d93::t_5e751eb10fbcad 3,5
+apps/web/content/pages/get-started/introduction.md
+  s_7ce949f11c7d93::t_d4bbc58edb4953 11
+apps/web/content/pages/agent/workflows.md
+  s_7ce949f11c7d93::t_5e751eb10fbcad 7
+apps/web/content/pages/reference/cli.md
+  s_7ce949f11c7d93::t_d4bbc58edb4953 17
+apps/web/content/pages/reference/compatibility.md
+  s_7ce949f11c7d93::t_d4bbc58edb4953 12
+skills/docs-sdk/references/verification.md
+  s_7ce949f11c7d93::t_5e751eb10fbcad 5
+tests/official-onboarding.spec.ts
+  s_7ce949f11c7d93::t_5e751eb10fbcad 19-22,30-40
+packages/cli/docs/4ac9a52bb41c0540a2f7dffef30cc63ae5796a2b67106b7a75954d1e9492d005/artifacts.json
+  s_7ce949f11c7d93::t_334c9847be0ec8 1
+packages/cli/docs/4ac9a52bb41c0540a2f7dffef30cc63ae5796a2b67106b7a75954d1e9492d005/content/get-started/installation/index.md
+  s_7ce949f11c7d93::t_f2e6f831ffc652 23,37
+packages/cli/docs/4ac9a52bb41c0540a2f7dffef30cc63ae5796a2b67106b7a75954d1e9492d005/content/get-started/installation/sections/body.md
+  s_7ce949f11c7d93::t_fd3c5aac148c0c 21,35
+packages/cli/docs/4ac9a52bb41c0540a2f7dffef30cc63ae5796a2b67106b7a75954d1e9492d005/manifest.json
+  s_7ce949f11c7d93::t_d347fb2fb18559 1
+packages/cli/docs/agent/documentation.md
+  s_7ce949f11c7d93::t_c446ace98982a8 5
+packages/cli/docs/agent/overview.md
+  s_7ce949f11c7d93::t_3e230ca85fd883 3
+packages/cli/docs/agent/skills.md
+  s_7ce949f11c7d93::t_e373679b76af68 1,3,5-15,22-32,34
+packages/cli/docs/agent/validation.md
+  s_7ce949f11c7d93::t_39380a860b4236 10-11
+packages/cli/docs/agent/workflows.md
+  s_7ce949f11c7d93::t_24f0da68fad6a7 3
+packages/cli/docs/get-started/choosing-an-approach.md
+  s_7ce949f11c7d93::t_76971c6a705207 3
+packages/cli/docs/get-started/installation.md
+  s_7ce949f11c7d93::t_1c44b2926e6bdc 23,37
+packages/cli/docs/get-started/introduction.md
+  s_7ce949f11c7d93::t_b0664eeb75b613 7
+packages/cli/docs/get-started/quick-start.md
+  s_7ce949f11c7d93::t_5ca7763f666490 3,9,18,20,22,27
+packages/cli/docs/index.md
+  s_7ce949f11c7d93::t_621c8a202b1f17 18,31
+packages/cli/docs/reference/cli.md
+  s_7ce949f11c7d93::t_53906f6c521d60 13
+packages/cli/docs/reference/cli/commands.md
+  s_7ce949f11c7d93::t_887c49630e33f8 5,39
+packages/cli/docs/reference/compatibility.md
+  s_7ce949f11c7d93::t_739a0d514699a1 8
+packages/cli/docs/site/deploy.md
+  s_7ce949f11c7d93::t_cf665fd40e3f0f 1,5-8,19,28-50
+packages/cli/llms.txt
+  s_7ce949f11c7d93::t_e29a3dd36d497c 3
+packages/cli/package.json
+  s_7ce949f11c7d93::t_94cafa8448abbd 94
+packages/cli/skills/docs-sdk/SKILL.md
+  s_7ce949f11c7d93::t_72c79812da33ff 12,20
+packages/cli/skills/docs-sdk/references/setup.md
+  s_7ce949f11c7d93::t_24bb5cb07a2184 3,5
+packages/cli/skills/docs-sdk/references/verification.md
+  s_7ce949f11c7d93::t_a33c06fa92045e 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "00f84b07468889093edf18f1feab90a6bb7fcc83",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

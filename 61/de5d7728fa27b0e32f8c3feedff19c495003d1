@@ -1,0 +1,21 @@
+docs/thousand-page-build.md
+  s_c86777ada0407e::t_9654a40cf65141 88
+scripts/competitive/component-lifecycle.mjs
+  s_c86777ada0407e::t_fb34ef05e4d0f5 8,76-88,92-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "61de5d7728fa27b0e32f8c3feedff19c495003d1",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

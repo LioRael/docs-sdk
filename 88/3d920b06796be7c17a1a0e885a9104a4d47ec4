@@ -1,0 +1,152 @@
+.changeset/expanded-sdk-reference.md
+  s_3e0ea40769da90::t_c3386063b49371 1-6
+  s_3e0ea40769da90::t_e77448fa153dcf 7-8
+apps/web/content/pages/reference/diagnostics.md
+  s_3e0ea40769da90::t_52b05b23e57ca2 18,74,226,321-350
+  s_3e0ea40769da90::t_517530df385c21 9,11-17,19-73,75-225,227-317
+  s_3e0ea40769da90::t_856b0912cc4da8 318-320
+docs/official-documentation-coverage.md
+  s_3e0ea40769da90::t_1a2873a5c12cc3 30-38
+  s_3e0ea40769da90::t_94e42967015f87 14,19
+docs/official-documentation-audit.md
+  s_3e0ea40769da90::t_9977cb31b4ff8b 27-30,33-37,40-41
+  s_3e0ea40769da90::t_c3bafb9c5f3cbb 25,31-32,38-39
+tests/official-ui-reference.spec.ts
+  s_3e0ea40769da90::t_291129a4469f71 924-926
+  s_3e0ea40769da90::t_04cc209b304539 1122,1124-1126,1206-1239,1241-1248,1257-1263
+  s_3e0ea40769da90::t_ec8beba7b579cc 1,9-10,36,40-46,49-53,56-79,93-98,100-114,951-957,962-1121,1123,1127-1205,1249-1255,1264-1270
+  s_3e0ea40769da90::t_37178f6fc316d3 896-902,911-913,916-918
+  s_3e0ea40769da90::t_89df86ee3d10af 2-6,873-892,895,903-910,914-915,927-933
+  s_3e0ea40769da90::t_517530df385c21 893-894,958-961,1256
+  s_3e0ea40769da90::t_b17fa3c058bdbd 7,919-923,934-935,1240
+scripts/check-official-coverage.ts
+  s_3e0ea40769da90::t_4bb070c52d5673 264
+  s_3e0ea40769da90::t_34f53915684c04 821,867-878,924,932,935,969,971-974
+  s_3e0ea40769da90::t_97f755a138e134 36,836-866,886
+  s_3e0ea40769da90::t_f7f3e133160cf0 281-289,291,296-300,303-313,358-364,368-369,444,818,833
+  s_3e0ea40769da90::t_373805518e9765 27,33,290,292-295,301-302,365-367,376,438-443,757,766,769-772,774-783,790-817,819-820,822-832,834-835,918
+docs/official-documentation-release-behavior.json
+  s_3e0ea40769da90::t_c98a89a0502c15 83
+  s_3e0ea40769da90::t_733a8e9eb5007b 1-82,84-108
+apps/web/content/extensions/framework-examples.extension.ts
+  s_3e0ea40769da90::t_97f9a43c5001f8 25,29,39,48,156,259
+  s_3e0ea40769da90::t_978272b4dc0fdb 260-267
+apps/web/content/pages/sdk/reader.md
+  s_3e0ea40769da90::t_44418bf8d8950c 24,30
+apps/web/content/examples/_components/framework/surface-data.ts
+  s_3e0ea40769da90::t_260d286bc176f6 12-14
+tests/official-examples.test.ts
+  s_3e0ea40769da90::t_517530df385c21 130
+  s_3e0ea40769da90::t_3285d2626c1618 63,68-72,77-117,172-173
+  s_3e0ea40769da90::t_19374cd95b47b1 8,22,28,73-76,118-129,131-171
+apps/web/content/examples/_components/framework/surfaces.react.tsx
+  s_3e0ea40769da90::t_260d286bc176f6 510-514,516-522
+packages/typescript/src/sdk-members.ts
+  s_3e0ea40769da90::t_2a1c6d4ac024c8 27-29
+  s_3e0ea40769da90::t_ed73553b031fa5 12-23,37,73,80,144,147-149
+  s_3e0ea40769da90::t_03e4821cf7b95e 1-11,24-26,30-36,38-72,74-79,81-143,145-146,150
+apps/web/content/pages/reference/compatibility.md
+  s_3e0ea40769da90::t_5cfa22dbcc990a 33-69
+scripts/check-registry-behavior.ts
+  s_3e0ea40769da90::t_ce9f9853f0778f 1-48,50-106,110-119,121-151,155-190,192-249,251-276
+  s_3e0ea40769da90::t_0f809f98aeffac 49,107-109,120,152-154,191,250
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_3e0ea40769da90::t_52b05b23e57ca2 17,73,225,320-349
+  s_3e0ea40769da90::t_365a0ef2efd2bc 8,10-16,18-72,74-224,226-316
+  s_3e0ea40769da90::t_728425dd67fc8c 317-319
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_3e0ea40769da90::t_5cfa22dbcc990a 34-69
+  s_3e0ea40769da90::t_e0c4410ec9510e 33
+apps/web/content/pages/sdk/@locale=zh-CN/reader.md
+  s_3e0ea40769da90::t_44418bf8d8950c 23,29
+apps/web/content/examples/_components/framework/surfaces.solid.tsx
+  s_3e0ea40769da90::t_260d286bc176f6 201-202,204-205,207-209,212,223-229,231,452-453,460,477,480,506,570-571,575,577,580
+docs/official-documentation-capabilities.json
+  s_3e0ea40769da90::t_34f53915684c04 1745,1747
+  s_3e0ea40769da90::t_b4ce2abaf8bee4 1686-1744,1746
+  s_3e0ea40769da90::t_cc72bfda6081d4 1748
+apps/web/content/extensions/api.extension.ts
+  s_3e0ea40769da90::t_dec4b49e0eb725 10,13-20
+apps/web/content/pages/framework/@locale=zh-CN/generation.md
+  s_3e0ea40769da90::t_b3ba2921eb7be6 43-44
+apps/web/content/pages/framework/generation.md
+  s_3e0ea40769da90::t_7faff39d9de3b1 44-45
+apps/web/content/pages/reference/@locale=zh-CN/api.md
+  s_3e0ea40769da90::t_b6039efbbbd849 9-12
+apps/web/content/pages/reference/@locale=zh-CN/configuration.md
+  s_3e0ea40769da90::t_1c82f03ffd6dfd 146-154
+apps/web/content/pages/reference/api.md
+  s_3e0ea40769da90::t_24e066cf22c1df 10-13
+apps/web/content/pages/reference/configuration.md
+  s_3e0ea40769da90::t_28cd18a389284e 145-153
+packages/node/src/digest.ts
+  s_3e0ea40769da90::t_1386a9b71620f7 2,6-24
+packages/node/src/web.ts
+  s_3e0ea40769da90::t_d44b054ff6e6cf 1,1607-1632,1634-1646
+packages/typescript/src/module-reference.ts
+  s_3e0ea40769da90::t_b91eab6dce5180 22-24,36-38,49-50,57,63,85,99-125,142,167-172,203,207-214,227,229
+packages/typescript/src/sdk-exports.ts
+  s_3e0ea40769da90::t_7af49be115b505 4-5,11,22-23,157
+tests/publication-targets.test.ts
+  s_3e0ea40769da90::t_33c71c94882958 5,7-16,78-82
+tests/typescript-sdk-reference.test.ts
+  s_3e0ea40769da90::t_fefa796e7c81b9 80-144
+apps/web/docs.derivations.json
+  s_ee9bcca1a65033::t_4f52022d3083db 170,224,230,233,236,284
+packages/cli/docs/framework/generation.md
+  s_ee9bcca1a65033::t_a499584a7854e9 39-40
+packages/cli/docs/reference/api.md
+  s_ee9bcca1a65033::t_9fc660466d3a61 5-8
+packages/cli/docs/reference/api/typescript.md
+  s_ee9bcca1a65033::t_2a35209e0eb911 180
+packages/cli/docs/reference/compatibility.md
+  s_ee9bcca1a65033::t_d79bb538f7e084 28-64
+packages/cli/docs/reference/configuration.md
+  s_ee9bcca1a65033::t_6aefc40aa029fd 140-148
+packages/cli/docs/reference/diagnostics.md
+  s_ee9bcca1a65033::t_1387a81c41e3e3 4,6-345
+packages/cli/docs/sdk/reader.md
+  s_ee9bcca1a65033::t_3066ac06337c1a 19,25
+packages/cli/docs/zh-CN/framework/generation.md
+  s_ee9bcca1a65033::t_8348fd1357fba6 39-40
+packages/cli/docs/zh-CN/reference/api.md
+  s_ee9bcca1a65033::t_9b5bb2f6a95ba7 5-10,12-20
+packages/cli/docs/zh-CN/reference/api/typescript.md
+  s_ee9bcca1a65033::t_0b61532dc2ed38 169
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_ee9bcca1a65033::t_f16e5fb2848cc2 30-66
+packages/cli/docs/zh-CN/reference/configuration.md
+  s_ee9bcca1a65033::t_28e4fca4213031 142-150
+packages/cli/docs/zh-CN/reference/diagnostics.md
+  s_ee9bcca1a65033::t_2fc6a42dce215e 4,6-345
+packages/cli/docs/zh-CN/sdk/reader.md
+  s_ee9bcca1a65033::t_509af142bb64be 19,25
+packages/reader/docs/sdk/reader.md
+  s_ee9bcca1a65033::t_7840e3108f1b4a 19,25
+packages/reader/docs/zh-CN/sdk/reader.md
+  s_ee9bcca1a65033::t_23aa2cea06a551 19,25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "883d920b06796be7c17a1a0e885a9104a4d47ec4",
+  "prompts": {},
+  "sessions": {
+    "s_3e0ea40769da90": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24025-1b37-7db3-9752-e2f20a9203b8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_ee9bcca1a65033": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24025-7aa1-7b72-8413-89fad45c631c",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

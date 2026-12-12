@@ -1,0 +1,16 @@
+packages/cli/docs/framework/components/content/type-table.md
+  h_9d56aba080c170 7-13
+packages/cli/docs/zh-CN/framework/components/content/type-table.md
+  h_9d56aba080c170 7-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7d6ae3c66f342c460bcd89be1c274b105656d73a",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+content/pages/guide/primitives.md
+  s_82470075271117::t_2760e2461021b3 277-278
+packages/cli/src/commands.ts
+  s_82470075271117::t_9d1a01e7faf768 15,143
+packages/cli/src/load-config.ts
+  s_82470075271117::t_35b49a975aaf8d 31-32,149-150,160
+packages/cli/src/operations.ts
+  s_82470075271117::t_eeb760883128b9 591-600
+packages/cli/src/project.ts
+  s_82470075271117::t_3cf966913e1f31 244,325
+packages/cli/src/source-session.ts
+  s_82470075271117::t_728023d55d6846 1,6-18,20-21,44-60,67-77,79-86,149
+tests/commands.test.ts
+  s_82470075271117::t_4a4dbf58a27b2f 23
+tests/source-composition.test.ts
+  s_82470075271117::t_3c846351c171d5 88-119
+packages/cli/docs/primitives.md
+  s_9b1e45dbc89313::t_7415886eec45ef 273-274
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bcde0e0319c894068c25c3d7416ae315a2301e9a",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_9b1e45dbc89313": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235e5-b147-75b0-9a81-848822943b24",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

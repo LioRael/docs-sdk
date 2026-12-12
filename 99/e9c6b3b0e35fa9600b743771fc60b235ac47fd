@@ -1,0 +1,38 @@
+packages/core/src/document-reader.ts
+  s_34df4e8eda88a6::t_85010e42b99838 124,126-129,135,159,162
+packages/cli/src/artifacts.ts
+  s_34df4e8eda88a6::t_85010e42b99838 28-31,33-44
+  s_34df4e8eda88a6::t_b1bcd807e5b83b 3,12-27,32
+tests/mcp-client.test.ts
+  s_34df4e8eda88a6::t_701a0dee456699 91-109,131-134,179-181
+.changeset/pin-markdown-chunks.md
+  s_34df4e8eda88a6::t_701a0dee456699 1-6
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_701a0dee456699 123-124
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_5e480ce4347a21 119-120
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_5e480ce4347a21 483
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_5e480ce4347a21 52
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_b1bcd807e5b83b 2,16,54,509,531,534-536,538-539,541-543,554-563
+tests/artifacts.test.ts
+  s_34df4e8eda88a6::t_6f5a901dd9cdf1 7-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "99e9c6b3b0e35fa9600b743771fc60b235ac47fd",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

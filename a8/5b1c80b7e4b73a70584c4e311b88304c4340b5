@@ -1,0 +1,24 @@
+docs/next-generation-architecture.md
+  s_9b9bf92fc6e66d::t_1fbdee0f6fc927 73,78-83,92-97
+  s_9b9bf92fc6e66d::t_33436e084653f3 98-99
+packages/reader/README.md
+  s_9b9bf92fc6e66d::t_150e3a44363c1d 15
+scripts/bench-reader-install.mjs
+  s_9b9bf92fc6e66d::t_645754b896d6c3 24-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a85b1c80b7e4b73a70584c4e311b88304c4340b5",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

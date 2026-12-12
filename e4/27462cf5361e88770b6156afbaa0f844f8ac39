@@ -1,0 +1,25 @@
+packages/cli/docs/reference/api/next-server.md
+  s_4ac0698afcb5f8::t_bc3c5351834408 418-439,524-546,975-996,1081-1103,1208-1230
+packages/cli/docs/reference/api/react-server.md
+  s_4ac0698afcb5f8::t_58d0099da8ecbc 160
+packages/cli/docs/reference/api/reader-node.md
+  s_4ac0698afcb5f8::t_9e3b5fa29bac4f 498-519,1135-1156
+packages/cli/docs/reference/api/reader.md
+  s_4ac0698afcb5f8::t_495bbe35169c2d 770-797,1115-1136,1234-1255,1539-1560,1765-1786,1883-1904,2406-2427
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e427462cf5361e88770b6156afbaa0f844f8ac39",
+  "prompts": {},
+  "sessions": {
+    "s_4ac0698afcb5f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cbd-6af2-7022-bcae-20c67d1bdb3f",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

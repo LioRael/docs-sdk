@@ -1,0 +1,21 @@
+.github/actions/restore-ci-publications/action.yml
+  s_17f738a85ace34::t_7b365fd2f398d4 1-16
+.github/workflows/ci.yml
+  s_17f738a85ace34::t_7b365fd2f398d4 22,48,57-88,123-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d1bf4661a8ce54e1f34869ffcb6c5f41fe401411",
+  "prompts": {},
+  "sessions": {
+    "s_17f738a85ace34": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fbf-4513-7db1-8eb8-5e24ccf21957",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

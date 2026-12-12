@@ -1,0 +1,33 @@
+.changeset/agent-foundation-recipes.md
+  s_34df4e8eda88a6::t_f3fcf7d68a1948 1-5
+content/pages/guide/_meta.json
+  s_34df4e8eda88a6::t_18fde892702705 8
+content/pages/guide/existing-host.md
+  s_34df4e8eda88a6::t_83dd884d8867a1 1-40
+packages/cli/docs/existing-host.md
+  s_34df4e8eda88a6::t_6274c5f0ac32c5 1-36
+packages/cli/docs/index.md
+  s_34df4e8eda88a6::t_fd69538a20e5d2 10
+packages/cli/skills/docs-sdk/SKILL.md
+  s_34df4e8eda88a6::t_daaec330fe2a27 28-30
+scripts/test-pack.ts
+  s_34df4e8eda88a6::t_5a2ccfb7488bf2 125-128,130,145-149
+skills/docs-sdk/SKILL.md
+  s_34df4e8eda88a6::t_7536e204f02221 28-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dc3dfcd75a797028c556d1efacc116fc23e9dfda",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

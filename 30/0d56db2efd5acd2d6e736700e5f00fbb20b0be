@@ -1,0 +1,21 @@
+bunfig.toml
+  s_aa90a7cb644d15::t_96c21b5d1cca75 1-40
+examples/code-modules/content/sources/lenso.modules.toml
+  s_aa90a7cb644d15::t_498c8d583f41f4 51-54,57-60,77-80,83-86,89-92,95-98,115-118,121-124,127-130,133-136,139-140,142-143,146-149,152-155,158-159,162-165,168-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "300d56db2efd5acd2d6e736700e5f00fbb20b0be",
+  "prompts": {},
+  "sessions": {
+    "s_aa90a7cb644d15": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24302-0bd2-76c0-982c-1aaba23458b0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

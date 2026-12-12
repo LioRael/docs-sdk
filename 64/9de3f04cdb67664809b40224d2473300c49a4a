@@ -1,0 +1,41 @@
+tests/fixtures/api-sources/streetlights.yaml
+  s_82470075271117::t_fd96ad5ae89b0a 1-102
+tests/fixtures/api-sources/LICENSE
+  s_82470075271117::t_fd96ad5ae89b0a 1-21
+packages/openapi/src/graphql.ts
+  s_82470075271117::t_fd96ad5ae89b0a 8-36
+  s_82470075271117::t_050880e4be2bae 1-7,37-60
+packages/openapi/src/asyncapi.ts
+  s_82470075271117::t_fd96ad5ae89b0a 42-59
+  s_82470075271117::t_d5b4ad292eb93a 1-41,60-72
+tests/fixtures/api-sources/README.md
+  s_82470075271117::t_fd96ad5ae89b0a 1
+tests/fixtures/api-sources/store.graphql
+  s_82470075271117::t_fd96ad5ae89b0a 1-101
+bun.lock
+  s_82470075271117::t_7b1a8b22bab4e8 217-225,991-992
+packages/openapi/README.md
+  s_82470075271117::t_4bcb601d8820b5 34-50
+packages/openapi/package.json
+  s_82470075271117::t_ce42567dbdda19 26-33,40-50
+packages/openapi/src/schema-reference.ts
+  s_82470075271117::t_dbbf5db596996c 1-21
+tests/schema-sources.test.ts
+  s_82470075271117::t_15af68d81fe791 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "649de3f04cdb67664809b40224d2473300c49a4a",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

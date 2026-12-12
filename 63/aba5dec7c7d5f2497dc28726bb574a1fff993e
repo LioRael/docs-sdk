@@ -1,0 +1,40 @@
+packages/core/src/markdown.ts
+  s_c86777ada0407e::t_4d52fa357c5e2e 729-741,762,780
+  s_c86777ada0407e::t_1126829639d5e1 847
+packages/cli/src/project.ts
+  s_c86777ada0407e::t_7b62ed7103ffd3 4,495-499,502-504,506,514-515,523,548-549,554-557,566-572,575-576,584-604,611,640-645
+  s_c86777ada0407e::t_da6cac73f64ce0 500-501
+  s_c86777ada0407e::t_4d52fa357c5e2e 505,552,646
+packages/core/src/model.ts
+  s_c86777ada0407e::t_4d52fa357c5e2e 51-52
+packages/core/src/template.ts
+  s_c86777ada0407e::t_4d52fa357c5e2e 4,7-8,63-78,249-252
+packages/core/src/authoring.ts
+  s_c86777ada0407e::t_4d52fa357c5e2e 5
+tests/experience.test.ts
+  s_c86777ada0407e::t_da6cac73f64ce0 7,201-232
+  s_c86777ada0407e::t_57d000244708f8 233-234,334-350
+packages/cli/src/load-config.ts
+  s_c86777ada0407e::t_da6cac73f64ce0 31,133,135
+  s_c86777ada0407e::t_7b62ed7103ffd3 4,9-15,132,134,136-140
+packages/reader/src/references.ts
+  s_c86777ada0407e::t_4d52fa357c5e2e 32-35
+content/pages/guide/mdx-components.md
+  s_c86777ada0407e::t_5a3812ab465af2 99-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "63aba5dec7c7d5f2497dc28726bb574a1fff993e",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

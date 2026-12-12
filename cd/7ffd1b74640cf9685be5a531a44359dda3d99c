@@ -1,0 +1,21 @@
+.changeset/source-context-audit.md
+  s_82470075271117::t_f5ef0b10be1dba 3,11-12
+docs/design-audit/runtime-template.md
+  s_82470075271117::t_5f9541f6ecf9e5 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cd7ffd1b74640cf9685be5a531a44359dda3d99c",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

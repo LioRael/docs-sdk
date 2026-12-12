@@ -1,0 +1,41 @@
+packages/typescript/src/index.ts
+  s_c86777ada0407e::t_9bd57ba29b588f 1,127
+packages/typescript/src/components.ts
+  s_c86777ada0407e::t_dfa44b9adb055f 63-71,73,75,79,94
+  s_c86777ada0407e::t_9bd57ba29b588f 1,27-31,62,93,116-121,123,127-129,134,136
+  s_c86777ada0407e::t_af31e5ed3f16b6 4,52-53,58,81-83,89,95-103,105,112,124-125
+  s_c86777ada0407e::t_59ad3bd6e4d57d 61
+packages/core/src/authoring.ts
+  s_c86777ada0407e::t_dfa44b9adb055f 12-13
+packages/typescript/src/component-symbols.ts
+  s_c86777ada0407e::t_9bd57ba29b588f 1-20,22-52
+  s_c86777ada0407e::t_59ad3bd6e4d57d 21
+packages/cli/src/load-config.ts
+  s_c86777ada0407e::t_dfa44b9adb055f 51-52,93
+tests/experience.test.ts
+  s_c86777ada0407e::t_7748a6390e4ca9 537-543,545-546,548-551,555-557,563-566
+  s_c86777ada0407e::t_af31e5ed3f16b6 544,547
+  s_c86777ada0407e::t_9bd57ba29b588f 552-554,558-562
+packages/cli/src/project.ts
+  s_c86777ada0407e::t_dfa44b9adb055f 1,283
+packages/cli/src/declaration-host.ts
+  s_c86777ada0407e::t_dfa44b9adb055f 1-45
+packages/typescript/README.md
+  s_c86777ada0407e::t_a01c360d824d3c 49-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f4dd8aef264b5099b70e11b4b68c3260a639ca06",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

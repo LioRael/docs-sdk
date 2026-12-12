@@ -1,0 +1,39 @@
+tests/island-host.spec.ts
+  s_34765956b6958a::t_16093288e7cdf5 138,147,157-159,161-162,210,214-219
+packages/web/src/islands.ts
+  s_34765956b6958a::t_5899d2e5e246f5 214-219
+  s_34765956b6958a::t_4f70f670a70d10 2,28,206-213,220-227,230,326,342
+packages/core/src/events.ts
+  s_34765956b6958a::t_efbca5f37efa72 189
+  s_34765956b6958a::t_4f70f670a70d10 22-27,31,55-56,184-188
+tests/production-lifecycle.test.ts
+  s_34765956b6958a::t_dc02248465dd0e 9-10,200-284
+  s_34765956b6958a::t_5899d2e5e246f5 285
+packages/cli/src/mcp.ts
+  s_34765956b6958a::t_4f70f670a70d10 11,46,68,161,205
+apps/web/content/pages/framework/events.md
+  s_34765956b6958a::t_dc02248465dd0e 49-53
+packages/node/src/mcp-protocol.ts
+  s_34765956b6958a::t_4f70f670a70d10 6,11,74,100,157-166,178,181-182,258-271
+  s_34765956b6958a::t_75ca9a1e8b35b7 167-177,179-180
+packages/cli/src/verify-examples.ts
+  s_34765956b6958a::t_4f70f670a70d10 5-6,109-120,129-130,137-139,141-142
+apps/web/content/pages/framework/@locale=zh-CN/events.md
+  s_34765956b6958a::t_dc02248465dd0e 48-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "926c649b42383af658affef79bd2c06d173713ce",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+packages/cli/README.md
+  s_9b9bf92fc6e66d::t_2e583417637e30 3,5-12,14,16,18
+packages/cli/src/check.ts
+  s_9b9bf92fc6e66d::t_2e583417637e30 48-49,82
+tests/project-contract-rules.test.ts
+  s_9b9bf92fc6e66d::t_2e583417637e30 193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2872e27f5d407e85d42795b8bfd78264da4f6276",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

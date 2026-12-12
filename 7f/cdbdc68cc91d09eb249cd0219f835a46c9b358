@@ -1,0 +1,31 @@
+AGENTS.md
+  s_cd3d73251b851c::t_81d58185ed45bd 79
+README.md
+  s_cd3d73251b851c::t_e744254d03d14f 317
+packages/cli/src/migrate.ts
+  s_cd3d73251b851c::t_30d39bf43caba1 142-149,151-153,260-261,264-267
+packages/core/src/markdown.ts
+  s_cd3d73251b851c::t_8b5b60d5a711a9 97,114-137,148-164,216-217,229,231,234,236-241,252,262,266-267,269-275
+tests/fixtures/fumadocs/content/docs/index.mdx
+  s_cd3d73251b851c::t_d5e42ea2cf005b 6-8,14-24
+tests/migrate.test.ts
+  s_cd3d73251b851c::t_c9c0474a683a9c 28,35-36,38,88-91
+tests/projection.test.ts
+  s_cd3d73251b851c::t_a9cfb763d0f48d 77-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7fcdbdc68cc91d09eb249cd0219f835a46c9b358",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

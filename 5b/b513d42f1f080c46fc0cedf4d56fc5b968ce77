@@ -1,0 +1,26 @@
+tests/commands.test.ts
+  s_6a569441ce4074::t_8465e019a07585 8,359-373
+  s_6a569441ce4074::t_feaea496c39665 374
+packages/cli/src/commands.ts
+  s_6a569441ce4074::t_1b4b42ef4d7c13 828-831,970-972
+  s_6a569441ce4074::t_8465e019a07585 973
+  s_6a569441ce4074::t_b683f7affb6eb0 77-78,826-827,832-844,860-864
+packages/cli/src/cli.ts
+  s_6a569441ce4074::t_b683f7affb6eb0 9,82,124,127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5bb513d42f1f080c46fc0cedf4d56fc5b968ce77",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+.changeset/migrate-public-links.md
+  s_34df4e8eda88a6::t_ceb51b2b311479 1-6
+content/pages/guide/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_b88d6478bdc9ab 23-24
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_b2512a2a09a7f6 54
+packages/cli/docs/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_c2a8ad2a01a0ce 19-20
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_4001802dc7c59f 6-7,72,178-195,205-215,265-266,303,340
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_c2d5bcbd4decbe 379-382
+packages/core/src/outputs.ts
+  s_34df4e8eda88a6::t_f7058df4726b11 133-134,151,167-168,174
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_3dd5299dafb8e2 82-93,136-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea359a78a0258c6d011f7330ed96456c6e0c0da6",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

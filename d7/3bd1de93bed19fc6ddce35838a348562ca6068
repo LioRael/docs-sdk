@@ -1,0 +1,25 @@
+docs/context-preview-acceptance.md
+  s_82470075271117::t_19fc39c75ea887 14
+packages/solid/package.json
+  s_82470075271117::t_9f80cc3b4a89fa 144-147
+packages/solid/src/sandbox-preview.ts
+  s_82470075271117::t_92b424b88c1c73 1-125
+tests/sandbox-preview.spec.ts
+  s_82470075271117::t_1b759386525720 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d73bd1de93bed19fc6ddce35838a348562ca6068",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

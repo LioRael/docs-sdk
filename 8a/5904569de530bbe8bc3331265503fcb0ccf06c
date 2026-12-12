@@ -1,0 +1,25 @@
+.changeset/verify-agent-search.md
+  s_34df4e8eda88a6::t_34aad1b33681e0 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_4d6470ddc0872d 44
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_26603b2d761cb4 58-75
+tests/mcp-client.test.ts
+  s_34df4e8eda88a6::t_33533009f1bda8 3-4,65-66,71-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8a5904569de530bbe8bc3331265503fcb0ccf06c",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

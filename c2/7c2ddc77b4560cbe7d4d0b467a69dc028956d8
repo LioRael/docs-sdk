@@ -1,0 +1,19 @@
+packages/site/assets/client.tsx
+  s_734dcfc9ba62e7::t_349ca1e8749291 8,211-212,241-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c27c2ddc77b4560cbe7d4d0b467a69dc028956d8",
+  "prompts": {},
+  "sessions": {
+    "s_734dcfc9ba62e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d8d-fe9c-7810-be8c-f999ab040dff",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

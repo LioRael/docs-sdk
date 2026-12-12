@@ -1,0 +1,60 @@
+packages/solid/assets/package-manager.ts
+  s_c86777ada0407e::t_5aa7e38771fd24 1,10,12-14,40-44,47-48,50
+  s_c86777ada0407e::t_c24a1cc3d8742a 11
+  s_c86777ada0407e::t_3df50cebc37117 16-37
+packages/solid/src/index.ts
+  s_c86777ada0407e::t_c24a1cc3d8742a 22
+packages/cli/src/config.ts
+  s_c86777ada0407e::t_c24a1cc3d8742a 11
+packages/reader/src/document-reader.ts
+  s_c86777ada0407e::t_c24a1cc3d8742a 7-33,35,42-43,53
+packages/solid/assets/render.tsx
+  s_c86777ada0407e::t_c24a1cc3d8742a 56,387
+packages/cli/src/dev-inspector.ts
+  s_c86777ada0407e::t_c24a1cc3d8742a 25
+packages/cli/src/operations.ts
+  s_c86777ada0407e::t_5aa7e38771fd24 1062
+  s_c86777ada0407e::t_c24a1cc3d8742a 1,465,1061
+  s_c86777ada0407e::t_324e596e0b410c 1109-1110
+packages/cli/src/web.ts
+  s_c86777ada0407e::t_c24a1cc3d8742a 202,325,339,352
+packages/core/src/authoring.ts
+  s_c86777ada0407e::t_c24a1cc3d8742a 5
+packages/reader/src/open-docs.ts
+  s_c86777ada0407e::t_c24a1cc3d8742a 1,13-14
+packages/cli/src/load-config.ts
+  s_c86777ada0407e::t_c24a1cc3d8742a 1,54
+packages/solid/assets/tabs.tsx
+  s_c86777ada0407e::t_5aa7e38771fd24 1,13,17,21,32-33,43,46
+packages/core/src/markdown.ts
+  s_c86777ada0407e::t_5aa7e38771fd24 73,342,542
+  s_c86777ada0407e::t_c4a4ba0cf3cedc 543
+packages/cli/src/dependency.ts
+  s_c86777ada0407e::t_c24a1cc3d8742a 67
+content/pages/guide/reading-preferences.mdx
+  s_c86777ada0407e::t_c9af63c64635de 1-31
+docs.config.ts
+  s_c86777ada0407e::t_6889ba6e71c71b 5
+packages/reader/src/module.ts
+  s_c86777ada0407e::t_8d3b919eea5ec8 3,87,110,127
+tests/experience.test.ts
+  s_c86777ada0407e::t_5ebc0778c64254 66,87
+tests/site.spec.ts
+  s_c86777ada0407e::t_24348d8f5d79d4 819-832
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "93ecbf481e59164845757e9fa1e38c88babd3e68",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

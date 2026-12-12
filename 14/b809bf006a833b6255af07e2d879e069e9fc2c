@@ -1,0 +1,21 @@
+apps/web/content/pages/get-started/quick-start.md
+  s_7ce949f11c7d93::t_8d8022a00e743f 1-8
+apps/web/content/templates/quick-start.template.ts
+  s_7ce949f11c7d93::t_4d5fbf1b77da4f 1,30-32,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "14b809bf006a833b6255af07e2d879e069e9fc2c",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

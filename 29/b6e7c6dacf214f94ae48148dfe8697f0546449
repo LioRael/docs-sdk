@@ -1,0 +1,29 @@
+apps/web/content/pages/site/@locale=zh-CN/navigation.md
+  s_6a569441ce4074::t_6e508ca71e508b 28,34
+apps/web/content/pages/site/navigation.md
+  s_6a569441ce4074::t_4845ff1a731fc9 29,35
+packages/cli/src/refactor.ts
+  s_6a569441ce4074::t_b05036bff3a55b 31,496
+packages/node/src/authoring-references.ts
+  s_6a569441ce4074::t_0984103d025bea 40-42
+tests/refactor.test.ts
+  s_6a569441ce4074::t_39a638225adc39 297-349
+apps/web/docs.derivations.json
+  s_6a569441ce4074::t_29cd7873450239 936
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "29b6e7c6dacf214f94ae48148dfe8697f0546449",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

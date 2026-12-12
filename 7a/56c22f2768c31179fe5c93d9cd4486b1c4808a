@@ -1,0 +1,53 @@
+packages/cli/src/operations.ts
+  s_34765956b6958a::t_e62348ed486f8d 20,1391,1403-1408,4365,4382-4384,4386-4387,4390-4392,4514-4516,4518-4521
+  s_34765956b6958a::t_03245051167f98 4385,4517
+apps/web/content/pages/site/@locale=zh-CN/search.md
+  s_34765956b6958a::t_38f9724415a0ba 29-80
+packages/node/package.json
+  s_34765956b6958a::t_0b21f2c4d937a7 33-36
+apps/web/content/pages/site/search.md
+  s_34765956b6958a::t_38f9724415a0ba 29-80
+packages/reader/package.json
+  s_34765956b6958a::t_fc19452c9b9cdb 55-58
+packages/site/src/site-access.ts
+  s_34765956b6958a::t_888e2bb79ddf90 16-17,341-350,353-358,360
+  s_34765956b6958a::t_e72a5cb6002ab8 15
+packages/reader/src/ask.ts
+  s_34765956b6958a::t_a2a2e5a2d98d67 3,13,39,91-109,118
+packages/node/src/publication-mcp.ts
+  s_34765956b6958a::t_888e2bb79ddf90 17-18,38,61-62,92,115-119,121,123-125,134,221
+packages/reader/src/search.ts
+  s_34765956b6958a::t_73bccaece3cb68 237-253,277-291,310,370,382-384,386-388
+packages/reader/src/retrieval.ts
+  s_34765956b6958a::t_fc19452c9b9cdb 2-64,83-99,131-173,177-225,231-268
+  s_34765956b6958a::t_888e2bb79ddf90 65-82,174-176,226-230
+  s_34765956b6958a::t_338d47ba28408f 1,100-101,106-127,129
+  s_34765956b6958a::t_0b21f2c4d937a7 102-105,128,130
+tests/retrieval.test.ts
+  s_34765956b6958a::t_b7cf86a9f957bb 1-2,4-8,10-60,62-86,88-166,170-185,189-192,215,218
+  s_34765956b6958a::t_c775224d34f93f 3,9,61,87,167-169,186-188,193-214,216-217
+packages/reader/src/open-docs.ts
+  s_34765956b6958a::t_a2a2e5a2d98d67 38-42
+  s_34765956b6958a::t_338d47ba28408f 18,23-24,33-37,43-49,125-140,213-217
+  s_34765956b6958a::t_117adff9ad2538 9
+packages/node/src/meilisearch.ts
+  s_34765956b6958a::t_0b21f2c4d937a7 1-175
+.changeset/unified-retrieval.md
+  s_34765956b6958a::t_f25724b098b9de 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a56c22f2768c31179fe5c93d9cd4486b1c4808a",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

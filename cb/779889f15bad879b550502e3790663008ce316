@@ -1,0 +1,90 @@
+apps/web/content/pages/site/authoring.md
+  s_7ce949f11c7d93::t_f0e1189532d6cd 1-35
+apps/web/content/pages/reference/compatibility.md
+  s_7ce949f11c7d93::t_92767b86d958dc 1-18,23
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 19-22
+apps/web/content/pages/sdk/contracts.md
+  s_7ce949f11c7d93::t_ef1d0b2ac3ab74 1-23
+apps/web/content/pages/reference/migration.md
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 21
+  s_7ce949f11c7d93::t_95da95911c39ca 1-20
+docs/official-documentation-audit.md
+  s_7ce949f11c7d93::t_6d3dc8df7e40df 1-2,4-8,10-14,16-57
+  s_7ce949f11c7d93::t_87e6b8b90efbda 3,9,15
+apps/web/content/pages/site/_meta.json
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 1-10
+apps/web/content/pages/sdk/reader.md
+  s_7ce949f11c7d93::t_89cf56ec5e7ab2 9,15,37
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 7
+  s_7ce949f11c7d93::t_5263577f142a12 1-6,8,10-14,16-31,38-41,56,63-64
+  s_7ce949f11c7d93::t_536301a63d25a3 32-36,42-55,57-62,65-66
+apps/web/content/pages/reference/cli.md
+  s_7ce949f11c7d93::t_ab010d06ce2b2e 1-6,9-28
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 7-8
+  s_7ce949f11c7d93::t_5ad96f9b518596 29-45
+apps/web/content/pages/framework/rendering.md
+  s_7ce949f11c7d93::t_4bb132216b6a79 1-6,8-9,11-12,14-44,50,74,82,93,107-108
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 7
+  s_7ce949f11c7d93::t_89cf56ec5e7ab2 10,13
+  s_7ce949f11c7d93::t_85b332297ef383 45-49,51-73,75-81,83-92,94-106,109-110
+apps/web/content/pages/framework/sources.md
+  s_7ce949f11c7d93::t_a77f8ffeeb4139 1-6,9-27
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 7-8
+apps/web/content/pages/reference/_meta.json
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 1-11
+apps/web/content/pages/site/appearance.md
+  s_7ce949f11c7d93::t_933b66ebba1f04 1-21
+apps/web/content/pages/framework/_meta.json
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 1-8
+apps/web/content/pages/sdk/identity.md
+  s_7ce949f11c7d93::t_7fe0d95492bcca 1-19
+apps/web/content/pages/reference/syntax.md
+  s_7ce949f11c7d93::t_4d078755ab93d8 1-34
+apps/web/content/pages/framework/generation.md
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 7-8
+  s_7ce949f11c7d93::t_00a3383aa2328f 1-6,9-47
+apps/web/content/pages/site/deploy.md
+  s_7ce949f11c7d93::t_5b71540c474af5 1-27
+apps/web/content/pages/site/editions.md
+  s_7ce949f11c7d93::t_098227c81c8e06 1-35
+apps/web/content/pages/sdk/_meta.json
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 1-8
+apps/web/content/pages/reference/configuration.md
+  s_7ce949f11c7d93::t_a55d1397ddf87b 1-36,50,52,64,68-69,74
+  s_7ce949f11c7d93::t_6e1ff9a440cfe5 37-49,51,53-63,65-67,70-73
+apps/web/content/pages/reference/diagnostics.md
+  s_7ce949f11c7d93::t_4711e8ab190d36 1-18
+apps/web/content/pages/sdk/publication.md
+  s_7ce949f11c7d93::t_a7678e8d9f4e60 1-6,9-39
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 7-8
+apps/web/content/pages/site/search.md
+  s_7ce949f11c7d93::t_4f4e073d7e3fa4 1-21
+apps/web/content/pages/framework/extensions.md
+  s_7ce949f11c7d93::t_e6c90552a264ce 1-6,9-33
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 7-8
+apps/web/content/pages/reference/api.md
+  s_7ce949f11c7d93::t_c4cf320a3a6ec8 7
+  s_7ce949f11c7d93::t_2d643225aa08d7 1-6,8-22
+apps/web/reference.ts
+  s_7ce949f11c7d93::t_70765c338a7c8f 1-47,49-51,68-71,73-92,94-96
+  s_7ce949f11c7d93::t_6296e6479c9dd9 52-67,72
+  s_7ce949f11c7d93::t_9eb6ce70b22cbd 48,93
+apps/web/content/pages/site/navigation.md
+  s_7ce949f11c7d93::t_14647179e42155 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb779889f15bad879b550502e3790663008ce316",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,93 @@
+.changeset/twoslash-plugin.md
+  s_30498ec8267900::t_d62dc801b9e891 1-9
+packages/site/assets/twoslash.ts
+  s_30498ec8267900::t_ed5eefb3d26d30 1-73
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_30498ec8267900::t_142446247d967c 2
+  s_30498ec8267900::t_17020d2cfaba02 157-183
+packages/core/src/markdown.ts
+  s_30498ec8267900::t_375f229f665ddd 331
+  s_30498ec8267900::t_275bff368187f6 272-273
+packages/cli/docs/reference/api/module-index.md
+  s_30498ec8267900::t_17020d2cfaba02 90,129
+tests/theme-plugins.spec.ts
+  s_30498ec8267900::t_f5e1de6b16a332 180
+  s_30498ec8267900::t_04590f077e4655 162
+  s_30498ec8267900::t_d62dc801b9e891 182
+  s_30498ec8267900::t_6cd56b4d8e47d3 150-161,163-179,181,183-185
+packages/cli/docs/index.md
+  s_30498ec8267900::t_17020d2cfaba02 228,267
+packages/solid/src/twoslash.ts
+  s_30498ec8267900::t_d36399535c1c6a 1-14
+packages/web/src/code-block.ts
+  s_30498ec8267900::t_c2ff1a379c6140 69-110
+packages/site/assets/render.tsx
+  s_30498ec8267900::t_de6e114b410dbe 1324-1327
+packages/solid/styles/twoslash.css
+  s_30498ec8267900::t_ed5eefb3d26d30 1-55
+packages/cli/docs/reference/api/typescript-twoslash.md
+  s_30498ec8267900::t_17020d2cfaba02 1-24
+packages/site/assets/copy.tsx
+  s_30498ec8267900::t_c2ff1a379c6140 2-7
+  s_30498ec8267900::t_1ffbad168bb7af 19-20
+packages/solid/package.json
+  s_30498ec8267900::t_fc9d5e7705c5d5 148
+  s_30498ec8267900::t_128022c9765c66 141-147
+apps/web/content/extensions/api-modules.ts
+  s_30498ec8267900::t_0f138a29b408a6 95,134
+packages/cli/docs/reference/api/web-code-block.md
+  s_30498ec8267900::t_17020d2cfaba02 7-22,25-28,43-45
+  s_30498ec8267900::t_65b6f35640b460 46
+packages/typescript/src/twoslash.ts
+  s_30498ec8267900::t_6406ffae122982 3
+  s_30498ec8267900::t_d62dc801b9e891 90-94
+  s_30498ec8267900::t_5af1064b0ff821 1-2,4-89,95-119
+tests/fixtures/theme-plugins-site/content/pages/guide/types.md
+  s_30498ec8267900::t_f288d570a40564 1-21
+packages/site/assets/client.tsx
+  s_30498ec8267900::t_82545333b585d3 167-171
+apps/web/content/pages/site/appearance.md
+  s_30498ec8267900::t_0f138a29b408a6 157-179,181-183
+  s_30498ec8267900::t_ab679348e93a74 180
+packages/cli/docs/zh-CN/site/appearance.md
+  s_30498ec8267900::t_17020d2cfaba02 152-178
+packages/site/assets/highlight.ts
+  s_30498ec8267900::t_c96d89f707c141 3,7-8,63,65-67,69,73,88-96,106-137,142-174,180-185,192,194,196-197,200-214
+  s_30498ec8267900::t_c5e2257a06effb 179
+  s_30498ec8267900::t_d62dc801b9e891 138-141,175-178
+tests/twoslash.test.ts
+  s_30498ec8267900::t_d62dc801b9e891 49-54,80-83,86-91,103-105
+  s_30498ec8267900::t_addf101405a52b 99
+  s_30498ec8267900::t_790239c33fc763 1-48,55-79,84-85,92-98,100-102,106-108
+tests/fixtures/theme-plugins-site/site/theme.tsx
+  s_30498ec8267900::t_f288d570a40564 6,11,22
+packages/cli/docs/reference/api/solid-twoslash.md
+  s_30498ec8267900::t_17020d2cfaba02 1-13
+packages/cli/docs/site/appearance.md
+  s_30498ec8267900::t_17020d2cfaba02 152-178
+packages/typescript/package.json
+  s_30498ec8267900::t_bbacd5c5f1c60a 30-33
+  s_30498ec8267900::t_afc0d3ea441c2f 38
+packages/web/src/theme.ts
+  s_30498ec8267900::t_834f1387db13cf 95-96
+packages/solid/styles/twoslash.css.d.ts
+  s_30498ec8267900::t_fc9d5e7705c5d5 1-2
+bun.lock
+  s_30498ec8267900::t_393dbdf09cc54e 389,904-905,1722-1725
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f11050ea283c7ed24ad8a8bb1139a35972e3319d",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

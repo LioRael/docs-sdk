@@ -1,0 +1,29 @@
+docs/source-provider-lifecycle.md
+  s_82470075271117::t_5467103494be69 1-25
+packages/cli/src/web.ts
+  s_82470075271117::t_df49cbb4f7d850 365-366
+packages/core/src/extensions.ts
+  s_82470075271117::t_16f99c2a326c90 37,77,166
+packages/core/src/navigation-builder.ts
+  s_82470075271117::t_cb23047eeb14fd 1,15-17,37,50-58,69,119-140
+packages/reader/src/document-reader.ts
+  s_82470075271117::t_b78c331324b243 52
+tests/navigation-views.test.ts
+  s_82470075271117::t_ebed041689df43 97,118,125-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d91bf657e275272e1e74e2336850a7ddb31eb5a",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+packages/web/src/protected-history.ts
+  s_93da80a2caae9c::t_f766c3be0cd41e 1-16,19-20
+  s_93da80a2caae9c::t_2596b6556c49c8 17-18
+tests/access-site.test.ts
+  s_93da80a2caae9c::t_0767d0dd5b8763 5,7,38-52
+  s_93da80a2caae9c::t_1b5d09fc5cb1d9 53-54
+  s_93da80a2caae9c::t_f766c3be0cd41e 100-102,133-135,150-153
+packages/core/src/contracts.ts
+  s_93da80a2caae9c::t_44fbf5b9431211 9
+packages/react/src/protected-page.ts
+  s_93da80a2caae9c::t_f766c3be0cd41e 3-4,7-8
+packages/cli/docs/site/access.md
+  s_93da80a2caae9c::t_544699f5e500ed 52-53,98
+packages/core/src/access-view.ts
+  s_93da80a2caae9c::t_8775043562c249 4,490
+  s_93da80a2caae9c::t_c0e92e474e8587 8,30,42,59,101,266,269,274,341-342,425
+docs/access-control-implementation.md
+  s_93da80a2caae9c::t_7f6686ad812883 22
+apps/web/content/pages/site/access.md
+  s_93da80a2caae9c::t_7f6686ad812883 56-57,102
+packages/node/src/access-publication.ts
+  s_93da80a2caae9c::t_c0e92e474e8587 14,66-67
+packages/web/package.json
+  s_93da80a2caae9c::t_f766c3be0cd41e 36-39
+packages/site/README.md
+  s_93da80a2caae9c::t_2a542b8252674c 7-8
+packages/node/src/web.ts
+  s_93da80a2caae9c::t_c0e92e474e8587 576
+packages/next/src/server.ts
+  s_93da80a2caae9c::t_f766c3be0cd41e 12,143
+packages/site/src/site-access.ts
+  s_93da80a2caae9c::t_f766c3be0cd41e 15,21,132-133
+  s_93da80a2caae9c::t_2574f86553e96b 98,101,140,163-171,222
+packages/core/src/access.ts
+  s_93da80a2caae9c::t_8775043562c249 107-112
+packages/node/src/web-publication-reader.ts
+  s_93da80a2caae9c::t_c0e92e474e8587 74-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6e38aca47f87122b19f9851a4867b3883e2e6ae8",
+  "prompts": {},
+  "sessions": {
+    "s_93da80a2caae9c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2392d-40d3-7fc3-b44e-939f8fe0eeb4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

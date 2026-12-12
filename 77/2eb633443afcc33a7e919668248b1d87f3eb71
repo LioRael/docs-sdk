@@ -1,0 +1,27 @@
+.changeset/exact-fragment-bytes.md
+  s_34df4e8eda88a6::t_81834ba6946f9e 1-5
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_3dd5ebbf023d0d 93
+packages/cli/src/fragment-edit.ts
+  s_34df4e8eda88a6::t_02e6896c0bd816 11-12,17-18
+tests/fragment-edit.test.ts
+  s_34df4e8eda88a6::t_8d94f409c61c2e 16,18-31
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_b5e5ab10487836 89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "772eb633443afcc33a7e919668248b1d87f3eb71",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

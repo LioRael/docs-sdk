@@ -1,0 +1,286 @@
+packages/cli/docs/migrate-from-lenso-docs.md
+  s_82470075271117::t_d305698b80e725 1-16
+docs/design-audit/architecture-clauses.md
+  s_82470075271117::t_d305698b80e725 1-1061
+scripts/test-pack.ts
+  s_82470075271117::t_d305698b80e725 5,9,13-14,46,58-65,109,119-122,637-679
+tests/notion-button.spec.ts
+  s_82470075271117::t_d305698b80e725 8,109,111,137-140,153,188
+docs/public-experience-examples.md
+  s_82470075271117::t_d305698b80e725 1-75
+packages/cli/docs/component-reference.md
+  s_82470075271117::t_d305698b80e725 112-154
+tests/fixtures/lenso-legacy/docs/examples/cli/@version=v1/@locale=en/install.md
+  s_82470075271117::t_d305698b80e725 1-12
+packages/core/src/template.ts
+  s_82470075271117::t_d305698b80e725 1,342-344,360,368-370,372-373,376
+packages/typescript/src/components.ts
+  s_82470075271117::t_d305698b80e725 53-54,164
+examples/lenso-cli/README.md
+  s_82470075271117::t_d305698b80e725 1-15
+tests/fixtures/extension-search.mjs
+  s_82470075271117::t_d305698b80e725 1-58
+packages/cli/docs/generating-documentation.md
+  s_82470075271117::t_d305698b80e725 106-107,233-234
+packages/cli/docs/index.md
+  s_82470075271117::t_d305698b80e725 23
+examples/lenso-cli/project/package.json
+  s_82470075271117::t_d305698b80e725 1-13
+packages/core/src/authoring.ts
+  s_82470075271117::t_d305698b80e725 13,44-45
+scripts/check-lenso-docs.ts
+  s_82470075271117::t_d305698b80e725 1-54
+tests/solid-content.test.ts
+  s_82470075271117::t_d305698b80e725 2,87-95
+  s_82470075271117::t_38305ec076eaf8 96
+content/pages/guide/authoring.mdx
+  s_82470075271117::t_d305698b80e725 246-251
+packages/cli/docs/primitives.md
+  s_82470075271117::t_d305698b80e725 335-340
+tests/github-releases.test.ts
+  s_82470075271117::t_d305698b80e725 1-42
+packages/reader/src/evidence.ts
+  s_82470075271117::t_d305698b80e725 54-58
+tests/fixtures/lenso-legacy/docs/examples/cli/@version=v2/@locale=en/install.md
+  s_82470075271117::t_d305698b80e725 1-12
+tests/fixtures/component-handbook/docs.config.ts
+  s_82470075271117::t_d305698b80e725 1-41
+tests/page-assembly-cache.test.ts
+  s_82470075271117::t_d305698b80e725 149-192
+tests/fixtures/component-handbook/content/pages/ui/@version=v2/@framework=solid/select.doc.json
+  s_82470075271117::t_d305698b80e725 1
+packages/core/src/bound-tabs.ts
+  s_82470075271117::t_d305698b80e725 1-4,9-12,17,21-39,41-43,48-49,51-53,55,59,63,65-71,73,81-83,85-89,93,95-166,168-169,172-180,184,188-189,191-201,203-205,207
+tests/fixtures/component-handbook/content/pages/guide/@version=v2/@locale=zh/start.md
+  s_82470075271117::t_d305698b80e725 1-3
+tests/fixtures/lenso-legacy/docs/examples/cli/@version=v2/@locale=ar/install.md
+  s_82470075271117::t_d305698b80e725 1-16
+tests/fixtures/component-handbook/releases.json
+  s_82470075271117::t_d305698b80e725 1
+tests/eject.test.ts
+  s_82470075271117::t_d305698b80e725 142-199
+packages/solid/src/runtime.ts
+  s_82470075271117::t_d305698b80e725 10-11,14,59-64,68-71
+tests/gitbook-migration.test.ts
+  s_82470075271117::t_d305698b80e725 1-59
+docs/design-audit/experience.md
+  s_82470075271117::t_d305698b80e725 1-320
+packages/cli/src/templates.ts
+  s_82470075271117::t_d305698b80e725 18-21,59,67-70,105,107-108
+tests/fixtures/notion-button/site/utilities.css
+  s_82470075271117::t_d305698b80e725 1
+examples/embedded-solid/src/help.tsx
+  s_82470075271117::t_d305698b80e725 11-12,23
+packages/cli/docs/authoring.md
+  s_82470075271117::t_d305698b80e725 252-257
+docs/context-preview-acceptance.md
+  s_82470075271117::t_d305698b80e725 40-41
+examples/lenso-cli/project/lenso.toml
+  s_82470075271117::t_d305698b80e725 1-11
+packages/typescript/src/index.ts
+  s_82470075271117::t_d305698b80e725 121,146-152,155-157
+tests/fixtures/lenso-legacy/published-pages.json
+  s_82470075271117::t_d305698b80e725 1-155
+packages/cli/src/notion.ts
+  s_82470075271117::t_d305698b80e725 1,76,86-87,91-94,115,119,126-137,149,156-159,249,321,370-371,417,464-467
+packages/cli/docs/reading-preferences.md
+  s_82470075271117::t_d305698b80e725 67-68
+docs/gitbook-migration.md
+  s_82470075271117::t_d305698b80e725 1-28
+packages/cli/src/operations.ts
+  s_82470075271117::t_d305698b80e725 488-491,616,618-619,1584,1586,1590
+packages/cli/src/source-http-response.ts
+  s_82470075271117::t_d305698b80e725 1-49
+tests/verify-example.test.ts
+  s_82470075271117::t_d305698b80e725 1-26
+packages/core/src/github-releases.ts
+  s_82470075271117::t_d305698b80e725 1-50
+packages/core/src/index.ts
+  s_82470075271117::t_d305698b80e725 10
+content/pages/guide/reading-preferences.mdx
+  s_82470075271117::t_d305698b80e725 72-74
+tests/fixtures/lenso-legacy/openapi/schemas/book.yaml
+  s_82470075271117::t_d305698b80e725 1-9
+packages/cli/src/verify-example.ts
+  s_82470075271117::t_d305698b80e725 1-249
+docs/design-audit/lenso.md
+  s_82470075271117::t_d305698b80e725 1-63
+.changeset/source-context-audit.md
+  s_82470075271117::t_d305698b80e725 1-12
+packages/core/src/sources.ts
+  s_82470075271117::t_d305698b80e725 7
+packages/cli/src/lenso-config-migration.ts
+  s_82470075271117::t_d305698b80e725 1-225
+tests/fixtures/component-handbook/content/evals/retrieval.json
+  s_82470075271117::t_d305698b80e725 1
+scripts/bench-pinned-snapshot.mjs
+  s_82470075271117::t_d305698b80e725 1-30
+tests/example-verification-evidence.test.ts
+  s_82470075271117::t_d305698b80e725 1-102
+docs/source-provider-lifecycle.md
+  s_82470075271117::t_d305698b80e725 34-51
+tests/fixtures/citation-primitive.ts
+  s_82470075271117::t_d305698b80e725 1-22
+tests/fixtures/lenso-legacy/docs.config.ts.txt
+  s_82470075271117::t_d305698b80e725 1-104
+.changeset/lenso-migration.md
+  s_82470075271117::t_d305698b80e725 1-5
+tests/default-mdx.test.ts
+  s_82470075271117::t_d305698b80e725 1-36
+package.json
+  s_82470075271117::t_d305698b80e725 49
+tests/content-registry.test.ts
+  s_82470075271117::t_d305698b80e725 202-217,221
+tests/fixtures/lenso-legacy/README.md
+  s_82470075271117::t_d305698b80e725 1-5
+tests/fixtures/notion-button/site/react-tailwind.tsx
+  s_82470075271117::t_d305698b80e725 1,3-6
+tests/fixtures/component-handbook/api.json
+  s_82470075271117::t_d305698b80e725 1
+docs/design-audit/component-handbook.md
+  s_82470075271117::t_d305698b80e725 1-20
+packages/cli/src/project.ts
+  s_82470075271117::t_d305698b80e725 5,31-34,62,372-376,690-691,724-725,842,924-926
+tests/operations.test.ts
+  s_82470075271117::t_d305698b80e725 220-225
+packages/core/src/context.ts
+  s_82470075271117::t_d305698b80e725 78-86,91-93
+packages/core/src/markdown.ts
+  s_82470075271117::t_d305698b80e725 231,440-455,660-663,766-798,816,819,1098,1100
+tests/fixtures/lenso-legacy/LICENSE
+  s_82470075271117::t_d305698b80e725 1-21
+tests/accordion-multiple.spec.ts
+  s_82470075271117::t_d305698b80e725 1-44
+packages/cli/src/gitbook-migration.ts
+  s_82470075271117::t_d305698b80e725 1-109
+packages/core/src/catalog-sources.ts
+  s_82470075271117::t_d305698b80e725 9-20,24-26,51,74-75
+packages/cli/src/migrate.ts
+  s_82470075271117::t_d305698b80e725 1,123-124,129-131,167-169,194-195,288,291-292,306,308,410-427,509,512-513,547-555,560,594,617-625,636,700-701,721-728
+packages/cli/src/scaffold.ts
+  s_82470075271117::t_d305698b80e725 36-38,40
+packages/cli/src/registry-source.ts
+  s_82470075271117::t_d305698b80e725 13-14,29-33,36-38
+docs/design-audit/runtime-template.md
+  s_82470075271117::t_d305698b80e725 1-95
+tests/fixtures/notion-button/docs.config.ts
+  s_82470075271117::t_d305698b80e725 1,41,44,70-71,87,99,105-114
+tests/source-references.test.ts
+  s_82470075271117::t_d305698b80e725 54-105
+packages/cli/src/load-config.ts
+  s_82470075271117::t_d305698b80e725 50
+docs/design-audit/index-and-receipts.md
+  s_82470075271117::t_d305698b80e725 1-25
+tests/http-source.test.ts
+  s_82470075271117::t_d305698b80e725 111-131
+packages/core/src/providers.ts
+  s_82470075271117::t_d305698b80e725 29-34,45
+tests/verify-examples-cli.spec.ts
+  s_82470075271117::t_d305698b80e725 1-204
+content/pages/guide/migrate-from-lenso-docs.md
+  s_82470075271117::t_d305698b80e725 1-19
+docs/design-audit/source-context.md
+  s_82470075271117::t_d305698b80e725 1-142
+content/pages/guide/component-reference.md
+  s_82470075271117::t_d305698b80e725 116-158
+packages/site-solid/assets/client.tsx
+  s_82470075271117::t_d305698b80e725 49
+scripts/bench-cli-search-memory.mjs
+  s_82470075271117::t_d305698b80e725 1-60
+tests/component-handbook.spec.ts
+  s_82470075271117::t_d305698b80e725 1-122
+tests/fixtures/component-handbook/site/solid.tsx
+  s_82470075271117::t_d305698b80e725 1-6
+.changeset/runtime-search-cancel.md
+  s_82470075271117::t_d305698b80e725 1-5
+tests/experience.test.ts
+  s_82470075271117::t_d305698b80e725 583-588,594,600-603,607,609,617
+docs/design-audit/receipts/cli-search-memory.json
+  s_82470075271117::t_d305698b80e725 1-37
+packages/core/src/source-reference.ts
+  s_82470075271117::t_d305698b80e725 2,36-51,53-54,60-62,64,68,90,93,95-103,110,123
+tests/fixtures/component-handbook/content/pages/ui/@version=v2/@framework=solid/dialog.md
+  s_82470075271117::t_d305698b80e725 1-3
+tests/notion-source.test.ts
+  s_82470075271117::t_d305698b80e725 267-288
+tests/isolated-build.test.ts
+  s_82470075271117::t_d305698b80e725 52-78
+.changeset/native-example-verification.md
+  s_82470075271117::t_d305698b80e725 1-8
+packages/typescript/README.md
+  s_82470075271117::t_d305698b80e725 55-56
+tests/public-experience-examples.test.ts
+  s_82470075271117::t_d305698b80e725 1-24
+packages/cli/src/example-verification-evidence.ts
+  s_82470075271117::t_d305698b80e725 1-134
+packages/core/src/example-discovery.ts
+  s_82470075271117::t_d305698b80e725 2,17,110
+packages/cli/src/lenso-migration.ts
+  s_82470075271117::t_d305698b80e725 1-440
+docs/design-audit/README.md
+  s_82470075271117::t_d305698b80e725 1-35
+packages/cli/src/http-source.ts
+  s_82470075271117::t_d305698b80e725 1,66-67,72
+tests/fixtures/component-handbook/content/pages/guide/@version=v1/@locale=en/start.md
+  s_82470075271117::t_d305698b80e725 1-3
+packages/cli/package.json
+  s_82470075271117::t_d305698b80e725 24,40-42
+  s_82470075271117::t_32698861cf25a4 43
+packages/cli/src/verify-examples.ts
+  s_82470075271117::t_d305698b80e725 1-80
+packages/cli/src/commands.ts
+  s_82470075271117::t_d305698b80e725 81,84,96,115,364,368-369,371,380-381
+packages/site-solid/assets/tabs.tsx
+  s_82470075271117::t_d305698b80e725 70
+tests/lenso-migration.test.ts
+  s_82470075271117::t_d305698b80e725 1-107
+packages/site-solid/assets/examples.tsx
+  s_82470075271117::t_d305698b80e725 194-195
+tests/fixtures/lenso-legacy/openapi/catalog.yaml
+  s_82470075271117::t_d305698b80e725 1-95
+packages/cli/lenso/extension.toml
+  s_82470075271117::t_d305698b80e725 1-48
+packages/core/src/model.ts
+  s_82470075271117::t_d305698b80e725 39-41,62,130-131
+tests/bound-tabs.test.ts
+  s_82470075271117::t_d305698b80e725 71-94
+content/pages/guide/generating-documentation.md
+  s_82470075271117::t_d305698b80e725 110-111,237-238
+content/pages/guide/primitives.md
+  s_82470075271117::t_d305698b80e725 339-344
+packages/cli/src/framework-migration.ts
+  s_82470075271117::t_d305698b80e725 4,7,13,41-64
+  s_82470075271117::t_ed0fa1a7ae5f09 65
+docs/design-audit/architecture.md
+  s_82470075271117::t_d305698b80e725 1-93
+packages/cli/src/cli.ts
+  s_82470075271117::t_d305698b80e725 9,50-54
+  s_82470075271117::t_a2792a871a869f 55
+tests/fixtures/lenso-legacy/docs/examples/cli/@version=v2/@locale=fr/install.md
+  s_82470075271117::t_d305698b80e725 1-12
+tests/fixtures/component-handbook/site/react.tsx
+  s_82470075271117::t_d305698b80e725 1-5
+tests/workflow.test.ts
+  s_82470075271117::t_d305698b80e725 321,330-335,468-487
+  s_82470075271117::t_9485305a35f853 488
+bun.lock
+  s_82470075271117::t_67c35dc7cd849e 24,1428-1429
+packages/solid/README.md
+  s_82470075271117::t_3e77d9def3bf8e 122-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1cb3f5ccda57407d2888f828c11ea68cf7c1b187",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+packages/node/src/universal-registry.ts
+  s_6a569441ce4074::t_639c28624fc257 180-183
+tests/universal-registry.test.ts
+  s_6a569441ce4074::t_a4be4f3c9c7962 64-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bbc48cd056ab6a854ede5e88a145d5def2f52a0d",
+  "prompts": {},
+  "sessions": {
+    "s_6a569441ce4074": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aec-10d8-7d12-9cfd-aa95535a1499",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

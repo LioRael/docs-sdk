@@ -1,0 +1,20 @@
+examples/reading-themes/review/style.css
+  s_c86777ada0407e::t_005dd41394da90 11,15,21,26,30,36,45,58,82,88-92
+  s_c86777ada0407e::t_916d8de020ef6f 1-10,12-14,16-20,22-25,27-29,31-35,37-44,46-57,59-81,83-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8f5df713662fd7feec119efa69871f0f4c6d349f",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

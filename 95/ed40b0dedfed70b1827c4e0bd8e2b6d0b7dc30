@@ -1,0 +1,23 @@
+.changeset/scoped-example-verification-route.md
+  s_82470075271117::t_235ca5b25eb4e2 1-5
+docs/design-audit/README.md
+  s_82470075271117::t_f0bb3f27ef053d 26
+docs/design-audit/index-and-receipts.md
+  s_82470075271117::t_10969329dbb28d 26-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95ed40b0dedfed70b1827c4e0bd8e2b6d0b7dc30",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

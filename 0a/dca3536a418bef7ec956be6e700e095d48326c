@@ -1,0 +1,31 @@
+README.md
+  s_cd3d73251b851c::t_73964fe946a96c 53,57
+content/pages/guide/getting-started.md
+  s_cd3d73251b851c::t_0c5a377c560c92 18
+packages/cli/docs/getting-started.md
+  s_cd3d73251b851c::t_02dc2c9a7a9b03 14
+scripts/package-docs.ts
+  s_cd3d73251b851c::t_2e2887ac56a7e3 1,32-34
+skills/docs-sdk/SKILL.md
+  s_cd3d73251b851c::t_52ff7f36ae953c 1-50
+starter/AGENTS.md
+  s_cd3d73251b851c::t_584e88e0ab4e60 5
+tests/packaged-docs.test.ts
+  s_cd3d73251b851c::t_a6f8ea8614ec0f 20-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0adca3536a418bef7ec956be6e700e095d48326c",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

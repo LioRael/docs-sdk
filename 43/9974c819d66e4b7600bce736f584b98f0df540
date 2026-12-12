@@ -1,0 +1,31 @@
+AGENTS.md
+  s_cd3d73251b851c::t_ee4837a173e128 38
+README.md
+  s_cd3d73251b851c::t_a97d934206edfb 124-125
+packages/cli/llms.txt
+  s_cd3d73251b851c::t_cb22d105fde280 145
+packages/cli/src/cli.ts
+  s_cd3d73251b851c::t_f49768645f82f8 14,27-31
+packages/cli/src/impact.ts
+  s_cd3d73251b851c::t_b8a27897bab564 18-22,24-26,29,32-59,63-65,69,78
+packages/cli/src/operations.ts
+  s_cd3d73251b851c::t_e25ae5616d5931 170-171,173
+tests/workflow.test.ts
+  s_cd3d73251b851c::t_cd8498ba05be16 93-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "439974c819d66e4b7600bce736f584b98f0df540",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

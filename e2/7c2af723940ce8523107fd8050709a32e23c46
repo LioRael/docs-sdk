@@ -1,0 +1,19 @@
+packages/site/assets/scoped-context.ts
+  s_4ac0698afcb5f8::t_dd5ec7faa9cb2f 126-127,131,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e27c2af723940ce8523107fd8050709a32e23c46",
+  "prompts": {},
+  "sessions": {
+    "s_4ac0698afcb5f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cbd-6af2-7022-bcae-20c67d1bdb3f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

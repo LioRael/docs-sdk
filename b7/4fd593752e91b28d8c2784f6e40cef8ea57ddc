@@ -1,0 +1,23 @@
+.changeset/disposable-git-fetch.md
+  s_34df4e8eda88a6::t_600e8a8367209d 1-5
+tests/git-source.test.ts
+  s_34df4e8eda88a6::t_600e8a8367209d 4,165-174
+packages/cli/src/git-source.ts
+  s_34df4e8eda88a6::t_600e8a8367209d 36-37,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b74fd593752e91b28d8c2784f6e40cef8ea57ddc",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
