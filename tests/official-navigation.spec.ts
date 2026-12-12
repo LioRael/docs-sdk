@@ -1256,9 +1256,7 @@ test("component references keep the page introduction and omit the duplicate liv
     await expect(page.locator("#main h1")).toHaveText("Callout")
     await preview.scrollIntoViewIfNeeded()
     await expect(preview.locator("[data-docs-example-ready]").first()).toBeVisible()
-    const fallback = preview.locator(":scope > [data-docs-example-fallback]")
-    await expect(fallback).toHaveText(/\S/)
-    await expect(fallback).toBeHidden()
+    await expect(preview.locator(":scope > [data-docs-example-fallback]")).toHaveCount(0)
   }
   await openSite(page, "/framework/hosts/")
   await expect(page.locator("#main > .article-lead")).toBeVisible()
@@ -1269,7 +1267,7 @@ test("component references keep the page introduction and omit the duplicate liv
     await openSite(staticPage, route)
     await expect(staticPage.locator("#main > .article-lead")).toBeVisible()
     await expect(
-      staticPage.locator("#interactive-preview > [data-docs-example-fallback]"),
+      staticPage.locator("#interactive-preview > [data-docs-example-prerender]"),
     ).toBeVisible()
   } finally {
     await noScripts.close()

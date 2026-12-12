@@ -108,7 +108,20 @@ test("published native examples have a first frame in every official framework p
           name === "framework-resource-preview" || selected?.serverPreview === false
         const preview = childWith("data-docs-example-prerender")
         const fallback = childWith("data-docs-example-fallback")
-        if (!fallback || !text(fallback)) missing.push(`${file} ${name}: empty portable fallback`)
+        if (activationOnly) {
+          if (!fallback || !text(fallback)) missing.push(`${file} ${name}: empty portable fallback`)
+        } else if (
+          fallback ||
+          host?.attrs.some(({ name }) => name === "data-docs-example-group-fallback") ||
+          JSON.parse(
+            host?.attrs.find(({ name }) => name === "data-docs-example-variants")?.value ?? "[]",
+          ).some(
+            (variant: ExampleVariant) =>
+              variant.fallbackHtml !== undefined || variant.markdown !== undefined,
+          )
+        ) {
+          missing.push(`${file} ${name}: interactive frame carries portable copy`)
+        }
         if (activationOnly && preview) missing.push(`${file} ${name}: unexpected pre-render`)
         if (!activationOnly && (!preview || !text(preview)))
           missing.push(`${file} ${name}: empty pre-render`)
@@ -383,10 +396,10 @@ test("the official Navigation Tree has a dedicated, visible example at phone wid
     await serveSite(withoutScript)
     await withoutScript.goto(route)
     const frame = withoutScript.locator("[data-docs-example-frame]")
-    const fallback = frame.locator("[data-docs-example-fallback]")
-    await expect(fallback).toBeVisible()
-    await expect(fallback).toContainText("Framework")
-    await expect(frame.locator("[data-docs-example-prerender]")).toBeHidden()
+    await expect(frame.locator("[data-docs-example-fallback]")).toHaveCount(0)
+    const snapshot = frame.locator("[data-docs-example-prerender]")
+    await expect(snapshot).toBeVisible()
+    await expect(snapshot).toContainText("Framework")
   } finally {
     await withoutScript.close()
   }
@@ -1245,6 +1258,10 @@ test("Tabs keeps a painted preview during a cold framework switch in both direct
     await expect(snapshot).toBeVisible()
     await expect(snapshot).toHaveAttribute("inert", "")
     await expect(snapshot).toContainText("Browse the published guide.")
+    await expect(frame.locator("[data-docs-example-fallback]")).toHaveCount(0)
+    await expect(
+      page.getByText(/Reader and Author select different documentation instructions/),
+    ).toHaveCount(0)
     await expect(loading).toBeHidden()
     reactModule.release()
     await expect(live).toBeVisible()
@@ -1283,7 +1300,7 @@ test("the React preview exposes a retry after its module request fails", async (
   await expect(frame.getByRole("tab", { name: "Reader", exact: true })).toBeVisible()
 })
 
-test("component catalog and portable example copy are visible without JavaScript", async ({
+test("component catalog and the real preview are visible without JavaScript", async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
@@ -1301,7 +1318,8 @@ test("component catalog and portable example copy are visible without JavaScript
     await localizedEntry.click()
     await expect(page.getByRole("heading", { level: 2, name: "用法和源码" })).toBeVisible()
     await page.goto(base + codeBlock)
-    await expect(page.getByText(/The retention\.ts example displays three lines/)).toBeVisible()
+    await expect(page.locator("[data-docs-example-prerender]")).toBeVisible()
+    await expect(page.getByText(/The retention\.ts example displays three lines/)).toHaveCount(0)
     await expect(
       page.locator("pre").filter({ hasText: "createCodeBlockBehavior" }).first(),
     ).toBeVisible()

@@ -323,8 +323,15 @@ try {
   )
   for (const route of ["guide/preview", "reference/preview"]) {
     const html = await readFile(join(previewHost, "dist/site", route, "index.html"), "utf8")
-    assert.match(html, /Native Solid counter/)
+    assert.match(html, /<button[^>]*>Installed preview<\/button>/)
+    // A generated page may still derive its SEO metadata from the portable projection.
+    assert.doesNotMatch(html.slice(html.indexOf("<body")), /Native Solid counter/)
     assert.match(html, /data-docs-example-variants/)
+    const markdown = await readFile(
+      join(previewHost, "dist/site/content", route, "index.md"),
+      "utf8",
+    )
+    assert.match(markdown, /Native Solid counter/)
   }
   assert.match(
     await readFile(join(previewHost, "dist/site/content/guide/preview/index.md"), "utf8"),

@@ -753,7 +753,7 @@
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-example-loading],
-:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-example-prerender] {
+:where([data-docs-theme-scope], html[data-docs-preset]) [data-docs-example-prerender=""] {
   display: none;
 }
 

@@ -133,12 +133,17 @@ test("one component handbook discovers, publishes, traces and maintains its edit
     await page.goto(new URL(pageFor("button").route, server.url).href)
     await expect(page.getByRole("heading", { name: "Props", exact: true })).toBeVisible()
     for (const framework of ["Solid", "React"]) {
-      const fallback = page.getByText(
-        "Activate the " + framework.toLowerCase() + " button to increment the count.",
-      )
-      await fallback.scrollIntoViewIfNeeded()
-      const demo = page.getByRole("button", { name: framework + " count 0" })
-      await demo.scrollIntoViewIfNeeded()
+      const title = framework + " count 0"
+      await expect(
+        page.getByText(
+          "Activate the " + framework.toLowerCase() + " button to increment the count.",
+        ),
+      ).toHaveCount(0)
+      await page
+        .locator("[data-docs-example-frame]")
+        .filter({ hasText: title })
+        .scrollIntoViewIfNeeded()
+      const demo = page.getByRole("button", { name: title })
       await demo.click()
       await expect(page.getByRole("button", { name: framework + " count 1" })).toBeVisible()
     }
