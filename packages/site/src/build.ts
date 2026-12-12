@@ -1,8 +1,8 @@
 import { capture, type Snapshot } from "@docs-sdk-dev/node/internal/project"
 import { buildSnapshot, type BuildOptions } from "@docs-sdk-dev/node/internal/site-build"
-import { siteWeb } from "./web.js"
+import { siteWeb, withWeb } from "./web.js"
 
-export const withWeb = siteWeb(false, false)
+export { withWeb }
 
 export function buildProjectSnapshot(
   root: string,

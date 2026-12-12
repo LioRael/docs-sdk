@@ -32,6 +32,8 @@ export function siteWeb(liveThemeStyles: boolean, editorSource: boolean): WithWe
   return (...args) => buildWeb(liveThemeStyles, editorSource, args)
 }
 
+export const withWeb: WithWeb = siteWeb(false, false)
+
 async function buildWeb(
   liveThemeStyles: boolean,
   editorSource: boolean,
@@ -314,6 +316,7 @@ async function buildWeb(
       artifacts.some(({ html }) => html.includes("data-docs-package-install"))
     function clientFeatures(customMarkup: boolean) {
       const features = new Set<ClientFeature>()
+      if (editorSource) features.add("editorSource")
       if (
         (site?.motion !== false && (motionInputs || customMarkup)) ||
         documents.some((document) => document.presentation?.motion ?? site?.motion)
@@ -390,7 +393,6 @@ async function buildWeb(
         scopedThemes: [...scopedThemes].sort(([a], [b]) => a.localeCompare(b)),
         components,
         [clientFeaturesOption]: {
-          editorSource,
           required: clientFeatures(customMarkup),
           ...(themeMarkup && !customMarkup && { withTheme: clientFeatures(true) }),
         },

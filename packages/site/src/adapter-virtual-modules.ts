@@ -287,13 +287,12 @@ const featureEntries = {
   fumadocsToc: "fumadocs-toc.ts",
 } as const
 
-export type ClientFeature = keyof typeof featureEntries
+export type ClientFeature = keyof typeof featureEntries | "editorSource"
 export const clientFeaturesOption: unique symbol = Symbol()
 
 export function clientFeaturesPlugin(
   enabled: readonly ClientFeature[] | undefined,
   framework: "solid" | "react",
-  editorSource: boolean,
 ): Plugin {
   const specifier = "virtual:docs-client-features"
   const id = "\0" + specifier
@@ -316,7 +315,7 @@ export function clientFeaturesPlugin(
           return `export const ${feature} = ${loader}`
         })
         .join("\n")
-      return `export const editorSource = ${editorSource}\n${loaders}`
+      return `export const editorSource = ${enabled?.includes("editorSource") ?? false}\n${loaders}`
     },
   }
 }
