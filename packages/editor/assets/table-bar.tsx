@@ -1,6 +1,6 @@
 import { Toolbar, ToolbarButton } from "@ui-sdk/solid/toolbar"
 import { createSignal, onCleanup } from "solid-js"
-import { tableCell, changeTable, type TableAction } from "./table-input.ts"
+import { tableCell, type TableAction } from "./table-input.ts"
 
 const tools = [
   ["addRow", "Insert row below", "M3 4h18v8H3zM12 15v7m-3.5-3.5h7"],
@@ -13,7 +13,7 @@ const tools = [
 export function TableBar(props: {
   article: HTMLElement
   busy: boolean
-  notice(text: string): void
+  edit(cell: HTMLTableCellElement, action: TableAction): void
 }) {
   const doc = props.article.ownerDocument
   const view = doc.defaultView!
@@ -72,7 +72,7 @@ export function TableBar(props: {
   }
   function run(action: TableAction) {
     if (!active || !active.isConnected || props.busy) return
-    if (!changeTable(active, action)) props.notice("This table change is unavailable.")
+    props.edit(active, action)
     schedule()
   }
   doc.addEventListener("selectionchange", schedule, { signal })

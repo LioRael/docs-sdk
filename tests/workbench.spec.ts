@@ -3323,10 +3323,7 @@ test(
         await prose.locator("td").last().click()
         await expect(prose.locator("td").last()).toHaveAttribute("data-docs-active-cell", "")
         await page.keyboard.press("Tab")
-        await expect(
-          rows,
-          await prose.locator(".table-scroll").evaluate((el) => el.outerHTML),
-        ).toHaveCount(3)
+        await expect(rows).toHaveCount(3)
         expect(
           await rows
             .last()
@@ -3338,13 +3335,18 @@ test(
         await expect(rows).toHaveCount(2)
         await prose.locator("td").first().click()
         const tools = page.getByRole("toolbar", { name: "Edit table" })
+        await expect(prose.locator("td").first()).toBeEditable()
         await tools.getByRole("button", { name: "Insert row below" }).click()
+        await expect(rows).toHaveCount(3)
         await page.keyboard.type("Two")
         await page.keyboard.press("Tab")
         await page.keyboard.type("2")
         await tools.getByRole("button", { name: "Insert column after" }).click()
+        await expect(rows.last().locator("td")).toHaveCount(3)
         await page.keyboard.type("New")
+        await expect(rows.last().locator("td").last()).toHaveText("New")
         await tools.getByRole("button", { name: "Change column alignment" }).click()
+        await expect(rows.last().locator("td").last()).toHaveAttribute("align", "center")
         await page.keyboard.press("Alt+Shift+ArrowLeft")
         await expect(rows.last().locator("td").nth(1)).toHaveText("New")
         expect(await save()).toBe(

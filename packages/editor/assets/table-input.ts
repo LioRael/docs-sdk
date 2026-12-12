@@ -181,21 +181,6 @@ export function changeTable(
   try {
     selection.selectAllChildren(wrapper)
     inserted = doc.execCommand("insertHTML", false, table.outerHTML)
-    // WebKit can normalize a selection around a non-editable table to a
-    // collapsed range. Give both boundaries editable text for that case.
-    if (current.isConnected && wrapper.childElementCount === 1) {
-      const start = doc.createTextNode("\u200b")
-      const end = doc.createTextNode("\u200b")
-      current.before(start)
-      current.after(end)
-      try {
-        selection.setBaseAndExtent(start, 0, end, 1)
-        inserted = doc.execCommand("insertHTML", false, table.outerHTML)
-      } finally {
-        start.remove()
-        end.remove()
-      }
-    }
   } finally {
     current.removeAttribute("contenteditable")
   }

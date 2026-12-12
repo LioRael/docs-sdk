@@ -312,7 +312,11 @@ function PageEditor(props: {
               />
             </div>
             <Show when={source()?.tables?.length}>
-              <TableBar article={props.article} busy={busy()} notice={setStatus} />
+              <TableBar
+                article={props.article}
+                busy={busy()}
+                edit={(cell, action) => surface?.editTable(cell, action)}
+              />
             </Show>
             <FormatBar
               state={formats()}

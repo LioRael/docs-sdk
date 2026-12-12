@@ -1229,14 +1229,32 @@ export function mountDocumentSurface(
     )
   }
 
-  function perform(event: Event, command: () => boolean) {
-    event.preventDefault()
+  // WebKit dispatches beforeinput during execCommand. Only admit the
+  // synchronous native event for a command already checked by this surface.
+  function runCommand(command: () => boolean) {
+    const previous = executingCommand
     executingCommand = true
     try {
-      if (!command()) options.notice(markupMessage)
+      return command()
     } finally {
-      executingCommand = false
+      executingCommand = previous
     }
+  }
+  function perform(event: Event, command: () => boolean) {
+    event.preventDefault()
+    if (!runCommand(command)) options.notice(markupMessage)
+  }
+  function editTable(cell: HTMLTableCellElement, action: TableAction) {
+    if (
+      composing ||
+      options.busy() ||
+      !article.contains(cell) ||
+      !tables.some((region) => region.node.contains(cell)) ||
+      tableCell(cell) !== cell
+    )
+      return
+    if (!runCommand(() => changeTable(cell, action)))
+      options.notice("This table change is unavailable.")
   }
 
   mountListInput(article, nativeLists, signal, () => composing || options.busy(), perform)
@@ -1646,7 +1664,7 @@ export function mountDocumentSurface(
           }
           if (event.shiftKey && event.altKey && /^arrow(up|down|left|right)$/.test(key)) {
             event.preventDefault()
-            changeTable(cell, key.slice(5) as TableAction)
+            editTable(cell, key.slice(5) as TableAction)
             return
           }
         }
@@ -1716,6 +1734,12 @@ export function mountDocumentSurface(
   article.addEventListener(
     "input",
     (event) => {
+      if (event instanceof InputEvent && /^history(?:Undo|Redo)$/.test(event.inputType)) {
+        for (const region of tables)
+          region.node
+            .querySelector(":scope > table[contenteditable=false]")
+            ?.removeAttribute("contenteditable")
+      }
       restoreSelection?.()
       restoreSelection = undefined
       if (!composing && !(event instanceof InputEvent && event.isComposing)) report()
@@ -1783,6 +1807,7 @@ export function mountDocumentSurface(
       return composing
     },
     toggleFormat,
+    editTable,
     draft() {
       return composing ? undefined : draft()
     },
