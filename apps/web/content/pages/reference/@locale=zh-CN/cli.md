@@ -79,20 +79,21 @@ for (const { source, target } of review.rows) {
 
 主要可执行命令是 `docs`，由 `@docs-sdk-dev/cli` 安装。`docs-site` 会通过 `@docs-sdk-dev/cli/command` 调用当前项目解析到的同一个 CLI。可通过该子路径转发命令。应用需要调用编译操作时，应使用带类型的 CLI 包入口。
 
-独立的 `create-docs-sdk` 用来生成入门项目。传入目标目录，可用 `--framework react|next` 生成独立宿主。`--renderer solid|react` 可在源码版创建工具中选择 Site 渲染框架；0.4.0 的创建工具不支持该选项。已有的 `--framework solid` 选项也会生成默认的 Solid Site。在生成的目录中安装依赖，再运行其开发脚本。各版本支持的宿主见[安装指南](/zh-CN/get-started/installation/)。
+独立的 `create-docs-sdk` 用来生成入门项目。传入目标目录，可用 `--framework react|next` 生成独立宿主。`--renderer solid|react` 在 create-docs-sdk 0.5.0 及以上版本中选择 Site 渲染框架。已有的 `--framework solid` 选项也会生成默认的 Solid Site。在生成的目录中安装依赖，再运行其开发脚本。各版本支持的宿主见[安装指南](/zh-CN/get-started/installation/)。
 
 ## 分发器选项 [#dispatcher-options]
 
 `docs --help` 列出主要命令，`docs <command> --help` 列出相应的参数形式，两者都接受 `-h`。分发器会在调用操作前处理这些选项。
 
-| 选项或形式                                                  | 作用                                                                         |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `--root <dir>`                                              | 从该目录解析项目输入。默认为当前工作目录。                                   |
-| `--json`                                                    | 对支持格式化输出的命令返回 JSON。                                            |
-| `--format json` 或 `--format text`                          | 显式指定输出格式。默认向终端输出文本，向管道输出 JSON。                      |
-| `--no-project-code`                                         | 限制操作分发和本地 MCP 执行项目代码。开发构建需要执行项目代码。              |
-| `docs context --gap-report`                                 | 用与 Context 相同的查询或验证输入，输出它发现的文档缺口 JSON 报告。          |
-| `docs typegen [publication-dir [--pin <inventory-sha256>]]` | 从现有发布物生成声明。默认读取 `dist/site`，可用固定摘要核对产物清单修订版。 |
+| 选项或形式                                                  | 作用                                                                                    |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `--root <dir>`                                              | 从该目录解析项目输入。默认为当前工作目录。                                              |
+| `--json`                                                    | 对支持格式化输出的命令返回 JSON。                                                       |
+| `--format json` 或 `--format text`                          | 显式指定输出格式。默认向终端输出文本，向管道输出 JSON。                                 |
+| `--no-project-code`                                         | 限制操作分发和本地 MCP 执行项目代码。开发构建需要执行项目代码。                         |
+| `docs read --format markdown`                               | 只输出选中页面、小节或标题的正文。找不到内容时返回非零退出码。需要修订号时用 `--json`。 |
+| `docs context --gap-report`                                 | 用与 Context 相同的查询或验证输入，输出它发现的文档缺口 JSON 报告。                     |
+| `docs typegen [publication-dir [--pin <inventory-sha256>]]` | 从现有发布物生成声明。默认读取 `dist/site`，可用固定摘要核对产物清单修订版。            |
 
 ```sh
 docs context "How do I deploy a translated site?" --gap-report

@@ -23,3 +23,5 @@ Docs Site 默认使用 Solid 2 的 Start 模式。要使用 React，参见[安�
 :::when{project="existing"}
 在已有项目中，先向 Agent 指明现有的工作区、包管理器和构建命令。
 :::
+
+为产品编写文档时，优先使用已安装的 [`product-docs`](/zh-CN/agent/skills/)。选择“已有项目”可复用现有工具，保留项目指引。

@@ -33,11 +33,11 @@ for batch in args.inputs:
             root = Path(folder)
             modules = (
                 args.runtime
-                / ("old" if task == "old-version" else "current")
+                / ("old" if task in ("old-version", "product-old-version") else "current")
                 / "node_modules"
             ).resolve()
             (root / "node_modules").symlink_to(modules)
-            prepare(root, task)
+            prepare(root, task, args.runtime)
             for key in changes["removed"]:
                 (root / key).unlink(missing_ok=True)
             for key, text in changes["files"].items():

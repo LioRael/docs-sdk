@@ -6,9 +6,11 @@
 
 已有 Astro 项目可参考 [Astro 集成](https://docs-sdk.dev/zh-CN/framework/hosts/astro/)，用静态构建或服务端渲染交付公开文档。
 
+在现有 Next.js 项目里嵌入文档时，选择 React 和 Next.js，保留现有的 App Router 路由。直接使用 `@docs-sdk-dev/next/server` 读取发布物，跳过创建项目的命令。
+
 ## 快速启动
 
-Docs SDK 0.4.0 已发布 React 宿主及其起始项目。在新目录中运行：
+在空目录中创建 React 宿主项目。
 
 ```sh
 npm create docs-sdk@latest handbook -- --framework react

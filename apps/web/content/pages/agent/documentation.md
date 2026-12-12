@@ -1,13 +1,13 @@
 ---
 dimensions: { locale: en }
-description: "When to use Docs SDK: publish Markdown and MDX, embed documentation, or retrieve the published manual using the HTTP API and npm CLI."
+description: "Find the Markdown for a page, request a specific framework or read just one heading using the CLI."
 ---
 
 # Documentation for agents
 
 ## When to use Docs SDK
 
-Use Docs SDK to publish Markdown or MDX, embed documentation in an application, or retrieve a published page as evidence. To read the official manual, start with the [agent instructions](https://docs-sdk.dev/agent-instructions.md) and the [Docs SDK Documentation API](/developers/).
+Use Docs SDK to publish Markdown or MDX, embed documentation in an application, or retrieve a published page as evidence. For one known task, open the matching guide directly. Use the [Documentation API](/developers/) to enumerate pages.
 
 ## Work on a Docs SDK project
 
@@ -17,7 +17,15 @@ A Reader or Framework consumer can check its own installed docs, package exports
 
 ## Answer a question about your product
 
-A built site exposes `llms.txt`, Markdown and a manifest. For this documentation, open the [agent index](/llms.txt) or the [publication manifest](/manifest.json). The manifest maps document identities to routes and artifacts. Use a Markdown page for a known topic. On the Node Site server, request a public page with an Accept header of text/markdown to read its Markdown at the same URL. A static deployment can serve the emitted Markdown artifact directly. For a question spanning topics, use the project's local CLI after building:
+### Where can I find a page’s Markdown? [#page-markdown]
+
+Request a known URL with `Accept: text/markdown`. This example selects Next.js. Check that the body contains `--framework next` and that the `Content-Location` response header identifies the matching variant. For static hosting, select the corresponding `contextVariants[].markdown` file in `manifest.json`.
+
+```sh
+curl -fsS -H 'Accept: text/markdown' 'https://docs-sdk.dev/framework/hosts/?ctx.framework=react&ctx.integration=next'
+```
+
+For an unknown route, search the [Site](/site/llms.txt), [Framework](/framework/llms.txt) or [SDK](/sdk/llms.txt) index first. Use the [full index](/llms.txt) for cross-topic discovery. In a built project you can query the local CLI.
 
 ```sh
 docs context "How do I install the command line tools?"
@@ -34,11 +42,11 @@ Replace `my-sdk` and `getting-started` with the installed package and its declar
 For a task tied to a framework, include the preference when querying or reading. Put language, version, and other declared choices in the same request when the task needs them.
 
 ```sh
-docs context "render a guide on the server" '{"framework":"react"}'
-docs read '{"scope":"framework","id":"hosts","dimensions":{"locale":"en"}}' --context '{"framework":"react"}'
+docs context "render a guide on the server" '{"framework":"react","integration":"next"}'
+docs read '{"scope":"framework","id":"hosts","dimensions":{"locale":"en"}}' body quick-start --context '{"framework":"react","integration":"next"}' --format markdown
 ```
 
-Use the corresponding `context` property for an MCP Context request. A browser's saved choice belongs to that browser. An explicit Context lets a separate process retrieve the intended instructions.
+The second command returns only the quick start text. Check `docs read --help` first. With npm 0.8.1 replace `--format markdown` with `--json | jq -r '.markdown'`. Keep the full JSON when citing a source and revision. Use the corresponding `context` property for an MCP Context request. A browser's saved choice belongs to that browser. An explicit Context lets a separate process retrieve the intended instructions.
 
 ## Bring a page to an assistant
 

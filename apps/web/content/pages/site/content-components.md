@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Choose authoring components for instructions, choices, reference material and media, with portable output."
+description: "Show an interactive component preview, present its source and keep examples readable in Markdown."
 ---
 
 # Use content components
@@ -49,6 +49,16 @@ Write an MDX page when an article needs structured instructions, comparable exam
 UI SDK owns controls such as Button, Select, Tabs, Accordion, Menu and Tooltip. The default theme composes those controls with documentation components such as code blocks, previews, property tables and API references. Reuse the default components when composing an official guide or view. Use the shared Web styles with the native Solid or React adapter to keep appearance consistent, including in Next.js.
 
 The default Islands theme gives cards, callouts, code blocks, disclosures, file trees and reference tables rounded surfaces. Interactive previews use the same component styles as the article. Authored and native code blocks share a frame, caption and line-number layout. Property rows place the name and type above the description. Authored file lists and property tables retain their portable output.
+
+## Show an interactive component preview [#live-preview]
+
+To preview a counter, default-export the interactive component from `counter.solid.tsx` beside `guide/demo.mdx`. Add this reference to the page.
+
+```mdx
+<Example ref="./counter" />
+```
+
+Open the preview, use the counter and check that Code shows its source. For a React implementation add `counter.react.tsx` alongside it and configure the [framework preference](/site/authoring/#interactive-component-preview).
 
 A component example opens in Preview. The Code view shows one source file at a time. A single file has a title on the right of the toolbar. Multi-file examples have a file selector there, and the adjacent copy button copies the selected file. Changing files leaves the live preview mounted.
 

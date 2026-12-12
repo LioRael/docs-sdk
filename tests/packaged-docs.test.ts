@@ -64,6 +64,11 @@ test("the Git-installed Skills have reachable references and use supported CLI c
     }
     const front = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(contents.get("SKILL.md")!)
     assert.ok(front && front[1] === name && front[2]!.length > 40)
+    // Keep unconditional reads small without coupling CI to a particular tokenizer.
+    assert.ok(
+      Buffer.byteLength(contents.get("SKILL.md")!) <= 2048,
+      `Move task-specific detail out of ${name}/SKILL.md`,
+    )
     if (name === "docs-site")
       for (const path of ["SKILL.md", "references/site.md"]) {
         const source = contents.get(path)!

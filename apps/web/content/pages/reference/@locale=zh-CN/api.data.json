@@ -18185,7 +18185,7 @@
         "symbol:reference/core-theme/ThemeConfig::property:navigationPreset"
       ],
       "from": "Opt into a directory sidebar or an authored product navigation view.",
-      "value": "选择目录侧边栏或自行编写的产品导航视图。"
+      "value": "选择按目录生成的侧栏或手动编排的产品导航视图。"
     },
     {
       "path": [
@@ -18193,17 +18193,17 @@
         "symbol:reference/core-theme/resolveTheme::property:().config.navigationPreset"
       ],
       "from": "Opt into a directory sidebar or an authored product navigation view.",
-      "value": "选择目录侧边栏或自行编写的产品导航视图。"
+      "value": "选择按目录生成的侧栏或手动编排的产品导航视图。"
     },
     {
       "path": ["descriptions", "symbol:reference/core/createCompiler::property:().describe"],
       "from": "Resolve the navigation metadata of a page without executing its body or template.",
-      "value": "解析页面的导航元数据，无需执行正文或模板。"
+      "value": "解析页面的导航元数据，跳过正文和模板的执行。"
     },
     {
       "path": ["descriptions", "symbol:reference/next-build/publicationRouting"],
       "from": "Load the base path and redirects for this Next config from one publication snapshot.",
-      "value": "从同一份发布快照中读取此 Next.js 配置的基础路径与重定向规则。"
+      "value": "从同一份发布快照加载此 Next 配置的基础路径和重定向规则。"
     },
     {
       "path": [
@@ -18211,7 +18211,7 @@
         "symbol:reference/node-config/ThemeConfig::property:navigationPreset"
       ],
       "from": "Opt into a directory sidebar or an authored product navigation view.",
-      "value": "选择目录侧边栏或自行编写的产品导航视图。"
+      "value": "选择按目录生成的侧栏或手动编排的产品导航视图。"
     },
     {
       "path": [
@@ -18219,7 +18219,7 @@
         "symbol:reference/react-server/DocsArticle::property:().__0.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18227,7 +18227,7 @@
         "symbol:reference/react-server/DocsArticle::property:().__0.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18235,7 +18235,7 @@
         "symbol:reference/react-server/DocsArticleProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18243,7 +18243,7 @@
         "symbol:reference/react-server/DocsArticleProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18251,7 +18251,7 @@
         "symbol:reference/react-server/DocsArticleProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18259,7 +18259,7 @@
         "symbol:reference/react-server/DocsArticleProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18267,7 +18267,7 @@
         "symbol:reference/react-server/DocsArticleProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18275,7 +18275,7 @@
         "symbol:reference/react-server/DocsLayoutProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18283,7 +18283,7 @@
         "symbol:reference/react-server/DocsLayoutProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18291,7 +18291,7 @@
         "symbol:reference/react-server/DocsLayoutProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18299,7 +18299,7 @@
         "symbol:reference/react-server/DocsRegion::property:().__0.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18307,7 +18307,7 @@
         "symbol:reference/react-server/DocsRegion::property:().__0.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18315,7 +18315,7 @@
         "symbol:reference/react-server/DocsRegionProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18323,7 +18323,7 @@
         "symbol:reference/react-server/DocsRegionProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18331,7 +18331,7 @@
         "symbol:reference/react-server/DocsRegionProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18339,7 +18339,7 @@
         "symbol:reference/react-server/DocsRegionProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18347,7 +18347,7 @@
         "symbol:reference/react-server/DocsRegionProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18355,7 +18355,7 @@
         "symbol:reference/react-server/DocsRegionProps::property:override().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18363,7 +18363,7 @@
         "symbol:reference/react-server/DocsRegionProps::property:override().props.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18371,7 +18371,7 @@
         "symbol:reference/react-server/ReactDocsTheme::property:navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -18379,7 +18379,7 @@
         "symbol:reference/react-server/ThemeRegionProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18387,7 +18387,7 @@
         "symbol:reference/react-server/ThemeRegionProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18395,7 +18395,7 @@
         "symbol:reference/react-server/ThemeRegionProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18403,7 +18403,7 @@
         "symbol:reference/react-server/ThemeRegionProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18411,7 +18411,7 @@
         "symbol:reference/react-server/ThemeRegionProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18419,7 +18419,7 @@
         "symbol:reference/react-server/defineTheme::property:().__0.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -18427,7 +18427,7 @@
         "symbol:reference/react-server/resolveTheme::property:().config.navigationPreset"
       ],
       "from": "Opt into a directory sidebar or an authored product navigation view.",
-      "value": "选择目录侧边栏或自行编写的产品导航视图。"
+      "value": "选择按目录生成的侧栏或手动编排的产品导航视图。"
     },
     {
       "path": [
@@ -18435,7 +18435,7 @@
         "symbol:reference/react-server/uiSdkTheme::property:navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -18443,7 +18443,7 @@
         "symbol:reference/react-theme/DocsArticle::property:().__0.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18451,7 +18451,7 @@
         "symbol:reference/react-theme/DocsArticle::property:().__0.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18459,7 +18459,7 @@
         "symbol:reference/react-theme/DocsArticleProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18467,7 +18467,7 @@
         "symbol:reference/react-theme/DocsArticleProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18475,7 +18475,7 @@
         "symbol:reference/react-theme/DocsArticleProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18483,7 +18483,7 @@
         "symbol:reference/react-theme/DocsArticleProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18491,7 +18491,7 @@
         "symbol:reference/react-theme/DocsArticleProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18499,7 +18499,7 @@
         "symbol:reference/react-theme/DocsLayoutProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18507,7 +18507,7 @@
         "symbol:reference/react-theme/DocsLayoutProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18515,7 +18515,7 @@
         "symbol:reference/react-theme/DocsLayoutProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18523,7 +18523,7 @@
         "symbol:reference/react-theme/DocsRegion::property:().__0.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18531,7 +18531,7 @@
         "symbol:reference/react-theme/DocsRegion::property:().__0.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18539,7 +18539,7 @@
         "symbol:reference/react-theme/DocsRegionProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18547,7 +18547,7 @@
         "symbol:reference/react-theme/DocsRegionProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18555,7 +18555,7 @@
         "symbol:reference/react-theme/DocsRegionProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18563,7 +18563,7 @@
         "symbol:reference/react-theme/DocsRegionProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18571,7 +18571,7 @@
         "symbol:reference/react-theme/DocsRegionProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18579,7 +18579,7 @@
         "symbol:reference/react-theme/DocsRegionProps::property:override().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18587,7 +18587,7 @@
         "symbol:reference/react-theme/DocsRegionProps::property:override().props.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18595,7 +18595,7 @@
         "symbol:reference/react-theme/ReactDocsTheme::property:navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -18603,7 +18603,7 @@
         "symbol:reference/react-theme/ThemeRegionProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18611,7 +18611,7 @@
         "symbol:reference/react-theme/ThemeRegionProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18619,7 +18619,7 @@
         "symbol:reference/react-theme/ThemeRegionProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18627,7 +18627,7 @@
         "symbol:reference/react-theme/ThemeRegionProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18635,7 +18635,7 @@
         "symbol:reference/react-theme/ThemeRegionProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18643,7 +18643,7 @@
         "symbol:reference/react-theme/defineTheme::property:().__0.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -18651,7 +18651,7 @@
         "symbol:reference/react-theme/resolveTheme::property:().config.navigationPreset"
       ],
       "from": "Opt into a directory sidebar or an authored product navigation view.",
-      "value": "选择目录侧边栏或自行编写的产品导航视图。"
+      "value": "选择按目录生成的侧栏或手动编排的产品导航视图。"
     },
     {
       "path": [
@@ -18659,7 +18659,7 @@
         "symbol:reference/react-theme/uiSdkTheme::property:navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -18667,7 +18667,7 @@
         "symbol:reference/site-build/withWeb::property:().theme.navigationPreset"
       ],
       "from": "Opt into a directory sidebar or an authored product navigation view.",
-      "value": "选择目录侧边栏或自行编写的产品导航视图。"
+      "value": "选择按目录生成的侧栏或手动编排的产品导航视图。"
     },
     {
       "path": [
@@ -18675,32 +18675,32 @@
         "symbol:reference/site-config/ThemeConfig::property:navigationPreset"
       ],
       "from": "Opt into a directory sidebar or an authored product navigation view.",
-      "value": "选择目录侧边栏或自行编写的产品导航视图。"
+      "value": "选择按目录生成的侧栏或手动编排的产品导航视图。"
     },
     {
       "path": ["descriptions", "symbol:reference/site-landing/LandingAction"],
       "from": "A link in the Islands landing-page introduction. The first action is primary.",
-      "value": "Islands 首页简介区中的链接。第一项是主要操作。"
+      "value": "Islands 首页介绍区的链接。第一项为主操作。"
     },
     {
       "path": ["descriptions", "symbol:reference/site-landing/LandingHero"],
       "from": "Content for the Islands landing hero, independent of the Site renderer.",
-      "value": "Islands 首页首屏的内容，独立于 Site 渲染器。"
+      "value": "Islands 首页首屏内容，可用于不同的 Site 渲染器。"
     },
     {
       "path": ["descriptions", "symbol:reference/site-landing/LandingHero::property:entrance"],
       "from": "Animate the hero panels above 760px on direct entry and reload. Defaults to false.",
-      "value": "视口宽度超过 760px 时，在直接访问或刷新页面时为首屏面板播放入场动画。默认为 false。"
+      "value": "视口宽度超过 760px 时，直接访问或刷新页面会播放首屏面板动画。默认为 false。"
     },
     {
       "path": ["descriptions", "symbol:reference/site-landing/LandingPreview"],
       "from": "An image shown in the Islands landing-page preview, with an optional dark version.",
-      "value": "Islands 首页预览图，可选配深色版本。"
+      "value": "Islands 首页预览图，可另外提供深色版本。"
     },
     {
       "path": ["descriptions", "symbol:reference/site-landing/renderLandingHero"],
       "from": "Render one static Islands landing hero. Use with `@docs-sdk-dev/site/landing.css`.\nText is escaped; the result requires no hydration or framework-specific runtime.",
-      "value": "渲染静态的 Islands 首页首屏。请搭配 `@docs-sdk-dev/site/landing.css` 使用。\n文本会经过转义，输出无需水合或框架专用的运行时。"
+      "value": "渲染静态的 Islands 首页首屏，搭配 `@docs-sdk-dev/site/landing.css` 使用。\n文本会被转义，渲染结果无需水合或特定框架的运行时。"
     },
     {
       "path": [
@@ -18708,7 +18708,7 @@
         "symbol:reference/site-landing/renderLandingHero::property:().options.entrance"
       ],
       "from": "Animate the hero panels above 760px on direct entry and reload. Defaults to false.",
-      "value": "视口宽度超过 760px 时，在直接访问或刷新页面时为首屏面板播放入场动画。默认为 false。"
+      "value": "视口宽度超过 760px 时，直接访问或刷新页面会播放首屏面板动画。默认为 false。"
     },
     {
       "path": [
@@ -18716,7 +18716,7 @@
         "symbol:reference/site-theme-plugins/composeSiteTheme::property:().base.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -18724,7 +18724,7 @@
         "symbol:reference/solid-theme/DocsArticle::property:().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18732,7 +18732,7 @@
         "symbol:reference/solid-theme/DocsArticle::property:().props.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18740,7 +18740,7 @@
         "symbol:reference/solid-theme/DocsArticleProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18748,7 +18748,7 @@
         "symbol:reference/solid-theme/DocsArticleProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18756,7 +18756,7 @@
         "symbol:reference/solid-theme/DocsArticleProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18764,7 +18764,7 @@
         "symbol:reference/solid-theme/DocsArticleProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18772,7 +18772,7 @@
         "symbol:reference/solid-theme/DocsArticleProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18780,7 +18780,7 @@
         "symbol:reference/solid-theme/DocsLayoutProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18788,7 +18788,7 @@
         "symbol:reference/solid-theme/DocsLayoutProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18796,7 +18796,7 @@
         "symbol:reference/solid-theme/DocsLayoutProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18804,7 +18804,7 @@
         "symbol:reference/solid-theme/DocsRegion::property:().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18812,7 +18812,7 @@
         "symbol:reference/solid-theme/DocsRegion::property:().props.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18820,7 +18820,7 @@
         "symbol:reference/solid-theme/DocsRegionProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18828,7 +18828,7 @@
         "symbol:reference/solid-theme/DocsRegionProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18836,7 +18836,7 @@
         "symbol:reference/solid-theme/DocsRegionProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18844,7 +18844,7 @@
         "symbol:reference/solid-theme/DocsRegionProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18852,7 +18852,7 @@
         "symbol:reference/solid-theme/DocsRegionProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18860,7 +18860,7 @@
         "symbol:reference/solid-theme/DocsRegionProps::property:override().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18868,7 +18868,7 @@
         "symbol:reference/solid-theme/DocsRegionProps::property:override().props.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18876,7 +18876,7 @@
         "symbol:reference/solid-theme/SolidDocsTheme::property:navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -18884,7 +18884,7 @@
         "symbol:reference/solid-theme/ThemeDimensionOptions::property:presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18892,7 +18892,7 @@
         "symbol:reference/solid-theme/ThemeDimensionOptions::property:unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18900,7 +18900,7 @@
         "symbol:reference/solid-theme/ThemeDimensionOptions::property:entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18908,7 +18908,7 @@
         "symbol:reference/solid-theme/ThemeRegionProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18916,7 +18916,7 @@
         "symbol:reference/solid-theme/ThemeRegionProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18924,7 +18924,7 @@
         "symbol:reference/solid-theme/ThemeRegionProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -18932,7 +18932,7 @@
         "symbol:reference/solid-theme/ThemeRegionProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -18940,7 +18940,7 @@
         "symbol:reference/solid-theme/ThemeRegionProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -18948,7 +18948,7 @@
         "symbol:reference/solid-theme/defineTheme::property:().__0.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -18956,7 +18956,7 @@
         "symbol:reference/solid-theme/resolveTheme::property:().config.navigationPreset"
       ],
       "from": "Opt into a directory sidebar or an authored product navigation view.",
-      "value": "选择目录侧边栏或自行编写的产品导航视图。"
+      "value": "选择按目录生成的侧栏或手动编排的产品导航视图。"
     },
     {
       "path": [
@@ -18964,12 +18964,12 @@
         "symbol:reference/solid-theme/uiSdkTheme::property:navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-dimension/dimensionIconPaths"],
       "from": "Icons beside a labeled sidebar selector, drawn as a 24px stroked path in every renderer.",
-      "value": "侧边栏中带标签的选择器旁的图标。各渲染器都使用 24px 的描边路径绘制。"
+      "value": "侧栏中带标签的选择器旁的图标。各渲染器均以 24px 的描边路径绘制。"
     },
     {
       "path": [
@@ -18977,7 +18977,7 @@
         "symbol:reference/web-theme/DocsArticleProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -18985,7 +18985,7 @@
         "symbol:reference/web-theme/DocsArticleProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -18993,7 +18993,7 @@
         "symbol:reference/web-theme/DocsArticleProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -19001,12 +19001,12 @@
         "symbol:reference/web-theme/DocsArticleProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-theme/DocsArticleProps::property:editionList"],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -19014,7 +19014,7 @@
         "symbol:reference/web-theme/DocsLayoutProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -19022,7 +19022,7 @@
         "symbol:reference/web-theme/DocsLayoutProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -19030,7 +19030,7 @@
         "symbol:reference/web-theme/DocsLayoutProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -19038,7 +19038,7 @@
         "symbol:reference/web-theme/DocsRegionProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -19046,7 +19046,7 @@
         "symbol:reference/web-theme/DocsRegionProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -19054,7 +19054,7 @@
         "symbol:reference/web-theme/DocsRegionProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -19062,12 +19062,12 @@
         "symbol:reference/web-theme/DocsRegionProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-theme/DocsRegionProps::property:editionList"],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -19075,7 +19075,7 @@
         "symbol:reference/web-theme/DocsRegionProps::property:override().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -19083,7 +19083,7 @@
         "symbol:reference/web-theme/DocsRegionProps::property:override().props.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -19091,7 +19091,7 @@
         "symbol:reference/web-theme/NativeDocsTheme::property:navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -19099,7 +19099,7 @@
         "symbol:reference/web-theme/ThemeDimensionOptions::property:presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -19107,12 +19107,12 @@
         "symbol:reference/web-theme/ThemeDimensionOptions::property:unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-theme/ThemeDimensionOptions::property:entry"],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -19120,7 +19120,7 @@
         "symbol:reference/web-theme/ThemeRegionProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
-      "value": "指定已发布版本维度的展示方式。阅读偏好使用独立控件。"
+      "value": "已发布版次维度的显示方式。阅读偏好使用单独的控件。"
     },
     {
       "path": [
@@ -19128,7 +19128,7 @@
         "symbol:reference/web-theme/ThemeRegionProps::property:dimensionControls().options.unavailable"
       ],
       "from": "Unavailable editions appear as disabled options when requested.",
-      "value": "启用后，将不可用的版本显示为禁用选项。"
+      "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
       "path": [
@@ -19136,7 +19136,7 @@
         "symbol:reference/web-theme/ThemeRegionProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版本切换器时，列出这份文档已发布的版本。"
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -19144,12 +19144,12 @@
         "symbol:reference/web-theme/ThemeRegionProps::property:navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-theme/ThemeRegionProps::property:editionList"],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -19157,7 +19157,7 @@
         "symbol:reference/web-theme/composeNativeTheme::property:().parent.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -19165,7 +19165,7 @@
         "symbol:reference/web-theme/composeNativeTheme::property:().overrides.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -19173,7 +19173,7 @@
         "symbol:reference/web-theme/composeThemeLayers::property:().render().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -19181,7 +19181,7 @@
         "symbol:reference/web-theme/composeThemeLayers::property:().render().props.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -19189,7 +19189,7 @@
         "symbol:reference/web-theme/createScopedThemes::property:().base.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -19197,7 +19197,7 @@
         "symbol:reference/web-theme/resolveCustomDocsLayout::property:().theme.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -19205,7 +19205,7 @@
         "symbol:reference/web-theme/resolveDocsLayout::property:().theme.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -19213,7 +19213,7 @@
         "symbol:reference/web-theme/resolveThemeRegion::property:()().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染指定名称的导航视图。"
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
       "path": [
@@ -19221,7 +19221,7 @@
         "symbol:reference/web-theme/resolveThemeRegion::property:()().props.editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版本组合渲染直达链接。"
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -19229,7 +19229,7 @@
         "symbol:reference/web-theme/scopedTokenStyles::property:().config.navigationPreset"
       ],
       "from": "Opt into a directory sidebar or an authored product navigation view.",
-      "value": "选择目录侧边栏或自行编写的产品导航视图。"
+      "value": "选择按目录生成的侧栏或手动编排的产品导航视图。"
     },
     {
       "path": [
@@ -19237,7 +19237,7 @@
         "symbol:reference/web-theme/themeSupportsSoftNavigation::property:().theme.navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖该项。"
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     }
   ]
 }

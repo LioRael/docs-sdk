@@ -2,7 +2,7 @@
 
 1. Open [Reader](https://docs-sdk.dev/sdk/reader/) for a byte reader and digest or a host-specific loader. Start with the retained inventory revision for reproducible reads. Put transport and credentials in the host. Use the installed package's exports before choosing a browser or Node entry.
 2. Read the document by its identity and pass the requested Context. Preserve the distinction between missing data, unsupported context, ambiguity and a mismatched pin. Apply a fallback when the caller allows another edition. Report identity, edition, revision and evidence when an answer uses a specific release.
-3. Use [composition and overlays](https://docs-sdk.dev/sdk/composition/) to assemble a view while preserving the provenance of each document. Use the original publication and a deliberately conflicting overlay to verify precedence. Check how navigation and search address the resulting documents.
+3. Use [composition and overlays](https://docs-sdk.dev/sdk/reader/#compose-overlays) to assemble a view while preserving the provenance of each document. Use the original publication and a deliberately conflicting overlay to verify precedence. Check how navigation and search address the resulting documents.
 4. Use [Linker](https://docs-sdk.dev/sdk/linker/) for documentation published by software dependencies. Resolve the named export from the workspace that imports the package. Check the installed version and inventory against the documentation lock where the producer maintains one. Compare two installations separately before updating a pin.
 5. Test the normal consumer entry with one successful read and one expected failure. Use the transport that the actual application uses and inspect what happens when an artifact is missing or its bytes change.
 

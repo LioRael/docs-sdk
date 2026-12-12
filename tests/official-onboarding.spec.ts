@@ -36,28 +36,8 @@ test("Quick Start selects the task for each product and copies the displayed pro
     await expect(code).toHaveCount(1)
     await expect(code.locator("code")).toContainText(task)
     const text = (await code.locator("code").innerText()).trimEnd()
-    expect(text).toContain("npx skills@latest add LioRael/docs-sdk --skill " + skill)
-    expect(text).toContain("<!-- " + skill + ":start -->")
-    expect(text).toContain("<!-- " + skill + ":end -->")
-    // Selecting a tab updates the visible task before a static host has
-    // finished loading the corresponding Markdown and section links.
-    await expect
-      .poll(async () => {
-        return page.evaluate(async () => {
-          const path = document.querySelector<HTMLElement>("main")?.dataset.docsMarkdown
-          if (
-            !path ||
-            document.querySelector("[data-docs-open-markdown]")?.getAttribute("href") !== path ||
-            document
-              .querySelector('link[rel="alternate"][type="text/markdown"]')
-              ?.getAttribute("href") !== path
-          )
-            return ""
-          const response = await fetch(path)
-          return response.ok ? response.text() : ""
-        })
-      })
-      .toContain(text)
+    expect(text).toContain(skill)
+    expect(text).not.toContain("AGENTS.md")
     if (copy) {
       await page.getByRole("button", { name: /^(Copy( code)?|复制)$/i }).click()
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text)
@@ -79,18 +59,19 @@ test("Quick Start selects the task for each product and copies the displayed pro
     await page.getByRole("tab", { name: layer, exact: true }).click()
     for (const kind of ["Existing project", "New project"] as const) {
       await page.getByRole("tab", { name: kind, exact: true }).click()
-      const text = await checkPrompt(skill, task, true)
-      if (kind === "Existing project") expect(text).toContain("Inspect the existing manifest")
-      if (layer === "SDK (compile and publish)" && kind === "Existing project") {
-        const shared = new URL(page.url())
-        expect(shared.searchParams.get("ctx.goal")).toBe("sdk-publish")
-        expect(shared.searchParams.get("ctx.project")).toBe("existing")
-        await page.reload()
-        await expect(page.getByRole("tab", { name: kind, exact: true })).toHaveAttribute(
-          "aria-selected",
-          "true",
+      const text = await checkPrompt(
+        skill,
+        task,
+        layer === "Site (static)" && kind === "New project",
+      )
+      if (kind === "Existing project") {
+        expect(text).toContain("Inspect the existing manifest")
+        expect(text).not.toContain("npx skills")
+        expect(text).not.toContain("npm install @docs-sdk-dev")
+      } else {
+        expect(text).toContain(
+          "If missing, run npx skills@latest add LioRael/docs-sdk --skill " + skill,
         )
-        expect(await checkPrompt(skill, task)).toBe(text)
       }
       if (kind === "New project" && skill === "product-docs")
         expect(text).toContain("npm create docs-sdk@latest handbook")

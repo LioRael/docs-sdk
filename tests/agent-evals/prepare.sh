@@ -5,7 +5,13 @@ output=${1:?Usage: bash tests/agent-evals/prepare.sh /absolute/new/path}
 [[ "$output" == /* && ! -e "$output" ]]
 mkdir -p "$output/packs" "$output/current" "$output/old"
 npm pack --silent --pack-destination "$output/packs" ./packages/{create,core,cli,node,reader,linker,site,web,solid,react,next,typescript,openapi}
-npm install --prefix "$output/current" --prefer-offline --no-audit --no-fund "$output"/packs/*.tgz
+# The fixture uses the default Solid renderer. npm skips its optional Site peers.
+renderer=()
+for name in @solidjs/vite-plugin @solidjs/web @ui-sdk/solid solid-js; do
+  version=$(node -p 'require("./packages/site/package.json").peerDependencies[process.argv[1]]' "$name")
+  renderer+=("$name@$version")
+done
+npm install --prefix "$output/current" --prefer-offline --no-audit --no-fund "$output"/packs/*.tgz "${renderer[@]}"
 npm install --prefix "$output/old" --prefer-offline --no-audit --no-fund @docs-sdk-dev/site@0.2.0
 
 mkdir -p "$output/fixture/content/manual"

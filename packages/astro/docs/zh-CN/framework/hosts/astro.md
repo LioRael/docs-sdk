@@ -1,6 +1,6 @@
 # Astro 集成
 
-在已有的 Astro 应用中使用 `docsAstro()`，将 Docs SDK 项目编译为公开 Web publication，继续由 Astro 管理路由、布局和部署。通过其他宿主共用的 Reader 和 Framework API 读取结果，原有的文档、资源和维度仍在原项目中维护。
+在已有的 Astro 应用中使用 `docsAstro()`，将 Docs SDK 项目编译为公开的 Web 发布物，继续由 Astro 管理路由、布局和部署。通过其他宿主共用的 Reader 和 Framework API 读取结果，原有的文档、资源和维度仍在原项目中维护。
 
 ## 配置集成
 
@@ -49,6 +49,31 @@ bun run dev
 将 Astro 的 `output` 设置为 `"server"`，配置部署适配器，并向 `docsAstro()` 传入 `privateOutput: ".docs-sdk/private.json"`。该路径相对于 Docs 项目。将生成文件部署在应用的服务端目录。虚拟发布、静态路由参数和浏览器组件注册表只包含公开内容。
 
 在 Astro 路由中，从 `@docs-sdk-dev/astro/server` 导入 `openAstroDocsRequest`。传入当前请求、服务端文件路径、构建时使用的 `defineAccess` 定义和公开发布的 `buildRevision`。通过返回的 `reader` 和 `runtime` 读取已授权的文档、Markdown 或搜索结果。成功与拒绝的响应都调用 `session.applyHeaders(headers)`。如果部署在路径前缀下，请使用发布中记录的路由解析文档。
+
+在服务端路由中，将 `Astro.request` 和 `Astro.response.headers` 传给下面的函数。
+
+```ts
+import type { AccessDefinition } from "@docs-sdk-dev/core/access"
+import { openAstroDocsRequest } from "@docs-sdk-dev/astro/server"
+import source from "virtual:docs/publication"
+
+export async function resolveDocsRequest(
+  request: Request,
+  headers: Headers,
+  file: string,
+  access: AccessDefinition,
+  route: string,
+) {
+  const session = await openAstroDocsRequest(request, {
+    file,
+    access,
+    publicRevision: source.manifest.buildRevision,
+  })
+  session.applyHeaders(headers)
+  const entry = session.reader.manifest.documents.find((item) => item.route === route)
+  return entry && session.runtime.resolvePage({ identity: entry.identity, match: "exact" })
+}
+```
 
 受保护路由按请求渲染，传给 React 页面时设置 `private: true`。宿主会直接提供 `public/` 中的文件。把限制访问的资源放在 `protected-assets/`，通过执行授权检查的端点提供。
 

@@ -33,3 +33,5 @@ The [SDK](/sdk/overview/) lets your program read or produce a documentation pack
 :::when{project="existing"}
 For an existing project, point the agent to the workspace, package manager and build command you already use.
 :::
+
+To document a product, start with [`product-docs`](/agent/skills/). Choose Existing project to reuse installed tools and keep project instructions intact.

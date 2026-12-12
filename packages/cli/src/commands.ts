@@ -330,22 +330,27 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
     if (!planId || rest.length) throw new Error("Expected one template plan ID.")
     return { input: { planId } }
   }),
-  bind("read", "<identity-json> [section] [heading] [--context <json>]", "docs.read", (args) => {
-    const {
-      positional: [identity, section, heading, ...rest],
-      input,
-    } = workflowArgs(args, { context: "context" })
-    if (rest.length)
-      throw new Error("Expected read <identity-json> [section] [heading] [--context <json>].")
-    return {
-      input: {
-        identity: json(identity, null),
-        ...(section && { section }),
-        ...(heading && { heading }),
-        ...(input.context && { context: json(input.context as string, null) }),
-      },
-    }
-  }),
+  bind(
+    "read",
+    "<identity-json> [section] [heading] [--context <json>] [--format markdown]",
+    "docs.read",
+    (args) => {
+      const {
+        positional: [identity, section, heading, ...rest],
+        input,
+      } = workflowArgs(args, { context: "context" })
+      if (rest.length)
+        throw new Error("Expected read <identity-json> [section] [heading] [--context <json>].")
+      return {
+        input: {
+          identity: json(identity, null),
+          ...(section && { section }),
+          ...(heading && { heading }),
+          ...(input.context && { context: json(input.context as string, null) }),
+        },
+      }
+    },
+  ),
   bind("projection-catalog", "<inventory-sha256>", "docs.projection.catalog", (args) => {
     const {
       positional: [expectedInventoryRevision, ...rest],
@@ -791,7 +796,10 @@ export function decodeInvocation(args: readonly string[], terminal: boolean) {
     explicit !== undefined &&
     explicit !== "json" &&
     explicit !== "text" &&
-    !(explicit === "markdown" && (command === "review" || command === "impact"))
+    !(
+      explicit === "markdown" &&
+      (command === "review" || command === "impact" || command === "read")
+    )
   )
     throw new Error("Unexpected output format " + explicit + ".")
   return {

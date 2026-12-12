@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Create a documentation project or add one beside an existing application."
+description: "Create a standalone documentation site, select React instead of Solid, or add a Site beside an existing app."
 ---
 
 # Installation
@@ -18,7 +18,7 @@ npm install
 npm run dev
 ```
 
-Open the address printed in the terminal. Edit the introduction under `content/guide/` and save. Run these checks from the same directory:
+Open `/guide/introduction/` at the address printed in the terminal. Edit the introduction under `content/guide/` and save. Run these checks from the same directory:
 
 ```sh
 npm run check
@@ -27,7 +27,9 @@ npm run build
 
 For static hosting, deploy the contents of `dist/site/`. For request-time rendering with the built-in Site server, follow [Deploy a site](/site/deploy/#serve-the-site-at-request-time). The generated project records the compatible package versions and commands in its own `package.json`.
 
-The default Site renderer is Solid 2. To start a standalone Site with React instead, use the renderer option available since 0.5.0:
+## Create a React Site instead of Solid [#react-site]
+
+The default Site renderer is Solid 2. If you want a React Site instead, use `--renderer react` in the first command. This option is available since 0.5.0.
 
 ```sh
 npm create docs-sdk@latest handbook -- --renderer react

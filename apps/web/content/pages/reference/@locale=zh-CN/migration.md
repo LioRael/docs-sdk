@@ -18,7 +18,7 @@ docs migrate fumadocs content/docs --source-base /docs --scope handbook --previe
 
 运行 `docs validate` 和 `docs check`。Site 用 `docs build` 构建，Next 入门项目用 `npm run build`。Next 入门项目会将已发布的重定向载入路由。打开一条旧路由，沿链接进入译文，再验证目标页的一个锚点。同时用浏览器和 `docs context` 读取至少一篇迁移后的页面，以发现缺失的可移植投影。
 
-运行 `docs --help` 查看 CLI 支持的导入器。对于 Mintlify、Docusaurus、Starlight、VitePress、Nextra、GitBook 或 Lenso Docs，到[命令目录](/zh-CN/reference/cli/commands/)核对对应来源模式。格式诊断和映射支持各不相同。先做只读预览，再确认规划器在这个项目中能迁移哪些内容。
+运行 `docs migrate --help` 查看 CLI 支持的导入器。对于 Mintlify、Docusaurus、Starlight、VitePress、Nextra、GitBook 或 Lenso Docs，到[命令目录](/zh-CN/reference/cli/commands/)核对对应来源模式。格式诊断和映射支持各不相同。先做只读预览，再确认规划器在这个项目中能迁移哪些内容。
 
 ## 导入 GitBook Git Sync 项目 [#import-a-gitbook-git-sync-project]
 
@@ -59,7 +59,7 @@ docs derivations migrate /path/to/legacy/site --json > derivations.candidate.jso
 
 ## 加载迁移 Skill [#load-a-migration-skill]
 
-[docs-site Skill](/zh-CN/agent/skills/) 为六种适配器提供共用迁移流程和各来源的说明。预览和应用选项以已安装的 CLI 为准。
+[docs-site Skill](/zh-CN/agent/skills/) 为八种适配器提供共用迁移流程和各来源的说明。预览和应用选项以已安装的 CLI 为准。
 
 ## 迁移到文件式导航和主题文案 [#adopt-file-based-navigation-and-labels]
 

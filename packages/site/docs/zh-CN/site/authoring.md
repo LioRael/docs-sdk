@@ -14,6 +14,20 @@
 
 可在项目配置中用 `pageDiscovery` 包含、排除或映射相对于项目根目录的路径。将辅助模块放在名称以下划线开头的目录，例如 `content/_components/`。每篇文档的每个版本应有且只有一个源文件。如果两个源文件解析到同一路由，请在源目录中解决冲突。
 
+## 从搜索和公开页面中隐藏草稿
+
+在 Markdown 或 MDX 文件开头添加 `draft: true`，本地预览仍可访问。
+
+```md
+---
+draft: true
+---
+
+# 预览下一版
+```
+
+运行 `docs dev` 查看草稿。运行 `docs build` 后，检查公开路由、搜索索引和 Markdown，确认都找不到草稿。JSON 文档和生成记录直接设置 `draft`，TypeScript 页面在 `meta` 导出中设置。公开页面不能嵌入草稿，构建时也会排除草稿记录拥有的资源。
+
 ## 为同一目录设置默认值
 
 在相关页面旁添加 `_meta.ts` 或 `_meta.json`。其中的 `defaults` 适用于该目录及其所有子项。页面仍可自行设置模板、布局、维度、引用、可见组件、元数据校验模式及导航可见性。
@@ -92,15 +106,11 @@ export default inlineSource(({ routeParameters }) => {
 
 要用路径参数表示文档版本，可在参数配置中指定已声明的维度，例如 `"release": { "dimension": "version", "values": ["v1", "v2"] }`。路径使用参数值，文档身份中的版本使用 `version` 维度。普通参数仍区分不同文档。由 `routeTuples` 提供取值时，只需声明维度，例如在 `routeTuples` 所在的 `_meta.json` 或上级目录的 `_meta.json` 中写入 `"params": { "release": { "dimension": "version" } }`。
 
-在文档上设置 `draft: true`，可以在正式发布前保留本地开发预览。Markdown 和 MDX 写在 frontmatter，JSON 使用文档字段，TypeScript 页面使用 `meta` 导出。生成记录也可设置同一字段。公开构建会排除草稿及其记录所属的资源，公开文档不能嵌入草稿。
-
 同一项目的 TypeScript 代码可以从 `.docs-sdk/project.d.ts` 导入 `DocumentId`、`DocumentRoute` 和 `DocumentScope`。Site 会在成功构建后重新生成声明。`DocumentRoute<"guide/start">` 包含该文档各个已发布版本的路径。运行 `docs explain /guide/start/` 可以查看路由及其来源绑定。
 
 要诊断标题链接，运行 `docs explain "/guide/start/#installation" --format json`。`anchor` 会检查当前阅读上下文编译出的标题、章节或显式锚点。可以传入带路径前缀的路由，也可以传入与配置站点同源的完整 URL，包括其中的 `ctx.*` 或 `pm` 查询参数。
 
 ## 编写正文
-
-将 `counter.solid.tsx` 放在页面旁，并默认导出组件。MDX 中使用 `<Example ref="./counter" />`。Markdown 中使用 `:::example ./counter` 开始区块，另起一行用 `:::` 结束。引用以所在文件为基准解析。示例文件不会生成页面路由。同一文件名前缀也可以提供 React、Vue 或 Svelte 实现。在 `_meta.json` 或项目配置中声明 `framework` 阅读偏好，设置默认实现并让读者在可用的实现间切换。
 
 在引用块的第一行单独写 `> [!NOTE]`、`> [!TIP]`、`> [!IMPORTANT]`、`> [!WARNING]` 或 `> [!CAUTION]`，即可添加提示。在 `> [!STEPS]` 后写有序列表，在 `> [!CODEGROUP]` 后写标题或语言各不相同的围栏代码块。标记与列表或代码块之间留一个带 `>` 的空行。它们与对应的 MDX 组件采用同样的渲染方式。
 
@@ -119,6 +129,10 @@ Compare its SHA-256 digest with the checksum in the release notes.
 使用模板的页面可在同目录按文档名和章节 ID 添加配套文件。例如，`recovery.setup.section.mdx`（或 `.section.md`）替换 `recovery.md` 的 `setup` 章节。配套内容属于该文档，链接和资源以配套文件所在位置为准。文档在章节配置中显式设置的 `replace` 或 `omit` 优先。新增模板未声明的章节时，用 `position` 指定它与现有章节的相对位置。
 
 自定义 frontmatter，例如 `author` 或 `difficulty`，可供模板与结构化查询使用。需要让读者看到某个字段时，用 `showMetadata` 显式选择。需要追踪其他来源时，查看[内容派生](editions.md)。展示元数据和自定义字段的区别见[元数据](https://docs-sdk.dev/zh-CN/site/metadata/)。
+
+## 展示组件实时预览
+
+将 `counter.solid.tsx` 放在页面旁，并默认导出组件。MDX 中使用 `<Example ref="./counter" />`。Markdown 中使用 `:::example ./counter` 开始区块，另起一行用 `:::` 结束。引用以所在文件为基准解析。示例文件不会生成页面路由。同一文件名前缀也可以提供 React、Vue 或 Svelte 实现。在 `_meta.json` 或项目配置中声明 `framework` 阅读偏好，设置默认实现并让读者在可用的实现间切换。
 
 ## 将图片和下载文件放在文档旁
 

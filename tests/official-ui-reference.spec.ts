@@ -1389,10 +1389,7 @@ test("the published pinned Reader recipes run verbatim with only Reader installe
       ),
     ).rejects.toThrow(/ERR_MODULE_NOT_FOUND/)
     const tsx = ["--import", import.meta.resolve("tsx")]
-    for (const [prefix, title] of [
-      ["", /^# Installation\b/m],
-      ["zh-CN/", /^# 安装/m],
-    ] as const) {
+    for (const prefix of ["", "zh-CN/"]) {
       const markdown = await readFile(
         join(publication, "content", prefix, "sdk/reader/index.md"),
         "utf8",
@@ -1411,7 +1408,11 @@ test("the published pinned Reader recipes run verbatim with only Reader installe
       const read = await run(process.execPath, [...tsx, "check.mts", publication, pin], {
         cwd: project,
       })
-      expect(read.stdout).toMatch(title)
+      const body = await readFile(
+        join(publication, "content", prefix, "get-started/installation/sections/body.md"),
+        "utf8",
+      )
+      expect(read.stdout).toBe(body + "\n")
 
       const composed = await run(process.execPath, [...tsx, "inspect.mts", publication, pin], {
         cwd: project,

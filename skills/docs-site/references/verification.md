@@ -9,3 +9,7 @@ For a shared Web change, render the same content in the affected native hosts. I
 A retrieval test should assert that a reader's question reaches the intended section. Inspect missing information or terminology in the guide before adjusting ranking. If a tool reports a projection loss, find the concrete missing content and test the affected output. Report remaining failures with their command, diagnostic and location.
 
 When the installed CLI exposes `docs review`, pass the baseline publication's directory and trusted inventory pin. Review `tasks` with the semantic changes and contract evidence before choosing an edit. Keep generated sections owned by their source. Use the returned snapshot as a precondition, reuse the available preview and apply operations, and rerun review against the same baseline after your edits. Inspect examples with `docs verify-examples` when execution is authorized. Build a new revision only within the authorized delivery scope.
+
+## Prepare a deployment
+
+Run `docs deploy --help` against the installed CLI to check the available targets. If it lists the staging command, build first and run `docs deploy static` or the matching platform target, then verify it with `docs deploy verify <target>`. Use `docs build --ssr` before staging Node and keep the server output private. Report the verified inventory SHA separately from a remote deployment.

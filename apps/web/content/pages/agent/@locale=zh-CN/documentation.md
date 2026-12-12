@@ -1,12 +1,12 @@
 ---
-description: "让 AI 助手从已发布的站点获取 Markdown，用 CLI 或 MCP 定位章节并核对来源。"
+description: "让 Agent 读取已发布站点的 Markdown，选择框架，或通过 CLI 只读取一个小节。"
 ---
 
 # 供 Agent 读取的文档
 
 ## 何时使用 Docs SDK [#when-to-use-docs-sdk]
 
-用 Docs SDK 发布 Markdown 或 MDX、在应用中嵌入文档，或读取已发布的页面作为依据。要阅读官方手册，可从 [Agent 指南](https://docs-sdk.dev/agent-instructions.md)和 [Docs SDK 文档 API](/zh-CN/developers/)入手。
+用 Docs SDK 发布 Markdown 或 MDX、在应用中嵌入文档，或读取已发布的页面作为依据。已知目标时直接打开对应指南。需要枚举页面时，再用[文档 API](/zh-CN/developers/)。
 
 ## 在 Docs SDK 项目上工作 [#work-on-a-docs-sdk-project]
 
@@ -14,9 +14,17 @@ description: "让 AI 助手从已发布的站点获取 Markdown，用 CLI 或 MC
 
 Reader 或 Framework 使用方可以直接查自己的随包文档、导出和类型声明。旧版本没有随包文档时，结合该发行版的 README 和声明文件核对官网使用的 API、签名和宿主要求。从 Git 安装的 Skill 可能包含晚于项目当前版本的工作流程。
 
-## 回答有关产品的问题 [#answer-a-question-about-your-product]
+## 让 Agent 读取已发布站点的文档 [#answer-a-question-about-your-product]
 
-站点构建会提供 `llms.txt`、Markdown 和清单。本站提供 [Agent 索引](/llms.txt)和[发布清单](/manifest.json)。清单把文档标识映射到路由和产物。主题明确时可以直接读取 Markdown 页面。Node Site 服务器收到带有 `Accept: text/markdown` 的公开页面请求时，会在相同 URL 返回 Markdown。静态部署可以直接提供构建输出的 Markdown 文件。需要跨主题回答时，先构建，再用项目的本地 CLI 查询。
+### 如何直接获取页面的 Markdown [#page-markdown]
+
+知道链接时，用 `Accept: text/markdown` 请求页面。下面的例子读取 Next.js 指南。检查返回内容是否含有 `--framework next`，以及响应头 `Content-Location` 是否指向相应的变体。纯静态托管可从 `manifest.json` 中选取对应的 `contextVariants[].markdown` 文件。
+
+```sh
+curl -fsS -H 'Accept: text/markdown' 'https://docs-sdk.dev/zh-CN/framework/hosts/?ctx.framework=react&ctx.integration=next'
+```
+
+不知道链接时，先查对应的 [Site](/site/llms.txt)、[Framework](/framework/llms.txt) 或 [SDK](/sdk/llms.txt) 索引。跨主题查找时再用[总索引](/llms.txt)。在已有构建的项目中，也可以用本地 CLI 查询。
 
 ```sh
 docs context "How do I install the command line tools?"
@@ -33,11 +41,11 @@ docs context --package my-sdk --export getting-started --from .
 任务涉及特定框架时，在检索或读取请求中传入对应偏好。还需要语言、版本或其他已声明的选项时，把它们放进同一请求。
 
 ```sh
-docs context "render a guide on the server" '{"framework":"react","locale":"zh-CN"}'
-docs read '{"scope":"framework","id":"hosts","dimensions":{"locale":"zh-CN"}}' --context '{"framework":"react"}'
+docs context "render a guide on the server" '{"framework":"react","integration":"next","locale":"zh-CN"}'
+docs read '{"scope":"framework","id":"hosts","dimensions":{"locale":"zh-CN"}}' body quick-start --context '{"framework":"react","integration":"next"}' --format markdown
 ```
 
-通过 MCP 查询时，把同样的值放入 Context 请求的 `context` 属性。独立进程用显式 Context 获取所需版本；浏览器保存的偏好只属于该浏览器。
+第二条命令只提取快速启动的正文。先查看 `docs read --help`。在 npm 0.8.1 上，将 `--format markdown` 换成 `--json | jq -r '.markdown'`。引用来源和修订号时保留完整 JSON。通过 MCP 查询时，把同样的值放入 Context 请求的 `context` 属性。独立进程用显式 Context 获取所需版本；浏览器保存的偏好只属于该浏览器。
 
 ## 将页面交给助手 [#bring-a-page-to-an-assistant]
 

@@ -80,7 +80,7 @@ for (const { source, target } of review.rows) {
 
 The main executable is `docs`, installed by `@docs-sdk-dev/cli`. The `docs-site` executable delegates to the same CLI resolved from the active project through `@docs-sdk-dev/cli/command`. Use this subpath for executable forwarding. An application that calls compiler operations should use the typed CLI package entry.
 
-The separate `create-docs-sdk` executable writes a starter project. Pass the destination folder and optionally `--framework react|next` for a standalone framework host. `--renderer solid|react` selects the Site renderer when you run the source version of the creator. The 0.4.0 creator rejects it. The existing `--framework solid` option also creates the default Solid Site. Install dependencies inside the resulting folder, then use its development script. Follow [the installation guide](/get-started/installation/) for the current release's host support.
+The separate `create-docs-sdk` executable writes a starter project. Pass the destination folder and optionally `--framework react|next` for a standalone framework host. `--renderer solid|react` selects the Site renderer in create-docs-sdk 0.5.0 and later. The existing `--framework solid` option also creates the default Solid Site. Install dependencies inside the resulting folder, then use its development script. Follow [the installation guide](/get-started/installation/) for the current release's host support.
 
 ## Dispatcher options
 
@@ -92,6 +92,7 @@ Run `docs --help` for the main commands and `docs <command> --help` for its argu
 | `--json`                                                    | Select JSON for command results that support formatted output.                                                                  |
 | `--format json` or `--format text`                          | Set the result format explicitly. Otherwise, a terminal receives text and a pipe receives JSON.                                 |
 | `--no-project-code`                                         | Restrict project-code execution for operation dispatch and for local MCP. Development builds require project code.              |
+| `docs read --format markdown`                               | Print only the selected page, section or heading. An unavailable read exits nonzero. Use `--json` for revision evidence.        |
 | `docs context --gap-report`                                 | Request a JSON report of documentation gaps discovered by Context, using the same query or validation input as Context.         |
 | `docs typegen [publication-dir [--pin <inventory-sha256>]]` | Generate declarations from an existing publication. The default is `dist/site`; the pin checks the artifact inventory revision. |
 

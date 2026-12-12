@@ -1,9 +1,9 @@
 # Docs SDK agent instructions
 
-## When to use Docs SDK
+For a known task, use the consuming package’s installed guide or request the specific guide with `Accept: text/markdown`. Match imports and flags to the installed version. Cite the canonical route, locale and relevant heading.
 
-Use Docs SDK to publish Markdown or MDX as a documentation site, embed documentation in an existing application, or retrieve published pages and sections. For questions about Docs SDK itself, use this site's official documentation and confirm version-specific answers against the project's installed package.
+- Build a standalone site with [Installation](https://docs-sdk.dev/get-started/installation/).
+- Embed a guide with [Hosts](https://docs-sdk.dev/framework/hosts/) or [Astro](https://docs-sdk.dev/framework/hosts/astro/). For Next.js append `?ctx.framework=react&ctx.integration=next` to the Hosts URL and verify the returned example uses `--framework next`.
+- Read one section using [Reader](https://docs-sdk.dev/sdk/reader/). For product writing, choose the [matching Skill](https://docs-sdk.dev/agent/skills/).
 
-Start with the [documentation index](https://docs-sdk.dev/llms.txt) for a known topic. Fetch the selected page with `Accept: text/markdown`. To enumerate the current publication and retrieve text programmatically, use the [Documentation API](https://docs-sdk.dev/developers/) and its [OpenAPI description](https://docs-sdk.dev/openapi.json). Cite the document's canonical route and use its localized route when a translation is required.
-
-For product documentation work, start with [the official product-docs Skill](https://docs-sdk.dev/agent/skills/). Use the technical Skills and [CLI reference](https://docs-sdk.dev/reference/cli/) for integration details. Use the consumer's lockfile and installed reference to confirm commands and imports before editing.
+For an unknown route search one index first, [Site](https://docs-sdk.dev/site/llms.txt), [Framework](https://docs-sdk.dev/framework/llms.txt), [SDK](https://docs-sdk.dev/sdk/llms.txt) or [Reference](https://docs-sdk.dev/reference/llms.txt). Use the [complete index](https://docs-sdk.dev/llms.txt) for cross-topic discovery and the [Documentation API](https://docs-sdk.dev/developers/) to enumerate documents.
