@@ -260,6 +260,22 @@ const historicalIds = new Map(
     options && "id" in options ? [[specifier, options.id] as const] : [],
   ),
 )
+const topicIds = new Map(
+  Object.entries(apiModuleOverrides).flatMap(([specifier, options]) =>
+    options && "topics" in options
+      ? [
+          [
+            specifier,
+            new Map<string, string>(
+              options.topics.flatMap((topic) =>
+                topic.exports.map((name) => [name, topic.id] as const),
+              ),
+            ),
+          ] as const,
+        ]
+      : [],
+  ),
+)
 const { exported } = packageExportCoverage(program, namedEntries, [])
 const moduleIds = new Map(
   exported.map(({ specifier }) => [
@@ -339,7 +355,9 @@ for (const { specifier, name } of exported) {
     faults.push(`Public export has no module reference: ${specifier}#${name}`)
     continue
   }
-  const route = `/reference/api/${configuration.id}/`
+  const topic = topicIds.get(specifier)?.get(name)
+  const documentId = topic ? configuration.id + "-" + topic : configuration.id
+  const route = `/reference/api/${documentId}/`
   let headings = modules.get(route)
   if (!headings) {
     const document = documentAt(route)
@@ -363,12 +381,30 @@ for (const { specifier, name } of exported) {
     faults.push(`Public export has no published declaration anchor: ${specifier}#${name}`)
     continue
   }
+  if (topic)
+    for (const locale of ["", "/zh-CN"]) {
+      const legacy = published.get(locale + `/reference/api/${configuration.id}/`)
+      const target = published.get(locale + route)
+      const targetHeading = target?.sections
+        .flatMap(({ headings }) => headings ?? [])
+        .find(({ text }) => text === name)?.id
+      const legacyHeading = legacy?.sections
+        .flatMap(({ headings }) => headings ?? [])
+        .find(({ text }) => text === name)?.id
+      if (
+        !legacy ||
+        !targetHeading ||
+        !legacyHeading ||
+        !(await markdownFor(legacy)).includes(`(${locale}${route}#${targetHeading})`)
+      )
+        faults.push(
+          `Legacy public declaration anchor does not link to the topic: ${locale} ${specifier}#${name}`,
+        )
+    }
   const symbol = `symbol:reference/${configuration.id}/${encodeURIComponent(name)}`
   const relations = await semantic.relations(symbol, { direction: "in", type: "derivedFrom" })
   if (
-    !relations.some(
-      (relation) => relation.source === `section:reference/api/${configuration.id}#exports`,
-    )
+    !relations.some((relation) => relation.source === `section:reference/api/${documentId}#exports`)
   )
     faults.push(`Public declaration lacks provenance from its reference: ${symbol}`)
   else referencePages.get(route)!.references.push({ object: symbol })
@@ -411,7 +447,7 @@ const indexDocument = documentAt("/reference/api/module-index/")
 const indexMarkdown = indexDocument ? await markdownFor(indexDocument) : ""
 for (const [specifier, { id }] of moduleIds) {
   const route = `/reference/api/${id}/`
-  if (!modules.has(route)) faults.push(`Reference for missing public module: ${specifier}`)
+  if (!documentAt(route)) faults.push(`Reference for missing public module: ${specifier}`)
   if (!indexMarkdown.includes(`(/reference/api/${id}/)`))
     faults.push(`Public module is missing from the module index: ${specifier}`)
 }
