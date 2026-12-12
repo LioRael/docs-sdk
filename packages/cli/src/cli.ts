@@ -80,20 +80,22 @@ try {
     )
   }
   const typegen = command === "typegen" && !invocation.help ? decodeTypegen(args) : undefined
-  if (command === "context" && invocation.help)
-    console.log(
-      "Usage: docs context " +
-        commands.find((item) => item.name === "context")!.arguments +
-        " [--gap-report]",
-    )
-  else if (command === undefined || command === "help") process.stdout.write(help)
+  if (command === undefined || command === "help") process.stdout.write(help)
   else if (invocation.help) {
     const variants = [...commands, ...utilityCommands].filter((item) => item.name === command)
     if (!variants.length) throw new Error("Unknown docs command " + command + ".")
     console.log(
       "Usage:\n" +
         variants
-          .map((item) => ["  docs " + command, item.arguments].filter(Boolean).join(" "))
+          .map((item) =>
+            [
+              "  docs " + command,
+              item.arguments,
+              "operation" in item && item.operation === "docs.context" && "[--gap-report]",
+            ]
+              .filter(Boolean)
+              .join(" "),
+          )
           .join("\n") +
         (command === "typegen"
           ? "\n  docs typegen [publication-dir [--pin <inventory-sha256>]]"
@@ -385,6 +387,12 @@ try {
       } else if (gapReport) {
         const { documentationGapReport } = await import("./documentation-gaps.js")
         console.log(JSON.stringify(documentationGapReport(request.input, response.result), null, 2))
+      } else if (command === "read" && explicit === "markdown") {
+        const read = response.result as { markdown: string } | null
+        if (read === null) {
+          process.stderr.write("The requested document, section or heading is unavailable.\n")
+          process.exitCode = 1
+        } else process.stdout.write(read.markdown)
       } else if (command === "review" && explicit === "markdown") {
         const { documentationReviewMarkdown } = await import("./maintenance.js")
         process.stdout.write(

@@ -36,9 +36,8 @@ test("Quick Start selects the task for each product and copies the displayed pro
     await expect(code).toHaveCount(1)
     await expect(code.locator("code")).toContainText(task)
     const text = (await code.locator("code").innerText()).trimEnd()
-    expect(text).toContain("npx skills@latest add LioRael/docs-sdk --skill " + skill)
-    expect(text).toContain("<!-- " + skill + ":start -->")
-    expect(text).toContain("<!-- " + skill + ":end -->")
+    expect(text).toContain(skill)
+    expect(text).not.toContain("AGENTS.md")
     if (copy) {
       await page.getByRole("button", { name: /^(Copy( code)?|复制)$/i }).click()
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text)
@@ -62,7 +61,15 @@ test("Quick Start selects the task for each product and copies the displayed pro
         task,
         layer === "Site (static)" && kind === "New project",
       )
-      if (kind === "Existing project") expect(text).toContain("Inspect the existing manifest")
+      if (kind === "Existing project") {
+        expect(text).toContain("Inspect the existing manifest")
+        expect(text).not.toContain("npx skills")
+        expect(text).not.toContain("npm install @docs-sdk-dev")
+      } else {
+        expect(text).toContain(
+          "If missing, run npx skills@latest add LioRael/docs-sdk --skill " + skill,
+        )
+      }
       if (kind === "New project" && skill === "product-docs")
         expect(text).toContain("npm create docs-sdk@latest handbook")
     }

@@ -67,21 +67,21 @@ Use the package's documented ID or the document's `identity` in the published `m
 
 Export a descriptor or a typed factory. This example adds a support link and can be used directly as a local `.extension.ts` file.
 
-```ts
+```ts docs-values
 import { nav } from "@docs-sdk-dev/core"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 
 export default defineExtension({
   id: "acme/support",
   version: "1.0.0",
-  sdk: "^0.6.0",
+  sdk: "{{docsCoreRange}}",
   navigation: {
     transform: (tree) => [...tree, nav.link("Contact support", "https://support.example.org")],
   },
 })
 ```
 
-`sdk` is checked against the installed `@docs-sdk-dev/core` version with npm semver rules. Before 1.0, a caret range covers one minor line: `^0.6.0` accepts 0.6.x and rejects 0.5.x and 0.7.0. Widen the range only after testing every minor release line you intend to support. Publish the same range as the `@docs-sdk-dev/core` peer dependency in `package.json`. Give configurable instances stable names with `instance` and scope the IDs of their contributions to avoid collisions. Reference a specific instance as `acme/support#helpdesk` in `requires` or `optionalRequires`. Include an explicitly composed descriptor in `extends` when the extension itself supplies the dependency. Build errors identify an activation file for duplicate identities, missing dependencies, cycles, and incompatible versions.
+`sdk` is checked against the installed `@docs-sdk-dev/core` version with npm semver rules. Use the Core version you tested as the lower bound. For example, `^0.8.0` accepts 0.8.x and rejects 0.9.0. If you see `DOCS_EXTENSION_CONFLICT`, compare the installed Core version with the extension’s `sdk` range. Widen the range only after testing every minor release line you intend to support. Publish the same range as the `@docs-sdk-dev/core` peer dependency in `package.json`. Give configurable instances stable names with `instance` and scope the IDs of their contributions to avoid collisions. Reference a specific instance as `acme/support#helpdesk` in `requires` or `optionalRequires`. Include an explicitly composed descriptor in `extends` when the extension itself supplies the dependency. Build errors identify an activation file for duplicate identities, missing dependencies, cycles, and incompatible versions.
 
 Expose the descriptor through your package's `exports` so consumers can import it in an activation file. For a factory that requires consumer options, document the factory call or export a separate descriptor with common defaults. To distribute editable files from the same package, use `docsSdkRegistryFile` in its manifest to point to a packaged shadcn Registry JSON file.
 
@@ -150,13 +150,13 @@ Attach access rules to protected documents and collections. Publish only context
 
 A package can ship Markdown guidance for the tasks its enabled instances support. Declare the package, the packaged Markdown path, and a compact task list on the extension descriptor.
 
-```ts
+```ts docs-values
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 
 export default defineExtension({
   id: "example/handbook",
   version: "1.2.0",
-  sdk: "^0.6.0",
+  sdk: "{{docsCoreRange}}",
   skill: {
     package: "@example/docs-handbook",
     path: "skills/handbook/SKILL.md",

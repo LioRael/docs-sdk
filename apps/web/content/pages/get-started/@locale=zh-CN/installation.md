@@ -1,5 +1,5 @@
 ---
-description: "创建文档项目，或在现有应用旁添加文档。"
+description: "创建独立文档站，在 React 与 Solid 之间选择渲染器，或为现有应用添加文档。"
 ---
 
 # 安装
@@ -17,7 +17,7 @@ npm install
 npm run dev
 ```
 
-打开终端输出的地址。编辑并保存 `content/guide/` 下的介绍页，然后在同一目录运行：
+在终端给出的地址下打开 `/guide/introduction/`。编辑并保存 `content/guide/` 下的介绍页，然后在同一目录运行：
 
 ```sh
 npm run check
@@ -26,7 +26,9 @@ npm run build
 
 使用静态托管时，部署 `dist/site/` 下的内容。若要用内置的 Site 服务器在收到请求时渲染页面，请阅读[部署站点](/zh-CN/site/deploy/#serve-the-site-at-request-time)。生成项目的 `package.json` 记录了兼容的软件包版本和可用命令。
 
-Site 默认使用 Solid 2 渲染。自 0.5.0 起，可用以下选项创建由 React 渲染的独立 Site：
+## 用 React 创建独立文档站 [#react-site]
+
+Site 默认使用 Solid 2 渲染。自 0.5.0 起，可以在第一条命令中指定 `--renderer react`。
 
 ```sh
 npm create docs-sdk@latest handbook -- --renderer react

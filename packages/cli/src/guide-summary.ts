@@ -9,9 +9,9 @@ export function shortAgentGuide() {
     [
       `# Docs SDK agent guide (@docs-sdk-dev/cli ${version})`,
       "",
-      "Use product-docs for product manuals. Install with npx skills@latest add LioRael/docs-sdk --skill product-docs. Check the installed CLI and types. Add Markdown under content/ with a title heading. `docs explain TARGET` shows inheritance and provenance.",
+      "Use product-docs for product manuals. If missing, install with npx skills@latest add LioRael/docs-sdk --skill product-docs. Check the installed CLI and types. Add Markdown under content/ with a title heading. `docs explain TARGET` shows inheritance and provenance.",
       "",
-      "Find published sections with `docs context QUERY [context-json]`. Inspect editions with `docs context --document <identity-json> [context-json]`.",
+      "Find published sections with `docs context QUERY [context-json]`. Get just the text with `docs read <identity-json> [section] [heading] --format markdown`. Keep JSON for revision evidence.",
       "Run `docs check --changed` after edits, `docs dev` to preview and `docs build` to publish. Add `--profile --json` for build timings. Use `docs build --isolated` and `docs eval --run <run>` for private verification.",
       "",
       "Review API changes with `docs review --against <dist-dir> --baseline-pin <sha256> --json`.",

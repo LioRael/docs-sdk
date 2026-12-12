@@ -82,13 +82,13 @@
     },
     {
       "path": ["tasks", "sdk-read", "install"],
-      "from": "Check npm view @docs-sdk-dev/reader version before running npm install @docs-sdk-dev/reader. When the required release is unavailable, install the matching Reader tarball.",
-      "value": "先运行 npm view @docs-sdk-dev/reader version 确认可用版本，再运行 npm install @docs-sdk-dev/reader。所需版本尚未发布时，安装对应的 Reader tarball。"
+      "from": "Install @docs-sdk-dev/reader with npm install @docs-sdk-dev/reader.",
+      "value": "运行 npm install @docs-sdk-dev/reader。"
     },
     {
       "path": ["tasks", "sdk-read", "run"],
-      "from": "Use openDocs for a pinned directory or openPackageDocs from @docs-sdk-dev/reader/node for a named package export. Resolve from the consuming package, verify the independent pin for a directory, and read the expected context and section. Follow https://docs-sdk.dev/sdk/reader/.",
-      "value": "使用 openDocs 打开固定版本的目录，或通过 @docs-sdk-dev/reader/node 的 openPackageDocs 读取包的命名文档导出。从消费包所在目录解析，核对目录的独立版本，再读取对应上下文和章节。参考 https://docs-sdk.dev/zh-CN/sdk/reader/。"
+      "from": "Use openDocs with a trusted inventory pin or openPackageDocs for a package export. Read just the requested section in its Context. Start with the first example in @docs-sdk-dev/reader/docs/sdk/reader.md.",
+      "value": "用 openDocs 和独立可信的清单修订号，或用 openPackageDocs 读取包导出。在指定 Context 下仅读取目标小节。参考 @docs-sdk-dev/reader/docs/sdk/reader.md 的首个示例。"
     },
     {
       "path": ["tasks", "sdk-read", "verify"],
@@ -157,13 +157,13 @@
     },
     {
       "path": ["hosts", "react", "install"],
-      "from": "Use React 19. The starter pins compatible React and Docs SDK dependencies. For an existing app, follow https://docs-sdk.dev/framework/hosts/.",
-      "value": "使用 React 19。模板已固定彼此兼容的 React 与 Docs SDK 依赖。接入现有应用时，参考 https://docs-sdk.dev/zh-CN/framework/hosts/。"
+      "from": "Use the starter’s pinned React and Docs SDK versions.",
+      "value": "使用模板锁定的 React 和 Docs SDK 版本。"
     },
     {
       "path": ["hosts", "react", "run"],
-      "from": "Load a compiled publication on the server. Render DocsPage from @docs-sdk-dev/react/server in a route your host owns. Import interactive parts from their client entries. Follow https://docs-sdk.dev/framework/hosts/.",
-      "value": "在服务端读取已编译的发布物。在宿主路由中用 @docs-sdk-dev/react/server 的 DocsPage 渲染，从客户端入口引入交互部件。参考 https://docs-sdk.dev/zh-CN/framework/hosts/。"
+      "from": "Render DocsPage from @docs-sdk-dev/react/server on the server. Import interactive parts from their client entries. Use @docs-sdk-dev/react/docs/framework/hosts.md.",
+      "value": "在服务端渲染 @docs-sdk-dev/react/server 的 DocsPage，交互部件从客户端入口导入。参考 @docs-sdk-dev/react/docs/framework/hosts.md。"
     },
     {
       "path": ["hosts", "react", "verify"],
@@ -182,13 +182,13 @@
     },
     {
       "path": ["hosts", "next", "install"],
-      "from": "Use Next.js 16 and React 19. The starter pins compatible Next.js, React and Docs SDK dependencies. For an existing app, follow https://docs-sdk.dev/framework/hosts/.",
-      "value": "使用 Next.js 16 和 React 19。模板已固定彼此兼容的 Next.js、React 与 Docs SDK 依赖。接入现有应用时，参考 https://docs-sdk.dev/zh-CN/framework/hosts/。"
+      "from": "Use the starter’s pinned Next.js and Docs SDK versions.",
+      "value": "使用模板锁定的 Next.js 和 Docs SDK 版本。"
     },
     {
       "path": ["hosts", "next", "run"],
-      "from": "Use createDocs and publicPublication from @docs-sdk-dev/next/server in App Router. Render the published article in a Server Component. Keep event handlers in a Client Component. Follow https://docs-sdk.dev/framework/hosts/.",
-      "value": "在 App Router 中调用 @docs-sdk-dev/next/server 的 createDocs 和 publicPublication，通过 Server Component 渲染文档，在 Client Component 中处理事件。参考 https://docs-sdk.dev/zh-CN/framework/hosts/。"
+      "from": "Use createDocs and publicPublication from @docs-sdk-dev/next/server in App Router. Render the article in a Server Component. Keep events in a Client Component. Use @docs-sdk-dev/next/docs/framework/hosts.md.",
+      "value": "在 App Router 中使用 @docs-sdk-dev/next/server 的 createDocs 和 publicPublication。在服务端组件渲染文章，事件留在客户端组件。参考 @docs-sdk-dev/next/docs/framework/hosts.md。"
     },
     {
       "path": ["hosts", "next", "verify"],
@@ -211,29 +211,14 @@
       "value": "在新目录运行 npm init -y。"
     },
     {
-      "path": ["guidance", "site"],
-      "from": "Use product-docs when writing or maintaining product documentation. Check the product source and the official Docs SDK guide for the installed version. Follow content/ conventions and verify the affected publication. Use docs-site for Site mechanics if available.",
-      "value": "编写或维护产品文档时使用 product-docs。查阅产品源文件和与安装版本匹配的 Docs SDK 手册。沿用 content/ 约定并验证受影响的发布物。需要 Site 接入细节时，可查阅 docs-site Skill。"
-    },
-    {
-      "path": ["guidance", "framework"],
-      "from": "Follow the docs-framework Skill. Use the host's native adapter and preserve its routing, layout, rendering and server/client boundaries. Run the host checks and build.",
-      "value": "遵循 docs-framework Skill。使用宿主的原生适配器，保留路由、布局、渲染与服务端和客户端边界。改动后运行宿主检查和构建。"
-    },
-    {
-      "path": ["guidance", "sdk"],
-      "from": "Follow the docs-sdk Skill and inspect the installed manual and public types. Preserve semantic identity and provenance. Test produced artifacts and error outcomes.",
-      "value": "遵循 docs-sdk Skill，阅读已安装版本的手册和公开类型。保留语义标识与来源，验证产物和错误处理。"
-    },
-    {
       "path": ["manual", "site"],
-      "from": "Create a project with [Installation](/get-started/installation/), then choose a [deployment mode](/site/deploy/).",
-      "value": "按[安装指南](/zh-CN/get-started/installation/)创建项目，再选择[部署方式](/zh-CN/site/deploy/)。"
+      "from": "Use [Installation](/get-started/installation/) for a new Site. In an existing Site edit a page under content/ and choose [static hosting](/site/deploy/#publish-static-files) or [request-time SSR](/site/deploy/#serve-the-site-at-request-time).",
+      "value": "新站点参阅[安装](/zh-CN/get-started/installation/)。已有站点在 content/ 下编辑页面，再选择[静态托管](/zh-CN/site/deploy/)或[按请求渲染](/zh-CN/site/deploy/#serve-the-site-at-request-time)。"
     },
     {
       "path": ["manual", "framework"],
-      "from": "Install and render with [Choose a Web host](/framework/hosts/).",
-      "value": "按[选择 Web 宿主](/zh-CN/framework/hosts/)安装并渲染文档。"
+      "from": "Use the adapter for your app. Open [Solid](/framework/hosts/?ctx.framework=solid), [React](/framework/hosts/?ctx.framework=react), Next.js (select React → Next.js in Hosts) or [Astro](/framework/hosts/astro/). In an existing app, keep the router and skip scaffolding.",
+      "value": "按应用选择 [Solid](/zh-CN/framework/hosts/?ctx.framework=solid)、[React](/zh-CN/framework/hosts/?ctx.framework=react)、Next.js（在宿主指南中依次选 React 和 Next.js） 或 [Astro](/zh-CN/framework/hosts/astro/)。已有应用保留路由，跳过创建项目的命令。"
     },
     {
       "path": ["manual", "sdk"],
@@ -257,8 +242,8 @@
     },
     {
       "path": ["setup"],
-      "from": "Use the existing lockfile's package manager. Use the commands below as npm equivalents.",
-      "value": "使用现有锁文件对应的包管理器。下列命令以 npm 为例。"
+      "from": "Use the project’s package manager and equivalent scripts.",
+      "value": "使用项目已有的包管理器和对应脚本。"
     },
     {
       "path": ["useHostSelector"],
@@ -277,8 +262,8 @@
     },
     {
       "path": ["inspect"],
-      "from": "Inspect the existing manifest and scripts. Preserve installed versions, routes and scripts. Work in the package that owns the docs.",
-      "value": "检查现有包清单和脚本，保留当前版本、路由和脚本。在负责文档的工作区包内操作。"
+      "from": "Inspect the existing manifest and scripts. Preserve installed versions, routes and project instructions.",
+      "value": "查看现有的包清单和脚本，保留已有版本、路由和项目指引。"
     },
     {
       "path": ["integrateSite"],
@@ -287,13 +272,8 @@
     },
     {
       "path": ["skill"],
-      "from": "Run npx skills@latest add LioRael/docs-sdk --skill {skill}. Open the installed {skill}/SKILL.md in this session and follow the task reference for the installed version.",
-      "value": "运行 npx skills@latest add LioRael/docs-sdk --skill {skill}。在当前会话打开安装后的 {skill}/SKILL.md，遵循对应版本的任务参考。"
-    },
-    {
-      "path": ["agents"],
-      "from": "In the project (or owning workspace), create or update AGENTS.md. Preserve existing rules. Replace any previous {skill} block in place or append this block once:\n   <!-- {skill}:start -->\n   {guidance}\n   <!-- {skill}:end -->",
-      "value": "在项目或负责文档的工作区包中创建或更新 AGENTS.md，保留现有规则。原位更新同名区块，若无则追加一次：\n   <!-- {skill}:start -->\n   {guidance}\n   <!-- {skill}:end -->"
+      "from": "Use the installed {skill} Skill. If missing, run npx skills@latest add LioRael/docs-sdk --skill {skill}. Open only the relevant procedure.",
+      "value": "使用已安装的 {skill}。缺少时运行 npx skills@latest add LioRael/docs-sdk --skill {skill}。只读当前任务所需的步骤。"
     },
     {
       "path": ["shortcutPrefix"],
@@ -314,6 +294,11 @@
       "path": ["shortcutSuffix"],
       "from": ".",
       "value": "。"
+    },
+    {
+      "path": ["reuse"],
+      "from": "Use {skill} if present. Otherwise follow the installed package guides and declarations. Add only missing dependencies required for the task.",
+      "value": "优先使用现有的 {skill}，未安装时参考随包指南和声明。仅补齐任务缺少的依赖。"
     }
   ]
 }

@@ -25,14 +25,47 @@ test("local deployment adapters pin one publication and keep secured assets on N
       !["dist", ".docs-sdk", "node_modules"].some((name) => path.endsWith("/" + name)),
   })
   const config = join(root, "docs.config.ts")
+  const dimensions = {
+    framework: { kind: "preference", values: ["solid", "react"], default: "solid" },
+    integration: {
+      kind: "preference",
+      values: ["react", "next"],
+      default: "react",
+      when: { framework: "react" },
+    },
+  }
   await writeFile(
     config,
     (await readFile(config, "utf8"))
+      .replace("  site: {", "  dimensions: " + JSON.stringify(dimensions) + ",\n  site: {")
       .replace("  access,", '  access,\n  redirects: [{ from: "/old/", to: "/guide/welcome/" }],')
       .replace(
         'title: "Field Station Handbook",',
         'title: "Field Station Handbook", url: "https://example.test/docs/", agent: true,',
       ),
+  )
+  await writeFile(
+    join(root, "content/pages/guide/host.mdx"),
+    `# Host
+
+<ContextContent>
+<When framework="react" integration="next">
+
+Next.js App Router
+
+</When>
+<When framework="react">
+
+React client
+
+</When>
+<When>
+
+Solid application
+
+</When>
+</ContextContent>
+`,
   )
   async function docs(...args: string[]) {
     const { stdout } = await run(process.execPath, [cli, ...args, "--root", root, "--json"])
@@ -40,6 +73,24 @@ test("local deployment adapters pin one publication and keep secured assets on N
   }
 
   await docs("build", "--ssr")
+  const read = [
+    "read",
+    JSON.stringify({ scope: "guide", id: "host" }),
+    "body",
+    "--root",
+    root,
+    "--context",
+    JSON.stringify({ framework: "react", integration: "next" }),
+  ]
+  const { stdout: data } = await run(process.execPath, [cli, ...read, "--json"])
+  const { stdout: body } = await run(process.execPath, [cli, ...read, "--format", "markdown"])
+  assert.equal(body, JSON.parse(data).markdown)
+  assert.match(body, /Next.js App Router/)
+  assert.doesNotMatch(body, /Solid application/)
+  await assert.rejects(
+    run(process.execPath, [cli, ...read, "no-such-heading", "--format", "markdown"]),
+    { code: 1, stdout: "" },
+  )
   const [staticSite, node, vercel, cloudflare] = await Promise.all([
     docs("deploy", "static"),
     docs("deploy", "node"),
@@ -229,7 +280,9 @@ test("local deployment adapters pin one publication and keep secured assets on N
       async fetch(request: Request) {
         const path = new URL(request.url).pathname
         const file = path.endsWith("/") ? path.slice(1) + "index.html" : path.slice(1)
-        const bytes = await readFile(join(cloudflare.directory, "public", file)).catch(() => null)
+        const bytes = await readFile(
+          join(cloudflare.directory, "public", decodeURIComponent(file)),
+        ).catch(() => null)
         return bytes
           ? new Response(request.method === "HEAD" ? null : bytes, {
               headers: {
@@ -242,6 +295,30 @@ test("local deployment adapters pin one publication and keep secured assets on N
   }
   const workerRequest = (path: string, init?: RequestInit) =>
     worker.fetch(new Request("https://example.test/" + path, init), env) as Promise<Response>
+  const hostPath = "docs/guide/host/"
+  for (const [query, expected] of [
+    ["", "Solid application"],
+    ["ctx.framework=react", "React client"],
+    ["ctx.framework=react&ctx.integration=next", "Next.js App Router"],
+  ] as const) {
+    const url = hostPath + "?" + query
+    const baseline = await fetch(site.url + url, { headers: markdownHeaders })
+    const text = await baseline.text()
+    assert.ok(text.includes(expected))
+    for (const response of [
+      await fetch(fnUrl.replace(requestUrl, hostPath) + "&" + query, { headers: markdownHeaders }),
+      await workerRequest(url, { headers: markdownHeaders }),
+    ]) {
+      assert.equal(response.status, 200)
+      assert.equal(await response.text(), text)
+      assert.equal(
+        decodeURIComponent(response.headers.get("content-location")!),
+        baseline.headers.get("content-location"),
+      )
+      assert.equal(response.headers.get("vary"), "Accept")
+      assert.equal(response.headers.get("cache-control"), "no-store")
+    }
+  }
   const workerMarkdown = await workerRequest(requestUrl, { headers: markdownHeaders })
   assert.equal(
     workerMarkdown.headers.get("content-location"),
@@ -290,4 +367,29 @@ test("local deployment adapters pin one publication and keep secured assets on N
     await docs("deploy", "verify", "static", "--revision", staticSite.buildRevision),
     staticSite,
   )
+})
+
+test("an unmounted Cloudflare deployment retains the generated redirect inventory", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/root-redirects-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/guide"), { recursive: true })
+  await writeFile(join(root, "content/guide/start.md"), "# Start")
+  await writeFile(
+    join(root, "docs.config.ts"),
+    'export default { site: {title:"Guide"}, redirects:[{from:"/old/",to:"/guide/start/"}] }',
+  )
+  await run(process.execPath, [cli, "build", "--root", root])
+  const { stdout } = await run(process.execPath, [
+    cli,
+    "deploy",
+    "cloudflare",
+    "--hybrid",
+    "--root",
+    root,
+    "--json",
+  ])
+  const redirects = await readFile(join(JSON.parse(stdout).publicDirectory, "_redirects"), "utf8")
+  assert.equal(redirects, await readFile(join(root, "dist/site/_redirects"), "utf8"))
+  assert.match(redirects, /^\/old \/guide\/start\/ 301$/m)
 })

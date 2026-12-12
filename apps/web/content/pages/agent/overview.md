@@ -5,7 +5,7 @@ description: "Give a coding agent the project, the installed documentation and a
 
 # Build with an agent
 
-Start with the [official `product-docs` Skill](/agent/skills/). For a first project, choose your starting point in the [Quick Start](/get-started/quick-start/) and copy the task into a coding agent with access to your repository. For an established site, name the page or feature you want to change and what a reader should be able to do afterward.
+For product writing use [`product-docs`](/agent/skills/). For integration or a single read, select the technical task below. For a first project, choose your starting point in the [Quick Start](/get-started/quick-start/) and copy the task into a coding agent with access to your repository. For an established site, name the page or feature you want to change and what a reader should be able to do afterward.
 
 The coding agent works on your sources. A reader asking a question about the published product needs a different entry point: [Markdown, Context or MCP](/agent/documentation/).
 

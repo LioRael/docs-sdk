@@ -13,7 +13,8 @@ import {
   writeFile,
 } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { DocsError } from "@docs-sdk-dev/core"
+import { fileURLToPath } from "node:url"
+import { DocsError, hostRedirects } from "@docs-sdk-dev/core"
 import { type Manifest } from "@docs-sdk-dev/reader"
 import { readPublicationArtifacts } from "@docs-sdk-dev/reader"
 import { publicationHistory, publicationRecord } from "./publications.js"
@@ -269,7 +270,73 @@ async function writeRuntime(
   manifest: Manifest,
   publication: string,
 ) {
-  await writeFile(join(directory, "pages.mjs"), "export default " + json(pages))
+  let sourcePages = "export default " + json(pages)
+  if (manifest.documents.some((page) => page.when || page.contextVariants?.length)) {
+    // Only contextual hybrid deployments need the portable Reader. Omit section
+    // bodies and provenance while retaining the full edition and dimension graph.
+    const { build } = await import("esbuild")
+    await build({
+      entryPoints: [fileURLToPath(new URL("./deployment-context.js", import.meta.url))],
+      bundle: true,
+      format: "esm",
+      platform: "neutral",
+      target: "es2022",
+      minify: true,
+      outfile: join(directory, "deployment-context.mjs"),
+    })
+    const path = (asset: string) => mounted(manifest.basePath ?? "", asset)
+    const {
+      schemaVersion,
+      buildRevision,
+      dimensionPolicy,
+      dimensionDeclarations,
+      dimensionGraph,
+      dimensionPlacements,
+    } = manifest
+    const selection: Manifest = {
+      schemaVersion,
+      buildRevision,
+      dimensionPolicy,
+      dimensionDeclarations,
+      dimensionGraph,
+      dimensionPlacements,
+      documents: manifest.documents.map(
+        ({
+          key,
+          route,
+          identity,
+          title,
+          mode,
+          availability,
+          when,
+          markdown,
+          contextDefaults,
+          contextVariants,
+        }) => ({
+          key,
+          route,
+          identity,
+          title,
+          mode,
+          availability,
+          when,
+          markdown: path(markdown),
+          sections: [],
+          provenance: [],
+          contextDefaults,
+          contextVariants: contextVariants?.map(({ context, markdown }) => ({
+            context,
+            markdown: path(markdown),
+            sections: [],
+          })),
+        }),
+      ),
+    }
+    sourcePages = `import { bindMarkdownContext } from "./deployment-context.mjs"
+export default bindMarkdownContext(${JSON.stringify(pages)}, ${JSON.stringify(selection)})
+`
+  }
+  await writeFile(join(directory, "pages.mjs"), sourcePages)
   await cp(
     new URL("./markdown-delivery.js", import.meta.url),
     join(directory, "markdown-delivery.mjs"),
@@ -391,6 +458,9 @@ async function prepareVercel(
     await writeRuntime(fn, pages, layout.manifest, layout.publication)
     for (const asset of new Set([
       ...Object.values(pages).flatMap((page) => [page.html, page.markdown]),
+      ...layout.manifest.documents.flatMap(
+        (page) => page.contextVariants?.map((variant) => mounted(base, variant.markdown)) ?? [],
+      ),
       ...(agent
         ? [
             ...layout.manifest.documents.map((page) => mounted(base, page.markdown)),
@@ -545,11 +615,16 @@ async function prepareCloudflare(
     ),
   ]
   if (redirects.length) {
-    // The platform consumes this file before publication, so reject a collision with project data.
-    await writeFile(join(staging, "public", "_redirects"), redirects.join("\n") + "\n", {
-      flag: "wx",
-    }).catch((error) => {
+    const file = join(staging, "public", "_redirects")
+    // A root-mounted Web build already publishes both slash forms in its inventory.
+    // Reuse those verified bytes, but reject unrelated files at this reserved path.
+    await writeFile(file, redirects.join("\n") + "\n", { flag: "wx" }).catch(async (error) => {
       if (error.code !== "EEXIST") throw error
+      if (
+        !base &&
+        (await readFile(file, "utf8")) === hostRedirects(layout.manifest.redirects ?? [])
+      )
+        return
       throw fail("Cloudflare creates _redirects. Declare redirects in the Docs SDK project config.")
     })
   }

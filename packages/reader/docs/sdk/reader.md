@@ -16,13 +16,15 @@ export async function readInstallGuide(directory: string, inventoryRevision: str
       sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
     },
   })
-  const result = await docs.withContext({ locale: "en" }).read("get-started/installation")
+  const result = await docs
+    .withContext({ locale: "en" })
+    .read("get-started/installation", { section: "body" })
   if (result.status === "exact") return result.value.markdown
   throw new Error("Install guide unavailable: " + result.status)
 }
 ```
 
-Pass `{ section: "body" }` to `read` for one section. Use `compose` to read several references against the same publication. To consume a package's declared documentation dependency in Node, use `openPackageDocs` from the [Node adapter](https://docs-sdk.dev/reference/api/reader-node/) and branch on the returned status.
+The example reads one section. Omit the second argument to `read` for the whole page. Use `compose` to read several references against the same publication. To consume a package's declared documentation dependency in Node, use `openPackageDocs` from the [Node adapter](https://docs-sdk.dev/reference/api/reader-node/) and branch on the returned status.
 
 A browser host can fetch the bytes and supply Web Crypto for hashing. Pin the inventory revision independently of the files being fetched. A hash obtained from the very response it is meant to authenticate cannot establish its origin.
 

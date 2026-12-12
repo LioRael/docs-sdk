@@ -35,7 +35,6 @@ const dataSchema = schema.object({
   }),
   hosts: schema.object({ solid: task, react: task, next: task }),
   newProjects: productCopy,
-  guidance: productCopy,
   manual: productCopy,
   goals: schema.object({
     "site-static": schema.string(),
@@ -58,14 +57,14 @@ const dataSchema = schema.object({
   inspect: schema.string(),
   integrateSite: schema.string(),
   skill: schema.string(),
-  agents: schema.string(),
+  reuse: schema.string(),
 })
 type Copy = import("@docs-sdk-dev/core").SchemaOutput<typeof dataSchema>
 type Goal = (typeof goals)[keyof typeof goals][number]
 type Host = (typeof frameworkValues)[number] | "next"
 
 function interpolate(text: string, fields: Record<string, string>) {
-  return text.replace(/\{(skill|guidance)\}/g, (token, name: string) => fields[name] ?? token)
+  return text.replace(/\{(skill)\}/g, (token, name: string) => fields[name] ?? token)
 }
 
 function prompt(copy: Copy, selected: Goal, host: Host, existing: boolean) {
@@ -80,9 +79,10 @@ function prompt(copy: Copy, selected: Goal, host: Host, existing: boolean) {
     task.title,
     "",
     ...[
-      [setup, extraSetup, copy.setup, task.install].filter(Boolean).join(" "),
-      interpolate(copy.skill, { skill: name }),
-      interpolate(copy.agents, { skill: name, guidance: copy.guidance[product] }),
+      [setup, extraSetup, copy.setup, existing ? undefined : task.install]
+        .filter(Boolean)
+        .join(" "),
+      interpolate(existing ? copy.reuse : copy.skill, { skill: name }),
       task.run,
       task.verify,
     ].map((step, index) => `${index + 1}. ${step}`),

@@ -24,8 +24,8 @@
     "sdk-read": {
       "title": "Read one section from a real documentation publication.",
       "summary": "Read a pinned artifact from a program without a UI or CLI.",
-      "install": "Check npm view @docs-sdk-dev/reader version before running npm install @docs-sdk-dev/reader. When the required release is unavailable, install the matching Reader tarball.",
-      "run": "Use openDocs for a pinned directory or openPackageDocs from @docs-sdk-dev/reader/node for a named package export. Resolve from the consuming package, verify the independent pin for a directory, and read the expected context and section. Follow https://docs-sdk.dev/sdk/reader/.",
+      "install": "Install @docs-sdk-dev/reader with npm install @docs-sdk-dev/reader.",
+      "run": "Use openDocs with a trusted inventory pin or openPackageDocs for a package export. Read just the requested section in its Context. Start with the first example in @docs-sdk-dev/reader/docs/sdk/reader.md.",
       "verify": "Run the program against the real inventory. Assert the resolved content and revision, then request a missing section and handle its status. Run the project's checks."
     },
     "sdk-publish": {
@@ -47,15 +47,15 @@
     "react": {
       "title": "Render a real article in a React application.",
       "scaffold": "Run npm create docs-sdk@latest handbook -- --framework react, then cd handbook and npm install.",
-      "install": "Use React 19. The starter pins compatible React and Docs SDK dependencies. For an existing app, follow https://docs-sdk.dev/framework/hosts/.",
-      "run": "Load a compiled publication on the server. Render DocsPage from @docs-sdk-dev/react/server in a route your host owns. Import interactive parts from their client entries. Follow https://docs-sdk.dev/framework/hosts/.",
+      "install": "Use the starter’s pinned React and Docs SDK versions.",
+      "run": "Render DocsPage from @docs-sdk-dev/react/server on the server. Import interactive parts from their client entries. Use @docs-sdk-dev/react/docs/framework/hosts.md.",
       "verify": "Run the host type check and production build. Fetch the route and check that the article and heading anchors are in the response HTML. Exercise one native React control."
     },
     "next": {
       "title": "Render a real article in Next.js App Router.",
       "scaffold": "Run npm create docs-sdk@latest handbook -- --framework next, then cd handbook and npm install.",
-      "install": "Use Next.js 16 and React 19. The starter pins compatible Next.js, React and Docs SDK dependencies. For an existing app, follow https://docs-sdk.dev/framework/hosts/.",
-      "run": "Use createDocs and publicPublication from @docs-sdk-dev/next/server in App Router. Render the published article in a Server Component. Keep event handlers in a Client Component. Follow https://docs-sdk.dev/framework/hosts/.",
+      "install": "Use the starter’s pinned Next.js and Docs SDK versions.",
+      "run": "Use createDocs and publicPublication from @docs-sdk-dev/next/server in App Router. Render the article in a Server Component. Keep events in a Client Component. Use @docs-sdk-dev/next/docs/framework/hosts.md.",
       "verify": "Type-check, build and start the production host. Fetch the article and its heading link, and exercise one hydrated control in a browser."
     }
   },
@@ -64,29 +64,24 @@
     "framework": "Scaffold the app in a new directory and follow that starter’s install steps.",
     "sdk": "In a new directory run npm init -y."
   },
-  "guidance": {
-    "site": "Use product-docs when writing or maintaining product documentation. Check the product source and the official Docs SDK guide for the installed version. Follow content/ conventions and verify the affected publication. Use docs-site for Site mechanics if available.",
-    "framework": "Follow the docs-framework Skill. Use the host's native adapter and preserve its routing, layout, rendering and server/client boundaries. Run the host checks and build.",
-    "sdk": "Follow the docs-sdk Skill and inspect the installed manual and public types. Preserve semantic identity and provenance. Test produced artifacts and error outcomes."
-  },
   "manual": {
-    "site": "Create a project with [Installation](/get-started/installation/), then choose a [deployment mode](/site/deploy/).",
-    "framework": "Install and render with [Choose a Web host](/framework/hosts/).",
+    "site": "Use [Installation](/get-started/installation/) for a new Site. In an existing Site edit a page under content/ and choose [static hosting](/site/deploy/#publish-static-files) or [request-time SSR](/site/deploy/#serve-the-site-at-request-time).",
+    "framework": "Use the adapter for your app. Open [Solid](/framework/hosts/?ctx.framework=solid), [React](/framework/hosts/?ctx.framework=react), Next.js (select React → Next.js in Hosts) or [Astro](/framework/hosts/astro/). In an existing app, keep the router and skip scaffolding.",
     "sdk": "Follow [Read a pinned publication](/sdk/reader/) or [Publish documentation](/sdk/publication/)."
   },
   "goalTitle": "What are you building?",
   "taskTitle": "Copy the task",
   "manualTitle": "Set up manually",
-  "setup": "Use the existing lockfile's package manager. Use the commands below as npm equivalents.",
+  "setup": "Use the project’s package manager and equivalent scripts.",
   "useHostSelector": "Choose SolidJS or React in Framework. For React, choose Pure React or Next.js in Integration.",
   "newProject": "New project",
   "existingProject": "Existing project",
-  "inspect": "Inspect the existing manifest and scripts. Preserve installed versions, routes and scripts. Work in the package that owns the docs.",
+  "inspect": "Inspect the existing manifest and scripts. Preserve installed versions, routes and project instructions.",
   "integrateSite": "If the repository has no Docs Site project, run npm create docs-sdk@latest apps/handbook in an empty workspace directory and install it with the repository package manager.",
-  "skill": "Run npx skills@latest add LioRael/docs-sdk --skill {skill}. Open the installed {skill}/SKILL.md in this session and follow the task reference for the installed version.",
-  "agents": "In the project (or owning workspace), create or update AGENTS.md. Preserve existing rules. Replace any previous {skill} block in place or append this block once:\n   <!-- {skill}:start -->\n   {guidance}\n   <!-- {skill}:end -->",
+  "skill": "Use the installed {skill} Skill. If missing, run npx skills@latest add LioRael/docs-sdk --skill {skill}. Open only the relevant procedure.",
   "shortcutPrefix": "This task uses SolidJS. For React or Next.js, open ",
   "shortcutLink": "/framework/agent-quick-start/",
   "shortcutLabel": "the Framework agent quick start",
-  "shortcutSuffix": "."
+  "shortcutSuffix": ".",
+  "reuse": "Use {skill} if present. Otherwise follow the installed package guides and declarations. Add only missing dependencies required for the task."
 }

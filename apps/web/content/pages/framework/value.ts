@@ -4,8 +4,10 @@ import { dirname, resolve } from "node:path"
 
 const require = createRequire(import.meta.url)
 
-function peerRange(renderer: "react" | "solid") {
-  const entry = require.resolve(`@docs-sdk-dev/${renderer}/theme`)
+function peerRange(name: "react" | "solid" | "core") {
+  const entry = require.resolve(
+    name === "core" ? "@docs-sdk-dev/core/extensions" : `@docs-sdk-dev/${name}/theme`,
+  )
   const manifest: unknown = JSON.parse(
     readFileSync(resolve(dirname(entry), "../package.json"), "utf8"),
   )
@@ -15,8 +17,11 @@ function peerRange(renderer: "react" | "solid") {
     !("version" in manifest) ||
     typeof manifest.version !== "string"
   )
-    throw new Error(`Missing Docs SDK version for ${renderer}.`)
+    throw new Error(`Missing Docs SDK version for ${name}.`)
   return `^${manifest.version}`
 }
 
-export default { docsThemePeers: { solid: peerRange("solid"), react: peerRange("react") } }
+export default {
+  docsCoreRange: peerRange("core"),
+  docsThemePeers: { solid: peerRange("solid"), react: peerRange("react") },
+}

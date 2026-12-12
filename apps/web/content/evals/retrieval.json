@@ -232,6 +232,64 @@
         "section": "section:reference/configuration#body",
         "source": "content/pages/reference/@locale=zh-CN/configuration.md"
       }
+    },
+    {
+      "id": "draft-search",
+      "question": "How do I hide a draft from search?",
+      "expect": {
+        "section": "section:site/authoring#body",
+        "source": "content/pages/site/authoring.md"
+      }
+    },
+    {
+      "id": "keep-old-url",
+      "question": "Preserve the old URL when moving a page",
+      "expect": {
+        "section": "section:site/navigation#body",
+        "source": "content/pages/site/navigation.md"
+      }
+    },
+    {
+      "id": "keep-old-url-zh",
+      "question": "页面改名后如何保留原链接？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/navigation#body",
+        "source": "content/pages/site/@locale=zh-CN/navigation.md"
+      }
+    },
+    {
+      "id": "draft-search-zh",
+      "question": "草稿怎么从搜索和公开页面隐藏？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/authoring#body",
+        "source": "content/pages/site/@locale=zh-CN/authoring.md"
+      }
+    },
+    {
+      "id": "existing-next",
+      "question": "My Next.js App Router already exists",
+      "context": {
+        "framework": "react",
+        "integration": "next"
+      },
+      "expect": {
+        "section": "section:framework/hosts#body",
+        "source": "content/pages/framework/hosts.mdx"
+      }
+    },
+    {
+      "id": "login",
+      "question": "My docs need login",
+      "expect": {
+        "section": "section:site/access#body",
+        "source": "content/pages/site/access.md"
+      }
     }
   ]
 }

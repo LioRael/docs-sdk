@@ -65,3 +65,18 @@ python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/pr
 ```
 
 The small job uses the repository's real snippet checker and looks for a single Markdown page. The component job uses the installed Solid and React adapters and checks shared structure, framework selection, source-backed reference and preview markup. Review its browser interactions separately. The CLI job evaluates a handwritten first-use path and reference generated from the installed command registry. The repair jobs preserve all but the affected page and check the corrected publication against current and older tools. Read the saved Markdown diffs alongside the assertions to judge task clarity and usefulness.
+
+## Compare time and token use
+
+Run the same task set against B (guides only), C (candidate) and D (previous Skill set). Provide both Skill trees as directories containing one folder per Skill. Use a new output directory for each repeat and keep the runtime, model, time budget, concurrency and Skill mode fixed.
+
+```sh
+python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/repeat-1" \
+  --tasks copy-edit section-lookup reader-only migration next-render-only recover-extension site-access \
+  --arms B C D --legacy-skill "$previous/skills" --skill-mode auto --jobs 1
+python3 tests/agent-evals/costs.py "$run_dir"/repeat-*
+```
+
+`--skill-mode auto` gives B, C and D identical prompts. `discover` (default) points C and D at the Skill directory. `explicit` asks both to open the matching file. Keep discovery results separate from forced reads. The two lightweight tasks grade the exact answer or edit without requiring a build.
+
+Read `costs.json` by task. Compare passes, timeouts and observed first builds before comparing median and range. `perSuccess` divides costs for all attempts, including failures, by the success count. It stays null for incomplete measurements or zero successes. Command totals count completed shell invocations. Inspect their traces to distinguish exploratory probes from retries.

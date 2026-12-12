@@ -1,27 +1,12 @@
-# Integrate an existing host or Reader
+# Connect the selected host
 
-Choose the host for routing and rendering. Use the installed host guide or [Choose a Web host](https://docs-sdk.dev/framework/hosts/) for the selected framework. Locate whether the app consumes a compiled publication or owns its content producer. Keep credentials and filesystem transports in the host.
+Read the matching adapter’s bundled guide first. For the official site’s [Hosts guide](https://docs-sdk.dev/framework/hosts/), use `{"framework":"solid"}` for Solid, `{"framework":"react","integration":"react"}` for React or `{"framework":"react","integration":"next"}` for Next.js. Other publications define their own values. If a Next example shows `--framework solid`, switch to the installed Next guide.
 
-- Solid 2: use the runtime and Solid document parts to compose into the app. Render with the host's Solid server renderer where appropriate.
-- React: use the compiled public or authorized publication for the server shell. Use `DocsPage` from `@docs-sdk-dev/react/server` when the whole shell fits. Use a React provider and client document parts for Reader-bound interactions.
-- Next.js: use the App Router adapter from `@docs-sdk-dev/next/server` for page lookup, static params and metadata. Use a dynamic request path for private docs. Keep authorized runtime and resource reads in that request. Set `private, no-store` where responses depend on a session.
+- Solid 2 uses `@docs-sdk-dev/solid/document` and a Solid runtime for custom document parts.
+- React can render `DocsPage` from `@docs-sdk-dev/react/server` or use `@docs-sdk-dev/react/document` with explicit server data. Put Reader-bound client parts under `DocsProvider`.
+- Next.js App Router uses `@docs-sdk-dev/next/server` for lookup, static params and metadata. Import `@docs-sdk-dev/next/styles.css` in the root layout. Use a dynamic path and `private, no-store` for session-specific content. Exercise Server Components and Actions in Next.js.
+- [Astro](https://docs-sdk.dev/framework/hosts/astro/) uses `docsAstro()` and `virtual:docs/publication`. Check the deployed base path, deep link, public asset and chosen renderer integrations.
 
-- Astro: add `docsAstro()` from `@docs-sdk-dev/astro` for a public Web publication. Compose Astro routes and layouts with `virtual:docs/publication` and use Astro’s renderer integrations for selective activation. Verify the deployed base, a deep link and a public asset in dev and the chosen production mode.
+For a request-scoped publication use `createDocs` from `@docs-sdk-dev/web/application`, pass an authorized view and dispose the request scope. For a precompiled Reader use `createDocsRuntime` from `@docs-sdk-dev/web/runtime`. Keep search and navigation scoped to the same authorized view and Context. Try a product filter and an unfiltered search.
 
-When the app owns the producer, reuse its existing build pipeline to create the web publication. Use `npm run build` or `npm run dev` in the generated React and Next projects. Those scripts prepare the publication from the project sources and run the host. An existing host with a prepared artifact can run without an installed CLI.
-
-The default Site, React, and Next.js shells use a discovered `products` view for product and section navigation. A custom React or Next.js search endpoint can forward the optional `product` filter to the authorized publication’s search. Test both a product-scoped search and a search across all visible products.
-
-For a framework-specific guide, pass a preference such as `{"framework":"next"}` to Context retrieval when the publication declares it. Verify that the guide, imports and selected example belong to that context. Run App Router Server Components and Server Actions in Next.js. A React client preview can exercise the shared client parts.
-
-Use the page's published Context contract for bound React content. Resolve example variants with the effective Context and keep preview loaders in a trusted client registry. For a Next deployment, open the public guide, try the preview and search, then verify that the unauthorized private page returns 404 with no shared cache. Trace the compiled publication as a server build input.
-
-When overriding a React heading, retain `node.anchor` and check the emitted HTML. The Next starter imports `@docs-sdk-dev/next/styles.css` in its root layout and audits prerendered HTML after the build. For resource previews, register a Build Profile with the provider and verify that the chosen variant alone fetches its entry, styles and source. Supply an import map if a profile declares external runtime modules.
-
-Theme changes start with shared tokens and CSS. Use the native `/theme` entry's `defineTheme` for layout, region or renderer overrides. Compose named regions in the host. Next.js uses the React adapter, so keep effects and preview loaders behind its client boundary. Reuse the Web model and the adapter's UI SDK controls when making a change that spans hosts. Check the shared rule once and exercise it through each affected adapter. For headless search or appearance, follow the host and appearance guides for the installed release.
-
-For a custom document shell, use `@docs-sdk-dev/solid/document` with a Solid runtime, or `@docs-sdk-dev/react/document` with explicit server document data. Use `@docs-sdk-dev/react/document/client` with a React `DocsProvider` for Reader-bound UI. Next.js Server Components can use the React server parts and the runtime returned by `docs.forPage` or `docs.forRequest`. Keep the runtime inside the authorized server boundary. Use the installed content, outline, reading, feedback, navigation, search and theme public entries for the feature you need. Keep anchors and links usable before hydration.
-
-## Framework 2.0 lifecycle
-
-Use `createDocs` from `@docs-sdk-dev/web/application` when a host opens a publication for each request or authorizes a private view. Pass an already-filtered view to the access hook and dispose the scope with the request. Use `createDocsRuntime({ reader, ...options })` from `@docs-sdk-dev/web/runtime` for a precompiled publication. Provide it to Solid or React as `<DocsProvider runtime={runtime}>`. Resolve metadata before loading document content, and reuse the installed framework’s document and experience entry points.
+For layout changes, compose the host’s existing theme regions and controls. Preserve `node.anchor` on headings. Prefer shared Web styles for rules spanning adapters. Test the affected themes, focus states and narrow layouts. Dispose subscriptions and islands on navigation.

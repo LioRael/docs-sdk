@@ -1,24 +1,24 @@
 {
-  "checked": "2026-12-10",
-  "release": "0.6.0",
+  "checked": "2026-12-12",
+  "release": "0.8.1",
   "registry": "https://registry.npmjs.org",
   "packages": [
     {
       "name": "@docs-sdk-dev/astro",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/astro": {
           "docsAstro": "f1715803cec2613ebc8dd24645b3fd59e39eda984641ca2dc8dc594a3acba4c5"
         },
         "@docs-sdk-dev/astro/client": {},
         "@docs-sdk-dev/astro/server": {
-          "openAstroDocsRequest": "24a3d8aed0249a3bdd64f633074de497390da531df28122c42c7c0130231344f"
+          "openAstroDocsRequest": "6b147c03c9445aac381f05e1f7e4c2ac74492c3a0afc7fb4f470af2628f48e73"
         }
       }
     },
     {
       "name": "@docs-sdk-dev/cli",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/cli": {
           "Command": "3f0c8d59753ca8ff441a8b24e4397749751c68cc675c4aef23a859196018d7b5",
@@ -36,7 +36,7 @@
           "cliReference": "9b304cd2fd9bc134ca03f1a03af55307554186b90a2c0b725b832a5d78d85afc",
           "commands": "12b30d80a3733d2e2787e8973ee44c4efb104608377d06b7f0bc8ecd17a44afe",
           "createMcpServer": "4a09c35d42bd5e52d4e5f6f3d652a67b45adebd63d57cfef911a9b94c1faaa03",
-          "createRemoteMcpServer": "88cfabc10712546f853b129afc8b3bc5dc1265e3601ae395c89cd19560229c76",
+          "createRemoteMcpServer": "3047f8ef0b9a7685c3d61676f16c2358a3b6950c1a256107315047a1b5129d0d",
           "execute": "f25f05a60760f7698dd8aa05dd7947f1f31ba8ac4a6f6dd0682df6deadb8e217",
           "openRemoteSite": "cdaa3dc6f0b654a71958985c06355e2a0cc08b21294949cf4c0c414ad21c64e6",
           "operations": "73ed46ef379ecebac15466daf390d771bb94ea0a41e3351fe93f01f61899a9bf",
@@ -78,7 +78,7 @@
     },
     {
       "name": "@docs-sdk-dev/core",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/core": {
           "AccessDefinition": "02f1d6e578585f086a847f15d7aee40fd1f3a742438ccf35a0d89706a7f655b3",
@@ -228,7 +228,7 @@
           "Operation": "49b3a0ed96025a057532e26ace5bd70021adc178f59ea7fb6779e359738c6d30",
           "OperationEffect": "92acb42262dbc0998810e2601a2c667bae18bf655f04085fccd4fe02a141997c",
           "OperationRequest": "2cc90c7b698dd870ea31ac7a6a1d683afb7961f343476a33549339b927d36a8a",
-          "OperationResponse": "39f8030b966b7908d13e4342092b5bcf18e09ee33e3a0f6c97767e314d037ea2",
+          "OperationResponse": "862bdf61c0abb87ccdd918f171f10ecde1e6b4ddf4638fea47e2448295e8822a",
           "OperationState": "64b72651d0c166dfa7db2c8a44d7fc61312ca16d6057af3da4c97294fc0eb620",
           "OutlineItem": "b172872da3e58df4572d39d380c50ad0829ca9baa9ecbd8ca2575498b4614268",
           "PackageModuleSource": "33eb166d7e999787c262b1511e56b33504791a6dd089507ce23a215b66395d4c",
@@ -284,7 +284,7 @@
           "SourceRole": "697f029f9222eb97c9e98e7fda321865647cafb47b5f6acaa7f0a8681e933f75",
           "SourceViewLink": "49de91fe3e9c3b619ac98f2767a7bdfa40261056167ed6f67ec248a11766e23a",
           "StandardSchemaV1": "b584ae7ccf19bbeedc9f58a90305b3d342ddfdd38e213e94a227f71e082ee694",
-          "Template": "700bc7c0c26cec9dd2005708365b2c6bb6cfceeac932694ba8b071ed437cfe5c",
+          "Template": "788001984d8f4a1e5fac5e4d351a648aec9bf2c3a28529eec2b010e7d49b5ce2",
           "TemplateConfig": "758948d4e15a099f9282908af8bea1dee4412d62564c767bd40881614c06705c",
           "TemplateContract": "c5d3fc23a22decfebb5642ce133146897055addb3326798896fbf719cbef658b",
           "TemplateDefinition": "26785d367b87548e667b5c755b8869ca3a0af3632754103b4e4f527066e94145",
@@ -326,7 +326,7 @@
           "contextualMarkdown": "ed62f858fe7524a338f1fe44eeb2f9b988fce286aaaba0107bda080b908b6545",
           "contractDiagnostic": "afb5b358a3360bf1fd8b78f5edec08e6a876420cf8acd9aeb39b1fe7d1ae2bb6",
           "createAccessSession": "0e7d8f95655c710a8e1aff41c0a0b9d66510f87983ca9fb71ed777dcd0924edd",
-          "createCompiler": "97e86a1ae59a50a623c198348639abbaac6bb80a1b4b18f06a6e2fd7943a31a3",
+          "createCompiler": "0021d2c8643d9d379c6dc23a5c14f42cb0798676290d4b910457909761cbc17e",
           "createDocumentationEvents": "c0bce05af07fb2a83e83e0324e8f033ea71e4c91b26eb245f6e3249ff8130e35",
           "createEditions": "1df53698b43d74fccd2c2dc7a24b21b0495d0c81cf45e2c262b1f2db4816b2e8",
           "createExtractionSession": "1b14b0c32938310be2749128ebac6a22a7eebc974647344503294dc29793f758",
@@ -380,7 +380,7 @@
           "evaluateAnswers": "058cd3e08072fdd44a7df2eb114568565af659a282005bfb8070ff754ffc9f8c",
           "evaluateRetrieval": "f85cae4efeafc0d10c22e8e3f494540f5153eb79ddc1499a1fc6b14cdbedaa06",
           "exampleModuleKey": "fdb6b58c45ab191713a099da80b3cba31324b062cb8bd8292c089e661d766f7b",
-          "executeOperation": "bb93c2646041c600b39dae2b01fc154aacfdc2ef2bb0399120b6586af213a10c",
+          "executeOperation": "29500256ca85bf14fb68324aec0b0923c7a101722c552eddb8d73a382367134a",
           "factPayload": "b034a958a67c325522b80f49b334dfa63ab12c43d6ede777f119a6417a303014",
           "filterDerivations": "4d6e5d775f3dc32962d08106c52e4561f3fa86bb8e26a2565d2c2c8db18582f7",
           "fromJsonSchema": "69a493d015d324128603c97d32a14a884c059049c9b1a7fd3d84a5b4ea22144d",
@@ -518,7 +518,7 @@
           "SourceReference": "89dbf947afb26f5d59ec244fde2e2f79d08bda210b63b32cb2a30436f627ef95",
           "SourceView": "22a7134a5facbcef699494ccd2b3890de68579a6f8f43a79d1a88895344b06c1",
           "SourceViewDefinition": "3e1b8af4983f2d93ff0ca47545a82a16bc67b1a58c13b8b3cd4e59e18a9b2cab",
-          "Template": "700bc7c0c26cec9dd2005708365b2c6bb6cfceeac932694ba8b071ed437cfe5c",
+          "Template": "788001984d8f4a1e5fac5e4d351a648aec9bf2c3a28529eec2b010e7d49b5ce2",
           "TemplateDefinition": "26785d367b87548e667b5c755b8869ca3a0af3632754103b4e4f527066e94145",
           "ViewModule": "8fada3133f08da82aea0fb4dcc05260ec862dfb413574723cd8650b8584ecf24",
           "contentScope": "ed2becba6dd6743ca2d9f182234fc5b24ed41f869bf1de8fbbb9241e1876d5b9",
@@ -701,7 +701,7 @@
           "ExtensionActivation": "bbf419d0d5657e965287165a61a3eaf3247af16bfe1bf988f249abd545a013e9",
           "ExtensionSkill": "411256e22b33265c85a80b5a77a40920f2141d6675faf9c9d94325bc622db906",
           "RelationDefinition": "2d3d1648b4b4103ad6658336a7e383a76ef8f24f8bdd4fa5eb1ee2bb63a3fdcc",
-          "SiteThemeLayer": "e3843c8d8da5244a32033968655fd3facd8ed7cf28a731f45c57bf63f4cd4e92",
+          "SiteThemeLayer": "eaeebd336514390e554d5e61e4f0d63fb5ab6f1aa26767139241175c6a51ce7a",
           "configureExtension": "a08fde7b110cabfea350e55574f3cd4ebacd968806093635935895250fe7abc4",
           "content": "887078aee6936ca8e0011502edb5b0521dbc0a43ac121e00258abaa4baf0f8e1",
           "createContent": "3f72b273d091b8aba6c14693bfec9361bd05e51ae01f5c0f484a8d1640573267",
@@ -824,10 +824,10 @@
           "Appearance": "f60fabb6a5a5fda20cd84b69ffe4d6a9eca9cdb9ac02286bb8f9b0b3f38678fb",
           "Contrast": "f3b9b718c302f5b8def33691ba320d5527c7b9516b420b5d607c9d87f93de0b7",
           "Density": "745327f4368142f20b108de52718fbc002db94f62415fd932724a3ec3201a12f",
-          "ResolvedTheme": "cc1154e5f656aad7c0e983b80e994ad98deb259a297e964c7331a07fb842b508",
+          "ResolvedTheme": "d1d32e1307d91041490619394fb0f0310afc2b7625cdd0a66f636464b9e301fb",
           "SiteThemeChrome": "d36acf2d956dd03f8b3fa3a58d5cbf6ef84013b578b773f825b88ed30c74111c",
           "SyntaxPalette": "6de2cad1da5d94536c3613c064d9b5b567910cb5fdb179531cc196a5e10a53fa",
-          "ThemeConfig": "8fb12a0a6a5c2d880c81112a1336d48189525426520687f6de2712cd6e7b3366",
+          "ThemeConfig": "998987a97a70fd3a3a2d192916cd25a58182fbb28967f64593d474a092cf2368",
           "ThemePreset": "aa2b34157cfe38c893952f67fd4fd8df075bfab677fabf0e104a79fa32230075",
           "ThemeTokens": "60b54423d275f13a307578b98d4fbaef405133bf42a6f6ce49fa54e211d44114",
           "defineTokens": "9f72a0b68d74e11f0576db863a5a6e559cb63d7b860c9aaf35b6bdf1826475a2",
@@ -862,7 +862,7 @@
     },
     {
       "name": "@docs-sdk-dev/linker",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/linker": {
           "ImportGap": "6e6689c1694ecf4890503efe2552c1351874355e69d26784ddce413c73080625",
@@ -888,14 +888,14 @@
     },
     {
       "name": "@docs-sdk-dev/next",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/next": {
           "DocsDevRefresh": "7c01fd7f0fa1c2ae3feef7cff40ca0714e4b981960550ed5373db2f2cfeb4381",
           "DocsMetadata": "379d0a8e5430cad5a070420e80324b6fda58a513bfd048cb47866fc852365a70",
           "DocsPublication": "0d4f397da07fde438bc10c48ef196796fd412befaebebe55edc3e90f0b98d972",
           "NativeViews": "2dc85f1e9f879a0bc6d3c351dc3ed6feae18a2958eefca6bc1349166f683e134",
-          "createDocs": "0b15f4dbf742b29439e7d71d7f58358481528a083c37cb4af1ace4737196fdb9",
+          "createDocs": "8cb1a5149def538b5b1827dcc7badb2232e8b47ef7adaf20d938aa7da7399f08",
           "openAccessPublication": "6000d67351145e3c2f7915b05af6bed37a164afcac5e5235f6d24fd50d0e0979",
           "openPublication": "6cf87d1649aa83d4a8f13776ae42298154070a981c07f078088bdbf6466fca53",
           "publicPublication": "f46094bf33cf0b5b724781fa902b53eec94d8428d7178983ef1364ce7b343752",
@@ -909,7 +909,8 @@
           "devNext": "12f16b0627edb6cb62fc241f341a04c0fa03b1536450c7ac8ae7f5fad57b6ef8",
           "publicationBasePath": "71912ce1127baf9af20902dcf214fff82679fb27ef33247936c04b852a2ad1a6",
           "publicationDiscoveryRewrites": "cdc4d14ade239afda47f69c27aa52753e828f1f495e1385d451a4a984c3b6148",
-          "publicationRedirects": "f1a4fdf89d1b01ff32236698b1752383c6c18ef13024b41b47bb1802cdddb487"
+          "publicationRedirects": "f1a4fdf89d1b01ff32236698b1752383c6c18ef13024b41b47bb1802cdddb487",
+          "publicationRouting": "23f7fb932840d4403cde77f70c2afe0bbc218ba08c53d67d7f95da37a5bea4a4"
         },
         "@docs-sdk-dev/next/build-profile": {
           "BuildEntry": "fe52394ca44a17e3034e971a68197cbe8738c85ef3c510e271f33e3e26bcdf81",
@@ -928,7 +929,7 @@
           "DocsMetadata": "379d0a8e5430cad5a070420e80324b6fda58a513bfd048cb47866fc852365a70",
           "DocsPublication": "0d4f397da07fde438bc10c48ef196796fd412befaebebe55edc3e90f0b98d972",
           "NativeViews": "2dc85f1e9f879a0bc6d3c351dc3ed6feae18a2958eefca6bc1349166f683e134",
-          "createDocs": "0b15f4dbf742b29439e7d71d7f58358481528a083c37cb4af1ace4737196fdb9",
+          "createDocs": "8cb1a5149def538b5b1827dcc7badb2232e8b47ef7adaf20d938aa7da7399f08",
           "openAccessPublication": "6000d67351145e3c2f7915b05af6bed37a164afcac5e5235f6d24fd50d0e0979",
           "openPublication": "6cf87d1649aa83d4a8f13776ae42298154070a981c07f078088bdbf6466fca53",
           "publicPublication": "f46094bf33cf0b5b724781fa902b53eec94d8428d7178983ef1364ce7b343752",
@@ -938,12 +939,12 @@
     },
     {
       "name": "@docs-sdk-dev/node",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/node": {
           "DerivationReportOptions": "9696a601f5058606bdbc56cf7866b49c5781e0760fe56c57f043bad53ff135e2",
           "DerivationSelection": "e16d07df25af409f01b6d5bb66b7241b453f476efd792036a3550f2682c2f114",
-          "DocsConfig": "6e3c0589281a4c7c9563928c873308acedd3e809592ed7824c6384b9e64696fe",
+          "DocsConfig": "6352c105fed53428acae1f4f6464ce9780991dae2b31647938493b0128c08081",
           "DocsConfigFactory": "1b95259c3ef1090a8948e49b8994cbfc84dda462d37995d18ae9999b3ddb8f77",
           "WebPublication": "081c5509dbf99f579b3032599284e79c9a348316659701262bd11adb8e38c85d",
           "capture": "018c79a48195787eb050e6e7452a736e97d84440b985430681e0264ee53c70ec",
@@ -952,7 +953,7 @@
           "loadProject": "84b4427c7b3f04768a63e76867770e752ada230d2379ce85e4ebee110da44c17",
           "openWebPublicationView": "1afdbfb0177a4ad8758dc902bf140e4ca4f937f619cdc988f8e66854aa3017d6",
           "planDerivationConfirmation": "a25e8b754b9789e05fff0a56304f97b177da6de173cb7d343e8eedd00ef8c428",
-          "project": "482e346bd90f8156d49d1d01c4cb461db0da14c33e550eda6537a0e5272d0d0b",
+          "project": "24da978be4b773a07e5b40918635ecd18bb2536555cbc069713e38f59372b2cd",
           "reportDerivations": "ccc6faecd96ce53041006d4f642accc7ca61d567c1e08d4393816f94f41fc68e",
           "servePublicationMcp": "dd846f886971048b7a052c4c119fd02ead5d3ed9609a33456edb349e296ed88f",
           "writePackageIslands": "8dedc262ee2d1d9ed40ce55362feffa8703c160b770308b0e1b794caf17105dd"
@@ -968,7 +969,7 @@
           "ComponentDefinition": "444ef89545cd33113ba02ef95ed99188316201a97a4c4d8debb9695d58a5b2da",
           "ComponentProp": "0f1a3e8d248ff68edf94b07d1bed9e19d89ac918a28c79f62f68e265dcb7a0f7",
           "DeliveryAdapter": "1a28e4b68bee76f484931cc3d5462e7bca7455477f8e9ec2327f47f43ef9e9e7",
-          "DocsConfig": "6e3c0589281a4c7c9563928c873308acedd3e809592ed7824c6384b9e64696fe",
+          "DocsConfig": "6352c105fed53428acae1f4f6464ce9780991dae2b31647938493b0128c08081",
           "DocsConfigFactory": "1b95259c3ef1090a8948e49b8994cbfc84dda462d37995d18ae9999b3ddb8f77",
           "FolderDefaults": "9e4ea70c6965d23c3f9f2f55155f090213ebbc36bf3f80da145f8aa23e7e32dd",
           "FolderMetadata": "0149e387d80fb301595d4d8008a949d2c60f34b64a738e2d57fbd5cb59864410",
@@ -976,7 +977,7 @@
           "PublicationConfig": "b6502a24016d2588665ce0d5cdb3e07e4087e930a7789bb92f746426cfcb761b",
           "SourceView": "22a7134a5facbcef699494ccd2b3890de68579a6f8f43a79d1a88895344b06c1",
           "StandardSchemaV1": "b584ae7ccf19bbeedc9f58a90305b3d342ddfdd38e213e94a227f71e082ee694",
-          "ThemeConfig": "8fb12a0a6a5c2d880c81112a1336d48189525426520687f6de2712cd6e7b3366",
+          "ThemeConfig": "998987a97a70fd3a3a2d192916cd25a58182fbb28967f64593d474a092cf2368",
           "ThemePreset": "aa2b34157cfe38c893952f67fd4fd8df075bfab677fabf0e104a79fa32230075",
           "ThemeTokens": "60b54423d275f13a307578b98d4fbaef405133bf42a6f6ce49fa54e211d44114",
           "ViewModule": "8fada3133f08da82aea0fb4dcc05260ec862dfb413574723cd8650b8584ecf24",
@@ -1027,7 +1028,7 @@
     },
     {
       "name": "@docs-sdk-dev/openapi",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/openapi": {
           "ApiOperation": "9fc9dd1517cc1ed10f22f71f146db1cc53667781ebc7cb4355592cad1e24f965",
@@ -1078,7 +1079,7 @@
     },
     {
       "name": "@docs-sdk-dev/react",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/react/access": {
           "DocsAccess": "044590c2f04a1143aa370a5c05cd4ac6378f033435ad289907133c85477bb667",
@@ -1114,7 +1115,7 @@
           "CopyCode": "7aa5da141afcc2208072003a874ae7038f534c63d14aed968e3c81aaa76b3b02",
           "Dimension": "bd92816e6e18e9cb6bf8aa528ff9dbfe933b974c1f5051bc0478847607a2c7e0",
           "DimensionPicker": "39a081aaaf8489c704ae6362006e761de1bad49a4a97f2b324543ef98c112ded",
-          "DimensionSelect": "1dff820e522e934c5f0f592bac7fe6ef9150435bf60f757653cf2c8fa8decf3f",
+          "DimensionSelect": "aad657fb339cb3565e214f6169c2a93eb5ed72b88dd2f33cf9a3912dd8ff27b7",
           "DimensionSelectParts": "7d20615e588584d1d90616521eddb28a7e11ee32ccacd7b46dbc18e6f7246eb5",
           "DocsProvider": "428f908c5ecc3392d69c554181c70c26a77edcb6446e19a69eeda3c273db0bf8",
           "Document": "dc3dfcf8ba574434b58771514729a4e5e4b963b2508b75036f346d5402f10a99",
@@ -1149,7 +1150,7 @@
           "createCodeBlockBehavior": "14a412e28a9352a1cee57c5757ce390e7006f5274ab3c1919d775381858ecdd2",
           "createComponentIslandLoader": "d904cd765de4f2bae785d4cdc3e08a8e44d72219a02872a1535809843cbc15a8",
           "createContextBridge": "f2cc3df2360e5a1c20cf662f03701733558d5549225df1e26859847ba6f53584",
-          "createDimensionBehavior": "44315a3a5c6970293dbc076fdc8711883b2433981260d2008e94dbbd87d9641d",
+          "createDimensionBehavior": "3055d48eda4aef2d65e01736df6c03a86d8b51bcae1023845cb8ed526d9d360f",
           "createDocsAgent": "85656705319601484b317eae262897257cda42f865c3c07386ae99f5b38c6c30",
           "createDocumentNavigationActions": "1bf8312cb05ad9fb6925e18d3068e9fce6167a9756c600a3fdaef7d639de681a",
           "createFeedbackBehavior": "cac127f2e86240077723be9f1c2ec1c06f9fdd9862112ed612c9f5ec43a68549",
@@ -1163,7 +1164,7 @@
           "useBoundContext": "7f5aaf02e3a59cbbb134d33b641b46d58c673b2d5eee4a7942059d437279dee3",
           "useContextValue": "096d555557f09106bdd4e9e97cab4b41130f859534da76b00f897f2b3c76e865",
           "useCurrentDocument": "30b33201d6c0556a26b79e6b80d70ee4314d222e7f4853d43d8be95f49e3625f",
-          "useDimensionBehavior": "94400d62eb2f8dec9da06ad43b7d89d3ebf80c30f7f595da3763ca0c52896ab1",
+          "useDimensionBehavior": "cc4e4ed23c0facfda0e6379b38f379a903a5da37624a49256f82a971495d3df5",
           "useDocsRuntime": "23b130c8e73e9a6974bcc0784d3236df6f2142624759710141ed3b0752257d2d",
           "useDocsSearch": "ff40b26d0ac96eb2a92b015460ac23150357e123d1e2aedc8bf616dbe275d24c",
           "useDocument": "8c44d99ac217c8d0bd309f9bfea866a77456b8074d2046ad2134c24aa6e16982",
@@ -1178,7 +1179,7 @@
         },
         "@docs-sdk-dev/react/content": {
           "BuiltRequest": "ac6882608ab9f1edf72129a263882b1d7bb0b76ef653fc8f963e72d690029a51",
-          "Callout": "3652da18787136e4f4ae25d03d3726d216fab6e7a2828b5fbb8f58d2c1058521",
+          "Callout": "9cef915f52d20d9568d5063d987e250e4135c33b276e0a5816c876eb5bb87c1c",
           "Cards": "3458ac67c7e8ae2aee8d2ca2434370f973ccfcdbb95259a3fe3d0ef0d694f1fb",
           "Content": "3668969861b361f45de09d1b563add70050336b29fb265a2d355c68255427e26",
           "ContentProps": "ed00f0b922f53dfea6fa871e02f4ba7fdac94f9117dd0f8c67fedcd84db8ff52",
@@ -1213,7 +1214,7 @@
           "ApiReference": "035a89a0aab05b4aa288f97029f7f87ec04aba2f68db39dac7c55d43fc0b82b9",
           "ApiRequestPanel": "c0efc7823185c7fa79c307da77a3eb90a1a8a8b18d1ed15cd52070672b7ff9ab",
           "BuiltRequest": "ac6882608ab9f1edf72129a263882b1d7bb0b76ef653fc8f963e72d690029a51",
-          "Callout": "3652da18787136e4f4ae25d03d3726d216fab6e7a2828b5fbb8f58d2c1058521",
+          "Callout": "9cef915f52d20d9568d5063d987e250e4135c33b276e0a5816c876eb5bb87c1c",
           "Cards": "3458ac67c7e8ae2aee8d2ca2434370f973ccfcdbb95259a3fe3d0ef0d694f1fb",
           "CodeBlock": "2f8c52ae9f89c5a94e43a0b56542a03857a57465c7186fe62118705809f74c56",
           "CodeGroup": "7374ce5ca32d39eed0e55f631ffb0ae9b28342eaed2c66470a5221a8ebf96fb8",
@@ -1273,16 +1274,16 @@
           "ContextDimensionPicker": "72dce13e5857dd2b86eead760f5fd463402074f903dba074ed30da80e32dc8a9",
           "Dimension": "bd92816e6e18e9cb6bf8aa528ff9dbfe933b974c1f5051bc0478847607a2c7e0",
           "DimensionPicker": "39a081aaaf8489c704ae6362006e761de1bad49a4a97f2b324543ef98c112ded",
-          "DimensionSelect": "1dff820e522e934c5f0f592bac7fe6ef9150435bf60f757653cf2c8fa8decf3f",
+          "DimensionSelect": "aad657fb339cb3565e214f6169c2a93eb5ed72b88dd2f33cf9a3912dd8ff27b7",
           "DimensionSelectChoice": "a16d6b2ef9b2843d615f3aa526c63c8013276bef8f36a975899bc949731ac672",
           "DimensionSelectParts": "7d20615e588584d1d90616521eddb28a7e11ee32ccacd7b46dbc18e6f7246eb5",
           "DimensionSwitcher": "555e4a3050a35ee2d76d772293b5a251c5e426c6be5998e568714bea5e9c2a09",
           "DocumentDimensionPicker": "70a9c5189b9e2502b5088d31e575d814a5ce6a08b9e218431e748ffdf34abb57",
-          "createDimensionBehavior": "44315a3a5c6970293dbc076fdc8711883b2433981260d2008e94dbbd87d9641d",
+          "createDimensionBehavior": "3055d48eda4aef2d65e01736df6c03a86d8b51bcae1023845cb8ed526d9d360f",
           "createDimensionSelectModel": "d3e3feaa71536736b520e0e5525fac2195bd6784fe1c0ec85f6efb31cfd6a248",
           "editionSelectChoices": "33b1fcc085c1929978d0573881dd63eea0cc94c704e2d78ad8462a5b496e7d9d",
           "navigateToEdition": "cf30eb7e7a5a385e3076ff5c32c027fd76ca71af0d0e345cba9c9bcca72f219d",
-          "useDimensionBehavior": "94400d62eb2f8dec9da06ad43b7d89d3ebf80c30f7f595da3763ca0c52896ab1"
+          "useDimensionBehavior": "cc4e4ed23c0facfda0e6379b38f379a903a5da37624a49256f82a971495d3df5"
         },
         "@docs-sdk-dev/react/document": {
           "Document": "66f5b7cef0833e26788d1193c536cddb4c0a469e63caac1d0c1e57522bf24f00",
@@ -1405,7 +1406,7 @@
           "AdjacentPages": "77158365db1d70e8b94e2bd2b8a5f82c3f48684fe2e60c7eb044c9479794596f",
           "Breadcrumb": "bd0b6bbe875f497440dffe33f08b07b3e02ace62896a5218baa0edd9e3632885",
           "BuiltRequest": "ac6882608ab9f1edf72129a263882b1d7bb0b76ef653fc8f963e72d690029a51",
-          "Callout": "3652da18787136e4f4ae25d03d3726d216fab6e7a2828b5fbb8f58d2c1058521",
+          "Callout": "9cef915f52d20d9568d5063d987e250e4135c33b276e0a5816c876eb5bb87c1c",
           "Cards": "3458ac67c7e8ae2aee8d2ca2434370f973ccfcdbb95259a3fe3d0ef0d694f1fb",
           "Content": "3668969861b361f45de09d1b563add70050336b29fb265a2d355c68255427e26",
           "ContentProps": "ed00f0b922f53dfea6fa871e02f4ba7fdac94f9117dd0f8c67fedcd84db8ff52",
@@ -1521,7 +1522,7 @@
     },
     {
       "name": "@docs-sdk-dev/reader",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/reader": {
           "ArtifactInventory": "ed917ffb80cd6ff1b6e2c8584a2053f8e3903daa75a2154be307b6e29460fe7e",
@@ -1569,7 +1570,7 @@
           "ExternalReference": "cb039dd6d255b55385ba018ba85e7162bca7ee9826430bd0599a39f1b2498410",
           "Identity": "51a717e68c65bc48dc707cd01915c35fd863f8f38391967a63986cff40f81031",
           "LocalizedText": "5761d82faf1e7f692d6b59ea9074aee69ac6671b2bf0c1962cd4d1bf3590c6b0",
-          "Manifest": "14dd28c5036af9ba625cfa531fb6bebf3d46acfcc2c66cb966d536aa205b830e",
+          "Manifest": "b2dfd2a28c97dbd4ea07af4877be848e3f792841147ec0d0a8590038f535db8c",
           "MarkdownHeadingIndexes": "6cabd8a47ee0bdeb90dec513ba3839fc3a10b06e672b3c1d473af9ba4c68b883",
           "ModuleImport": "e6f7e0caef9183ee3a74dfa8f6ea9cf3f4d998758e2aa6b38dc6feb6c77d2575",
           "NavigableDocument": "9aaa4add5ca2ef4cfdecc40283734f30bd6f116d33d39e5a3eb9f3d962cfaa85",
@@ -1639,16 +1640,16 @@
           "compareDocumentExports": "51a9bb0c0fa8d4350ff1fc04d150cc8c0ea3385e91189243aba1075803adc77e",
           "conditionReferences": "0ece0c8d719e0ab26f6d1887100ae833a7a44a625fa0bf99d717e5552429f4b7",
           "contextKey": "ce6897d0b0333bf44a5495c87739c727ce859ffe4b9cae8cc3356b93b240f017",
-          "contextualSearch": "30ba960567f7d949d3033d35825ee905ccf8d4ffb8ac2d4893526799f562b372",
+          "contextualSearch": "caa60ea252e5f142703213c62f7132baab8f2103ffd9c573737735ac3add4233",
           "createContextStore": "182ef7857c375afbb5713c5fcc90f56eced6097d9a84b8ca655323edbe71d110",
           "createDimensionInspector": "9c68778f1e96282788d4258ba7b1fd9700fa1d1bf351e8b496cd03aff75652c3",
           "createDimensionRegistry": "5215bafb21a0b75fb9b6ab2e4856a87b41c2374501ce70cbf3c9941c6acfa530",
           "createDimensionRuntime": "3c8c8e58979ec7281f8aa9d87d4b931012e02625c809aac0e3f7646e59023f27",
           "createDirectoryNavigation": "d3127a8b447478a062a24a95afe7b3a174d3c51983cb04e337427ad32571f09d",
-          "createDocumentSelector": "1c5d17572affc130c595c12f912afceb5fd2e5a14a0a00562a9c0e1f486926d3",
+          "createDocumentSelector": "c27a4d02bf53431030e5390e2e619c4cfca796cb04099d67f4512deecdb3b11d",
           "createPersistenceRuntime": "e0805f86cef3a036e3b3c8c08d13ca7572180a1c57d9baa90d13d81fb5be22c7",
           "createPublicationProjectionCatalog": "e8af682609ae942021681232decaad4c45f5a56e3cf45b1ae57e71fc14e5c742",
-          "createReader": "059b48e5e5c5d46e53581e4425ffeff4cc356bc73bf4020048f182bb94e5ac8a",
+          "createReader": "a06ccdee722dbd6e9b136b9f80fe8411ca42742a8ff298643210c0532a8b1d60",
           "createReferenceReader": "3774a8ea83eb4275b36b0c93f364ead652cd80abb66954dfef5c7a5ebacf09b6",
           "createSemanticLoader": "c4ee109df081853fb2c6eba5bb9f660a04cc5088e30dd66af19e4defadcfa8ab",
           "createSemanticReader": "1da7c68fbac46d841c03f1571d04d8e5fb87351e8dd51b0d34d98c90b1638de4",
@@ -1688,9 +1689,9 @@
           "navigationPath": "1c0bd23ab67a2ce166f171a29cfb856eb12e8a0df1fdf2ace78a4cabf9180573",
           "navigationPresentation": "a997a38043ca28fec243a914e13fbaccc913ba4a1dcd9cfcadc9f3102a4638f4",
           "not": "c821d1a8795cc8b374702d0c140bbc0b205046ce4352785fb43cd55ba0e165af",
-          "openDocs": "af001acefddf1c09c998c29255ff7c2d0bce0e72c8aae445754e77a8c175477d",
-          "openDocumentModule": "ca97d00d2d563ef988cd9775c408a0e5cadfd266a93148fa29b788fa97dfa022",
-          "openPinnedReader": "890284936591b95f825f1f78c2ff186333744d516d5f8122f21b5712ce91c2db",
+          "openDocs": "e24300365e3dbf0daae95e155cde5e21c9ba3cd46798a5fd11b552fad4d3a59a",
+          "openDocumentModule": "01aea7897945ceef68233b59c723302dd6fea6705885bbdd7af42cd9d94f7493",
+          "openPinnedReader": "a1e40051afe272a05bd20d88393c1464ef99748ec0278f98ac130106b316ef2f",
           "outlineTree": "ac051ac0ba60b09814b9ecef65d91b2cc235f248a391faca4898559e5233cdd0",
           "outlineViews": "cccb2de2a52ab73705fd8f6aa6835ac5206969ed074b9568652561bef5c213d9",
           "packageDoc": "64c94a9d1a0a79fe1a7209c4aedbadfd1f3739694e3d284cf262e27d2dd5de2f",
@@ -1834,14 +1835,14 @@
           "OpenDocumentModule": "b80a15ece8bc008079d6fb21454238cf7e0c2bd63d54b6330dad0504e0626997",
           "ReadDocumentExport": "3376bb839a7ac39a235124213b163f1ab4b5812d23338a0a340c936d644403f9",
           "compareDocumentExports": "51a9bb0c0fa8d4350ff1fc04d150cc8c0ea3385e91189243aba1075803adc77e",
-          "createDocumentationResolver": "ae5df1ca65c64b2389cf6309b5919a91979e7825720b88edfd752dc519042500",
+          "createDocumentationResolver": "5528924fe4e62ab3796132788d067bd12cc184fb20820e380e96b42512517e09",
           "decodeDocumentModule": "a4545a4efe8e965cea146c1ebe861f0aa9e77ecaf66a4eabe3f0a6e9a4d4baf4",
-          "discoverDocumentation": "6f0a765fd41a4ad71c0d87a787cc9b0838ca6513d69d76df6c6102477ba4f564",
+          "discoverDocumentation": "21fee0c4e895efd811d7b631c97a35b2231d3a3702134c99eeee9949bef83ec6",
           "documentComponentPath": "a373519b7c357837950f50f84f7da283003584368a9dcac0124d4270fb6e4e3c",
           "findInstalledPackage": "e9faa3942ad951b2b6da74061ed1662f8f559ec1f7e05764923fd399c98f660e",
           "isSoftwarePackageName": "367a6ac2007ac088c76886e4c3314eed5ba26687e6b059144291d78048688799",
-          "openDocumentModule": "ca97d00d2d563ef988cd9775c408a0e5cadfd266a93148fa29b788fa97dfa022",
-          "openPackageDocs": "9845492be885884b88094193b4534bc958578f53c53ccd9f35fb5dabf8796f5f",
+          "openDocumentModule": "01aea7897945ceef68233b59c723302dd6fea6705885bbdd7af42cd9d94f7493",
+          "openPackageDocs": "d0b7026cb5c43b3d56b69fb3b9803e24f6cfe2738e54d858462603b771fa27b3",
           "validateDocumentExports": "99c735c42abb8b71c9459aa8f13ac24d5725306a6d58606ed8d758ef81fc3f1a"
         },
         "@docs-sdk-dev/reader/retrieval": {
@@ -1881,7 +1882,7 @@
     },
     {
       "name": "@docs-sdk-dev/site",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/site": {
           "buildSite": "cd5f11147032862d3cbbe8c7833f5780f330aa7093a5a1e35780fea79150b54e",
@@ -1893,10 +1894,10 @@
           "CodePresentation": "503a3150f7ca2a6fbdb7086b42d53ef0ba0518170c15788a288078409d6894f3",
           "SearchFilterOptions": "175049075cd2d54d382f8e0e4d1029ec2780ff4257d3faefb18bf0f298304662",
           "SitePageRenderInput": "68af21db8385e415c570e16091d1b7f9ffeeabd8dc1d9f4535c02ca46e14aab7",
-          "SiteRenderTheme": "e2990227cacdd5ce52166bfb1e8ab12e6abb18e6f4b15e8ae2b177106ca52a7a",
+          "SiteRenderTheme": "a0673131ff433860ee2aaf4983b651c1d82411d39aff2ef337a9c17d90448974",
           "SiteSearchRecord": "e82eac4557a61a7cd2695a109ec19e9d6dd05c00aef724d2b4965006a6f4af54",
           "SiteSsrInput": "7a668f79e1ec30bd59254c0d8bf66fa987bcc19cfeb82d7fe1169ffe1b1f582e",
-          "buildSiteAssets": "a938336093b6c1594d97af8f65e157fcf98b88db95eea4d7c281689670117285",
+          "buildSiteAssets": "74a1c494a8ddd74cb6133c308837965cf122966ab576f203c807a0f33c8e535c",
           "openSiteSsr": "fe9a133a5eaaf876d8be1d8270593b3a2c0c581f59af04affa177556d9c7efd3",
           "searchFields": "9b578e1ca782477f9f50b51ff882deb06eadeb2ec98e020b275f8bf38eb449ed",
           "searchFiles": "cafd844eea50509b956c63219fb0f9bb22d795946276309ad68e9eada326df12"
@@ -1922,7 +1923,7 @@
           "SiteViteOptions": "67d2a0137d3ed16a27820b0f5e67a81da0bc9dc7b4f7085000b3cf449a82c912",
           "SiteVitePhase": "df8a50c1de6819755f0a7cbff1da26791d1bd02b6f2011f7e9b2289404d2a235",
           "StandardSchemaV1": "b584ae7ccf19bbeedc9f58a90305b3d342ddfdd38e213e94a227f71e082ee694",
-          "ThemeConfig": "8fb12a0a6a5c2d880c81112a1336d48189525426520687f6de2712cd6e7b3366",
+          "ThemeConfig": "998987a97a70fd3a3a2d192916cd25a58182fbb28967f64593d474a092cf2368",
           "ThemePreset": "aa2b34157cfe38c893952f67fd4fd8df075bfab677fabf0e104a79fa32230075",
           "ThemeTokens": "60b54423d275f13a307578b98d4fbaef405133bf42a6f6ce49fa54e211d44114",
           "ViewModule": "8fada3133f08da82aea0fb4dcc05260ec862dfb413574723cd8650b8584ecf24",
@@ -1939,6 +1940,13 @@
           "serveDev": "6e95c61a2b11a7091d27547520ed039e0f044397a14f2de3a5131ce0e162f89e",
           "servePreview": "ca4124b0fd912ee1f90169f4683634f552c8cee6034665dca0f3b0809832a38c"
         },
+        "@docs-sdk-dev/site/landing": {
+          "LandingAction": "b1dc1a301e8a2247b333bb654224f4a310dbd5d7b14b4ad2adfa855fc7830de6",
+          "LandingHero": "f54263a974578b2e52d579b34ae300eeb0aea6cd4c341c425cad9c3a0e90fe47",
+          "LandingPreview": "268594bd21a2357f276898600475e75a8a507da0d7a79f5bc18cffdd7f3138d8",
+          "renderLandingHero": "99c584d3b360475140dcde443310ad6792b6ae0c64866a82f3adfa03bf92d771"
+        },
+        "@docs-sdk-dev/site/landing.css": {},
         "@docs-sdk-dev/site/plugins/ask-ai": {
           "askAi": "7f56d6a556bfa631a8f204db56ba2380ba52f862cafd38af243f8b3de8b870e3"
         },
@@ -1970,7 +1978,7 @@
     },
     {
       "name": "@docs-sdk-dev/solid",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/solid": {
           "Content": "92e501904f2001567286b1d439e422bf202b6bef47014cc8b28b899ac65e3cde",
@@ -2022,7 +2030,7 @@
         "@docs-sdk-dev/solid/content": {
           "Accordion": "abe7d6060ebbd938bd286408958ce592e112542c4093cd92be6944796e814edc",
           "ApiReference": "1465f708bca83b397407de2a1e32e32615e1a3d7c02180869dd6a8c3f46f7251",
-          "Callout": "cccaf0e2e23d98de1265bda6c57365f6ae27132487b09706359ecf1c264d7639",
+          "Callout": "e6616c796addf0ba84eb466bc78e481df33ea69ea5b593ba7aea5cd5004d534b",
           "Cards": "0dcf730bab0316f8ff3f56fd7d68f101e3793cf4c03a2a6410437dee3383969a",
           "CodeBlock": "90cd6c616c027ddb22d38a6a0e08c6f9dd2d680476780683040ef5cf75842b23",
           "CodeGroup": "7374ce5ca32d39eed0e55f631ffb0ae9b28342eaed2c66470a5221a8ebf96fb8",
@@ -2076,7 +2084,7 @@
           "requestPanelFields": "0a88bc1505f07aba43c29ab013d7c97614e71d5aa8c27dc14d8dceb01a4bbff6"
         },
         "@docs-sdk-dev/solid/content/callout": {
-          "Callout": "cccaf0e2e23d98de1265bda6c57365f6ae27132487b09706359ecf1c264d7639"
+          "Callout": "e6616c796addf0ba84eb466bc78e481df33ea69ea5b593ba7aea5cd5004d534b"
         },
         "@docs-sdk-dev/solid/content/choices": {
           "Accordion": "abe7d6060ebbd938bd286408958ce592e112542c4093cd92be6944796e814edc",
@@ -2114,19 +2122,19 @@
           "createContextBridge": "f2cc3df2360e5a1c20cf662f03701733558d5549225df1e26859847ba6f53584",
           "createContextSnapshot": "6c92ef52418da620d1eb4998a70ac0c860d02ed248db2b4b3be1a7c16d4a3169",
           "createCookiePersistenceAdapter": "7c97aab2f0bec7fa29a74598a53ef4a9d276acdd1a596837df225718612d2a3b",
-          "createDimensionBehavior": "44315a3a5c6970293dbc076fdc8711883b2433981260d2008e94dbbd87d9641d",
+          "createDimensionBehavior": "3055d48eda4aef2d65e01736df6c03a86d8b51bcae1023845cb8ed526d9d360f",
           "createRequestContextSnapshot": "cea72026a40fcf6b88134771d947bae51a5a2f9082eb763bd6260341c3e9adc4"
         },
         "@docs-sdk-dev/solid/dimension-picker": {
           "ContextDimensionPicker": "34f51d01ee43741c324f3aa7014d07ca2446cefbfb06e4394598b5a02029b833",
           "Dimension": "90241d79e9cbf1a63df3746d9b43f03fc0f16cb1805d96ca34535a858efb4bf4",
-          "DimensionPicker": "bb476a5969fa3791eb5646db2d1f3ea046550d57e817ae279c0bef59e9f19257",
-          "DimensionSelect": "7b6cc0645535d4b9be6c35aeab5edb16f8109e4a57ab15d80b782ad48e391a6a",
+          "DimensionPicker": "fcb3e2924dd6b811246a5561fef704fd953778c32a99df7e68b00b1a144c827a",
+          "DimensionSelect": "93db6ce9e5c82fc967f1c0a0beb8786f3213d7ef0cf2874267d70269944f3406",
           "DimensionSelectChoice": "a16d6b2ef9b2843d615f3aa526c63c8013276bef8f36a975899bc949731ac672",
           "DimensionSelectParts": "7d20615e588584d1d90616521eddb28a7e11ee32ccacd7b46dbc18e6f7246eb5",
           "DimensionSwitcher": "27f3d9ce14580f94cdd4fb53eb14e4cb610d7a30e41b538e9357b1969dab0f1e",
           "DocumentDimensionPicker": "14b76ea44e707b645637b60ef3a5046fef3913e52bf149c8c66ab7a92c0b4aa3",
-          "createDimensionBehavior": "44315a3a5c6970293dbc076fdc8711883b2433981260d2008e94dbbd87d9641d",
+          "createDimensionBehavior": "3055d48eda4aef2d65e01736df6c03a86d8b51bcae1023845cb8ed526d9d360f",
           "createDimensionSelectModel": "d3e3feaa71536736b520e0e5525fac2195bd6784fe1c0ec85f6efb31cfd6a248",
           "editionSelectChoices": "33b1fcc085c1929978d0573881dd63eea0cc94c704e2d78ad8462a5b496e7d9d",
           "mountDimensionPreference": "cba94abb38da01d8e8a6b30528b1a0abd0b73799d39a8d3b16133ac27a8abd0b",
@@ -2276,6 +2284,8 @@
           "DocsRegions": "8982dfc110b97dda6ab89a83914ce5db488e17dc3cc395825f875f5bf34a822c",
           "MountTheme": "849b877c0ae9bc74b49eb977ae03572e03675ef6bef72adf242d663bae033847",
           "SolidDocsTheme": "0a705ce35ae434d993d5ec6260b9255205001920380734552b8ecae496df0ac6",
+          "ThemeDimensionOptions": "87f8d5c4914b379fb7f18a67e765604e49eedc64f62edad1ce7aca29dc7257b9",
+          "ThemeNavigationOptions": "df9f3de8e93674d18e2d22d17b89853868aaea2cafddb8e90cb0c43f6ddf399d",
           "ThemeRegionProps": "90c4525d2c41a846be92e7ec92c52b09e6ce5c3b5610cf52ce4755b59657fd38",
           "appearanceScript": "7728687a7dd80c288229b1c727b8b014852c20194f210605218180223f7e73a8",
           "composeThemes": "39d5b138f662ca584d585687aebe73e4a12117c9e349241bc1036664f66a2958",
@@ -2304,7 +2314,7 @@
     },
     {
       "name": "@docs-sdk-dev/typescript",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/typescript": {
           "ComponentEntityIds": "7bfd16475922b4c92f50f3febd505ced8f25e1883e7d138562e68bc91e022e69",
@@ -2316,7 +2326,8 @@
           "SdkEntryReferenceOptions": "c80d562ca88ee7459c1482f74ce1c39efa5014ec9a8e2cd70b8eeb73e091874e",
           "SdkExport": "c62d200339bb43e928234907c929031a13111eea0a3aae31dec012c796c90757",
           "SdkExportOptions": "84bd5473b7b2a16f685a972fc06b9b1f8818cfb61bebafc703db514d99d7ccac",
-          "SdkModuleReferenceOptions": "ed3c980b2e09ad3c6905242f70d0a8b583221b0c5bf0f9c58e9de4b9b423395f",
+          "SdkModuleReferenceOptions": "722b3cb970c47d54b12a595dc0b146df8c8a96bc2aa00947cb26ce627b2df335",
+          "SdkPackageReferenceOptions": "5ab43b677fefeb2762824a24dd49b7c0d428dcb741b12b7919e241b59b85f12b",
           "SdkReferenceModule": "60080dfa6b93e0a81d04572928b2f130c1604777f09af053e9b1c8be94908e47",
           "SdkReferenceModuleData": "95f9398280220e4670663fedf926dd6c2295ef82fc52003e2f864eede912d735",
           "componentEntities": "32eb355a6108742d27c6284618d08320caf86e2aa87e895284585c9b6d0ff369",
@@ -2330,7 +2341,7 @@
           "extractor": "d6bc18122ae9655311b6e6e6c2c728988d58dde1d508dd3110832e5dae13584c",
           "packageExportCoverage": "a85fcc2e73d301f46cf00beb983040c0210a3af0378a7870cb811e0415f015aa",
           "resolvePackageEntries": "3b3222bf6dcc6d482a4faf86c9d9509f4fff3cb8670bc062c581992e6951ada0",
-          "sdkReference": "0c99564219b7c75ee01034f1365ae78049b079a8db9618943705f82969db96f5",
+          "sdkReference": "5d47c752d78c4e3c537c9806cc976b72aa561af95522825858d545ccea26e96e",
           "typescriptDeclarations": "27343ec844e548d6d8ef7dcc1cfb87b62836464288512afeda20e85d4c116217"
         },
         "@docs-sdk-dev/typescript/twoslash": {
@@ -2348,7 +2359,7 @@
     },
     {
       "name": "@docs-sdk-dev/vite",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/vite": {
           "DocsPluginOptions": "e3ec8bc4bcc7e1a4857fd98172951d16e4fd8e4fb92640c717f45c82f2afeb78",
@@ -2359,7 +2370,7 @@
     },
     {
       "name": "@docs-sdk-dev/web",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "@docs-sdk-dev/web/agent": {
           "DocumentTarget": "589f096d1303aaad25293de34e527988338831ed9dfedd427c610aedf3d85302",
@@ -2463,7 +2474,7 @@
         },
         "@docs-sdk-dev/web/compiled-publication": {
           "CompiledPublication": "330785aa1ea4dc8aaf75f3c1498ccf22f6efa4aad33a60433cc29b63fb52feb2",
-          "createCompiledPublication": "15cd2baf1323908272f1956acccfc11add554c3c1852e34ed4e985cfa85a9573"
+          "createCompiledPublication": "d8c0671fe4eb0dbfb4a690ed46d4a756ba3294647c814e719853e23178a9ddc8"
         },
         "@docs-sdk-dev/web/content-anchors": {
           "checkRenderedContent": "08a6fbc51e4eec389b139296e55f0be34daa7bd9dff64175b179787445ea0ec0",
@@ -2502,11 +2513,12 @@
           "DimensionSelectChoice": "a16d6b2ef9b2843d615f3aa526c63c8013276bef8f36a975899bc949731ac672",
           "ReadingDimensionControl": "656ab2f2ccb6ad4e0aabc9affb016c3b219697d2076db94df91be57e4586503e",
           "contextDimensionChoices": "8bc0fc8e9ca4c192c11b2386c5143c1dc56a15943e072058146d1c20e52e3795",
-          "createDimensionBehavior": "44315a3a5c6970293dbc076fdc8711883b2433981260d2008e94dbbd87d9641d",
+          "createDimensionBehavior": "3055d48eda4aef2d65e01736df6c03a86d8b51bcae1023845cb8ed526d9d360f",
           "createDimensionSelectModel": "d3e3feaa71536736b520e0e5525fac2195bd6784fe1c0ec85f6efb31cfd6a248",
           "createDocumentDimensionControls": "19e28289854a090aeeefe931a9bbfae0f6da0b44ac246b1b0808aa162d23a36c",
           "createReadingDimensionControls": "6935bf3f5737d8f2baa2f8353549db7ecfb992c97fbf595aaf53e66c2466ab98",
           "dimensionControlNames": "57fb1adb928ba627b48f4c87b0e4134b77fa82a089519f9d215ca63c138d73b9",
+          "dimensionIconPaths": "6c116b762783d0757c2d8e3e3ef61895fd31d73f025dc12cda063aae07c1d633",
           "editionSelectChoices": "33b1fcc085c1929978d0573881dd63eea0cc94c704e2d78ad8462a5b496e7d9d",
           "navigateToEdition": "cf30eb7e7a5a385e3076ff5c32c027fd76ca71af0d0e345cba9c9bcca72f219d"
         },
@@ -2777,15 +2789,17 @@
         },
         "@docs-sdk-dev/web/theme": {
           "DocsArticleProps": "f9ad0bec06d9ea8711c446689acba02eb09181c3907dcec6693f2d4f30227b67",
-          "DocsLayoutProps": "5c3b7ff9181e865979aef5c1d935a31bd28b3b88a5dc5588576525e339d1ef9f",
+          "DocsLayoutProps": "488149dc08eb23d75295a1abc9510c2ed9a001e6fa692d00f4cd3728beec83ec",
           "DocsRegionProps": "c523bc7c32f590fb8f3026b2cbf7d099acfd4ef0a4a09b71fd315c850c1f84d4",
           "DocsRegions": "a993d398f80405c4b20dc3110f395c631bccda92f3dfb0bc69327e785a046adc",
           "ExampleStatusProps": "d6d0bf2aff5d8ffe8d40255ed3910b3b2696df169f752ffb544bb997996d73d3",
-          "NativeDocsTheme": "114583049e1fe923ab75d9995b2cb85fe8abbf9c154abb12f6b01718ab1903fd",
+          "NativeDocsTheme": "343da053283b421305ed6002ab70f54428fcbb61895de2f13fb6eb8f3010fa82",
           "RegionName": "3e4e98564a6de52f57d227181f041554d9943efd8f2f80edfea8a87dfe27adb2",
           "ThemeAccessProps": "5cfa5b866137097140d894728c71fbaaa00cf686eb820de9c9248876afc94627",
-          "ThemeRegionProps": "c16125d03dee4a52f45e15510fe1b1bb4a36898201a52d3c59e928657070f8a3",
-          "ThemeSlot": "6ba2317cdd9d5478802696826bb390f4bf3eea91d8cfb72c001c7bacdadfe1a1",
+          "ThemeDimensionOptions": "87f8d5c4914b379fb7f18a67e765604e49eedc64f62edad1ce7aca29dc7257b9",
+          "ThemeNavigationOptions": "df9f3de8e93674d18e2d22d17b89853868aaea2cafddb8e90cb0c43f6ddf399d",
+          "ThemeRegionProps": "7680ded32c4521219714d1341ef969aec6338be6a0d64820d4bab99cfaaf531e",
+          "ThemeSlot": "a5640afd990b72890000102913e30b07823a616ae13ea402d085ecc7789bcda7",
           "completeDocsRegions": "7459d292d41ed88dcb292d214e1f1e8d449a59d58a01cc7b4dc5bbec3981bbfb",
           "composeNativeTheme": "553bd27edaea9e6399b406d1d8ec3671f7fe736b52a8deead68f68426c39492f",
           "composeThemeLayers": "5cd947f7844187ea03bae2c261cf446953d22e8f03c26344d1d6ec348a3f175d",
@@ -2833,7 +2847,7 @@
     },
     {
       "name": "create-docs-sdk",
-      "version": "0.6.0",
+      "version": "0.8.1",
       "entries": {
         "create-docs-sdk": {
           "SiteRenderer": "6e0bbcb649b959f7938dcbbedf5b78d6785c56753114d98c6e6f06131b9fe9a6",

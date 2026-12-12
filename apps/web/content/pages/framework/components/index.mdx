@@ -30,17 +30,17 @@ Choose a component according to the reader's task. Use the [full component catal
 <ContextContent>
 <When framework="solid">
 
-Use the pinned source workspace or pack its Solid and Web packages for a separate consumer. Solid 2 and `@solidjs/web` provide the matching renderer. With that distribution, import the feature from its public subpath, such as `@docs-sdk-dev/solid/content/code-block` or `@docs-sdk-dev/solid/search`. For npm 0.4.0, verify that the installed package exports the subpath you need; source examples can use newer entries.
+Install matching releases of `@docs-sdk-dev/solid` and `@docs-sdk-dev/web` with compatible Solid 2 and `@solidjs/web` versions. Use the public subpath for each feature, such as `@docs-sdk-dev/solid/content/code-block` or `@docs-sdk-dev/solid/search`.
 
 </When>
 <When framework="react" integration="react">
 
-Use the pinned React workspace packages or their locally built tarballs with the matching React 19 and `react-dom` versions. Import static content from `@docs-sdk-dev/react/content` and interactive content from `@docs-sdk-dev/react/content/client`. Run `bun run test:framework-pack` in the source checkout to verify a fresh packed consumer.
+Install `@docs-sdk-dev/react` with compatible React 19 and `react-dom` versions. Import static content from `@docs-sdk-dev/react/content` and interactive content from `@docs-sdk-dev/react/content/client`.
 
 </When>
 <When framework="react" integration="next">
 
-Use the pinned workspace or packed Next and React adapters. Import components from the React entries. The Next adapter integrates publication loading, routing and metadata with App Router. Keep publication opening and routing on the server, and define interactive parts and event handlers in a Client Component.
+Install matching versions of `@docs-sdk-dev/next` and `@docs-sdk-dev/react`. Import components from the React entries. Load the publication, resolve routes and generate metadata on the App Router server. Define interactive parts and event handlers in a Client Component.
 
 </When>
 </ContextContent>

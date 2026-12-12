@@ -4,6 +4,8 @@ Keep your semantic content, templates, source declarations and dimension policy 
 
 For existing Astro projects, see [Astro integration](https://docs-sdk.dev/framework/hosts/astro/) for public static and server delivery.
 
+If your Next.js App Router project already exists, select React and Next.js, keep your routes and skip the scaffold. Load the publication from `@docs-sdk-dev/next/server`.
+
 ## Quick start
 
 Start in a new directory and verify the generated project with its own scripts.

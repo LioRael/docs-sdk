@@ -72,9 +72,9 @@ A separator adds a label between links without adding a route. For an unlabeled 
 
 Add an anchor to a document ID to link to one of its headings, such as `nav.document("handbook/operations/backup#restore")`. Each edition links to the anchor on its own page. Without a `title`, the entry uses that edition's heading text. The build reports an edition that does not have the anchor, so give a translated heading the same ID with `## 恢复 [#restore]`. A URL in `nav.link` stays the same in every edition.
 
-## Move a published page
+## Move a published page and preserve the old URL [#move-a-published-page]
 
-Readers may have bookmarked the original path. Add its replacement to the project's configuration and update internal links to the new destination.
+When moving or renaming a page, preserve the document ID and add a redirect for the old URL. Check a bookmarked heading link as well as the page itself. Add its replacement to the project's configuration and update internal links to the new destination.
 
 ```ts
 import { defineConfig } from "@docs-sdk-dev/site/config"

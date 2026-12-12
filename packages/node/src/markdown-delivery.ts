@@ -19,6 +19,7 @@ export function prefersMarkdown(accept: string | null | undefined) {
 export interface DeploymentPage {
   html: string
   markdown: string
+  select?: (params: URLSearchParams) => string | undefined
 }
 
 export async function deliverPublicPage(
@@ -28,7 +29,24 @@ export async function deliverPublicPage(
   read: (path: string) => Promise<Response>,
 ) {
   const markdown = prefersMarkdown(request.headers.get("accept"))
-  const source = await read(markdown ? page.markdown : page.html)
+  const asset = markdown
+    ? page.select
+      ? page.select(new URL(request.url).searchParams)
+      : page.markdown
+    : page.html
+  if (!asset)
+    return new Response(
+      request.method === "HEAD" ? null : "Documentation unavailable in the selected context.",
+      {
+        status: 404,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "no-store",
+          vary: "Accept",
+        },
+      },
+    )
+  const source = await read(asset)
   if (!source.ok && source.status !== 304) return source
   const headers = new Headers(source.headers)
   const vary = headers.get("vary")
@@ -37,7 +55,7 @@ export async function deliverPublicPage(
   headers.set("cache-control", markdown ? "no-store" : "no-cache")
   if (markdown) {
     headers.set("content-type", "text/markdown; charset=utf-8")
-    headers.set("content-location", new URL(page.markdown, origin).pathname)
+    headers.set("content-location", new URL(asset, origin).pathname)
   }
   return new Response(request.method === "HEAD" ? null : source.body, {
     status: source.status,
