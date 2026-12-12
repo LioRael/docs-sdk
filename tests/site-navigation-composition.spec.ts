@@ -168,6 +168,7 @@ test("a docked Site keeps the active branch and conditional preferences in the d
           ]}},
           theme:{palette:"blue",chrome:{header:"hidden",tree:{view:"library",depth:1},regions:{
             brand:[{view:"library",presentation:"picker",label:"Environment"}],
+            primary:[{view:"library",presentation:"tabs"}],
             before:[{action:"search"},{dimension:"platform",presentation:"segmented"},{dimension:"runtime"},{dimension:"solo"}],
             after:[{href:"https://example.com",label:"Community"}]
           }}}
@@ -185,6 +186,10 @@ test("a docked Site keeps the active branch and conditional preferences in the d
           .filter({ visible: true })
           .first()
           .click()
+      const selected = page.locator('[data-presentation="tabs"] a[aria-current]:visible')
+      await expect(selected).toHaveText("Cloud")
+      await expect(selected).toHaveCSS("border-radius", "10px")
+      await expect(selected).toHaveCSS("box-shadow", "none")
       await expect(page.getByRole("combobox", { name: "Environment" })).toHaveCount(1)
       await expect(page.locator('[data-docs-switcher="internal"]')).toHaveCount(0)
       await expect(
@@ -213,6 +218,56 @@ test("a docked Site keeps the active branch and conditional preferences in the d
       }
       await page.close()
     }
+  } finally {
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("React Site shares Islands controls across desktop, mobile and lazy search", async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/react-islands-"))
+  let server: Awaited<ReturnType<typeof servePreview>> | undefined
+  try {
+    await mkdir(join(root, "content"), { recursive: true })
+    await writeFile(join(root, "content/start.md"), "# Welcome\n\n## Read\n\nFirst paragraph.")
+    await writeFile(
+      join(root, "docs.config.ts"),
+      `export default {
+      dimensions:{
+        platform:{kind:"preference",values:["Web","App"],default:"Web"},
+        renderer:{kind:"preference",values:["X","Y"],default:"X"}
+      },
+      site:{renderer:"react",theme:{chrome:{selectors:["platform"]}}}
+    }`,
+    )
+    await buildSite(root)
+    server = await servePreview(root, { host: "127.0.0.1", port: 0 })
+    await page.goto(new URL("/start/", server.url).href)
+    const search = page.locator("[data-docs-react-search] button").first()
+    const selector = page.locator('[data-docs-react-dimension="platform"] button')
+    await expect(page.locator('[data-docs-react-dimension="renderer"]')).toHaveCount(0)
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 820 })
+      for (const control of [search, selector]) {
+        await expect(control).toHaveCSS("border-radius", "10px")
+        await expect(control).toHaveCSS("border-top-width", "0px")
+      }
+      await expect(page.locator("main")).toBeInViewport()
+      expect((await page.locator("main").boundingBox())!.height).toBeGreaterThan(450)
+    }
+    await expect(page.locator("link[data-docs-search-style]")).not.toHaveAttribute(
+      "rel",
+      "stylesheet",
+    )
+    await search.click()
+    await expect(page.getByRole("dialog")).toBeVisible()
+    await expect(page.locator("link[data-docs-search-style]")).toHaveAttribute("rel", "stylesheet")
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog")).toBeHidden()
   } finally {
     await server?.close()
     await rm(root, { recursive: true, force: true })

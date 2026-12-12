@@ -121,11 +121,22 @@ function renderPage(
         source: view.module,
       },
     )
+  const islands =
+    assets.theme?.preset === "default" &&
+    assets.theme.skin === "default" &&
+    assets.theme.cssMode === "extend" &&
+    view?.layout !== "custom" &&
+    !resolveCustomDocsLayout(theme, (view?.layout ?? document.presentation?.layout) === "full")
   const resources = planPageResources(document, assets, {
     native: view,
     customRenderers: themeChangesMarkup(theme),
     restricted: !!auth?.dynamic,
     inlineExamples: false,
+    repository: !!repositoryLink,
+    sidebarHeaderControls:
+      islands &&
+      !!(navigation.views?.header || navigation.views?.products || navigation.sections.length > 1),
+    chrome: assets.theme?.chrome,
     dimensions: !!(
       site.dimensionManifest ||
       navigation.views?.products ||
@@ -146,16 +157,24 @@ function renderPage(
     choices: (name) => editionModel.runtime.choices(document.identity, name, dimensionRequest),
   })
   const dimensionControls = (placement: string, name?: string) =>
-    readingControls(placement, name).map((control) =>
-      control.kind === "preference"
-        ? element(DimensionSwitcher.Preference, { key: control.key, ...control.props })
-        : element(EditionNavigation, {
-            key: control.name,
-            editions: [],
-            switchers: [control.switcher],
-            text: editionLabels,
-          }),
-    )
+    readingControls(placement, name)
+      .filter(
+        (control) =>
+          !islands ||
+          name ||
+          control.kind !== "preference" ||
+          assets.theme?.chrome?.selectors?.includes(control.props.name),
+      )
+      .map((control) =>
+        control.kind === "preference"
+          ? element(DimensionSwitcher.Preference, { key: control.key, ...control.props })
+          : element(EditionNavigation, {
+              key: control.name,
+              editions: [],
+              switchers: [control.switcher],
+              text: editionLabels,
+            }),
+      )
   const softNavigation =
     applicable &&
     !auth?.dynamic &&
@@ -197,6 +216,9 @@ function renderPage(
         "data-docs-root": "/",
         "data-docs-theme-scope": "",
         "data-docs-renderer": "react",
+        "data-docs-islands-site": islands ? "" : undefined,
+        "data-docs-islands-theme": islands ? "" : undefined,
+        "data-docs-brand": islands && assets.theme?.brand ? "" : undefined,
         "data-docs-preset": assets.theme?.preset,
         "data-docs-ui-motion-off": site.motion === false ? "" : undefined,
         "data-docs-skin": assets.theme?.skin === "fumadocs" ? "fumadocs" : undefined,
@@ -259,14 +281,18 @@ function renderPage(
               __html: JSON.stringify(resources.islands.resources).replaceAll("<", "\\u003c"),
             },
           }),
-        ...resources.styles.map(({ href, feature }) =>
-          element("link", {
-            key: href,
-            rel: "stylesheet",
-            href,
-            "data-docs-style": "",
-            "data-docs-page-style": feature,
-          }),
+        ...resources.styles.map(({ href, feature, deferred }) =>
+          deferred
+            ? feature === "search-overlay"
+              ? element("link", { key: href, href, "data-docs-search-style": "" })
+              : null
+            : element("link", {
+                key: href,
+                rel: "stylesheet",
+                href,
+                "data-docs-style": "",
+                "data-docs-page-style": feature,
+              }),
         ),
         ...(resources.nativeStyles ?? []).map((href) =>
           element("link", { key: href, rel: "stylesheet", href, "data-docs-native-style": "" }),
@@ -341,7 +367,7 @@ function renderPage(
               outlineActions:
                 edit && element("a", { className: "edit", href: edit }, labels.editPage),
               dimensionControls,
-              articleAttributes: { ...region, "data-docs-site-shell": "" },
+              articleAttributes: islands ? region : { ...region, "data-docs-site-shell": "" },
               footer: element(
                 Fragment,
                 null,

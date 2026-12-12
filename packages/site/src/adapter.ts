@@ -597,7 +597,7 @@ export async function buildSiteAssets(
   if (design.cssMode === "extend") {
     const theme = await themeStyles(design, output, digest, {
       splitFeatures: !options.liveThemeStyles,
-      islands: !react,
+      frameworkShell: react,
       // Custom styles, live theme previews and user modules can select fonts outside the tokens.
       pruneFonts: !(
         options.liveThemeStyles ||
@@ -611,7 +611,7 @@ export async function buildSiteAssets(
       ),
     })
     const combined =
-      !options.liveThemeStyles && !react && theme.islands
+      !options.liveThemeStyles && theme.islands
         ? compileGeneratedStyle(theme.islands, { scopedNesting: true })
         : ""
     const baseCss = compileGeneratedStyle(theme.base) + combined
@@ -634,7 +634,7 @@ export async function buildSiteAssets(
       }
     }
     await stylesheet(compileGeneratedStyle(theme.codeLines), "code-lines")
-    if (theme.islands && !react && !combined) await stylesheet(theme.islands, "islands")
+    if (theme.islands && !combined) await stylesheet(theme.islands, "islands")
     for (const { feature, css: featureCss } of theme.features) await stylesheet(featureCss, feature)
   }
   if (design.cssMode === "replace-skin")

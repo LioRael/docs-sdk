@@ -58,6 +58,27 @@ test.beforeEach(async ({ page }) => {
   await serveSite(page)
 })
 
+test("generated and inline examples share Islands preview and installation controls", async ({
+  page,
+}) => {
+  for (const route of ["variant-playground", "preview-label"]) {
+    await page.goto(base + components + "examples/" + route + "/")
+    const preview = page.locator("button.docs-frame-tab").first()
+    const install = page.locator('[data-docs-package-install] [role="tab"]').first()
+    for (const tab of [preview, install]) {
+      await expect(tab).toHaveCSS("border-radius", "10px")
+      await expect(tab).toHaveCSS("border-top-width", "0px")
+      await expect(tab).toHaveCSS("text-transform", "none")
+    }
+    await expect(page.locator("[data-docs-example-frame]").first()).toHaveCSS(
+      "border-radius",
+      "16px",
+    )
+    await install.press("ArrowRight")
+    await expect(page.locator('[data-docs-package-install] [role="tab"]').nth(1)).toBeFocused()
+  }
+})
+
 test("published native examples have a first frame in every official framework projection", async () => {
   const index = JSON.parse(await readFile(resolve(output, "dimensions.json"), "utf8")) as {
     documents: { route: string }[]

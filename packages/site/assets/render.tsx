@@ -1641,9 +1641,12 @@ function defaultHtmlPage(
           {section.artifacts.map((artifact, index) => {
             const prepared =
               preparedExamples.get(artifact) ?? formatArtifact(artifact, section, index)
+            // Standalone examples need the same article scope as inline MDX, including
+            // their sibling setup section and the portable fallback before hydration.
+            const standalone = islandsSite && assets.script && artifact.example
             const prose = () => (
               <div
-                class="prose"
+                class={standalone ? undefined : "prose"}
                 data-docs-motion-block={
                   (document.presentation?.motion ?? site.motion) ? artifact.blockId : undefined
                 }
@@ -1653,9 +1656,15 @@ function defaultHtmlPage(
             )
             return (
               <>
-                {assets.script && artifact.example
-                  ? renderExample(artifact.example, prose, prepared.standaloneAnchor)
-                  : prose()}
+                {standalone ? (
+                  <div class="prose">
+                    {renderExample(standalone, prose, prepared.standaloneAnchor)}
+                  </div>
+                ) : assets.script && artifact.example ? (
+                  renderExample(artifact.example, prose, prepared.standaloneAnchor)
+                ) : (
+                  prose()
+                )}
                 {artifact.example &&
                   theme.ExampleStatus &&
                   site.exampleVerifications?.[artifact.example.id] &&

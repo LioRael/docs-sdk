@@ -81,6 +81,8 @@ async function start() {
       const open = () => {
         if (loading || signal.aborted) return
         loading = true
+        const styles = document.querySelector<HTMLLinkElement>("link[data-docs-search-style]")
+        if (styles && !styles.rel) styles.rel = "stylesheet"
         void import("./react-controls.ts")
           .then(({ mountSearch }) => mountSearch(search, signal, routes.navigate))
           .catch((error: unknown) => {
