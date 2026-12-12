@@ -24,7 +24,18 @@ interface CliData {
 // Descriptions mention placeholders such as <scope>; escape them so Markdown does not read them as HTML.
 const cell = (text: string) =>
   text.replaceAll("<", "\\<").replaceAll("|", "\\|").replaceAll("\n", " ")
+// Only a oneOf with one required field per branch and no other constraints
+// means that the caller must supply exactly one of the listed fields.
+function alternatives(schema: JsonSchema) {
+  const branches = schema.oneOf ?? []
+  return branches.every(
+    (branch) => Object.keys(branch).length === 1 && branch.required?.length === 1,
+  )
+    ? branches.map((branch) => branch.required![0]!)
+    : []
+}
 function fields(schema: JsonSchema, prefix = ""): string[] {
+  const choices = alternatives(schema)
   const required = new Set(schema.required ?? [])
   return Object.entries(schema.properties ?? {}).flatMap(([name, property]) => {
     const type = property.enum
@@ -32,7 +43,8 @@ function fields(schema: JsonSchema, prefix = ""): string[] {
       : Array.isArray(property.type)
         ? property.type.join(" \\| ")
         : (property.type ?? "any")
-    const row = `| \`${prefix}${name}\` | ${type} | ${required.has(name) ? "Yes" : "No"} | ${cell(property.description ?? "")} |`
+    const requirement = required.has(name) ? "Yes" : choices.includes(name) ? "One of" : "No"
+    const row = `| \`${prefix}${name}\` | ${type} | ${requirement} | ${cell(property.description ?? "")} |`
     return [
       row,
       ...(property.type === "object" && property.properties
@@ -87,14 +99,21 @@ const page = defineTemplate<CliData>({
       build: ({ data: { operation, entity, source } }) => {
         const rows = fields(operation.input)
         const required = operation.input.required ?? []
+        const choices = alternatives(operation.input)
+        const names = (keys: readonly string[]) => keys.map((name) => "`" + name + "`")
         const summary = required.length
-          ? `\`${operation.id}\` takes a JSON object as input. It requires ${required.map((name) => "`" + name + "`").join(", ")}.`
-          : `The JSON input for \`${operation.id}\` accepts the following fields.`
+          ? `\`${operation.id}\` takes a JSON object as input. It requires ${names(required).join(", ")}.`
+          : choices.length
+            ? `The JSON input to \`${operation.id}\` can take different forms.`
+            : `The JSON input for \`${operation.id}\` accepts the following fields.`
         return {
           ...markdown(
             rows.length
               ? [
                   summary,
+                  ...(choices.length
+                    ? [`Supply exactly one of ${names(choices).join(" or ")}.`]
+                    : []),
                   "",
                   "| Field | Type | Required | Description |",
                   "| --- | --- | --- | --- |",

@@ -304,4 +304,20 @@ test("compiler render kinds declare article resources while opaque HTML still wo
     "/tables.css",
     "/media.css",
   ])
+  const bundled = {
+    styles: [...assets.styles, "/combined.css"],
+    featureStyles: { ...assets.featureStyles, "/combined.css": "article-tables-media" } as const,
+  }
+  const requested = (html: string) =>
+    planPageResources(
+      { identity: { dimensions: {} }, sections: [{ artifacts: [{ html }] }] } as Document,
+      bundled,
+      options,
+    ).styles.map(({ href }) => href)
+  assert.deepEqual(requested("<table></table><picture></picture>"), [
+    "/article.css",
+    "/combined.css",
+  ])
+  assert.deepEqual(requested("<table></table>"), ["/article.css", "/tables.css"])
+  assert.deepEqual(requested("<picture></picture>"), ["/media.css"])
 })
