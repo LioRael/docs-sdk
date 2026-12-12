@@ -1,5 +1,6 @@
 import { prepareProjectAnalysis } from "./project-analysis.js"
 import { sourceReview, sourceReviewId } from "./source-review.js"
+import { readFile } from "node:fs/promises"
 import { extname } from "node:path"
 import { canonicalJson, documentMarkdown, DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
 import {
@@ -40,14 +41,32 @@ export async function workbenchSource(root: string, file: string) {
   }
 }
 
+// The published Workbench route already identifies a locally owned page.
+// Reuse that discovery only while the disk bytes still match. Preview and
+// apply always run full project analysis, including the source lock at apply.
+async function inlineInput(root: string, file: string, publishedRevision?: string) {
+  if (publishedRevision && file.startsWith("content/")) {
+    const path = await projectPath(root, file, file.endsWith(".mdx") ? ".mdx" : ".md")
+    const bytes = await readFile(path)
+    if (digest(bytes) === publishedRevision)
+      return { text: bytes.toString("utf8"), revision: publishedRevision }
+  }
+  return (await sourceContext(root, file)).input
+}
+
 /** Find editable spans, without serializing or rewriting unrelated source. */
-export async function inlineWorkbenchSource(root: string, file: string, displayedTitle: string) {
+export async function inlineWorkbenchSource(
+  root: string,
+  file: string,
+  displayedTitle: string,
+  publishedRevision?: string,
+) {
   if (!/\.mdx?$/.test(file))
     throw new DocsError(
       "DOCS_WORKBENCH_SOURCE",
       "Inline editing supports local Markdown and MDX pages.",
     )
-  const { input } = await sourceContext(root, file)
+  const input = await inlineInput(root, file, publishedRevision)
   const source = input.text
   if (digest(source) !== input.revision)
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Inline editing requires UTF-8 source.")

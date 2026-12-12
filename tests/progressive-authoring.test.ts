@@ -13,7 +13,11 @@ import {
 import { createDimensionRegistry, createDirectoryNavigation } from "@docs-sdk-dev/reader"
 import { createContextBridge, createContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
-import { workbenchSource } from "../packages/node/src/workbench.ts"
+import {
+  inlineWorkbenchSource,
+  previewWorkbench,
+  workbenchSource,
+} from "../packages/node/src/workbench.ts"
 import { inspectBlocks } from "../packages/cli/src/block-edit.ts"
 import { previewMdx } from "../packages/cli/src/mdx-preview.ts"
 import { previewNavigation } from "../packages/cli/src/navigation-edit.ts"
@@ -382,6 +386,30 @@ test("folder metadata reads TypeScript declarations without evaluation or parser
     await write(path, invalid)
     await assert.rejects(load(), { code: "DOCS_PAGE_INVALID" })
   }
+})
+
+test("a published inline source opens without reloading project code, but only at the pinned revision", async (t) => {
+  const { root, write } = await fixture(t)
+  const file = "content/guide/start.md"
+  const original = "# Start\n\nOne paragraph.\n"
+  await write(file, original)
+  const { revision } = await workbenchSource(root, file)
+  await write("docs.config.ts", 'throw new Error("Project is being edited")')
+  const open = () => inlineWorkbenchSource(root, file, "Start", revision)
+  const source = await open()
+  assert.equal(source.source, original)
+  assert.equal(source.prose[0]?.value, "One paragraph.")
+  const candidate = original.replace("One", "Another")
+  await assert.rejects(
+    previewWorkbench(root, { file, expected: revision, candidate }),
+    /Project is being edited/,
+  )
+  await write(file, candidate)
+  await assert.rejects(open(), /Project is being edited/)
+  await write("docs.config.ts", "export default {}")
+  const current = await open()
+  assert.notEqual(current.revision, revision)
+  assert.equal(current.source, candidate)
 })
 
 test("existing editing operations recognize the flat content convention", async (t) => {

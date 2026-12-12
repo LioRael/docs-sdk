@@ -236,24 +236,29 @@ export function workbenchHandler(root: string, publishSourceEdit: () => Promise<
             const matches = pages.filter(({ route }) => route === input.route)
             const page = matches.length === 1 && matches[0]
             if (!page || !page.file) throw new Error("This route has no unambiguous local source.")
-            const source = await inlineWorkbenchSource(root, page.file, page.title)
             const document = manifest.documents.find(({ key }) => key === page.key)
-            const bodySections =
+            const sections =
               document?.mode === "markdown" &&
               !document.template &&
               !document.contextVariants?.length &&
               document.origin?.kind !== "generated" &&
               document.origin?.kind !== "overlay"
-                ? document.sections
-                    .filter(
-                      ({ provenance }) =>
-                        provenance.some(
-                          ({ source: entry, revision }) =>
-                            entry === page.file && revision === source.revision,
-                        ) && provenance.every(({ source: entry }) => entry === page.file),
-                    )
-                    .map(({ id }) => id)
+                ? document.sections.filter(({ provenance }) =>
+                    provenance.every((item) => item.source === page.file && !item.git),
+                  )
                 : []
+            // The revision comes from the active publication, never the client.
+            const revision =
+              !document?.origin && !document?.provenance.some((item) => item.git)
+                ? sections.flatMap(({ provenance }) => provenance).find((item) => item.revision)
+                    ?.revision
+                : undefined
+            const source = await inlineWorkbenchSource(root, page.file, page.title, revision)
+            const bodySections = sections
+              .filter(({ provenance }) =>
+                provenance.some((item) => item.revision === source.revision),
+              )
+              .map(({ id }) => id)
             result = { ...source, bodySections }
           } else result = pages
           break
