@@ -1,0 +1,14 @@
+scripts/test-pack.ts
+  h_9d56aba080c170 273-275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bc20460b564a8c63932d3896e352600f1ff8ffeb",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
