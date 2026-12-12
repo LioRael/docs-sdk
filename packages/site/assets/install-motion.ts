@@ -2,7 +2,8 @@ import { playCode, snapshotCode } from "./code-motion.ts"
 import { motionPolicy } from "./motion-policy.ts"
 import "./install-motion.css"
 
-const installation = "[data-docs-package-install]:not(ul)"
+// The preview reuses the command node. Prepare it only inside its final panel.
+const installation = "[data-docs-package-install]:not(ul, [data-docs-tab-preview])"
 const panelSelector = '[role="tabpanel"]'
 const commandSelector = "pre > code, code[data-docs-install-command]"
 const commandPattern = /^(?:npm|pnpm|yarn|bun)[ \t]+(?:install|add)[ \t]+\S[^\n]*(?:\n)?$/

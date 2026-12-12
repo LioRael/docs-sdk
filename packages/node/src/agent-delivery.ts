@@ -51,8 +51,6 @@ export function createAgentDelivery(publication: AgentDelivery) {
   const { base, documents, home, locale, buildRevision } = publication
   const pages = new Map(documents.map((page) => [page.route, page]))
   const locales = new Set(documents.map((page) => page.dimensions[locale]))
-  const publishedPath = (path: string) =>
-    base + "/" + path.split("/").map(encodeURIComponent).join("/")
   const catalog = { buildRevision, documents }
   const discovery = {
     version: "v1",
@@ -137,7 +135,7 @@ export function createAgentDelivery(publication: AgentDelivery) {
         "No published document has the requested route.",
         "Get the current routes from " + base + api + ".",
       )
-    const source = await read(publishedPath(page.markdownPath))
+    const source = await read(page.markdownPath)
     if (!source.ok) throw new Error("Published Markdown is unavailable.")
     return Response.json(
       { buildRevision, document: page, markdown: await source.text() },
@@ -168,7 +166,7 @@ export function createAgentDelivery(publication: AgentDelivery) {
       } else if (route.endsWith(".md")) {
         const page = route === "/index.md" ? home : pageAt(path.slice(0, -3))
         if (page) {
-          const location = publishedPath(page.markdownPath)
+          const location = page.markdownPath
           const source = await read(location)
           const canonical = publication.canonicalPages?.[page.route]
           if (source.ok)

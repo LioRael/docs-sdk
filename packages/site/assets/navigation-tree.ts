@@ -25,8 +25,13 @@ function key(node: ChildNode) {
       node.getAttribute("data-docs-preference-placement"),
       node.getAttribute("aria-label"),
     ].join(":")
-  const disclosure = disclosures.has(node)
-  const identity = node.getAttribute("data-docs-nav-key") ?? node.getAttribute("href") ?? ""
+  // A leaf already carries its route on the link. Match within this parent only,
+  // leaving explicit placement keys on branches that retain disclosure state.
+  const placement = node.getAttribute("data-docs-nav-key")
+  if (placement === null && node.localName === "li" && node.firstElementChild?.localName === "a")
+    return "link-item:" + node.firstElementChild.getAttribute("href")
+  const disclosure = disclosures.get(node)
+  const identity = placement ?? node.getAttribute("href") ?? ""
   return (disclosure ? "details" : node.localName) + ":" + identity
 }
 

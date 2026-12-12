@@ -50,7 +50,9 @@ Restart the client and list tools. Ask Context about a sentence in a page you ha
 
 ### Query a remote publication
 
-A remote server uses the artifact inventory to verify bytes and can pin an exact publication without loading its project code. It offers `docs_read` for documents, sections and headings. A search index adds `docs_search` and `docs_context`, and a semantic index adds `semantic_entity` and `semantic_trace`. Call `docs_read` with the citation returned by Context when a task needs the original section or edition.
+A remote server uses the artifact inventory to verify bytes and can pin an exact publication without loading its project code. It offers `docs_read` for documents, sections and headings. A search index adds `docs_search` and `docs_context`, and a semantic index adds `semantic_entity` and `semantic_trace`. To retrieve just the best excerpt, pass `limit: 1` to `docs_context` or run `docs context "your question" --limit 1`. The default is three matches.
+
+For a complete section or heading, pass `{ citation: results[0].citation }` to `docs_read` using the citation from `docs_context` or `docs_search`. Preserve its edition, route and revisions. A changed build or inventory fails the read. Run the query again to use the new publication. On a local server, enable `--advanced` for `docs_read`.
 
 For captured example checks and their receipts, see [Generate and verify resources](/sdk/resource-generation/).
 

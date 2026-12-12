@@ -3,6 +3,7 @@ import { DocsError, llmsText } from "@docs-sdk-dev/core"
 import { localeDimension, type Manifest } from "@docs-sdk-dev/reader"
 import { record } from "@docs-sdk-dev/reader/content-schema"
 import { agentOpenApi } from "./agent-openapi.js"
+import { mounted } from "./markdown-delivery.js"
 import type { AgentDelivery } from "./agent-delivery.js"
 
 const skillRoot = ".well-known/agent-skills/"
@@ -17,7 +18,7 @@ export function agentDeliveryData(manifest: Manifest, metadata?: unknown): Agent
     title: page.title,
     description: page.description,
     dimensions: page.identity.dimensions,
-    markdownPath: page.markdown,
+    markdownPath: mounted(base, page.markdown),
   }))
   return {
     base,

@@ -2,7 +2,9 @@
 
 ## Organize pages
 
-Set folder order in existing metadata. For named navigation, default-export `defineNavigation` from `content/navigation/<id>.navigation.ts` and use `nav.directory`. Use `docs explain /page` to find the outline policy. Preserve public IDs and fragments. Check an old link after a move.
+Use `node_modules/@docs-sdk-dev/site/docs/index.md` to find the matching guide. For TypeScript pages, open `node_modules/@docs-sdk-dev/site/docs/site/authoring.md` directly. If missing, check the version in the installed Site package manifest. Releases such as npm 0.8.1 lack the manual. When online, consult the [authoring guide](https://docs-sdk.dev/content/site/authoring/index.md) and verify its signatures against the local declarations. Offline, rely on those declarations and neighboring examples.
+
+A semantic `.ts` page default-exports Content API data. A native `.tsx` page default-exports a component for the actual host. A hybrid page exports the canonical `body` and renders it through that host's Content renderer. Use the host's native TSX and put helper files in an underscore-prefixed directory. Match registered content types to the same project extension in every format.
 
 For unpublished pages or records, use `draft: true`. Verify local visibility and absence from production routes, search and Markdown. Publish editions through dimensions. Keep package-manager preferences in reading Context. Put UI labels in `site/labels/<locale>.json`.
 

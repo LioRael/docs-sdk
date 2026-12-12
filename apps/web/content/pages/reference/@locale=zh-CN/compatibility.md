@@ -4,19 +4,19 @@ description: "安装前核对运行时要求、软件包版本和框架边界。
 
 # 运行时和软件包兼容性
 
-生产端 CLI 和 Site 构建要求 Node.js 22.12 或更新版本。源码仓库用 Bun 进行工作区开发。消费者仍可使用现有包管理器。准确的依赖版本和 peer 版本见已安装的包清单。
+CLI 和 Site 构建要求 Node.js 22.12 或更高版本。Astro 适配器要求 Node.js 22.23.4 或更高版本。你可以继续使用项目现有的包管理器安装 Docs SDK。源码仓库使用 Bun 开发。下表列出 npm 0.8.1 的运行时要求，升级前请核对所用版本的 peer 依赖。
 
-| 使用场景        | 运行时边界                                                                                                                                            |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 静态 Site       | 由 Node 构建后部署到静态托管。默认使用 Solid 2。从 0.5.0 起可用 `site.renderer` 选择 React。                                                          |
-| Site SSR        | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。                                                                  |
-| Solid Framework | 渲染 API 面向 Solid 2。检查所用运行时、渲染器和 UI SDK 软件包的 peer 要求。                                                                           |
-| React Framework | 用 React 19 渲染页面、嵌入内容和交互组件，可由应用管理路由和布局。                                                                                    |
-| Next.js         | App Router 通过 React Framework 使用同一发布物，支持静态页面及受保护的请求级渲染。                                                                    |
-| Astro           | Astro 7 托管静态页面或按请求渲染的页面，支持四个框架的 Islands。详见 [Astro 集成](/zh-CN/framework/hosts/astro/)。Astro 适配器自 0.5.0 起发布到 npm。 |
-| 自定义宿主      | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。                                                                           |
-| Node 消费端     | Reader 的 Node 子路径相对于导入模块解析已安装的文档。                                                                                                 |
-| 编译器或提供方  | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。                                                                        |
+| 使用场景        | 运行时边界                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 静态 Site       | 由 Node 构建后部署到静态托管。默认使用 Solid 2。从 0.5.0 起可用 `site.renderer` 选择 React。                                     |
+| Site SSR        | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。                                             |
+| Solid Framework | Web 渲染使用 `solid-js@2.0.5` 和配套的 `@solidjs/web@2.0.5`。                                                                    |
+| React Framework | 使用 React 和 React DOM `^19.3.1`。应用管理路由和布局。                                                                          |
+| Next.js         | 使用 Next.js `^16.4.6` 和上面列出的 React 依赖。App Router 支持静态渲染和按请求渲染。                                            |
+| Astro           | 使用 Astro `^7.4.14` 和 Vite `8.4.1`。有关静态路由、按请求渲染和岛组件的说明，参见 [Astro 集成](/zh-CN/framework/hosts/astro/)。 |
+| 自定义宿主      | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。                                                      |
+| Node 消费端     | Reader 的 Node 子路径相对于导入模块解析已安装的文档。                                                                            |
+| 编译器或提供方  | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。                                                   |
 
 安装对应框架依赖后，Site 可以挂载声明的 Solid、React、Vue 或 Svelte 岛组件。页面的其余区域仍由 Site 渲染。岛组件只为局部代码接入框架，完整宿主适配器还管理更大的渲染边界。
 

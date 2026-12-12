@@ -234,6 +234,271 @@
       }
     },
     {
+      "id": "alternate-install",
+      "question": "Add Docs SDK to my existing repo",
+      "expect": {
+        "section": "section:get-started/installation#body",
+        "source": "content/pages/get-started/installation.md"
+      }
+    },
+    {
+      "id": "alternate-skill",
+      "question": "How can my agent get the Docs SDK Skill?",
+      "expect": {
+        "section": "section:agent/skills#body",
+        "source": "content/pages/agent/skills.md"
+      }
+    },
+    {
+      "id": "alternate-layers",
+      "question": "My app handles layout and routing. Which integration should I choose?",
+      "expect": {
+        "section": "section:get-started/choosing-an-approach#body",
+        "source": "content/pages/get-started/choosing-an-approach.md"
+      }
+    },
+    {
+      "id": "alternate-validate",
+      "question": "What checks should I run before releasing new docs?",
+      "expect": {
+        "section": "section:agent/validation#body",
+        "source": "content/pages/agent/validation.md"
+      }
+    },
+    {
+      "id": "alternate-enable-extension",
+      "question": "Activate an npm extension",
+      "expect": {
+        "section": "section:framework/extensions#body",
+        "source": "content/pages/framework/extensions.md"
+      }
+    },
+    {
+      "id": "alternate-compose-extension",
+      "question": "Embed external package docs in my own view",
+      "expect": {
+        "section": "section:framework/extensions#body",
+        "source": "content/pages/framework/extensions.md"
+      }
+    },
+    {
+      "id": "alternate-site-dev",
+      "question": "Why does the dev server keep the old page after an edit fails?",
+      "expect": {
+        "section": "section:site/development#body",
+        "source": "content/pages/site/development.md"
+      }
+    },
+    {
+      "id": "alternate-framework-layout",
+      "question": "Sync the table of contents with a nested scroll container",
+      "expect": {
+        "section": "section:framework/custom-layout#body",
+        "source": "content/pages/framework/custom-layout.md"
+      }
+    },
+    {
+      "id": "alternate-site-agent",
+      "question": "Agent prompt for a Site tutorial on restoring backups",
+      "expect": {
+        "section": "section:site/agent-quick-start#body",
+        "source": "content/pages/site/agent-quick-start.md"
+      }
+    },
+    {
+      "id": "alternate-framework-agent",
+      "question": "Ask an agent to put docs on an existing app route",
+      "expect": {
+        "section": "section:framework/agent-quick-start#body",
+        "source": "content/pages/framework/agent-quick-start.md"
+      }
+    },
+    {
+      "id": "alternate-sdk-agent",
+      "question": "Agent prompt for reading dependency installation instructions",
+      "expect": {
+        "section": "section:sdk/agent-quick-start#body",
+        "source": "content/pages/sdk/agent-quick-start.md"
+      }
+    },
+    {
+      "id": "alternate-adapter",
+      "question": "Import Notion or Contentful JSON from a snapshot",
+      "expect": {
+        "section": "section:sdk/sources#body",
+        "source": "content/pages/sdk/sources.md"
+      }
+    },
+    {
+      "id": "alternate-linker",
+      "question": "Check documentation locks before a dependency update",
+      "expect": {
+        "section": "section:sdk/linker#body",
+        "source": "content/pages/sdk/linker.md"
+      }
+    },
+    {
+      "id": "alternate-reader-storage",
+      "question": "Verify a pinned HTTP mirror for Reader",
+      "expect": {
+        "section": "section:sdk/reader-storage#body",
+        "source": "content/pages/sdk/reader-storage.md"
+      }
+    },
+    {
+      "id": "alternate-reference-coverage",
+      "question": "Check documentation facts with auditReferenceCoverage before release",
+      "expect": {
+        "section": "section:sdk/sdk-validation#body",
+        "source": "content/pages/sdk/sdk-validation.md"
+      }
+    },
+    {
+      "id": "alternate-install-zh-cn",
+      "question": "老项目怎么接入 Docs SDK？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:get-started/installation#body",
+        "source": "content/pages/get-started/@locale=zh-CN/installation.md"
+      }
+    },
+    {
+      "id": "alternate-authoring-zh-cn",
+      "question": "用 TS 写语义化文档",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/authoring#body",
+        "source": "content/pages/site/@locale=zh-CN/authoring.md"
+      }
+    },
+    {
+      "id": "alternate-navigation-zh-cn",
+      "question": "侧边栏怎么排序？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/navigation#body",
+        "source": "content/pages/site/@locale=zh-CN/navigation.md"
+      }
+    },
+    {
+      "id": "alternate-deploy-zh-cn",
+      "question": "静态部署要上传什么？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/deploy#body",
+        "source": "content/pages/site/@locale=zh-CN/deploy.md"
+      }
+    },
+    {
+      "id": "alternate-framework-host-zh-cn",
+      "question": "Next.js App Router 如何加载构建好的文档？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:framework/hosts#body",
+        "source": "content/pages/framework/@locale=zh-CN/hosts.mdx"
+      }
+    },
+    {
+      "id": "alternate-framework-render-zh-cn",
+      "question": "Solid 如何在服务端渲染文档？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:framework/rendering#body",
+        "source": "content/pages/framework/@locale=zh-CN/rendering.mdx"
+      }
+    },
+    {
+      "id": "alternate-framework-layout-zh-cn",
+      "question": "自定义布局里怎么让目录跟随内层滚动？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:framework/custom-layout#body",
+        "source": "content/pages/framework/@locale=zh-CN/custom-layout.md"
+      }
+    },
+    {
+      "id": "alternate-sdk-reader-zh-cn",
+      "question": "Reader 怎么按版本读某一节？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:sdk/reader#body",
+        "source": "content/pages/sdk/@locale=zh-CN/reader.md"
+      }
+    },
+    {
+      "id": "alternate-agent-docs-zh-cn",
+      "question": "怎样让 AI 获取站点的 Markdown？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:agent/documentation#body",
+        "source": "content/pages/agent/@locale=zh-CN/documentation.md"
+      }
+    },
+    {
+      "id": "alternate-reference-config-zh-cn",
+      "question": "在页眉加一个 GitHub 链接",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:reference/configuration#body",
+        "source": "content/pages/reference/@locale=zh-CN/configuration.md"
+      }
+    },
+    {
+      "id": "editions-i18n",
+      "question": "i18n",
+      "expect": {
+        "section": "section:site/editions#body",
+        "source": "content/pages/site/editions.md"
+      }
+    },
+    {
+      "id": "editions-internationalization",
+      "question": "internationalization",
+      "expect": {
+        "section": "section:site/editions#body",
+        "source": "content/pages/site/editions.md"
+      }
+    },
+    {
+      "id": "editions-localization",
+      "question": "localization",
+      "expect": {
+        "section": "section:site/editions#body",
+        "source": "content/pages/site/editions.md"
+      }
+    },
+    {
+      "id": "editions-zh-cn",
+      "question": "国际化",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/editions#body",
+        "source": "content/pages/site/@locale=zh-CN/editions.md"
+      }
+    },
+    {
       "id": "draft-search",
       "question": "How do I hide a draft from search?",
       "expect": {

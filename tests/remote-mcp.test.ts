@@ -128,7 +128,7 @@ test(
       }
       assert.deepEqual(
         Object.keys(contextSchema.properties).sort(),
-        ["context", "document", "page", "query"],
+        ["context", "document", "limit", "page", "query"],
         "installed packages need a local project",
       )
 
@@ -139,7 +139,7 @@ test(
       assert.ok(!found.isError, JSON.stringify(found.content))
       const search = found.structuredContent as {
         inventoryRevision: string
-        results: { section: string; route: string }[]
+        results: { section: string; route: string; citation: Record<string, unknown> }[]
       }
       assert.equal(search.inventoryRevision, inventoryRevision)
       assert.equal(search.results[0]!.section, "section:guide/orchard#body")
@@ -175,14 +175,35 @@ test(
 
       const context = await client.callTool({
         name: "docs_context",
-        arguments: { query: "when to prune pear trees", page: host.origin + "/kb/guide/planting/" },
+        arguments: {
+          query: "when to prune pear trees",
+          page: host.origin + "/kb/guide/planting/",
+          limit: 1,
+        },
       })
       const answer = context.structuredContent as {
         status: string
-        results: { route: string; markdown: string }[]
+        results: { route: string; markdown: string; citation: Record<string, unknown> }[]
       }
       assert.equal(answer.status, "found")
       assert.equal(answer.results[0]!.route.startsWith("/kb/guide/orchard/"), true)
+      assert.equal(answer.results.length, 1)
+      const readCitation = (citation: Record<string, unknown>) =>
+        client.callTool({ name: "docs_read", arguments: { citation } })
+      for (const hit of [answer.results[0]!, search.results[0]!]) {
+        const read = await readCitation(hit.citation)
+        assert.ok(!read.isError, JSON.stringify(read.content))
+        const result = JSON.parse((read.content as { text: string }[])[0]!.text) as {
+          inventoryRevision: string
+          markdown: string
+        }
+        assert.equal(result.inventoryRevision, inventoryRevision)
+        if ("markdown" in hit) assert.equal(result.markdown, hit.markdown)
+        else assert.match(result.markdown, /quince rootstock/)
+      }
+      const citation = answer.results[0]!.citation
+      for (const stale of [{ revision: "old" }, { inventoryRevision: "0".repeat(64) }])
+        assert.equal((await readCitation({ ...citation, ...stale })).isError, true)
       const denied = await client.callTool({
         name: "docs_context",
         arguments: { package: "widgets", export: "setup" },
@@ -321,3 +342,52 @@ test(
     assert.equal(resource.error?.data.code, "DOCS_REMOTE_PIN_MISMATCH")
   },
 )
+
+test("remote inventory revalidation reuses verified bytes and keeps exact pins", async () => {
+  const manifest = JSON.stringify({ schemaVersion: 1, buildRevision: "first", documents: [] })
+  const inventory = JSON.stringify({
+    schemaVersion: 1,
+    buildRevision: "first",
+    files: { "manifest.json": { sha256: sha256(manifest), bytes: Buffer.byteLength(manifest) } },
+  })
+  let tag = '"first"'
+  let data = inventory
+  const validators: (string | null)[] = []
+  const open = (pin?: string) =>
+    createRemoteMcpServer({
+      url: "https://manual.example/",
+      refreshMs: 0,
+      pin,
+      fetch: async (url, init) => {
+        if (String(url).endsWith("manifest.json")) return new Response(manifest)
+        const validator = new Headers(init?.headers).get("if-none-match")
+        validators.push(validator)
+        return validator === tag
+          ? new Response(null, { status: 304, headers: { etag: tag } })
+          : new Response(data, { headers: { etag: tag } })
+      },
+    })
+  const pinned = open(sha256(inventory))
+  const first = await pinned.ready()
+  const bytes = pinned.site.stats().bytes
+  assert.deepEqual(await pinned.ready(), first)
+  assert.deepEqual(validators, [null, tag])
+  assert.equal(pinned.site.stats().bytes, bytes)
+
+  tag = '"second"'
+  data += "\n"
+  await assert.rejects(pinned.ready(), { code: "DOCS_REMOTE_PIN_MISMATCH" })
+  tag = 'W/"compressed"'
+  const current = open()
+  await current.ready()
+  await current.ready()
+  assert.equal(validators.at(-1), tag)
+  const revision = sha256(data)
+  const exact = open(revision)
+  await exact.ready()
+  data += "\n"
+  await assert.rejects(exact.ready(), { code: "DOCS_REMOTE_PIN_MISMATCH" })
+  assert.equal(validators.at(-1), null, "weak validators do not establish byte identity")
+  await assert.rejects(current.site.open(revision), { code: "DOCS_ARTIFACT_INTEGRITY" })
+  assert.equal(validators.at(-1), null, "citation pins require exact bytes too")
+})

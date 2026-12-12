@@ -5,6 +5,7 @@ import { copyFile, mkdtemp, rm } from "node:fs/promises"
 import { arch, cpus, platform, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
+import { summarize } from "./bench-samples.mjs"
 
 const [base, candidate, ...extra] = process.argv.slice(2)
 if (!base || !candidate || extra.length)
@@ -15,6 +16,7 @@ const baseCopy = resolve(candidate, "packages/node/dist", `.bench-cache-${random
 const root = await mkdtemp(join(tmpdir(), "docs-sdk-cache-open-"))
 const modules = [baseCopy, resolve(candidate, modulePath)]
 const repetitions = 11
+/** @type {ReturnType<typeof run>[][]} */
 const measurements = [[], []]
 const ratios = []
 
@@ -34,24 +36,29 @@ if (mode === "seed") {
 console.log(JSON.stringify({ ms, peakRSSKiB: process.resourceUsage().maxRSS }))
 `
 
-function summarize(samples) {
-  const ordered = [...samples].sort((left, right) => left - right)
-  return {
-    median: ordered[Math.floor(ordered.length / 2)],
-    min: ordered[0],
-    max: ordered.at(-1),
-    samples,
-  }
-}
-
+/**
+ * @param {string} module
+ * @param {"seed" | "check"} mode
+ */
 function run(module, mode) {
-  return JSON.parse(
+  /** @type {unknown} */
+  const result = JSON.parse(
     execFileSync(
       process.execPath,
       ["--input-type=module", "--eval", probe, pathToFileURL(module).href, root, mode],
       { encoding: "utf8" },
     ),
   )
+  if (
+    !result ||
+    typeof result !== "object" ||
+    !("ms" in result) ||
+    typeof result.ms !== "number" ||
+    !("peakRSSKiB" in result) ||
+    typeof result.peakRSSKiB !== "number"
+  )
+    throw new Error("Expected cache timing and peak memory from the benchmark process.")
+  return { ms: result.ms, peakRSSKiB: result.peakRSSKiB }
 }
 
 try {

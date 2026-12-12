@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Package navigation changes, content types and other reusable behavior in a versioned extension."
+description: "Enable a third-party npm extension, embed an external package’s docs in a local view or publish your own reusable tools."
 ---
 
 # Share an extension across projects

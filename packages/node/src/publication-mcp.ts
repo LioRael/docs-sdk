@@ -17,6 +17,7 @@ import { contextualSearch } from "@docs-sdk-dev/reader"
 import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
 import type { WebPublication } from "./web-publication-reader.js"
 import { createProtocolServer, type Message } from "./mcp-protocol.js"
+import { readContextExcerpt } from "./context-excerpt.js"
 import { digest } from "./digest.js"
 import { mountMarkdown } from "./site-mount.js"
 
@@ -104,6 +105,7 @@ const operations = [
       oneOf: [{ required: ["query"] }, { required: ["document"] }],
       properties: {
         query: text,
+        limit: { type: "integer", minimum: 1, maximum: 3 },
         context,
         document: {
           type: "object",
@@ -114,7 +116,10 @@ const operations = [
       },
     },
     output: { type: "object" },
-    async run(input: { query?: string; document?: Identity; context?: Context }, host: Host) {
+    async run(
+      input: { query?: string; limit?: number; document?: Identity; context?: Context },
+      host: Host,
+    ) {
       const { reader, manifest, signal } = host
       if (input.document)
         return {
@@ -128,7 +133,11 @@ const operations = [
       const filters = manifest.dimensionDeclarations?.length
         ? contextualSearch(manifest, reader, requested).options
         : { context: requested }
-      const { hits } = await host.retrieval.query(input.query!, { ...filters, limit: 3, signal })
+      const { hits } = await host.retrieval.query(input.query!, {
+        ...filters,
+        limit: input.limit ?? 3,
+        signal,
+      })
       const results = await Promise.all(
         hits.map(async ({ result: hit, rank, citation }) => {
           const route = (manifest.basePath ?? "") + hit.route
@@ -145,21 +154,25 @@ const operations = [
               hit.section === variantId(entity, hit.context)
             )
           })
-          if (!section) return result
-          const excerpt = await reader.read(
-            identity,
-            section.id,
+          if (!projected || !section) return result
+          const excerpt = await readContextExcerpt(
+            reader,
+            projected,
+            section,
+            input.query!,
             hit.subheading ? anchor : undefined,
-            hit.context,
+            "locale" in filters ? filters.locale : requested.locale,
           )
-          const cap = 1600
+          if (!excerpt) return result
+          const target = pathname + "#" + (excerpt.heading ?? section.id)
           return {
             ...result,
-            ...(excerpt && {
-              markdown: excerpt.markdown.slice(0, cap),
-              truncated: excerpt.markdown.length > cap,
-              provenance: excerpt.provenance,
-            }),
+            route: target,
+            subheading: section.headings?.find(({ id }) => id === excerpt.heading)?.text,
+            citation: { ...citation, route: target },
+            markdown: excerpt.markdown,
+            truncated: excerpt.truncated,
+            provenance: section.provenance,
           }
         }),
       )

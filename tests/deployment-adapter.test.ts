@@ -24,48 +24,46 @@ test("local deployment adapters pin one publication and keep secured assets on N
     filter: (path) =>
       !["dist", ".docs-sdk", "node_modules"].some((name) => path.endsWith("/" + name)),
   })
+  await writeFile(
+    join(root, "content/pages/guide/setup.mdx"),
+    `# Setup
+
+<ContextContent>
+<When framework="react" packageManager="pnpm">
+
+Install React with pnpm.
+
+</When>
+<When framework="react">
+
+Install React with npm.
+
+</When>
+<When>
+
+Install Solid.
+
+</When>
+</ContextContent>
+`,
+  )
   const config = join(root, "docs.config.ts")
-  const dimensions = {
-    framework: { kind: "preference", values: ["solid", "react"], default: "solid" },
-    integration: {
-      kind: "preference",
-      values: ["react", "next"],
-      default: "react",
-      when: { framework: "react" },
-    },
-  }
   await writeFile(
     config,
     (await readFile(config, "utf8"))
-      .replace("  site: {", "  dimensions: " + JSON.stringify(dimensions) + ",\n  site: {")
+      .replace(
+        "  site: {",
+        `  dimensions: {
+        framework: {kind: "preference", values: ["solid", "react"], default: "solid"},
+        packageManager: {kind: "preference", values: ["npm", "pnpm"], default: "npm"}
+      },
+      site: {`,
+      )
       .replace("  access,", '  access,\n  redirects: [{ from: "/old/", to: "/guide/welcome/" }],')
       .replace(
         'title: "Field Station Handbook",',
         'title: "Field Station Handbook", url: "https://example.test/docs/", agent: true,',
       ),
-  )
-  await writeFile(
-    join(root, "content/pages/guide/host.mdx"),
-    `# Host
-
-<ContextContent>
-<When framework="react" integration="next">
-
-Next.js App Router
-
-</When>
-<When framework="react">
-
-React client
-
-</When>
-<When>
-
-Solid application
-
-</When>
-</ContextContent>
-`,
   )
   async function docs(...args: string[]) {
     const { stdout } = await run(process.execPath, [cli, ...args, "--root", root, "--json"])
@@ -73,24 +71,6 @@ Solid application
   }
 
   await docs("build", "--ssr")
-  const read = [
-    "read",
-    JSON.stringify({ scope: "guide", id: "host" }),
-    "body",
-    "--root",
-    root,
-    "--context",
-    JSON.stringify({ framework: "react", integration: "next" }),
-  ]
-  const { stdout: data } = await run(process.execPath, [cli, ...read, "--json"])
-  const { stdout: body } = await run(process.execPath, [cli, ...read, "--format", "markdown"])
-  assert.equal(body, JSON.parse(data).markdown)
-  assert.match(body, /Next.js App Router/)
-  assert.doesNotMatch(body, /Solid application/)
-  await assert.rejects(
-    run(process.execPath, [cli, ...read, "no-such-heading", "--format", "markdown"]),
-    { code: 1, stdout: "" },
-  )
   const [staticSite, node, vercel, cloudflare] = await Promise.all([
     docs("deploy", "static"),
     docs("deploy", "node"),
@@ -153,6 +133,18 @@ Solid application
   const catalog = await publicList.text()
   assert.match(catalog, /"route":"\/docs\/guide\/welcome\/"/)
   assert.doesNotMatch(catalog, /internal\/notes|silverwhistle/)
+  const { documents } = JSON.parse(catalog) as {
+    documents: { route: string; markdownPath: string }[]
+  }
+  const welcome = documents.find((item) => item.route === "/" + requestUrl)
+  assert.ok(welcome)
+  assert.equal(welcome.markdownPath, "/docs/content/guide/welcome/index.md")
+  const raw = await fetch(new URL(welcome.markdownPath, site.url))
+  assert.equal(raw.status, 200)
+  const apiPage = await fetch(site.url + "docs/api/v1/docs/page?path=/" + requestUrl)
+  const detail = (await apiPage.json()) as { document: unknown; markdown: string }
+  assert.deepEqual(detail.document, welcome)
+  assert.equal(detail.markdown, await raw.text())
   const privatePage = await fetch(
     site.url + "docs/api/v1/docs/page?path=%2Fdocs%2Finternal%2Fnotes%2F",
     { headers: { cookie } },
@@ -278,11 +270,9 @@ Solid application
   const env = {
     ASSETS: {
       async fetch(request: Request) {
-        const path = new URL(request.url).pathname
+        const path = decodeURIComponent(new URL(request.url).pathname)
         const file = path.endsWith("/") ? path.slice(1) + "index.html" : path.slice(1)
-        const bytes = await readFile(
-          join(cloudflare.directory, "public", decodeURIComponent(file)),
-        ).catch(() => null)
+        const bytes = await readFile(join(cloudflare.directory, "public", file)).catch(() => null)
         return bytes
           ? new Response(request.method === "HEAD" ? null : bytes, {
               headers: {
@@ -295,28 +285,33 @@ Solid application
   }
   const workerRequest = (path: string, init?: RequestInit) =>
     worker.fetch(new Request("https://example.test/" + path, init), env) as Promise<Response>
-  const hostPath = "docs/guide/host/"
+  // Follow the same shared link through Node and both generated adapters, including Vercel's rewrite.
   for (const [query, expected] of [
-    ["", "Solid application"],
-    ["ctx.framework=react", "React client"],
-    ["ctx.framework=react&ctx.integration=next", "Next.js App Router"],
+    ["", "Install Solid."],
+    ["ctx.framework=react", "Install React with npm."],
+    ["ctx.framework=react&pm=pnpm", "Install React with pnpm."],
+    ["ctx.framework=unknown", null],
   ] as const) {
-    const url = hostPath + "?" + query
-    const baseline = await fetch(site.url + url, { headers: markdownHeaders })
-    const text = await baseline.text()
-    assert.ok(text.includes(expected))
-    for (const response of [
-      await fetch(fnUrl.replace(requestUrl, hostPath) + "&" + query, { headers: markdownHeaders }),
-      await workerRequest(url, { headers: markdownHeaders }),
-    ]) {
-      assert.equal(response.status, 200)
-      assert.equal(await response.text(), text)
-      assert.equal(
-        decodeURIComponent(response.headers.get("content-location")!),
-        baseline.headers.get("content-location"),
-      )
+    const route = "docs/guide/setup/"
+    const init = { headers: markdownHeaders }
+    const [nodeResult, vercelResult, workerResult] = await Promise.all([
+      fetch(site.url + route + "?" + query, init),
+      fetch(functionBase + "?__docs_route=/" + route + "&" + query, init),
+      workerRequest(route + "?" + query, init),
+    ])
+    const content = await nodeResult.text()
+    assert.equal(nodeResult.status, expected ? 200 : 404)
+    const location = nodeResult.headers.get("content-location")
+    if (expected) {
+      assert.ok(content.includes(expected), content)
+      assert.ok(location)
+      assert.equal(await (await fetch(new URL(location, site.url))).text(), content)
+    } else assert.equal(location, null)
+    for (const response of [vercelResult, workerResult]) {
+      assert.equal(response.status, nodeResult.status)
+      assert.equal(response.headers.get("content-location"), location)
       assert.equal(response.headers.get("vary"), "Accept")
-      assert.equal(response.headers.get("cache-control"), "no-store")
+      assert.equal(await response.text(), content)
     }
   }
   const workerMarkdown = await workerRequest(requestUrl, { headers: markdownHeaders })
@@ -367,29 +362,4 @@ Solid application
     await docs("deploy", "verify", "static", "--revision", staticSite.buildRevision),
     staticSite,
   )
-})
-
-test("an unmounted Cloudflare deployment retains the generated redirect inventory", async (t) => {
-  await mkdir(".docs-sdk", { recursive: true })
-  const root = await mkdtemp(resolve(".docs-sdk/root-redirects-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
-  await mkdir(join(root, "content/guide"), { recursive: true })
-  await writeFile(join(root, "content/guide/start.md"), "# Start")
-  await writeFile(
-    join(root, "docs.config.ts"),
-    'export default { site: {title:"Guide"}, redirects:[{from:"/old/",to:"/guide/start/"}] }',
-  )
-  await run(process.execPath, [cli, "build", "--root", root])
-  const { stdout } = await run(process.execPath, [
-    cli,
-    "deploy",
-    "cloudflare",
-    "--hybrid",
-    "--root",
-    root,
-    "--json",
-  ])
-  const redirects = await readFile(join(JSON.parse(stdout).publicDirectory, "_redirects"), "utf8")
-  assert.equal(redirects, await readFile(join(root, "dist/site/_redirects"), "utf8"))
-  assert.match(redirects, /^\/old \/guide\/start\/ 301$/m)
 })

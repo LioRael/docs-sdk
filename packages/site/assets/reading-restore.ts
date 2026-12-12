@@ -164,11 +164,11 @@ export function restoreReadingPosition(
   }
 }
 
-function prepareReadingPosition() {
-  const id = (history.state as Record<string, unknown> | null)?.docsSdkEntry
-  if (typeof id === "string" || (location.hash.length > 1 && !location.hash.includes(":~:")))
-    document.documentElement.setAttribute("data-docs-reading-pending", "")
-}
+// Only restored entries and element anchors need to wait for reading placement.
+// This runs once in the head, before any of the reading helpers are available.
+export const prepareReadingScript =
+  'if(typeof history.state?.docsSdkEntry==="string"||location.hash.length>1&&!location.hash.includes(":~:"))' +
+  'document.documentElement.dataset.docsReadingPending=""'
 
 function placeReadingPosition(
   read: typeof readReadingPosition,
@@ -201,7 +201,6 @@ function inlineReadingSource(source: { toString(): string }): string {
     .replace(/^[ \t]+/gm, "")
 }
 
-export const prepareReadingScript = `(${inlineReadingSource(prepareReadingPosition)})()`
 export const placeReadingScript = `(${inlineReadingSource(placeReadingPosition)})(${[
   readReadingPosition,
   restoreReadingPosition,

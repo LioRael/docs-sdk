@@ -308,6 +308,7 @@ Start with the first located error from the failing command. Find its code below
 | `DOCS_SITE_HREFLANG`               | An edition is missing a reciprocal language alternate. Link the affected published editions to each other with the correct language tags.                                 |
 | `DOCS_SITE_IMAGE_ALT`              | A rendered image lacks alternative text. Describe its relevant content or provide empty alt for a decorative image.                                                       |
 | `DOCS_SITE_INDEXING`               | The robots directive, sitemap or canonical policy disagrees about whether a page is indexable. Align output and remove noindex pages from the sitemap.                    |
+| `DOCS_SITE_LINK`                   | A link in rendered HTML points to a missing file, page or fragment. Repair the link or target. Mark links to host-owned routes with `rel="external"`.                     |
 | `DOCS_SITE_METADATA_DUPLICATE`     | The rendered page repeats metadata such as title or link preview fields. Give each required head value one owner in the host layout.                                      |
 | `DOCS_SITE_OG_URL`                 | The Open Graph URL differs from the page's canonical URL. Set both to the same published destination.                                                                     |
 | `DOCS_SITE_REDIRECT`               | The emitted redirect and its readable link do not point to the declared destination. Rebuild the redirect and verify both in the staged files.                            |

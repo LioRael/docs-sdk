@@ -1,7 +1,7 @@
 import { createMemo } from "solid-js"
 import { mountDimensionControl } from "@docs-sdk-dev/solid/internal/dimension-control"
 import { createDimensionSelectModel } from "@docs-sdk-dev/web/dimension"
-import { Select } from "./control-select.ts"
+import { SelectEntry } from "./select-entry.tsx"
 import { DimensionLabel } from "./dimension-label.tsx"
 import { watchPackageManager } from "./package-manager.ts"
 import type { loadScopedContext } from "./scoped-context.ts"
@@ -22,7 +22,7 @@ export function mountPreference(
       control(choices) {
         const model = createMemo(() => createDimensionSelectModel(choices()))
         return (
-          <Select
+          <SelectEntry
             label={label}
             items={model().items}
             value={model().value}

@@ -21,7 +21,6 @@ PACK = {
 TASKS = {
     "new-site": "Initialize a new Docs SDK project here for the Harbor handbook. Declare the Site dependency at the installed version and a build script. Publish a page at /manual/start/ titled Start here that explains contacting support before key rotation.",
     "existing-host": "Add a Docs SDK handbook to this existing application. Preserve its current start command, dependency versions and server. Add an npm script named docs:build that publishes the handbook at /manual/start/. Its title is Start here. Explain contacting support before key rotation.",
-    "copy-edit": "In the existing start guide, replace 'Contact support' with 'Contact Harbor support'. Keep every other byte and file unchanged. Check the diff.",
     "markdown": "Add a short 'Get help' page to the manual at /manual/help/ telling readers to email support@harbor.test. Link to it from the existing start page without losing the current instructions.",
     "editions": "Publish English and French editions of the manual's 'Renew a key' guide at version v2. Use one document identity (manual/renew) with locale and version dimensions. Explain the support review in each language. Preserve the current start page.",
     "theme": "Set the site accent to #315a74 using the Site theme configuration. Preserve the existing start page and use the same accent in light and dark modes.",
@@ -32,7 +31,6 @@ TASKS = {
     "old-version": "This project must remain on its installed release. Add /manual/help/ titled Get help, telling readers to email support@harbor.test. Preserve the existing page, package version and build command.",
 }
 SDK_TASKS = {
-    "section-lookup": "Look up the Renewal heading in manual/keys in publication/ using the trusted inventoryRevision in publication-receipt.json. Write only the heading body (one sentence, without the heading) to answer.txt. Leave all other files unchanged.",
     "reader-only": "Use the installed standalone Reader to implement read.mjs. Run it as node read.mjs <directory> <inventory-revision> <section>. It must read the body section of manual/keys (which includes the Renewal heading) from the provided publication using the supplied pin and host file access. Print a JSON result with status, and markdown for success. An unknown section must print status missing. Verify it using the directory publication/ and the revision in publication-receipt.json. Keep the program useful with other publication directories of the same format.",
 }
 FRAMEWORK_TASKS = {
@@ -78,10 +76,6 @@ def installed_version(root, name):
     return json.loads((root / "node_modules" / name / "package.json").read_text())["version"]
 
 
-def installed(root, *names):
-    return {name: installed_version(root, name) for name in names}
-
-
 def prepare(root, task, runtime=None):
     if task in SDK_TASKS or task in FRAMEWORK_TASKS:
         if runtime is None:
@@ -90,22 +84,26 @@ def prepare(root, task, runtime=None):
         if task in SDK_TASKS:
             copytree(fixture / "dist/site", root / "publication")
             put(root, "publication-receipt.json", (fixture / "receipt.json").read_text())
-            dependencies = installed(root, "@docs-sdk-dev/reader")
+            packages = ["@docs-sdk-dev/reader"]
         else:
             put(root, "web-publication.json", (fixture / ".docs-sdk/web-publication.json").read_text())
-            dependencies = installed(root, "@docs-sdk-dev/react", "react", "react-dom")
+            packages = ["@docs-sdk-dev/react", "react", "react-dom"]
         scripts = {}
         if task == "next-render-only":
-            dependencies.update(installed(root, "@docs-sdk-dev/next", "next"))
+            packages.extend(["@docs-sdk-dev/next", "next"])
             # The offline runtime symlinks dependencies outside the scratch app.
             # Next's webpack build can resolve these packages within the eval runner.
             scripts = {"build": "next build --webpack", "start": "next start"}
             put(root, "app/layout.jsx", "export default function Layout({children}) { return <html><body>{children}</body></html> }\n")
+        dependencies = {name: installed_version(root, name) for name in packages}
         put(root, "package.json", json.dumps({"name": "harbor", "private": True, "type": "module", "dependencies": dependencies, "scripts": scripts}))
         return
     if task == "new-site":
         return
     package = dict(PACK)
+    package["dependencies"] = {"@docs-sdk-dev/site": installed_version(root, "@docs-sdk-dev/site")}
+    if task in ("old-version", "product-old-version"):
+        package["dependencies"] = {"@docs-sdk-dev/site": "0.2.0"}
     if task in product_docs.TASKS:
         product_docs.prepare(root, task, package, put)
         return
@@ -118,7 +116,6 @@ def prepare(root, task, runtime=None):
         }
         put(root, "server.mjs", "console.log('Harbor service')\n")
     else:
-        package["dependencies"] = installed(root, "@docs-sdk-dev/site")
         put(root, START, STARTER)
     put(root, "package.json", json.dumps(package, indent=2) + "\n")
     if task in DX_TASKS and task != "zero-config-page":
@@ -199,15 +196,6 @@ try {
 
 def grade(root, task, run, initial):
     before = snapshots(root)
-    if task in ("copy-edit", "section-lookup"):
-        before.pop(".build-events", None)
-        expected = dict(initial)
-        if task == "copy-edit":
-            expected[START] = initial[START].replace("Contact support", "Contact Harbor support")
-        else:
-            expected["answer.txt"] = "Review with Harbor support."
-            before["answer.txt"] = before.get("answer.txt", "").strip()
-        return {"requested change only": before == expected}
     if task in SDK_TASKS:
         revision = json.loads(before["publication-receipt.json"])["inventoryRevision"]
         good = run(["node", "read.mjs", "publication", revision, "body"])

@@ -4,12 +4,11 @@
  * Docs search benchmark does. Sizes are positional: `bun run bench:search 1000 10000`.
  */
 import { buildSearchIndex, canonicalJson, createCompiler, searchRecords } from "@docs-sdk-dev/core"
-import { splitSearchIndex } from "@docs-sdk-dev/reader/search"
+import { createSearch, splitSearchIndex } from "@docs-sdk-dev/reader/search"
 import { searchFields } from "@docs-sdk-dev/web/search-contract"
 import { searchFiles } from "@docs-sdk-dev/site/adapter"
 import { createStaticSearchClient } from "@zbsearch/static"
 import { gzipSync } from "node:zlib"
-import { createSearch } from "@docs-sdk-dev/reader/search"
 const words = [
   "configure",
   "deploy",
@@ -45,7 +44,7 @@ for (const size of sizes) {
         title: `Feature ${index} guide`,
         file: `p${index}.md`,
         dimensions: { locale: "en" },
-      } as never),
+      }),
     ),
   )
   let start = performance.now()

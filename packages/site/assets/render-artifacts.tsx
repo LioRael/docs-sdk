@@ -245,6 +245,7 @@ export function createArtifactRenderer({
         usesPublishedAnnotations && body === artifact.html ? artifact.codeAnnotations : undefined,
       blocks: assets.codeBlocks?.get(body),
       sharedPalette: useBuiltInStyles && uiSdk,
+      deferTokens: !!assets.script,
       source: artifact.provenance[0]?.source,
     }).replace(
       /<details name="user-content-docs-disclosure-(\d+)"/g,

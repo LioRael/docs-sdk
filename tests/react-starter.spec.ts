@@ -37,6 +37,14 @@ test("the generated React host serves readable SSR and activates native controls
     await createProject(directory, { framework: "react" })
     await copyReferencePublication(directory, { publicWorkflow: true })
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
+    await writeFile(
+      join(directory, "content/guide/_meta.json"),
+      JSON.stringify({ pages: ["field", "introduction", "writing", "..."] }),
+    )
+    await writeFile(
+      join(directory, "content/guide/field.md"),
+      "---\nwhen: { inspectionMode: field }\n---\n\n# Field homepage\n\nInspect the station.\n",
+    )
     await appendFile(
       join(directory, "content/guide/introduction.md"),
       '\n## Installation\n\n```sh\nnpm install example\n```\n\nThe literal `</script>` remains readable after hydration.\n\n```sh title="Check"\nbun install\nbun run check\n```\n',
@@ -176,6 +184,15 @@ export default defineTheme({ slots: {
         }),
       )
       const markdownHeaders = { headers: { accept: "text/markdown" } }
+      for (const [query, title] of [
+        ["", "Introduction"],
+        [fieldQuery, "Field homepage"],
+      ]) {
+        const home = await page.request.get(origin + "/" + query, markdownHeaders)
+        expect(await home.text()).toContain("# " + title)
+        const agent = await page.request.get(origin + "/_docs/agent/" + query)
+        expect(await agent.json()).toMatchObject({ title })
+      }
       await expectConditionalDocument(
         await page.request.get(origin + fieldRoute, markdownHeaders),
         await page.request.get(origin + fieldRoute + fieldQuery, markdownHeaders),

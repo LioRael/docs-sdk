@@ -8357,74 +8357,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.lookup().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.lookup().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.lookup().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.lookup().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/next-server/DocsPublication::property:reader.projection"
       ],
       "from": "Select a portable projection for an explicit reading Context, or open an exact edition.",
       "value": "为显式的阅读上下文选择可移植投影，或打开确切的版本。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.projection().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.projection().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.projection().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.projection().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
     },
     {
       "path": [
@@ -8441,102 +8377,6 @@
       ],
       "from": "Read a document edition, section or rendered anchor. A heading reads its subsection and an independent\nsemantic anchor reads its projected block.",
       "value": "读取文档版本、章节或渲染后的锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.project().document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.project().document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.project().document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.project().document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.project().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.project().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.project().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.project().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.read(1).page.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.read(1).page.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.read(1).page.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next-server/DocsPublication::property:reader.read(1).page.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
     },
     {
       "path": [
@@ -8688,73 +8528,9 @@
       "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
     },
     {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.lookup().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.lookup().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.lookup().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.lookup().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
-    },
-    {
       "path": ["descriptions", "symbol:reference/next/DocsPublication::property:reader.projection"],
       "from": "Select a portable projection for an explicit reading Context, or open an exact edition.",
       "value": "为显式的阅读上下文选择可移植投影，或打开确切的版本。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.projection().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.projection().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.projection().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.projection().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
     },
     {
       "path": ["descriptions", "symbol:reference/next/DocsPublication::property:reader.route"],
@@ -8765,102 +8541,6 @@
       "path": ["descriptions", "symbol:reference/next/DocsPublication::property:reader.project"],
       "from": "Read a document edition, section or rendered anchor. A heading reads its subsection and an independent\nsemantic anchor reads its projected block.",
       "value": "读取文档版本、章节或渲染后的锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.project().document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.project().document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.project().document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.project().document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.project().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.project().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.project().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.project().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.read(1).page.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.read(1).page.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.read(1).page.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/next/DocsPublication::property:reader.read(1).page.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
     },
     {
       "path": [
@@ -10533,70 +10213,6 @@
       "value": "渲染由宿主授权边界选定的账户控件和状态。"
     },
     {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-client/Dimension::property:DocumentPicker().__0.document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-client/Dimension::property:DocumentPicker().__0.document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-client/Dimension::property:DocumentPicker().__0.document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-client/Dimension::property:DocumentPicker().__0.document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-client/DocumentDimensionPicker::property:().__0.document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-client/DocumentDimensionPicker::property:().__0.document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-client/DocumentDimensionPicker::property:().__0.document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-client/DocumentDimensionPicker::property:().__0.document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
-    },
-    {
       "path": ["descriptions", "symbol:reference/react-client/IslandResource::property:files"],
       "from": "The ordered static dependency closure, including the entry. Only pass resources the current view can read.",
       "value": "有序的静态依赖闭包，包含入口。只传入当前视图可读取的资源。"
@@ -10999,70 +10615,6 @@
       ],
       "from": "Published or composed view identity supplied by the embedding host.",
       "value": "由嵌入宿主提供的已发布或已组合视图标识。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-dimension-picker/Dimension::property:DocumentPicker().__0.document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-dimension-picker/Dimension::property:DocumentPicker().__0.document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-dimension-picker/Dimension::property:DocumentPicker().__0.document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-dimension-picker/Dimension::property:DocumentPicker().__0.document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-dimension-picker/DocumentDimensionPicker::property:().__0.document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-dimension-picker/DocumentDimensionPicker::property:().__0.document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者选定的文章头部自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-dimension-picker/DocumentDimensionPicker::property:().__0.document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/react-dimension-picker/DocumentDimensionPicker::property:().__0.document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
     },
     {
       "path": [
@@ -12963,6 +12515,31 @@
       "value": "在使用内容基础编译的索引上可用。"
     },
     {
+      "path": ["descriptions", "symbol:reference/reader/ManifestDocument"],
+      "from": "A document edition and its content projections in a published manifest.",
+      "value": "发布清单中的一个文档版本及其内容投影。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/ManifestDocument::property:meta"],
+      "from": "Validated user-defined metadata for structured consumers.",
+      "value": "经过验证的用户自定义元数据，供结构化使用方使用。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/ManifestDocument::property:showMetadata"],
+      "from": "Author-selected custom metadata fields for the article header.",
+      "value": "作者选定、显示在文章页头的自定义元数据字段。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/ManifestDocument::property:presentation"],
+      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
+      "value": "供 Web 宿主使用的布局指令，与自定义元数据无关。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/ManifestDocument::property:losses"],
+      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
+      "value": "M5 新增。各目标无法表达的内容，按章节列出。当所有目标都完整时不出现。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/reader/Manifest::property:agent"],
       "from": "Discovery artifacts for the public documentation interface.",
       "value": "面向公开文档接口的发现产物。"
@@ -13334,74 +12911,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.lookup().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.lookup().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.lookup().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.lookup().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/reader/contextualSearch::property:().reader.projection"
       ],
       "from": "Select a portable projection for an explicit reading Context, or open an exact edition.",
       "value": "为显式的阅读上下文选择可移植投影，或打开确切的版本。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.projection().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.projection().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.projection().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.projection().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
     },
     {
       "path": [
@@ -13418,102 +12931,6 @@
       ],
       "from": "Read a document edition, section or rendered anchor. A heading reads its subsection and an independent\nsemantic anchor reads its projected block.",
       "value": "读取文档版本、章节或已渲染锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.project().document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.project().document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.project().document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.project().document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.project().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.project().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.project().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.project().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.read(1).page.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.read(1).page.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.read(1).page.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/contextualSearch::property:().reader.read(1).page.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
     },
     {
       "path": ["descriptions", "symbol:reference/reader/contextualSearch::property:().from.meta"],
@@ -13573,74 +12990,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.lookup().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.lookup().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.lookup().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.lookup().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/reader/createDocumentSelector::property:().reader.projection"
       ],
       "from": "Select a portable projection for an explicit reading Context, or open an exact edition.",
       "value": "为显式的阅读上下文选择可移植投影，或打开确切的版本。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.projection().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.projection().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.projection().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.projection().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
     },
     {
       "path": [
@@ -13657,102 +13010,6 @@
       ],
       "from": "Read a document edition, section or rendered anchor. A heading reads its subsection and an independent\nsemantic anchor reads its projected block.",
       "value": "读取文档版本、章节或已渲染锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.project().document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.project().document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.project().document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.project().document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.project().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.project().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.project().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.project().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.read(1).page.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.read(1).page.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.read(1).page.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createDocumentSelector::property:().reader.read(1).page.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
     },
     {
       "path": ["descriptions", "symbol:reference/reader/createReader::property:().manifest.agent"],
@@ -13837,67 +13094,9 @@
       "value": "M3 中新增。本次构建的文档契约结果。"
     },
     {
-      "path": ["descriptions", "symbol:reference/reader/createReader::property:().lookup().meta"],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().lookup().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().lookup().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": ["descriptions", "symbol:reference/reader/createReader::property:().lookup().losses"],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
       "path": ["descriptions", "symbol:reference/reader/createReader::property:().projection"],
       "from": "Select a portable projection for an explicit reading Context, or open an exact edition.",
       "value": "为显式的阅读上下文选择可移植投影，或打开确切的版本。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().projection().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().projection().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().projection().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().projection().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
     },
     {
       "path": ["descriptions", "symbol:reference/reader/createReader::property:().route"],
@@ -13908,99 +13107,6 @@
       "path": ["descriptions", "symbol:reference/reader/createReader::property:().project"],
       "from": "Read a document edition, section or rendered anchor. A heading reads its subsection and an independent\nsemantic anchor reads its projected block.",
       "value": "读取文档版本、章节或已渲染锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().project().document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().project().document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().project().document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().project().document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
-      "path": ["descriptions", "symbol:reference/reader/createReader::property:().project().meta"],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().project().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().project().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().project().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().read(1).page.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().read(1).page.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().read(1).page.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/reader/createReader::property:().read(1).page.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
     },
     {
       "path": ["descriptions", "symbol:reference/reader/createSemanticLoader::property:().subject"],
@@ -15351,70 +14457,6 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-dimension-picker/Dimension::property:DocumentPicker().props.document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid-dimension-picker/Dimension::property:DocumentPicker().props.document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid-dimension-picker/Dimension::property:DocumentPicker().props.document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid-dimension-picker/Dimension::property:DocumentPicker().props.document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 中新增。各目标在每个章节中无法表达的内容。所有目标都完整时不提供。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid-dimension-picker/DocumentDimensionPicker::property:().props.document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "面向结构化使用方的已验证用户自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid-dimension-picker/DocumentDimensionPicker::property:().props.document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "由编写者选定的、用于文章页眉的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid-dimension-picker/DocumentDimensionPicker::property:().props.document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid-dimension-picker/DocumentDimensionPicker::property:().props.document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/solid-dimension-picker/createDimensionBehavior::property:().manifest.agent"
       ],
       "from": "Discovery artifacts for the public documentation interface.",
@@ -16068,70 +15110,9 @@
       "value": "代码块导入 `node_modules` 所在的文件夹。默认为当前工作目录。"
     },
     {
-      "path": ["descriptions", "symbol:reference/solid/DocsRuntime::property:reader.lookup().meta"],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.lookup().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.lookup().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.lookup().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
       "path": ["descriptions", "symbol:reference/solid/DocsRuntime::property:reader.projection"],
       "from": "Select a portable projection for an explicit reading Context, or open an exact edition.",
       "value": "为显式的阅读 Context 选择可移植投影，或打开确切的版本。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.projection().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.projection().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.projection().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.projection().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
     },
     {
       "path": ["descriptions", "symbol:reference/solid/DocsRuntime::property:reader.route"],
@@ -16144,160 +15125,6 @@
       "value": "读取文档版本、章节或渲染后的锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
     },
     {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.project().document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.project().document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.project().document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.project().document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.project().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.project().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.project().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.project().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.read(1).page.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.read(1).page.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.read(1).page.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:reader.read(1).page.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:resolvePage(2).document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:resolvePage(2).document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:resolvePage(2).document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocsRuntime::property:resolvePage(2).document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": ["descriptions", "symbol:reference/solid/DocumentState::property:document.meta"],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocumentState::property:document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/DocumentState::property:document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": ["descriptions", "symbol:reference/solid/DocumentState::property:document.losses"],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
       "path": ["descriptions", "symbol:reference/solid/NativeContent::property:rowOutlines"],
       "from": "Corresponds to rows, including the header at index zero.",
       "value": "对应各行，包括索引为零的表头。"
@@ -16308,73 +15135,9 @@
       "value": "固定修订版的 Reader，或用于已授权视图的显式适配器。"
     },
     {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.lookup().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.lookup().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.lookup().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.lookup().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
       "path": ["descriptions", "symbol:reference/solid/RuntimeReader::property:reader.projection"],
       "from": "Select a portable projection for an explicit reading Context, or open an exact edition.",
       "value": "为显式的阅读 Context 选择可移植投影，或打开确切的版本。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.projection().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.projection().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.projection().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.projection().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
     },
     {
       "path": ["descriptions", "symbol:reference/solid/RuntimeReader::property:reader.route"],
@@ -16385,102 +15148,6 @@
       "path": ["descriptions", "symbol:reference/solid/RuntimeReader::property:reader.project"],
       "from": "Read a document edition, section or rendered anchor. A heading reads its subsection and an independent\nsemantic anchor reads its projected block.",
       "value": "读取文档版本、章节或渲染后的锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.project().document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.project().document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.project().document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.project().document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.project().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.project().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.project().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.project().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.read(1).page.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.read(1).page.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.read(1).page.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/solid/RuntimeReader::property:reader.read(1).page.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
     },
     {
       "path": [
@@ -17705,38 +16372,6 @@
       "value": "读取文档版本、章节或渲染后的锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
     },
     {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-document/readDocumentBody::property:().page.document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-document/readDocumentBody::property:().page.document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-document/readDocumentBody::property:().page.document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-document/readDocumentBody::property:().page.document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
       "path": ["descriptions", "symbol:reference/web-document/sourceLabel::property:().__0.range"],
       "from": "1-based inclusive line range in the source.",
       "value": "来源中从 1 开始计数、包含两端的行范围。"
@@ -18204,74 +16839,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.lookup().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.lookup().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.lookup().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.lookup().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/web-runtime/DocsRuntime::property:reader.projection"
       ],
       "from": "Select a portable projection for an explicit reading Context, or open an exact edition.",
       "value": "为显式的阅读 Context 选择可移植投影，或打开确切的版本。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.projection().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.projection().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.projection().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.projection().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-runtime/DocsRuntime::property:reader.route"],
@@ -18284,259 +16855,9 @@
       "value": "读取文档版本、章节或渲染后的锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
     },
     {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.project().document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.project().document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.project().document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.project().document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.project().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.project().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.project().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.project().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.read(1).page.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.read(1).page.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.read(1).page.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:reader.read(1).page.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:resolvePage(2).document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:resolvePage(2).document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:resolvePage(2).document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocsRuntime::property:resolvePage(2).document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocumentState::property:document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocumentState::property:document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocumentState::property:document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/DocumentState::property:document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
       "path": ["descriptions", "symbol:reference/web-runtime/PageModel"],
       "from": "A serializable descriptor. Opening a page never reads an artifact.",
       "value": "可序列化的描述符。打开页面不会读取产物。"
-    },
-    {
-      "path": ["descriptions", "symbol:reference/web-runtime/PageModel::property:document.meta"],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/PageModel::property:document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/PageModel::property:document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": ["descriptions", "symbol:reference/web-runtime/PageModel::property:document.losses"],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/PageResolution::property:document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/PageResolution::property:document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/PageResolution::property:document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/PageResolution::property:document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/ResolvedDocument::property:document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/ResolvedDocument::property:document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/ResolvedDocument::property:document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/ResolvedDocument::property:document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-runtime/RuntimeReader"],
@@ -18546,74 +16867,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.lookup().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.lookup().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.lookup().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.lookup().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/web-runtime/RuntimeReader::property:reader.projection"
       ],
       "from": "Select a portable projection for an explicit reading Context, or open an exact edition.",
       "value": "为显式的阅读 Context 选择可移植投影，或打开确切的版本。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.projection().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.projection().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.projection().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.projection().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-runtime/RuntimeReader::property:reader.route"],
@@ -18627,102 +16884,6 @@
       ],
       "from": "Read a document edition, section or rendered anchor. A heading reads its subsection and an independent\nsemantic anchor reads its projected block.",
       "value": "读取文档版本、章节或渲染后的锚点。标题读取其子章节，独立的语义锚点读取其投影块。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.project().document.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.project().document.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.project().document.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.project().document.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.project().meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.project().showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.project().presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.project().losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.read(1).page.meta"
-      ],
-      "from": "Validated user-defined metadata for structured consumers.",
-      "value": "经过验证的用户自定义元数据，供结构化使用方读取。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.read(1).page.showMetadata"
-      ],
-      "from": "Author-selected custom metadata fields for the article header.",
-      "value": "作者为文章头部选定的自定义元数据字段。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.read(1).page.presentation"
-      ],
-      "from": "Layout instructions consumed by Web hosts independently of custom metadata.",
-      "value": "供 Web 宿主使用的布局指令，独立于自定义元数据。"
-    },
-    {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-runtime/RuntimeReader::property:reader.read(1).page.losses"
-      ],
-      "from": "Added in M5. What each target could not express, per section. Absent when every target is complete.",
-      "value": "M5 新增。各目标在每个章节中无法表达的内容。所有目标都完整时不出现。"
     },
     {
       "path": [
@@ -20055,14 +18216,6 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/DocsArticle::property:().__0.editionList"
-      ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/react-server/DocsArticle::property:().__0.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
@@ -20071,10 +18224,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/DocsArticleProps::property:dimensionControls().options.entry"
+        "symbol:reference/react-server/DocsArticle::property:().__0.editionList"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20095,10 +18248,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/DocsArticleProps::property:editionList"
+        "symbol:reference/react-server/DocsArticleProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20111,10 +18264,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/DocsLayoutProps::property:dimensionControls().options.entry"
+        "symbol:reference/react-server/DocsArticleProps::property:editionList"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20135,10 +18288,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/DocsRegion::property:().__0.editionList"
+        "symbol:reference/react-server/DocsLayoutProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20151,10 +18304,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/DocsRegionProps::property:dimensionControls().options.entry"
+        "symbol:reference/react-server/DocsRegion::property:().__0.editionList"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20175,10 +18328,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/DocsRegionProps::property:editionList"
+        "symbol:reference/react-server/DocsRegionProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20191,7 +18344,7 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/DocsRegionProps::property:override().props.editionList"
+        "symbol:reference/react-server/DocsRegionProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
       "value": "为当前页面已发布的每种版次组合渲染直达链接。"
@@ -20207,18 +18360,18 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/ReactDocsTheme::property:navigationPreset"
+        "symbol:reference/react-server/DocsRegionProps::property:override().props.editionList"
       ],
-      "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/ThemeRegionProps::property:dimensionControls().options.entry"
+        "symbol:reference/react-server/ReactDocsTheme::property:navigationPreset"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Default navigation preset for this Site theme. The project configuration can override it.",
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -20239,10 +18392,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-server/ThemeRegionProps::property:editionList"
+        "symbol:reference/react-server/ThemeRegionProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20251,6 +18404,14 @@
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
       "value": "在插槽或自定义布局中渲染具名导航视图。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/ThemeRegionProps::property:editionList"
+      ],
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20279,14 +18440,6 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/DocsArticle::property:().__0.editionList"
-      ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/react-theme/DocsArticle::property:().__0.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
@@ -20295,10 +18448,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/DocsArticleProps::property:dimensionControls().options.entry"
+        "symbol:reference/react-theme/DocsArticle::property:().__0.editionList"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20319,10 +18472,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/DocsArticleProps::property:editionList"
+        "symbol:reference/react-theme/DocsArticleProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20335,10 +18488,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/DocsLayoutProps::property:dimensionControls().options.entry"
+        "symbol:reference/react-theme/DocsArticleProps::property:editionList"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20359,10 +18512,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/DocsRegion::property:().__0.editionList"
+        "symbol:reference/react-theme/DocsLayoutProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20375,10 +18528,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/DocsRegionProps::property:dimensionControls().options.entry"
+        "symbol:reference/react-theme/DocsRegion::property:().__0.editionList"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20399,10 +18552,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/DocsRegionProps::property:editionList"
+        "symbol:reference/react-theme/DocsRegionProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20415,7 +18568,7 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/DocsRegionProps::property:override().props.editionList"
+        "symbol:reference/react-theme/DocsRegionProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
       "value": "为当前页面已发布的每种版次组合渲染直达链接。"
@@ -20431,18 +18584,18 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/ReactDocsTheme::property:navigationPreset"
+        "symbol:reference/react-theme/DocsRegionProps::property:override().props.editionList"
       ],
-      "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/ThemeRegionProps::property:dimensionControls().options.entry"
+        "symbol:reference/react-theme/ReactDocsTheme::property:navigationPreset"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Default navigation preset for this Site theme. The project configuration can override it.",
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -20463,10 +18616,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/react-theme/ThemeRegionProps::property:editionList"
+        "symbol:reference/react-theme/ThemeRegionProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20475,6 +18628,14 @@
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
       "value": "在插槽或自定义布局中渲染具名导航视图。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/ThemeRegionProps::property:editionList"
+      ],
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20560,14 +18721,6 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/DocsArticle::property:().props.editionList"
-      ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/solid-theme/DocsArticle::property:().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
@@ -20576,10 +18729,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/DocsArticleProps::property:dimensionControls().options.entry"
+        "symbol:reference/solid-theme/DocsArticle::property:().props.editionList"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20600,10 +18753,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/DocsArticleProps::property:editionList"
+        "symbol:reference/solid-theme/DocsArticleProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20616,10 +18769,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/DocsLayoutProps::property:dimensionControls().options.entry"
+        "symbol:reference/solid-theme/DocsArticleProps::property:editionList"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20640,10 +18793,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/DocsRegion::property:().props.editionList"
+        "symbol:reference/solid-theme/DocsLayoutProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20656,10 +18809,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/DocsRegionProps::property:dimensionControls().options.entry"
+        "symbol:reference/solid-theme/DocsRegion::property:().props.editionList"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20680,10 +18833,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/DocsRegionProps::property:editionList"
+        "symbol:reference/solid-theme/DocsRegionProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20696,7 +18849,7 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/DocsRegionProps::property:override().props.editionList"
+        "symbol:reference/solid-theme/DocsRegionProps::property:editionList"
       ],
       "from": "Render direct links to every published combination for this page.",
       "value": "为当前页面已发布的每种版次组合渲染直达链接。"
@@ -20712,18 +18865,18 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/SolidDocsTheme::property:navigationPreset"
+        "symbol:reference/solid-theme/DocsRegionProps::property:override().props.editionList"
       ],
-      "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/ThemeDimensionOptions::property:entry"
+        "symbol:reference/solid-theme/SolidDocsTheme::property:navigationPreset"
       ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "from": "Default navigation preset for this Site theme. The project configuration can override it.",
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -20744,7 +18897,7 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/ThemeRegionProps::property:dimensionControls().options.entry"
+        "symbol:reference/solid-theme/ThemeDimensionOptions::property:entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
       "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
@@ -20768,10 +18921,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/solid-theme/ThemeRegionProps::property:editionList"
+        "symbol:reference/solid-theme/ThemeRegionProps::property:dimensionControls().options.entry"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20780,6 +18933,14 @@
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
       "value": "在插槽或自定义布局中渲染具名导航视图。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/ThemeRegionProps::property:editionList"
+      ],
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20813,14 +18974,6 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/web-theme/DocsArticleProps::property:dimensionControls().options.entry"
-      ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/web-theme/DocsArticleProps::property:dimensionControls().options.presentation"
       ],
       "from": "The display of a published edition dimension. Reading preferences use their own control.",
@@ -20835,9 +18988,12 @@
       "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
-      "path": ["descriptions", "symbol:reference/web-theme/DocsArticleProps::property:editionList"],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/DocsArticleProps::property:dimensionControls().options.entry"
+      ],
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20848,12 +19004,9 @@
       "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-theme/DocsLayoutProps::property:dimensionControls().options.entry"
-      ],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+      "path": ["descriptions", "symbol:reference/web-theme/DocsArticleProps::property:editionList"],
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -20874,7 +19027,7 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/web-theme/DocsRegionProps::property:dimensionControls().options.entry"
+        "symbol:reference/web-theme/DocsLayoutProps::property:dimensionControls().options.entry"
       ],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
       "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
@@ -20896,6 +19049,22 @@
       "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/DocsRegionProps::property:dimensionControls().options.entry"
+      ],
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/DocsRegionProps::property:navigationView"
+      ],
+      "from": "Render a named navigation view in a slot or custom layout.",
+      "value": "在插槽或自定义布局中渲染具名导航视图。"
+    },
+    {
       "path": ["descriptions", "symbol:reference/web-theme/DocsRegionProps::property:editionList"],
       "from": "Render direct links to every published combination for this page.",
       "value": "为当前页面已发布的每种版次组合渲染直达链接。"
@@ -20903,7 +19072,7 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/web-theme/DocsRegionProps::property:navigationView"
+        "symbol:reference/web-theme/DocsRegionProps::property:override().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
       "value": "在插槽或自定义布局中渲染具名导航视图。"
@@ -20919,23 +19088,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/web-theme/DocsRegionProps::property:override().props.navigationView"
-      ],
-      "from": "Render a named navigation view in a slot or custom layout.",
-      "value": "在插槽或自定义布局中渲染具名导航视图。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/web-theme/NativeDocsTheme::property:navigationPreset"
       ],
       "from": "Default navigation preset for this Site theme. The project configuration can override it.",
       "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
-    },
-    {
-      "path": ["descriptions", "symbol:reference/web-theme/ThemeDimensionOptions::property:entry"],
-      "from": "Offer the published editions of this document when the current page has no edition switcher.",
-      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20954,10 +19110,7 @@
       "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-theme/ThemeRegionProps::property:dimensionControls().options.entry"
-      ],
+      "path": ["descriptions", "symbol:reference/web-theme/ThemeDimensionOptions::property:entry"],
       "from": "Offer the published editions of this document when the current page has no edition switcher.",
       "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
@@ -20978,9 +19131,12 @@
       "value": "启用后，不可用的版次会显示为禁用选项。"
     },
     {
-      "path": ["descriptions", "symbol:reference/web-theme/ThemeRegionProps::property:editionList"],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/ThemeRegionProps::property:dimensionControls().options.entry"
+      ],
+      "from": "Offer the published editions of this document when the current page has no edition switcher.",
+      "value": "当前页面没有版次切换器时，列出指定文档已发布的各个版次。"
     },
     {
       "path": [
@@ -20991,12 +19147,9 @@
       "value": "在插槽或自定义布局中渲染具名导航视图。"
     },
     {
-      "path": [
-        "descriptions",
-        "symbol:reference/web-theme/composeNativeTheme::property:().overrides.navigationPreset"
-      ],
-      "from": "Default navigation preset for this Site theme. The project configuration can override it.",
-      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
+      "path": ["descriptions", "symbol:reference/web-theme/ThemeRegionProps::property:editionList"],
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -21009,10 +19162,10 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/web-theme/composeThemeLayers::property:().render().props.editionList"
+        "symbol:reference/web-theme/composeNativeTheme::property:().overrides.navigationPreset"
       ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
+      "from": "Default navigation preset for this Site theme. The project configuration can override it.",
+      "value": "此 Site 主题的默认导航预设。项目配置可以覆盖它。"
     },
     {
       "path": [
@@ -21021,6 +19174,14 @@
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
       "value": "在插槽或自定义布局中渲染具名导航视图。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/composeThemeLayers::property:().render().props.editionList"
+      ],
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [
@@ -21049,18 +19210,18 @@
     {
       "path": [
         "descriptions",
-        "symbol:reference/web-theme/resolveThemeRegion::property:()().props.editionList"
-      ],
-      "from": "Render direct links to every published combination for this page.",
-      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
-    },
-    {
-      "path": [
-        "descriptions",
         "symbol:reference/web-theme/resolveThemeRegion::property:()().props.navigationView"
       ],
       "from": "Render a named navigation view in a slot or custom layout.",
       "value": "在插槽或自定义布局中渲染具名导航视图。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/resolveThemeRegion::property:()().props.editionList"
+      ],
+      "from": "Render direct links to every published combination for this page.",
+      "value": "为当前页面已发布的每种版次组合渲染直达链接。"
     },
     {
       "path": [

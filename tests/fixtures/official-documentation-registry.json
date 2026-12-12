@@ -6,6 +6,7 @@
     {
       "name": "@docs-sdk-dev/astro",
       "version": "0.8.1",
+      "integrity": "sha512-qP27LBFczWLoOZOoKLCvRTd8ibURmoa0P8Kzi56KgbzU4fOt90pSWC/QeALERhD4sKcxNBLUDkGTVDdAy+DxSQ==",
       "entries": {
         "@docs-sdk-dev/astro": {
           "docsAstro": "f1715803cec2613ebc8dd24645b3fd59e39eda984641ca2dc8dc594a3acba4c5"
@@ -19,6 +20,7 @@
     {
       "name": "@docs-sdk-dev/cli",
       "version": "0.8.1",
+      "integrity": "sha512-q1T6QzBanRCYIV0pHfoTpCW+ohRdnA0VTCvSNA/D2bpJWsu4qAD4dqkv9jtBTCWCbafFzkF3hcG5gV+remRU4A==",
       "entries": {
         "@docs-sdk-dev/cli": {
           "Command": "3f0c8d59753ca8ff441a8b24e4397749751c68cc675c4aef23a859196018d7b5",
@@ -79,6 +81,7 @@
     {
       "name": "@docs-sdk-dev/core",
       "version": "0.8.1",
+      "integrity": "sha512-O6nbpHoD5jGoTK4aENRzzIEff5np+WfCIO2z8jRdoW8m/ElbfTgBKdUk6JvmZlEpdfLuGN1t9cpqc+rSWVzyow==",
       "entries": {
         "@docs-sdk-dev/core": {
           "AccessDefinition": "02f1d6e578585f086a847f15d7aee40fd1f3a742438ccf35a0d89706a7f655b3",
@@ -863,6 +866,7 @@
     {
       "name": "@docs-sdk-dev/linker",
       "version": "0.8.1",
+      "integrity": "sha512-og3E1DNeRqIJYisL4Pe51xjIwr0GZmtBCZ4NJ23otaWPHuXdM6BNmf19xMVnc9WL+iQsx40+w/r8pvnQmwH8SA==",
       "entries": {
         "@docs-sdk-dev/linker": {
           "ImportGap": "6e6689c1694ecf4890503efe2552c1351874355e69d26784ddce413c73080625",
@@ -889,6 +893,7 @@
     {
       "name": "@docs-sdk-dev/next",
       "version": "0.8.1",
+      "integrity": "sha512-BTibGnGTpKUNjZMuaRUyj28+WVweL1eWpANgTYwY9U8VuOcrYq92igYGpv8P7iQLomeAvKXkxsJVA1lSkX6YsQ==",
       "entries": {
         "@docs-sdk-dev/next": {
           "DocsDevRefresh": "7c01fd7f0fa1c2ae3feef7cff40ca0714e4b981960550ed5373db2f2cfeb4381",
@@ -940,6 +945,7 @@
     {
       "name": "@docs-sdk-dev/node",
       "version": "0.8.1",
+      "integrity": "sha512-4H8sMctQ0w0h66RTXzgUaN2WSd9oFNzjM9sHoDR1j+ApQmsy2D/AtW/9Y654gSwING4F4TElPsB7v4z9YqYZxQ==",
       "entries": {
         "@docs-sdk-dev/node": {
           "DerivationReportOptions": "9696a601f5058606bdbc56cf7866b49c5781e0760fe56c57f043bad53ff135e2",
@@ -1029,6 +1035,7 @@
     {
       "name": "@docs-sdk-dev/openapi",
       "version": "0.8.1",
+      "integrity": "sha512-a3u/4uB65zAf+4Z38zyMmY0tKj5FQGrcO+7juog0ZChveOvzCo0TT5FkVJSX3QH1yciyJ4mCzUWg1eaLNHeqsw==",
       "entries": {
         "@docs-sdk-dev/openapi": {
           "ApiOperation": "9fc9dd1517cc1ed10f22f71f146db1cc53667781ebc7cb4355592cad1e24f965",
@@ -1080,6 +1087,7 @@
     {
       "name": "@docs-sdk-dev/react",
       "version": "0.8.1",
+      "integrity": "sha512-nlOPaQe+aKebGL/vBhBZHSH3FEWvoMjXxKD38xPGvIUPBVvv5d+rV3Z8C/tswNxkIxW7+lR41Ydu6dzbAYk0Vw==",
       "entries": {
         "@docs-sdk-dev/react/access": {
           "DocsAccess": "044590c2f04a1143aa370a5c05cd4ac6378f033435ad289907133c85477bb667",
@@ -1523,6 +1531,7 @@
     {
       "name": "@docs-sdk-dev/reader",
       "version": "0.8.1",
+      "integrity": "sha512-zfJpAA0oHvFvh7wPN6AIdr8r1nRjuR4QW0epSQ5WwLgbT+Gq4Q++42Qt9LuuEIandAXxvnkj5Vu3hZZpX9GpFg==",
       "entries": {
         "@docs-sdk-dev/reader": {
           "ArtifactInventory": "ed917ffb80cd6ff1b6e2c8584a2053f8e3903daa75a2154be307b6e29460fe7e",
@@ -1883,6 +1892,7 @@
     {
       "name": "@docs-sdk-dev/site",
       "version": "0.8.1",
+      "integrity": "sha512-zf8Dh57u2Yw/77SLm2G+S3QyfEMsfFflhyCA1RVWaGcmJYv4TttvnR+Dl/DpB45+cqRcNBh1QVnGZZHm5s8U1g==",
       "entries": {
         "@docs-sdk-dev/site": {
           "buildSite": "cd5f11147032862d3cbbe8c7833f5780f330aa7093a5a1e35780fea79150b54e",
@@ -1979,6 +1989,7 @@
     {
       "name": "@docs-sdk-dev/solid",
       "version": "0.8.1",
+      "integrity": "sha512-e65bIGmYXOYt7/uXrfgVg6qYeKqpIPPgvqE2OV1EDlwWMYks4LV7Wxru25m6fjqtDaF6aKwklIEF55ZMGST8KQ==",
       "entries": {
         "@docs-sdk-dev/solid": {
           "Content": "92e501904f2001567286b1d439e422bf202b6bef47014cc8b28b899ac65e3cde",
@@ -2315,6 +2326,7 @@
     {
       "name": "@docs-sdk-dev/typescript",
       "version": "0.8.1",
+      "integrity": "sha512-CSxloRJRycV0y1NByIiBH71tC0wEFfD8KRnFiHPff39SWHfbKHi1rSm6Z44kTemSYy0URiqnYM8th/LFwmtobQ==",
       "entries": {
         "@docs-sdk-dev/typescript": {
           "ComponentEntityIds": "7bfd16475922b4c92f50f3febd505ced8f25e1883e7d138562e68bc91e022e69",
@@ -2360,6 +2372,7 @@
     {
       "name": "@docs-sdk-dev/vite",
       "version": "0.8.1",
+      "integrity": "sha512-Lu2r1iBMmNA86Uquj//gSIxA0WHKdzgBvjjIudLqEPpqF/9CAoDymP+6VsUr8hP5nCEVaUEQmBOZz4a80qyG9Q==",
       "entries": {
         "@docs-sdk-dev/vite": {
           "DocsPluginOptions": "e3ec8bc4bcc7e1a4857fd98172951d16e4fd8e4fb92640c717f45c82f2afeb78",
@@ -2371,6 +2384,7 @@
     {
       "name": "@docs-sdk-dev/web",
       "version": "0.8.1",
+      "integrity": "sha512-OvJ4Itrz853FJfWRM7pYsUTL3Cy0VCW9PoSVi0S0Udg4g/IGGwvr8XOlgk4hV9ObOFauKkoo1ZUdeB6yLX5NIw==",
       "entries": {
         "@docs-sdk-dev/web/agent": {
           "DocumentTarget": "589f096d1303aaad25293de34e527988338831ed9dfedd427c610aedf3d85302",
@@ -2848,6 +2862,7 @@
     {
       "name": "create-docs-sdk",
       "version": "0.8.1",
+      "integrity": "sha512-yHTZ4MuSPKMhrwl9jZtxORjAVDLIpEfVhZGCwjCEh7khXjw7QL/CG5GaLLLRpScjA0DUTEyHlArZSaAyk4FNAg==",
       "entries": {
         "create-docs-sdk": {
           "SiteRenderer": "6e0bbcb649b959f7938dcbbedf5b78d6785c56753114d98c6e6f06131b9fe9a6",

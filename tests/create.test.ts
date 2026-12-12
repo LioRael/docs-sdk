@@ -15,8 +15,13 @@ test("create-docs-sdk creates a type-checkable starter and refuses to overwrite 
     await assert.rejects(readFile(join(root, "docs.config.ts")), { code: "ENOENT" })
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as {
       name: string
+      devDependencies: { vite: string }
     }
     assert.equal(pkg.name, "my-docs")
+    const site = JSON.parse(await readFile("packages/site/package.json", "utf8")) as {
+      dependencies: { vite: string }
+    }
+    assert.equal(pkg.devDependencies.vite, site.dependencies.vite)
     await symlink(resolve(checkout, "node_modules"), join(root, "node_modules"), "dir")
     execFileSync(
       process.execPath,

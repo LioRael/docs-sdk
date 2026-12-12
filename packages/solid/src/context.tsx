@@ -47,6 +47,14 @@ function Preference(props: DimensionPreferenceProps & { leading?: JSX.Element })
         <span class={drawer() ? "docs-mobile-menu-label" : undefined}>{props.label}</span>
       )}
       <ul class="docs-preference-fallback" data-docs-dimension-label={props.label}>
+        {props.available === false &&
+          props.placement === "header" &&
+          !props.choices.some((choice) => choice.current) && (
+            <li>
+              {props.leading}
+              <span data-slot="edition-choice" />
+            </li>
+          )}
         {props.choices
           .filter((choice) => choice.current)
           .map((choice) => (

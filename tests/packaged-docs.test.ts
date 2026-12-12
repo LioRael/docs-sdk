@@ -34,6 +34,17 @@ test("SDK packages ship their current product guides with relative links", async
     const otherHosts = ["solid", "react", "next"].filter((name) => name !== framework)
     assert.ok(otherHosts.every((name) => !guide.includes(`--framework ${name}`)))
   }
+  const site = manuals.get("site")
+  assert.ok(site)
+  const index = site.get("index.md")!
+  for (const guide of ["authoring", "editions", "search", "navigation", "appearance"])
+    for (const prefix of ["", "zh-CN/"]) {
+      const path = `${prefix}site/${guide}.md`
+      assert.ok(index.includes(`(./${path})`) && site.get(path)?.trim(), path)
+    }
+  assert.ok(
+    [...site.values()].reduce((bytes, text) => bytes + Buffer.byteLength(text), 0) < 128 * 1024,
+  )
 })
 
 test("the Git-installed Skills have reachable references and use supported CLI commands", async () => {
@@ -58,6 +69,12 @@ test("the Git-installed Skills have reachable references and use supported CLI c
       Buffer.byteLength(contents.get("SKILL.md")!) <= 2048,
       `Move task-specific detail out of ${name}/SKILL.md`,
     )
+    if (name === "docs-site")
+      for (const path of ["SKILL.md", "references/site.md"]) {
+        const source = contents.get(path)!
+        assert.ok(source.includes("node_modules/@docs-sdk-dev/site/docs/index.md"))
+        assert.ok(source.includes("https://docs-sdk.dev/content/site/authoring/index.md"))
+      }
     const followed = new Set<string>()
     function follow(path: string) {
       if (followed.has(path)) return

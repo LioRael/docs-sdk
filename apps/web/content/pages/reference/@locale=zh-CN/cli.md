@@ -49,7 +49,9 @@ description: "查找已安装的命令，核对操作的 schema，并选择适�
 
 ### 查询远程发布物 [#query-a-remote-publication]
 
-远程服务器用产物清单验证字节，可固定到确切发布物，而无需加载项目代码。`docs_read` 读取文档、章节和标题。存在搜索索引时提供 `docs_search` 和 `docs_context`，存在语义索引时提供 `semantic_entity` 和 `semantic_trace`。要取得原章节或指定版本时，可将 Context 返回的引用传给 `docs_read`。
+远程服务器用产物清单验证字节，可固定到确切发布物，而无需加载项目代码。`docs_read` 读取文档、章节和标题。存在搜索索引时提供 `docs_search` 和 `docs_context`，存在语义索引时提供 `semantic_entity` 和 `semantic_trace`。只需要首条摘录时，向 `docs_context` 传入 `limit: 1`，或运行 `docs context "你的问题" --limit 1`。默认最多返回三条。
+
+要读取完整章节或标题下的原文，向 `docs_read` 传入 `{ citation: results[0].citation }`，其中引用取自 `docs_context` 或 `docs_search` 的返回值。保留引用中的版本、路由和修订信息。构建或产物清单发生变化时，读取会失败。重新查询即可获取新发布物的引用。本地服务器需要启用 `--advanced` 才能使用 `docs_read`。
 
 已捕获示例的检查及回执见[生成并验证示例资源](/zh-CN/sdk/resource-generation/)。
 

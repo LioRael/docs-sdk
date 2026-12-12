@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises"
 import { extname, relative, resolve, sep } from "node:path"
 import { gzipSync } from "node:zlib"
 
+/** @type {Record<string, string>} */
 const mime = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -12,11 +13,17 @@ const mime = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
 }
+/**
+ * @param {string} directory
+ * @param {{ cacheControl?: (path: string) => string }} [options]
+ */
 export async function serve(directory, { cacheControl = () => "no-store" } = {}) {
   const root = resolve(directory)
+  /** @type {Map<string, Buffer>} */
   const assets = new Map()
   const server = createServer(async (request, response) => {
     try {
+      if (!request.url) throw new Error("Expected a request URL.")
       const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname)
       if (path === "/favicon.ico") {
         response.writeHead(204).end()
@@ -52,5 +59,7 @@ export async function serve(directory, { cacheControl = () => "no-store" } = {})
   })
   server.listen(0, "127.0.0.1")
   await once(server, "listening")
-  return { server, origin: "http://127.0.0.1:" + server.address().port }
+  const address = server.address()
+  if (!address || typeof address === "string") throw new Error("Expected a local TCP server.")
+  return { server, origin: "http://127.0.0.1:" + address.port }
 }
