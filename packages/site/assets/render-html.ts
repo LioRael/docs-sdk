@@ -1,6 +1,7 @@
 import { parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 
+import type { ExampleVariant } from "@docs-sdk-dev/core"
 import type { OutlineContribution } from "@docs-sdk-dev/reader"
 
 export function exampleInstallationOutline(
@@ -175,6 +176,32 @@ export function prepareExampleFrames(
         const attributes = Object.fromEntries(host.attrs.map(({ name, value }) => [name, value]))
         const markup = preview(attributes)
         const nodes = markup ? parseFragment(markup.frame).childNodes : []
+        const variants = attributes["data-docs-example-variants"]
+          ? (JSON.parse(attributes["data-docs-example-variants"]) as ExampleVariant[])
+          : undefined
+        // A real first frame replaces portable prose, even while a browser module is loading.
+        // Keep fallbacks for activation-only and mixed previews; Markdown is published separately.
+        if (
+          nodes.length &&
+          (!variants ||
+            variants.every((variant) => !variant.resource && variant.serverPreview !== false))
+        ) {
+          node.attrs.push({ name: "data-docs-example-snapshot-only", value: "" })
+          node.childNodes = node.childNodes.filter(
+            (child) =>
+              !(
+                "attrs" in child &&
+                child.attrs.some(({ name }) => name === "data-docs-example-fallback")
+              ),
+          )
+          host.attrs = host.attrs.filter(({ name }) => name !== "data-docs-example-group-fallback")
+          const serialized = host.attrs.find(({ name }) => name === "data-docs-example-variants")
+          if (serialized && variants) {
+            serialized.value = JSON.stringify(
+              variants.map(({ fallbackHtml: _html, markdown: _markdown, ...variant }) => variant),
+            )
+          }
+        }
         for (const child of [status!, ...nodes]) child.parentNode = node
         node.childNodes.unshift(status!, ...nodes)
         if (markup?.after) {
