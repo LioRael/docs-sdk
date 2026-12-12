@@ -5,6 +5,11 @@
   --landing-panel-padding: clamp(24px, 3vw, 48px);
 }
 
+.landing .landing-desktop-frame {
+  justify-self: end;
+  margin-inline-end: calc(-3% - var(--landing-desktop-gutter));
+}
+
 .landing :is(h2, p, ul, figure, pre) {
   margin: 0;
 }
