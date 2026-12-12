@@ -4,7 +4,7 @@
   color: var(--docs-color-text, currentColor);
 }
 
-.framework-demo > button {
+.framework-demo > :is(button, [data-docs-segmented-control]) {
   justify-self: start;
 }
 
