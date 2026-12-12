@@ -88,7 +88,7 @@ export default defineTheme({
 })
 ```
 
-React 从 `@docs-sdk-dev/react/theme` 导入同一组 API。品牌、头部和导航插槽位于 Site 的持久布局中。组件在不同文档间渲染相同标记时，可用 `staticRegion` 标记。正文和目录插槽跟随当前文档。默认 Site 支持在软导航时更新页面作用域的样式和令牌。更换持久布局内容或使用自定义布局时，可能需要整页加载。
+React 从 `@docs-sdk-dev/react/theme` 导入同一组 API。品牌、头部和导航插槽位于 Site 的持久布局中。组件在不同文档间渲染相同标记时，可用 `staticRegion` 标记。正文和目录插槽跟随当前文档。在默认 Solid Site 上，`header.dimensions` 和 `navigation.drawer` 也可以随文档更新，因为它们已在局部更新的导航区域内。默认 Site 支持在软导航时更新页面作用域的样式和令牌。更换持久布局内容或使用自定义布局时，可能需要整页加载。
 
 Site 把当前可用的版本、偏好和语言控件放在 `navigation.filters` 中。将插槽设为 `null` 可以隐藏自动控件，通过 `dimensionControls?.("header", "framework")` 可以放置指定维度。令牌预设控制外观。Solid 站点可使用 `site.theme.skin: "fumadocs"` 选择 Fumadocs 外观。
 

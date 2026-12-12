@@ -1917,7 +1917,23 @@ function defaultHtmlPage(
   // An ArticleHeader renders inside the article region, which soft navigation replaces with the next page's, and a
   // static region adds the same markup on every page.
   const softNavigation =
-    !auth?.dynamic && builtIn && !bare && !customLayout && themeSupportsSoftNavigation(theme)
+    !auth?.dynamic &&
+    builtIn &&
+    !bare &&
+    !customLayout &&
+    themeSupportsSoftNavigation({
+      ...theme,
+      slots: {
+        ...theme.slots,
+        // The Islands header patches header-preferences on each document.
+        ...(islandsSite && { "header.dimensions": null }),
+        // These drawer branches render the slot inside the patched mobile-sidebar.
+        ...(islandsSite &&
+          (products || sidebarView || automaticSidebar) && {
+            "navigation.drawer": null,
+          }),
+      },
+    })
   const restoreReading = softNavigation && islands
   const PageLayout = localLayout ?? (fumadocs ? DefaultPageLayout : undefined)
   const themeLayoutContent = Layout

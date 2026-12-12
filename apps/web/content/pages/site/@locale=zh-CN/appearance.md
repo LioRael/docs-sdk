@@ -235,15 +235,7 @@ export async function openAskHandler(directory: string, inventoryRevision: strin
 
 ## 在代码块中显示类型 [#show-types-in-code-blocks]
 
-`twoslashTheme` 会在代码块中显示 TypeScript 类型。读者把指针移到标识符上，即可看到它的类型和文档。使用前，需要在 `@docs-sdk-dev/solid` 旁安装 `@docs-sdk-dev/typescript`：
-
-```tsx twoslash
-import { defineTheme } from "@docs-sdk-dev/solid/theme"
-import { twoslashTheme } from "@docs-sdk-dev/solid/twoslash"
-import "@docs-sdk-dev/solid/twoslash.css"
-
-export default defineTheme({ extends: twoslashTheme() })
-```
+TwoSlash 是代码标注 Extension，不需要替换主题，也不用在 `site/theme.tsx` 导入样式。先运行 `docs add twoslash` 审查激活文件，再运行 `docs add twoslash --apply <review>` 写入 `content/extensions/twoslash.extension.ts`。项目需要安装 `@docs-sdk-dev/typescript`。 如果之前用的是 `twoslashTheme()`，启用 Extension 后移除旧的主题配置和专用样式导入，不要同时启用两种入口。
 
 在需要显示类型的 TypeScript 或 JavaScript 代码块的围栏上加上 `twoslash`：
 
@@ -283,7 +275,7 @@ await buildNext(process.argv.slice(2), ".next", output, options)
 
 在根布局中导入 `@docs-sdk-dev/react/twoslash.css`，为类型和提示框添加样式。
 
-所有选项见 [Twoslash 插件 API](/reference/api/solid-twoslash/)。
+所有选项见 [TwoSlash 扩展选项](/reference/api/site-plugin-twoslash/)。
 
 ## 在 React 和 Next 中使用插件 [#use-the-plugins-in-react-and-next]
 
