@@ -164,21 +164,18 @@ function readInline(
         parts.push({ value: "\n", mark: "break" })
         continue
       }
-      // insertHTML may materialize inherited paint on a new mark in Chromium.
-      // Authored marks must still be bare, and markup never becomes source HTML.
-      const bare =
-        !child.attributes.length ||
-        (!reading &&
-          child instanceof HTMLElement &&
-          child.attributes.length === 1 &&
-          child.hasAttribute("style") &&
-          Array.from(child.style).every((key) => key === "color" || key === "caret-color"))
       if (!reading && child.matches("span[style]") && child.attributes.length === 1) {
         // Chromium sometimes adds an inline paint wrapper when two blocks join.
         visit(child, mark)
       } else if (!reading && heading && child.matches('a[href^="#"]') && !child.children.length) {
         visit(child, mark)
-      } else if (!heading && !mark && child.matches("code") && bare && !child.children.length) {
+      } else if (
+        !heading &&
+        !mark &&
+        child.matches("code") &&
+        !child.attributes.length &&
+        !child.children.length
+      ) {
         parts.push({ value: child.textContent ?? "", mark: "inlineCode" })
       } else if (
         !heading &&
@@ -190,7 +187,12 @@ function readInline(
         const bound = id ? links?.get(id) : undefined
         if (!reading && !bound) throw new Error(markupMessage)
         parts.push({ value: child.textContent ?? "", mark: "link", linkId: id })
-      } else if (!heading && !mark && bare && child.matches("strong, b, em, i")) {
+      } else if (
+        !heading &&
+        !mark &&
+        !child.attributes.length &&
+        child.matches("strong, b, em, i")
+      ) {
         visit(child, child.matches("strong, b") ? "strong" : "emphasis")
       } else throw new Error(markupMessage)
     }
@@ -389,6 +391,22 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
   return groups
 }
 
+// Chromium distributes inherited ink and font styles across inserted runs.
+// Normalize only the detached draft. The live nodes own native history and
+// the initial source binding still requires exact, unadorned Markdown tags.
+function stripBrowserPaint(fragment: DocumentFragment) {
+  for (const node of fragment.querySelectorAll("span, font, strong, b, em, i, code")) {
+    node.removeAttribute("style")
+    if (node.matches("font")) {
+      node.removeAttribute("color")
+      node.removeAttribute("face")
+      node.removeAttribute("size")
+    }
+    if (!node.attributes.length && node.matches("span, font"))
+      node.replaceWith(...Array.from(node.childNodes))
+  }
+}
+
 function extractBlocks(
   fragment: DocumentFragment,
   links: ReadonlyMap<string, BoundLink>,
@@ -448,6 +466,7 @@ function extractBlocks(
       result.push({ id: child.getAttribute(editorBlock), depth, value, inline })
     }
   }
+  stripBrowserPaint(fragment)
   visit(fragment)
   return result
 }

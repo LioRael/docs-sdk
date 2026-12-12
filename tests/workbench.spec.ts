@@ -1557,15 +1557,22 @@ test("DevTools animates new list rows and saves consecutive inline shortcuts", a
     await expect(prose.locator("em")).toHaveText("italic")
     await expect(prose.locator("code")).toHaveText("docs dev")
     await expect(prose).toHaveText("Use bold and italic and docs dev again.")
+    expect.soft(flowed).toBe("true")
+    const markup = await page.locator("#main .prose").first().innerHTML()
+    const failure = page.locator(".docs-dev-page-editor [role=status]").filter({ hasNotText: /…$/ })
     const navigation = workbenchDocumentReload(page)
     await page.getByRole("button", { name: "Save page" }).click()
-    await navigation
+    await Promise.race([
+      navigation,
+      failure.waitFor().then(async () => {
+        throw new Error((await failure.textContent()) + "\n" + markup)
+      }),
+    ])
     expect(await readFile(file, "utf8")).toBe(
       `# Start\r\n\r\n3) First step\r\n4) Second step\r\n\r\n${sentence}\r\n\r\nKeep this.\r\n`,
     )
     await expect(list.locator("li")).toHaveText(["First step", "Second step"])
     await expect(prose.locator("code")).toHaveText("docs dev")
-    expect(flowed).toBe("true")
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
