@@ -16,7 +16,6 @@ PACK = {
     "private": True,
     "type": "module",
     "scripts": {"build": "docs build"},
-    "dependencies": {"@docs-sdk-dev/site": "0.3.0"},
 }
 
 TASKS = {
@@ -75,6 +74,14 @@ def put(root, name, value):
     path.write_text(value)
 
 
+def installed_version(root, name):
+    return json.loads((root / "node_modules" / name / "package.json").read_text())["version"]
+
+
+def installed(root, *names):
+    return {name: installed_version(root, name) for name in names}
+
+
 def prepare(root, task, runtime=None):
     if task in SDK_TASKS or task in FRAMEWORK_TASKS:
         if runtime is None:
@@ -83,13 +90,13 @@ def prepare(root, task, runtime=None):
         if task in SDK_TASKS:
             copytree(fixture / "dist/site", root / "publication")
             put(root, "publication-receipt.json", (fixture / "receipt.json").read_text())
-            dependencies = {"@docs-sdk-dev/reader": "0.3.0"}
+            dependencies = installed(root, "@docs-sdk-dev/reader")
         else:
             put(root, "web-publication.json", (fixture / ".docs-sdk/web-publication.json").read_text())
-            dependencies = {"@docs-sdk-dev/react": "0.3.0", "react": "19.3.1", "react-dom": "19.3.1"}
+            dependencies = installed(root, "@docs-sdk-dev/react", "react", "react-dom")
         scripts = {}
         if task == "next-render-only":
-            dependencies.update({"@docs-sdk-dev/next": "0.3.0", "next": "16.4.6"})
+            dependencies.update(installed(root, "@docs-sdk-dev/next", "next"))
             # The offline runtime symlinks dependencies outside the scratch app.
             # Next's webpack build can resolve these packages within the eval runner.
             scripts = {"build": "next build --webpack", "start": "next start"}
@@ -99,8 +106,6 @@ def prepare(root, task, runtime=None):
     if task == "new-site":
         return
     package = dict(PACK)
-    if task in ("old-version", "product-old-version"):
-        package["dependencies"] = {"@docs-sdk-dev/site": "0.2.0"}
     if task in product_docs.TASKS:
         product_docs.prepare(root, task, package, put)
         return
@@ -113,6 +118,7 @@ def prepare(root, task, runtime=None):
         }
         put(root, "server.mjs", "console.log('Harbor service')\n")
     else:
+        package["dependencies"] = installed(root, "@docs-sdk-dev/site")
         put(root, START, STARTER)
     put(root, "package.json", json.dumps(package, indent=2) + "\n")
     if task in DX_TASKS and task != "zero-config-page":
@@ -314,7 +320,7 @@ def grade(root, task, run, initial):
                 "@docs-sdk-dev/site",
                 pkg.get("devDependencies", {}).get("@docs-sdk-dev/site"),
             )
-            == "0.3.0"
+            == installed_version(root, "@docs-sdk-dev/site")
         )
         script = "build" if task == "new-site" else "docs:build"
         checks["requested npm script"] = (

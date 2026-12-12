@@ -1046,7 +1046,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   assert.match(guide.markdown, /Serve the generated static files/)
   const migrationDir = join(checkout, "skills/docs-site/references")
   const migrationWorkflow = await readFile(join(migrationDir, "migrate.md"), "utf8")
-  assert.ok(migrationWorkflow.includes("--preview > migration-plan.json"))
+  assert.ok(migrationWorkflow.includes("planRevision"))
   assert.ok(migrationWorkflow.includes('--write --expected-plan "$revision"'))
   for (const framework of [
     "fumadocs",
@@ -1055,15 +1055,32 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     "starlight",
     "vitepress",
     "nextra",
+    "gitbook",
+    "lenso",
   ]) {
-    const sourceNotes = await readFile(join(migrationDir, `migrate-${framework}.md`), "utf8")
-    const command = sourceNotes.match(new RegExp(`^${framework} [^\\n]+`, "m"))?.[0]
+    const sourceNotes =
+      framework === "gitbook" || framework === "lenso"
+        ? migrationWorkflow
+        : await readFile(join(migrationDir, `migrate-${framework}.md`), "utf8")
+    const command = sourceNotes.match(
+      new RegExp("docs migrate " + framework + " [^`\\n]+? --preview"),
+    )?.[0]
     assert.ok(command, framework)
-    const args = ["migrate", ...command.split(" ")]
+    const args = command.split(" ").slice(1)
     assert.equal(args[1], framework)
+    assert.equal(args.at(-1), "--preview")
+    assert.ok(!args.includes("--write"))
     const project = join(scratch, "migration-" + framework)
     const directory = join(project, args[2]!)
-    if (framework === "fumadocs") {
+    if (framework === "gitbook") {
+      await mkdir(directory, { recursive: true })
+      await writeFile(join(directory, "README.md"), "# Intro\n\nTry it.\n")
+      await writeFile(join(directory, "SUMMARY.md"), "# Contents\n\n* [Intro](README.md)\n")
+    } else if (framework === "lenso") {
+      await mkdir(join(directory, "docs/manual"), { recursive: true })
+      await writeFile(join(directory, "docs.config.ts"), 'export default { title: "Manual" }\n')
+      await writeFile(join(directory, "docs/manual/guide.md"), "# Guide\n\nTry it.\n")
+    } else if (framework === "fumadocs") {
       await mkdir(directory, { recursive: true })
       await writeFile(
         join(directory, "guide.mdx"),
@@ -1082,9 +1099,14 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
       }
     }
     const executable = join(headless, "node_modules/.bin/docs")
-    const plan = JSON.parse(run(executable, [...args, "--preview"], project))
+    const plan = JSON.parse(run(executable, args, project))
     assert.ok(plan.summary.ready > 0, framework)
-    run(executable, [...args, "--write", "--expected-plan", plan.planRevision], project)
+    assert.ok(plan.planRevision, framework)
+    run(
+      executable,
+      [...args.slice(0, -1), "--write", "--expected-plan", plan.planRevision],
+      project,
+    )
     for (const file of plan.files) {
       assert.equal(
         await readFile(join(project, plan.target, file.path), "utf8"),
