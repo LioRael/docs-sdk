@@ -24,7 +24,7 @@ export async function readInstallGuide(directory: string, inventoryRevision: str
 }
 ```
 
-上例用 `openDocs` 打开发布物，仅读取一个小节。需要整页时，省略 `read` 的第二个参数。用 `compose` 可从同一发布物读取多条引用。要在 Node 消费包声明的文档依赖，可通过 [Node 适配器](https://docs-sdk.dev/zh-CN/reference/api/reader-node/)的 `openPackageDocs` 打开，再根据返回状态处理。
+用 Reader 读取固定修订版发布物中的单个章节时，先用 `openDocs` 打开发布物，再将 `{ section: "body" }` 传给 `read`。需要整页时，省略 `read` 的第二个参数。用 `compose` 可从同一发布物读取多条引用。要在 Node 消费包声明的文档依赖，可通过 [Node 适配器](https://docs-sdk.dev/zh-CN/reference/api/reader-node/)的 `openPackageDocs` 打开，再根据返回状态处理。
 
 浏览器宿主可以获取字节并通过 Web Crypto 计算哈希。应独立于这些待验证文件确定预期的产物清单修订版。若预期哈希直接从待验证的同一响应取得，便无法据此确认来源。
 

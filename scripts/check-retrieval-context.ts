@@ -9,7 +9,11 @@ import dataset from "../apps/web/content/evals/retrieval.json" with { type: "jso
 const server = createRemoteMcpServer({
   url: "https://site.invalid/",
   async fetch(input) {
-    return new Response(await readFile(join("apps/web/dist/site", new URL(String(input)).pathname)))
+    return new Response(
+      await readFile(
+        join("apps/web/dist/site", decodeURIComponent(new URL(String(input)).pathname)),
+      ),
+    )
   },
 })
 let sequence = 0
