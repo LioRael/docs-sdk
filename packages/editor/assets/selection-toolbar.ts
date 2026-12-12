@@ -12,6 +12,15 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
   let dismissed = false
   let bookmark: { anchor: Node; start: number; focus: Node; end: number } | undefined
   const shown = () => bar.matches(":popover-open")
+  function remember(selection: Selection | null) {
+    if (selection?.anchorNode && selection.focusNode)
+      bookmark = {
+        anchor: selection.anchorNode,
+        start: selection.anchorOffset,
+        focus: selection.focusNode,
+        end: selection.focusOffset,
+      }
+  }
   function hide() {
     if (shown()) bar.hidePopover()
   }
@@ -32,13 +41,7 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
       !bar.querySelector("button:not(:disabled)")
     )
       return hide()
-    if (selection.anchorNode && selection.focusNode)
-      bookmark = {
-        anchor: selection.anchorNode,
-        start: selection.anchorOffset,
-        focus: selection.focusNode,
-        end: selection.focusOffset,
-      }
+    remember(selection)
     const range = selection.getRangeAt(0)
     const edge = range.cloneRange()
     edge.collapse(
@@ -117,6 +120,7 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
   article.addEventListener(
     "pointerdown",
     () => {
+      dismissed = false
       dragging = true
       hide()
     },
@@ -172,6 +176,9 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
       }
       view.clearTimeout(settle)
       settle = 0
+      // A format command can replace both text nodes before the next frame.
+      // Ignore its queued selectionchange even when Escape wins that race.
+      remember(doc.getSelection())
       dismissed = true
       event.preventDefault()
       hide()
