@@ -2116,6 +2116,18 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   /* docs:end-examples */
 
   /* docs:article */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :scope:not([data-docs-motion-reduced]) {
+      /* Keep label rasterization stable when the marker behind it starts or ends a fade. */
+      .prose
+        :is([data-docs-content-tabs], .docs-tabs > [data-slot="tabs"])
+        > [role="tablist"]
+        > [role="tab"] {
+        transform: translateZ(0);
+      }
+    }
+  }
+
   .prose :is(.docs-tabs, [data-docs-content-tabs]) > [role="tablist"],
   .prose .docs-tabs > [data-slot="tabs"] > [role="tablist"],
   .prose .playground-views {
@@ -2216,10 +2228,17 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
 
     &:not([data-docs-code-tabs], .docs-tabs[data-docs-code-tabs] > *) {
-      --islands-tab-selected: color-mix(in srgb, var(--fg) 15%, var(--docs-color-elevated));
       gap: 0;
 
       > [role="tablist"] {
+        --islands-tab-selected: light-dark(
+          color-mix(in srgb, var(--fg) 10%, var(--docs-color-elevated)),
+          color-mix(in srgb, var(--fg) 15%, var(--docs-color-elevated))
+        );
+        --islands-hover: light-dark(
+          color-mix(in srgb, var(--fg) 5%, var(--docs-color-elevated)),
+          color-mix(in srgb, var(--fg) 8%, var(--docs-color-elevated))
+        );
         padding: 0;
       }
 

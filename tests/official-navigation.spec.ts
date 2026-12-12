@@ -14,7 +14,7 @@ const contentTypes: Record<string, string> = {
   ".webp": "image/webp",
 }
 
-test("the official landing is static and the wide desktop preview leaves room above and below", async ({
+test("the official landing is static and the desktop preview extends past the right edge", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 900 })
@@ -23,6 +23,8 @@ test("the official landing is static and the wide desktop preview leaves room ab
   const hero = page.locator(".landing-hero")
   await expect(hero).not.toHaveAttribute("data-landing-entering")
   for (const { width, height } of [
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
     { width: 1920, height: 900 },
     { width: 1920, height: 1080 },
     { width: 2560, height: 1440 },
@@ -35,13 +37,65 @@ test("the official landing is static and the wide desktop preview leaves room ab
     if (!stage || !frame) throw new Error("The desktop preview is missing")
     expect(stage.height).toBeCloseTo(height - 12, 0)
     expect(frame.height).toBeLessThanOrEqual(Math.min(height * 0.72, 960) + 1)
-    expect(frame.x + frame.width / 2).toBeCloseTo(stage.x + stage.width / 2, 0)
+    const crop = frame.x + frame.width - (stage.x + stage.width)
+    expect(frame.x).toBeGreaterThan(stage.x)
+    expect(crop / stage.width).toBeGreaterThan(0.025)
+    expect(crop / stage.width).toBeLessThan(0.035)
     expect(frame.y + frame.height / 2).toBeCloseTo(stage.y + stage.height / 2, 0)
     expect(frame.width / frame.height).toBeCloseTo(1904 / 1372, 2)
   }
 
   await page.reload()
   await expect(hero.locator(".landing-intro")).toHaveCSS("animation-name", "none")
+})
+
+test("Quick Start tab labels stay still while the hover background fades in and out", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSite(page, "/get-started/quick-start/")
+  const list = page.locator("#goal").getByRole("tablist")
+  const label = list.getByRole("tab", { name: "Site (static)", exact: true })
+  await expect(label).toBeVisible()
+  await list.evaluate(async (node) => {
+    node.scrollIntoView({ block: "center", behavior: "instant" })
+    await document.fonts.ready
+  })
+  await page.mouse.move(4, 4)
+  const before = await label.screenshot()
+  const marker = list.locator(":scope > .islands-hover-indicator")
+  const target = list.getByRole("tab", { name: "Framework", exact: true })
+  // The first pointer entry mounts the marker, so it may have no starting opacity.
+  await target.hover()
+  await expect(marker).toHaveCSS("opacity", "1")
+  expect(await label.screenshot()).toEqual(before)
+  await page.mouse.move(4, 4)
+  await expect(marker).toHaveCSS("opacity", "0")
+  // Hold the fade midway so even a slow screenshot captures the composited state.
+  await page.addStyleTag({
+    content: "#goal .islands-hover-indicator { transition-duration: 10s !important }",
+  })
+  const checkFade = async () => {
+    await marker.evaluate((node) => {
+      const fade = node
+        .getAnimations()
+        .find(
+          (animation) =>
+            animation instanceof CSSTransition && animation.transitionProperty === "opacity",
+        )
+      if (!fade) throw new Error("Expected a hover fade")
+      fade.pause()
+      fade.currentTime = Number(fade.effect!.getTiming().duration) / 2
+    })
+    expect(await label.screenshot()).toEqual(before)
+    await marker.evaluate((node) => node.getAnimations().forEach((animation) => animation.finish()))
+  }
+  await target.hover()
+  await expect(marker).toHaveAttribute("data-visible", "")
+  await checkFade()
+  await page.mouse.move(4, 4)
+  await checkFade()
+  expect(await label.screenshot()).toEqual(before)
 })
 
 test("the three desktop Landing Islands persist into Quick Start", async ({ page }) => {
