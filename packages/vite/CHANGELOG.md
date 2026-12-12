@@ -1,5 +1,27 @@
 # @docs-sdk-dev/vite
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [8ddf986]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+- Updated dependencies [73bc643]
+- Updated dependencies [fa2873d]
+- Updated dependencies [727f242]
+- Updated dependencies [52907ec]
+- Updated dependencies [cb838aa]
+- Updated dependencies [53a27e7]
+- Updated dependencies [fa2873d]
+- Updated dependencies [7d36b03]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+  - @docs-sdk-dev/reader@0.9.0
+  - @docs-sdk-dev/core@0.9.0
+  - @docs-sdk-dev/web@0.9.0
+  - @docs-sdk-dev/node@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes

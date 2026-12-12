@@ -1,5 +1,39 @@
 # @docs-sdk-dev/node
 
+## 0.9.0
+
+### Patch Changes
+
+- fa2873d: Choose Context excerpts around matching evidence and let callers request a single result. Remote MCP clients can pass a complete search or Context citation to `docs_read` to reopen the cited edition and heading with its publication pins intact. Remote readers revalidate unchanged inventories with HTTP ETags to avoid repeated downloads.
+- 73bc643: Serve the selected Markdown variant on hybrid Vercel and Cloudflare deployments. Keep generated redirects when staging a Cloudflare deployment at the site root. Use `docs read --format markdown` to print just the requested page, section or heading. See all retrieval modes with `docs context --help`. Update the bundled host and Reader guides.
+- fa2873d: Serve the same contextual Markdown on Node, Vercel and Cloudflare for page URLs with reading preferences. Return a 404 for unavailable projections and include the site base path in the documentation API’s Markdown URLs.
+- 727f242: Speed up the first page in SSR development by compiling requested routes and their dependencies on demand. Reuse TypeScript declaration extraction across restarts and defer code highlighting until render. Requesting a whole-site index or saving an edit still runs a full build.
+- cb838aa: Speed up page discovery, navigation ordering, search indexing and TypeScript reference extraction. Builds reuse Markdown projections across pages while keeping relative links specific to each dynamic route.
+
+  Keep navigation text stable while Inter loads on devices with a local copy. Plain Islands sites omit unused Geist font files.
+
+  Reduce the published manifest, code highlighting markup and browser label payloads. The Site package ships compact Workbench and DevTools clients without their duplicate build inputs.
+
+- fa2873d: Keep project dimensions when generating authoring declarations for translated guides that combine page availability with document-specific reading preferences.
+- 7d36b03: Match guides to a local project, compare installed documentation releases, look up diagnostic codes and review aggregate feedback. Verify trusted tutorials and shared interactions across framework examples. Release tarballs now expose a version-pinned setup guide.
+
+  Set `CHOKIDAR_USEPOLLING=true` for environments that silently drop watch events.
+
+- Updated dependencies [8ddf986]
+- Updated dependencies [fa2873d]
+- Updated dependencies [73bc643]
+- Updated dependencies [727f242]
+- Updated dependencies [52907ec]
+- Updated dependencies [cb838aa]
+- Updated dependencies [53a27e7]
+- Updated dependencies [7d36b03]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+  - @docs-sdk-dev/reader@0.9.0
+  - @docs-sdk-dev/core@0.9.0
+  - @docs-sdk-dev/web@0.9.0
+  - @docs-sdk-dev/linker@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/linker",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Resolve documentation recipes against installed software and pinned public exports",
   "license": "MIT",
   "type": "module",
@@ -36,7 +36,7 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/reader": "0.8.1",
+    "@docs-sdk-dev/reader": "0.9.0",
     "semver": "7.8.6"
   },
   "devDependencies": {

@@ -19,7 +19,6 @@ const solidSdk = [
   ...sdk.filter((name) => name !== "react" && name !== "next"),
   "solid",
   "site",
-  "editor",
   "typescript",
 ]
 

@@ -1,5 +1,11 @@
 # create-docs-sdk
 
+## 0.9.0
+
+### Patch Changes
+
+- fa2873d: Honor reading preferences in the generated Next.js Markdown and Agent routes and keep local links under the configured base path. The React starter now serves explicit homepages first, falls back to a visible page when no homepage exists, and preserves external redirects. New Solid sites use the same Vite version as Site and the Solid plugin.
+
 ## 0.8.1
 
 No changes in this release.
