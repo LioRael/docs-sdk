@@ -10,7 +10,34 @@ import { copyFeedback } from "@docs-sdk-dev/web/copy"
 import { render } from "@solidjs/web"
 import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 
+function highlightBlock(block: Element) {
+  const code = block.querySelector("code")
+  const runs = block.getAttribute("data-docs-tokens")
+  if (!runs || !code || code.childElementCount) return
+  const source = code.textContent
+  const output = document.createDocumentFragment()
+  let offset = 0
+  for (const run of runs.split(",")) {
+    const end = offset + parseInt(run.slice(1), 36)
+    if (!(end > offset && end <= source.length)) return
+    const text = source.slice(offset, end)
+    if (run[0] === "7") output.append(text)
+    else {
+      const span = document.createElement("span")
+      span.dataset.docsToken = run[0]
+      span.textContent = text
+      output.append(span)
+    }
+    offset = end
+  }
+  if (offset !== source.length) return
+  code.replaceChildren(output)
+  block.setAttribute("data-highlighted", "")
+  block.removeAttribute("data-docs-tokens")
+}
+
 export function mount(signal: AbortSignal, source?: HTMLElement, onCopied?: () => void) {
+  let observer: IntersectionObserver | undefined
   const labels = readClientLabels()
   const skin = document.documentElement.dataset.docsSkin
   const fumadocs = skin === "fumadocs"
@@ -18,6 +45,22 @@ export function mount(signal: AbortSignal, source?: HTMLElement, onCopied?: () =
     source ? "pre" : ".prose pre:not([data-docs-example-source])",
   )) {
     if (block.closest("[data-docs-native-code]")) continue
+    if (block.hasAttribute("data-docs-tokens")) {
+      if (typeof IntersectionObserver === "undefined") highlightBlock(block)
+      else {
+        observer ??= new IntersectionObserver(
+          (entries, self) => {
+            for (const { target, isIntersecting } of entries) {
+              if (!isIntersecting || signal.aborted) continue
+              self.unobserve(target)
+              highlightBlock(target)
+            }
+          },
+          { rootMargin: "600px 0px" },
+        )
+        observer.observe(block)
+      }
+    }
     const element = block.querySelector("code")
     const displayed = element ? displayedCode(element) : block.textContent
     const code = codeCopyText(displayed, block.hasAttribute("data-docs-bound-code"))
@@ -76,4 +119,5 @@ export function mount(signal: AbortSignal, source?: HTMLElement, onCopied?: () =
     )
     signal.addEventListener("abort", dispose, { once: true })
   }
+  if (observer) signal.addEventListener("abort", () => observer.disconnect(), { once: true })
 }

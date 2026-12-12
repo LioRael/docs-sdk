@@ -1,4 +1,11 @@
-import { conditionReferences, matchesCondition, type Condition } from "./condition.js"
+import {
+  all,
+  any,
+  conditionReferences,
+  matchesCondition,
+  not,
+  type Condition,
+} from "./condition.js"
 import { DocsError } from "./model.js"
 import { validPersistencePolicy, type PublishedPersistencePolicy } from "./persistence.js"
 
@@ -253,15 +260,46 @@ export interface ContextPolicy {
 
 type ContextIssue = { key: string; value: string; reason: "value" | "compatibility" | "profile" }
 
+/** Registered axes store conditions separately from their flattened value IDs. */
+function permitsValue(
+  axis: Dimension & { valueConditions?: Readonly<Record<string, Condition>> },
+  value: string,
+  selection: Choices,
+) {
+  if (!matchesCondition(axis.when, selection)) return false
+  if (!axis.values) return true
+  const choice = axis.values.find((item) => (typeof item === "string" ? item : item.id) === value)
+  if (choice === undefined) return false
+  if (typeof choice !== "string") return matchesCondition(choice.when, selection)
+  const conditions = axis.valueConditions
+  return (
+    !conditions ||
+    !Object.hasOwn(conditions, value) ||
+    matchesCondition(conditions[value], selection)
+  )
+}
+
 export function validateContext(policy: ContextPolicy, selection: Choices) {
   const reasons: ContextIssue[] = []
   for (const [key, value] of Object.entries(selection)) {
     const axis = Object.hasOwn(policy.dimensions, key) && policy.dimensions[key]
-    if (axis && axis.values && !dimensionValueIds(axis.values).includes(value))
-      reasons.push({ key, value, reason: "value" })
+    if (axis && !permitsValue(axis, value, selection)) reasons.push({ key, value, reason: "value" })
   }
   reasons.push(...contextRestrictions(policy, selection))
   return { valid: !reasons.length, reasons }
+}
+
+/** A partial projection may leave an axis inactive. Only assigned values constrain the profile. */
+export function projectionCondition(policy?: Pick<ContextPolicy, "profiles" | "compatibility">) {
+  const profiles = Object.values(policy?.profiles ?? {})
+  if (!profiles.length && !policy?.compatibility?.length) return
+  const allows = (choices: Readonly<Record<string, string | readonly string[]>>) =>
+    all(...Object.entries(choices).map(([name, value]) => any({ [name]: null }, { [name]: value })))
+  const conditions: Condition[] = (policy?.compatibility ?? []).map(({ when, allow }) =>
+    any(not(when), allows(allow)),
+  )
+  if (profiles.length) conditions.push(any(...profiles.map(allows)))
+  return all(...conditions)
 }
 
 export function contextRestrictions(

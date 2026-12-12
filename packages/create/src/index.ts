@@ -22,6 +22,16 @@ const own = JSON.parse(await readFile(new URL("../package.json", import.meta.url
   version: string
 }
 const template = fileURLToPath(new URL("../template/", import.meta.url))
+declare const __SITE_VITE_VERSION__: string
+// Raw source runs in the workspace. The published creator inlines the same pin at build time.
+const viteVersion =
+  typeof __SITE_VITE_VERSION__ === "string"
+    ? __SITE_VITE_VERSION__
+    : (
+        JSON.parse(await readFile(new URL("../../site/package.json", import.meta.url), "utf8")) as {
+          dependencies: { vite: string }
+        }
+      ).dependencies.vite
 
 const hosts = fileURLToPath(new URL("../hosts/", import.meta.url))
 export type StarterFramework = "solid" | "react" | "next"
@@ -175,6 +185,7 @@ async function prepareStarter(directory: string, name: string, options: StarterO
     delete manifest.dependencies["@ui-sdk/solid"]
     delete manifest.dependencies["@solidjs/web"]
     delete manifest.dependencies["solid-js"]
+    delete manifest.devDependencies.vite
     Object.assign(manifest.dependencies, {
       "@docs-sdk-dev/react": "{{version}}",
       react: "19.3.1",
@@ -214,7 +225,10 @@ async function prepareStarter(directory: string, name: string, options: StarterO
         } catch {
           continue
         }
-        const content = text.replaceAll("{{name}}", name).replaceAll("{{version}}", version)
+        const content = text
+          .replaceAll("{{name}}", name)
+          .replaceAll("{{version}}", version)
+          .replaceAll("{{vite}}", viteVersion)
         if (content !== text) await writeFile(path, content)
       }
     }

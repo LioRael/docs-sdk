@@ -191,7 +191,7 @@ export function createProtocolServer(
           : { status: response.status, diagnostics: response.diagnostics }
         const structured = ok && negotiated >= structuredSince && operation.output.type === "object"
         return reply(id, {
-          content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
+          content: [{ type: "text", text: JSON.stringify(body) }],
           ...(structured ? { structuredContent: response.result } : {}),
           isError: !ok,
         })

@@ -60,3 +60,32 @@ test("the official Site serves crawler metadata and a shared PNG card from its s
     await preview.close()
   }
 })
+
+test("large references keep their anchors and source without eagerly creating every syntax span", async ({
+  browser,
+  page,
+}) => {
+  const preview = await servePreview(root, { port: 0 })
+  const plain = await browser.newPage({ javaScriptEnabled: false })
+  try {
+    const url = new URL("/reference/api/reader/", preview.url)
+    await plain.goto(url.href)
+    expect(await plain.locator("*").count()).toBeLessThan(8000)
+    const heading = plain.locator("#variantid")
+    await expect(heading).toBeVisible()
+    const signature = "#variantid ~ :is(div,figure) pre code.language-typescript"
+    const source = await plain.locator(signature).first().textContent()
+    expect(source).toContain("variantId")
+    await page.goto(url.href)
+    const code = page.locator(signature).first()
+    await expect(code.locator("[data-docs-token]")).toHaveCount(0)
+    await page.goto(url.href + "#variantid")
+    await expect(page.locator("#variantid")).toBeInViewport()
+    await expect(code.locator("[data-docs-token]").first()).toBeVisible()
+    await expect(page.locator("#variantid")).toBeInViewport()
+    expect(await code.textContent()).toBe(source)
+  } finally {
+    await plain.close()
+    await preview.close()
+  }
+})

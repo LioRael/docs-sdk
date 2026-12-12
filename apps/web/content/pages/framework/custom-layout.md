@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Compose article, navigation and reading regions while keeping routes and sessions in your application."
+description: "Compose the article and navigation in your app. Track the active heading in the table of contents when the article uses a nested scroll container."
 ---
 
 # Build a documentation layout
@@ -9,7 +9,9 @@ Resolve a document on the server, then compose its title, content and navigation
 
 ## Attach an outline
 
-Use the resolved outline for the active document. Nest groups only when the outline view defines them. Render links from the outline's published anchor values. To track the outline in a nested scrolling pane in React or Next.js, enable `trackOutline` on the server `Document.Root` and add `data-docs-scroll-root` to the pane that scrolls. Place the outline built from the resolved anchors inside the same document root.
+Use the resolved outline for the active document. Nest groups only when the outline view defines them. Render links from the outline's published anchor values.
+
+The table of contents should follow the article's scroll container even when the rest of the page stays still. To track the outline in a nested scrolling pane in React or Next.js, enable `trackOutline` on the server `Document.Root` and add `data-docs-scroll-root` to the pane that scrolls. Place the outline built from the resolved anchors inside the same document root.
 
 ```tsx
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"

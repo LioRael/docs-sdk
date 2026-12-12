@@ -9,7 +9,7 @@ Start in the package that owns the docs build. Read its scripts and project inst
 
 ## Read the installed contract
 
-Read the CLI version resolved by that package. Use `docs guide` for local commands and the [official Site guide](https://docs-sdk.dev/site/) for the task. Check the installed CLI's flags and Site package exports before copying an example.
+Check the installed Site version in `node_modules/@docs-sdk-dev/site/package.json` and use the local `docs guide` for commands. Open `node_modules/@docs-sdk-dev/site/docs/index.md` and read only the guide for this task. If the manual is absent, as in npm 0.8.1, use the [authoring guide](https://docs-sdk.dev/content/site/authoring/index.md) when online. Confirm examples against installed declarations and CLI help, especially on older releases.
 
 ## Pick your workflow
 

@@ -7,6 +7,7 @@ import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 import { createPageContextPresenter } from "@docs-sdk-dev/web/context-bridge"
+import { mountNavigationRoute } from "@docs-sdk-dev/web/navigation"
 import { createDocsRuntime, prepareRequestPage, readAgentContext } from "@docs-sdk-dev/web/runtime"
 import { DocsMetadata } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
@@ -46,7 +47,7 @@ async function openRuntime() {
   const first = manifest.documents[0]
   const isDefault = ({ identity }) =>
     identity.dimensions[localeKey] === undefined || identity.dimensions[localeKey] === defaultLocale
-  const landing =
+  const preferred =
     first && defaultLocale && !isDefault(first)
       ? (manifest.documents.find(
           ({ identity }) =>
@@ -57,6 +58,10 @@ async function openRuntime() {
         manifest.documents.find(isDefault) ??
         first)
       : first
+  const homeCandidates =
+    preferred && !pages.has("/")
+      ? [preferred, ...manifest.documents.filter((page) => page !== preferred)]
+      : []
   const contextFor = createPageContextPresenter(manifest)
   const styles = themeTokenStyles(resolveTheme({}, theme.tokens))
   const contentTypes = new Map([
@@ -121,17 +126,32 @@ async function openRuntime() {
     const pathname = url.pathname.slice(base.length) || "/"
     const { searchParams } = url
     /**
-     * @param {import("@docs-sdk-dev/reader").Manifest["documents"][number]} entry
+     * @param {string} route
      * @param {AbortSignal} [signal]
      */
-    function selectPage(entry, signal) {
-      return prepareRequestPage(runtime, entry, contexts?.[entry.key], contextFor, {
-        request: new Request(url, {
-          method: request.method,
-          headers: new Headers(request.headers),
-          signal,
-        }),
+    async function selectPage(route, signal) {
+      const exact = pages.get(route)
+      const candidates = exact ? [exact] : route === "/" ? homeCandidates : []
+      const incoming = new Request(url, {
+        method: request.method,
+        headers: new Headers(request.headers),
+        signal,
       })
+      let personalized = false
+      for (const entry of candidates) {
+        const { page, presentation } = await prepareRequestPage(
+          runtime,
+          entry,
+          contexts?.[entry.key],
+          contextFor,
+          { request: incoming },
+        )
+        const { personalized: varies, ...context } = presentation ?? {}
+        // A skipped page can also depend on the reader's cookie.
+        personalized ||= !!varies
+        if (page) return { page, context, personalized }
+      }
+      return { page: undefined, context: {}, personalized }
     }
     if (dev && pathname === "/_docs/reload.js")
       return response.writeHead(200, { "content-type": "text/javascript" }).end(reload)
@@ -186,12 +206,8 @@ async function openRuntime() {
     }
     if (pathname.startsWith("/_docs/agent/")) {
       const pagePath = pathname.slice("/_docs/agent".length).replace(/\/$/, "") + "/"
-      const entry = pages.get(pagePath)
-      if (!entry) return response.writeHead(404).end()
-      const { page, presentation } = await selectPage(entry)
-      const headers = presentation?.personalized
-        ? { vary: "Cookie", "cache-control": "private, no-store" }
-        : {}
+      const { page, personalized } = await selectPage(pagePath)
+      const headers = personalized ? { vary: "Cookie", "cache-control": "private, no-store" } : {}
       const section = searchParams.get("section") ?? undefined
       const result = page ? await readAgentContext(page, section) : null
       if (!result) return response.writeHead(404, headers).end()
@@ -233,17 +249,17 @@ async function openRuntime() {
 
     const route = pathname.endsWith("/") ? pathname : pathname + "/"
     const redirect = redirects.get(route)
-    if (redirect) return response.writeHead(308, { location: base + redirect }).end()
-    const entry = route === "/" ? landing : pages.get(route)
-    if (!entry) return response.writeHead(404).end("Document not found")
+    if (redirect)
+      return response.writeHead(308, { location: mountNavigationRoute(base, redirect) }).end()
     const lifetime = new AbortController()
     const stop = () => lifetime.abort()
     response.once("close", stop)
-    const { page: selected, presentation } = await selectPage(entry, lifetime.signal).finally(() =>
-      response.off("close", stop),
-    )
+    const {
+      page: selected,
+      personalized,
+      context,
+    } = await selectPage(route, lifetime.signal).finally(() => response.off("close", stop))
     if (response.destroyed) return
-    const { personalized, ...context } = presentation ?? {}
     const headers = personalized
       ? { vary: "Accept, Cookie", "cache-control": "private, no-store" }
       : { vary: "Accept" }

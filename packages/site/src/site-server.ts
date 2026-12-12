@@ -1,6 +1,9 @@
 import {
   agentDeliveryData,
   agentNotFound,
+  createMarkdownSelector,
+  mounted,
+  unavailableMarkdown,
   createAgentDelivery,
 } from "@docs-sdk-dev/node/internal/deployment"
 import { readFile, realpath, stat } from "node:fs/promises"
@@ -8,12 +11,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { extname, join, resolve } from "node:path"
 import { Readable } from "node:stream"
 import { requestHeaders, writeWebResponse } from "./node-response.js"
-import {
-  createReader,
-  decodeArtifactInventory,
-  sharedPageContext,
-  type Manifest,
-} from "@docs-sdk-dev/reader"
+import { decodeArtifactInventory, type Manifest } from "@docs-sdk-dev/reader"
 import { inventoryPath } from "@docs-sdk-dev/node/internal/publication"
 import { assetResponse, htmlResponse, prefersMarkdown, publishedTypes } from "./published-file.js"
 import { mountHtml } from "@docs-sdk-dev/node/internal/web-serving"
@@ -63,7 +61,7 @@ export async function openSiteFetchHandler(
   const agent = agentData && createAgentDelivery(agentData)
   const pages = new Set(byRoute.keys())
   // Each public page's published Markdown, which a request preferring text/markdown receives at the page's route.
-  const publication = createReader(manifest, (path) => readFile(join(directory, path), "utf8"))
+  const selectMarkdown = createMarkdownSelector(manifest)
   pages.add("/")
   const redirects = new Map(manifest.redirects?.map((rule) => [rule.from, rule.to]))
   const files = new Set([inventoryPath, ...Object.keys(inventory.files)])
@@ -183,16 +181,8 @@ export async function openSiteFetchHandler(
       const page = prefersMarkdown(request.headers.get("accept") ?? undefined)
         ? (byRoute.get(route) ?? (agentData && route === "/" ? manifest.documents[0] : undefined))
         : undefined
-      const context =
-        page &&
-        sharedPageContext(page.identity.dimensions, url.searchParams.get("pm"), url.searchParams)
-      const markdown = page && publication.projection(page.identity, context)?.markdown
-      if (page && !markdown) {
-        return new Response(
-          request.method === "HEAD" ? null : "Documentation unavailable in the selected context.",
-          { status: 404, headers: { "content-type": "text/plain; charset=utf-8", vary: "Accept" } },
-        )
-      }
+      const markdown = page && selectMarkdown(page.markdown, url)
+      if (page && !markdown) return unavailableMarkdown(request)
       if (markdown && files.has(markdown)) {
         const file = join(directory, markdown)
         const info = await stat(file)
@@ -200,7 +190,7 @@ export async function openSiteFetchHandler(
         return assetResponse(request, file, publishedTypes[".md"]!, info.size, cacheControl, {
           ...cacheHeaders,
           vary: "Accept, Save-Data",
-          "content-location": base + "/" + markdown,
+          "content-location": mounted(base, markdown),
         })
       }
       return html(route, 200)

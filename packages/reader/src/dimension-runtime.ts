@@ -16,6 +16,7 @@ import {
   defineDimensions,
   dimensionValueIds,
   contextRestrictions,
+  projectionCondition,
   validatePublishedDimensions,
   type Dimension,
   type DimensionDefinitions,
@@ -518,6 +519,13 @@ export function createDimensionRegistry<D extends Edition>(
         fail("Unknown Dimension or value in document condition: " + name + ".")
     })
   }
+  const constraint = projectionCondition(policy)
+  const constrained = new Set<string>()
+  conditionReferences(
+    constraint,
+    (message) => invalid("dimensions", message),
+    (name) => constrained.add(name),
+  )
   function projections(identity: Identity, keys: ReadonlySet<string>, fixed: Context, limit = 64) {
     const closure = new Set<RegisteredDimension>()
     function include(axis: RegisteredDimension) {
@@ -525,7 +533,11 @@ export function createDimensionRegistry<D extends Edition>(
       closure.add(axis)
       for (const dependency of registry.dependencies.get(axis) ?? []) include(dependency)
     }
-    for (const axis of registry.definitions(identity)) if (keys.has(axis.name)) include(axis)
+    const definitions = registry.definitions(identity)
+    for (const axis of definitions) if (keys.has(axis.name)) include(axis)
+    const applicable =
+      constraint && [...closure].some((axis) => constrained.has(axis.name)) ? constraint : undefined
+    if (applicable) for (const axis of definitions) if (constrained.has(axis.name)) include(axis)
     const required = registry.graph.filter((axis) => closure.has(axis))
     const contexts = new Map<string, { context: Context; requested: Context }>()
     const steps = required.map((axis, index) => {
@@ -539,7 +551,7 @@ export function createDimensionRegistry<D extends Edition>(
             ...(axis.defaults?.map(({ when }) => when) ?? []),
           ].filter((condition) => condition !== undefined),
         )
-      return { axis, settled, conditions, seen: new Set<string>() }
+      return { axis, settled, conditions, seen: new Set<string>(), next: new Set([axis.name]) }
     })
     // A dependency can have many distinct inputs that collapse to one output.
     // Bound actual resolver calls as well as the number of published contexts.
@@ -548,8 +560,9 @@ export function createDimensionRegistry<D extends Edition>(
     const location = { document: identity.scope + "/" + identity.id }
     const pick = (effective: Context) =>
       Object.fromEntries(Object.entries(effective).filter(([name]) => keys.has(name)))
-    const current = pick(registry.resolve(identity, {}, {}, fixed).effective)
-    function visit(index: number, requested: Context) {
+    const baseline = registry.resolve(identity, {}, {}, fixed).effective
+    function visit(index: number, requested: Context, allowed: Condition | boolean) {
+      if (allowed === false) return
       if (++visited > budget)
         throw new DocsError(
           "DOCS_CONTEXT_CONTENT_INVALID",
@@ -582,20 +595,42 @@ export function createDimensionRegistry<D extends Edition>(
         step.conditions.map((condition) =>
           remainingCondition(condition, state.effective, step.settled),
         ),
+        allowed,
       ])
       if (step.seen.has(signature)) return
       step.seen.add(signature)
       const { name } = step.axis
       const values = !Object.hasOwn(fixed, name) ? state.available[name] : undefined
-      if (!values?.length) visit(index + 1, requested)
-      else for (const value of values) visit(index + 1, { ...requested, [name]: value })
+      // Reduce before resolving a candidate so impossible branches consume neither budget.
+      if (!values?.length)
+        visit(
+          index + 1,
+          requested,
+          allowed === true || remainingCondition(allowed, state.effective, step.next),
+        )
+      else
+        for (const value of values) {
+          const next = { ...requested, [name]: value }
+          visit(index + 1, next, allowed === true || remainingCondition(allowed, next, step.next))
+        }
     }
-    visit(0, {})
+    const absent = new Set(constrained)
+    for (const { name } of required) absent.delete(name)
+    visit(0, {}, remainingCondition(applicable, baseline, absent))
+    const selected = matchesCondition(applicable, baseline)
+      ? baseline
+      : contexts.values().next().value?.context
+    if (!selected)
+      throw new DocsError(
+        "DOCS_CONTEXT_CONTENT_INVALID",
+        "No reading context satisfies the dimension policy.",
+        location,
+      )
+    const current = pick(selected)
+    const currentKey = canonicalJson(current)
     return {
       current,
-      variants: [...contexts].flatMap(([key, variant]) =>
-        key === canonicalJson(current) ? [] : [variant],
-      ),
+      variants: [...contexts].flatMap(([key, variant]) => (key === currentKey ? [] : [variant])),
     }
   }
   return { ...registry, projections }

@@ -39,6 +39,25 @@ test("Quick Start selects the task for each product and copies the displayed pro
     expect(text).toContain("npx skills@latest add LioRael/docs-sdk --skill " + skill)
     expect(text).toContain("<!-- " + skill + ":start -->")
     expect(text).toContain("<!-- " + skill + ":end -->")
+    // Selecting a tab updates the visible task before a static host has
+    // finished loading the corresponding Markdown and section links.
+    await expect
+      .poll(async () => {
+        return page.evaluate(async () => {
+          const path = document.querySelector<HTMLElement>("main")?.dataset.docsMarkdown
+          if (
+            !path ||
+            document.querySelector("[data-docs-open-markdown]")?.getAttribute("href") !== path ||
+            document
+              .querySelector('link[rel="alternate"][type="text/markdown"]')
+              ?.getAttribute("href") !== path
+          )
+            return ""
+          const response = await fetch(path)
+          return response.ok ? response.text() : ""
+        })
+      })
+      .toContain(text)
     if (copy) {
       await page.getByRole("button", { name: /^(Copy( code)?|复制)$/i }).click()
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text)
@@ -47,6 +66,9 @@ test("Quick Start selects the task for each product and copies the displayed pro
   }
   await page.goto("http://localhost/get-started/quick-start/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
+  await expect(
+    page.locator('[data-docs-switcher="goal"], [data-docs-switcher="project"]'),
+  ).toHaveCount(0)
   for (const [layer, skill, task] of [
     ["Site (static)", "product-docs", "npm run build"],
     ["Site (SSR)", "product-docs", "docs build --ssr"],
@@ -57,12 +79,19 @@ test("Quick Start selects the task for each product and copies the displayed pro
     await page.getByRole("tab", { name: layer, exact: true }).click()
     for (const kind of ["Existing project", "New project"] as const) {
       await page.getByRole("tab", { name: kind, exact: true }).click()
-      const text = await checkPrompt(
-        skill,
-        task,
-        layer === "Site (static)" && kind === "New project",
-      )
+      const text = await checkPrompt(skill, task, true)
       if (kind === "Existing project") expect(text).toContain("Inspect the existing manifest")
+      if (layer === "SDK (compile and publish)" && kind === "Existing project") {
+        const shared = new URL(page.url())
+        expect(shared.searchParams.get("ctx.goal")).toBe("sdk-publish")
+        expect(shared.searchParams.get("ctx.project")).toBe("existing")
+        await page.reload()
+        await expect(page.getByRole("tab", { name: kind, exact: true })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        )
+        expect(await checkPrompt(skill, task)).toBe(text)
+      }
       if (kind === "New project" && skill === "product-docs")
         expect(text).toContain("npm create docs-sdk@latest handbook")
     }
@@ -138,6 +167,38 @@ test("the mobile product navigation opens the correct section and retires histor
 
   for (const old of ["/guide/", "/guide/start/", "/cli/", "/releases/", "/components/callout/"])
     expect((await page.goto("http://localhost" + old))?.status()).toBe(404)
+})
+
+test("the mobile menu uncovers the article when keyboard focus leaves the drawer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("http://localhost/get-started/quick-start/")
+  const menu = page.getByRole("button", { name: "Menu", exact: true })
+  await menu.press("Enter")
+  const last = page.locator(".nav-mobile").getByRole("button", { name: "Appearance", exact: true })
+  await last.press("Tab")
+  await expect(menu).toHaveAttribute("aria-expanded", "false")
+  await expect(page.locator(".docs-mobile-menu-panel")).toBeHidden()
+  await expect(page.getByRole("main").getByRole("link").first()).toBeFocused()
+
+  await menu.press("Enter")
+  await page.keyboard.press("Shift+Tab")
+  await expect(menu).toHaveAttribute("aria-expanded", "false")
+
+  await menu.press("Enter")
+  await page.keyboard.press("Tab")
+  await expect(menu).toHaveAttribute("aria-expanded", "true")
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeFocused()
+  await expect(menu).toHaveAttribute("aria-expanded", "false")
+
+  await menu.press("Enter")
+  await expect(menu).toHaveAttribute("aria-expanded", "true")
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(page.locator(".docs-mobile-menu-trigger")).toHaveAttribute("aria-expanded", "false")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(menu).toHaveAttribute("aria-expanded", "false")
 })
 
 test("the published manual links to the generated API declarations and installed CLI catalog", async ({

@@ -325,6 +325,42 @@ test("sparse named profiles and compatibility rules distinguish an illegal combi
   )
 })
 
+test("resource selection honors conditional axes and values before and after registration", async () => {
+  const { availableContextValues, createDimensionInspector, defineDimensions, validateContext } =
+    await import("@docs-sdk-dev/reader")
+  const dimensions = defineDimensions({
+    runtime: { kind: "preference", values: ["node", "edge"] },
+    mode: {
+      kind: "preference",
+      values: ["static", { id: "streaming", when: { runtime: "node" } }],
+    },
+    region: { kind: "preference", values: ["local"], when: { runtime: "node" } },
+  })
+  const identity = { scope: "guide", id: "runtime", dimensions: {} }
+  const reader = createDimensionInspector({
+    documents: [{ identity, route: "/guide/runtime/" }],
+    dimensionPolicy: { axes: dimensions, order: [] },
+  })
+  const requested = { runtime: "edge", mode: "streaming" }
+  const { effective } = reader.inspect(identity, { requested })
+  assert.deepEqual(effective, { runtime: "edge", mode: "static" })
+  for (const policy of [{ dimensions }, reader.registry.policyFor(identity)]) {
+    assert.deepEqual(availableContextValues(policy, "region", effective), [])
+    assert.deepEqual(availableContextValues(policy, "mode", requested), ["static"])
+    assert.equal(validateContext(policy, { ...effective, region: "local" }).valid, false)
+    const resources = createResourceRuntime({
+      ...project,
+      policy,
+      steps: [],
+      sources: ["static", "streaming"].map((mode) => ({ ...source, context: { mode } })),
+    })
+    const plan = (context: Record<string, string>) => resources.plan({ id: source.id, context })
+    assert.equal(plan(requested).status, "incompatible")
+    assert.equal(plan(effective).status, "authored")
+    assert.equal(plan({ ...requested, runtime: "node" }).status, "authored")
+  }
+})
+
 test("the Site profile publishes executable Vite entries, styles and pinned build inputs only for matched variants", async (t) => {
   const directory = resolve(".docs-sdk")
   await mkdir(directory, { recursive: true })

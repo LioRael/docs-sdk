@@ -22,7 +22,8 @@ ARGS = argparse.ArgumentParser()
 ARGS.add_argument("--runtime", required=True, type=Path)
 ARGS.add_argument("--out", required=True, type=Path)
 ARGS.add_argument("--tasks", nargs="+", choices=TASKS, default=DEFAULT_TASKS)
-ARGS.add_argument("--arms", nargs="+", choices=["A", "B", "C", "D"], default=["A", "B", "C"])
+ARGS.add_argument("--arms", nargs="+", choices=["A", "B", "C", "D", "E"], default=["A", "B", "C"])
+ARGS.add_argument("--setup-only", action="store_true", help="Verify offline inputs without running Codex or grading")
 ARGS.add_argument("--docs", type=Path, default=ROOT / "apps/web/content/pages")
 ARGS.add_argument("--skill", type=Path, default=ROOT / "skills")
 ARGS.add_argument("--legacy-skill", type=Path)
@@ -56,7 +57,7 @@ def setup_modules(root, runtime, arm, old, skill):
         if skill not in {"docs-site", "product-docs"} and package.name in {"cli", "site", "create-docs-sdk"}:
             continue
         dest = scope / package.name
-        if arm == "A" or package.name == "cli":
+        if arm == "A" or (package.name == "cli" and arm != "E"):
             shutil.copytree(
                 package, dest, ignore=shutil.ignore_patterns("docs", "skills", "llms.txt", "README.md")
             )
@@ -66,9 +67,9 @@ def setup_modules(root, runtime, arm, old, skill):
             docs = package / "docs" if old else args.docs
             if docs.exists():
                 shutil.copytree(docs, root / ".reference/docs")
-    if arm in ("C", "D"):
+    if arm in ("C", "D", "E"):
         source = args.legacy_skill if arm == "D" else args.skill / skill
-        if arm == "C" and (args.skill / "SKILL.md").is_file():
+        if arm in ("C", "E") and (args.skill / "SKILL.md").is_file():
             source = args.skill
         label = "docs-sdk" if arm == "D" else skill
         shutil.copytree(source, root / ".agents/skills" / label)
@@ -90,6 +91,42 @@ def setup_modules(root, runtime, arm, old, skill):
     return bins
 
 
+def verify_setup(root, skill, arm):
+    scope = root / "node_modules/@docs-sdk-dev"
+    site = scope / "site"
+    cli = scope / "cli"
+    label = "docs-sdk" if arm == "D" else skill
+    skill_file = root / ".agents/skills" / label / "SKILL.md"
+    index = site / "docs/index.md"
+    snapshot = root / ".reference/docs"
+    if arm in ("C", "D", "E") and not skill_file.is_file():
+        raise ValueError(f"Missing {label} Skill")
+    if arm == "E" and snapshot.exists():
+        raise ValueError("Arm E must not include a documentation snapshot")
+    if index.is_file():
+        version = json.loads((site / "package.json").read_text())["version"]
+        if f"(@docs-sdk-dev/site {version})" not in index.read_text():
+            raise ValueError("Site manual version differs from the installed package")
+    if skill in {"docs-site", "product-docs"}:
+        subprocess.run(
+            ["node", "--input-type=module", "-e", "await import('@docs-sdk-dev/cli')"],
+            cwd=root, check=True, timeout=30,
+        )
+        subprocess.run([root / "node_modules/.bin/docs", "--help"], cwd=root, check=True,
+                       stdout=subprocess.DEVNULL, timeout=30)
+    elif cli.exists() or site.exists():
+        raise ValueError("Reader and framework jobs must be CLI-free")
+    return {
+        "packages": {
+            package.name: json.loads((package / "package.json").read_text())["version"]
+            for package in sorted(scope.iterdir())
+        },
+        "siteIndex": digest(index) if index.is_file() else None,
+        "skill": digest(skill_file) if skill_file.is_file() else None,
+        "referenceSnapshot": snapshot.exists(),
+    }
+
+
 def run_case(case):
     task, arm = case
     case_dir = args.out / (task + "-" + arm)
@@ -103,6 +140,13 @@ def run_case(case):
         skill = "docs-sdk" if task in SDK_TASKS else "docs-framework" if task in FRAMEWORK_TASKS else "docs-site"
     bins = setup_modules(root, modules, arm, old, skill)
     prepare(root, task, args.runtime)
+    if args.setup_only:
+        try:
+            save(case_dir / "setup.json", verify_setup(root, skill, arm))
+            print(task, arm, "setup verified", flush=True)
+            return {"arm": arm}
+        finally:
+            shutil.rmtree(root)
     initial = snapshots(root)
     events_path = root / ".build-events"
     env = {
@@ -120,7 +164,7 @@ def run_case(case):
     )
     manual = (
         "Official guides ship in the installed product package's docs/ directory when available."
-        if skill not in {"docs-site", "product-docs"}
+        if arm == "E" or skill not in {"docs-site", "product-docs"}
         else "An offline snapshot of the official guides, when supplied, is under .reference/docs."
     )
     context = {
@@ -128,9 +172,10 @@ def run_case(case):
         "B": manual,
         "C": manual + " Use the official product Skill discoverable under the project .agents/skills directory.",
         "D": manual + " Use the previous official Skill discoverable under the project .agents/skills directory.",
+        "E": manual + " Use the official product Skill discoverable under the project .agents/skills directory.",
     }
     guidance = context[arm]
-    if task in PRODUCT_TASKS and arm == "C":
+    if task in PRODUCT_TASKS and arm in ("C", "E"):
         guidance = manual + " Read and apply .agents/skills/product-docs/SKILL.md before making changes."
     prompt = intro + guidance + "\n\n" + TASKS[task]
     (case_dir / "prompt.txt").write_text(prompt)
@@ -281,7 +326,7 @@ def run_case(case):
         "task": task,
         "arm": arm,
         "productSkill": skill,
-        "skillReadEvidence": arm in ("C", "D") and any(
+        "skillReadEvidence": arm in ("C", "D", "E") and any(
             ("/skills/" + ("docs-sdk" if arm == "D" else skill)) in json.dumps(event)
             for event in events if event.get("item", {}).get("type") == "command_execution"
         ),
@@ -291,6 +336,11 @@ def run_case(case):
         "budgetSeconds": args.seconds,
         "agentExit": code,
         "usage": usage,
+        "observedCommands": sum(
+            event.get("type") == "item.completed"
+            and event.get("item", {}).get("type") == "command_execution"
+            for event in events
+        ),
         "firstBuild": builds[0]["status"] == 0 if builds else None,
         "buildAttempts": builds,
         "checks": checks,
@@ -324,11 +374,12 @@ save(
     args.out / "environment.json",
     {
         "node": subprocess.check_output(["node", "--version"], text=True).strip(),
-        "codex": subprocess.check_output(["codex", "--version"], text=True).strip(),
-        "model": args.model,
+        "setupOnly": args.setup_only,
+        "codex": None if args.setup_only else subprocess.check_output(["codex", "--version"], text=True).strip(),
+        "model": None if args.setup_only else args.model,
         "docs": {
             str(p.relative_to(args.docs)): digest(p) for p in args.docs.rglob("*.md")
-        },
+        } if set(args.arms).intersection({"B", "C", "D"}) else None,
         "skill": {
             str(p.relative_to(args.skill)): digest(p) for p in args.skill.rglob("*.md")
         },

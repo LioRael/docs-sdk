@@ -4,19 +4,19 @@ description: "安装前核对运行时要求、软件包版本和框架边界。
 
 # 运行时和软件包兼容性
 
-生产端 CLI 和 Site 构建要求 Node.js 22.12 或更新版本。源码仓库用 Bun 进行工作区开发。消费者仍可使用现有包管理器。准确的依赖版本和 peer 版本见已安装的包清单。
+CLI 和 Site 构建要求 Node.js 22.12 或更高版本。Astro 适配器要求 Node.js 22.23.4 或更高版本。你可以继续使用项目现有的包管理器安装 Docs SDK。源码仓库使用 Bun 开发。下表列出 npm 0.8.1 的运行时要求，升级前请核对所用版本的 peer 依赖。
 
-| 使用场景        | 运行时边界                                                                                                                                            |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 静态 Site       | 由 Node 构建后部署到静态托管。默认使用 Solid 2。从 0.5.0 起可用 `site.renderer` 选择 React。                                                          |
-| Site SSR        | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。                                                                  |
-| Solid Framework | 渲染 API 面向 Solid 2。检查所用运行时、渲染器和 UI SDK 软件包的 peer 要求。                                                                           |
-| React Framework | 用 React 19 渲染页面、嵌入内容和交互组件，可由应用管理路由和布局。                                                                                    |
-| Next.js         | App Router 通过 React Framework 使用同一发布物，支持静态页面及受保护的请求级渲染。                                                                    |
-| Astro           | Astro 7 托管静态页面或按请求渲染的页面，支持四个框架的 Islands。详见 [Astro 集成](/zh-CN/framework/hosts/astro/)。Astro 适配器自 0.5.0 起发布到 npm。 |
-| 自定义宿主      | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。                                                                           |
-| Node 消费端     | Reader 的 Node 子路径相对于导入模块解析已安装的文档。                                                                                                 |
-| 编译器或提供方  | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。                                                                        |
+| 使用场景        | 运行时边界                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 静态 Site       | 由 Node 构建后部署到静态托管。默认使用 Solid 2。从 0.5.0 起可用 `site.renderer` 选择 React。                                     |
+| Site SSR        | Node 进程通过 `docs start` 提供站点。用支持这些命令的发行版运行 `docs build --ssr`。                                             |
+| Solid Framework | Web 渲染使用 `solid-js@2.0.5` 和配套的 `@solidjs/web@2.0.5`。                                                                    |
+| React Framework | 使用 React 和 React DOM `^19.3.1`。应用管理路由和布局。                                                                          |
+| Next.js         | 使用 Next.js `^16.4.6` 和上面列出的 React 依赖。App Router 支持静态渲染和按请求渲染。                                            |
+| Astro           | 使用 Astro `^7.4.14` 和 Vite `8.4.1`。有关静态路由、按请求渲染和岛组件的说明，参见 [Astro 集成](/zh-CN/framework/hosts/astro/)。 |
+| 自定义宿主      | 为可移植 Reader 提供字节访问和 SHA-256 实现。React 宿主可以读取同一发布物。                                                      |
+| Node 消费端     | Reader 的 Node 子路径相对于导入模块解析已安装的文档。                                                                            |
+| 编译器或提供方  | Core 处理框架无关的事实和投影。输入需要时再安装 TypeScript 或 OpenAPI 提供方。                                                   |
 
 安装对应框架依赖后，Site 可以挂载声明的 Solid、React、Vue 或 Svelte 岛组件。页面的其余区域仍由 Site 渲染。岛组件只为局部代码接入框架，完整宿主适配器还管理更大的渲染边界。
 
@@ -38,9 +38,9 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 ## 对照 npm 发行版和源码契约 [#release-behavior]
 
-这里验证的 Core、CLI 和 Site npm 基线为 0.6.0。源码包声明 {{docsSourceVersion}}，但版本号相同并不表示 API 相同：检出的源码可能包含尚未发布的改动。下表只比较列出的用例。请从同一发行物选取全部运行时包，并核对已安装软件包的导出。
+这里验证的 Core、CLI 和 Site npm 基线为 0.8.1。源码包也声明为 {{docsSourceVersion}}，其中可能包含尚未发布的改动。请从同一发行版安装全部 Docs SDK 运行时包，并核对所用的导出。
 
-| 任务                  | npm 0.3.0                                                  | npm 0.4.0                                           | npm 0.6.0 和源码                        |
+| 任务                  | npm 0.3.0                                                  | npm 0.4.0                                           | npm 0.8.1 和源码                        |
 | --------------------- | ---------------------------------------------------------- | --------------------------------------------------- | --------------------------------------- |
 | 编辑 Markdown 草稿    | 使用 `@docs-sdk-dev/core/edit` 和 ContentStore。           | 同一入口支持带检查的编辑和修订冲突处理。            | 与 0.4.0 相同。                         |
 | 读取发布物            | 使用已有的 Reader 入口，例如 `@docs-sdk-dev/core/reader`。 | 使用独立的 `@docs-sdk-dev/reader`。                 | 与 0.4.0 相同。                         |
@@ -52,7 +52,7 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 0.5.0 包含 [Astro 适配器](/zh-CN/framework/hosts/astro/) 和 React Site 渲染器。要试用尚未发布的功能，在同一个源码检出中运行 `bun run release:pack <directory>` 构建 tarball，再从该目录安装项目用到的全部 Docs SDK 包。[待发布的 changeset](https://github.com/LioRael/docs-sdk/tree/main/.changeset)记录了尚未发布的改动。
 
-对照验证在干净项目中安装 0.3.0、0.4.0 和 0.6.0 的 registry tarball，核对 npm 锁文件中的完整性值，并用工作区构建运行相同的用例。用例覆盖保留原始换行的 Markdown 编辑、过期写入、固定的公开版本、配置导出、开发时的 Workbench 路由、`docs start`，以及创建工具是否接受 `--renderer`。结论仅适用于这些用例。
+兼容性检查在独立项目中安装 0.3.0、0.4.0 和 0.8.1 的 tarball，核对 npm 锁文件中的完整性值，并对工作区构建运行相同的用例。检查覆盖换行符保留、过期写入、固定修订版、失效链接、配置导出和 Workbench 路由。对于 `docs start` 和 `--renderer react`，检查只确认命令是否可用、参数能否被解析。请在自己的宿主项目中运行构建以验证渲染效果。
 
 ## Workbench [#workbench]
 

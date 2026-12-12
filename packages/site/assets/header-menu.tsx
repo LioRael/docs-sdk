@@ -1,8 +1,7 @@
 import { createSignal, untrack } from "solid-js"
 import { render } from "@solidjs/web"
-import { Dimension } from "@docs-sdk-dev/solid/dimension-picker"
 import { englishEditionText } from "@docs-sdk-dev/core"
-import { Select } from "./control-select.ts"
+import { SelectEntry } from "./select-entry.tsx"
 import { DimensionLabel } from "./dimension-label.tsx"
 import { scoped, watchPackageManager } from "./package-manager.ts"
 import { createSelectWidthTransition } from "./select-width.ts"
@@ -10,7 +9,10 @@ import { retainHeaderMenu } from "./navigation-tree.ts"
 
 const retained = new Map<HTMLDetailsElement, { controller: AbortController; refresh(): void }>()
 
-export function mountHeaderMenus(signal: AbortSignal) {
+export async function mountHeaderMenus(signal: AbortSignal) {
+  const Dimension = document.querySelector("details[data-docs-edition-picker]")
+    ? (await import("@docs-sdk-dev/solid/dimension-picker")).Dimension
+    : undefined
   if (signal.aborted) return
   for (const [fallback, { controller }] of retained) {
     if (fallback.isConnected) continue
@@ -116,7 +118,7 @@ export function mountHeaderMenus(signal: AbortSignal) {
     }
     const dispose = render(
       () =>
-        editionDimension ? (
+        editionDimension && Dimension ? (
           <Dimension.Picker
             label={menu().label}
             leading={
@@ -146,7 +148,7 @@ export function mountHeaderMenus(signal: AbortSignal) {
             navigate={(href) => pick(menu().options.find((option) => option.href === href))}
           />
         ) : (
-          <Select
+          <SelectEntry
             label={menu().label}
             value={menu().options.find((option) => option.current)?.value}
             items={menu().options.map((option) => ({

@@ -35,8 +35,12 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
     let panel!: HTMLDivElement
     const dispose = render(() => {
       if (mobileMenu) {
-        const outside = (event: MouseEvent) => {
-          if (open() && event.target instanceof Node && !host.contains(event.target)) setOpen(false)
+        const outside = (event: MouseEvent | FocusEvent) => {
+          const target = event.target
+          if (!open() || !(target instanceof Element) || host.contains(target)) return
+          // A selector can temporarily move focus into a popover outside the drawer.
+          if (target.closest("[popover]:popover-open")) return
+          setOpen(false)
         }
         const escape = (event: KeyboardEvent) => {
           if (event.key !== "Escape" || event.defaultPrevented || !open()) return
@@ -44,10 +48,17 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
           setOpen(false)
           host.querySelector<HTMLButtonElement>('[data-slot="collapsible-trigger"]')?.focus()
         }
+        const resize = () => {
+          if (open() && !trigger.getClientRects().length) setOpen(false)
+        }
+        window.addEventListener("resize", resize)
         document.addEventListener("click", outside)
+        document.addEventListener("focusin", outside)
         document.addEventListener("keydown", escape)
         onCleanup(() => {
+          window.removeEventListener("resize", resize)
           document.removeEventListener("click", outside)
+          document.removeEventListener("focusin", outside)
           document.removeEventListener("keydown", escape)
         })
       }

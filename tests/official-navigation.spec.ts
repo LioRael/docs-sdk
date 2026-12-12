@@ -954,8 +954,15 @@ test("the mobile language switcher opens the English edition from Chinese quick 
     .poll(() => popup.evaluate((node) => (node as HTMLElement).offsetWidth))
     .toBe(triggerWidth)
   await popup.getByRole("option", { name: "English", exact: true }).click()
-  await expect(page).toHaveURL(/\/get-started\/quick-start\/$/)
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/get-started/quick-start/" &&
+      url.searchParams.get("ctx.goal") === "site-ssr" &&
+      url.searchParams.get("ctx.project") === "existing",
+  )
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
+  await expect(page.locator("main pre:visible")).toContainText("Inspect the existing manifest")
+  await expect(page.locator("main pre:visible")).toContainText("docs build --ssr")
 })
 
 test("the official configuration reference switches to the matching Chinese page", async ({

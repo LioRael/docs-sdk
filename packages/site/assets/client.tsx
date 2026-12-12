@@ -29,7 +29,7 @@ async function mountPage(initial = false, refresh = false) {
     enhancements.push(
       module
         .then((loaded) => {
-          if (!signal.aborted) mount(loaded)
+          if (!signal.aborted) return mount(loaded)
         })
         .catch(report),
     )

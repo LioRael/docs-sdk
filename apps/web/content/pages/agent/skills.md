@@ -7,12 +7,12 @@ description: "Install product-docs for product documentation or select a technic
 
 Start with `product-docs` to build, review or maintain a product manual. It works on its own using project sources and version-matched Docs SDK guidance. Add a technical Skill when you need detailed setup or API guidance.
 
-| Skill            | Use it to                                                     |
-| ---------------- | ------------------------------------------------------------- |
-| `product-docs`   | Design, write, review and maintain product documentation.     |
-| `docs-site`      | Build, maintain or migrate a standalone documentation site.   |
-| `docs-framework` | Render documentation in your own Solid, React or Next.js app. |
-| `docs-sdk`       | Compile, publish or read content in a program.                |
+| Skill            | Use it to                                                            |
+| ---------------- | -------------------------------------------------------------------- |
+| `product-docs`   | Design, write, review and maintain product documentation.            |
+| `docs-site`      | Build, maintain or migrate a standalone documentation site.          |
+| `docs-framework` | Render documentation in your own Solid, React, Next.js or Astro app. |
+| `docs-sdk`       | Compile, publish or read content in a program.                       |
 
 ## Use the installed Skill
 

@@ -18,7 +18,7 @@ export default defineContext({
 })
 ```
 
-将声明保存在 `content/contexts/runtime.context.ts`。带 `node` 和 `bun` 子选项的 `<Tabs context="runtime">` 就可以读取并更新选择。结构化内容可用 `content.tabs({ bind: runtime, items })`。Markdown 投影应保留两个选项各自的标签和说明。
+将声明保存在 `content/contexts/runtime.context.ts`。带 `node` 和 `bun` 子选项的 `<Tabs context="runtime">` 就可以读取并更新选择。结构化内容可用 `content.tabs({ bind: runtime, items })`。绑定选项卡后，每份 Markdown 只包含构建该版本时选中的面板。仅在浏览器中切换不会改写静态文件。要分享所选任务，请将文档偏好绑定到该键，并在[内容条件](#select-content-with-a-reading-preference)中使用它。Site 会为每个选项发布对应的 Markdown，参见[快速开始](https://docs-sdk.dev/zh-CN/get-started/quick-start/)。
 
 要在控件之间共享偏好并在下次访问恢复，查看[持久化上下文与维度选择](persistence.md)。
 
