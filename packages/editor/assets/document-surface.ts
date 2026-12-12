@@ -16,7 +16,8 @@ import {
   listMarker,
   replaceBlock,
 } from "./markdown-input.ts"
-import { pairedInput } from "./paired-input.ts"
+import { cjkPunctuation } from "./cjk-input.ts"
+import { mountPairDeletion, pairedInput } from "./paired-input.ts"
 import { mountSelectionScopes } from "./selection-scopes.ts"
 
 // Framework-neutral browser adapter. The editable root owns native selection,
@@ -1002,7 +1003,12 @@ export function mountDocumentSurface(
     const start = inside(edit.startContainer)
     const end = inside(edit.endContainer)
     if (start || end) return start !== end || structural
-    if (edit.collapsed || !boundLinks.length) return false
+    if (
+      edit.collapsed ||
+      !boundLinks.length ||
+      (edit.startContainer === edit.endContainer && edit.startContainer instanceof Text)
+    )
+      return false
     const affected = doc.createRange()
     affected.setStart(edit.startContainer, edit.startOffset)
     affected.setEnd(edit.endContainer, edit.endOffset)
@@ -1087,6 +1093,9 @@ export function mountDocumentSurface(
     }
   }
 
+  const deletePair = mountPairDeletion(article, signal, options.notice)
+  let lastRegion: Region | undefined
+
   function guard(event: InputEvent) {
     if (executingCommand || (formatting && /^(?:formatBold|formatItalic)$/.test(event.inputType)))
       return
@@ -1117,15 +1126,33 @@ export function mountDocumentSurface(
       ...targetRanges,
       ...(selected && (!selected.collapsed || !targetRanges.length) ? [selected] : []),
     ]
+    // A burst of typing usually stays in one region. Check the live
+    // boundaries even on a cache hit, including after splits and undo.
+    const covers = (region: Region) => {
+      if (region.kind === "body" && (!region.start.isConnected || !region.end.isConnected))
+        return false
+      const range = regionRange(doc, region)
+      return (
+        affected.length > 0 &&
+        affected.every(
+          (edit) =>
+            contains(range, edit.startContainer, edit.startOffset) &&
+            contains(range, edit.endContainer, edit.endOffset),
+        )
+      )
+    }
+    const allowed = lastRegion && covers(lastRegion) ? lastRegion : regions.find(covers)
+    lastRegion = allowed
     // The browser creates these paragraphs in the same native undo history.
     // New paragraphs share a source gap. Allow edits between them, but never
     // absorb the surrounding list or any existing source block.
     let exit: HTMLElement[] | undefined
-    for (const region of regions) {
-      if (region.kind !== "list") continue
-      if (!selected) continue
-      exit = listExitProseFor(region, [...affected, selected])
-      if (exit) break
+    if (!allowed && selected) {
+      for (const region of regions) {
+        if (region.kind !== "list") continue
+        exit = listExitProseFor(region, [...affected, selected])
+        if (exit) break
+      }
     }
     if (exit?.length) {
       const edge = event.inputType.endsWith("Forward") ? exit.at(-1)! : exit[0]!
@@ -1142,19 +1169,6 @@ export function mountDocumentSurface(
       }
       return
     }
-    const allowed = regions.find((region) => {
-      if (region.kind === "body" && (!region.start.isConnected || !region.end.isConnected))
-        return false
-      const range = regionRange(doc, region)
-      return (
-        affected.length &&
-        affected.every(
-          (edit) =>
-            contains(range, edit.startContainer, edit.startOffset) &&
-            contains(range, edit.endContainer, edit.endOffset),
-        )
-      )
-    })
     if (selection && selected && !composing) {
       const change = blockInput(event, selected, source.file.endsWith(".md"))
       // Backspace at the first heading can target the preceding protected
@@ -1216,8 +1230,24 @@ export function mountDocumentSurface(
       options.notice(linkBoundaryMessage)
     } else if (selection && selected && !composing && !event.isComposing) {
       if (allowed.kind === "body" || allowed.kind === "list") {
-        const pair = pairedInput(event, selected)
+        const pair = pairedInput(event, selected) ?? deletePair(event, selected)
         if (pair) return perform(event, () => pair(selection))
+        if (
+          event.inputType === "insertText" &&
+          event.cancelable &&
+          event.data &&
+          selected.collapsed &&
+          article.hasAttribute("data-docs-editor-cjk") &&
+          selected.startContainer instanceof Text &&
+          selected.startContainer.parentElement?.matches("p, h2, h3, h4, h5, h6, li")
+        ) {
+          const wide = cjkPunctuation(
+            selected.startContainer.data,
+            selected.startOffset,
+            event.data,
+          )
+          if (wide) return perform(event, () => doc.execCommand("insertText", false, wide))
+        }
       }
       if (
         event.inputType === "insertText" &&

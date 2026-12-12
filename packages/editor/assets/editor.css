@@ -151,6 +151,26 @@
   outline: none;
 }
 
+[data-docs-editor-cjk] :is([data-docs-editor-block], [data-docs-editor-field]) {
+  text-autospace: normal;
+}
+
+[data-docs-editor-cjk] :is(code, pre, [contenteditable="false"]) {
+  text-autospace: no-autospace;
+}
+
+[data-docs-editor-surface] ::highlight(docs-editor-pair) {
+  background-color: color-mix(in srgb, var(--docs-color-focus, Highlight) 22%, transparent);
+  text-decoration: underline;
+}
+
+@media (forced-colors: active) {
+  [data-docs-editor-surface] ::highlight(docs-editor-pair) {
+    color: HighlightText;
+    background-color: Highlight;
+  }
+}
+
 [data-docs-layout] > main[data-docs-editor-typewriter] {
   padding-block: var(--docs-editor-half);
   overflow-anchor: none;

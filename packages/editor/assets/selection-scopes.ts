@@ -1,3 +1,5 @@
+import { textPairs } from "./paired-input.ts"
+
 // Work only on a requested expansion. Offset arithmetic uses the same UTF-16
 // units as a DOM Range and Intl.Segmenter, including across inline marks.
 function expand(article: HTMLElement, range: Range) {
@@ -34,6 +36,11 @@ function expand(article: HTMLElement, range: Range) {
   if (mark && block.contains(mark) && mark.contains(range.endContainer)) {
     prefix.setEndBefore(mark)
     consider(prefix.toString().length, mark.textContent?.length ?? 0)
+  }
+
+  for (const [open, close] of textPairs(text)) {
+    consider(open + 1, close - open - 1)
+    consider(open, close - open + 1)
   }
 
   if (typeof Intl.Segmenter === "function") {

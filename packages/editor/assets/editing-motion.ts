@@ -14,6 +14,7 @@ function typography(block: HTMLElement) {
   const style = getComputedStyle(block)
   return {
     fontSize: style.fontSize,
+    fontWeight: style.fontWeight,
     lineHeight: style.lineHeight,
     letterSpacing: style.letterSpacing === "normal" ? "0px" : style.letterSpacing,
     paddingInlineStart: style.paddingInlineStart,
@@ -128,8 +129,10 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
   }
 
   function captureParagraph(block: HTMLElement, action: string) {
-    if (!block.matches("p")) return
     if (action === "insertParagraph") {
+      // Enter on an empty heading converts it back to prose. Let the
+      // typography transition handle that replacement, not a split.
+      if (!block.matches("p") && (!block.tagName.startsWith("H") || !block.textContent)) return
       const parent = block.parentElement!
       const before = block.previousElementSibling
       const after = block.nextElementSibling
@@ -137,20 +140,26 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
         const first = before ? before.nextElementSibling : parent.firstElementChild
         const second = first?.nextElementSibling
         if (
-          !first?.matches("p") ||
+          !first?.matches("p, h2, h3, h4, h5, h6") ||
           !(second instanceof HTMLElement) ||
-          !second.matches("p") ||
+          !second.matches("p, h2, h3, h4, h5, h6") ||
           second.nextElementSibling !== after
         )
           return
-        // Start adjacent lines without the collapsed paragraph gap. Give
-        // an empty line its height gradually, without scaling existing text.
+        // Open the gap between lines. The next keystroke can arrive
+        // immediately, so leave room for ink even on the very first frame.
         const gap = parseFloat(getComputedStyle(first).marginBottom)
         const from: Keyframe = { marginTop: -gap + "px" }
-        if (!second.textContent) from.lineHeight = "0px"
+        if (!second.textContent) {
+          const style = getComputedStyle(second)
+          const line = parseFloat(style.lineHeight)
+          const ink = parseFloat(style.fontSize) * 1.2
+          if (ink < line) from.lineHeight = ink + "px"
+        }
         play(second, from, 210)
       }
     }
+    if (!block.matches("p")) return
     const forward = action === "deleteContentForward"
     if (!forward && action !== "deleteContentBackward") return
     const first = forward ? block : block.previousElementSibling

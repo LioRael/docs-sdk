@@ -50,3 +50,35 @@ test("the editor only maps literal source and complete undecorated code fences",
     ["~~~ts title=demo.ts\r\nconst n = 42\r\n~~~"],
   )
 })
+
+test("pair scopes use native offsets and leave escaped or incomplete punctuation alone", async () => {
+  const { textPairs } = await import("../packages/editor/assets/paired-input.ts")
+  const scopes = (text: string) =>
+    Array.from(textPairs(text), ([open, close]) => text.slice(open, close + 1))
+  assert.deepEqual(scopes("📖《说明「a (b)」》"), ["(b)", "「a (b)」", "《说明「a (b)」》"])
+  assert.deepEqual(scopes('3) \\(literal) [incomplete (line\nbreak) "ok"'), ['"ok"'])
+  assert.deepEqual(scopes("([)]"), [])
+})
+
+test("CJK typing respects local script, incomplete code, URLs and numeric prefixes", async () => {
+  const { cjkPunctuation } = await import("../packages/editor/assets/cjk-input.ts")
+  for (const [key, expected] of [
+    [",", "，"],
+    [".", "。"],
+    [":", "："],
+    [";", "；"],
+    ["!", "！"],
+    ["?", "？"],
+  ] as const) {
+    for (const text of ["「测试」", "例（かな）", "한글", "𠮷"]) {
+      assert.equal(cjkPunctuation(text, text.length, key), expected)
+    }
+    assert.equal(cjkPunctuation("中文", 0, key), expected)
+    for (const text of ["中文 English", "https://example.org/测试", "`中文", "12", "中文\\"]) {
+      assert.equal(cjkPunctuation(text, text.length, key), undefined)
+    }
+  }
+  assert.equal(cjkPunctuation("1项目", 1, "."), undefined)
+  assert.equal(cjkPunctuation("图片png", 2, "."), undefined)
+  assert.equal(cjkPunctuation("测试", 2, ",paste"), undefined)
+})

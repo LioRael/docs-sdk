@@ -94,6 +94,7 @@ function PageEditor(props: {
   const [status, setStatus] = createSignal("Loading local source…")
   const [busy, setBusy] = createSignal(false)
   const [editable, setEditable] = createSignal(false)
+  const [cjk, setCjk] = createSignal(false)
   const [typewriter, setTypewriter] = createSignal<boolean>()
   const [formats, setFormats] = createSignal<FormatState>({})
   let surface: ReturnType<typeof mountDocumentSurface>
@@ -102,6 +103,7 @@ function PageEditor(props: {
   let closed = false
   onCleanup(() => {
     closed = true
+    props.article.removeAttribute("data-docs-editor-cjk")
     caret?.dispose()
     disposeHeadingDecoration?.()
     surface?.dispose()
@@ -259,6 +261,21 @@ function PageEditor(props: {
             </Button>
           </Show>
           <Show when={editable()}>
+            <Button
+              aria-label="CJK typography"
+              aria-pressed={cjk() ? "true" : "false"}
+              title="CJK typography · Use full-width punctuation and space mixed scripts"
+              disabled={busy()}
+              onPointerDown={(event) => {
+                if (event.button === 0) event.preventDefault()
+              }}
+              onClick={() => {
+                setCjk(props.article.toggleAttribute("data-docs-editor-cjk"))
+                caret?.reposition()
+              }}
+            >
+              <span aria-hidden="true">文</span>
+            </Button>
             <div
               class="docs-dev-editor-format"
               role="group"
