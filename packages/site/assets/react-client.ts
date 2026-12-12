@@ -5,7 +5,7 @@ import { preference, syncAppearance } from "./preference.ts"
 import { loadThemeClient, themePluginClients } from "virtual:docs-theme-client"
 import { mountRoutes } from "./routes.ts"
 import { mountNavigationHoverEntry } from "./navigation-hover-entry.ts"
-import { documentMotion } from "virtual:docs-client-features"
+import { documentMotion, examples } from "virtual:docs-client-features"
 
 let lifetime = new AbortController()
 window.addEventListener("pagehide", ({ persisted }) => {
@@ -128,9 +128,21 @@ async function start() {
       )
     if (document.querySelector("[data-docs-example]"))
       jobs.push(
-        import("./react-examples.ts").then(({ mountExamples }) =>
-          mountExamples(signal, session?.bridge),
-        ),
+        examples
+          ? Promise.all([examples(), loadThemeClient?.()]).then(([module, theme]) => {
+              if (!signal.aborted)
+                module.mount(
+                  signal,
+                  undefined,
+                  session?.bridge,
+                  document,
+                  undefined,
+                  theme?.previewSlots,
+                )
+            })
+          : import("./react-examples.ts").then(({ mountExamples }) =>
+              mountExamples(signal, session?.bridge),
+            ),
       )
     if (document.querySelector("[data-docs-island]"))
       jobs.push(

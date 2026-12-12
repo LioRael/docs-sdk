@@ -18,6 +18,13 @@ export function firstDirectoryRoute(node: NavigationNode): string | undefined {
   }
 }
 
+/** Project a branch of the current reading without changing its placement identity. */
+export function navigationLevel(view: PublishedNavigation, documentKey: string, depth = 0) {
+  const state = createNavigationBehavior(view, documentKey)
+  const nodes = depth === 0 ? view.nodes : (state.breadcrumbs[depth - 1]?.children ?? [])
+  return depth === 0 ? state : { ...state, nodes }
+}
+
 /** A host supplies the current document and, optionally, a placement retained by its router. */
 export function createNavigationBehavior(
   view: PublishedNavigation,

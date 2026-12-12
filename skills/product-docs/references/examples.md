@@ -8,6 +8,8 @@ The executable exposes one invocation and one useful recovery case. Run the help
 
 ## A component library with multiple frameworks
 
+Check the installed `@docs-sdk-dev/typescript/component-docs` declarations first. For a captured JSX library, start with `componentDocs()` in a discovered extension. Verify the public entry, selected props, stable IDs and one real sibling `.example.tsx` before adding more examples. Use `props: "local"` only when inherited package attributes are deliberately out of scope. Link a registered multi-framework example via `overrides` and use `componentCatalog` for a shared index. Rebuild after adding, editing and deleting a public export. Compare the rendered page, catalog, Markdown and prop entities. Check installation guidance against package exports and visibility.
+
 Readers share component concepts and need different imports, props and interaction examples. Publish one component identity with a framework dimension if the host supports the required editions. Use a template for recurring reference sections, extract public prop facts from the source and author use cases, accessibility and tradeoffs. Use the library's real components in route-scoped islands where a behavior must be tried. If prop extraction rejects a compound export or an open index signature, verify one public part first. Use a declaration-backed reference or an explicit selection of supported props when that preserves the public contract. Avoid a named framework tab whose content is a screenshot or whose code imports the other adapter. Switch editions and test valid props, keyboard interaction, static fallback and search in each supported host.
 
 ## An API or CLI SDK

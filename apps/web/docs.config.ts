@@ -53,7 +53,11 @@ export default defineConfig({
   site: {
     theme: {
       navigationPreset: "products",
-      chrome: { footer: "hidden", selectorStyle: defaultSelectorStyle },
+      chrome: {
+        selectors: ["locale", "framework", "integration"],
+        footer: "hidden",
+        selectorStyle: defaultSelectorStyle,
+      },
     },
     title: "Docs SDK",
     agent: true,

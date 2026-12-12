@@ -70,7 +70,9 @@ export async function extractComponent(
     ts.ScriptKind.TSX,
   )
   const fail = (message: string): never => {
-    throw new DocsError("DOCS_COMPONENT_PROPS", message, { source: input.source })
+    throw new DocsError("DOCS_COMPONENT_PROPS", input.export + ": " + message, {
+      source: input.source,
+    })
   }
   const exported = (node: ts.Node) =>
     ts.canHaveModifiers(node) &&
@@ -214,11 +216,13 @@ const isMember = (node: ts.Node): node is Member =>
  */
 export function extractProgramComponent(
   program: ts.Program,
-  input: { source: string; export: string; props?: readonly string[] },
+  input: { source: string; export: string; props?: "local" | readonly string[] },
   locate: (file: ts.SourceFile) => SourceLocation,
 ): ExtractedComponent {
   const fail = (message: string): never => {
-    throw new DocsError("DOCS_COMPONENT_PROPS", message, { source: input.source })
+    throw new DocsError("DOCS_COMPONENT_PROPS", input.export + ": " + message, {
+      source: input.source,
+    })
   }
   const checker = program.getTypeChecker()
   const entry =
@@ -257,7 +261,8 @@ export function extractProgramComponent(
   }
   const type = propsType()
   if (!type) {
-    if (input.props?.length) fail(`Missing selected prop ${input.props[0]} of ${input.export}.`)
+    if (input.props !== "local" && input.props?.length)
+      fail(`Missing selected prop ${input.props[0]} of ${input.export}.`)
     return result
   }
   if (
@@ -269,13 +274,22 @@ export function extractProgramComponent(
     fail("Props with index signatures require a handwritten reference.")
   const flags = ts.TypeFormatFlags.NoTruncation
   result.propsType = checker.typeToString(type, declaration, flags)
-  const properties = input.props
-    ? [...new Set(input.props)].map(
-        (name) =>
-          checker.getPropertyOfType(type, name) ??
-          fail(`Missing selected prop ${name} of ${input.export}.`),
-      )
-    : checker.getPropertiesOfType(type)
+  const properties =
+    input.props === "local"
+      ? checker
+          .getPropertiesOfType(type)
+          .filter((prop) =>
+            prop
+              .getDeclarations()
+              ?.some((node) => !node.getSourceFile().fileName.includes("/node_modules/")),
+          )
+      : input.props
+        ? [...new Set(input.props)].map(
+            (name) =>
+              checker.getPropertyOfType(type, name) ??
+              fail(`Missing selected prop ${name} of ${input.export}.`),
+          )
+        : checker.getPropertiesOfType(type)
   for (const prop of properties) {
     const declarations = prop.getDeclarations() ?? []
     const node =

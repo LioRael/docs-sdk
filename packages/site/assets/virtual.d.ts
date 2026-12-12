@@ -33,6 +33,7 @@ declare module "virtual:docs-theme-client" {
   export const loadThemeClient:
     | undefined
     | (() => Promise<{
+        previewSlots?: import("@docs-sdk-dev/solid/content/playground").PreviewSlots
         mountTheme?: import("@docs-sdk-dev/solid/theme").MountTheme
         islandLoaders?: Readonly<Record<string, import("@docs-sdk-dev/web/islands").IslandLoader>>
       }>)

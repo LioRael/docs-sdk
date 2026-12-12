@@ -53,6 +53,8 @@ export function planPageResources(
   if (chrome?.mobileOutline === "header") features.add("docked-outline")
   if (
     options.wideArticleActions ||
+    chrome?.regions ||
+    chrome?.selectors?.length ||
     chrome?.header === "top" ||
     chrome?.header === "hidden" ||
     chrome?.sections === "vertical" ||

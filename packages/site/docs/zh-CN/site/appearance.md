@@ -1,14 +1,16 @@
 # 自定义阅读体验
 
-默认主题提供正文栏、导航、页内目录、搜索和外观控件。要为站点设置品牌色，可先调整主题令牌。站内的链接和控件会共用这个设置。
+默认主题提供正文栏、导航、页内目录、搜索和外观控件。要为站点设置品牌色，可将六位十六进制色值赋给 `accent`。站内的链接和控件会共用这个设置。
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
-  site: { theme: { tokens: { colors: { accent: "#4758ae" } } } },
+  site: { theme: { accent: "#4758ae" } },
 })
 ```
+
+默认的 Islands 保留绿色。也可以把示例中的 `accent` 换成 `palette: "indigo"`。内置色板还有 `slate`、`blue`、`violet`、`amber`、`rose` 和 `teal`。主题会分别为浅色和深色背景调整强调色。用 `neutral: "#64748b"` 单独设置表面和文字的底色。若要精确指定链接颜色，可以用 `tokens.colors.accent` 覆盖推导值，例如 `{ light: "#354590", dark: "#b9c7ff" }`。在本地 DevTools 中调整品牌色与中性色，保存后检查 `docs.config.ts`。
 
 在浅色和深色模式下，分别检查链接、焦点指示和激活状态。用键盘和指针分别操作移动端菜单。
 

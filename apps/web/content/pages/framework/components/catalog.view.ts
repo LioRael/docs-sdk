@@ -1,16 +1,15 @@
-import { defineDocumentView, query } from "@docs-sdk-dev/core/authoring"
+import { query } from "@docs-sdk-dev/core/authoring"
+import { componentCatalog } from "@docs-sdk-dev/typescript/component-docs"
 
-export default defineDocumentView({
+const scope = "framework/components"
+
+export default componentCatalog(scope, {
   id: "component-catalog",
-  title: { en: "Component catalog", "zh-CN": "组件目录" },
   from: query.documents({
-    scope: "framework/components",
+    scope,
     recursive: true,
     descendantsOnly: true,
     groupLabels: { examples: { en: "Interactive examples", "zh-CN": "交互示例" } },
   }),
-  groupBy: "group",
-  sortBy: "title",
   route: "/framework/components/catalog/",
-  label: ({ title, description }) => (description ? title + " — " + description : title),
 })

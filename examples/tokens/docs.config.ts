@@ -1,13 +1,7 @@
+import { designSystemDocs } from "@docs-sdk-dev/core/sources"
 import { defineConfig } from "@docs-sdk-dev/site/config"
-import { designTokenCatalog } from "./src/catalog.ts"
 
-const catalog = designTokenCatalog({
-  scope: "tokens",
-  source: "content/sources/site.tokens.json",
-  title: "Site design tokens",
-})
 export default defineConfig({
   site: { title: "Design token reference" },
-  sources: [catalog.source],
-  collections: [catalog.reference()],
+  collections: [designSystemDocs({ title: "Site design tokens" })],
 })

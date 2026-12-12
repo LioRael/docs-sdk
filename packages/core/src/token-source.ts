@@ -6,6 +6,7 @@ import { inlineCode } from "./template.js"
 import type { SourceInstance } from "./source.js"
 
 interface Token {
+  source: string
   path: string
   group: string
   type?: string
@@ -44,6 +45,10 @@ function alias(value: unknown) {
 }
 
 function readTokens(text: string, source: string) {
+  return readTokenFiles([{ text, source }])
+}
+
+function addTokens(text: string, source: string, tokens: Map<string, Token>) {
   function fail(path: string, message: string): never {
     throw new DocsError("DOCS_TOKEN_SOURCE", path ? `${path}: ${message}` : message, { source })
   }
@@ -62,7 +67,6 @@ function readTokens(text: string, source: string) {
     fail("", "Invalid design token JSON.")
   }
 
-  const tokens = new Map<string, Token>()
   function walk(value: unknown, segments: readonly string[], inheritedType?: string) {
     const path = segments.join(".")
     if (!object(value)) fail(path, "Expected a token or group object.")
@@ -72,7 +76,10 @@ function readTokens(text: string, source: string) {
     if (Object.hasOwn(value, "$value")) {
       if (!path || Object.keys(value).some((key) => !key.startsWith("$")))
         fail(path, "A token needs a name and cannot contain children.")
+      const previous = tokens.get(path)
+      if (previous) fail(path, "Duplicate token also defined in " + previous.source + ".")
       tokens.set(path, {
+        source,
         path,
         group: segments.slice(0, -1).join("."),
         type,
@@ -90,8 +97,19 @@ function readTokens(text: string, source: string) {
       walk(child, [...segments, key], type ?? inheritedType)
     }
   }
+  const before = tokens.size
   walk(input, [])
-  if (!tokens.size) fail("", "No tokens with $value were found.")
+  if (tokens.size === before) fail("", "No tokens with $value were found.")
+}
+
+export function readTokenFiles(files: readonly { text: string; source: string }[]) {
+  const tokens = new Map<string, Token>()
+  for (const file of files) addTokens(file.text, file.source, tokens)
+  function fail(path: string, message: string): never {
+    throw new DocsError("DOCS_TOKEN_SOURCE", path + ": " + message, {
+      source: tokens.get(path)?.source,
+    })
+  }
 
   const resolved = new Map<string, { data: TokenFact; references: Set<string> }>()
   const pending = new Set<string>()
@@ -140,7 +158,10 @@ function readTokens(text: string, source: string) {
     resolved.set(path, result)
     return result
   }
-  return [...tokens.keys()].map((path) => resolveToken(path, path))
+  return Array.from(tokens, ([path, token]) => ({
+    source: token.source,
+    ...resolveToken(path, path),
+  }))
 }
 
 export function designTokenCatalog({

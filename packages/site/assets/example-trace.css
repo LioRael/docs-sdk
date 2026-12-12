@@ -31,3 +31,62 @@
   outline: 2px solid var(--docs-color-focus);
   outline-offset: -2px;
 }
+
+.example-playground[data-docs-preview-layout="split"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+}
+
+.example-playground[data-docs-preview-layout="split"] > .playground-toolbar {
+  grid-column: 1 / -1;
+}
+.example-playground:is(
+    [data-docs-preview-layout="stack"],
+    [data-docs-preview-layout="split"],
+    [data-docs-preview-tools]
+  )
+  > .playground-toolbar {
+  flex-wrap: wrap;
+}
+.example-playground .playground-tool[aria-pressed="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.example-playground:fullscreen {
+  overflow: auto;
+  background: var(--bg);
+}
+.example-playground[data-docs-preview-narrow] div.example-body {
+  max-inline-size: 375px;
+  margin-inline: auto;
+  container-type: inline-size;
+  overflow: auto;
+  outline: 1px solid var(--line);
+}
+.example-playground[data-docs-preview-mode] div.example-body {
+  background: Canvas;
+  color: CanvasText;
+  --bg: Canvas;
+  --fg: CanvasText;
+  --muted: GrayText;
+  --line: color-mix(in srgb, CanvasText 20%, transparent);
+}
+.example-playground[data-docs-preview-mode="dark"] div.example-body {
+  color-scheme: dark;
+}
+.example-playground[data-docs-preview-mode="light"] div.example-body {
+  color-scheme: light;
+}
+.example-playground[data-docs-preview-tokens] div.example-body {
+  padding: var(--docs-preview-inset, var(--docs-example-inset));
+  min-block-size: var(--docs-preview-min-height, 256px);
+  background: var(--docs-preview-background, var(--bg));
+  color: var(--docs-preview-foreground, var(--fg));
+}
+.playground-dimension:not(:empty) {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px;
+  border-block-end: 1px solid var(--line);
+}

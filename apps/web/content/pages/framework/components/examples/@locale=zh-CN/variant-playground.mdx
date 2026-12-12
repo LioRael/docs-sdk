@@ -28,6 +28,7 @@ export const linkExample = defineExample({
   id: "link-preview",
   markdown: "The preview links to the framework guide.",
   preload: "intent",
+  preview: { layout: "split", tools: true, localDimension: "framework" },
   variants: [
     {
       when: { framework: "solid" },
@@ -46,6 +47,32 @@ export const linkExample = defineExample({
 用 `<Example ref="link-preview" />` 放置示例。Code Block 和 Tabs 页面包含与本站框架偏好绑定的实时变体。
 
 要让整组示例只在特定阅读条件下出现，可在 `defineExample` 的顶层设置 `when`，例如 `{ framework: ["react", "next"] }`。可使用 `all`、`any` 与 `not` 组合条件。该条件同时约束预览和可移植正文。组内各变体照常按自己的版本选择值匹配。
+
+## 自定义 Site 预览 [#customize-a-site-preview]
+
+图表、动画和组件都可以用同一套示例机制。在 `docs.config.ts` 或扩展的 `examples` 中注册示例。各变体可分别声明 `files`、`propsSchema` 和 `initialProps`。在代码面板切换文件即可复制原始源码。
+
+- 省略 `localDimension` 时跟随页面。局部选择器只提供指定偏好下可用的匹配项，不会改动其他预览或网址。若看不到选择器，请检查阅读作用域、锁定项以及变体的其他维度。
+- `layout` 可选 `"tabs"`、`"stack"`、`"split"`、`"preview"` 或 `"code"`。分栏在窄屏自动堆叠。仅展示代码时不会挂载组件。设置 `tools: true` 可切换至 375px 容器、单独切换明暗模式，并在支持的浏览器中进入全屏。
+- 对有可编辑属性的示例，将 `importFrom` 设为受控导出的实际导入路径。附加的 `Usage.tsx` 会跟随基本类型的编辑与重置更新。包装组件、回调等不能用生成的 JSX 准确表达时，请省略此选项。
+- 为两个预览设置相同的 `group`，即可在本页共享编辑。属性名称、顺序、类型、可选值和默认值都要匹配。省略时各实例状态独立。
+- 通过 `tokens` 设置 `background`、`foreground`、`inset` 和 `minHeight`。设置 `isolated: true` 可将示例挂载到 Shadow DOM，请将独立的 CSS 文件列在 `files` 中。组件直接导入的 CSS 仍会影响整个页面，脚本也有页面权限。不可信代码应使用沙箱。
+
+在 `site/theme-client.ts` 中导出 `previewSlots` 即可定制工具栏。同样可传入 `preview`、`code`、`controls` 和 `workspace`。返回 `props.children` 保留默认区域，或用提供的属性值、修改函数、源码与文件选择能力替换该区域。
+
+```ts
+import type { PreviewSlots } from "@docs-sdk-dev/solid/content/playground"
+
+export const previewSlots: PreviewSlots = {
+  toolbar(props) {
+    const caption = document.createElement("strong")
+    caption.textContent = props.name
+    return [caption, props.children]
+  },
+}
+```
+
+即使采用 React Site 渲染器，Site 预览工作区也使用 Solid 控件。启用时请安装 Site 的 Solid 相关依赖。自定义宿主可以使用 `@docs-sdk-dev/web/playground` 的 `createPlaygroundStore`、`createPlaygroundGroup` 和 `playgroundUsage` 自行渲染。
 
 ## 部件结构 [#anatomy]
 

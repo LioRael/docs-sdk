@@ -19,3 +19,5 @@ For repeated structure use a Template. Edit generated facts in their source reco
 Start with theme tokens for visual changes. Compose the existing theme parts for layout changes. Check affected viewports, keyboard controls, both themes and the production route before and after activation. Keep preview code tied to the runnable example.
 
 For a public search provider check the [Site search guide](https://docs-sdk.dev/site/search/). Test a natural question and its direct citation. Keep protected views on local search.
+
+For Islands, declare reading choices in dimensions and opt into their UI with `site.theme.chrome.selectors` or ordered `chrome.regions`. Bind a named view at the desired `depth` and use `chrome.tree` for its active branch. Use a link when no reading state is needed. Check conditional and single-value cases, the drawer, and a second page with the same selection. Keep the green default or set `site.theme.palette`, a six-digit `accent`, and optional `neutral`. Check both schemes before overriding derived tokens.

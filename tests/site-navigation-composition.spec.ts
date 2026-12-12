@@ -139,3 +139,82 @@ test("a Site author composes navigation views and editions independently of thei
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("a docked Site keeps the active branch and conditional preferences in the drawer and sidebar", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000)
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/docked-"))
+  let server: Awaited<ReturnType<typeof servePreview>> | undefined
+  try {
+    await mkdir(join(root, "content/pages/guide"), { recursive: true })
+    for (const id of ["start", "api", "local"])
+      await writeFile(join(root, "content/pages/guide", id + ".md"), "# " + id + "\n")
+    await writeFile(
+      join(root, "docs.config.ts"),
+      `import { nav } from "@docs-sdk-dev/site/config"
+      export default {
+        dimensions:{
+          platform:{kind:"preference",values:["Desktop","Tablet"],default:"Desktop",persistence:"local"},
+          runtime:{kind:"preference",values:["Stable","Nightly"],default:"Stable",when:{platform:"Tablet"}},
+          internal:{kind:"preference",values:["Never","Show"],default:"Never"},
+          solo:{kind:"preference",values:["One"],default:"One"}
+        },
+        site:{
+          navigation:{views:{library:[
+            nav.group("Cloud",[nav.document("guide/start"),nav.document("guide/api")]),
+            nav.group("Local",[nav.document("guide/local")])
+          ]}},
+          theme:{palette:"blue",chrome:{header:"hidden",tree:{view:"library",depth:1},regions:{
+            brand:[{view:"library",presentation:"picker",label:"Environment"}],
+            before:[{action:"search"},{dimension:"platform",presentation:"segmented"},{dimension:"runtime"},{dimension:"solo"}],
+            after:[{href:"https://example.com",label:"Community"}]
+          }}}
+        }
+      }`,
+    )
+    await buildSite(root)
+    server = await servePreview(root, { host: "127.0.0.1", port: 0 })
+    for (const width of [1280, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 820 } })
+      await page.goto(new URL("/guide/start/", server.url).href)
+      if (width === 390)
+        await page
+          .locator(".nav-mobile > summary, .docs-mobile-menu-trigger")
+          .filter({ visible: true })
+          .first()
+          .click()
+      await expect(page.getByRole("combobox", { name: "Environment" })).toHaveCount(1)
+      await expect(page.locator('[data-docs-switcher="internal"]')).toHaveCount(0)
+      await expect(
+        page.locator('[data-docs-switcher="solo"]:visible,[data-docs-switcher="runtime"]:visible'),
+      ).toHaveCount(0)
+      const rail = await page.locator(".ui-sidebar-rail").elementHandle()
+      await page.getByText("Tablet", { exact: true }).filter({ visible: true }).click()
+      await expect(page.locator('[data-docs-switcher="runtime"]:visible')).toHaveCount(1)
+      await page.getByRole("link", { name: "api", exact: true }).click()
+      await expect(page).toHaveURL(/guide\/api\/\?ctx.platform=Tablet/)
+      expect(await rail!.evaluate((node) => node.isConnected)).toBe(true)
+      const search = page.locator("[data-docs-search-proxy] button:visible")
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (width === 390)
+          await page
+            .locator(".nav-mobile > summary, .docs-mobile-menu-trigger")
+            .filter({ visible: true })
+            .first()
+            .click()
+        await search.click()
+        await expect(page.locator("[data-docs-search-loading]")).toHaveCount(0)
+        const field = page.locator('[data-slot="command-input"]:visible')
+        await expect(field).toBeFocused()
+        await page.keyboard.press("Escape")
+        await expect(field).toHaveCount(0)
+      }
+      await page.close()
+    }
+  } finally {
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

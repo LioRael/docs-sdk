@@ -179,8 +179,17 @@ async function mountPage(initial = false, refresh = false) {
     if (resources) scheduling = { resources, preloader: setup.preloader }
   }
   if (examples)
-    enhance(examples, (module) =>
-      module.mount(signal, registerPlayground, context, document, scheduling),
+    enhance(
+      Promise.all([examples, themeClient ?? loadThemeClient?.().catch(report)]),
+      ([module, theme]) =>
+        module.mount(
+          signal,
+          registerPlayground,
+          context,
+          document,
+          scheduling,
+          theme?.previewSlots,
+        ),
     )
   if (features.islands && document.querySelector("[data-docs-island]")) {
     const [module, custom] = await Promise.all([

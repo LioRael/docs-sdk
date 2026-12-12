@@ -175,6 +175,8 @@ export function usesSnapshotInsteadOfCopy(
         (variant) =>
           !variant.resource &&
           variant.serverPreview !== false &&
+          !variant.preview?.isolated &&
+          variant.preview?.layout !== "code" &&
           // A live-only framework still needs its portable projection when readers switch to it.
           (variant.framework === undefined || variant.framework === "react") &&
           plain(variant.fallbackHtml),

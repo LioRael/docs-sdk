@@ -1,6 +1,9 @@
-import { createPlaygroundBehavior } from "@docs-sdk-dev/solid/content/playground"
+import { createPlaygroundGroup, playgroundUsage } from "@docs-sdk-dev/web/playground"
+import { createPlaygroundBehavior, type PreviewSlots } from "@docs-sdk-dev/solid/content/playground"
 import {
   createEffect,
+  createMemo,
+  Errored,
   createSignal,
   createUniqueId,
   For,
@@ -9,7 +12,7 @@ import {
   onSettled,
   untrack,
 } from "solid-js"
-import { render, type JSX } from "@solidjs/web"
+import { Portal, render, type JSX } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 import { CopyCodeIcon } from "@docs-sdk-dev/solid/internal/copy-icon"
@@ -18,6 +21,7 @@ import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle"
 import { resolveContext } from "@docs-sdk-dev/reader"
 import {
   pageContext,
+  scoped,
   supportedChoice,
   selectChoice,
   watchPackageManager,
@@ -36,7 +40,12 @@ import {
   SelectValue,
 } from "@ui-sdk/solid/select"
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
-import type { ExampleControls, ExampleSetup, IslandPreload } from "@docs-sdk-dev/core"
+import type {
+  ExamplePreview,
+  ExampleControls,
+  ExampleSetup,
+  IslandPreload,
+} from "@docs-sdk-dev/core"
 import { observeExampleContext } from "./example-context.ts"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
@@ -142,23 +151,90 @@ function mountInstallation(
   })
 }
 
-function ExampleWorkspace(props: {
-  host: HTMLElement
-  editor?: ExampleEditor
-  files: readonly ExampleSource[]
-  setup?: ExampleSetup
-  children: JSX.Element
-}) {
+type PreviewOptions = {
+  preview?: ExamplePreview
+  slots?: PreviewSlots
+}
+function Isolated(props: { files: readonly ExampleSource[]; children: JSX.Element }) {
+  const host = document.createElement("div")
+  const shadow = host.attachShadow({ mode: "open" })
+  const styles = untrack(() => props.files.filter((file) => /\.css$/i.test(file.file)))
+  const labels = readClientLabels()
+  const [status, setStatus] = createSignal(styles.length ? labels.exampleLoading : "")
+  if (styles.length) {
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    void Promise.all(styles.map((file) => file.load(controller.signal)))
+      .then((sources) => {
+        if (controller.signal.aborted) return
+        for (const css of sources) {
+          const style = document.createElement("style")
+          style.textContent = css
+          shadow.append(style)
+        }
+        setStatus("")
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus(labels.exampleSourceFailed)
+      })
+  }
+  return (
+    <>
+      {host}
+      <Show when={!status()} fallback={<p role="status">{status()}</p>}>
+        <Portal mount={shadow}>{props.children}</Portal>
+      </Show>
+    </>
+  )
+}
+
+function ExampleWorkspace(
+  props: PreviewOptions & {
+    host: HTMLElement
+    editor?: ExampleEditor
+    files: readonly ExampleSource[]
+    setup?: ExampleSetup
+    children: JSX.Element
+  },
+) {
   const labels = readClientLabels()
   untrack(() => {
     if (props.setup) mountInstallation(props.host, props.setup, labels)
   })
   const sizeMotion = untrack(() => exampleSizeMotion(props.host))
   onCleanup(sizeMotion.dispose)
-  const hasCode = () => props.files.length > 0
+  const options = untrack(() => props.preview)
+  const layout = options?.layout ?? "tabs"
+  const tools = options?.tools && layout !== "code"
+  const [width, setWidth] = createSignal(false)
+  const [mode, setMode] = createSignal<"light" | "dark">()
+  const [fullscreen, setFullscreen] = createSignal(false)
+  let surface!: HTMLDivElement
+  if (tools && document.fullscreenEnabled) {
+    const sync = () => setFullscreen(document.fullscreenElement === surface)
+    document.addEventListener("fullscreenchange", sync)
+    onCleanup(() => document.removeEventListener("fullscreenchange", sync))
+  }
+  const files = createMemo(() => {
+    if (layout === "preview") return []
+    const editor = props.editor
+    const usage =
+      editor &&
+      options?.importFrom &&
+      playgroundUsage(editor.controls, editor.values(), options.importFrom)
+    if (!usage) return props.files
+    const file = props.files.some(({ file }) => file === "Usage.tsx")
+      ? "preview/Usage.tsx"
+      : "Usage.tsx"
+    return [{ file, load: async () => usage }, ...props.files]
+  })
+  const hasCode = () => files().length > 0
+  const tabs = () => layout === "tabs" && hasCode()
   const [view, updateView] = createSignal(
     untrack(() =>
-      hasCode() && props.host.hasAttribute("data-docs-example-code-open") ? "code" : "preview",
+      layout === "code" || (tabs() && props.host.hasAttribute("data-docs-example-code-open"))
+        ? "code"
+        : "preview",
     ),
   )
   function setView(view: string) {
@@ -170,8 +246,8 @@ function ExampleWorkspace(props: {
   const propsId = createUniqueId()
   const traceId = createUniqueId()
   const [file, setFile] = createSignal<string>()
-  const selectedFile = () => props.files.find((source) => source.file === file()) ?? props.files[0]
-  const source = () => (view() === "code" ? selectedFile() : undefined)
+  const selectedFile = () => files().find((source) => source.file === file()) ?? files()[0]
+  const source = () => (!tabs() || view() === "code" ? selectedFile() : undefined)
   const [result, setResult] = createSignal<{
     source: ExampleSource
     code?: string
@@ -221,15 +297,37 @@ function ExampleWorkspace(props: {
   }
   const title = (path: string) => {
     const name = path.split("/").at(-1)!
-    return props.files.filter(({ file }) => file.split("/").at(-1) === name).length > 1
-      ? path
-      : name
+    return files().filter(({ file }) => file.split("/").at(-1) === name).length > 1 ? path : name
   }
-  const workspace = () => (
-    <div class="example-playground" data-docs-example-view={view() === "code" ? "code" : undefined}>
-      <Show when={hasCode() || props.editor}>
+  function Slot(slot: { region: keyof PreviewSlots; children: JSX.Element }) {
+    const Custom = untrack(() => props.slots?.[slot.region])
+    return Custom ? (
+      <Custom
+        name={props.host.dataset.docsExampleName ?? ""}
+        controls={props.editor?.controls}
+        values={() => props.editor?.values() ?? {}}
+        set={(key, value) => props.editor?.set(key, value)}
+        reset={() => props.editor?.reset()}
+        files={files().map((item) => item.file)}
+        file={() => selectedFile()?.file}
+        selectFile={setFile}
+        code={() => code()?.code}
+        view={view}
+        selectView={(next) => {
+          if (tabs()) setView(next)
+        }}
+      >
+        {slot.children}
+      </Custom>
+    ) : (
+      <>{slot.children}</>
+    )
+  }
+  const toolbar = () => (
+    <Slot region="toolbar">
+      <Show when={hasCode() || props.editor || tools}>
         <div class="playground-toolbar">
-          <Show when={hasCode()}>
+          <Show when={tabs()}>
             <TabsList aria-label={labels.exampleViews} class="playground-views">
               <TabsTab value="preview" class="docs-frame-tab">
                 {labels.examplePreview}
@@ -239,6 +337,47 @@ function ExampleWorkspace(props: {
               </TabsTab>
               <TabsIndicator />
             </TabsList>
+          </Show>
+          <Show when={tools && view() === "preview"}>
+            <Button
+              class="playground-tool"
+              aria-label={labels.exampleViewport}
+              title={labels.exampleViewport}
+              aria-pressed={width() ? "true" : "false"}
+              onClick={() => setWidth(!width())}
+            >
+              <ExampleToolIcon name="viewport" />
+            </Button>
+            <Button
+              class="playground-tool"
+              aria-label={labels.appearance}
+              title={labels.appearance}
+              aria-pressed={mode() === "dark" ? "true" : "false"}
+              onClick={() => {
+                const dark = mode()
+                  ? mode() === "dark"
+                  : getComputedStyle(surface).colorScheme === "dark"
+                setMode(dark ? "light" : "dark")
+              }}
+            >
+              <ExampleToolIcon name="appearance" />
+            </Button>
+            <Show when={document.fullscreenEnabled}>
+              <Button
+                class="playground-tool"
+                aria-label={labels.exampleFullscreen}
+                title={labels.exampleFullscreen}
+                aria-pressed={fullscreen() ? "true" : "false"}
+                onClick={() => {
+                  const request = fullscreen()
+                    ? document.exitFullscreen()
+                    : surface.requestFullscreen()
+                  void request.catch(() => setFullscreen(false))
+                }}
+              >
+                <ExampleToolIcon name="fullscreen" />
+              </Button>
+            </Show>
           </Show>
           <Show when={view() === "preview" && props.editor}>
             {(editor) => (
@@ -288,7 +427,7 @@ function ExampleWorkspace(props: {
             {(selected) => (
               <div class="playground-source-actions">
                 <Show
-                  when={props.files.length > 1}
+                  when={files().length > 1}
                   fallback={
                     <span class="playground-filename" title={title(selected().file)}>
                       <ExampleToolIcon name="file" />
@@ -297,7 +436,7 @@ function ExampleWorkspace(props: {
                   }
                 >
                   <Select
-                    items={props.files.map(({ file }) => ({ value: file, label: title(file) }))}
+                    items={files().map(({ file }) => ({ value: file, label: title(file) }))}
                     value={selected().file}
                     onValueChange={(value) => {
                       if (value !== null) setFile(value)
@@ -334,174 +473,227 @@ function ExampleWorkspace(props: {
           </Show>
         </div>
       </Show>
-      <Show when={hasCode()} fallback={preview()}>
-        <TabsPanel value="preview" keepMounted>
-          {preview()}
-        </TabsPanel>
-        <TabsPanel value="code">
-          <Show when={source()}>
-            <div class="playground-code">
-              <Show
-                when={code()?.code !== undefined}
-                fallback={
-                  <p class="playground-code-status" role="status">
-                    {code() ? labels.exampleSourceFailed : labels.exampleLoading}
-                  </p>
-                }
-              >
-                <pre
-                  tabindex="0"
-                  data-docs-example-source=""
-                  data-highlighted={code()?.highlighted ? "" : undefined}
-                  style={{ "--docs-line-digits": `${code()?.formatted?.digits ?? 2}ch` }}
-                >
-                  <Show when={code()?.formatted} fallback={<code>{code()?.code}</code>}>
-                    {(html) => <code innerHTML={html().code} />}
-                  </Show>
-                </pre>
+    </Slot>
+  )
+  const sourcePanel = () => (
+    <Slot region="code">
+      <Show when={source()}>
+        <div class="playground-code">
+          <Show
+            when={code()?.code !== undefined}
+            fallback={
+              <p class="playground-code-status" role="status">
+                {code() ? labels.exampleSourceFailed : labels.exampleLoading}
+              </p>
+            }
+          >
+            <pre
+              tabindex="0"
+              data-docs-example-source=""
+              data-highlighted={code()?.highlighted ? "" : undefined}
+              style={{ "--docs-line-digits": `${code()?.formatted?.digits ?? 2}ch` }}
+            >
+              <Show when={code()?.formatted} fallback={<code>{code()?.code}</code>}>
+                {(html) => <code innerHTML={html().code} />}
               </Show>
-            </div>
+            </pre>
           </Show>
-        </TabsPanel>
+        </div>
       </Show>
-    </div>
+    </Slot>
   )
   const preview = () => (
     <>
-      {props.children}
-      <Show when={props.editor}>
-        {(editor) => (
-          <>
-            <section
-              id={propsId}
-              class="playground-panel"
-              aria-label={labels.props}
-              hidden={activePanel() !== "props"}
-            >
-              <Show when={activePanel() === "props"}>
-                <fieldset class="playground-controls">
-                  <legend class="visually-hidden">{labels.props}</legend>
-                  <For each={editor().controls.props}>
-                    {(control) => {
-                      const value = () => editor().values()[control.name]
-                      if (control.kind === "boolean")
-                        return (
-                          <label class="playground-row">
-                            <span class="playground-prop-name">{control.name}</span>
-                            <span class="playground-prop-value">
-                              <Switch
-                                checked={value() === true}
-                                onCheckedChange={(checked) => editor().set(control.name, checked)}
-                              >
-                                <SwitchThumb />
-                              </Switch>
-                            </span>
-                          </label>
-                        )
-                      if (control.kind === "select") {
-                        const options = [...(control.options ?? [])]
-                        return (
-                          <div class="playground-row">
-                            <Select
-                              value={typeof value() === "string" ? (value() as string) : null}
-                              onValueChange={(next) =>
-                                editor().set(control.name, next ?? undefined)
-                              }
-                              items={options}
-                              placeholder="—"
-                            >
-                              <SelectLabel class="playground-prop-name">{control.name}</SelectLabel>
+      <Slot region="preview">
+        <Errored
+          fallback={(_, retry) => (
+            <Button data-docs-example-settled="" onClick={() => retry()}>
+              {labels.retryExample}
+            </Button>
+          )}
+        >
+          {options?.isolated ? (
+            <div class="example-body" data-docs-example-settled="">
+              <Isolated files={props.files}>{props.children}</Isolated>
+            </div>
+          ) : (
+            props.children
+          )}
+        </Errored>
+      </Slot>
+      <Slot region="controls">
+        <Show when={props.editor}>
+          {(editor) => (
+            <>
+              <section
+                id={propsId}
+                class="playground-panel"
+                aria-label={labels.props}
+                hidden={activePanel() !== "props"}
+              >
+                <Show when={activePanel() === "props"}>
+                  <fieldset class="playground-controls">
+                    <legend class="visually-hidden">{labels.props}</legend>
+                    <For each={editor().controls.props}>
+                      {(control) => {
+                        const value = () => editor().values()[control.name]
+                        if (control.kind === "boolean")
+                          return (
+                            <label class="playground-row">
+                              <span class="playground-prop-name">{control.name}</span>
                               <span class="playground-prop-value">
-                                <SelectTrigger class="playground-select-trigger">
-                                  <SelectValue />
-                                </SelectTrigger>
+                                <Switch
+                                  checked={value() === true}
+                                  onCheckedChange={(checked) => editor().set(control.name, checked)}
+                                >
+                                  <SwitchThumb />
+                                </Switch>
                               </span>
-                              <SelectContent
-                                class="playground-select-panel"
-                                data-docs-select-options=""
-                                alignItemWithTrigger
+                            </label>
+                          )
+                        if (control.kind === "select") {
+                          const options = [...(control.options ?? [])]
+                          return (
+                            <div class="playground-row">
+                              <Select
+                                value={typeof value() === "string" ? (value() as string) : null}
+                                onValueChange={(next) =>
+                                  editor().set(control.name, next ?? undefined)
+                                }
+                                items={options}
+                                placeholder="—"
                               >
-                                <For each={options}>
-                                  {(option) => (
-                                    <SelectItem value={option}>
-                                      <SelectItemText>{option}</SelectItemText>
-                                    </SelectItem>
-                                  )}
-                                </For>
-                              </SelectContent>
-                            </Select>
-                          </div>
+                                <SelectLabel class="playground-prop-name">
+                                  {control.name}
+                                </SelectLabel>
+                                <span class="playground-prop-value">
+                                  <SelectTrigger class="playground-select-trigger">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </span>
+                                <SelectContent
+                                  class="playground-select-panel"
+                                  data-docs-select-options=""
+                                  alignItemWithTrigger
+                                >
+                                  <For each={options}>
+                                    {(option) => (
+                                      <SelectItem value={option}>
+                                        <SelectItemText>{option}</SelectItemText>
+                                      </SelectItem>
+                                    )}
+                                  </For>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )
+                        }
+                        return (
+                          <Field class="playground-row">
+                            <FieldLabel class="playground-prop-name">{control.name}</FieldLabel>
+                            <span class="playground-prop-value">
+                              <Input
+                                type={control.kind === "number" ? "number" : "text"}
+                                value={value() === undefined ? "" : String(value())}
+                                onValueChange={(text) =>
+                                  editor().set(
+                                    control.name,
+                                    control.kind === "number"
+                                      ? text === ""
+                                        ? undefined
+                                        : Number(text)
+                                      : text,
+                                  )
+                                }
+                              />
+                            </span>
+                          </Field>
                         )
-                      }
-                      return (
-                        <Field class="playground-row">
-                          <FieldLabel class="playground-prop-name">{control.name}</FieldLabel>
-                          <span class="playground-prop-value">
-                            <Input
-                              type={control.kind === "number" ? "number" : "text"}
-                              value={value() === undefined ? "" : String(value())}
-                              onValueChange={(text) =>
-                                editor().set(
-                                  control.name,
-                                  control.kind === "number"
-                                    ? text === ""
-                                      ? undefined
-                                      : Number(text)
-                                    : text,
-                                )
-                              }
-                            />
-                          </span>
-                        </Field>
-                      )
-                    }}
-                  </For>
-                </fieldset>
-              </Show>
-            </section>
-            <Show when={editor().trace}>
-              {(trace) => (
-                <section
-                  id={traceId}
-                  class="playground-panel"
-                  aria-label={labels.exampleTrace}
-                  hidden={activePanel() !== "trace"}
-                >
-                  <Show when={activePanel() === "trace"}>
-                    <Show
-                      when={trace()().length > 0}
-                      fallback={<p class="playground-trace-empty">{labels.exampleTraceEmpty}</p>}
-                    >
-                      <ol class="playground-trace" aria-label={labels.exampleTrace} tabindex="0">
-                        <For each={trace()()}>
-                          {(event) => (
-                            <li>
-                              <span>{event.label}</span>
-                              <Show when={event.values}>
-                                {(values) => (
-                                  <code>
-                                    {values()[0]} → {values()[1]}
-                                  </code>
-                                )}
-                              </Show>
-                              <small>{event.detail}</small>
-                            </li>
-                          )}
-                        </For>
-                      </ol>
+                      }}
+                    </For>
+                  </fieldset>
+                </Show>
+              </section>
+              <Show when={editor().trace}>
+                {(trace) => (
+                  <section
+                    id={traceId}
+                    class="playground-panel"
+                    aria-label={labels.exampleTrace}
+                    hidden={activePanel() !== "trace"}
+                  >
+                    <Show when={activePanel() === "trace"}>
+                      <Show
+                        when={trace()().length > 0}
+                        fallback={<p class="playground-trace-empty">{labels.exampleTraceEmpty}</p>}
+                      >
+                        <ol class="playground-trace" aria-label={labels.exampleTrace} tabindex="0">
+                          <For each={trace()()}>
+                            {(event) => (
+                              <li>
+                                <span>{event.label}</span>
+                                <Show when={event.values}>
+                                  {(values) => (
+                                    <code>
+                                      {values()[0]} → {values()[1]}
+                                    </code>
+                                  )}
+                                </Show>
+                                <small>{event.detail}</small>
+                              </li>
+                            )}
+                          </For>
+                        </ol>
+                      </Show>
                     </Show>
-                  </Show>
-                </section>
-              )}
-            </Show>
+                  </section>
+                )}
+              </Show>
+            </>
+          )}
+        </Show>
+      </Slot>
+    </>
+  )
+  const workspace = () => (
+    <div
+      ref={surface}
+      class="example-playground"
+      data-docs-example-view={view() === "code" ? "code" : undefined}
+      data-docs-example-settled={props.slots?.workspace || props.slots?.preview ? "" : undefined}
+      data-docs-preview-layout={options?.layout}
+      data-docs-preview-tokens={options?.tokens ? "" : undefined}
+      data-docs-preview-tools={tools ? "" : undefined}
+      data-docs-preview-narrow={width() ? "" : undefined}
+      data-docs-preview-mode={mode()}
+      style={{
+        "--docs-preview-background": options?.tokens?.background,
+        "--docs-preview-foreground": options?.tokens?.foreground,
+        "--docs-preview-min-height": options?.tokens?.minHeight,
+        "--docs-preview-inset": options?.tokens?.inset,
+      }}
+    >
+      <Slot region="workspace">
+        {toolbar()}
+        {tabs() ? (
+          <>
+            <TabsPanel value="preview" keepMounted>
+              {preview()}
+            </TabsPanel>
+            <TabsPanel value="code">{sourcePanel()}</TabsPanel>
+          </>
+        ) : (
+          <>
+            {layout !== "code" && preview()}
+            {hasCode() && sourcePanel()}
           </>
         )}
-      </Show>
-    </>
+      </Slot>
+    </div>
   )
   return (
     <>
-      {hasCode() ? (
+      {tabs() ? (
         <Tabs
           value={view()}
           activation="manual"
@@ -521,23 +713,31 @@ function ExampleWorkspace(props: {
   )
 }
 
-function Playground(props: {
-  host: HTMLElement
-  context?: import("@docs-sdk-dev/core/context").ContextController
-  register?: RegisterPlayground
-  name: string
-  load?: Loader
-  foreign?: string
-  controls?: ExampleControls
-  files: readonly ExampleSource[]
-  setup?: ExampleSetup
-  component?: () => Promise<Record<string, unknown>>
-}) {
+function Playground(
+  props: PreviewOptions & {
+    group: ReturnType<typeof createPlaygroundGroup>
+    host: HTMLElement
+    context?: import("@docs-sdk-dev/core/context").ContextController
+    register?: RegisterPlayground
+    name: string
+    load?: Loader
+    foreign?: string
+    controls?: ExampleControls
+    files: readonly ExampleSource[]
+    setup?: ExampleSetup
+    component?: () => Promise<Record<string, unknown>>
+  },
+) {
   const labels = readClientLabels()
   const [example, setExample] = createSignal<Example>()
   const [error, setError] = createSignal(false)
   // With controls, the component itself renders with the reader's props, starting from the example's own.
-  const behavior = createPlaygroundBehavior(() => props.controls)
+  const shared = untrack(() =>
+    props.controls && props.preview?.group
+      ? props.group(props.preview.group, props.controls)
+      : undefined,
+  )
+  const behavior = createPlaygroundBehavior(() => props.controls, shared)
   const { values } = behavior
   const traceEnabled = untrack(
     () => props.controls?.trace === true && props.controls.props.length > 0,
@@ -655,10 +855,12 @@ function Playground(props: {
       : undefined
   return (
     <>
-      {editor() || props.files.length || props.setup ? (
+      {editor() || props.files.length || props.setup || props.preview || props.slots ? (
         <ExampleWorkspace
           host={props.host}
           editor={editor()}
+          preview={props.preview}
+          slots={props.slots}
           files={props.files}
           setup={props.setup}
         >
@@ -758,6 +960,8 @@ async function mountResource(
 function mountVariants(
   element: HTMLElement,
   variants: WebVariant[],
+  slots: PreviewSlots | undefined,
+  group: ReturnType<typeof createPlaygroundGroup>,
   signal: AbortSignal,
   register?: RegisterPlayground,
   bridge?: ContextBridge,
@@ -780,6 +984,77 @@ function mountVariants(
     element.dataset.docsExampleContext &&
     resolveContext(variants, JSON.parse(element.dataset.docsExampleContext))
   const original = initial && initial.status === "exact" ? initial.value : undefined
+  const axis = variants.find((item) => item.preview?.localDimension)?.preview?.localDimension
+  const dimension = axis && !placement?.locked?.includes(axis) ? axis : undefined
+  const [choice, setChoice] = createSignal<string>()
+  const [items, setItems] = createSignal<{ label: string; value: string }[]>([])
+  let inherited: Record<string, string> = {}
+  let local: string | undefined
+  function refresh(context: Record<string, string>) {
+    inherited = context
+    if (!dimension) return select(context)
+    const choices = scoped?.choices(dimension) ?? []
+    const candidates = [...new Set(variants.flatMap((item) => item.context[dimension] ?? []))]
+    const available = candidates.filter(
+      (value) =>
+        supportedChoice(dimension, value) &&
+        resolveContext(variants, { ...context, [dimension]: value }).status === "exact",
+    )
+    if (local && !available.includes(local)) local = undefined
+    setItems(
+      available.map((value) => ({
+        value,
+        label: choices.find((item) => item.value === value)?.label ?? value,
+      })),
+    )
+    setChoice(local ?? context[dimension])
+    select(local ? { ...context, [dimension]: local } : context)
+  }
+  if (dimension) {
+    const picker = document.createElement("div")
+    picker.className = "playground-dimension"
+    element.before(picker)
+    const label =
+      scoped?.current()?.state.definitions.find((item) => item.name === dimension)?.label ??
+      dimension
+    const dispose = render(
+      () => (
+        <Show when={items().length > 1}>
+          <Select
+            items={items()}
+            value={choice() ?? null}
+            onValueChange={(value) => {
+              if (value && items().some((item) => item.value === value)) {
+                local = value
+                refresh(inherited)
+              }
+            }}
+          >
+            <SelectTrigger aria-label={label} class="playground-file-trigger">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent
+              class="playground-file-menu"
+              data-docs-select-options=""
+              align="end"
+              sideOffset={6}
+            >
+              <SelectList />
+            </SelectContent>
+          </Select>
+        </Show>
+      ),
+      picker,
+    )
+    signal.addEventListener(
+      "abort",
+      () => {
+        dispose()
+        picker.remove()
+      },
+      { once: true },
+    )
+  }
   let current: WebVariant | undefined
   let lifetime: AbortController | undefined
   function select(context: Record<string, string>) {
@@ -791,9 +1066,15 @@ function mountVariants(
     const controller = new AbortController()
     lifetime = controller
     current = next
+    const scope =
+      dimension && local
+        ? {
+            ...placement,
+            values: { ...placement?.values, [dimension]: local },
+          }
+        : placement
     const localBridge: ContextBridge | undefined =
-      bridge &&
-      ((name, _, signal) => bridge(name, placement, signal ?? controller.signal, identity))
+      bridge && ((name, _, signal) => bridge(name, scope, signal ?? controller.signal, identity))
     element.replaceChildren()
     if (fallback) {
       const html =
@@ -835,6 +1116,7 @@ function mountVariants(
     if (next.preload) host.dataset.docsPreload = next.preload
     if (next.island) host.dataset.docsExampleIsland = next.island
     if (next.controls) host.dataset.docsControls = JSON.stringify(next.controls)
+    if (next.preview) host.dataset.docsExamplePreview = JSON.stringify(next.preview)
     if (next.setup) host.dataset.docsExampleSetup = JSON.stringify(next.setup)
     element.append(host)
     if (next.resource) {
@@ -851,7 +1133,13 @@ function mountVariants(
       ]
       const dispose = render(
         () => (
-          <ExampleWorkspace host={element} files={files} setup={next.setup}>
+          <ExampleWorkspace
+            host={element}
+            slots={slots}
+            preview={next.preview}
+            files={files}
+            setup={next.setup}
+          >
             <div
               class="example-body"
               ref={(surface) => {
@@ -871,7 +1159,7 @@ function mountVariants(
       controller.signal.addEventListener("abort", dispose, { once: true })
     } else {
       host.dataset.docsExampleFiles = JSON.stringify(next.files ?? [next.source])
-      mount(controller.signal, register, localBridge, element, scheduling)
+      mount(controller.signal, register, localBridge, element, scheduling, slots, group)
     }
   }
   signal.addEventListener(
@@ -885,7 +1173,7 @@ function mountVariants(
     },
     { once: true },
   )
-  observeExampleContext(variantContextKeys(variants), bridge, signal, select, {
+  observeExampleContext(variantContextKeys(variants), bridge, signal, refresh, {
     identity,
     placement,
   })
@@ -917,13 +1205,18 @@ export function mount(
   bridge?: ContextBridge,
   root: ParentNode = document,
   scheduling?: IslandScheduling,
+  slots?: PreviewSlots,
+  group = createPlaygroundGroup(),
 ) {
   for (const element of root.querySelectorAll<HTMLElement>("[data-docs-example]")) {
+    if (element.closest("[data-docs-react-native]")) continue
     retireExamplePreview(element, signal)
     if (element.dataset.docsExampleVariants) {
       mountVariants(
         element,
         JSON.parse(element.dataset.docsExampleVariants),
+        slots,
+        group,
         signal,
         register,
         bridge,
@@ -960,11 +1253,14 @@ export function mount(
     const setup = element.dataset.docsExampleSetup
       ? (JSON.parse(element.dataset.docsExampleSetup) as ExampleSetup)
       : undefined
+    const preview: ExamplePreview | undefined = element.dataset.docsExamplePreview
+      ? (JSON.parse(element.dataset.docsExamplePreview) as ExamplePreview)
+      : undefined
     const foreign = element.dataset.docsExampleIsland
     const workspaceHost = element.parentElement?.hasAttribute("data-docs-example-variants")
       ? element.parentElement
       : element
-    if (load || foreign) {
+    if (load || foreign || preview?.layout === "code") {
       element.replaceChildren()
       element.hidden = false
       const identity = {
@@ -1001,6 +1297,18 @@ export function mount(
         .map(([key, value]) => key + "=" + value)
         .join(", ")
       function availableExample() {
+        if (preview?.layout === "code")
+          return (
+            <ExampleWorkspace
+              host={workspaceHost}
+              preview={preview}
+              slots={slots}
+              files={files}
+              setup={setup}
+            >
+              {null}
+            </ExampleWorkspace>
+          )
         if (scheduling) {
           const inventory = foreign
             ? scheduling.resources.components
@@ -1020,17 +1328,26 @@ export function mount(
           }
         }
         if (foreign && !controls) {
-          const preview = () => <FrameworkExample moduleKey={foreign} context={context} />
-          return files.length || setup ? (
-            <ExampleWorkspace host={workspaceHost} files={files} setup={setup}>
-              <div class="example-body">{preview()}</div>
+          const foreignPreview = () => <FrameworkExample moduleKey={foreign} context={context} />
+          return files.length || setup || preview || slots ? (
+            <ExampleWorkspace
+              host={workspaceHost}
+              preview={preview}
+              slots={slots}
+              files={files}
+              setup={setup}
+            >
+              <div class="example-body">{foreignPreview()}</div>
             </ExampleWorkspace>
           ) : (
-            preview()
+            foreignPreview()
           )
         }
         return (
           <Playground
+            preview={preview}
+            slots={slots}
+            group={group}
             host={workspaceHost}
             context={context}
             register={register}

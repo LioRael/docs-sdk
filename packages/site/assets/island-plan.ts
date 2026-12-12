@@ -91,6 +91,7 @@ export function planIslands(
         const variants = example.variants ?? [example]
         const active = selectedPageExample(example, document.identity.dimensions)
         for (const variant of variants) {
+          if (variant.preview?.layout === "code") continue
           const early =
             variant === active &&
             (variant.preload === "eager" ||

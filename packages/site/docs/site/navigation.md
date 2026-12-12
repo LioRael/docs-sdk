@@ -112,6 +112,45 @@ The Site renders the product switcher and section bar from the view when you cho
 
 A navigation placement can organize a document with pages from other scopes. Its identity, URL, edition policy, and access rules stay with the document. Use `nav.collection("release-notes")` inside a group when generated pages should join the same navigation.
 
+## Place controls by region
+
+In the default Solid Site, set `site.theme.chrome.selectors: ["platform"]` to show a picker for an existing preference. The name can refer to a site or page dimension. Its `when` determines availability and `persistence` determines how to remember a choice. Declaring a preference alone adds no global picker.
+
+For multiple levels, define a view in `content/library.navigation.ts`. Suppose it groups documents by environment, then task, and the site has a `/community/` page. This configuration places an environment picker beside the brand and task links below it. The sidebar tree starts at the current task’s children.
+
+```ts twoslash
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    platform: {
+      kind: "preference",
+      values: ["Desktop", "Tablet", "Phone"],
+      default: "Desktop",
+      persistence: "local",
+    },
+  },
+  site: {
+    theme: {
+      chrome: {
+        header: "hidden",
+        tree: { view: "library", depth: 2 },
+        regions: {
+          brand: [{ view: "library", presentation: "picker", label: "Environment" }],
+          primary: [{ view: "library", depth: 1, presentation: "tabs" }],
+          before: [{ dimension: "platform", presentation: "segmented" }],
+          after: [{ href: "/community/", label: "Community" }],
+        },
+      },
+    },
+  },
+})
+```
+
+`depth` starts at zero and follows the current page’s path. Change `header` to `"top"` to move the brand and tasks to the top bar. Each region follows array order. You can also place controls in `actions`, `article`, and `outline`. Move the repository link with `{ action: "repository" }` or render your theme’s `chromeComponents.status` with `{ component: "status" }`.
+
+Preference controls hide a single available value by default. Set `showSingle: true` to keep it visible. Use `presentation: "list"` to stack choices or `"picker"` to save space. If a menu disappears on a page, check that the view includes the page and that its path reaches the chosen depth.
+
 ## Place navigation and edition controls
 
 The default Site theme renders a named `header` view in the header and a named `sidebar` view in the sidebar. Folder navigation that explicitly selects a sidebar also works. Add a view only where readers need navigation. Directory names by themselves leave these regions empty.

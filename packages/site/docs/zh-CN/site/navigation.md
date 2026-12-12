@@ -114,6 +114,45 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 通过导航编排，可以把一篇文档与其他作用域中的页面归到一起。文档仍保有自己的标识、URL、版本策略和访问规则。需要把生成页面编入同一组时，在分组中使用 `nav.collection("release-notes")`。
 
+## 按区域放置控件
+
+使用默认的 Solid Site 时，要让读者切换已有偏好，可以设置 `site.theme.chrome.selectors: ["platform"]`。名称取自站点或当前页面的维度。维度的 `when` 决定它何时可用，`persistence` 决定如何记住选择。只声明偏好不会生成全局选择器。
+
+需要同时展示多个层级时，先在 `content/library.navigation.ts` 定义导航视图。假设它按环境、任务和文档分组，并且站点已有 `/community/` 页面。下面的配置把环境放在品牌旁，任务放在下方，侧栏树从当前任务的子项开始。
+
+```ts twoslash
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    platform: {
+      kind: "preference",
+      values: ["Desktop", "Tablet", "Phone"],
+      default: "Desktop",
+      persistence: "local",
+    },
+  },
+  site: {
+    theme: {
+      chrome: {
+        header: "hidden",
+        tree: { view: "library", depth: 2 },
+        regions: {
+          brand: [{ view: "library", presentation: "picker", label: "Environment" }],
+          primary: [{ view: "library", depth: 1, presentation: "tabs" }],
+          before: [{ dimension: "platform", presentation: "segmented" }],
+          after: [{ href: "/community/", label: "Community" }],
+        },
+      },
+    },
+  },
+})
+```
+
+`depth` 从 0 开始，按当前页面的导航路径向下选取分支。把 `header` 改为 `"top"` 可将品牌和任务移到顶部。每个区域按数组顺序排列。还可以在 `actions`、`article` 和 `outline` 区域放置控件。用 `{ action: "repository" }` 移动仓库链接，或用 `{ component: "status" }` 渲染主题的 `chromeComponents.status`。
+
+偏好控件默认隐藏只有一个可用值的维度。需要保留时设置 `showSingle: true`。用 `presentation: "list"` 垂直排列选项，或用 `"picker"` 节省空间。若某个页面没有显示菜单，请先检查视图是否包含该页，以及当前路径是否有足够的层级。
+
 ## 组合导航和版次控件
 
 默认 Site 主题会把命名为 `header` 和 `sidebar` 的视图分别放在页头和侧栏。只有目录、没有声明对应视图或预设时，这些区域留空。

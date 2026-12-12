@@ -19409,6 +19409,440 @@
       "path": ["descriptions", "symbol:reference/typescript-upgrade/inspectUpgradeFiles"],
       "from": "Inspect selected consumers against their own installed packages. No project plug-ins or emit.",
       "value": "根据各使用方实际安装的软件包检查所选文件。检查时不加载项目插件，也不生成编译产物。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-sources/designSystemDocs"],
+      "from": "Discover captured token sets, preserving edition folders and cross-file references.",
+      "value": "发现项目快照中的设计令牌集，保留版次目录和跨文件引用。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-sources/designSystemDocs::property:().options.preview"
+      ],
+      "from": "Registered example to render above the static samples.",
+      "value": "显示在静态样例上方的已注册示例。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-sources/designSystemTemplate::property:revision"
+      ],
+      "from": "Definition revision supplied by a packaged template. The host hashes local template sources by default.",
+      "value": "由打包模板提供的定义修订版。宿主默认对本地模板源进行哈希。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-sources/designSystemTemplate::property:schema"
+      ],
+      "from": "Validates entry input and supplies the normalized data to every section.",
+      "value": "验证条目输入，并向每个章节提供规范化后的数据。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-theme/SiteThemeChrome::property:tree"],
+      "from": "Start the tree at the active branch of a named view.",
+      "value": "从指定视图中的当前分支开始显示导航树。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-theme/ThemeConfig::property:accent"],
+      "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
+      "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-theme/resolveTheme::property:().config.accent"
+      ],
+      "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
+      "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-theme/themeChromeAttributes::property:().chrome.tree"
+      ],
+      "from": "Start the tree at the active branch of a named view.",
+      "value": "从指定视图中的当前分支开始显示导航树。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ExamplePreview"],
+      "from": "Presentation for a trusted module. Use a sandbox for untrusted content.",
+      "value": "设置可信模块的展示方式。不可信内容应使用沙箱。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ExamplePreview::property:group"],
+      "from": "Share edits among matching control schemas on the current page.",
+      "value": "在当前页面中共享编辑结果，仅适用于控件定义匹配的预览。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ExamplePreview::property:importFrom"],
+      "from": "Add a live JSX usage file for the controlled export from this module specifier.",
+      "value": "使用指定模块中的受控导出，生成随属性变化的 JSX 用法文件。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ExamplePreview::property:isolated"],
+      "from": "Mount in a shadow root. List self-contained styles in files instead of importing them globally.",
+      "value": "挂载到 Shadow DOM。在 files 中列出独立的样式文件，避免全局导入。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ExamplePreview::property:localDimension"],
+      "from": "Allow this instance to select an available variant independently of the page.",
+      "value": "允许此实例独立选择可用变体，不影响页面的选择。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/ExamplePreview::property:tools"],
+      "from": "Show viewport, color scheme and fullscreen tools.",
+      "value": "显示视口、明暗模式和全屏工具。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/node-config/ThemeConfig::property:accent"],
+      "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
+      "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-client/createSegmentedControlBehavior"],
+      "from": "Picks and inspects a segmented control's value from outside it. Pass it as the `controller` option.",
+      "value": "从外部选择和读取分段控件的值。通过 `controller` 选项传入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-content-client/createSegmentedControlBehavior"
+      ],
+      "from": "Picks and inspects a segmented control's value from outside it. Pass it as the `controller` option.",
+      "value": "从外部选择和读取分段控件的值。通过 `controller` 选项传入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/resolveTheme::property:().config.accent"
+      ],
+      "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
+      "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/resolveTheme::property:().config.accent"
+      ],
+      "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
+      "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site-build/withWeb::property:().theme.accent"],
+      "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
+      "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site-config/ThemeConfig::property:accent"],
+      "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
+      "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-content-choices/createSegmentedControlBehavior"
+      ],
+      "from": "Picks and inspects a segmented control's value from outside it. Pass it as the `controller` option.",
+      "value": "从外部选择和读取分段控件的值。通过 `controller` 选项传入。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-content/createSegmentedControlBehavior"],
+      "from": "Picks and inspects a segmented control's value from outside it. Pass it as the `controller` option.",
+      "value": "从外部选择和读取分段控件的值。通过 `controller` 选项传入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/resolveTheme::property:().config.accent"
+      ],
+      "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
+      "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:map().component.declarationName"
+      ],
+      "from": "Declaration name when the public entry re-exports the component under an alias.",
+      "value": "公开入口以别名重新导出该组件时的声明名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:map().component.name"
+      ],
+      "from": "The exported function name.",
+      "value": "导出的函数名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:preview.group"
+      ],
+      "from": "Share edits among matching control schemas on the current page.",
+      "value": "在当前页面中共享编辑结果，仅适用于控件定义匹配的预览。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:preview.importFrom"
+      ],
+      "from": "Add a live JSX usage file for the controlled export from this module specifier.",
+      "value": "使用指定模块中的受控导出，生成随属性变化的 JSX 用法文件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:preview.isolated"
+      ],
+      "from": "Mount in a shadow root. List self-contained styles in files instead of importing them globally.",
+      "value": "挂载到 Shadow DOM。在 files 中列出独立的样式文件，避免全局导入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:preview.localDimension"
+      ],
+      "from": "Allow this instance to select an available variant independently of the page.",
+      "value": "允许此实例独立选择可用变体，不影响页面的选择。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:preview.tools"
+      ],
+      "from": "Show viewport, color scheme and fullscreen tools.",
+      "value": "显示视口、明暗模式和全屏工具。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:props"
+      ],
+      "from": "Limit a component's reference to these declared properties, including components that accept arbitrary attributes.",
+      "value": "将组件的参考限定为这些已声明的属性，包括接受任意属性的组件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentOptions::property:map().component.declarationName"
+      ],
+      "from": "Declaration name when the public entry re-exports the component under an alias.",
+      "value": "公开入口以别名重新导出该组件时的声明名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentOptions::property:map().component.name"
+      ],
+      "from": "The exported function name.",
+      "value": "导出的函数名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentOptions::property:props"
+      ],
+      "from": "Limit a component's reference to these declared properties, including components that accept arbitrary attributes.",
+      "value": "将组件的参考限定为这些已声明的属性，包括接受任意属性的组件。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript-component-docs/PublicComponent"],
+      "from": "Analyze project TypeScript captured by the host, including local barrel re-exports.",
+      "value": "分析宿主捕获的 TypeScript 项目源码，包括通过本地索引模块重新导出的成员。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript-component-docs/componentCatalog"],
+      "from": "A view over the resulting documents, including authored replacements.",
+      "value": "列出生成的文档及其手写替代页的视图。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript-component-docs/componentControls"],
+      "from": "The props a reader can change in the preview: those whose type a control can edit, each starting from the example's\nvalue, then the documented default. Only an example that is one element of the component with literal props gets a\nplayground, so the playground opens exactly as the example does.",
+      "value": "预览允许读者调整控件支持的属性。初值优先采用示例中的值，其次采用文档记录的默认值。只有直接渲染单个组件且使用字面量属性的示例才会生成演练场，以便保留示例的初始状态。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript-component-docs/componentDocs"],
+      "from": "Discover a component library and publish references and a catalog without writing page files.",
+      "value": "发现组件库并发布参考页和组件目录，无需逐个编写页面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocs::property:().options.preview.group"
+      ],
+      "from": "Share edits among matching control schemas on the current page.",
+      "value": "在当前页面中共享编辑结果，仅适用于控件定义匹配的预览。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocs::property:().options.preview.importFrom"
+      ],
+      "from": "Add a live JSX usage file for the controlled export from this module specifier.",
+      "value": "使用指定模块中的受控导出，生成随属性变化的 JSX 用法文件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocs::property:().options.preview.isolated"
+      ],
+      "from": "Mount in a shadow root. List self-contained styles in files instead of importing them globally.",
+      "value": "挂载到 Shadow DOM。在 files 中列出独立的样式文件，避免全局导入。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocs::property:().options.preview.localDimension"
+      ],
+      "from": "Allow this instance to select an available variant independently of the page.",
+      "value": "允许此实例独立选择可用变体，不影响页面的选择。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocs::property:().options.preview.tools"
+      ],
+      "from": "Show viewport, color scheme and fullscreen tools.",
+      "value": "显示视口、明暗模式和全屏工具。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocs::property:().options.props"
+      ],
+      "from": "Limit a component's reference to these declared properties, including components that accept arbitrary attributes.",
+      "value": "将组件的参考限定为这些已声明的属性，包括接受任意属性的组件。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript-component-docs/componentDocsTemplate"],
+      "from": "The same sections can be inherited with extendTemplate or replaced on an individual entry.",
+      "value": "可以用 extendTemplate 继承这些章节，也可以在单个条目中替换它们。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocsTemplate::property:revision"
+      ],
+      "from": "Definition revision supplied by a packaged template. The host hashes local template sources by default.",
+      "value": "由打包模板提供的定义修订版。宿主默认对本地模板源进行哈希。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocsTemplate::property:schema"
+      ],
+      "from": "Validates entry input and supplies the normalized data to every section.",
+      "value": "验证条目输入，并向每个章节提供规范化后的数据。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript-component-docs/englishPresetText"],
+      "from": "The text this preset writes inside sections, per locale. `{source}`, `{name}`, `{web}` and `{revision}` are filled in\nas inline code. Section titles are not here: entries name them with section overrides, like any template.",
+      "value": "预设在各语言章节内生成的文案。`{source}`、`{name}`、`{web}` 和 `{revision}` 以行内代码替换。各条目通过章节覆盖来命名标题。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript-component-docs/presetTextFor"],
+      "from": "The text for a locale: project overrides, then built-in text for the locale or its language, then English.",
+      "value": "按语言查找文本，依次采用项目覆盖、地区或语言的内置文本、英文。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript-component-docs/propsTable"],
+      "from": "Props table projected from extracted facts. The facts, not this text, are the source of truth.",
+      "value": "由提取事实生成的属性表，以底层事实为准。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript/SdkModuleReferenceOptions::property:topicRouteStyle"
+      ],
+      "from": "Match the project edition URL style when rendering reference topic links.",
+      "value": "生成参考主题链接时沿用项目的版次网址格式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript/SdkPackageReferenceOptions::property:topicRouteStyle"
+      ],
+      "from": "Match the project edition URL style when rendering reference topic links.",
+      "value": "生成参考主题链接时沿用项目的版次网址格式。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/typescript/SdkReferenceModule::property:topics"],
+      "from": "Split one large module into topics while retaining the module route and symbol IDs.",
+      "value": "将大型模块按主题拆分，保留模块路由和符号 ID。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript/sdkReference::property:().options.topicRouteStyle"
+      ],
+      "from": "Match the project edition URL style when rendering reference topic links.",
+      "value": "生成参考主题链接时沿用项目的版次网址格式。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-navigation/navigationLevel"],
+      "from": "Project a branch of the current reading without changing its placement identity.",
+      "value": "按当前阅读位置显示导航分支，保留各节点的放置标识。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-navigation/navigationLevel::property:().view.reads"
+      ],
+      "from": "Matching fact revisions used by query placements.",
+      "value": "查询放置所用的匹配事实修订版。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-playground/createPlaygroundGroup"],
+      "from": "Create once per page. Incompatible schemas never share a store.",
+      "value": "每页创建一次。控件定义不兼容的实例各自维护状态。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-playground/createPlaygroundGroup::property:()().controls.fixed"
+      ],
+      "from": "Props the example passes that no control edits; the playground passes them as they are.",
+      "value": "示例传入但没有控件编辑的属性；演练场按原样传递它们。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-playground/createPlaygroundGroup::property:()().controls.trace"
+      ],
+      "from": "Whether the Site preview offers a scoped event trace.",
+      "value": "Site 预览是否提供限定范围的事件跟踪。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-playground/playgroundUsage"],
+      "from": "Produce an additional, copyable usage file. Never edit the captured source.",
+      "value": "生成可复制的用法示例文件，保留原始源码。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-playground/playgroundUsage::property:().controls.fixed"
+      ],
+      "from": "Props the example passes that no control edits; the playground passes them as they are.",
+      "value": "示例传入但没有控件编辑的属性；演练场按原样传递它们。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-playground/playgroundUsage::property:().controls.trace"
+      ],
+      "from": "Whether the Site preview offers a scoped event trace.",
+      "value": "Site 预览是否提供限定范围的事件跟踪。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/scopedTokenStyles::property:().config.accent"
+      ],
+      "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
+      "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
     }
   ]
 }

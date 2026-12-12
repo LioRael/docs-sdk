@@ -30,7 +30,11 @@ function Preference(props: DimensionPreferenceProps & { leading?: JSX.Element })
   const drawer = () => props.placement === "drawer"
   return (
     <nav
-      hidden={!(props.available ?? props.choices.length)}
+      data-docs-hide-single={props.hideSingle ? "" : undefined}
+      hidden={
+        !(props.available ?? props.choices.length) ||
+        (props.hideSingle && props.choices.filter((c) => c.available !== false).length < 2)
+      }
       data-slot="edition-dimension"
       class={
         props.placement === "header" || drawer()

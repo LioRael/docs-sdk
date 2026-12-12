@@ -25,6 +25,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./component-docs": {
+      "types": "./dist/component-docs.d.ts",
+      "default": "./dist/component-docs.js"
+    },
     "./upgrade": {
       "types": "./dist/upgrade.d.ts",
       "default": "./dist/upgrade.js"

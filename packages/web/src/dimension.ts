@@ -205,6 +205,7 @@ export const dimensionIconPaths = {
 } as const
 
 export interface DimensionPreferenceProps {
+  hideSingle?: boolean
   name: string
   label: string
   placement: string

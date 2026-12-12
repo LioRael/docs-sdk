@@ -49,7 +49,36 @@ description: "接入捕获的输入、发现记录并发布来源事实与资产
 
 [Storybook 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook)将抓取的 Storybook 索引组织成参考页。注册 `storybookCatalog({ scope, index, url }).source`，再在 `collections` 调用该目录的 `reference(entryIds)` 选择条目。未选条目仍会保留为事实。每个已选页面都链接到 Storybook 并记录输入修订。抓取文件提供元数据，配置的 URL 仍需能提供 Storybook 预览。
 
-对于集中维护的设计 Token，参考 [Token 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens)。调用 `designTokenCatalog({ scope, source, title })`、注册它的 `source`，再把 `reference()` 加到 `collections` 生成参考页。改动来源后，比较一个 Token 的页面和事实。输入不合法时，根据目录生成的诊断定位并修复。
+若只处理一个文件，注册 `designTokenCatalog({ scope, source, title })` 返回的 `source`，再把它的 `reference()` 加到 `collections`。如果模板需要为每个令牌读取一条记录，使用 `designTokens({ source })`。
+
+## 发布设计系统文档 [#design-system]
+
+从[令牌示例](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens)开始，或在项目中添加以下文件。`link` 引用了 `accent` 的颜色。修改主色并重新构建，确认两处色样一起更新。
+
+```json title="content/sources/site.tokens.json"
+{
+  "accent": { "$type": "color", "$value": "#4e44a8" },
+  "link": { "$value": "{accent}" },
+  "gap": { "$type": "dimension", "$value": { "value": 8, "unit": "px" } }
+}
+```
+
+在 `docs.config.ts` 中添加集合。
+
+```ts
+import { designSystemDocs } from "@docs-sdk-dev/core/sources"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  collections: [designSystemDocs()],
+})
+```
+
+运行 `docs build`，打开 `/tokens/reference/`。页面按类型展示样例，列出来源文件并提供 JSON 下载。CSS 文件只包含支持转换的自定义属性，例如这里会生成 `--link: #4e44a8`。在 JSON 中查看原始表达式和来源，或运行 `docs entity token:tokens/link` 检查依赖。字体样例使用读者设备上已安装的字体。
+
+- **选择文件。** 默认匹配项目快照中的 `**/*.tokens.json` 和 `**/tokens.json`。通过 `include` 和 `exclude` 传入匹配模式数组，缩小范围。用不同的 `scope` 区分独立的令牌集。别名可以引用同一集合内其他文件的令牌。遇到 `DOCS_TOKEN_SOURCE`，检查报错文件中是否有重复路径、缺失的目标或循环引用。暂不支持组扩展和 JSON Pointer 引用。
+- **发布变体。** 把两份 `site.tokens.json` 分别放在 `content/sources/@scheme=light/` 和 `content/sources/@scheme=dark/`。在 `dimensions` 中将 `scheme` 声明为版本维度，取值为 `light` 和 `dark`。共享间距可以放在 `content/sources/layout.tokens.json`。每个版本都有独立的事实、样例和下载文件。
+- **调整页面。** 把已注册的示例 ID 传给 `preview`，展示令牌在实际界面中的效果。用 `templateConfig` 调整 `preview`、`values`、`sources` 和 `exports` 的顺序。要改变布局，可以用 `extendTemplate` 扩展 `designSystemTemplate`，或传入读取 `DesignSystemData` 的自定义 `template`。
 
 ## 编写来源适配器 [#write-a-source-adapter]
 

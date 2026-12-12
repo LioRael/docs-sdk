@@ -7,12 +7,12 @@ import {
 } from "./source-reference.js"
 
 type RuntimeDefaults = Pick<ExampleVariantDefinition, "execution" | "files" | "setup" | "preload">
-type Member = Pick<ExampleGroupDefinition, "markdown" | "projection" | "when"> & {
+type Member = Pick<ExampleGroupDefinition, "markdown" | "projection" | "when" | "preview"> & {
   export: string
   configure?(variant: {
     framework: string
     file: string
-  }): Pick<ExampleVariantDefinition, "initialProps" | "propsSchema" | "controls">
+  }): Pick<ExampleVariantDefinition, "initialProps" | "propsSchema" | "controls" | "preview">
   /** Override a module for this member of the set. */
   modules?: Readonly<Record<string, string>>
 }
@@ -68,6 +68,7 @@ export function defineExampleSet(options: {
       id: (options.prefix ?? "") + id,
       markdown: member.markdown,
       projection: member.projection,
+      preview: member.preview,
       when: member.when,
       variants,
     })

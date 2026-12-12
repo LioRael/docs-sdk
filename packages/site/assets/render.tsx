@@ -1,6 +1,6 @@
 import { controlMotionOffStyles } from "./motion-policy.ts"
 import { ContentsIcon, IslandsOutline } from "./islands-outline.tsx"
-import { themeChromeAttributes } from "@docs-sdk-dev/core/theme"
+import { themeChromeAttributes, type ChromeRegion, type ChromeItem } from "@docs-sdk-dev/core/theme"
 import { placeReadingScript, prepareReadingScript } from "./reading-restore.ts"
 import { contextParameter } from "@docs-sdk-dev/web/context-url"
 import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
@@ -24,7 +24,11 @@ import { planIslands } from "./island-plan.ts"
 import { githubMark, siteDocumentLinks } from "./document-links.ts"
 import { planPageResources } from "./page-resources.ts"
 import { sidebarScrollScript } from "./sidebar-scroll.ts"
-import { productNavigation, productSectionNodes } from "@docs-sdk-dev/web/navigation"
+import {
+  navigationLevel,
+  productNavigation,
+  productSectionNodes,
+} from "@docs-sdk-dev/web/navigation"
 import {
   docsChrome,
   resolveDocumentPresentation,
@@ -49,7 +53,7 @@ import {
   Breadcrumb,
   NavigationTree,
   Pagination as PageNavigation,
-  createNavigationBehavior,
+  navigationIcon as renderIcon,
 } from "@docs-sdk-dev/solid/navigation"
 import { DimensionSwitcher } from "@docs-sdk-dev/solid/context"
 import { Outline as OutlineParts, OutlineLink } from "@docs-sdk-dev/solid/outline"
@@ -193,14 +197,14 @@ function defaultHtmlPage(
   const scopedStyles = scopedTokenStyles(scopedTheme, assets.themeConfig)
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
-  const viewState = (name: string) => {
+  const viewState = (name: string, depth = 0) => {
     const model = navigation.views?.[name]
-    return model && createNavigationBehavior(model, document.key)
+    return model && navigationLevel(model, document.key, depth)
   }
   const placementRoute = (node: NavigationPlacement): string | undefined =>
     node.route ?? node.children?.map(placementRoute).find(Boolean)
   const navigationView = (name: string, options: ThemeNavigationOptions = {}) => {
-    const state = viewState(name)
+    const state = viewState(name, options.depth)
     if (!state?.nodes.length) return null
     const label = options.label ?? labels.primaryNavigation
     if (!options.presentation || options.presentation === "tree")
@@ -222,6 +226,7 @@ function defaultHtmlPage(
           aria-current={active ? "true" : undefined}
           data-docs-choice={node.id}
         >
+          {renderIcon(node.icon, navigationIcon)}
           {node.title}
         </a>
       ))
@@ -237,7 +242,13 @@ function defaultHtmlPage(
       </details>
     )
   }
-  const sidebarView = sidebarSetting === false ? undefined : viewState(sidebarSetting ?? "sidebar")
+  const sidebarView =
+    sidebarSetting === false
+      ? undefined
+      : viewState(
+          assets.theme?.chrome?.tree?.view ?? sidebarSetting ?? "sidebar",
+          assets.theme?.chrome?.tree?.depth,
+        )
   const headerView = viewState("header")
   const navigationPreset = assets.theme?.navigationPreset ?? theme.navigationPreset
   const automaticSidebar = navigationPreset === "sidebar" || assets.theme?.skin === "fumadocs"
@@ -246,10 +257,18 @@ function defaultHtmlPage(
     navigationPreset === "products" && productsView
       ? productNavigation(productsView, document.key)
       : undefined
+  const composition = assets.theme?.chrome?.regions
   const showSidebar =
     sidebarSetting !== false &&
     theme.Sidebar !== null &&
-    (automaticSidebar ||
+    (!!assets.theme?.chrome?.selectors?.length ||
+      !!composition?.primary?.length ||
+      !!composition?.brand?.length ||
+      !!composition?.actions?.length ||
+      !!composition?.before ||
+      !!composition?.after ||
+      assets.theme?.chrome?.header === "hidden" ||
+      automaticSidebar ||
       !!products ||
       !!sidebarView?.nodes.length ||
       !!theme.Sidebar ||
@@ -325,7 +344,12 @@ function defaultHtmlPage(
   const editionControl = (name: string, options?: ThemeDimensionOptions) => {
     const index = editionState.dimensions.findIndex((dimension) => dimension.dimension === name)
     const parts = editions.dimensions[index]
-    if (!parts) return null
+    if (
+      !parts ||
+      (options?.showSingle === false &&
+        parts.choices.filter((choice) => choice.attrs.href).length < 2)
+    )
+      return null
     return (
       <DimensionSwitcher.Root
         {...parts.attrs}
@@ -333,7 +357,7 @@ function defaultHtmlPage(
         data-docs-kind="edition"
         class={fumadocs ? "edition-dimension" : undefined}
       >
-        <span>{parts.label}</span>
+        <span>{options?.label ?? parts.label}</span>
         <DimensionSwitcher.Options>
           {parts.choices.map((choice, i) =>
             options?.unavailable === "hide" && !choice.attrs.href ? null : (
@@ -363,10 +387,11 @@ function defaultHtmlPage(
     const choices = switcher.choices.filter(
       (choice) => choice.route || options?.unavailable === "disable",
     )
-    if (choices.length + Number(currentLabel !== undefined) < 2) return null
+    if (choices.length + Number(currentLabel !== undefined) < (options?.showSingle ? 1 : 2))
+      return null
     const { dimension } = switcher
     const semantic = dimension === localeKey ? "locale" : dimension
-    const label = switcher.label ?? editionLabels.dimension(semantic)
+    const label = options?.label ?? switcher.label ?? editionLabels.dimension(semantic)
     const current = choices.find((choice) => choice.current)
     const currentValue =
       currentLabel ?? (current ? editionLabels.value(semantic, current.value) : label)
@@ -470,9 +495,14 @@ function defaultHtmlPage(
         ? [
             <DimensionSwitcher.Preference
               {...control.props}
+              label={options?.label ?? control.props.label}
+              hideSingle={options?.showSingle === false}
               leading={
                 (placement === "header" || placement === "drawer") && (
-                  <DimensionLabel label={control.props.label} integration={key === "integration"} />
+                  <DimensionLabel
+                    label={options?.label ?? control.props.label}
+                    integration={key === "integration"}
+                  />
                 )
               }
             />,
@@ -551,19 +581,18 @@ function defaultHtmlPage(
             configuredChrome.mobileFooter === "hidden" ? undefined : configuredChrome.mobileFooter,
         }
       : configuredChrome
-  const integratedDimensions = islandsSite && !!products
-  const sidebarLocale = integratedDimensions
+  const selectors = chrome?.selectors
+  const integratedDimensions = islandsSite && (!!products || !!selectors?.length)
+  const sidebarLocale = integratedDimensions && (!selectors || selectors.includes(localeKey))
   const sidebarControls = integratedDimensions
-    ? dimensionState.definitions.flatMap((axis) =>
-        axis.kind === "preference" &&
-        !inlinePreferences.has(axis.name) &&
-        axis.name !== "product" &&
-        axis.name !== "packageManager" &&
-        axis.name !== localeKey
-          ? [axis.name]
-          : [],
-      )
+    ? (selectors ?? []).filter((name) => name !== localeKey)
     : []
+  const integratedControl = (placement: string, name: string) =>
+    dimensionControls(
+      placement,
+      name,
+      selectors ? { showSingle: false, presentation: "picker" } : undefined,
+    )
   const sidebarDimensions = sidebarLocale || sidebarControls.length > 0
   // A direct link can enable another selector. Resolve its initial rows with
   // the same scoped model as the server, before the sidebar measures its height.
@@ -711,9 +740,9 @@ function defaultHtmlPage(
   const homePage = homePages.get(documents)
   const quickstartActions: unknown =
     uiSdk && homePage?.presentation?.layout === "home" ? homePage.presentation.actions : undefined
-  const quickstartHref =
+  const quickstartHref: string | undefined =
     Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
-      ? quickstartActions[0].href
+      ? String(quickstartActions[0].href)
       : undefined
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
@@ -760,13 +789,17 @@ function defaultHtmlPage(
         style="display:var(--docs-dimension-stack-display,contents)"
       >
         {sidebarLocale && dimensionControls("drawer", localeKey)}
-        {sidebarControls.flatMap((name) => dimensionControls("drawer", name))}
+        {sidebarControls.flatMap((name) => integratedControl("drawer", name))}
       </div>
     )
   const mobileSwitchers = () =>
     uiSdk && (
       <div class="docs-mobile-switchers">
         {productBrand(true)}
+        {compose("brand", true)}
+        {compose("primary", true)}
+        {compose("actions", true)}
+        {compose("before", true)}
         <Slot name="navigation.drawer">{integratedDimensions && drawerDimensions()}</Slot>
         {!integratedDimensions && drawerDimensions()}
       </div>
@@ -910,13 +943,15 @@ function defaultHtmlPage(
       ? sidebarView.next
       : withinSection(navigation.next)
   const searchLocales = Object.keys(site.search ?? {}).filter((locale) => locale !== "all")
-  const searchControl = () =>
+  const searchControl = (proxy = false) =>
     auth?.dynamic ? (
       !auth.status && <AccessLink href="/api/docs/search-page" text={labels.search} />
     ) : (
       <div
         class={fumadocs ? "search topbar-controls" : "search"}
-        data-docs-search
+        data-docs-search={proxy ? undefined : ""}
+        data-docs-search-proxy={proxy ? "" : undefined}
+        data-docs-search-delegated={!proxy && placed.has("search") ? "" : undefined}
         data-docs-locale-dimension={localeKey === "locale" ? undefined : localeKey}
         data-docs-context={JSON.stringify(document.identity.dimensions)}
         data-docs-search-scope={fumadocs ? document.identity.scope : undefined}
@@ -957,7 +992,7 @@ function defaultHtmlPage(
             class={fumadocs ? "search-trigger" : undefined}
             data-slot="dialog-trigger"
             aria-label={labels.search}
-            disabled
+            disabled={!proxy}
           >
             <SearchTriggerContent
               search={labels.search}
@@ -1036,6 +1071,86 @@ function defaultHtmlPage(
         </details>
       </div>
     )
+  const quickstart = () =>
+    quickstartHref && (
+      <a class="ui-quickstart" href={quickstartHref}>
+        {labels.quickstart}
+      </a>
+    )
+  const repoLink = () =>
+    repository && (
+      <a
+        class="ui-repository"
+        href={repository}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="GitHub"
+      >
+        <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+          <path fill="currentColor" fill-rule="evenodd" d={githubMark} />
+        </svg>
+      </a>
+    )
+  const placed = new Set(
+    Object.values(composition ?? {}).flatMap((items) =>
+      items.flatMap((item) => ("action" in item ? [item.action] : [])),
+    ),
+  )
+  const renderItem = (item: ChromeItem, mobile: boolean) => {
+    if ("action" in item)
+      return item.action === "search"
+        ? searchControl(true)
+        : item.action === "repository"
+          ? repoLink()
+          : quickstart()
+    if ("href" in item)
+      return (
+        <a href={item.href} aria-current={item.href === document.route ? "page" : undefined}>
+          {renderIcon(item.icon, navigationIcon)}
+          {item.label}
+        </a>
+      )
+    if ("component" in item) {
+      const component = theme.chromeComponents?.[item.component]
+      if (!component || !Object.hasOwn(theme.chromeComponents!, item.component))
+        throw new DocsError("DOCS_SITE_INVALID", "Unknown chrome component " + item.component)
+      return createComponent(component, { ...region, children: null })
+    }
+    if ("view" in item)
+      return navigationView(item.view, {
+        depth: item.depth,
+        label: item.label,
+        presentation:
+          item.presentation === "picker" || item.presentation === "tree"
+            ? item.presentation
+            : "links",
+      })
+    return dimensionControls(mobile ? "drawer" : "header", item.dimension, {
+      label: item.label,
+      showSingle: item.showSingle ?? false,
+      presentation: !item.presentation || item.presentation === "picker" ? "picker" : "links",
+    })
+  }
+  const compose = (name: ChromeRegion, mobile = false) => {
+    const items = composition?.[name]
+    if (!items?.length) return null
+    return (
+      <div
+        class="docs-composition"
+        data-region={name}
+        data-docs-nav={mobile || name === "article" ? undefined : "chrome-" + name}
+      >
+        {items.map((item) => (
+          <div
+            data-presentation={"presentation" in item ? item.presentation : undefined}
+            data-docs-chrome-action={"action" in item ? item.action : undefined}
+          >
+            {renderItem(item, mobile)}
+          </div>
+        ))}
+      </div>
+    )
+  }
   const headerContents = () => (
     <>
       <Slot name="header.start" />
@@ -1057,6 +1172,7 @@ function defaultHtmlPage(
         </a>
       )}
       <Slot name="brand.after" />
+      {compose("brand")}
       {fumadocs && (
         <button
           type="button"
@@ -1083,7 +1199,9 @@ function defaultHtmlPage(
         </button>
       )}
       <Slot name="header.navigation">
-        {products ? (
+        {composition?.primary ? (
+          compose("primary")
+        ) : products ? (
           productSections("header")
         ) : headerView?.nodes.length ? (
           <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
@@ -1093,11 +1211,7 @@ function defaultHtmlPage(
       </Slot>
       {uiSdk ? (
         <div class={docsChrome.headerActions.className}>
-          {quickstartHref && (
-            <a class="ui-quickstart" href={quickstartHref}>
-              {labels.quickstart}
-            </a>
-          )}
+          {!placed.has("quickstart") && quickstart()}
           <Slot name="header.end">
             {islandsSite && (
               <div
@@ -1118,7 +1232,7 @@ function defaultHtmlPage(
                       {sidebarLocale && dimensionControls("header", localeKey)}
                     </div>
                     <div class="docs-header-preferences" data-docs-nav="header-preferences">
-                      {sidebarControls.flatMap((name) => dimensionControls("header", name))}
+                      {sidebarControls.flatMap((name) => integratedControl("header", name))}
                     </div>
                     {preferencePreview()}
                   </>
@@ -1127,19 +1241,8 @@ function defaultHtmlPage(
             )}
             {islandsSite && appearanceSlot("header")}
             {!customLayout && searchControl()}
-            {repository && (
-              <a
-                class="ui-repository"
-                href={repository}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="GitHub"
-              >
-                <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
-                  <path fill="currentColor" fill-rule="evenodd" d={githubMark} />
-                </svg>
-              </a>
-            )}
+            {!placed.has("repository") && repoLink()}
+            {compose("actions")}
           </Slot>
         </div>
       ) : (
@@ -1150,16 +1253,27 @@ function defaultHtmlPage(
       {fumadocs && sectionPicker(true)}
     </>
   )
-  const header = () => (
-    <Header {...region}>
-      <header
-        class={fumadocs ? "topbar" : docsChrome.header.className}
-        data-slot={docsChrome.header["data-slot"]}
-      >
-        {fumadocs ? <div class="topbar-inner">{headerContents()}</div> : headerContents()}
-      </header>
-    </Header>
-  )
+  const docked =
+    islands &&
+    (chrome?.header === "hidden" ||
+      (chrome?.header !== "top" &&
+        !!(composition?.brand || composition?.primary || composition?.actions))) &&
+    showSidebar &&
+    !full &&
+    !home
+  const header = () =>
+    docked ? (
+      <div class="docs-mobile-bar-space" />
+    ) : (
+      <Header {...region}>
+        <header
+          class={fumadocs ? "topbar" : docsChrome.header.className}
+          data-slot={docsChrome.header["data-slot"]}
+        >
+          {fumadocs ? <div class="topbar-inner">{headerContents()}</div> : headerContents()}
+        </header>
+      </Header>
+    )
   const sidebar = () => (
     <Sidebar {...region}>
       <Slot name="navigation.before" />
@@ -1182,7 +1296,9 @@ function defaultHtmlPage(
           <div class="nav-desktop">
             <Slot name="navigation.desktop">
               {islandsSite && productSections("sidebar")}
+              {compose("before")}
               {groups(true)}
+              {compose("after")}
             </Slot>
           </div>
           {islandsSite && appearanceSlot("sidebar")}
@@ -1192,6 +1308,9 @@ function defaultHtmlPage(
             </summary>
             <div class="drawer-content">
               <Slot name="navigation.mobile">{groups(false, islandsSite)}</Slot>
+              {composition?.after && (
+                <div data-docs-nav="mobile-after">{compose("after", true)}</div>
+              )}
               {integratedDimensions && filters("drawer")}
               {islandsSite && appearanceSlot("drawer")}
             </div>
@@ -1308,12 +1427,7 @@ function defaultHtmlPage(
     >
       <Slot name="navigation.filters">
         {integratedDimensions &&
-          controlsFor("navigation.filters", undefined, undefined, [
-            ...sidebarControls,
-            ...(sidebarLocale ? [localeKey] : []),
-            ...(integratedDimensions ? ["product", "packageManager"] : []),
-          ])}
-        {integratedDimensions &&
+          !selectors &&
           editionState.dimensions.some(({ dimension }) => dimension !== localeKey) &&
           editionNavigation()}
       </Slot>
@@ -1363,7 +1477,16 @@ function defaultHtmlPage(
         </dialog>
       </div>
     ) : uiSdk ? (
-      <div class="ui-sidebar-rail">{sidebar()}</div>
+      <div class="ui-sidebar-rail">
+        {docked && (
+          <Header {...region}>
+            <div class="bar docs-docked" data-slot={docsChrome.header["data-slot"]}>
+              {headerContents()}
+            </div>
+          </Header>
+        )}
+        {sidebar()}
+      </div>
     ) : (
       sidebar()
     )
@@ -1410,6 +1533,7 @@ function defaultHtmlPage(
   const articleHeader = () => (
     <>
       <ArticleHeader {...region}>
+        {compose("article")}
         {home ? (
           <header class={fumadocs ? "article-head" : "hero"}>
             <h1>{site.title}</h1>
@@ -1798,6 +1922,7 @@ function defaultHtmlPage(
             {compactOutline()}
             <aside class="outline" data-slot="docs-outline">
               <Slot name="outline.before" />
+              {compose("outline")}
               {toc && (outline.length > 1 || conditionalOutline) && (
                 <OutlineParts.Root
                   aria-label={labels.onThisPage}
@@ -2013,6 +2138,7 @@ function defaultHtmlPage(
         lang={lang}
         dir={direction}
         data-docs-root="/"
+        data-docs-brand={assets.theme?.brand ? "" : undefined}
         data-docs-islands-site={islandsSite ? "" : undefined}
         data-docs-islands-theme={islands ? "" : undefined}
         data-docs-ui-motion-off={site.motion === false ? "" : undefined}

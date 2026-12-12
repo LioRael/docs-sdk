@@ -230,11 +230,16 @@ export async function buildSiteAssets(
     status = "hit"
   } else {
     const { build } = vite
-    const useSolid = !react || runtimes.has("solid")
+    const useSolid =
+      !react ||
+      runtimes.has("solid") ||
+      options[clientFeaturesOption]?.required.includes("examples")
     const required = [
       ...(react ? ["@docs-sdk-dev/react/server", "react", "react-dom/server"] : []),
       ...(useSolid ? ["@solidjs/vite-plugin", "@solidjs/web", "solid-js"] : []),
-      ...(!react ? ["@docs-sdk-dev/solid/theme", "@ui-sdk/solid/button"] : []),
+      ...(!react || options[clientFeaturesOption]?.required.includes("examples")
+        ? ["@docs-sdk-dev/solid/theme", "@ui-sdk/solid/button"]
+        : []),
     ]
     const require = createRequire(join(projectRoot, "package.json"))
     const adapterRequire = createRequire(import.meta.url)
@@ -645,6 +650,11 @@ export async function buildSiteAssets(
     preset,
     skin,
     navigationPreset: design.navigationPreset,
+    brand: !!(
+      options.themeConfig?.accent ||
+      options.themeConfig?.palette ||
+      options.themeConfig?.tokens?.colors?.accent
+    ),
     code: {
       light: design.light.code.syntax,
       dark: design.dark.code.syntax,

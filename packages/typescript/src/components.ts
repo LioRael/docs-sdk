@@ -20,7 +20,9 @@ import {
 import type { SourceContext } from "@docs-sdk-dev/core/sources"
 import { componentEntities, extractProgramComponent, type ExtractedComponent } from "./index.js"
 
-type ComponentData = {
+export type ComponentData = {
+  entry?: string
+  specifier?: string
   component: ExtractedComponent
   ids: ReturnType<typeof componentEntities>["ids"]
 }
@@ -115,8 +117,9 @@ export interface ComponentOptions {
   exclude?: readonly string[]
   tsconfig?: string
   select?: readonly string[]
+  allowMissing?: boolean
   /** Limit a component's reference to these declared properties, including components that accept arbitrary attributes. */
-  props?: Readonly<Record<string, readonly string[]>>
+  props?: "local" | Readonly<Record<string, readonly string[]>>
   onUncertain?: (candidate: PublicComponent) => void
   id?: (name: string) => string
   filter?: (candidate: PublicComponent) => boolean
@@ -208,6 +211,7 @@ export async function capturedProgram(
   const config = "/" + (options.tsconfig ?? "tsconfig.json")
   let configured: ts.CompilerOptions = compilerOptions
   const modules = new Map<string, string>()
+  const specifiers = new Map<string, string>()
   if (options.modules) {
     configured = {
       ...compilerOptions,
@@ -312,7 +316,10 @@ export async function capturedProgram(
         "Unresolved public entries: " + diagnostics.map((item) => item.specifier).join(", "),
         { source: options.packageJson },
       )
-    paths.push(...entries.map((entry) => entry.source))
+    for (const entry of entries) {
+      paths.push(entry.source)
+      if (!specifiers.has(entry.source)) specifiers.set(entry.source, entry.specifier)
+    }
   }
   if (!paths.length)
     throw new DocsError(
@@ -326,16 +333,19 @@ export async function capturedProgram(
       : configured,
     host,
   )
-  return { program, paths, reference, sources, modules }
+  return { program, paths, reference, sources, modules, specifiers }
 }
 
 export function components(options: ComponentOptions) {
   return defineSource<ComponentData>({
     sourceId: "components",
-    cache: { version: "1", inputs: "context" as const, options },
+    cache: { version: "2", inputs: "context" as const, options },
     load: async (context: SourceContext) => {
       const { scope } = context
-      const { program, paths, reference, sources } = await capturedProgram(options, context)
+      const { program, paths, reference, sources, specifiers } = await capturedProgram(
+        options,
+        context,
+      )
       const checker = program.getTypeChecker()
       const selection = reference && "export" in reference ? [reference.export] : options.select
       const selected = new Set(selection)
@@ -353,8 +363,9 @@ export function components(options: ComponentOptions) {
           )
         for (const name of publicComponentNames(module, checker)) {
           if (selection && !selected.has(name)) continue
-          const declaration = publicComponentSymbol(module, name, checker)?.valueDeclaration
-          if (!declaration) continue
+          const symbol = publicComponentSymbol(module, name, checker)
+          if (!symbol?.valueDeclaration) continue
+          const declaration = symbol.valueDeclaration
           const candidate = {
             name: name,
             entry: path.slice(1),
@@ -362,7 +373,11 @@ export function components(options: ComponentOptions) {
           }
           missing.delete(name)
           if (options.filter && !options.filter(candidate)) continue
-          const inferred = /^[A-Z]/.test(name) && returnsJsx(declaration, checker)
+          const publicName =
+            name === "default" && ts.isFunctionDeclaration(declaration) && declaration.name
+              ? declaration.name.text
+              : name
+          const inferred = /^[A-Z]/.test(publicName) && returnsJsx(declaration, checker)
           if (
             !inferred &&
             options.onUncertain &&
@@ -377,7 +392,11 @@ export function components(options: ComponentOptions) {
           seen.set(name, declaration)
           const component = extractProgramComponent(
             program,
-            { source: path, export: name, props: options.props?.[name] },
+            {
+              source: path,
+              export: name,
+              props: options.props === "local" ? "local" : options.props?.[name],
+            },
             (file) => {
               const input = sources.get(file.fileName)!
               return { source: file.fileName.slice(1), revision: input.revision, git: input.git }
@@ -387,21 +406,28 @@ export function components(options: ComponentOptions) {
           const id =
             metadata?.id ??
             options.id?.(name) ??
-            name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()
+            publicName.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()
           const { ids, entities } = componentEntities(component, {
             id: "component:" + scope + "/" + id,
           })
           entries.push({
             id,
-            title: metadata?.title ?? name,
-            description: metadata?.description,
+            title: metadata?.title ?? publicName,
+            description:
+              metadata?.description ??
+              (ts.displayPartsToString(symbol.getDocumentationComment(checker)) || undefined),
             source: component.source,
-            data: { component, ids },
+            data: {
+              component,
+              ids,
+              entry: candidate.entry,
+              ...(specifiers.has(path) && { specifier: specifiers.get(path)! }),
+            },
             entities,
           })
         }
       }
-      if (missing.size)
+      if (!options.allowMissing && missing.size)
         throw new DocsError(
           "DOCS_TYPESCRIPT_ENTRY",
           "Missing selected value exports: " + [...missing].join(", "),

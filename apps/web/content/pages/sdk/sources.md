@@ -50,7 +50,36 @@ The [CMS consumer](https://github.com/LioRael/docs-sdk/tree/main/examples/cms) c
 
 Use the [Storybook example](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook) to turn a captured Storybook index into a reference. Register `storybookCatalog({ scope, index, url }).source`, then select entry IDs through that catalog's `reference(entryIds)` in `collections`. Unselected entries remain facts. Each selected page links to Storybook and retains the input revision. The capture supplies metadata. The URL still needs to serve its own Storybook preview.
 
-For governed token definitions, use the [token example](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens) with `designTokenCatalog({ scope, source, title })`. Register its `source` and add `reference()` to `collections` to produce the reference. Compare one token's page and fact after a source update. Resolve an invalid input at the location reported by the catalog.
+For one captured file, register the `source` returned by `designTokenCatalog({ scope, source, title })` and add its `reference()` to `collections`. Use `designTokens({ source })` when the template needs one record per token.
+
+## Publish a design system [#design-system]
+
+Start with the [token example](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens) or add these files to a project. The `link` token takes its color from `accent`. Change the accent and rebuild to check that both samples change together.
+
+```json title="content/sources/site.tokens.json"
+{
+  "accent": { "$type": "color", "$value": "#4e44a8" },
+  "link": { "$value": "{accent}" },
+  "gap": { "$type": "dimension", "$value": { "value": 8, "unit": "px" } }
+}
+```
+
+Add the collection to `docs.config.ts`.
+
+```ts
+import { designSystemDocs } from "@docs-sdk-dev/core/sources"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  collections: [designSystemDocs()],
+})
+```
+
+Run `docs build` and open `/tokens/reference/`. The page groups samples by type, lists inputs and links to the JSON facts. Its CSS download includes only supported custom properties. For example, the alias becomes `--link: #4e44a8`. Check the original expression and source in JSON, or run `docs entity token:tokens/link` to inspect the dependency. Font samples use fonts installed on the reader's device.
+
+- **Select files.** The defaults match captured `**/*.tokens.json` and `**/tokens.json` files. Set `include` and `exclude` to arrays of patterns to narrow discovery. Use separate `scope` values for independent sets. Cross-file aliases resolve within each set. For `DOCS_TOKEN_SOURCE`, inspect the named file for duplicate paths, missing targets or cycles. Group extensions and JSON Pointer references are unsupported.
+- **Publish variants.** Put the two versions of `site.tokens.json` under `content/sources/@scheme=light/` and `content/sources/@scheme=dark/`. Declare `scheme` as an edition with values `light` and `dark` in `dimensions`. Keep shared spacing in `content/sources/layout.tokens.json`. Each edition gets its own facts, samples and downloads.
+- **Change the page.** Pass a registered example ID as `preview` to show the tokens in use. Use `templateConfig` to reorder the `preview`, `values`, `sources` and `exports` sections. For a different layout, extend `designSystemTemplate` with `extendTemplate` or pass a replacement `template` that consumes `DesignSystemData`.
 
 ## Write a source adapter
 

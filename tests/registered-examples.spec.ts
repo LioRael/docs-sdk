@@ -18,7 +18,22 @@ test("Site paints registered Solid and React examples without a theme preview", 
         import { defineConfig } from "@docs-sdk-dev/site/config"
         import { defineExample, source, schema } from "@docs-sdk-dev/core"
         export default defineConfig({
+          dimensions: { renderer: { kind: "preference", values: ["solid", "react"], default: "solid" } },
           examples: [
+            ...["chart", "mirror"].map(id => defineExample({
+              id, markdown: "Weekly chart",
+              preview: { group: "sales", tools: true, localDimension: "renderer", layout: id === "chart" ? "split" : "tabs" },
+              variants: ["solid","react"].map(framework => ({
+                when: {renderer: framework},
+                source: source.module("site/" + framework + ".tsx", {export: "Counter"}),
+                preview: {importFrom: "./" + framework},
+                execution: {framework},
+                propsSchema: schema.object({label: schema.string()}),
+                initialProps:{label:"East"}
+              }))
+            })),
+            defineExample({id:"code",markdown:"Static source",source:"site/code.tsx",preview:{layout:"code"}}),
+            defineExample({id:"shadow",markdown:"Isolated content",source:"site/shadow.tsx",files:["site/shadow.css"],preview:{layout:"preview",isolated:true}}),
             defineExample({ id: "solid", source: "site/first-frame-counter.tsx", markdown: "Portable Solid" }),
             defineExample({
               id: "react",
@@ -46,6 +61,17 @@ test("Site paints registered Solid and React examples without a theme preview", 
           return <button class="fixture-counter" onClick={() => setCount(count() + 1)}>Solid count {count()}</button>
         }
       `,
+      "site/solid.tsx":
+        "export function Counter(props) { return <strong>{props.label} Solid</strong> }",
+      "site/code.tsx": 'throw new Error("Must not execute"); export default () => null',
+      "site/shadow.tsx":
+        'export default function Shadow() {return <p class="isolated">Inside shadow</p>}',
+      "site/shadow.css": ".isolated { color: rgb(11, 22, 33) }",
+      "site/style.css": ".isolated {display:none!important}",
+      "site/theme-client.ts":
+        'export const previewSlots = { toolbar(props) {return props.name === "chart" ? ["Weekly chart",props.children] : props.children} }',
+      "content/pages/guide/sales.mdx":
+        '# Weekly sales\n\n<Example ref="chart" />\n\n<Example ref="mirror" />\n\n<Example ref="code" />\n\n<Example ref="shadow" />',
       "site/react.tsx": `
         import { useState } from "react"
         export default function Decoy() { return <p>Wrong export</p> }
@@ -111,6 +137,30 @@ test("Site paints registered Solid and React examples without a theme preview", 
     await expect(live.getByRole("button", { name: "Solid count 1" })).toBeVisible()
     await page.getByRole("button", { name: "Initial React prop 0" }).click()
     await expect(page.getByRole("button", { name: "Initial React prop 1" })).toBeVisible()
+
+    await page.goto(new URL("/guide/sales/", server.url).href)
+    const chart = page.locator("[data-docs-example-frame]").first()
+    const mirror = page.locator("[data-docs-example-frame]").nth(1)
+    await expect(chart.locator(".example-playground")).toContainText("Weekly chart")
+    await chart.getByRole("button", { name: "Props", exact: true }).click()
+    await chart.getByRole("textbox").fill("West")
+    await expect(mirror.locator("strong")).toHaveText("West Solid")
+    await expect(chart.locator("pre")).toContainText('label={"West"}')
+    await chart.getByRole("combobox", { name: "renderer" }).click()
+    await page.getByRole("option", { name: "react", exact: true }).click()
+    await chart.getByRole("button", { name: "West 0" }).click()
+    await expect(chart.getByRole("button", { name: "West 1" })).toBeVisible()
+    await expect(mirror.locator("strong")).toHaveText("West Solid")
+    await chart.getByRole("combobox", { name: "Example source" }).click()
+    await page.getByRole("option", { name: "react.tsx", exact: true }).click()
+    await expect(chart.locator("pre")).toContainText("useState")
+    await chart.getByRole("button", { name: "Reset props" }).click()
+    await expect(mirror.locator("strong")).toHaveText("East Solid")
+    await expect(page.locator('[data-docs-example-name="code"] pre')).toContainText(
+      "Must not execute",
+    )
+    await expect(page.locator(".isolated")).toBeVisible()
+    await expect(page.locator(".isolated")).toHaveCSS("color", "rgb(11, 22, 33)")
   } finally {
     await server?.close()
     await rm(root, { recursive: true, force: true })

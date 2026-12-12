@@ -44,6 +44,44 @@ export default sdkReference({
 
 在 `modules` 用法中设置 `includeMembers: true`，可在声明下列出解析后的公开成员。默认参考保留编译输出的签名。成员列表保留重载顺序，并标出可选属性及已注明的默认值。
 
+## 发布组件库文档 [#publish-a-component-library]
+
+运行 `bunx create-docs-sdk my-docs --components`，创建带 Badge 示例的站点。安装依赖后运行 `bun run dev`，打开 `/components/`。在 Badge 页面展开 **Props**，修改文字并查看预览。接入自己的组件库时，把 `src/index.ts` 中的导出换成库的公开导出。
+
+在已有项目中安装 `@docs-sdk-dev/typescript` 并添加 `content/extensions/components.extension.ts`。
+
+```ts
+import { componentDocs } from "@docs-sdk-dev/typescript/component-docs"
+
+export default componentDocs()
+```
+
+默认扫描项目及工作区内各包的公开导出或索引模块。若清单指向尚未构建的产物，设置 `entry: "src/index.ts"`。若包的公开导出可以解析，则可用 `packageJson` 指定清单。导入示例使用解析出的公开入口。只有包未标记为私有且能确定公开模块名时才生成安装命令。
+
+导出返回 JSX 的组件，用 JSDoc 编写简介和属性说明，以 `@default` 记录默认值。在 `badge.tsx` 旁创建 `badge.example.tsx`，默认导出示例。
+
+```tsx title="src/badge.tsx"
+export function Badge(props: { label: string }) {
+  return <strong>{props.label}</strong>
+}
+```
+
+```tsx title="src/badge.example.tsx"
+import { Badge } from "./badge"
+
+export default function Example() {
+  return <Badge label="Beta" />
+}
+```
+
+若示例只返回一个属性值均为字面量的 JSX 元素，就能据此生成可编辑控件。含包装元素的示例按原样运行。缺少示例时仍会发布参考页。若包依赖无法确定运行时，请设置 `framework: "react"` 或 `"solid"`。已有多框架示例可通过 `overrides: { Badge: { example: { ref: "badge" } } }` 关联。本手册的 [PreviewLabel](/zh-CN/framework/components/examples/preview-label/) 将已注册的示例与源码提取的属性表放在同一页面。
+
+用 `entry` 通配模式及 `exclude` 筛选文件，用 `select` 选择导出，用 `classify` 识别工厂生成的组件，用 `map` 指定稳定的 ID 与标题。可按 `components/forms` 和 `components/layout` 等作用域分组，在各组设置 `catalog: false`，共同使用 `componentCatalog("components")` 视图。若组件接受任意 HTML 属性，可用 `props: "local"` 只列出项目中声明的属性，也可用 `props: { Badge: ["label"] }` 指定属性名。
+
+用 `from` 传入自己的组件数据源。设置 `storybook: { index: "stories/index.json", url: "https://stories.example.org/" }`，为 `componentPath` 与声明路径一致的 Story 生成链接。设置 `registry: "registry.json"` 按文件路径显示对应的 shadcn 条目。这两种输入都不会执行 Story 或安装组件。
+
+用 `templateConfig` 统一调整章节顺序，用 `overrides.Badge.sections` 修改单个组件，用 `extendTemplate(componentDocsTemplate, …)` 增加章节。通过 `template` 替换完整模板，或用 Markdown、JSON、TS、TSX 编写对应文档。删除或重命名导出后重新构建，检查目录、Markdown 及清单是否还包含旧路由。
+
 ## 为重复页面定义结构 [#give-repeated-pages-a-structure]
 
 模板为各节命名，并按记录构建内容。例如，版本历史的两个章节可以分别描述改动和迁移步骤。显示名称可以改动，章节 ID 应保持稳定。可扩展模板以复用其中的章节，并补充项目专用的说明。生成页面的手写版本可以自行维护说明，同时保留底层已提取的事实。

@@ -3,7 +3,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import test from "node:test"
 import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/reader"
-import { designTokenCatalog } from "../examples/tokens/src/catalog.ts"
+import { designSystemDocs, designTokenCatalog } from "@docs-sdk-dev/core/sources"
 import { impact } from "../packages/cli/src/impact.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { digest } from "../packages/node/src/project.ts"
@@ -19,7 +19,7 @@ test("a token publication preserves aliases, traces their source, and detects a 
   await mkdir(directory, { recursive: true })
   const root = await mkdtemp(resolve(directory, "tokens-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  for (const name of ["content", "src", "docs.config.ts"])
+  for (const name of ["content", "docs.config.ts"])
     await cp(resolve("examples/tokens", name), resolve(root, name), { recursive: true })
 
   async function publish() {
@@ -80,6 +80,15 @@ test("a token publication preserves aliases, traces their source, and detects a 
   assert.match(await first.site.readText(html), /<code>border\.note<\/code>/)
   assert.match(await first.site.readText(markdown), /#4e44a8.*\{color\.accent\.\$root\}/)
 
+  const download = "design-tokens/tokens/"
+  assert.match(await first.site.readText(download + "tokens.css"), /--color-link: #4e44a8;/)
+  assert.match(await first.site.readText(download + "sample-1.svg"), /background:#4e44a8/)
+  assert.match(
+    await first.site.readText(download + "tokens.json"),
+    /"source": "content\/sources\/site.tokens.json"/,
+  )
+  assert.match(await first.site.readText(html), /alt="color.link"/)
+
   await writeFile(
     resolve(root, source),
     original.replace("[0.305882, 0.266667, 0.658824]", "[1, 0, 0]").replace("#4e44a8", "#ff0000"),
@@ -98,6 +107,7 @@ test("a token publication preserves aliases, traces their source, and detects a 
     ["/tokens/reference/"],
   )
   const second = await publish()
+  assert.match(await second.site.readText(download + "tokens.css"), /--color-link: #ff0000;/)
   assert.match(await second.site.readText(markdown), /#ff0000.*\{color\.accent\.\$root\}/)
   assert.match(await first.site.readText(markdown), /#4e44a8/)
 })
@@ -132,4 +142,103 @@ test("the token recipe rejects missing, circular, mismatched and unsupported ref
       { code: "DOCS_TOKEN_SOURCE", location: { source }, message },
     )
   }
+})
+
+test("token discovery resolves shared aliases within each edition and isolates unsupported CSS", async () => {
+  const sources = new Map<string, unknown>([
+    [
+      "content/sources/@scheme=dark/palette.tokens.json",
+      { accent: { $type: "color", $value: "#d3e2ef" } },
+    ],
+    [
+      "content/sources/@scheme=light/palette.tokens.json",
+      { accent: { $type: "color", $value: "#234567" } },
+    ],
+    [
+      "content/sources/layout.tokens.json",
+      {
+        link: { $value: "{accent}" },
+        translucent: {
+          $type: "color",
+          $value: { colorSpace: "oklch", components: [0.65, 0.2, 120], alpha: 0.5, hex: "#88cc00" },
+        },
+        unsafe: { $type: "color", $value: 'red; background: url("remote")' },
+        body: {
+          $type: "typography",
+          $value: { fontFamily: "serif", fontSize: "18px", lineHeight: 1.5, fontWeight: 600 },
+        },
+        shadow: {
+          $type: "shadow",
+          $value: { color: "{accent}", offsetX: 0, offsetY: "2px", blur: "6px" },
+        },
+        radius: { $type: "dimension", $value: { value: 8, unit: "px" } },
+      },
+    ],
+  ] as const)
+  const catalog = designSystemDocs()
+  const files = [...sources.keys()]
+  const result = await catalog.from.load({
+    scope: "tokens",
+    files,
+    stat: async () => undefined,
+    glob: (pattern) => (pattern === "**/*.tokens.json" ? files : []),
+    read: async (path) => ({ text: JSON.stringify(sources.get(path)), revision: "fixture" }),
+  })
+  assert.equal(result.records.length, 2)
+  for (const entry of result.records) {
+    const mode = entry.dimensions?.scheme
+    const expected = mode === "dark" ? "#d3e2ef" : "#234567"
+    const token = entry.data?.tokens.find((token) => token.path === "link")
+    assert.equal(token?.css, expected)
+    assert.deepEqual(token?.references, ["accent"])
+    assert.match(entry.data?.json ?? "", new RegExp("/scheme=" + mode + "/tokens.json$"))
+    const css = entry.assets?.find((asset) => asset.path.endsWith(".css"))
+    assert.ok(css)
+    const styles = new TextDecoder().decode(css.bytes)
+    assert.ok(styles.includes("--shadow: 0 2px 6px 0 " + expected + ";"))
+    assert.ok(styles.includes("--body: 600 18px/1.5 serif;"))
+    assert.ok(styles.includes("--radius: 8px;"))
+    assert.ok(styles.includes("--translucent: oklch(0.65 0.2 120 / 0.5);"))
+    assert.doesNotMatch(styles, /unsafe|remote/)
+    assert.equal(entry.data?.tokens.find((token) => token.path === "unsafe")?.sample, undefined)
+  }
+})
+
+test("token discovery reports conflicting names and equally specific edition files", async () => {
+  const { from } = designSystemDocs()
+  const read = async (files: string[]) =>
+    from.load({
+      files,
+      scope: "tokens",
+      glob: () => files,
+      stat: async () => undefined,
+      read: async () => ({
+        text: '{"accent":{"$type":"color","$value":"#334455"}}',
+        revision: "fixture",
+      }),
+    })
+  await assert.rejects(read([]), { code: "DOCS_TOKEN_SOURCE", message: /No token files matched/ })
+  await assert.rejects(read(["a.tokens.json", "b.tokens.json"]), {
+    code: "DOCS_TOKEN_SOURCE",
+    message: /Duplicate token also defined in a.tokens.json/,
+    location: { source: "b.tokens.json" },
+  })
+  await assert.rejects(
+    read(["@scheme=dark/tokens.json", "@scheme=dark/tokens/@scheme=dark/tokens.json"]),
+    {
+      code: "DOCS_TOKEN_SOURCE",
+      message: /twice/,
+    },
+  )
+  await assert.rejects(
+    read([
+      "@scheme=dark/tokens.json",
+      "@locale=fr/tokens.json",
+      "@scheme=dark/@locale=fr/layout.tokens.json",
+    ]),
+    {
+      code: "DOCS_TOKEN_SOURCE",
+      message: /Ambiguous token files/,
+    },
+  )
 })

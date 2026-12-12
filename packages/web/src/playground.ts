@@ -48,3 +48,56 @@ export function createPlaygroundStore(controls: () => ExampleControls | undefine
     },
   }
 }
+
+/** Produce an additional, copyable usage file. Never edit the captured source. */
+export function playgroundUsage(
+  controls: ExampleControls,
+  values: Readonly<Record<string, PlaygroundValue>>,
+  importFrom: string,
+) {
+  const name = controls.export
+  if (!importFrom.trim() || !/^[A-Z][\w$]*$|^default$/.test(name)) return
+  const tag = name === "default" ? "Example" : name
+  const props: string[] = []
+  for (const [key, value] of Object.entries({ ...controls.fixed, ...values })) {
+    if (!/^[a-zA-Z_$][\w$-]*$/.test(key) || ["ref", "key", "__proto__"].includes(key)) return
+    if (value === undefined) continue
+    if (
+      typeof value === "number"
+        ? !Number.isFinite(value)
+        : !["boolean", "string"].includes(typeof value)
+    )
+      return
+    props.push(key + "={" + (Object.is(value, -0) ? "-0" : JSON.stringify(value)) + "}")
+  }
+  const binding = name === "default" ? tag : "{ " + tag + " }"
+  const wrapper = tag === "Demo" ? "PreviewDemo" : "Demo"
+  return (
+    "import " +
+    binding +
+    " from " +
+    JSON.stringify(importFrom) +
+    "\n\nexport default function " +
+    wrapper +
+    "() {\n  return <" +
+    [tag, ...props].join(" ") +
+    " />\n}\n"
+  )
+}
+
+/** Create once per page. Incompatible schemas never share a store. */
+export function createPlaygroundGroup() {
+  const stores = new Map<string, ReturnType<typeof createPlaygroundStore>>()
+  return (group: string, controls: ExampleControls) => {
+    const key = JSON.stringify([
+      group,
+      controls.props.map(({ name, kind, options, value }) => [name, kind, options, value]),
+    ])
+    let store = stores.get(key)
+    if (!store) {
+      store = createPlaygroundStore(() => controls)
+      stores.set(key, store)
+    }
+    return store
+  }
+}

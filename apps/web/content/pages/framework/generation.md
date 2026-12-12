@@ -45,6 +45,44 @@ To publish a command table from the installed Docs SDK CLI, default-export `cliR
 
 Use `includeMembers: true` in the `modules` form to list the resolved public members below each declaration. The default reference keeps the emitted signatures. Member rows preserve overload order and show optional properties and documented defaults.
 
+## Publish a component library
+
+Run `bunx create-docs-sdk my-docs --components` to start with a working Badge. Install the dependencies, run `bun run dev` and open `/components/`. Change **Props** on the Badge page, then check the rendered label. Replace the exports in `src/index.ts` with your library’s public exports.
+
+In an existing project, install `@docs-sdk-dev/typescript` and add `content/extensions/components.extension.ts`.
+
+```ts
+import { componentDocs } from "@docs-sdk-dev/typescript/component-docs"
+
+export default componentDocs()
+```
+
+Discovery checks the project and its package workspaces for public package exports or an index module. For a manifest pointing to unbuilt output, set `entry: "src/index.ts"`. Use `packageJson` for a package with resolvable exports. The generated import uses the resolved public entry. Installation instructions require a non-private package with a known public specifier.
+
+Export a component that returns JSX. Put its summary in JSDoc and describe properties on their declarations. Document defaults with `@default`. Beside `badge.tsx`, put a default-exported example in `badge.example.tsx`.
+
+```tsx title="src/badge.tsx"
+export function Badge(props: { label: string }) {
+  return <strong>{props.label}</strong>
+}
+```
+
+```tsx title="src/badge.example.tsx"
+import { Badge } from "./badge"
+
+export default function Example() {
+  return <Badge label="Beta" />
+}
+```
+
+A single JSX element with literal props can supply editable controls. A wrapped example runs as written. Without an example the page still publishes its reference. Set `framework: "react"` or `"solid"` when the package dependencies leave the runtime ambiguous. For a registered example with several framework implementations, set `overrides: { Badge: { example: { ref: "badge" } } }`. This manual’s [PreviewLabel](/framework/components/examples/preview-label/) uses a registered example and a source-derived Props table.
+
+Use `entry` globs with `exclude` for file selection. Use `select` for named exports, `classify` for factories and `map` for stable IDs and titles. Separate groups by scope, such as `components/forms` and `components/layout`, and set `catalog: false` on each to share a `componentCatalog("components")` view. For open-ended HTML attributes use `props: "local"` for project declarations or select specific names with `props: { Badge: ["label"] }`.
+
+Pass your own captured component source through `from`. Set `storybook: { index: "stories/index.json", url: "https://stories.example.org/" }` to link stories whose `componentPath` matches the declaration. Set `registry: "registry.json"` to show the owning shadcn item by file path. Neither input executes stories or installs components.
+
+Use `templateConfig` for shared section order, `overrides.Badge.sections` for one component, and `extendTemplate(componentDocsTemplate, …)` to add sections. Pass a replacement through `template`, or author the matching document in Markdown, JSON, TS or TSX. Build again after renaming or removing an export and check the catalog, Markdown and manifest for stale routes.
+
 ## Give repeated pages a structure
 
 A template defines named sections and builds each section from a record. For a release history, two sections might describe changes and migration steps. Keep the section IDs stable even if their display names change. Extend a template to reuse its sections and add project-specific guidance. A handwritten edition of a generated page can take ownership of its prose while preserving the underlying extracted facts.
