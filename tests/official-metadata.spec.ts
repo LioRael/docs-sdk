@@ -100,14 +100,21 @@ test("official developer resources are linked and React theme reference topics r
     for (const locale of ["", "/zh-CN"]) {
       await page.goto(url(locale + "/"))
       const home = await page.content()
+      type Identity = {
+        "@id"?: string
+        "@type"?: string
+        "@graph"?: Identity[]
+        contactPoint?: { url: string }
+        author?: { "@id": string }
+      }
       const schema = (
         await page.locator('script[type="application/ld+json"]').allTextContents()
-      ).map((value) => JSON.parse(value))
+      ).map((value) => JSON.parse(value) as Identity)
       const values = schema.flatMap((value) => value["@graph"] ?? [value])
       const organization = values.find((value) => value["@type"] === "Organization")
       const software = values.find((value) => value["@type"] === "SoftwareApplication")
-      expect(organization?.contactPoint.url).toBe("https://docs-sdk.dev/contact/")
-      expect(software?.author["@id"]).toBe(organization?.["@id"])
+      expect(organization?.contactPoint?.url).toBe("https://docs-sdk.dev/contact/")
+      expect(software?.author?.["@id"]).toBe(organization?.["@id"])
       expect(home).toContain(locale ? "开源文档框架" : "documentation framework")
       for (const path of ["/developers/", "/mcp/", "/reference/cli/"]) {
         expect(home).toContain('href="' + locale + path + '"')
