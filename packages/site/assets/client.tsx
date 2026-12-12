@@ -222,7 +222,8 @@ async function start() {
   if (document.querySelector("[data-docs-example]")) void loadExamples?.().catch(() => {})
   let navigate: ReturnType<typeof mountRoutes>["navigate"] = (href, context) =>
     location.assign(withPageContext(href, context))
-  const controls = import("./shell-controls.ts")
+  let search: ReturnType<typeof import("./shell-controls.ts").mountShellControls>
+  void import("./shell-controls.ts")
     .then((module) =>
       module.mountShellControls(
         container,
@@ -231,12 +232,11 @@ async function start() {
         report,
       ),
     )
+    .then((mounted) => {
+      search = mounted
+      search?.update()
+    })
     .catch(report)
-  let search: Awaited<typeof controls>
-  void controls.then((mounted) => {
-    search = mounted
-    search?.update()
-  })
   const dimensions = loadDimensions(features.dimensions).catch(report)
   const enhanceNavigation = () => {
     if (navigation) return
