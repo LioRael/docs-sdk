@@ -175,59 +175,7 @@ import "@docs-sdk-dev/solid/ask-ai.css"
 export default defineTheme({ extends: askAiTheme({ endpoint: "/api/ask" }) })
 ```
 
-Docs SDK doesn't pick a model or hold an API key. Serve the endpoint with `createAskHandler` from `@docs-sdk-dev/reader/ask`. It takes an opened publication and a function that writes the answer. For each question, it finds the best-matching sections with the publication's search index and passes their Markdown to your function. It then returns the answer with links to those sections. This handler answers with Claude through the Anthropic SDK:
-
-```ts title="ask.ts"
-import { createHash } from "node:crypto"
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
-import Anthropic from "@anthropic-ai/sdk"
-import { openDocs } from "@docs-sdk-dev/reader"
-import { createAskHandler } from "@docs-sdk-dev/reader/ask"
-
-export async function openAskHandler(directory: string, inventoryRevision: string) {
-  const docs = await openDocs({
-    revision: inventoryRevision,
-    host: {
-      readBytes: (path) => readFile(join(directory, path)),
-      sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
-    },
-  })
-  const client = new Anthropic()
-  return createAskHandler({
-    docs,
-    async answer({ question, sources, signal }) {
-      const pages = sources
-        .map(
-          (source) =>
-            `<page title="${source.title}" route="${source.route}">\n${source.markdown}\n</page>`,
-        )
-        .join("\n\n")
-      const response = await client.beta.messages.create(
-        {
-          model: "claude-opus-5-5",
-          max_tokens: 16000,
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
-          system:
-            "Answer questions about this product's documentation in plain text. Use only the pages provided. " +
-            "When they don't answer the question, say so.",
-          messages: [{ role: "user", content: `${pages}\n\nQuestion: ${question}` }],
-        },
-        { signal },
-      )
-      if (response.stop_reason === "refusal") return "I can't answer that question."
-      return response.content
-        .flatMap((block) => (block.type === "text" ? [block.text] : []))
-        .join("")
-    },
-  })
-}
-```
-
-The handler accepts `POST` requests and works in any server that uses the standard `Request` and `Response` objects, such as a Next.js route handler or Hono. It cites sections without their text. It reads only the publication's public sections, so content behind access rules never reaches the model. A dialog question carries the page's reading context, such as its language, and search uses it to choose sections. `limit` sets how many sections the handler passes (5 by default), and `maxQuestionLength` caps the question (500 characters by default). Answers appear as plain text, never as HTML. Readers without JavaScript don't see the button.
-
-See the [Ask AI plugin API](https://docs-sdk.dev/reference/api/solid-ask-ai/) and the [Ask handler API](https://docs-sdk.dev/reference/api/reader-ask/) for every option.
+[createAskHandler · ask.ts](https://docs-sdk.dev/site/appearance/#answer-questions-with-ai)
 
 ## Show types in code blocks
 
@@ -283,37 +231,7 @@ See the [Twoslash plugin API](https://docs-sdk.dev/reference/api/solid-twoslash/
 
 ## Use the plugins in React and Next
 
-Set `placement: "outline"` on `pageActionsTheme()` to move opt-in actions to the desktop outline. Use `markdown` to supply the host’s public Markdown path when it differs from the default Next endpoint.
-
-React and Next hosts import the banner, page actions, image zoom and Ask AI plugins from `@docs-sdk-dev/react`. They take the same options as the Solid plugins, render the same markup and share their stylesheets. Compose them with `composeThemes`, pass the theme to `DocsPage`, and import each plugin's stylesheet in the root layout:
-
-```tsx title="lib/docs-page.tsx"
-import { composeThemes, defineTheme } from "@docs-sdk-dev/react/server"
-import { askAiTheme } from "@docs-sdk-dev/react/ask-ai"
-import { bannerTheme } from "@docs-sdk-dev/react/banner"
-import { imageZoomTheme } from "@docs-sdk-dev/react/image-zoom"
-import { pageActionsTheme } from "@docs-sdk-dev/react/page-actions"
-
-export const theme = defineTheme({
-  extends: composeThemes(
-    bannerTheme({ id: "v2-launch", message: "Version 2 is out." }),
-    pageActionsTheme({ url: "https://docs.example.org" }),
-    imageZoomTheme(),
-    askAiTheme({ endpoint: "/api/ask" }),
-  ),
-})
-```
-
-```tsx title="app/layout.tsx"
-import "@docs-sdk-dev/react/banner.css"
-import "@docs-sdk-dev/react/page-actions.css"
-import "@docs-sdk-dev/react/image-zoom.css"
-import "@docs-sdk-dev/react/ask-ai.css"
-```
-
-Copy page reads the Markdown the host serves at `/api/markdown/<route>`, which the Next starter's route handler provides. Set `markdown` to a function from route to URL when the host serves it elsewhere. When Next serves the site under a `basePath`, set `base` on `askAiTheme` so answer links keep it. Serve the endpoint from a route handler with `createAskHandler`.
-
-`verifiedExamplesTheme` from `@docs-sdk-dev/react/verified-examples` shows the same badges as on the Site, styled by `@docs-sdk-dev/react/verified-examples.css`. The publication carries the checks `docs verify-examples` recorded, so the React page renders each badge after its example without reading the semantic index.
+[lib/docs-page.tsx · app/layout.tsx](https://docs-sdk.dev/site/appearance/#use-the-plugins-in-react-and-next)
 
 ## Combine plugins
 
