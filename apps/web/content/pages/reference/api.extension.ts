@@ -24,5 +24,6 @@ export default sdkReference({
   modules: apiModuleOverrides,
   locale: "en",
   includeMembers: true,
+  topicRouteStyle: { editions: "values", omit: { locale: "en" } },
   messages: "content/pages/reference/api.data.json",
 })

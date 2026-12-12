@@ -2,16 +2,41 @@ import { createHash } from "node:crypto"
 import { DocsError, llmsText } from "@docs-sdk-dev/core"
 import { localeDimension, type Manifest } from "@docs-sdk-dev/reader"
 import { record } from "@docs-sdk-dev/reader/content-schema"
-import { agentOpenApi } from "./agent-openapi.js"
+import { agentOpenApi, quotaPaths } from "./agent-openapi.js"
 import { mounted } from "./markdown-delivery.js"
-import type { AgentDelivery } from "./agent-delivery.js"
+import type { AgentDelivery, ApiQuota } from "./agent-delivery.js"
 
 const skillRoot = ".well-known/agent-skills/"
 const skillsIndex = skillRoot + "index.json"
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n"
 
-export function agentDeliveryData(manifest: Manifest, metadata?: unknown): AgentDelivery {
+export function vercelApiQuota(profile: unknown): ApiQuota | undefined {
+  if (!record(profile) || !Object.hasOwn(profile, "vercelApiQuota")) return
+  const quota = profile.vercelApiQuota
+  if (
+    !record(quota) ||
+    typeof quota.requests !== "number" ||
+    !Number.isSafeInteger(quota.requests) ||
+    quota.requests < 1 ||
+    quota.requests > 10000 ||
+    typeof quota.seconds !== "number" ||
+    !Number.isSafeInteger(quota.seconds) ||
+    quota.seconds < 1 ||
+    quota.seconds > 3600
+  )
+    throw new DocsError("DOCS_SITE_INVALID", "Expected a bounded Vercel Documentation API quota.", {
+      source: "public/agent-profile.json",
+    })
+  return { requests: quota.requests, seconds: quota.seconds }
+}
+
+export function agentDeliveryData(
+  manifest: Manifest,
+  metadata?: unknown,
+  profile?: unknown,
+): AgentDelivery {
   const base = manifest.basePath ?? ""
+  const quota = vercelApiQuota(profile)
   const pageMetadata = record(metadata) ? metadata : undefined
   const documents = manifest.documents.map((page) => ({
     route: base + page.route,
@@ -27,6 +52,7 @@ export function agentDeliveryData(manifest: Manifest, metadata?: unknown): Agent
     documents,
     home: documents.find((page) => page.route === base + "/") ?? documents[0],
     indexes: [...(manifest.agent?.indexes ?? [])],
+    ...(quota && { vercelApiQuota: quota }),
     ...(pageMetadata && {
       canonicalPages: Object.fromEntries(
         manifest.documents.flatMap((page) => {
@@ -68,6 +94,7 @@ export function prepareAgentPublication(
       })
     }
   }
+  const quota = vercelApiQuota(profile)
   const locale = localeDimension(manifest.dimensionPolicy)
   const groups = new Map<string, { title: string; documents: Manifest["documents"][number][] }>()
   for (const page of manifest.documents) {
@@ -80,8 +107,12 @@ export function prepareAgentPublication(
       groups.set(name, { title: title + " / " + name.replaceAll("-", " "), documents: [] })
     groups.get(name)!.documents.push(page)
   }
-  if (groups.has("developers"))
-    groups.get("developers")!.documents.push(...(groups.get("agent")?.documents ?? []))
+  if (groups.has("developers")) {
+    const tools = manifest.documents.filter(({ route }) =>
+      /(?:^|\/)(?:mcp|reference\/cli)\/$/.test(route),
+    )
+    groups.get("developers")!.documents.push(...tools, ...(groups.get("agent")?.documents ?? []))
+  }
   const indexLinks: Record<string, string> = Object.create(null)
   for (const [name, group] of groups) {
     const path = name + "/llms.txt"
@@ -128,6 +159,7 @@ export function prepareAgentPublication(
     "openapi.json",
     json({
       ...agentOpenApi,
+      ...(quota && { paths: quotaPaths(agentOpenApi.paths) }),
       info: { ...agentOpenApi.info, title: title + " Documentation API" },
       servers: [{ url: origin ? origin + base : base || "/" }],
       externalDocs: { url: developers },
@@ -158,6 +190,7 @@ export function prepareAgentPublication(
       name: title,
       ...(typeof profile.description === "string" && { description: profile.description }),
       ...(record(profile.cli) && { cli: profile.cli }),
+      ...(record(profile.mcp) && { mcp: profile.mcp }),
       documentation: {
         index: link("llms.txt"),
         instructions: link("agent-instructions.md"),

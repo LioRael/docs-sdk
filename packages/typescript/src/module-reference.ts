@@ -2,6 +2,7 @@ import { defineSource, readDimensionData, type SourceContext } from "@docs-sdk-d
 import {
   canonicalJson,
   DocsError,
+  editionRoute,
   fromJsonSchema,
   type EntityInput,
   type Template,
@@ -19,12 +20,19 @@ export interface SdkReferenceModule {
   description?: string
   /** Public names in display order. Omit to document every export. */
   exports?: readonly string[]
+  /** Split one large module into topics while retaining the module route and symbol IDs. */
+  topics?: readonly {
+    id: string
+    title: Readonly<Record<string, string>>
+    exports: readonly string[]
+  }[]
 }
 
 export interface SdkReferenceModuleData {
   specifier: string
   facts: readonly EntityInput<SdkExport>[]
   introduction?: string
+  topics?: readonly { href: string; title: string; names: readonly string[] }[]
   descriptions?: Readonly<Record<string, string>>
   memberLabels?: Readonly<
     Record<"property" | "parameter" | "result" | "index" | "optional" | "default", string>
@@ -64,6 +72,8 @@ export interface SdkModuleReferenceOptions {
   messages?: string
   /** List SDK-owned parameters and members separately from emitted signatures. */
   includeMembers?: boolean
+  /** Match the project edition URL style when rendering reference topic links. */
+  topicRouteStyle?: Parameters<typeof editionRoute>[2]
 }
 
 const textField = { type: "string" } as const
@@ -136,6 +146,14 @@ const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
         derivedFrom: data.facts.map((fact) => fact.id),
         markdown: [
           data.introduction ?? `Import from \`${data.specifier}\`.`,
+          ...(data.topics ?? []).flatMap(({ href, title, names }) => [
+            `[${title}](${href})`,
+            ...names.map(
+              (name) => `### ${name}
+
+[${title}](${href}#${name.toLowerCase()})`,
+            ),
+          ]),
           ...data.facts.flatMap(({ id, data: symbol }) => [
             `### ${symbol.name}`,
             data.descriptions?.[id] ?? symbol.description,
@@ -324,6 +342,7 @@ export function moduleReference(options: SdkModuleReferenceOptions | SdkPackageR
     locale,
     messages,
     includeMembers = false,
+    topicRouteStyle,
   } = options
   const packages = "packages" in options ? options.packages : undefined
   const overrides = "packages" in options ? (options.modules ?? {}) : {}
@@ -346,9 +365,18 @@ export function moduleReference(options: SdkModuleReferenceOptions | SdkPackageR
     )
   const from = defineSource({
     cache: {
-      version: "6",
+      version: "7",
       inputs: "context",
-      options: { declarations, packages, overrides, symbolScope, locale, messages, includeMembers },
+      options: {
+        declarations,
+        packages,
+        overrides,
+        symbolScope,
+        locale,
+        messages,
+        includeMembers,
+        topicRouteStyle,
+      },
     },
     async load(context: SourceContext) {
       const extractModules = (readDeclaration: SourceContext["readDeclaration"]) =>
@@ -418,7 +446,7 @@ export function moduleReference(options: SdkModuleReferenceOptions | SdkPackageR
                   source: variant.source,
                 },
               )
-      const records = originals.flatMap(({ id, specifier, facts, configuration, source }) => {
+      const moduleRecords = originals.flatMap(({ id, specifier, facts, configuration, source }) => {
         const names = facts.slice(0, 3).map((fact) => fact.data.name)
         const original = {
           id,
@@ -485,6 +513,69 @@ export function moduleReference(options: SdkModuleReferenceOptions | SdkPackageR
               ...(template === groupedTemplate && {
                 sections: { exports: { title: text.exportsTitle } },
               }),
+            }
+          }),
+        ]
+      })
+      const records = moduleRecords.flatMap((parent) => {
+        const source = originals.find(({ id }) => id === parent.id)!
+        const topics = source.configuration.topics
+        if (!topics?.length) return [parent]
+        const used = new Set<string>()
+        const names = new Set(parent.data.facts.map(({ data }) => data.name))
+        const local = parent.dimensions?.locale ?? "en"
+        const sections = topics.map((topic) => {
+          if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic.id) || !topic.exports.length)
+            throw new DocsError(
+              "DOCS_TYPESCRIPT_ENTRY",
+              "Expected a named, nonempty reference topic.",
+              {
+                source: source.specifier,
+              },
+            )
+          for (const name of topic.exports) {
+            if (!names.has(name) || used.has(name))
+              throw new DocsError(
+                "DOCS_TYPESCRIPT_ENTRY",
+                "Unknown or repeated reference topic export: " + name,
+                {
+                  source: source.specifier,
+                },
+              )
+            used.add(name)
+          }
+          const id = parent.id + "-" + topic.id
+          return {
+            id,
+            href: editionRoute(
+              { scope, id, dimensions: parent.dimensions ?? {} },
+              id,
+              topicRouteStyle,
+            ),
+            title: topic.title[local] ?? topic.title.en ?? topic.id,
+            names: topic.exports,
+          }
+        })
+        if (used.size !== names.size)
+          throw new DocsError(
+            "DOCS_TYPESCRIPT_ENTRY",
+            "Reference topics must cover every export.",
+            {
+              source: source.specifier,
+            },
+          )
+        return [
+          { ...parent, data: { ...parent.data, facts: [], topics: sections }, entities: [] },
+          ...sections.map((topic) => {
+            const contains = ({ data }: EntityInput<SdkExport>) => topic.names.includes(data.name)
+            return {
+              ...parent,
+              id: topic.id,
+              title: topic.title,
+              description: topic.title + " · " + source.specifier,
+              meta: { ...parent.meta, moduleSpecifier: source.specifier + " · " + topic.title },
+              data: { ...parent.data, facts: parent.data.facts.filter(contains) },
+              entities: parent.entities.filter(contains),
             }
           }),
         ]

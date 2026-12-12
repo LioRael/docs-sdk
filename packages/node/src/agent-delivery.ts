@@ -16,6 +16,38 @@ export interface AgentDelivery {
   home?: AgentDocument
   indexes: string[]
   canonicalPages?: Readonly<Record<string, string>>
+  vercelApiQuota?: ApiQuota
+}
+
+export type ApiQuota = { requests: number; seconds: number }
+
+export function createApiQuota({ requests, seconds }: ApiQuota, now = Date.now) {
+  const policy = "docs-api"
+  const width = seconds * 1000
+  let window = -1
+  const entries = new Map<string, number>()
+  const overflow = ""
+  return function consume(ip: string) {
+    const time = now()
+    const turn = Math.floor(time / width)
+    if (turn !== window) {
+      window = turn
+      entries.clear()
+    }
+    // Bound memory even when a single instance sees many network peers.
+    const key = entries.has(ip) || entries.size < 4096 ? ip : overflow
+    const used = entries.get(key) ?? 0
+    const allowed = used < requests
+    if (allowed) entries.set(key, used + 1)
+    const retryAfter = Math.ceil(((turn + 1) * width - time) / 1000)
+    const headers = {
+      "Cache-Control": "private, no-store",
+      "RateLimit-Policy": `${policy};q=${requests};w=${seconds}`,
+      RateLimit: `${policy};a=${Math.max(0, requests - used - Number(allowed))};w=${retryAfter}`,
+      ...(!allowed && { "Retry-After": String(retryAfter) }),
+    }
+    return { allowed, headers }
+  }
 }
 
 const api = "/api/v1/docs"
@@ -47,7 +79,10 @@ function problem(
   )
 }
 
-export function createAgentDelivery(publication: AgentDelivery) {
+export function createAgentDelivery(
+  publication: AgentDelivery,
+  quota?: ReturnType<typeof createApiQuota>,
+) {
   const { base, documents, home, locale, buildRevision } = publication
   const pages = new Map(documents.map((page) => [page.route, page]))
   const locales = new Set(documents.map((page) => page.dimensions[locale]))
@@ -142,24 +177,43 @@ export function createAgentDelivery(publication: AgentDelivery) {
       { headers: apiHeaders },
     )
   }
-  return async function respond(request: Request, path: string, read: AssetReader) {
+  return async function respond(
+    request: Request,
+    path: string,
+    read: AssetReader,
+    clientIp?: string,
+  ) {
     if (!path.startsWith(base + "/")) return
     const route = path.slice(base.length)
     const reading = request.method === "GET" || request.method === "HEAD"
     const url = new URL(request.url)
     let result: Response | undefined
     if (isAgentApiPath(route)) {
-      try {
-        result = await handleApi(url, route.replace(/\/$/, ""), request.method, read)
-      } catch {
+      const state = quota && clientIp ? quota(clientIp) : undefined
+      if (state && !state.allowed)
         result = problem(
-          500,
-          "publication_unavailable",
-          "Publication unavailable",
-          "The current publication could not be read.",
-          "Retry shortly or read " + base + "/llms.txt.",
+          429,
+          "rate_limit_exceeded",
+          "Too Many Requests",
+          "The documentation API request quota for this window was reached.",
+          "Wait for the Retry-After delay before retrying.",
+          state.headers,
         )
-      }
+      else
+        try {
+          result = await handleApi(url, route.replace(/\/$/, ""), request.method, read)
+        } catch {
+          result = problem(
+            500,
+            "publication_unavailable",
+            "Publication unavailable",
+            "The current publication could not be read.",
+            "Retry shortly or read " + base + "/llms.txt.",
+          )
+        }
+      if (state?.allowed)
+        for (const [header, value] of Object.entries(state.headers))
+          result.headers.set(header, value)
     } else if (reading) {
       if (route === "/" && url.searchParams.get("mode") === "agent") {
         result = await read(base + "/agent.json")

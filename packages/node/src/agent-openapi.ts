@@ -224,3 +224,44 @@ export const agentOpenApi = {
     },
   },
 }
+
+/** Only add the quota contract when the publication has configured the Vercel adapter. */
+export function quotaPaths(paths: typeof agentOpenApi.paths) {
+  const quotaHeaders = {
+    "RateLimit-Policy": {
+      description: "Configured policy and window, as an HTTP Structured Field.",
+      schema: { type: "string" },
+    },
+    RateLimit: {
+      description: "Available quota and time remaining in the active policy window.",
+      schema: { type: "string" },
+    },
+  }
+  return Object.fromEntries(
+    Object.entries(paths).map(([path, { get }]) => [
+      path,
+      {
+        get: {
+          ...get,
+          responses: {
+            ...get.responses,
+            "200": { ...get.responses["200"], headers: quotaHeaders },
+            "429": {
+              description: "The Vercel instance request quota for the client was reached.",
+              headers: {
+                ...quotaHeaders,
+                "Retry-After": {
+                  description: "Seconds until the current quota window ends.",
+                  schema: { type: "integer", minimum: 1 },
+                },
+              },
+              content: {
+                "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } },
+              },
+            },
+          },
+        },
+      },
+    ]),
+  )
+}

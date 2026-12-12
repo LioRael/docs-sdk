@@ -39,7 +39,7 @@ export default sdkReference({
 
 Each entry produces one page with declarations and traceable symbol facts. Use `modules: ["@docs-sdk-dev/reader"]` to include all exports of an entry. An explicit `id` keeps its page and symbols stable when you change the entry. A missing entry or selected export fails the build. Use `sdkReference({ entry: "src/index.ts" })` to generate one page per export of your own source. For component props, use `componentLibrary`. [Generated API reference](/reference/api/)
 
-For a package with many entry points, use `sdkReference({ packages: ["@example/client"] })` to discover typed exports from its installed package manifest. Provide `modules` overrides only for entries that need a custom title, an existing route ID, or exclusion (`false`). Use explicit `modules` for packages with wildcard exports.
+For a package with many entry points, use `sdkReference({ packages: ["@example/client"] })` to discover typed exports from its installed package manifest. Provide `modules` overrides only for entries that need a custom title, an existing route ID, or exclusion (`false`). Use explicit `modules` for packages with wildcard exports. To split a large entry, give its override `topics` with distinct IDs, localized titles, and export lists that cover each public name exactly once. Set `topicRouteStyle` to match the project’s edition URL style when it differs from the default. The entry page remains an index with its old symbol anchors.
 
 To publish a command table from the installed Docs SDK CLI, default-export `cliReference()` from an extension resource. The preset reads the same registry as the CLI and includes utility commands, accepted argument forms and operation summaries. [Generated command catalog](/reference/cli/commands/)
 

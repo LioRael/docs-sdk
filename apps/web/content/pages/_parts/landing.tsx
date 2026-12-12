@@ -15,7 +15,7 @@ const copy = {
     demo: "Switch between Solid and React, edit a template for two guides, or inspect the Markdown an agent reads.",
     publishing: "Publishing options",
     formats: ["A site, an app,", "or a portable package."],
-    formatDescription: "Start with the format you need today. Your Markdown remains yours.",
+    formatDescription: "An open-source documentation framework. Your Markdown remains yours.",
     options: [
       ["Docs Site", "Build a standalone documentation site.", "/site/development/"],
       ["Docs Framework", "Embed documentation in an existing application.", "/framework/overview/"],
@@ -46,7 +46,7 @@ const copy = {
     demo: "在 Solid 和 React 之间切换，用同一份模板修改两篇指南，或查看 Agent 读到的 Markdown。",
     publishing: "发布方式",
     formats: ["独立站点、应用，", "或可移植的文档包。"],
-    formatDescription: "从你今天需要的形式开始。Markdown 始终由你掌握。",
+    formatDescription: "开源文档框架。Markdown 始终由你掌握。",
     options: [
       ["Docs Site", "构建独立的文档站点。", "/site/development/"],
       ["Docs Framework", "把文档嵌入现有应用。", "/framework/overview/"],
@@ -221,6 +221,11 @@ export function Landing(props: { language: keyof typeof copy }) {
         <nav aria-label={text.resources}>
           <a href="/llms.txt">llms.txt</a>
           <a href="/manifest.json">manifest.json</a>
+          <a href={prefix + "/reference/cli/"}>Docs SDK CLI</a>
+          <a href={prefix + "/mcp/"}>Docs SDK MCP</a>
+          <a href="https://github.com/LioRael">
+            {props.language === "en" ? "Maintainer" : "维护者"}
+          </a>
         </nav>
         <div class="landing-footer-tools">
           <a href={prefix + "/about/"}>
