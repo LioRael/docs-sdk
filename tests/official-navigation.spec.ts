@@ -1179,6 +1179,32 @@ test("vertical sections follow the sidebar controls on desktop and mobile", asyn
   )
 })
 
+test("the mobile menu keeps internal actions open and reveals links when focus leaves", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openSite(page, "/get-started/quick-start/")
+  const menu = page.getByRole("button", { name: "Menu", exact: true })
+  await menu.press("Enter")
+  const panel = page.locator(".docs-mobile-menu-panel")
+  await expect(panel).toBeVisible()
+  // Reproduce an option unmounting during its own click, independent of rendering speed.
+  await panel.evaluate((element) => {
+    const option = document.createElement("button")
+    element.append(option)
+    option.onclick = () => option.remove()
+    option.click()
+  })
+  await expect(menu).toHaveAttribute("aria-expanded", "true")
+
+  const link = page.locator("main a[href]:visible").first()
+  await link.focus()
+  await expect(link).toBeFocused()
+  await expect(menu).toHaveAttribute("aria-expanded", "false")
+  await expect(panel).toBeHidden()
+  await link.click({ trial: true })
+})
+
 test("mobile menu hover stays within the current navigation item", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 })
   await openSite(page, "/get-started/quick-start/")

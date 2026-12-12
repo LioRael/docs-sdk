@@ -37,7 +37,8 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
       if (mobileMenu) {
         const outside = (event: MouseEvent | FocusEvent) => {
           const target = event.target
-          if (!open() || !(target instanceof Element) || host.contains(target)) return
+          // Choosing a dimension can remove the clicked option before the event reaches document.
+          if (!open() || !(target instanceof Element) || event.composedPath().includes(host)) return
           // A selector can temporarily move focus into a popover outside the drawer.
           if (target.closest("[popover]:popover-open")) return
           setOpen(false)
