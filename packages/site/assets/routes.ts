@@ -149,7 +149,7 @@ export function mountRoutes(options: {
     request = controller
     const fallback = () => {
       if (!refresh && blocked()) return
-      if (preserve) throw new Error("The updated page cannot replace the displayed one in place.")
+      if (preserve) throw new Error("Cannot update this page in place.")
       if (mode === "traversal" || location.href === url.href) location.reload()
       else location.assign(url.href)
     }
@@ -361,18 +361,17 @@ export function mountRoutes(options: {
       if (pendingContext === selection) pendingContext = undefined
     }
   }
+  function reportContextError(error: unknown) {
+    console.error("Could not load the selected reading context.", error)
+  }
   scoped?.setChoiceTransition((url, commit, animate) => {
     const main = layout.querySelector("main")
     if (!main || scoped?.contextPage(url) === main.dataset.docsContextPage) return false
-    void run(url, "context", commit, animate).catch((error) =>
-      console.error("Could not load the selected reading context.", error),
-    )
+    void run(url, "context", commit, animate).catch(reportContextError)
     return true
   })
   window.addEventListener(managerChange, () => {
-    void syncContext().catch((error) =>
-      console.error("Could not load the selected reading context.", error),
-    )
+    void syncContext().catch(reportContextError)
   })
   return { navigate, syncContext }
 }

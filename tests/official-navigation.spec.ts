@@ -918,7 +918,7 @@ test("the Chinese Framework workflow keeps host setup, rendering and layout in C
   await expect(main).toContainText("--framework solid")
   await main.getByRole("link", { name: "在服务端渲染指南", exact: true }).click()
   await expect(page).toHaveURL(/\/zh-CN\/framework\/rendering\/.*#render-a-guide-on-the-server$/)
-  await expect(main.locator("#render-a-guide-on-the-server")).toHaveText("在服务端渲染指南")
+  await expect(main.locator("#render-a-guide-on-the-server")).toHaveText("在 Solid 服务端渲染文档")
   await main.getByRole("link", { name: "构建自定义文档布局", exact: true }).click()
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("构建自定义文档布局")
   await expect(main.locator("#attach-an-outline")).toHaveText("跟踪嵌套滚动面板中的页内目录")

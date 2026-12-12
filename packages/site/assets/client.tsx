@@ -104,7 +104,7 @@ async function mountPage(initial = false, refresh = false) {
     if (!signal.aborted) return { plan, preloader: createIslandPreloader(document, { signal }) }
   }
   let scheduling: IslandScheduling | undefined
-  const hasResources = !!document.head.querySelector("[data-docs-island-resources]")
+  const hasResources = document.head.querySelector("[data-docs-island-resources]")
   let schedulingSetup = hasResources ? setupScheduling() : undefined
   void schedulingSetup?.catch(() => {})
   const bridge =
@@ -141,20 +141,10 @@ async function mountPage(initial = false, refresh = false) {
     if (signal.aborted) return
     void persistence.restore()
   }
-  const hasIslandSnapshots = !!document.querySelector("[data-docs-ssr-markup]")
+  const hasIslandSnapshots = document.querySelector("[data-docs-ssr-markup]")
   const themeClient =
-    themeClientOnReading || hasIslandSnapshots
-      ? loadThemeClient?.().catch((error) => {
-          report(error)
-          return undefined
-        })
-      : undefined
-  if (themeClient)
-    void themeClient
-      .then((module) => {
-        if (!signal.aborted) module?.mountTheme?.(document, signal)
-      })
-      .catch(report)
+    themeClientOnReading || hasIslandSnapshots ? loadThemeClient?.().catch(report) : undefined
+  if (themeClient) enhance(themeClient, (module) => module?.mountTheme?.(document, signal))
   const pluginClients = themePluginClients
   const plugins = pluginClients?.length
     ? import("./theme-plugin-client.ts")
@@ -171,14 +161,8 @@ async function mountPage(initial = false, refresh = false) {
     if (signal.aborted) return
     navigation.enhanceEditions(signal)
   }
-  if (features.fumadocsToc && document.querySelector("[data-fumadocs-toc]")) {
-    void features
-      .fumadocsToc()
-      .then((module) => {
-        if (!signal.aborted) module.mount(signal)
-      })
-      .catch(report)
-  }
+  if (features.fumadocsToc && document.querySelector("[data-fumadocs-toc]"))
+    enhance(features.fumadocsToc(), ({ mount }) => mount(signal))
   if (features.accordions && document.querySelector("[data-docs-accordions]"))
     enhance(features.accordions(), ({ mount }) => mount(signal))
   if (features.tabs && document.querySelector("ul[data-docs-tabs],[data-docs-bound-case]"))
@@ -229,7 +213,7 @@ async function mountPage(initial = false, refresh = false) {
   if (!signal.aborted) window.dispatchEvent(new Event("docs:reading-ready"))
 }
 
-function report(error: unknown) {
+function report(error: unknown): undefined {
   if (document.visibilityState === "visible")
     console.error("Could not enhance the documentation page.", error)
 }
@@ -294,15 +278,7 @@ async function start() {
   })
   navigate = routes.navigate
   if (agentMode) registerPlayground = (await import("./agent.ts")).connect(navigate)
-  await routes
-    .syncContext()
-    .then((updated) => {
-      if (!updated) return mountPage(true)
-    })
-    .catch((error) => {
-      report(error)
-      return mountPage(true)
-    })
+  if (!(await routes.syncContext().catch(report))) await mountPage(true)
 }
 
 syncAppearance()
