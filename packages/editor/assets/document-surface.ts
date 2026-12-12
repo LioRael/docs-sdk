@@ -1798,7 +1798,7 @@ export function mountDocumentSurface(
           region.start.remove()
           region.end.remove()
         } else if (region.kind === "list") region.end?.remove()
-        else if (region.kind === "table") restoreTable(region.node)
+        else if (region.kind === "table") restoreTable(region)
         else if (region.kind === "fence") region.restore()
       }
       if (initial && !initial.textContent) initial.remove()

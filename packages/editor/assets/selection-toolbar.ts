@@ -57,7 +57,7 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
     if (!shown()) bar.showPopover()
     const single = rect.height < line.height * 1.6
     const center = single ? (rect.left + rect.right) / 2 : line.x
-    const x = Math.max(
+    let x = Math.max(
       8,
       Math.min(view.innerWidth - 8 - bar.offsetWidth, center - bar.offsetWidth / 2),
     )
@@ -72,7 +72,28 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
               top + 4,
               Math.min(bottom - bar.offsetHeight - 4, line.top - bar.offsetHeight - 8),
             )
-    bar.style.transformOrigin = Math.round(center - x) + "px " + (y < line.top ? "bottom" : "top")
+    // Leave a short preceding heading legible when the toolbar can fit
+    // beside its text and still be within one button of the selection.
+    const start = range.startContainer
+    const prior = (start instanceof Element ? start : start.parentElement)?.closest(
+      "p",
+    )?.previousElementSibling
+    if (single && y === above && prior?.matches("h1,h2,h3,h4,h5,h6")) {
+      const title = doc.createRange()
+      title.selectNodeContents(prior)
+      const ink = title.getBoundingClientRect()
+      const right = ink.right + 12
+      if (
+        ink.bottom > y &&
+        ink.top < rect.top &&
+        right > x &&
+        right <= rect.right + bar.offsetHeight &&
+        right + bar.offsetWidth < view.innerWidth - 8
+      )
+        x = right
+    }
+    bar.style.transformOrigin =
+      Math.max(0, Math.round(center - x)) + "px " + (y < line.top ? "bottom" : "top")
     bar.style.left = Math.round(x) + "px"
     bar.style.top = Math.round(y) + "px"
   }

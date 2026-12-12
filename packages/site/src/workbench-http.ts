@@ -1,6 +1,7 @@
 import { isDocsError, operationDiagnostic } from "@docs-sdk-dev/core"
 import { readFile } from "node:fs/promises"
 import { join, posix } from "node:path"
+import { fileURLToPath } from "node:url"
 import { newDocument } from "@docs-sdk-dev/node/internal/authoring"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import type { Manifest } from "@docs-sdk-dev/reader"
@@ -17,7 +18,7 @@ import {
   scaffoldWorkbenchSource,
   workbenchSource,
 } from "@docs-sdk-dev/node/internal/site-build"
-import { buildDevToolbar, buildWorkbench, buildMathPreview } from "./workbench-bundle.js"
+import { buildDevToolbar, buildWorkbench } from "./workbench-bundle.js"
 
 import { buildClient, editorAvailable, resolveEditorAsset } from "./workbench-compile.js"
 
@@ -113,7 +114,8 @@ export function workbenchHandler(root: string, publishSourceEdit: () => Promise<
         return
       }
       if (request.method === "GET" && url.pathname === path + "/math.js") {
-        math ??= buildMathPreview(root).catch((error) => {
+        const entry = fileURLToPath(new URL("../assets/math.ts", import.meta.url))
+        math ??= buildClient(entry, root, true).catch((error) => {
           math = undefined
           throw error
         })

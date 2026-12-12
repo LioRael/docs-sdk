@@ -134,8 +134,8 @@ export function mountMediaFields(article: HTMLElement, source: EditSource, busy:
     const owner = elements.get(source.revision + ":" + target.line)
     const image = owner?.querySelector<HTMLImageElement>(":scope > img:only-child")
     if (!owner || !image || image.alt !== target.alt || image.title !== target.title) continue
-    let alt = target.alt,
-      title = target.title
+    const [alt, setAlt] = createSignal(target.alt)
+    const [title, setTitle] = createSignal(target.title)
     attach(
       owner,
       image,
@@ -145,21 +145,22 @@ export function mountMediaFields(article: HTMLElement, source: EditSource, busy:
           <label>
             Alt text
             <Input
-              value={alt}
+              value={alt()}
               readonly={busy()}
               onValueChange={(value) => {
-                image.alt = alt = value
+                setAlt(value)
+                image.alt = value
               }}
             />
           </label>
           <label>
             Image title
             <Input
-              value={title}
+              value={title()}
               readonly={busy()}
               onValueChange={(value) => {
-                title = value
-                if (value) image.title = title
+                setTitle(value)
+                if (value) image.title = value
                 else image.removeAttribute("title")
               }}
             />
@@ -167,7 +168,7 @@ export function mountMediaFields(article: HTMLElement, source: EditSource, busy:
         </div>
       ),
       () => {
-        const value = writeImage(source.source, target, alt, title)
+        const value = writeImage(source.source, target, alt(), title())
         if (value !== undefined) return { span: target.range, value }
       },
     )
@@ -187,7 +188,7 @@ export function mountMediaFields(article: HTMLElement, source: EditSource, busy:
         target.value.trimEnd()
     )
       continue
-    let tex = target.value
+    const [tex, setTex] = createSignal(target.value)
     let frame = 0
     let preview: ((value: string) => string | null) | undefined
     let original: Node[] | undefined
@@ -202,7 +203,7 @@ export function mountMediaFields(article: HTMLElement, source: EditSource, busy:
           if (!preview || frame || signal.aborted) return
           frame = doc.defaultView!.requestAnimationFrame(() => {
             frame = 0
-            const rendered = preview!(tex.trimEnd())
+            const rendered = preview!(tex().trimEnd())
             node!.toggleAttribute("data-docs-math-invalid", !rendered)
             setInvalid(!rendered)
             setMessage(rendered ? "" : "Incomplete TeX. Showing the last valid formula.")
@@ -219,7 +220,7 @@ export function mountMediaFields(article: HTMLElement, source: EditSource, busy:
         void import(/* @vite-ignore */ mathModule).then(
           (module) => {
             preview = (module as { default: (tex: string) => string | null }).default
-            if (tex !== target.value) refresh()
+            if (tex() !== target.value) refresh()
           },
           () => {
             if (!signal.aborted) setMessage("Preview unavailable. You can still edit the TeX.")
@@ -231,11 +232,11 @@ export function mountMediaFields(article: HTMLElement, source: EditSource, busy:
               Formula (TeX)
               <Textarea
                 rows={1}
-                value={tex}
+                value={tex()}
                 readonly={busy()}
                 aria-invalid={invalid() ? "true" : undefined}
                 onValueChange={(value) => {
-                  tex = value
+                  setTex(value)
                   refresh()
                 }}
               />
@@ -245,7 +246,7 @@ export function mountMediaFields(article: HTMLElement, source: EditSource, busy:
         )
       },
       () => {
-        const value = writeFenceSource(source.source, target, tex)
+        const value = writeFenceSource(source.source, target, tex())
         if (value !== undefined) return { span: target.range, value }
       },
     )

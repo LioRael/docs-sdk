@@ -3321,8 +3321,16 @@ test(
       async (prose, save, open) => {
         const rows = prose.locator("tr")
         await prose.locator("td").last().click()
+        await expect(prose.locator("td").last()).toHaveAttribute("data-docs-active-cell", "")
         await page.keyboard.press("Tab")
         await expect(rows).toHaveCount(3)
+        expect(
+          await rows
+            .last()
+            .locator("td")
+            .first()
+            .evaluate((el) => el.contains(getSelection()?.focusNode ?? null)),
+        ).toBe(true)
         await page.keyboard.press("ControlOrMeta+z")
         await expect(rows).toHaveCount(2)
         await prose.locator("td").first().click()
@@ -3341,6 +3349,7 @@ test(
         )
         await open()
         await expect(rows.last().locator("td").nth(1)).toHaveAttribute("align", "center")
+        await expect(rows.last().locator("td").nth(1)).toHaveCSS("text-align", "center")
         await expect(rows.last().locator("td").nth(1)).toBeEditable()
       },
     )
@@ -3368,15 +3377,20 @@ test(
       await image.click()
       await expect(alt).toBeFocused()
       await alt.fill("New [map]")
+      await expect(alt).toHaveValue("New [map]")
       await page.getByRole("textbox", { name: "Image title" }).fill('A "title"')
       await page.keyboard.press("Escape")
       await expect(image).toBeFocused()
       await formula.click()
-      await tex.fill("x^3")
+      await expect(tex).toBeFocused()
+      await page.keyboard.press("ControlOrMeta+a")
+      await page.keyboard.type("x^3")
       await expect(annotation).toHaveText("x^3")
+      await expect(tex).toHaveValue("x^3")
       await tex.fill("x^{")
       await expect(tex).toHaveAttribute("aria-invalid", "true")
       await expect(annotation).toHaveText("x^3")
+      await expect(tex).toHaveValue("x^{")
       await tex.fill("x^{10}")
       await expect(annotation).toHaveText("x^{10}")
       expect(await save()).toBe(

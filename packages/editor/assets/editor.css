@@ -485,7 +485,11 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
     opacity: 0.52;
   }
   &.katex {
-    display: block;
+    display: grid;
+    align-items: center;
+    min-block-size: 2.25em;
+    padding-block: 0.25em;
+    box-sizing: border-box;
   }
 }
 

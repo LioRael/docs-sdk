@@ -6,7 +6,12 @@ export type TableTarget = {
   rows: Cell[][]
   align: Alignment[]
 }
-export type TableRegion = { kind: "table"; node: HTMLElement; target: TableTarget }
+export type TableRegion = {
+  kind: "table"
+  node: HTMLElement
+  target: TableTarget
+  tabIndex: string | null
+}
 export type TableAction =
   "addRow" | "addColumn" | "removeRow" | "removeColumn" | "left" | "right" | "up" | "down" | "align"
 const cellID = "data-docs-editor-cell"
@@ -54,12 +59,16 @@ export function bindTables(
         cell.setAttribute(cellID, i + ":" + j)
         if (target.rows[i]![j]!.locked) cell.contentEditable = "false"
       }
-    regions.push({ kind: "table", node: table.parentElement!, target })
+    const node = table.parentElement!
+    regions.push({ kind: "table", node, target, tabIndex: node.getAttribute("tabindex") })
+    // A focusable reading scroller can capture Tab before the editing host.
+    node.removeAttribute("tabindex")
   }
   return regions
 }
 
-export function restoreTable(node: HTMLElement) {
+export function restoreTable({ node, tabIndex }: TableRegion) {
+  if (tabIndex !== null) node.setAttribute("tabindex", tabIndex)
   for (const cell of node.querySelectorAll("[" + cellID + "]")) {
     cell.removeAttribute(cellID)
     cell.removeAttribute("contenteditable")
@@ -87,14 +96,18 @@ function focusCell(cell: HTMLTableCellElement | undefined) {
 
 // Replacing the contents of the scroll wrapper makes one structural edit
 // in the same native undo stack as text, instead of mutating the live rows.
-export function changeTable(cell: HTMLTableCellElement, action: TableAction) {
+export function changeTable(
+  cell: HTMLTableCellElement,
+  action: TableAction,
+  column = cell.cellIndex,
+) {
   const current = cell.closest("table")!
   const wrapper = current.parentElement!
   const doc = cell.ownerDocument
   const table = current.cloneNode(true) as HTMLTableElement
   table.querySelector("[data-docs-active-cell]")?.removeAttribute("data-docs-active-cell")
   let r = (cell.parentElement as HTMLTableRowElement).rowIndex
-  let c = cell.cellIndex
+  let c = column
   const rows = Array.from(table.rows)
   const header = rows[0]!
   const width = header.cells.length
@@ -159,8 +172,17 @@ export function changeTable(cell: HTMLTableCellElement, action: TableAction) {
   }
   const root = wrapper.closest<HTMLElement>("[data-docs-editor-surface]")!
   root.focus({ preventScroll: true })
-  doc.getSelection()?.selectAllChildren(wrapper)
-  if (!doc.execCommand("insertHTML", false, table.outerHTML)) {
+  // Treat the old table as a single object. Range normalization in WebKit
+  // and Gecko can otherwise move the insertion point inside a table cell.
+  current.contentEditable = "false"
+  let inserted = false
+  try {
+    doc.getSelection()?.selectAllChildren(wrapper)
+    inserted = doc.execCommand("insertHTML", false, table.outerHTML)
+  } finally {
+    current.removeAttribute("contenteditable")
+  }
+  if (!inserted && current.isConnected) {
     focusCell(cell)
     return false
   }
@@ -199,7 +221,7 @@ export function navigateTable(cell: HTMLTableCellElement, backwards: boolean, ve
       return true
     }
   }
-  if (!backwards) return changeTable(cell, "addRow")
+  if (!backwards) return changeTable(cell, "addRow", vertical ? cell.cellIndex : 0)
   return false
 }
 

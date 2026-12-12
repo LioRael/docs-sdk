@@ -1367,6 +1367,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
+  /* docs:end-article */
+
+  /* docs:article-tasks */
   /* Markdown task inputs keep their native state and a full line-height hit area. */
   .prose li.task-list-item,
   .prose li:has(> input[data-docs-editor-task]) {
@@ -1426,7 +1429,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
-  /* docs:end-article */
+  /* docs:end-article-tasks */
 
   /* docs:article-tables */
   .prose table {
@@ -1450,6 +1453,15 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
 
     :is(th, td) {
+      &[align="left"] {
+        text-align: left;
+      }
+      &[align="center"] {
+        text-align: center;
+      }
+      &[align="right"] {
+        text-align: right;
+      }
       border-block-end: 0;
       vertical-align: top;
     }
