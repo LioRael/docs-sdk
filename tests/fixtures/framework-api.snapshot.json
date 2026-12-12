@@ -210,6 +210,7 @@
   "@docs-sdk-dev/web/scroll-spy": "SHA-256 322adc51 65fdc8a6 30125d23 829084ab e7b4706f 3e2aa7bc 867576f2 b2899914",
   "@docs-sdk-dev/web/search-behavior": "SHA-256 4dd8e652 67aac5cc ee2615fa 68bf7c56 387de51b 66534f49 a1c7aca5 1eaf2378",
   "@docs-sdk-dev/web/search-contract": "SHA-256 90e89f8c 381f6524 169eca6e 9247c61b 51d6383f 5916cf65 1fbcacf9 e677f45d",
+  "@docs-sdk-dev/web/segmented-control.css": null,
   "@docs-sdk-dev/web/site.css": null,
   "@docs-sdk-dev/web/theme": "SHA-256 b60dc60f 34efc6c6 be5b59c6 df65bad4 d8474848 d4a2b729 f1b37691 f8b60ed6",
   "@docs-sdk-dev/web/theme-labels": "SHA-256 eb51c778 f3f43640 52e76e2b 9ec45fc1 e67ef0ca 2e0d237d 30fc0a8d d588b874",

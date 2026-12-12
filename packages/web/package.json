@@ -200,6 +200,7 @@
     "./internal/code-lines.css": "./styles/code-lines.css",
     "./internal/api-request.css": "./styles/api-request.css",
     "./api-request.css": "./styles/api-request.css",
+    "./segmented-control.css": "./styles/segmented-control.css",
     "./internal/ui-sdk-document-components.css": "./styles/ui-sdk-document-components.css",
     "./twoslash.css": {
       "types": "./styles/twoslash.css.d.ts",

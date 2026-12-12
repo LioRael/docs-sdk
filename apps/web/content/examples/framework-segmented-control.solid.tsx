@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js"
 import { SegmentedControl } from "@docs-sdk-dev/solid/content"
+import "@docs-sdk-dev/web/segmented-control.css"
 import "./_shared/demo.css"
 
 export default function SegmentedControlExample() {

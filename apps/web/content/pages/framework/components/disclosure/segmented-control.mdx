@@ -16,6 +16,7 @@ presentation:
 
 ```tsx
 import { SegmentedControl } from "@docs-sdk-dev/solid/content/choices"
+import "@docs-sdk-dev/web/segmented-control.css"
 
 export function ManagerChoice() {
   return (
@@ -35,6 +36,7 @@ export function ManagerChoice() {
 "use client"
 
 import { SegmentedControl } from "@docs-sdk-dev/react/content/client"
+import "@docs-sdk-dev/web/segmented-control.css"
 
 export function ManagerChoice() {
   return (
@@ -60,7 +62,7 @@ Use a segmented control to switch a setting or a view in place. Use [Tabs](/fram
 
 Set `defaultValue` for the initial choice, or `value` with `onValueChange(value, details)` for controlled selection. The control works like a radio group: it has one tab stop, and arrow keys move to and check the next item. Name it with `aria-label` or a field label.
 
-The default theme draws the items on a recessed track and slides the indicator to the checked item. Items carry `data-checked` and `data-disabled`, and the root carries `data-docs-segmented-control` and `data-orientation`. Set `orientation="vertical"` to stack the items. The indicator stays still when the reader prefers reduced motion.
+Import `@docs-sdk-dev/web/segmented-control.css` in the module that renders the control. It draws the items on a recessed track with the theme tokens and slides the indicator to the checked item. Pages without the control load none of it. Items carry `data-checked` and `data-disabled`, and the root carries `data-docs-segmented-control` and `data-orientation`. Set `orientation="vertical"` to stack the items. The indicator stays still when the reader prefers reduced motion.
 
 <ContextContent>
 <When framework="react" integration="next">

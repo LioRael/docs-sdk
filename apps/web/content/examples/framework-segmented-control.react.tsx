@@ -3,6 +3,7 @@
 
 import { useState } from "react"
 import { SegmentedControl } from "@docs-sdk-dev/react/content/client"
+import "@docs-sdk-dev/web/segmented-control.css"
 import "./_shared/demo.css"
 
 export default function SegmentedControlExample() {

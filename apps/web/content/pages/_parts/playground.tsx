@@ -4,6 +4,7 @@ import { Textarea } from "@ui-sdk/solid/textarea"
 import { FileInput, FileInputTrigger } from "@ui-sdk/solid/file-input"
 import { SegmentedControl } from "@docs-sdk-dev/solid/content/choices"
 import { CopyCodeIcon } from "@docs-sdk-dev/solid/internal/copy-icon"
+import "@docs-sdk-dev/web/segmented-control.css"
 import { inferProjectContext } from "@docs-sdk-dev/core/project-context"
 import type { Publication } from "./playground-compiler"
 import {

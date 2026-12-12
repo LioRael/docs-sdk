@@ -15,6 +15,7 @@ description: "在一排按钮中选择一个选项，指示器会滑到选中项
 
 ```tsx
 import { SegmentedControl } from "@docs-sdk-dev/solid/content/choices"
+import "@docs-sdk-dev/web/segmented-control.css"
 
 export function ManagerChoice() {
   return (
@@ -34,6 +35,7 @@ export function ManagerChoice() {
 "use client"
 
 import { SegmentedControl } from "@docs-sdk-dev/react/content/client"
+import "@docs-sdk-dev/web/segmented-control.css"
 
 export function ManagerChoice() {
   return (
@@ -59,7 +61,7 @@ export function ManagerChoice() {
 
 用 `defaultValue` 设置初始选项，受控选择则传 `value` 和 `onValueChange(value, details)`。控件的行为与单选组一致：只占一个 Tab 停靠点，方向键会移动到下一项并选中它。用 `aria-label` 或字段标签为它命名。
 
-默认主题把选项放在一条内凹的轨道上，指示器会滑到选中项。选项带有 `data-checked` 和 `data-disabled`，根元素带有 `data-docs-segmented-control` 和 `data-orientation`。设置 `orientation="vertical"` 可纵向排列。读者偏好减少动效时，指示器不做滑动。
+在渲染控件的模块中导入 `@docs-sdk-dev/web/segmented-control.css`。它用主题令牌把选项放在一条内凹的轨道上，指示器会滑到选中项。没有该控件的页面不会加载这些样式。选项带有 `data-checked` 和 `data-disabled`，根元素带有 `data-docs-segmented-control` 和 `data-orientation`。设置 `orientation="vertical"` 可纵向排列。读者偏好减少动效时，指示器不做滑动。
 
 <ContextContent>
 <When framework="react" integration="next">
