@@ -180,6 +180,7 @@ export async function buildSiteAssets(
       JSON.stringify({
         format: 3,
         renderer: framework,
+        dev: !!options.dev,
         recordGraph,
         capturedModules: !!options.moduleSource,
         sourceRoot: !!options.prepareSourceRoot,
@@ -422,7 +423,7 @@ export async function buildSiteAssets(
         ...frameworks,
         solid?.(solidOptions),
         examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
-        clientFeaturesPlugin(clientFeatures, framework),
+        clientFeaturesPlugin(clientFeatures, framework, !!options.dev),
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
         themePlugin(

@@ -91,31 +91,28 @@ export function compileMarkdown(
   const isMdx = source.endsWith(".mdx")
   const tree =
     preparedTree ?? (isMdx ? parseMdx(text) : (parsePlainMarkdown?.(text) ?? parser.parse(text)))
-  const editorialOrigins =
-    editorRevision && !preparedTree
-      ? new Map(
-          tree.children.flatMap((node) => {
-            if (!isMdx && node.type === "list")
-              return literalListLabels(text, node).map(
-                ({ start }) =>
-                  [start.offset!, { tag: "li", stamp: editorRevision + ":" + start.line }] as const,
-              )
-            if (node.type === "code") {
-              const fence = editorialFence(text, node)
-              return fence
-                ? [[fence.start, { tag: "pre", stamp: editorRevision + ":" + fence.line }] as const]
-                : []
-            }
-            if (node.type !== "paragraph" && node.type !== "heading") return []
-            const mapped = editorialProse(text, node, isMdx)
-            if (!mapped) return []
-            const tag = node.type === "paragraph" ? "p" : `h${node.depth}`
-            return [
-              [mapped.blockStart, { tag, stamp: editorRevision + ":" + mapped.line }] as const,
-            ]
-          }),
-        )
-      : undefined
+  const editorialOrigins = editorRevision
+    ? new Map(
+        tree.children.flatMap((node) => {
+          if (!isMdx && node.type === "list")
+            return literalListLabels(text, node).map(
+              ({ start }) =>
+                [start.offset!, { tag: "li", stamp: editorRevision + ":" + start.line }] as const,
+            )
+          if (node.type === "code") {
+            const fence = editorialFence(text, node)
+            return fence
+              ? [[fence.start, { tag: "pre", stamp: editorRevision + ":" + fence.line }] as const]
+              : []
+          }
+          if (node.type !== "paragraph" && node.type !== "heading") return []
+          const mapped = editorialProse(text, node, isMdx)
+          if (!mapped) return []
+          const tag = node.type === "paragraph" ? "p" : `h${node.depth}`
+          return [[mapped.blockStart, { tag, stamp: editorRevision + ":" + mapped.line }] as const]
+        }),
+      )
+    : undefined
   const losses: ProjectionLoss[] = []
   const origins = renderPlan
     ? new Map<number, import("./render-plan.js").SemanticRenderOrigin>()

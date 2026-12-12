@@ -104,6 +104,7 @@ declare module "virtual:docs-example-previews" {
 }
 
 declare module "virtual:docs-client-features" {
+  export const development: boolean
   export const examples: (() => Promise<typeof import("./examples.tsx")>) | undefined
   export const islands: (() => Promise<typeof import("./components.tsx")>) | undefined
   export const islandPlan: (() => Promise<typeof import("./island-plan.ts")>) | undefined

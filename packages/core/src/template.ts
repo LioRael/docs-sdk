@@ -1427,9 +1427,11 @@ export function createCompiler(
         : undefined
     // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.
     const usesRegistry = source.endsWith(".mdx") && !!localComponents
+    // Literal examples of value tokens also trigger preparation. Only expanded
+    // external content can introduce positions from another source file.
     const editorRevision =
       settings?.editorSource &&
-      !included &&
+      !included?.receipts.length &&
       !fallback &&
       file?.revision &&
       /^[a-f0-9]{64}$/.test(file.revision)

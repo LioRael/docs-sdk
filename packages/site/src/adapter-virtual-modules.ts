@@ -293,6 +293,7 @@ export const clientFeaturesOption: unique symbol = Symbol()
 export function clientFeaturesPlugin(
   enabled: readonly ClientFeature[] | undefined,
   framework: "solid" | "react",
+  development: boolean,
 ): Plugin {
   const specifier = "virtual:docs-client-features"
   const id = "\0" + specifier
@@ -301,7 +302,7 @@ export function clientFeaturesPlugin(
     resolveId: (source) => (source === specifier ? id : undefined),
     load(source) {
       if (source !== id) return
-      return Object.entries(featureEntries)
+      const loaders = Object.entries(featureEntries)
         .map(([feature, module]) => {
           const target = module.startsWith("@")
             ? module
@@ -315,6 +316,7 @@ export function clientFeaturesPlugin(
           return `export const ${feature} = ${loader}`
         })
         .join("\n")
+      return `export const development = ${development}\n${loaders}`
     },
   }
 }

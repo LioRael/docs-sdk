@@ -1826,7 +1826,7 @@ test("production Site builds and servers do not include local editing code", asy
         const contents = await readFile(join(output, file), "utf8")
         if (file.endsWith(".html")) expect(contents, file).not.toContain('id="docs-dev-toolbar"')
         expect(contents, file).not.toMatch(
-          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|docs-dev-caret-cue|data-docs-editor-source|Loading local source|inline-source/,
+          /__docs\/workbench|docs-dev-page-editor|docs-dev-sidebar-edit|docs-dev-caret-cue|data-docs-editor-source|docs:before-page-change|docs:before-dev-update-commit|Loading local source|inline-source/,
         )
       }
       const server = ssr
@@ -2180,6 +2180,8 @@ test("DevTools edits source-wrapped prose and inline code without losing Markdow
     "",
     "After code.",
     "",
+    "A literal `{{context.locale}}` example.",
+    "",
     "Keep [**mixed**](/start/) protected.",
     "",
   ].join("\r\n")
@@ -2201,6 +2203,7 @@ test("DevTools edits source-wrapped prose and inline code without losing Markdow
     await page.goto(new URL("/start/", server.url).href)
     await open()
     await expect(paragraphs.nth(1)).toHaveAttribute("data-docs-editor-block")
+    await expect(paragraphs.nth(4)).toHaveAttribute("data-docs-editor-block")
     await expect(paragraphs.last()).toHaveAttribute("contenteditable", "false")
     await code.selectText()
     await expect(page.getByRole("button", { name: "Bold", exact: true })).toBeDisabled()
