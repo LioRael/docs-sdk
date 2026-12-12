@@ -3761,6 +3761,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         gap: 4px;
         min-block-size: 28px;
         padding-inline: 4px 2px;
+        /* Let wider fallback fonts use part of the sidebar gutter before scrolling. */
+        margin-inline-end: -8px;
         overflow: auto;
         scrollbar-width: none;
       }

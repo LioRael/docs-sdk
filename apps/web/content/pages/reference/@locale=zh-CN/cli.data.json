@@ -327,8 +327,8 @@
     },
     {
       "path": ["summaries", "docs.read"],
-      "from": "Read published Markdown by document, section or heading. Pass context to select a reading projection. Null when unavailable.",
-      "value": "按文档、章节或标题读取已发布的 Markdown。传入 `context` 可选择阅读投影。不可用时返回 `null`。"
+      "from": "Read published Markdown by identity or pass { citation: results[i].citation } from docs_context or docs_search to reopen the cited edition and anchor. Null when unavailable.",
+      "value": "按标识读取已发布的 Markdown，或从 `docs_context` 或 `docs_search` 的结果中传入 `{ citation: results[i].citation }`，重新打开所引版本及锚点。不可用时返回 `null`。"
     },
     {
       "path": ["summaries", "docs.read.chunk"],

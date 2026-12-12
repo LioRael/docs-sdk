@@ -35,6 +35,7 @@ export type SiteStyleFeature =
   | "article-rich"
   | "article-rich-media"
   | "article-tables"
+  | "article-tables-media"
   | "search-overlay"
   | "dimensions"
   | "dimension-motion"

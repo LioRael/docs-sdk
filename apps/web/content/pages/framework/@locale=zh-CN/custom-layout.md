@@ -1,5 +1,5 @@
 ---
-description: "在应用的路由和会话内组合正文、导航、目录与阅读控件。"
+description: "在应用中组合正文和导航。正文位于嵌套滚动区域中时，让目录跟踪当前标题。"
 ---
 
 # 构建自定义文档布局
@@ -8,7 +8,9 @@ description: "在应用的路由和会话内组合正文、导航、目录与阅
 
 ## 接入页内目录 [#attach-an-outline]
 
-使用当前文档解析后的目录。目录视图声明了分组时，再渲染嵌套分组。用发布物中的锚点值生成链接。在 React 或 Next.js 的嵌套滚动面板中跟踪页内目录时，在服务端 `Document.Root` 启用 `trackOutline`，并在实际滚动的面板上加 `data-docs-scroll-root`。用已解析的锚点构建目录，再将它放进同一个文档根节点。
+使用当前文档解析后的目录。目录视图声明了分组时，再渲染嵌套分组。用发布物中的锚点值生成链接。
+
+即使页面本身静止，页内目录也要跟随正文所在的滚动区域更新。在 React 或 Next.js 的嵌套滚动面板中跟踪页内目录时，在服务端 `Document.Root` 启用 `trackOutline`，并在实际滚动的面板上加 `data-docs-scroll-root`。用已解析的锚点构建目录，再将它放进同一个文档根节点。
 
 ```tsx
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"

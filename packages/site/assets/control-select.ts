@@ -26,6 +26,7 @@ export interface SelectProps {
   onValueChange(value: string | null, source: string): void
   leading?: JSX.Element
   showLabel?: boolean
+  renderTrigger?: Parameters<typeof SelectTrigger>[0]["render"]
   triggerClass?: string
   triggerData?: Readonly<Partial<Record<`data-${string}`, string>>>
   valueClass?: string
@@ -73,6 +74,7 @@ export function Select(props: SelectProps) {
         createComponent(
           SelectTrigger,
           merge(() => props.triggerData ?? {}, {
+            render: props.renderTrigger,
             get class() {
               return props.triggerClass
             },

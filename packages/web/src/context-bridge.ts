@@ -143,7 +143,10 @@ export function createContextBridge(
           if (typeof current === "string") values[axis] = current
         }
         values[name] = changed
-        if (!validateContext(selection.policy, values).valid)
+        // Changing a parent may deactivate a remembered choice or replace it with a fallback.
+        const effective =
+          resolver?.registry.resolve(catalog, values, {}, selection.edition).effective ?? values
+        if (!validateContext(selection.policy, effective).valid)
           throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Incompatible dimension selection.", {
             field: key,
           })

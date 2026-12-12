@@ -24,10 +24,41 @@ test("local deployment adapters pin one publication and keep secured assets on N
     filter: (path) =>
       !["dist", ".docs-sdk", "node_modules"].some((name) => path.endsWith("/" + name)),
   })
+  await writeFile(
+    join(root, "content/pages/guide/setup.mdx"),
+    `# Setup
+
+<ContextContent>
+<When framework="react" packageManager="pnpm">
+
+Install React with pnpm.
+
+</When>
+<When framework="react">
+
+Install React with npm.
+
+</When>
+<When>
+
+Install Solid.
+
+</When>
+</ContextContent>
+`,
+  )
   const config = join(root, "docs.config.ts")
   await writeFile(
     config,
     (await readFile(config, "utf8"))
+      .replace(
+        "  site: {",
+        `  dimensions: {
+        framework: {kind: "preference", values: ["solid", "react"], default: "solid"},
+        packageManager: {kind: "preference", values: ["npm", "pnpm"], default: "npm"}
+      },
+      site: {`,
+      )
       .replace("  access,", '  access,\n  redirects: [{ from: "/old/", to: "/guide/welcome/" }],')
       .replace(
         'title: "Field Station Handbook",',
@@ -102,6 +133,18 @@ test("local deployment adapters pin one publication and keep secured assets on N
   const catalog = await publicList.text()
   assert.match(catalog, /"route":"\/docs\/guide\/welcome\/"/)
   assert.doesNotMatch(catalog, /internal\/notes|silverwhistle/)
+  const { documents } = JSON.parse(catalog) as {
+    documents: { route: string; markdownPath: string }[]
+  }
+  const welcome = documents.find((item) => item.route === "/" + requestUrl)
+  assert.ok(welcome)
+  assert.equal(welcome.markdownPath, "/docs/content/guide/welcome/index.md")
+  const raw = await fetch(new URL(welcome.markdownPath, site.url))
+  assert.equal(raw.status, 200)
+  const apiPage = await fetch(site.url + "docs/api/v1/docs/page?path=/" + requestUrl)
+  const detail = (await apiPage.json()) as { document: unknown; markdown: string }
+  assert.deepEqual(detail.document, welcome)
+  assert.equal(detail.markdown, await raw.text())
   const privatePage = await fetch(
     site.url + "docs/api/v1/docs/page?path=%2Fdocs%2Finternal%2Fnotes%2F",
     { headers: { cookie } },
@@ -227,7 +270,7 @@ test("local deployment adapters pin one publication and keep secured assets on N
   const env = {
     ASSETS: {
       async fetch(request: Request) {
-        const path = new URL(request.url).pathname
+        const path = decodeURIComponent(new URL(request.url).pathname)
         const file = path.endsWith("/") ? path.slice(1) + "index.html" : path.slice(1)
         const bytes = await readFile(join(cloudflare.directory, "public", file)).catch(() => null)
         return bytes
@@ -242,6 +285,35 @@ test("local deployment adapters pin one publication and keep secured assets on N
   }
   const workerRequest = (path: string, init?: RequestInit) =>
     worker.fetch(new Request("https://example.test/" + path, init), env) as Promise<Response>
+  // Follow the same shared link through Node and both generated adapters, including Vercel's rewrite.
+  for (const [query, expected] of [
+    ["", "Install Solid."],
+    ["ctx.framework=react", "Install React with npm."],
+    ["ctx.framework=react&pm=pnpm", "Install React with pnpm."],
+    ["ctx.framework=unknown", null],
+  ] as const) {
+    const route = "docs/guide/setup/"
+    const init = { headers: markdownHeaders }
+    const [nodeResult, vercelResult, workerResult] = await Promise.all([
+      fetch(site.url + route + "?" + query, init),
+      fetch(functionBase + "?__docs_route=/" + route + "&" + query, init),
+      workerRequest(route + "?" + query, init),
+    ])
+    const content = await nodeResult.text()
+    assert.equal(nodeResult.status, expected ? 200 : 404)
+    const location = nodeResult.headers.get("content-location")
+    if (expected) {
+      assert.ok(content.includes(expected), content)
+      assert.ok(location)
+      assert.equal(await (await fetch(new URL(location, site.url))).text(), content)
+    } else assert.equal(location, null)
+    for (const response of [vercelResult, workerResult]) {
+      assert.equal(response.status, nodeResult.status)
+      assert.equal(response.headers.get("content-location"), location)
+      assert.equal(response.headers.get("vary"), "Accept")
+      assert.equal(await response.text(), content)
+    }
+  }
   const workerMarkdown = await workerRequest(requestUrl, { headers: markdownHeaders })
   assert.equal(
     workerMarkdown.headers.get("content-location"),

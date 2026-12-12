@@ -24,7 +24,7 @@ const copy = {
     openMarkdown: "Open the Quick Start Markdown",
     markdownTitle: "# Quick Start",
     markdownLead:
-      "Choose a task and starting point to give your coding agent. Build a site, integrate an application, or read and publish documentation from code.",
+      "Choose a task and a starting point. Share the resulting URL or open the matching Markdown to give the instructions to your coding agent.",
     markdownSection: "## What are you building?",
     markdownExample: "Build HTML and Markdown for a static host.",
     desktopPreview: "Quick Start in the desktop documentation layout",
@@ -49,8 +49,9 @@ const copy = {
     sourceDescription:
       "读者可以直接从页面打开发布的 Markdown。同一份指南可供浏览器、脚本和编码 Agent 阅读。",
     openMarkdown: "打开快速入门的 Markdown",
-    markdownTitle: "# 快速入门",
-    markdownLead: "为编码 Agent 选择任务和起点。构建站点、接入应用，或在代码中读取和发布文档。",
+    markdownTitle: "# 快速开始",
+    markdownLead:
+      "选择任务和项目类型后，可以分享当前网址，或打开对应的 Markdown，把任务交给编码 Agent。",
     markdownSection: "## 你想构建什么？",
     markdownExample: "生成可部署到静态托管平台的 HTML 和 Markdown。",
     desktopPreview: "英文快速入门的桌面文档布局",

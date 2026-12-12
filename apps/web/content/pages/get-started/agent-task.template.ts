@@ -124,7 +124,7 @@ export default defineTemplate<Copy>({
           bind: project,
           items: ({ context }) =>
             context.options(project).map((value) => {
-              const existing = value === "Existing project"
+              const existing = value === "existing"
               const product = copy.product
               const task =
                 product === "framework"

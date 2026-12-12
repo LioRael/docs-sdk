@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Resolve documentation against installed dependencies and compare publication pins and upgrades."
+description: "Resolve installed documentation, check integration locks and compare exports before a dependency update."
 ---
 
 # Resolve installed documentation with Linker

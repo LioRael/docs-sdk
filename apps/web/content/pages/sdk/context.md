@@ -23,7 +23,7 @@ export default defineContext({
 })
 ```
 
-Save this declaration as `content/contexts/runtime.context.ts`. A `<Tabs context="runtime">` with child values `node` and `bun` can then read and update the choice. Use `content.tabs({ bind: runtime, items })` for structured content. A Markdown projection should carry the labeled instructions for both choices.
+Save this declaration as `content/contexts/runtime.context.ts`. A `<Tabs context="runtime">` with child values `node` and `bun` can then read and update the choice. Use `content.tabs({ bind: runtime, items })` for structured content. For bound tabs, each Markdown file contains the panel selected at build time. A browser-only change does not rewrite that file. For a shareable task, bind a document preference to the key and use it in a [content condition](#select-content-with-a-reading-preference). Site publishes matching Markdown for each selection, as in [Quick Start](/get-started/quick-start/).
 
 See [Persist Context and Dimension choices](/sdk/persistence/) to share one reading preference between controls and recover it in a later visit.
 

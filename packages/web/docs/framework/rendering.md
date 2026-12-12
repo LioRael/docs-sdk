@@ -62,7 +62,7 @@ Keep prose and code available as static HTML and Markdown. An island mounts an i
 
 ### Pass a declared context value to generated content
 
-Bind both panels to a writable runtime key. Readers can switch panels. Markdown uses the active value.
+Bind both panels to a writable runtime key. Readers can switch panels locally. This example publishes the default Node panel in Markdown. To share the selected panel, [bind a reading preference and publish conditional content](https://docs-sdk.dev/sdk/context/#select-content-with-a-reading-preference).
 
 ```ts
 import { value } from "@docs-sdk-dev/core"

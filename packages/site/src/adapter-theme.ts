@@ -241,6 +241,10 @@ ${responsive}
       css: outlineRange.css + animatedDimensions.css,
     })
   }
+  const tables = features.find(({ feature }) => feature === "article-tables")
+  const media = features.find(({ feature }) => feature === "media")
+  if (tables && media)
+    features.push({ feature: "article-tables-media", css: tables.css + "\n" + media.css })
   // Native examples can render any of these parts. Compress their common declarations together.
   if (islandsFeatures.has("article-controls") && islandsFeatures.has("article-tables")) {
     const css = features
@@ -251,7 +255,6 @@ ${responsive}
       .map(({ css }) => css)
       .join("\n")
     features.push({ feature: "article-rich", css })
-    const media = features.find(({ feature }) => feature === "media")
     if (media) features.push({ feature: "article-rich-media", css: media.css + "\n" + css })
   }
   return {

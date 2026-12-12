@@ -97,6 +97,33 @@ const sharedPairs = new Map([
   ["#616973:#a1aab7", 6],
 ])
 
+/** Runs use UTF-16 lengths so the browser can slice the original text without parsing HTML. */
+export function compactTokens(code: string, language: string, options: CodePresentation) {
+  const lines = tokenize(code, language, options)
+  if (!lines) return
+  const runs: string[] = []
+  let color = -1
+  let length = 0
+  function append(key: number, size: number) {
+    if (color !== key) {
+      if (length) runs.push(color + length.toString(36))
+      color = key
+      length = 0
+    }
+    length += size
+  }
+  for (const [index, line] of lines.entries()) {
+    if (index) append(7, 1)
+    for (const piece of line) {
+      const key = !piece.light && !piece.dark ? 7 : sharedPairs.get(piece.light + ":" + piece.dark)
+      if (key === undefined) return
+      append(key, piece.text.length)
+    }
+  }
+  append(-1, 0)
+  return runs.length > 1 ? runs.join(",") : undefined
+}
+
 export function pieceHtml(piece: Piece, text = piece.text, sharedPalette = false) {
   if (!piece.light && !piece.dark) return encode(text)
   if (/^[ \t]*$/.test(text)) return text

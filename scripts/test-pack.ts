@@ -77,7 +77,7 @@ try {
     packed.map((pkg) => pkg.name).sort(),
     packages.map((name) => "@docs-sdk-dev/" + name).sort(),
   )
-  for (const name of ["core", "reader", "linker", "node", "web", "solid"]) {
+  for (const name of ["core", "reader", "linker", "node", "web", "solid", "site"]) {
     const pkg = packed.find((entry) => entry.name === "@docs-sdk-dev/" + name)!
     const guides = pkg.files.filter(({ path }) => path.startsWith("docs/"))
     assert.ok(
@@ -85,6 +85,12 @@ try {
       pkg.name,
     )
     assert.ok(guides.reduce((total, { size }) => total + size, 0) < 128 * 1024, pkg.name)
+    if (name === "site")
+      for (const path of ["docs/site/authoring.md", "docs/zh-CN/site/authoring.md"])
+        assert.ok(
+          guides.some((guide) => guide.path === path),
+          path,
+        )
     assert.ok(
       pkg.files.every(({ path }) => !path.startsWith("skills/")),
       pkg.name,
@@ -257,6 +263,12 @@ try {
 
   await createProject(app)
   install(app, packages)
+  const sitePackage = join(app, "node_modules/@docs-sdk-dev/site")
+  const siteRelease = JSON.parse(await readFile(join(sitePackage, "package.json"), "utf8"))
+  const siteIndex = await readFile(join(sitePackage, "docs/index.md"), "utf8")
+  assert.ok(siteIndex.includes(`(@docs-sdk-dev/site ${siteRelease.version})`))
+  assert.ok(siteIndex.includes("(./site/authoring.md)"))
+  assert.ok(siteIndex.includes("(./zh-CN/site/authoring.md)"))
   run(
     process.execPath,
     [

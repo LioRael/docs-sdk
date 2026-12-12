@@ -696,7 +696,13 @@ try {
         join(project, "docs.config.ts"),
         `
         import { defineConfig } from "@docs-sdk-dev/node/config"
-        export default defineConfig({ site: { url: ${JSON.stringify(canonical)}, persistenceId: ${JSON.stringify(persistenceId)} }, redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
+        export default defineConfig({
+          site: { url: ${JSON.stringify(canonical)}, persistenceId: ${JSON.stringify(persistenceId)} },
+          redirects: [
+            { from: "/old-guide/", to: "/guide/introduction/" },
+            { from: "/external/", to: "https://example.org/manual/" },
+          ],
+        })
       `,
       )
       await writeFile(
@@ -994,7 +1000,36 @@ The second panel remains addressable.
       }
     `,
       )
+    if (framework === "react")
+      await writeFile(
+        join(guide, "home.md"),
+        "---\nroute: /\n---\n\n# Explicit homepage\n\n[Writing](/guide/writing/).\n",
+      )
     if (framework === "next") {
+      await writeFile(
+        join(guide, "field.mdx"),
+        `---
+dimensionDefinitions:
+  mode: { kind: preference, values: [desk, field, calibration], default: desk }
+when: { mode: [field, calibration] }
+---
+
+# Field inspection
+
+<ContextContent>
+<When mode="calibration">
+
+[Calibrate](/guide/writing/).
+
+</When>
+<When>
+
+Record field notes.
+
+</When>
+</ContextContent>
+`,
+      )
       await writeFile(
         join(guide, "ssr.md"),
         "---\ntwitter: null\n---\n\n# Request-time page\n\nDelivered at request time.\n",
@@ -1098,7 +1133,23 @@ The second panel remains addressable.
       // The React fixture authors its own UI SDK component inside a native page.
       ...(framework === "react" ? ["@ui-sdk/react@0.1.0-beta.24"] : []),
     ])
-    if (framework !== "solid") {
+    if (framework === "solid") {
+      run(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          `
+          import assert from "node:assert/strict"
+          import { createRequire } from "node:module"
+          const vite = createRequire(import.meta.url)("vite/package.json").version
+          for (const host of ["@docs-sdk-dev/site", "@solidjs/vite-plugin"])
+            assert.equal(createRequire(import.meta.resolve(host))("vite/package.json").version, vite)
+        `,
+        ],
+        project,
+      )
+    } else {
       run(process.execPath, ["-e", 'new (require("@takumi-rs/core").Renderer)()'], project)
     }
     const derivations = (args: string[]) =>
@@ -1174,7 +1225,7 @@ The second panel remains addressable.
       project,
     )
 
-    assert.match(build, /"documents": 10\b/)
+    assert.match(build, framework === "solid" ? /"documents": 10\b/ : /"documents": 11\b/)
     const verifyDocument = (html: string) => {
       assert.match(html, /<h1[^>]*>Shared capability fixture<\/h1>/)
       assert.match(html, /id="install-the-reader"/)
@@ -1297,8 +1348,23 @@ The second panel remains addressable.
       assert.equal(redirect?.destination, mounted + "/guide/introduction/")
       await withHost(
         project,
-        ["node_modules/next/dist/bin/next", "start", "--port", "0"],
+        ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "0"],
         async (origin) => {
+          for (const endpoint of ["markdown", "agent"]) {
+            const url = origin + mounted + "/api/" + endpoint + "/guide/field"
+            assert.equal((await fetch(url)).status, 404)
+            for (const mode of ["field", "calibration"]) {
+              const response = await fetch(url + "?ctx.mode=" + mode + "&section=body")
+              assert.equal(response.status, 200)
+              const text =
+                endpoint === "agent"
+                  ? ((await response.json()) as { markdown: string }).markdown
+                  : await response.text()
+              if (mode === "calibration")
+                assert.ok(text.includes(`[Calibrate](${mounted}/guide/writing/)`), text)
+              else assert.match(text, /Record field notes/)
+            }
+          }
           await exerciseBrowser(origin, "/guide/capability/", mounted)
           await exerciseProductNavigation(origin, mounted)
           verifyLocalized(await (await fetch(origin + mounted + localizedPath)).text())
@@ -1351,6 +1417,21 @@ The second panel remains addressable.
       )
     } else {
       await withHost(project, ["server.mjs"], async (origin) => {
+        const base = origin + mounted
+        assert.match(await (await fetch(base + "/")).text(), /<h1[^>]*>Explicit homepage<\/h1>/)
+        const home = await fetch(base + "/", { headers: { accept: "text/markdown" } })
+        const homeText = await home.text()
+        assert.ok(homeText.includes(`[Writing](${mounted}/guide/writing/)`), homeText)
+        const agent = await fetch(base + "/_docs/agent/")
+        assert.equal(((await agent.json()) as { markdown: string }).markdown, homeText)
+        for (const [route, destination] of [
+          ["/external/", "https://example.org/manual/"],
+          ["/old-guide/", mounted + "/guide/introduction/"],
+        ]) {
+          const response = await fetch(base + route, { redirect: "manual" })
+          assert.equal(response.status, 308)
+          assert.equal(response.headers.get("location"), destination)
+        }
         verifyLocalized(await (await fetch(origin + mounted + localizedPath)).text())
         await verifyGeneratedImage(origin, project)
         const generated = await fetch(origin + mounted + "/guide/release-notes/")

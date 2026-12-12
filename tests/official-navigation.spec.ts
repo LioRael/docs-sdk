@@ -954,8 +954,15 @@ test("the mobile language switcher opens the English edition from Chinese quick 
     .poll(() => popup.evaluate((node) => (node as HTMLElement).offsetWidth))
     .toBe(triggerWidth)
   await popup.getByRole("option", { name: "English", exact: true }).click()
-  await expect(page).toHaveURL(/\/get-started\/quick-start\/$/)
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/get-started/quick-start/" &&
+      url.searchParams.get("ctx.goal") === "site-ssr" &&
+      url.searchParams.get("ctx.project") === "existing",
+  )
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
+  await expect(page.locator("main pre:visible")).toContainText("Inspect the existing manifest")
+  await expect(page.locator("main pre:visible")).toContainText("docs build --ssr")
 })
 
 test("the official configuration reference switches to the matching Chinese page", async ({
@@ -1170,6 +1177,32 @@ test("vertical sections follow the sidebar controls on desktop and mobile", asyn
     "aria-current",
     "true",
   )
+})
+
+test("the mobile menu keeps internal actions open and reveals links when focus leaves", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openSite(page, "/get-started/quick-start/")
+  const menu = page.getByRole("button", { name: "Menu", exact: true })
+  await menu.press("Enter")
+  const panel = page.locator(".docs-mobile-menu-panel")
+  await expect(panel).toBeVisible()
+  // Reproduce an option unmounting during its own click, independent of rendering speed.
+  await panel.evaluate((element) => {
+    const option = document.createElement("button")
+    element.append(option)
+    option.onclick = () => option.remove()
+    option.click()
+  })
+  await expect(menu).toHaveAttribute("aria-expanded", "true")
+
+  const link = page.locator("main a[href]:visible").first()
+  await link.focus()
+  await expect(link).toBeFocused()
+  await expect(menu).toHaveAttribute("aria-expanded", "false")
+  await expect(panel).toBeHidden()
+  await link.click({ trial: true })
 })
 
 test("mobile menu hover stays within the current navigation item", async ({ page }) => {

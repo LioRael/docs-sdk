@@ -198,3 +198,19 @@ export const impactSections = [
   "unchecked",
 ] as const
 export type ImpactSection = (typeof impactSections)[number]
+
+export const retrievalCitation: JsonSchema = {
+  type: "object",
+  description: "Pass one complete results[i].citation from docs_context or docs_search unchanged.",
+  required: ["revision", "document", "section", "route", "context", "sources"],
+  additionalProperties: false,
+  properties: {
+    revision: text,
+    inventoryRevision: sha256,
+    document: text,
+    section: text,
+    route: text,
+    context,
+    sources: paths,
+  },
+}

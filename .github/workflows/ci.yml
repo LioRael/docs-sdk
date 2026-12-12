@@ -83,7 +83,7 @@ jobs:
       - run: bun run lint
       - name: Check the guide and example contracts without unrelated SDK test shards
         if: needs.plan.outputs.prose-only == 'true'
-        run: node --import tsx --test tests/official-guides.test.ts tests/official-examples.test.ts
+        run: node --import tsx --test tests/official-guides.test.ts tests/official-examples.test.ts tests/packaged-docs.test.ts
       - name: Verify common authoring workflows fit their step and file budgets
         if: needs.plan.outputs.prose-only != 'true'
         run: node --import tsx scripts/eval-authoring.ts dx
@@ -240,6 +240,8 @@ jobs:
           node packages/cli/dist/cli.js audit --site --root apps/web --json > "$RUNNER_TEMP/site-audit.json"
           jq -e '.site.status == "pass" and .site.matchesWorkingSnapshot == true' "$RUNNER_TEMP/site-audit.json"
       - run: node packages/cli/dist/cli.js eval --root apps/web
+      - name: Verify answer excerpts and reopen their citations
+        run: node --import tsx scripts/check-retrieval-context.ts
       - name: Verify publication resource budgets
         shell: bash
         run: |

@@ -1,5 +1,5 @@
 ---
-description: "查看影响资源发现、导航、发布和检查的项目设置。"
+description: "在 docs.config.ts 中设置站点地址、页眉的 GitHub 仓库链接、导航和发布选项。"
 ---
 
 # 项目配置

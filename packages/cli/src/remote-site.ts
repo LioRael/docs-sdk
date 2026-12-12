@@ -63,6 +63,7 @@ type Active = {
   revision: string
   bytes: Uint8Array
   inventory: ArtifactInventory
+  etag?: string
   checkedAt: number
   opened?: Promise<Opened>
 }
@@ -88,7 +89,11 @@ export function openRemoteSite(options: RemoteSiteOptions) {
   let active: Active | undefined
   let checking: Promise<Active> | undefined
 
-  async function fetchBytes(path: string, limit: number, fresh = false) {
+  async function fetchBytes(
+    path: string,
+    limit: number,
+    previous?: Active,
+  ): Promise<{ bytes: Uint8Array; etag?: string }> {
     const target = new URL(path.split("/").map(encodeURIComponent).join("/"), url)
     let response: Response
     try {
@@ -96,7 +101,12 @@ export function openRemoteSite(options: RemoteSiteOptions) {
         redirect: "error",
         credentials: "omit",
         signal: AbortSignal.timeout(timeoutMs),
-        ...(fresh && { headers: { "cache-control": "no-cache" } }),
+        ...(path === inventoryPath && {
+          headers: {
+            "cache-control": "no-cache",
+            ...(previous?.etag && { "if-none-match": previous.etag }),
+          },
+        }),
       })
     } catch (error) {
       throw new DocsError(
@@ -106,6 +116,13 @@ export function openRemoteSite(options: RemoteSiteOptions) {
       )
     }
     stats.requests++
+    const etag = response.headers.get("etag")?.match(/^(?:W\/)?"[!#-~]*"$/)?.[0]
+    if (response.status === 304 && previous?.etag) {
+      // A validator only permits reuse of already verified bytes. It never substitutes for a pin.
+      if (etag && etag !== previous.etag) return fetchBytes(path, limit)
+      stats.cacheHits++
+      return { bytes: previous.bytes, etag: previous.etag }
+    }
     if (!response.ok) {
       await response.body?.cancel()
       if (path === inventoryPath && (response.status === 404 || response.status === 410))
@@ -150,7 +167,7 @@ export function openRemoteSite(options: RemoteSiteOptions) {
       bytes.set(chunk, offset)
       offset += chunk.byteLength
     }
-    return bytes
+    return { bytes, etag }
   }
 
   function remember(digest: string, bytes: Uint8Array) {
@@ -173,11 +190,14 @@ export function openRemoteSite(options: RemoteSiteOptions) {
   }
 
   /** Fetch artifacts.json and identify the active publication by its SHA-256. */
-  async function check(): Promise<Active> {
-    const bytes = await fetchBytes(inventoryPath, maxInventoryBytes, true)
-    const revision = sha256(bytes)
+  async function check(force: boolean, pinned: boolean): Promise<Active> {
+    // Bypass conditional requests on integrity retries. A weak ETag cannot identify exact pinned bytes.
+    const previous = force || (pinned && active?.etag?.startsWith("W/")) ? undefined : active
+    const { bytes, etag } = await fetchBytes(inventoryPath, maxInventoryBytes, previous)
+    const revision = bytes === active?.bytes ? active.revision : sha256(bytes)
     if (pin !== undefined && revision !== pin) throw mismatch(revision)
     if (active?.revision === revision) {
+      active.etag = etag
       active.checkedAt = Date.now()
       return active
     }
@@ -191,13 +211,13 @@ export function openRemoteSite(options: RemoteSiteOptions) {
         { source: inventoryPath },
       )
     }
-    active = { revision, bytes, inventory, checkedAt: Date.now() }
+    active = { revision, bytes, inventory, etag, checkedAt: Date.now() }
     return active
   }
-  function current(force = false) {
+  function current(force = false, expectedInventoryRevision?: string) {
     if (!force && active && Date.now() - active.checkedAt < refreshMs)
       return Promise.resolve(active)
-    checking ??= check().finally(() => {
+    checking ??= check(force, !!(pin || expectedInventoryRevision)).finally(() => {
       checking = undefined
     })
     return checking
@@ -225,7 +245,7 @@ export function openRemoteSite(options: RemoteSiteOptions) {
     let read = pending.get(expected.sha256)
     if (!read) {
       read = (async () => {
-        const bytes = await fetchBytes(path, expected.bytes)
+        const { bytes } = await fetchBytes(path, expected.bytes)
         if (bytes.byteLength !== expected.bytes || sha256(bytes) !== expected.sha256) {
           // The site was probably redeployed since its inventory was read. Say so rather than report corruption.
           const latest = await current(true)
@@ -260,7 +280,7 @@ export function openRemoteSite(options: RemoteSiteOptions) {
     url,
     ...(pin !== undefined && { pin }),
     async open(expectedInventoryRevision?: string) {
-      const state = await current()
+      const state = await current(false, expectedInventoryRevision)
       if (expectedInventoryRevision !== undefined && expectedInventoryRevision !== state.revision)
         throw new DocsError(
           "DOCS_ARTIFACT_INTEGRITY",
