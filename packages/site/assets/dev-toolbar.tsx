@@ -1172,6 +1172,10 @@ function DevToolbar(props: { canInspect: boolean }) {
         class="docs-dev-editor-host"
         hidden={!editingPage()}
         data-dock-row={dock() < 3 ? "top" : "bottom"}
+        style={{
+          "--inspector-y": `${panelPosition().top}px`,
+          "--inspector-height": `${panelPosition().height}px`,
+        }}
       />
       <div
         ref={(node) => {

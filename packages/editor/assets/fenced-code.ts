@@ -11,6 +11,60 @@ export type FenceRegion = {
   restore(): void
 }
 
+// One native edit keeps the whole insertion together for undo and never
+// turns a newline into another block-level <code> element.
+export function insertCodeText(doc: Document, value: string) {
+  const text = doc.createElement("span")
+  text.textContent = value.replace(/\r\n?/g, "\n")
+  return doc.execCommand("insertHTML", false, text.innerHTML)
+}
+
+function fragmentText(pre: HTMLElement, range: Range) {
+  // Highlighted source uses text newlines. Only native hard breaks need
+  // conversion, so a large untouched example need not clone any token spans.
+  if (!pre.querySelector("br")) return range.toString()
+  const content = range.cloneContents()
+  for (const br of content.querySelectorAll("br")) br.replaceWith("\n")
+  return content.textContent
+}
+
+const closers = new Map([
+  ["{", "}"],
+  ["[", "]"],
+  ["(", ")"],
+])
+
+export function breakCodeLine(pre: HTMLElement, selection: Selection) {
+  const doc = pre.ownerDocument
+  const edit = selection.getRangeAt(0)
+  const side = doc.createRange()
+  side.selectNodeContents(pre)
+  side.setEnd(edit.startContainer, edit.startOffset)
+  const before = fragmentText(pre, side)
+  const line = before.slice(before.lastIndexOf("\n") + 1)
+  const indent = /^[ \t]*/.exec(line)![0]
+  const closer = closers.get(line.trimEnd().at(-1) ?? "")
+  if (!indent && !closer) return doc.execCommand("insertLineBreak")
+
+  let tail = ""
+  if (closer) {
+    side.selectNodeContents(pre)
+    side.setStart(edit.endContainer, edit.endOffset)
+    if (fragmentText(pre, side).startsWith(closer)) tail = "\n" + indent
+  }
+  const level = closer ? (indent.includes("\t") ? "\t" : "  ") : ""
+  if (!insertCodeText(doc, "\n" + indent + level + tail)) return false
+  // Highlighting can split brackets across token spans. Move within the
+  // inserted text, leaving the existing closer and its styling untouched.
+  if (tail) {
+    const { focusNode, focusOffset } = selection
+    if (focusNode instanceof Text && focusOffset >= tail.length)
+      selection.collapse(focusNode, focusOffset - tail.length)
+    else for (let i = 0; i < tail.length; i++) selection.modify("move", "backward", "character")
+  }
+  return true
+}
+
 /** Preserve the highlighter's spans. Only authored text and native line breaks are source. */
 function codeText(pre: HTMLElement) {
   let value = ""

@@ -94,6 +94,7 @@ function PageEditor(props: {
   const [status, setStatus] = createSignal("Loading local source…")
   const [busy, setBusy] = createSignal(false)
   const [editable, setEditable] = createSignal(false)
+  const [typewriter, setTypewriter] = createSignal<boolean>()
   const [formats, setFormats] = createSignal<FormatState>({})
   let surface: ReturnType<typeof mountDocumentSurface>
   let caret: ReturnType<typeof mountIslandsCaret>
@@ -129,7 +130,7 @@ function PageEditor(props: {
       formatState: setFormats,
     })
     if (surface) {
-      caret = mountIslandsCaret(props.article)
+      caret = mountIslandsCaret(props.article, setTypewriter)
       disposeHeadingDecoration = mountEditingHeadingDecoration(props.article, caret?.reposition)
     }
     setEditable(!!surface)
@@ -231,6 +232,32 @@ function PageEditor(props: {
           </Show>
         </div>
         <div class="docs-dev-page-edit-actions">
+          <Show when={typewriter() !== undefined}>
+            <Button
+              aria-label="Typewriter mode"
+              aria-pressed={typewriter() ? "true" : "false"}
+              title="Typewriter mode · Keep the current line centered"
+              disabled={busy()}
+              onPointerDown={(event) => {
+                if (event.button === 0) event.preventDefault()
+              }}
+              onClick={() => caret?.toggleTypewriter()}
+            >
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-width="1.5"
+                fill="none"
+              >
+                <path d="M4 3h8M4 13h8" opacity=".55" />
+                <path d="M1 6.5 2.5 8 1 9.5M5 8h9" />
+              </svg>
+            </Button>
+          </Show>
           <Show when={editable()}>
             <div
               class="docs-dev-editor-format"

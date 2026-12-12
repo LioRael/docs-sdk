@@ -23,7 +23,7 @@ function caretBox(doc: Document, node: Node, offset: number): Box | undefined {
 }
 
 /** Presentation only. Native selection, undo, IME and text layout all belong to the article. */
-export function mountIslandsCaret(article: HTMLElement) {
+export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?: boolean) => void) {
   const doc = article.ownerDocument
   const win = doc.defaultView
   const root = doc.documentElement
@@ -49,6 +49,10 @@ export function mountIslandsCaret(article: HTMLElement) {
   layer.append(plane)
   const pane = article.closest<HTMLElement>("[data-docs-layout] > main")
   const viewport = pane && editingViewport(pane, signal)
+  const supported = () =>
+    motion.matches &&
+    !root.hasAttribute("data-docs-motion-reduced") &&
+    root.dataset.docsPreset !== "uisdk"
   doc.body.append(layer)
   const caret = movingBox(cue, 105)
   const lines = selectionInk(highlight)
@@ -84,12 +88,10 @@ export function mountIslandsCaret(article: HTMLElement) {
     const focus = selection?.focusNode
     const parent = focus instanceof Element ? focus : focus?.parentElement
     if (
-      !motion.matches ||
+      !supported() ||
       composing ||
       !doc.hasFocus() ||
       doc.hidden ||
-      root.hasAttribute("data-docs-motion-reduced") ||
-      root.dataset.docsPreset === "uisdk" ||
       doc.activeElement !== article ||
       !selection ||
       selection.rangeCount !== 1 ||
@@ -111,7 +113,7 @@ export function mountIslandsCaret(article: HTMLElement) {
     if (!range.collapsed && !rows) return native()
     const pre = parent.closest("pre")
     const clip = pre?.getBoundingClientRect()
-    const scroll = pane?.scrollTop ?? 0
+    const scroll = viewport?.position() ?? 0
     // Read in the old coordinate system. Advance the pane and its overlaid
     // ink together, without waiting for the next scroll event.
     const top = viewport?.follow(box, scroll, reveal && !dragging, now) ?? scroll
@@ -167,6 +169,8 @@ export function mountIslandsCaret(article: HTMLElement) {
     native()
   }
   function preference() {
+    if (viewport?.typewriter() && !supported()) viewport.setTypewriter(false)
+    onTypewriter(supported() ? viewport?.typewriter() : undefined)
     native()
     schedule()
   }
@@ -195,7 +199,11 @@ export function mountIslandsCaret(article: HTMLElement) {
   article.addEventListener(
     "keydown",
     (event) => {
-      if (!event.isComposing && event.key.startsWith("Arrow")) reveal = true
+      if (
+        !event.isComposing &&
+        (event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End")
+      )
+        reveal = true
       activity()
     },
     { signal },
@@ -221,6 +229,7 @@ export function mountIslandsCaret(article: HTMLElement) {
     () => {
       composing = false
       snap = true
+      reveal = !!viewport?.typewriter()
       activity()
     },
     { signal },
@@ -252,7 +261,19 @@ export function mountIslandsCaret(article: HTMLElement) {
     },
     { signal, capture: true, passive: true },
   )
-  view.addEventListener("resize", reposition, { signal, passive: true })
+  view.addEventListener(
+    "resize",
+    () => {
+      if (!viewport?.typewriter()) return reposition()
+      viewport.resize()
+      reveal = snap = true
+      // A resize can clamp scrollTop before the next animation frame.
+      // Rebase the fixed layer in this same rendering update.
+      if (frame !== undefined) view.cancelAnimationFrame(frame)
+      draw(view.performance.now())
+    },
+    { signal, passive: true },
+  )
   view.addEventListener("blur", interrupted, { signal })
   view.addEventListener("focus", activity, { signal })
   doc.addEventListener("visibilitychange", preference, { signal })
@@ -263,10 +284,25 @@ export function mountIslandsCaret(article: HTMLElement) {
     attributes: true,
     attributeFilter: ["data-docs-motion-reduced", "data-docs-preset"],
   })
-  schedule()
+  preference()
 
   return {
-    reposition,
+    reposition() {
+      // Reflow can continue after a pointer gesture has stopped following.
+      if (viewport?.following()) reveal = true
+      reposition()
+    },
+    toggleTypewriter() {
+      if (!viewport || !supported() || composing) return
+      if (doc.activeElement !== article && article.contains(doc.getSelection()?.focusNode ?? null))
+        article.focus({ preventScroll: true })
+      const enabled = !viewport.typewriter()
+      viewport.setTypewriter(enabled)
+      onTypewriter(enabled)
+      reveal = enabled
+      if (doc.activeElement !== article) viewport.cancel()
+      reposition()
+    },
     dispose() {
       lifetime.abort()
       observer.disconnect()

@@ -2,7 +2,7 @@
   position: fixed;
   z-index: 69;
   inset-inline: 12px;
-  inset-block-start: 64px;
+  inset-block-start: var(--inspector-y);
   display: grid;
   justify-items: end;
   pointer-events: none;
@@ -13,13 +13,13 @@
 }
 
 .docs-dev-editor-host[data-dock-row="bottom"] {
-  inset-block: auto 64px;
+  transform: translateY(-100%);
 }
 
 .docs-dev-page-edit {
   box-sizing: border-box;
   inline-size: min(100%, 380px);
-  max-block-size: calc(100dvh - 86px);
+  max-block-size: var(--inspector-height);
   overflow: auto;
   pointer-events: auto;
   background: var(--dev-surface);
@@ -80,6 +80,7 @@
 
 .docs-dev-page-edit-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -130,7 +131,7 @@
   font-weight: 600;
 }
 
-.docs-dev-tools .docs-dev-page-edit-actions .docs-dev-editor-format button[aria-pressed="true"] {
+.docs-dev-tools .docs-dev-page-edit-actions button[aria-pressed="true"] {
   background: var(--dev-control);
   border-color: var(--dev-border);
 }
@@ -148,6 +149,11 @@
 
 [data-docs-editor-surface]:focus {
   outline: none;
+}
+
+[data-docs-layout] > main[data-docs-editor-typewriter] {
+  padding-block: var(--docs-editor-half);
+  overflow-anchor: none;
 }
 
 [data-docs-editor-surface] [contenteditable="false"] {
@@ -227,7 +233,7 @@
       }
     }
 
-    & .docs-dev-editor-format button {
+    & .docs-dev-page-edit-actions button[aria-pressed] {
       transition:
         background-color 120ms ease-out,
         border-color 120ms ease-out,

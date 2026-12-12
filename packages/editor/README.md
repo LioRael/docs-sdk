@@ -11,6 +11,8 @@ Edit a local Markdown or MDX page directly in a Docs Site. The editor uses the a
 
 If another process changes the file, the draft stays open. Copy any text you want to keep before choosing **Discard** to reload the current file.
 
+On an Islands desktop site, turn on **Typewriter mode** to keep the line you are editing centered, even at the start and end of the page. Scroll or click to look elsewhere. Typing or moving the caret with the keyboard resumes following after you pause scrolling. The mode starts off and is unavailable with reduced motion or forced colors.
+
 ## What you can edit
 
 - Change a plain title or description. On an empty page, press Enter at the end of the title to start writing.
@@ -20,7 +22,7 @@ If another process changes the file, the draft stays open. Copy any text you wan
 - Press Ctrl+Alt+Shift+→ (⌘⌥⇧→ on macOS) to expand the selection from a word to an inline mark, sentence or paragraph. Use the same modifiers with ← to return through the previous selections. Ctrl+A or ⌘A still selects the document.
 - In a Markdown paragraph, type `**bold**`, `*italic*` or `` `code` `` followed by a space. Continue typing in plain text. Pasted markers stay literal.
 - Start a simple Markdown list with `-`, `+`, `*`, `1.` or `3)` and a space. Enter splits an item. Press Enter on an empty last item to return to a paragraph. Saving preserves the marker and starting number.
-- Edit the contents of ordinary fenced code examples, including titled examples. Saving preserves the language and title and expands the fence if pasted text would close it.
+- Edit ordinary fenced code examples, including titled examples. Enter keeps the current indentation and adds one level after `{`, `[` or `(`. Between matching brackets, Enter puts the closing bracket on its own line. Saving preserves the language and title and expands the fence if pasted text would close it.
 - When the current page appears in a sidebar, use **Sidebar** to rename its title or review and create a sibling page. Renaming the title keeps the URL.
 
 Generated content, component internals, decorated code, complex lists and ambiguous source mappings stay protected. Open `/__docs/workbench` for source edits.

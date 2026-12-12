@@ -1,4 +1,11 @@
-import { bindFences, fenceReplacement, type FenceRegion, type FenceTarget } from "./fenced-code.ts"
+import {
+  bindFences,
+  breakCodeLine,
+  fenceReplacement,
+  insertCodeText,
+  type FenceRegion,
+  type FenceTarget,
+} from "./fenced-code.ts"
 import {
   blockHistory,
   blockInput,
@@ -1199,9 +1206,11 @@ export function mountDocumentSurface(
     ) {
       perform(event, () => exitList(doc))
     } else if (allowed.kind === "fence" && event.inputType === "insertParagraph") {
-      // A native paragraph break would clone a block-level <code> container.
-      event.preventDefault()
-      doc.execCommand("insertLineBreak")
+      perform(event, () =>
+        selection && selected && !composing && !event.isComposing
+          ? breakCodeLine(allowed.node, selection)
+          : doc.execCommand("insertLineBreak"),
+      )
     } else if (affected.some((edit) => linkBoundary(edit, event.inputType === "insertParagraph"))) {
       event.preventDefault()
       options.notice(linkBoundaryMessage)
@@ -1432,9 +1441,7 @@ export function mountDocumentSurface(
       if (allowed.kind === "fence" && multiline) {
         // Insert a single text node so each newline stays inside the same
         // code element. Never use the clipboard's HTML representation.
-        const text = doc.createElement("span")
-        text.textContent = value.replace(/\r\n?/g, "\n")
-        doc.execCommand("insertHTML", false, text.innerHTML)
+        insertCodeText(doc, value)
       } else if (!wholeInlineReplacement(edit, value)) doc.execCommand("insertText", false, value)
     },
     { signal },

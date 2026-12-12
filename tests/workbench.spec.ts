@@ -1442,6 +1442,7 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
         motion.currentTime = 0
         const measure = () => [
           parseFloat(getComputedStyle(heading).fontSize),
+          parseFloat(getComputedStyle(heading).lineHeight),
           heading.nextElementSibling!.getBoundingClientRect().y,
         ]
         const start = measure()
@@ -1709,6 +1710,85 @@ test("DevTools moves the caret layer with the reading pane and yields to manual 
     await page.keyboard.press("ArrowDown")
     await expect(surface).toHaveAttribute("data-test-aligned", "true")
     await expect(surface).toHaveAttribute("data-test-stopped", "true")
+
+    const typewriter = page.getByRole("button", { name: "Typewriter mode" })
+    const pane = page.locator("[data-docs-layout] > main")
+    const distance = () =>
+      pane.evaluate((node) => {
+        const bounds = node.getBoundingClientRect()
+        const line = getSelection()!.getRangeAt(0).getBoundingClientRect()
+        return Math.abs(line.y + line.height / 2 - bounds.y - bounds.height / 2)
+      })
+    await expect(typewriter).toHaveAttribute("aria-pressed", "false")
+    await surface.evaluate((node) => {
+      node.querySelector("h1")!.scrollIntoView({ block: "start" })
+      getSelection()!.collapse(node.querySelector("h1")!.firstChild, 1)
+    })
+    await typewriter.click()
+    await expect(typewriter).toHaveAttribute("aria-pressed", "true")
+    await expect.poll(distance).toBeLessThan(1)
+    expect(
+      await pane.evaluate(async (node) => {
+        node.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 64 }))
+        node.scrollTop += 64
+        const stopped = node.scrollTop
+        node.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }))
+        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame)
+        return node.scrollTop === stopped
+      }),
+    ).toBe(true)
+    expect(await distance()).toBeGreaterThan(60)
+    await typewriter.click()
+    await expect(pane).not.toHaveAttribute("data-docs-editor-typewriter")
+    expect(await pane.evaluate((node) => node.scrollTop)).toBe(0)
+    await surface.evaluate((node) => {
+      const last = node.querySelectorAll(".prose > p")[47]!
+      last.scrollIntoView({ block: "end" })
+      getSelection()!.collapse(last.firstChild, 4)
+    })
+    await typewriter.click()
+    await expect.poll(distance).toBeLessThan(1)
+    await page.setViewportSize({ width: 1300, height: 800 })
+    await expect.poll(distance).toBeLessThan(1)
+    await page.keyboard.press("ArrowUp")
+    await expect.poll(distance).toBeLessThan(1)
+    await expect(page.getByRole("button", { name: "Save page" })).toBeDisabled()
+    await page.keyboard.press("End")
+    await surface.evaluate((node) => {
+      const last = node.querySelector(".prose > p:last-child")!
+      node.addEventListener(
+        "input",
+        () => {
+          const line = last.previousElementSibling!
+          const motion = line.getAnimations()[0]!
+          motion.pause()
+          motion.currentTime = 0
+          const start = last.getBoundingClientRect().top
+          motion.currentTime = 50
+          const middle = last.getBoundingClientRect().top
+          const height = line.getBoundingClientRect().height
+          motion.finish()
+          node.setAttribute(
+            "data-test-flow",
+            String(
+              start < middle &&
+                middle < last.getBoundingClientRect().top &&
+                height > 0 &&
+                height < line.getBoundingClientRect().height,
+            ),
+          )
+        },
+        { once: true },
+      )
+    })
+    await page.keyboard.press("Enter")
+    await expect(surface).toHaveAttribute("data-test-flow", "true")
+    await page.keyboard.insertText("Another line")
+    await expect.poll(distance).toBeLessThan(1)
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await expect(typewriter).toHaveCount(0)
+    await expect(pane).not.toHaveAttribute("data-docs-editor-typewriter")
+    await expect(surface).not.toHaveAttribute("data-docs-editor-ink")
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
@@ -2585,6 +2665,66 @@ test("DevTools edits source-wrapped prose and inline code without losing Markdow
     await open()
     await expect(code).toHaveText("`a` & <b>")
     await expect(paragraphs.nth(2).locator("code")).toHaveText("offline")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools opens a line between code brackets in one undo step and carries indentation", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-code-lines-"))
+  const file = join(root, "content/pages/start.md")
+  const original = [
+    "# Start",
+    "",
+    "```ts",
+    "function lines() {",
+    "  return []",
+    "}",
+    "```",
+    "",
+  ].join("\r\n")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    const code = page.locator('pre[data-docs-editor-field="code"] > code')
+    await code.click()
+    async function between() {
+      await code.evaluate((node) => {
+        const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+        for (let leaf = walk.nextNode(); leaf; leaf = walk.nextNode()) {
+          const start = leaf.textContent!.indexOf("[")
+          if (start >= 0) return getSelection()!.collapse(leaf, start + 1)
+        }
+        throw Error("Missing opening bracket")
+      })
+    }
+    await between()
+    const before = await code.textContent()
+    await page.keyboard.press("Enter")
+    expect(await code.textContent()).toContain("[\n    \n  ]")
+    await page.keyboard.press("ControlOrMeta+z")
+    expect(await code.textContent()).toBe(before)
+    await between()
+    await page.keyboard.press("Enter")
+    await page.keyboard.insertText("1,")
+    await page.keyboard.press("Enter")
+    await page.keyboard.insertText("2")
+    expect(await code.textContent()).toContain("[\n    1,\n    2\n  ]")
+    const reload = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await reload
+    expect(await readFile(file, "utf8")).toBe(original.replace("[]", "[\r\n    1,\r\n    2\r\n  ]"))
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })

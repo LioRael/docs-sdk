@@ -61,7 +61,11 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
   }
 
   function play(node: HTMLElement, from: Keyframe, duration: number) {
-    active.add(node.animate([from, {}], { duration, easing }))
+    // An implicit unitless line-height flips halfway through a transition
+    // from pixels. Interpolate two resolved lengths, then release to CSS.
+    const to =
+      from.lineHeight === undefined ? {} : { lineHeight: getComputedStyle(node).lineHeight }
+    active.add(node.animate([from, to], { duration, easing }))
     if (!frame) follow()
   }
 
@@ -123,6 +127,59 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     }
   }
 
+  function captureParagraph(block: HTMLElement, action: string) {
+    if (!block.matches("p")) return
+    if (action === "insertParagraph") {
+      const parent = block.parentElement!
+      const before = block.previousElementSibling
+      const after = block.nextElementSibling
+      return () => {
+        const first = before ? before.nextElementSibling : parent.firstElementChild
+        const second = first?.nextElementSibling
+        if (
+          !first?.matches("p") ||
+          !(second instanceof HTMLElement) ||
+          !second.matches("p") ||
+          second.nextElementSibling !== after
+        )
+          return
+        // Start adjacent lines without the collapsed paragraph gap. Give
+        // an empty line its height gradually, without scaling existing text.
+        const gap = parseFloat(getComputedStyle(first).marginBottom)
+        const from: Keyframe = { marginTop: -gap + "px" }
+        if (!second.textContent) from.lineHeight = "0px"
+        play(second, from, 210)
+      }
+    }
+    const forward = action === "deleteContentForward"
+    if (!forward && action !== "deleteContentBackward") return
+    const first = forward ? block : block.previousElementSibling
+    const second = first?.nextElementSibling
+    const after = second?.nextElementSibling
+    if (!(first instanceof HTMLElement) || !first.matches("p") || !second?.matches("p") || !after)
+      return
+    const parent = block.parentElement!
+    const offset = () => after.getBoundingClientRect().top - parent.getBoundingClientRect().top
+    const top = offset()
+    return () => {
+      const merged = after.previousElementSibling
+      if (
+        !after.isConnected ||
+        (merged !== first && merged !== second) ||
+        (first.isConnected && second.isConnected) ||
+        !(merged instanceof HTMLElement)
+      )
+        return
+      const delta = top - offset()
+      if (delta <= 0) return
+      const gap = Math.max(
+        parseFloat(getComputedStyle(merged).marginBottom),
+        parseFloat(getComputedStyle(after).marginTop),
+      )
+      play(merged, { marginBottom: gap + delta + "px" }, 210)
+    }
+  }
+
   // Capture actual in-flight metrics before a native edit replaces the block.
   function capture(event: InputEvent) {
     const selection = doc.getSelection()
@@ -142,9 +199,12 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     const list = !space && element?.closest<HTMLElement>(".prose > :is(ul, ol)")
     const resize = list && article.contains(list) ? captureList(list, selection) : undefined
     if (list && !list.hasAttribute(listAttribute)) return resize
-    if (!history && !space && !back && !(enter && selection.focusOffset === 0)) return resize
     const block = proseBlock(focus)
     if (!block || !article.contains(block)) return resize
+    const flow =
+      selection.isCollapsed && (enter || back || forward) && captureParagraph(block, action)
+    if (flow) return flow
+    if (!history && !space && !back && !(enter && selection.focusOffset === 0)) return resize
     const parent = block.parentElement!
     const previous = block.previousElementSibling
     const following = block.nextElementSibling
