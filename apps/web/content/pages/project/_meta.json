@@ -3,5 +3,5 @@
     "en": "Project",
     "zh-CN": "项目"
   },
-  "pages": ["developers", "about", "contact", "privacy", "showcases", "releases"]
+  "pages": ["developers", "mcp", "about", "contact", "privacy", "showcases", "releases"]
 }

@@ -24,7 +24,54 @@ export const apiModuleOverrides = {
   "@docs-sdk-dev/react/outline": { title: "React outline" },
   "@docs-sdk-dev/react/reading": { title: "React reading" },
   "@docs-sdk-dev/react/search": { title: "React search" },
-  "@docs-sdk-dev/react/theme": { title: "React themes" },
+  "@docs-sdk-dev/react/theme": {
+    title: "React themes",
+    topics: [
+      {
+        id: "composition",
+        title: { en: "React theme composition", "zh-CN": "React 主题组合" },
+        exports: ["composeThemes", "defineTheme", "ReactDocsTheme"],
+      },
+      {
+        id: "defaults",
+        title: { en: "React theme defaults and appearance", "zh-CN": "React 默认主题与外观" },
+        exports: ["uiSdkTheme", "appearanceScript"],
+      },
+      {
+        id: "layout",
+        title: { en: "React theme layout", "zh-CN": "React 主题布局" },
+        exports: ["DocsArticle", "DocsArticleProps", "DocsLayout", "DocsLayoutProps"],
+      },
+      {
+        id: "regions",
+        title: { en: "React theme regions", "zh-CN": "React 主题区域" },
+        exports: [
+          "DocsRegion",
+          "DocsRegionProps",
+          "DocsRegions",
+          "ThemeRegionProps",
+          "staticRegion",
+        ],
+      },
+      {
+        id: "renderers",
+        title: { en: "React theme content renderers", "zh-CN": "React 主题内容渲染器" },
+        exports: [
+          "ContentRenderContext",
+          "ContentRendererProps",
+          "ContentRenderers",
+          "defineRenderers",
+          "defineThemeProfile",
+          "themeRenderers",
+        ],
+      },
+      {
+        id: "tokens",
+        title: { en: "React theme design tokens", "zh-CN": "React 主题设计令牌" },
+        exports: ["defineTokens", "resolveTheme", "themeTokenStyles"],
+      },
+    ],
+  },
   "@docs-sdk-dev/reader": { title: "Portable Reader" },
   "@docs-sdk-dev/reader/node": { title: "Installed documentation" },
   "@docs-sdk-dev/site/config": { title: "Site configuration" },

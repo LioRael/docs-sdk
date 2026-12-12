@@ -10,10 +10,30 @@ import { pathToFileURL } from "node:url"
 import test from "node:test"
 import { serveSite } from "@docs-sdk-dev/site/server"
 import { openPinnedReader } from "@docs-sdk-dev/reader"
+import { createApiQuota } from "../packages/node/src/agent-delivery.js"
 import { createPortalHandler } from "../examples/react/src/delivery.js"
 
 const run = promisify(execFile)
 const cli = resolve("packages/cli/dist/cli.js")
+
+test("API quota follows the structured-field draft and resets independently after its window", () => {
+  let now = 100
+  const consume = createApiQuota({ requests: 2, seconds: 60 }, () => now)
+  assert.deepEqual(consume("a"), {
+    allowed: true,
+    headers: {
+      "Cache-Control": "private, no-store",
+      "RateLimit-Policy": "docs-api;q=2;w=60",
+      RateLimit: "docs-api;a=1;w=60",
+    },
+  })
+  assert.equal(consume("a").allowed, true)
+  now = 59999
+  assert.equal(consume("a").headers["Retry-After"], "1")
+  assert.equal(consume("b").allowed, true)
+  now = 60000
+  assert.equal(consume("a").headers.RateLimit, "docs-api;a=1;w=60")
+})
 
 test("local deployment adapters pin one publication and keep secured assets on Node", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
@@ -46,6 +66,11 @@ Install Solid.
 </When>
 </ContextContent>
 `,
+  )
+  await mkdir(join(root, "public"), { recursive: true })
+  await writeFile(
+    join(root, "public/agent-profile.json"),
+    JSON.stringify({ vercelApiQuota: { requests: 2, seconds: 3600 } }),
   )
   const config = join(root, "docs.config.ts")
   await writeFile(
@@ -245,6 +270,36 @@ Install Solid.
   const functionBase = "http://127.0.0.1:" + address.port + "/__docs_sdk_markdown"
   const vercelCatalog = await fetch(functionBase + "?__docs_agent=/docs/api/v1/docs")
   assert.equal(await vercelCatalog.text(), catalog)
+  assert.equal(vercelCatalog.headers.get("ratelimit"), null)
+  const oldVercel = process.env.VERCEL
+  process.env.VERCEL = "1"
+  try {
+    const headers = { "x-vercel-forwarded-for": "192.0.2.10" }
+    const target = functionBase + "?__docs_agent=/docs/api/v1/docs"
+    const limited = await fetch(target, { headers })
+    assert.equal(limited.status, 200)
+    assert.equal(limited.headers.get("ratelimit-policy"), "docs-api;q=2;w=3600")
+    assert.match(limited.headers.get("ratelimit") ?? "", /^docs-api;a=1;w=\d+$/)
+    assert.equal(limited.headers.get("cache-control"), "private, no-store")
+    assert.equal(await limited.text(), catalog)
+    const limitedHead = await fetch(target, { method: "HEAD", headers })
+    assert.equal(limitedHead.status, 200)
+    assert.equal(await limitedHead.text(), "")
+    const exhausted = await fetch(target, { headers })
+    assert.equal(exhausted.status, 429)
+    assert.match(exhausted.headers.get("retry-after") ?? "", /^[1-9]\d*$/)
+    assert.equal(exhausted.headers.get("content-type"), "application/problem+json")
+    assert.equal((await exhausted.json()).code, "rate_limit_exceeded")
+    assert.equal(
+      (await fetch(target, { headers: { "x-vercel-forwarded-for": "192.0.2.11" } })).status,
+      200,
+    )
+    const openApi = JSON.parse(await readFile(join(vercel.publicDirectory, "openapi.json"), "utf8"))
+    assert.ok(openApi.paths["/api/v1/docs"].get.responses["429"].headers["Retry-After"])
+  } finally {
+    if (oldVercel === undefined) delete process.env.VERCEL
+    else process.env.VERCEL = oldVercel
+  }
   const vercelAlias = await fetch(functionBase + "?__docs_agent=/" + aliasPath, { method: "HEAD" })
   assert.equal(vercelAlias.status, 200)
   assert.equal(vercelAlias.headers.get("link"), canonical)

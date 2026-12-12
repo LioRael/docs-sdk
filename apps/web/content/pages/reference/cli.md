@@ -3,7 +3,7 @@ dimensions: { locale: en }
 description: "Find the installed command, inspect operation schemas, and choose the appropriate validation step."
 ---
 
-# Command line
+# Docs SDK CLI reference
 
 The [Docs SDK CLI](https://www.npmjs.com/package/@docs-sdk-dev/cli) is published on npm as `@docs-sdk-dev/cli` and provides the `docs` executable. Run `docs --help` in your project for its available commands.
 

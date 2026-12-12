@@ -89,3 +89,82 @@ test("large references keep their anchors and source without eagerly creating ev
     await preview.close()
   }
 })
+
+test("official developer resources are linked and React theme reference topics retain legacy anchors", async ({
+  page,
+  request,
+}) => {
+  const preview = await servePreview(root, { port: 0 })
+  const url = (path: string) => new URL(path, preview.url).href
+  try {
+    for (const locale of ["", "/zh-CN"]) {
+      await page.goto(url(locale + "/"))
+      const home = await page.content()
+      type Identity = {
+        "@id"?: string
+        "@type"?: string
+        "@graph"?: Identity[]
+        contactPoint?: { url: string }
+        author?: { "@id": string }
+      }
+      const schema = (
+        await page.locator('script[type="application/ld+json"]').allTextContents()
+      ).map((value) => JSON.parse(value) as Identity)
+      const values = schema.flatMap((value) => value["@graph"] ?? [value])
+      const organization = values.find((value) => value["@type"] === "Organization")
+      const software = values.find((value) => value["@type"] === "SoftwareApplication")
+      expect(organization?.contactPoint?.url).toBe("https://docs-sdk.dev/contact/")
+      expect(software?.author?.["@id"]).toBe(organization?.["@id"])
+      expect(home).toContain(locale ? "开源文档框架" : "documentation framework")
+      for (const path of ["/developers/", "/mcp/", "/reference/cli/"]) {
+        expect(home).toContain('href="' + locale + path + '"')
+        const resource = await request.get(url(locale + path))
+        expect(resource.status()).toBe(200)
+        expect(await resource.text()).toMatch(/<title>[^<]*Docs SDK/)
+      }
+      const reference = locale + "/reference/api/react-theme"
+      await page.goto(url(reference + "/#definetheme"))
+      await expect(page.locator("#definetheme")).toBeVisible()
+      await page.locator("#definetheme + p a").click()
+      await expect(page).toHaveURL(/react-theme-composition\/#definetheme$/)
+      await expect(page.locator("#definetheme")).toBeVisible()
+      for (const part of [
+        "",
+        "-composition",
+        "-defaults",
+        "-layout",
+        "-regions",
+        "-renderers",
+        "-tokens",
+      ]) {
+        await page.goto(url(reference + part + "/"))
+        const text = await page.locator("body").innerText()
+        expect(text.length, reference + part).toBeLessThan(70_000)
+      }
+    }
+    const discovery = await request.get(url("/agent.json"))
+    expect(discovery.status()).toBe(200)
+    expect((await discovery.json()).mcp).toMatchObject({
+      transport: "stdio",
+      documentation: "https://docs-sdk.dev/mcp/",
+    })
+    for (const path of ["/llms.txt", "/developers/llms.txt"]) {
+      const index = await request.get(url(path))
+      expect(index.status()).toBe(200)
+      const text = await index.text()
+      expect(text).toMatch(/mcp/i)
+      expect(text).toMatch(/cli/i)
+    }
+    for (const path of [
+      "/robots.txt",
+      "/sitemap.xml",
+      "/openapi.json",
+      "/.well-known/api-catalog",
+      "/api-versioning.md",
+    ]) {
+      expect((await request.get(url(path))).status(), path).toBe(200)
+    }
+  } finally {
+    await preview.close()
+  }
+})

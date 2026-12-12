@@ -338,10 +338,19 @@ export const selectMarkdown = createMarkdownSelector(${JSON.stringify(selection)
   const metadata = await readFile(join(publication, "metadata.json"), "utf8").catch((error) => {
     if (!missing(error)) throw error
   })
+  const profile = await readFile(join(publication, "agent-profile.json"), "utf8").catch((error) => {
+    if (!missing(error)) throw error
+  })
   await writeFile(
     join(directory, "agent-data.mjs"),
     "export default " +
-      json(agentDeliveryData(manifest, metadata ? JSON.parse(metadata) : undefined)),
+      json(
+        agentDeliveryData(
+          manifest,
+          metadata ? JSON.parse(metadata) : undefined,
+          profile ? JSON.parse(profile) : undefined,
+        ),
+      ),
   )
 }
 
@@ -476,9 +485,10 @@ import pages, { selectMarkdown } from "./pages.mjs"
 import { deliverPublicPage } from "./markdown-delivery.mjs"
 ${
   agent
-    ? `import { createAgentDelivery, agentNotFound } from "./agent-delivery.mjs"
+    ? `import { isIP } from "node:net"
+import { createAgentDelivery, createApiQuota, agentNotFound } from "./agent-delivery.mjs"
 import data from "./agent-data.mjs"
-const serveAgent = createAgentDelivery(data)`
+const serveAgent = createAgentDelivery(data, data.vercelApiQuota && createApiQuota(data.vercelApiQuota))`
     : ""
 }
 const inflate = promisify(gunzip)
@@ -504,7 +514,11 @@ export default async function (incoming, outgoing) {
 ${
   agent
     ? `    const agentPath = url.searchParams.get("__docs_agent")
-    if (agentPath) result = await serveAgent(request, agentPath, read)
+    const address = incoming.headers["x-vercel-forwarded-for"]
+    const clientIp = process.env.VERCEL === "1" && typeof address === "string" && isIP(address)
+      ? address
+      : undefined
+    if (agentPath) result = await serveAgent(request, agentPath, read, clientIp)
     const missingPath = url.searchParams.get("__docs_missing")
     if (!result && missingPath) {
       result = await serveAgent(request, missingPath, read) ?? agentNotFound(request, data.base, missingPath.endsWith(".md"))

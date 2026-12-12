@@ -3,6 +3,16 @@
   "cli": {
     "command": "docs",
     "package": "@docs-sdk-dev/cli",
-    "registry": "https://www.npmjs.com/package/@docs-sdk-dev/cli"
+    "registry": "https://www.npmjs.com/package/@docs-sdk-dev/cli",
+    "documentation": "https://docs-sdk.dev/reference/cli/"
+  },
+  "mcp": {
+    "transport": "stdio",
+    "command": "docs",
+    "documentation": "https://docs-sdk.dev/mcp/"
+  },
+  "vercelApiQuota": {
+    "requests": 120,
+    "seconds": 60
   }
 }
