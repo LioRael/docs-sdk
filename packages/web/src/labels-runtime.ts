@@ -1,4 +1,55 @@
+// Keep server-only strings out of the default browser bundle.
+const clientDefaults = {
+  appearance: "Appearance",
+  systemTheme: "System",
+  darkTheme: "Dark",
+  lightTheme: "Light",
+  search: "Search",
+  searchDocs: "Search the docs",
+  closeSearch: "Close search",
+  clearSearch: "Clear search",
+  searchTitle: "Documentation search",
+  searchQuery: "Search query",
+  searchLanguage: "Search language",
+  searchProductScope: "Search product",
+  searchAllProducts: "All products",
+  searchPlaceholder: "Search this edition…",
+  searchHint: "Type a question or a name.",
+  searchOneResult: "{count} result",
+  searchManyResults: "{count} results",
+  searchNoResults: "No sections match “{query}”.",
+  searchLoading: "Searching…",
+  searchCurrentContext: "Current context",
+  searchSection: "Section",
+  searchAllSections: "All sections",
+  searchTags: "Tags",
+  searchFailed: "Search is unavailable. Close and try again.",
+  activateComponent: "Open {name}",
+  exampleLoading: "Loading example…",
+  exampleSource: "Example source",
+  exampleSetup: "Setup",
+  examplePreview: "Preview",
+  exampleViews: "Example views",
+  exampleCode: "Code",
+  exampleSourceFailed: "Could not load example source.",
+  exampleRequires: "This example requires {context}.",
+  retryExample: "Retry preview",
+  diagramSource: "Diagram source",
+  copyCode: "Copy",
+  enlargeImage: "Enlarge image",
+  closeImage: "Close image",
+  copyPage: "Copy page",
+  copied: "Copied",
+  copyFailed: "Copy failed",
+  props: "Props",
+  resetProps: "Reset props",
+  exampleTraceTools: "Preview tools",
+  exampleTrace: "Trace",
+  exampleTraceEmpty: "Interact with the preview or edit a prop to record events.",
+}
+
 export const englishLabels = {
+  ...clientDefaults,
   skipToContent: "Skip to content",
   primaryNavigation: "Primary",
   productNavigation: "{name} product",
@@ -33,10 +84,7 @@ export const englishLabels = {
   checkBuild: "build",
   checkRender: "render",
   announcement: "Announcement",
-  enlargeImage: "Enlarge image",
-  closeImage: "Close image",
   dismissBanner: "Dismiss announcement",
-  copyPage: "Copy page",
   openInChatGpt: "Open in ChatGPT",
   openInClaude: "Open in Claude",
   askAi: "Ask AI",
@@ -58,32 +106,8 @@ export const englishLabels = {
   pagination: "Pages",
   previousPage: "Previous",
   nextPage: "Next",
-  appearance: "Appearance",
-  systemTheme: "System",
-  lightTheme: "Light",
-  darkTheme: "Dark",
-  search: "Search",
   searchDocumentation: "Search documentation",
-  searchDocs: "Search the docs",
   quickstart: "Quickstart",
-  closeSearch: "Close search",
-  clearSearch: "Clear search",
-  searchTitle: "Documentation search",
-  searchQuery: "Search query",
-  searchLanguage: "Search language",
-  searchProductScope: "Search product",
-  searchAllProducts: "All products",
-  searchPlaceholder: "Search this edition…",
-  searchHint: "Type a question or a name.",
-  searchLoading: "Searching…",
-  searchCurrentContext: "Current context",
-  searchSection: "Section",
-  searchAllSections: "All sections",
-  searchTags: "Tags",
-  searchOneResult: "{count} result",
-  searchManyResults: "{count} results",
-  searchNoResults: "No sections match “{query}”.",
-  searchFailed: "Search is unavailable. Close and try again.",
   accessAccount: "Account",
   accessSignIn: "Sign in",
   accessSignOut: "Sign out",
@@ -93,36 +117,17 @@ export const englishLabels = {
   accessUpgrade: "View plans",
   accessOptions: "Review access options",
   runExample: "Run example",
-  activateComponent: "Open {name}",
   runExampleNamed: "Run {name} example",
-  exampleLoading: "Loading example…",
   exampleSourceLoading: "Loading source…",
-  exampleSource: "Example source",
-  exampleSetup: "Setup",
-  examplePreview: "Preview",
-  exampleViews: "Example views",
-  exampleCode: "Code",
-  exampleSourceFailed: "Could not load example source.",
-  exampleRequires: "This example requires {context}.",
   exampleFailed: "Example could not load. Close and reopen to retry.",
-  diagramSource: "Diagram source",
   copyCodeLabel: "Copy code",
-  copyCode: "Copy",
-  copied: "Copied",
-  copyFailed: "Copy failed",
-  retryExample: "Retry preview",
   exampleNoScript: "Enable JavaScript to try this example.",
-  props: "Props",
-  resetProps: "Reset props",
-  exampleTraceTools: "Preview tools",
-  exampleTrace: "Trace",
-  exampleTraceEmpty: "Interact with the preview or edit a prop to record events.",
   table: "Table",
   menu: "Menu",
 }
 export type Labels = typeof englishLabels
 
-/** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
+/** Labels the page can override for browser controls. */
 export const clientLabelKeys = [
   "appearance",
   "systemTheme",
@@ -181,8 +186,13 @@ export function clientLabelsSource(page: Document) {
 
 export function readClientLabels(): ClientLabels {
   try {
-    return { ...englishLabels, ...JSON.parse(clientLabelsSource(document) ?? "{}") }
+    const source = clientLabelsSource(document)
+    if (source) {
+      const overrides: unknown = JSON.parse(source)
+      if (overrides && typeof overrides === "object") return { ...clientDefaults, ...overrides }
+    }
   } catch {
-    return englishLabels
+    // A missing document or malformed payload uses the default language.
   }
+  return { ...clientDefaults }
 }

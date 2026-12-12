@@ -222,8 +222,8 @@ const builtInPresets = new Map<string, ThemeTokens>([
         onAccent: { light: "#ffffff", dark: "#151715" },
       },
       typography: {
-        body: "Inter,ui-sans-serif,system-ui,sans-serif",
-        heading: '"Inter Tight",Inter,ui-sans-serif,system-ui,sans-serif',
+        body: "DocsInter,Inter,ui-sans-serif,system-ui,sans-serif",
+        heading: 'DocsInterTight,"Inter Tight",DocsInter,Inter,ui-sans-serif,system-ui,sans-serif',
         code: '"IBM Plex Mono",ui-monospace,monospace',
         bodyLineHeight: "1.6",
         titleSize: "clamp(36px,3.5vw,44px)",

@@ -16,10 +16,13 @@ async function buildWorkbench(name) {
     plugins: [solid()],
     build: {
       write: false,
-      lib: { entry, formats: ["es"], fileName: "client" },
+      modulePreload: false,
       minify: true,
-      // The Workbench handler serves a single client.js module.
-      rolldownOptions: { output: { codeSplitting: false } },
+      // The development server serves each entry as a standalone browser script.
+      rolldownOptions: {
+        input: entry,
+        output: { codeSplitting: false, entryFileNames: "client.js" },
+      },
     },
   })
   const bundles = Array.isArray(result) ? result : [result]

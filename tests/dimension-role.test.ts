@@ -53,7 +53,8 @@ export default defineConfig({
   urls: { editions: "values", omitDefaults: true },
   site: { url: "https://docs.example.test", theme: { navigationPreset: "sidebar" } },
 })`,
-    "site/labels/fr.json": '{"searchDocs":"Rechercher dans le guide"}',
+    "site/labels/fr.json":
+      '{"searchDocs":"Rechercher dans le guide","closeSearch":"Fermer </script>"}',
     "content/extensions/page-actions.extension.ts": `import { defineExtension } from "@docs-sdk-dev/core/extensions"
 export default defineExtension({ id: "fixture/page-actions", version: "1.0.0", siteThemes: [{ id: "page-actions", server: "site/plugins/page-actions.ts" }] })`,
     "site/plugins/page-actions.ts": `import { pageActions } from "@docs-sdk-dev/site/plugins/page-actions"
@@ -152,13 +153,21 @@ export default pageActions({ targets: ["copy"] })`,
         citation.context.language === "fr" && citation.route.startsWith("/fr/guide/install/"),
     ),
   )
+  const englishMarkup = await readFile(resolve(root, directory, "guide/install/index.html"), "utf8")
+  assert.doesNotMatch(englishMarkup, /data-docs-labels/)
   const frenchMarkup = await readFile(
     resolve(root, directory, "fr/guide/install/index.html"),
     "utf8",
   )
   assert.match(frenchMarkup, /<html lang="fr"/)
   assert.match(frenchMarkup, /Guides pratiques/)
-  assert.match(frenchMarkup, /Rechercher dans le guide/)
+  const payload = /<script[^>]+data-docs-labels[^>]*>(.*?)<\/script>/.exec(frenchMarkup)?.[1]
+  assert.ok(payload)
+  assert.ok(!payload.includes("<"))
+  assert.partialDeepStrictEqual(JSON.parse(payload), {
+    searchDocs: "Rechercher dans le guide",
+    closeSearch: "Fermer </script>",
+  })
   assert.match(frenchMarkup, /data-docs-page-actions/)
   assert.match(frenchMarkup, /rel="alternate" hreflang="en"/)
   assert.match(frenchMarkup, /data-docs-search-index="\/search\/fr\/"/)

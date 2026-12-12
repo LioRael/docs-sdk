@@ -3705,8 +3705,8 @@
     },
     {
       "path": ["descriptions", "symbol:reference/web-labels/clientLabelKeys"],
-      "from": "The labels the browser needs, embedded on each page so search and examples speak the page's language.",
-      "value": "浏览器需要的文案，嵌入每页，让搜索和示例使用对应语言。"
+      "from": "Labels the page can override for browser controls.",
+      "value": "页面可为浏览器端控件自定义的文案键。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-navigation/createNavigationBehavior"],
@@ -16888,8 +16888,8 @@
     },
     {
       "path": ["descriptions", "symbol:reference/web-client-labels/clientLabelKeys"],
-      "from": "The labels the browser needs, embedded on each page so search and examples speak the page's language.",
-      "value": "浏览器所需的标签，嵌入每个页面，使搜索和示例使用该页面的语言。"
+      "from": "Labels the page can override for browser controls.",
+      "value": "页面可为浏览器端控件自定义的文案键。"
     },
     {
       "path": ["descriptions", "symbol:reference/web-code-block/AnnotatedCodePiece::property:text"],

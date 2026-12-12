@@ -1,4 +1,4 @@
-import { numberCodeLines } from "./code-lines.ts"
+import { encode, numberCodeLines } from "./code-lines.ts"
 import { codeToTokens, isSupportedLanguage, type Theme } from "@pierre/highlights"
 import type { CodePresentation } from "@docs-sdk-dev/node/internal/site-build"
 import type { SyntaxPalette } from "@docs-sdk-dev/core/theme"
@@ -38,9 +38,6 @@ const palettes: Record<SyntaxPalette, { light: Theme; dark: Theme }> = {
 export const defaults: CodePresentation = { light: "github", dark: "github", lineNumbers: false }
 
 const hex = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
-export const encode = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
-
 export type Piece = { text: string; light?: string; dark?: string }
 
 const cache = new Map<string, Piece[][] | null>()
@@ -102,6 +99,7 @@ const sharedPairs = new Map([
 
 export function pieceHtml(piece: Piece, text = piece.text, sharedPalette = false) {
   if (!piece.light && !piece.dark) return encode(text)
+  if (/^[ \t]*$/.test(text)) return text
   const key = sharedPalette ? sharedPairs.get(piece.light + ":" + piece.dark) : undefined
   return key === undefined
     ? `<span style="--docs-token-light:${piece.light ?? "currentColor"};--docs-token-dark:${piece.dark ?? "currentColor"}">${encode(text)}</span>`

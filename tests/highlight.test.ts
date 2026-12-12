@@ -121,8 +121,10 @@ test("adjacent code spans share markup only when both appearance modes match", (
   const a = { text: "export ", light: "#d73a49", dark: "#f97583" }
   const b = { ...a, text: "type " }
   const c = { ...a, text: "<&>", dark: "#b392f0" }
-  const html = highlightLine([a, b, c], true)
+  const indent = { ...c, text: "  \t" }
+  const html = highlightLine([indent, a, b, c], true)
+  assert.ok(html.startsWith(indent.text + "<span"))
   assert.match(html, /data-docs-token="3">export type <\/span>/)
   assert.match(html, /--docs-token-dark:#b392f0[^>]*>&lt;&amp;&gt;</)
-  assert.equal(text(html), "export type <&>")
+  assert.equal(text(html), indent.text + "export type <&>")
 })

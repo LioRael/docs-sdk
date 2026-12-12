@@ -1962,12 +1962,8 @@ function defaultHtmlPage(
               media="(prefers-reduced-motion: no-preference)"
             />
           )}
-          {assets.script && (
-            <script
-              type="application/json"
-              data-docs-labels
-              innerHTML={clientLabels.replaceAll("<", "\\u003c")}
-            />
+          {assets.script && clientLabels && (
+            <script type="application/json" data-docs-labels innerHTML={clientLabels} />
           )}
           {assets.script && site.context && (
             <script
