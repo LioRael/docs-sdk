@@ -1523,23 +1523,29 @@ test("DevTools animates new list rows and saves consecutive inline shortcuts", a
     await list.evaluate((node) => {
       const item = node.firstElementChild!
       getSelection()!.collapse(item.firstChild, item.textContent!.length)
-      const watcher = new MutationObserver(() => {
-        const motion = node.lastElementChild!.getAnimations()[0]
-        if (!motion) return
-        watcher.disconnect()
-        motion.pause()
-        const top = () => node.nextElementSibling!.getBoundingClientRect().top
-        motion.currentTime = 0
-        const start = top()
-        motion.currentTime = 45
-        const middle = top()
-        motion.finish()
-        node.setAttribute("data-test-flow", String(start < middle && middle < top()))
-      })
-      watcher.observe(node, { childList: true })
+      // Native editing can deliver mutations before the input event. Sample
+      // after the editor has scheduled motion, before the first paint.
+      const surface = node.closest("[data-docs-editor-surface]")!
+      surface.addEventListener(
+        "input",
+        () => {
+          const motion = node.lastElementChild!.getAnimations()[0]
+          if (!motion) return
+          motion.pause()
+          const top = () => node.nextElementSibling!.getBoundingClientRect().top
+          motion.currentTime = 0
+          const start = top()
+          motion.currentTime = 45
+          const middle = top()
+          motion.finish()
+          node.setAttribute("data-test-flow", String(start < middle && middle < top()))
+        },
+        { once: true },
+      )
     })
     await page.keyboard.press("Enter")
-    await expect(list).toHaveAttribute("data-test-flow", "true")
+    await expect(list.locator("li")).toHaveCount(2)
+    const flowed = await list.getAttribute("data-test-flow")
     await page.keyboard.type("Second step")
     await page.keyboard.press("Enter")
     await page.keyboard.press("Enter")
@@ -1559,6 +1565,7 @@ test("DevTools animates new list rows and saves consecutive inline shortcuts", a
     )
     await expect(list.locator("li")).toHaveText(["First step", "Second step"])
     await expect(prose.locator("code")).toHaveText("docs dev")
+    expect(flowed).toBe("true")
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })

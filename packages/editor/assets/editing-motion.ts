@@ -68,15 +68,15 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
   // Watch only new runs. Native bold/italic commands and history can bypass
   // beforeinput, and ordinary character edits never need a paragraph scan.
   const marks = new MutationObserver((records) => {
-    if (!enabled() || !records.length) return
+    if (!enabled()) return
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (!(node instanceof HTMLElement) || !node.matches("strong, b, em, i, code")) continue
         const paragraph = node.closest(".prose > p[data-docs-editor-block]")
         if (!paragraph || !article.contains(paragraph)) continue
-        const style = getComputedStyle(paragraph)
-        const from: Keyframe = { color: style.color, opacity: 0.7 }
-        if (node.matches("strong, b")) from.fontWeight = style.fontWeight
+        // Native toggle commands read the computed font weight. Animate paint
+        // without changing the answer to a second command during the transition.
+        const from: Keyframe = { color: getComputedStyle(paragraph).color, opacity: 0.65 }
         if (node.matches("code")) {
           from.paddingInlineStart = "0px"
           from.paddingInlineEnd = "0px"
@@ -93,7 +93,9 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     const count = list.childElementCount
     const after = list.nextElementSibling
     const height = list.getBoundingClientRect().height
-    const indent = getComputedStyle(list).paddingInlineStart
+    const last = list.lastElementChild
+    const inset = last ? parseFloat(getComputedStyle(last).paddingInlineStart) : 0
+    const indent = parseFloat(getComputedStyle(list).paddingInlineStart) + inset
     return () => {
       if (!list.isConnected || count === list.childElementCount) return
       const next = list.nextElementSibling
@@ -103,12 +105,13 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
           next.matches("p, div") &&
           next.contains(selection.focusNode)
         )
-          play(next, { paddingInlineStart: indent }, 210)
+          play(next, { paddingInlineStart: indent + "px" }, 210)
         return
       }
       const focus = selection.focusNode
-      const item = (focus instanceof Element ? focus : focus?.parentElement)?.closest("li")
-      if (!item || item.parentElement !== list) return
+      const element = focus instanceof Element ? focus : focus?.parentElement
+      const item = element?.closest("li") ?? list.lastElementChild
+      if (!(item instanceof HTMLElement) || item.parentElement !== list) return
       // Keep the new line at its native insertion point. Animate the space
       // it takes up so every following item and paragraph moves with it.
       const delta = height - list.getBoundingClientRect().height
