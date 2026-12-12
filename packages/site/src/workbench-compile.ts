@@ -16,6 +16,10 @@ function optionalEditorAsset(root: string, asset: "browser" | "editor.css") {
   }
 }
 
+export function editorAvailable(root: string) {
+  return Boolean(optionalEditorAsset(root, "browser") && optionalEditorAsset(root, "editor.css"))
+}
+
 export function resolveEditorAsset(root: string, asset: "browser" | "editor.css") {
   const file = optionalEditorAsset(root, asset)
   if (!file) {

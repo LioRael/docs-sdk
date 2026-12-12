@@ -19,7 +19,7 @@ import {
 } from "@docs-sdk-dev/node/internal/site-build"
 import { buildDevToolbar, buildWorkbench, buildMathPreview } from "./workbench-bundle.js"
 
-import { buildClient, resolveEditorAsset } from "./workbench-compile.js"
+import { buildClient, editorAvailable, resolveEditorAsset } from "./workbench-compile.js"
 
 const path = "/__docs/workbench"
 const style = `*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:CanvasText;background:Canvas;color-scheme:light dark}main{max-width:1100px;margin:auto;padding:24px}header,nav,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid GrayText;padding-bottom:12px}h1{font-size:22px;margin:0}h2{font-size:17px}label,[data-slot=field],[data-slot=select-label]{display:grid;gap:6px;margin:14px 0 6px}[data-slot=select-trigger]{display:inline-flex;align-items:center;gap:8px}[data-slot=checkbox]{width:1.75rem;height:1.75rem;padding:0}button,select,textarea,input{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:4px;padding:6px 10px}textarea,pre{width:100%;font:14px/1.55 ui-monospace,monospace;tab-size:2}textarea{min-height:22rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-inline-start:2px solid GrayText;padding:8px 12px}.diff{display:grid;grid-template-columns:1fr 1fr;gap:18px}.diff>*{min-width:0}a{color:LinkText}button:disabled{opacity:.55}.workspace{display:grid;grid-template-columns:minmax(12rem,16rem) minmax(0,1fr);gap:24px;margin-top:16px}.documents{display:block;align-self:start;max-height:80vh;overflow:auto}.documents ul{list-style:none;padding:0;margin:0}.documents ul ul{padding-inline-start:12px}.documents summary{padding:5px 0;cursor:pointer}.documents button{display:block;text-align:start;border:0;width:100%;padding:6px}.documents small{display:block;font-size:.8em}.documents [aria-current=page]{background:Highlight;color:HighlightText}.editor{min-width:0}@media(max-width:650px){.workspace{display:block}.documents{max-height:30vh;margin-bottom:16px}main{padding:14px}.diff{display:block}}`
@@ -27,6 +27,7 @@ const style = `*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;col
 export function workbenchHandler(root: string, publishSourceEdit: () => Promise<void>) {
   let bundle: Promise<string> | undefined
   let toolbar: Promise<string> | undefined
+  const canEditPage = editorAvailable(root)
   let editor: Promise<string> | undefined
   let math: Promise<string> | undefined
   let controls: Promise<string> | undefined
@@ -56,6 +57,20 @@ export function workbenchHandler(root: string, publishSourceEdit: () => Promise<
       response.end(body)
     }
     try {
+      if (
+        !canEditPage &&
+        [
+          "/editor.js",
+          "/editor.css",
+          "/math.js",
+          "/inline-source",
+          "/sidebar-create-preview",
+          "/sidebar-create-apply",
+        ].some((route) => url.pathname === path + route)
+      ) {
+        send(404, "text/plain", "Inline editing is not installed.")
+        return
+      }
       if (request.method === "GET" && url.pathname === path) {
         controls ??= readFile(
           new URL(import.meta.resolve("@docs-sdk-dev/web/ui-sdk-layout.css")),

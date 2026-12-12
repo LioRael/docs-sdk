@@ -1,5 +1,15 @@
 # @docs-sdk-dev/linker
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [8ddf986]
+- Updated dependencies [73bc643]
+- Updated dependencies [cb838aa]
+- Updated dependencies [fa2873d]
+  - @docs-sdk-dev/reader@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes

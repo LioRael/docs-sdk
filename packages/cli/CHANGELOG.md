@@ -1,5 +1,43 @@
 # @docs-sdk-dev/cli
 
+## 0.9.0
+
+### Minor Changes
+
+- 7d36b03: Match guides to a local project, compare installed documentation releases, look up diagnostic codes and review aggregate feedback. Verify trusted tutorials and shared interactions across framework examples. Release tarballs now expose a version-pinned setup guide.
+
+  Set `CHOKIDAR_USEPOLLING=true` for environments that silently drop watch events.
+
+### Patch Changes
+
+- fa2873d: Choose Context excerpts around matching evidence and let callers request a single result. Remote MCP clients can pass a complete search or Context citation to `docs_read` to reopen the cited edition and heading with its publication pins intact. Remote readers revalidate unchanged inventories with HTTP ETags to avoid repeated downloads.
+- 73bc643: Serve the selected Markdown variant on hybrid Vercel and Cloudflare deployments. Keep generated redirects when staging a Cloudflare deployment at the site root. Use `docs read --format markdown` to print just the requested page, section or heading. See all retrieval modes with `docs context --help`. Update the bundled host and Reader guides.
+- fa2873d: Check internal links and fragments in the final HTML, including theme navigation and context-specific page renderings. Broken links fail `docs audit --site` and the diagnostics identify the emitted file and link line.
+- fa2873d: Apply default reading choices consistently in search and retrieval evaluation. Skip profile and compatibility combinations that cannot be published before counting the page's context limit. Reject unavailable resource choices while keeping remembered preferences when switching a parent dimension.
+- Updated dependencies [8ddf986]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+- Updated dependencies [73bc643]
+- Updated dependencies [fa2873d]
+- Updated dependencies [727f242]
+- Updated dependencies [52907ec]
+- Updated dependencies [fa2873d]
+- Updated dependencies [cb838aa]
+- Updated dependencies [53a27e7]
+- Updated dependencies [fa2873d]
+- Updated dependencies [7d36b03]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+  - @docs-sdk-dev/reader@0.9.0
+  - @docs-sdk-dev/core@0.9.0
+  - @docs-sdk-dev/site@0.9.0
+  - create-docs-sdk@0.9.0
+  - @docs-sdk-dev/node@0.9.0
+  - @docs-sdk-dev/typescript@0.9.0
+  - @docs-sdk-dev/linker@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes

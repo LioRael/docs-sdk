@@ -2660,6 +2660,7 @@ test("production Site builds and servers do not include local editing code", asy
           "/__docs/workbench/toolbar.js",
           "/__docs/workbench/editor.js",
           "/__docs/workbench/editor.css",
+          "/__docs/workbench/math.js",
         ]) {
           expect((await fetch(new URL(route, server.url))).status).toBe(404)
         }

@@ -1,5 +1,29 @@
 # @docs-sdk-dev/web
 
+## 0.9.0
+
+### Patch Changes
+
+- fa2873d: Keep large code listings readable and linkable in static HTML. Expand offscreen syntax colors as the reader approaches each block, while preserving the original text for copying.
+- 52907ec: Keep the desktop landing preview within its available grid space and stabilize Islands tab labels during hover transitions.
+- cb838aa: Speed up page discovery, navigation ordering, search indexing and TypeScript reference extraction. Builds reuse Markdown projections across pages while keeping relative links specific to each dynamic route.
+
+  Keep navigation text stable while Inter loads on devices with a local copy. Plain Islands sites omit unused Geist font files.
+
+  Reduce the published manifest, code highlighting markup and browser label payloads. The Site package ships compact Workbench and DevTools clients without their duplicate build inputs.
+
+- 53a27e7: Keep explanatory Markdown out of native component preview frames that have a rendered first frame. Preserve the static component preview, portable Markdown, and fallbacks for previews that require activation.
+- fa2873d: Apply default reading choices consistently in search and retrieval evaluation. Skip profile and compatibility combinations that cannot be published before counting the page's context limit. Reject unavailable resource choices while keeping remembered preferences when switching a parent dimension.
+- fa2873d: Keep sidebar section links in place when wider fallback fonts are used. Long section lists still scroll horizontally.
+- Updated dependencies [8ddf986]
+- Updated dependencies [73bc643]
+- Updated dependencies [727f242]
+- Updated dependencies [cb838aa]
+- Updated dependencies [7d36b03]
+- Updated dependencies [fa2873d]
+  - @docs-sdk-dev/reader@0.9.0
+  - @docs-sdk-dev/core@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes
