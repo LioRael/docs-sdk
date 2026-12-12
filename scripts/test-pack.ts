@@ -270,7 +270,9 @@ try {
   await createProject(app)
   install(app, packages)
   const sitePackage = join(app, "node_modules/@docs-sdk-dev/site")
-  const siteRelease = JSON.parse(await readFile(join(sitePackage, "package.json"), "utf8"))
+  const siteRelease = JSON.parse(await readFile(join(sitePackage, "package.json"), "utf8")) as {
+    version: string
+  }
   const siteIndex = await readFile(join(sitePackage, "docs/index.md"), "utf8")
   assert.ok(siteIndex.includes(`(@docs-sdk-dev/site ${siteRelease.version})`))
   assert.ok(siteIndex.includes("(./site/authoring.md)"))
