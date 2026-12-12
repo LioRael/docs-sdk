@@ -1,0 +1,21 @@
+tests/fixtures/site-resource-budgets.json
+  s_e4334ba8b33359::t_347643e9383859 12,21
+tests/watch-inputs.test.ts
+  s_e4334ba8b33359::t_49d461a4513aae 148-159,165,191-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d7db9ea2e9c3eb7587cb3e2bded9decd5ddc2263",
+  "prompts": {},
+  "sessions": {
+    "s_e4334ba8b33359": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a267ec-d267-7253-bffc-d3f046800409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

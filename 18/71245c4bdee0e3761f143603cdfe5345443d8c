@@ -1,0 +1,61 @@
+.changeset/faster-dev-ssr.md
+  s_e4334ba8b33359::t_021d416d1958f7 1-7
+packages/core/src/template.ts
+  s_e4334ba8b33359::t_08e0df7f57bc30 905-911,1805-1808
+packages/node/src/host-site-build.ts
+  s_e4334ba8b33359::t_1a674319da535a 21
+packages/node/src/load-config.ts
+  s_e4334ba8b33359::t_bba012f602d319 83,111-120
+packages/node/src/metadata-publication.ts
+  s_e4334ba8b33359::t_679639e3c5b6c8 73,85-86,166
+packages/node/src/page-assembly-cache.ts
+  s_e4334ba8b33359::t_21171903d8f1e2 14,84,88,104
+packages/node/src/project.ts
+  s_e4334ba8b33359::t_02a72f333be836 1212,1214-1227,1392,2196-2207,2279-2291,2456-2457
+packages/node/src/source-cache.ts
+  s_e4334ba8b33359::t_b79f5cdb9e27aa 1,27-57,72,80-103,105,119
+packages/node/src/source-session.ts
+  s_e4334ba8b33359::t_96cba6196c43f7 353-354,360-366,381-385
+packages/node/src/watch-inputs.ts
+  s_e4334ba8b33359::t_3fcca8e9149161 10,15-20,23,53-72,74-76,82,84,86,94,104,108,119-124,131-160,162,170,185-186,190
+packages/node/src/web-adapter.ts
+  s_e4334ba8b33359::t_5e8bfd45f5e191 133
+packages/node/src/web.ts
+  s_e4334ba8b33359::t_a131eef7030b2f 672-675,688,705-707,884-891,973-996,999-1032,1098,1301,1764,2079-2139
+packages/site/src/dev-builder.ts
+  s_e4334ba8b33359::t_8219e42b0d1844 41-44
+packages/site/src/dev-routes.ts
+  s_e4334ba8b33359::t_271bda0b2f3b0f 1-101
+packages/site/src/dev.ts
+  s_e4334ba8b33359::t_499f6a2470a7c3 366,437-439,449-459,462,503,571-592,617,660-674,703,711,719-728,741,754
+packages/site/src/server-renderer.ts
+  s_e4334ba8b33359::t_e8f21cff82e7f4 100-101,117-130
+packages/site/src/web.ts
+  s_e4334ba8b33359::t_dabff3bcb973cf 36
+tests/dev.test.ts
+  s_e4334ba8b33359::t_2a1e0b7c739644 355-358,369-374,442-498
+tests/example-projection-fidelity.test.ts
+  s_e4334ba8b33359::t_938bc9ef28d811 5-11,123-124,154-162
+tests/fixtures/framework-api.snapshot.json
+  s_e4334ba8b33359::t_e3877cb7ef0619 13,41,47,97
+tests/source-cache.test.ts
+  s_e4334ba8b33359::t_dae6789343e3f6 3-6,382-432
+tests/watch-inputs.test.ts
+  s_e4334ba8b33359::t_581ea92971e5fd 8,116-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1871245c4bdee0e3761f143603cdfe5345443d8c",
+  "prompts": {},
+  "sessions": {
+    "s_e4334ba8b33359": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a267ec-d267-7253-bffc-d3f046800409",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
