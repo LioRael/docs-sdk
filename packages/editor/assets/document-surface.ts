@@ -1638,8 +1638,10 @@ export function mountDocumentSurface(
         const cell = selection && tableCell(selection.anchorNode)
         if (cell && cell.contains(selection.focusNode)) {
           if (!event.altKey && (key === "tab" || key === "enter")) {
-            if (navigateTable(cell, event.shiftKey, key === "enter")) event.preventDefault()
-            else if (key === "enter") event.preventDefault()
+            if (!event.shiftKey)
+              return perform(event, () => navigateTable(cell, false, key === "enter"))
+            if (navigateTable(cell, true, key === "enter") || key === "enter")
+              event.preventDefault()
             return
           }
           if (event.shiftKey && event.altKey && /^arrow(up|down|left|right)$/.test(key)) {

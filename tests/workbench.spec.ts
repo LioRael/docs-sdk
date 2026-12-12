@@ -3323,7 +3323,10 @@ test(
         await prose.locator("td").last().click()
         await expect(prose.locator("td").last()).toHaveAttribute("data-docs-active-cell", "")
         await page.keyboard.press("Tab")
-        await expect(rows).toHaveCount(3)
+        await expect(
+          rows,
+          await prose.locator(".table-scroll").evaluate((el) => el.outerHTML),
+        ).toHaveCount(3)
         expect(
           await rows
             .last()

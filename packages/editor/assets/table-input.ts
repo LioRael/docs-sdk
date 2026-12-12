@@ -174,11 +174,28 @@ export function changeTable(
   root.focus({ preventScroll: true })
   // Treat the old table as a single object. Range normalization in WebKit
   // and Gecko can otherwise move the insertion point inside a table cell.
+  const selection = doc.getSelection()
+  if (!selection) return false
   current.contentEditable = "false"
   let inserted = false
   try {
-    doc.getSelection()?.selectAllChildren(wrapper)
+    selection.selectAllChildren(wrapper)
     inserted = doc.execCommand("insertHTML", false, table.outerHTML)
+    // WebKit can normalize a selection around a non-editable table to a
+    // collapsed range. Give both boundaries editable text for that case.
+    if (current.isConnected && wrapper.childElementCount === 1) {
+      const start = doc.createTextNode("\u200b")
+      const end = doc.createTextNode("\u200b")
+      current.before(start)
+      current.after(end)
+      try {
+        selection.setBaseAndExtent(start, 0, end, 1)
+        inserted = doc.execCommand("insertHTML", false, table.outerHTML)
+      } finally {
+        start.remove()
+        end.remove()
+      }
+    }
   } finally {
     current.removeAttribute("contenteditable")
   }
