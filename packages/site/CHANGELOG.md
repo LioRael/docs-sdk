@@ -1,5 +1,46 @@
 # @docs-sdk-dev/site
 
+## 0.9.0
+
+### Patch Changes
+
+- 8ddf986: Use the exported `ManifestDocument` type to avoid repeating document declarations. Reduce memory use during semantic indexing and syntax highlighting, and check cached Site inputs in bounded batches.
+
+  Reuse link destinations when updating navigation, load search controls while the dialog opens, and preserve collection vocabulary when searching a subset of the index.
+- fa2873d: Keep large code listings readable and linkable in static HTML. Expand offscreen syntax colors as the reader approaches each block, while preserving the original text for copying.
+- fa2873d: Serve the same contextual Markdown on Node, Vercel and Cloudflare for page URLs with reading preferences. Return a 404 for unavailable projections and include the site base path in the documentation API’s Markdown URLs.
+- 727f242: Speed up the first page in SSR development by compiling requested routes and their dependencies on demand. Reuse TypeScript declaration extraction across restarts and defer code highlighting until render. Requesting a whole-site index or saving an edit still runs a full build.
+- 52907ec: Keep the desktop landing preview within its available grid space and stabilize Islands tab labels during hover transitions.
+- fa2873d: Load the header and reading preference popup code on interaction while keeping the current selection, keyboard focus and server-rendered navigation available.
+- cb838aa: Speed up page discovery, navigation ordering, search indexing and TypeScript reference extraction. Builds reuse Markdown projections across pages while keeping relative links specific to each dynamic route.
+
+  Keep navigation text stable while Inter loads on devices with a local copy. Plain Islands sites omit unused Geist font files.
+
+  Reduce the published manifest, code highlighting markup and browser label payloads. The Site package ships compact Workbench and DevTools clients without their duplicate build inputs.
+- 53a27e7: Keep explanatory Markdown out of native component preview frames that have a rendered first frame. Preserve the static component preview, portable Markdown, and fallbacks for previews that require activation.
+- fa2873d: Keep the selected reading preferences when switching languages. Avoid duplicate sidebar pickers for document preferences bound to inline tabs. Close mobile navigation when keyboard focus moves into the article so focused links stay visible.
+- fa2873d: Ship a versioned English and Simplified Chinese guide index in `@docs-sdk-dev/site/docs/index.md` so readers and agents can look up authoring, editions, search, navigation and appearance offline.
+- Updated dependencies [8ddf986]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+- Updated dependencies [73bc643]
+- Updated dependencies [fa2873d]
+- Updated dependencies [727f242]
+- Updated dependencies [52907ec]
+- Updated dependencies [cb838aa]
+- Updated dependencies [53a27e7]
+- Updated dependencies [fa2873d]
+- Updated dependencies [7d36b03]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+  - @docs-sdk-dev/reader@0.9.0
+  - @docs-sdk-dev/core@0.9.0
+  - @docs-sdk-dev/solid@0.9.0
+  - @docs-sdk-dev/react@0.9.0
+  - @docs-sdk-dev/web@0.9.0
+  - @docs-sdk-dev/node@0.9.0
+  - @docs-sdk-dev/typescript@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes

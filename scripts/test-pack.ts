@@ -46,7 +46,6 @@ const packages = [
   "web",
   "solid",
   "site",
-  "editor",
 ]
 
 function run(command: string, args: string[], cwd: string) {
@@ -71,6 +70,8 @@ const callout = { ...disclosure, id: "callout" }
 
 try {
   const release = packedRelease(scratch)
+  assert.equal(release.length, 15)
+  assert.ok(release.every(({ name }) => name !== "@docs-sdk-dev/editor"))
   for (const pkg of release) {
     const docs = pkg.files.filter(({ path }) => path.startsWith("docs/"))
     assert.ok(
@@ -152,14 +153,9 @@ try {
         "package.json",
         ...(pkg.name === "@docs-sdk-dev/web"
           ? ["dist/runtime.js", "dist/runtime.d.ts"]
-          : pkg.name === "@docs-sdk-dev/editor"
-            ? ["assets/edit-page.tsx", "assets/editor.css"]
-            : ["dist/index.js", "dist/index.d.ts"]),
+          : ["dist/index.js", "dist/index.d.ts"]),
       ])
         assert.ok(paths.includes(path))
-      if (pkg.name === "@docs-sdk-dev/editor") {
-        assert.ok(!paths.some((path) => path.startsWith("dist/")))
-      }
       assert.ok(paths.every((path) => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
       return [pkg.name.split("/")[1]!, pkg.file] as const
     }),
@@ -1348,10 +1344,14 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
   run("npm", ["install", "--no-audit", "--no-fund"], created)
   const installedMs = Math.round(performance.now() - started)
-  const dev = spawn(join(created, "node_modules/.bin/docs"), ["dev", "--port", "0"], {
-    cwd: created,
-    stdio: ["ignore", "ignore", "pipe"],
-  })
+  const dev = spawn(
+    join(created, "node_modules/.bin/docs"),
+    ["dev", "--workbench", "--port", "0"],
+    {
+      cwd: created,
+      stdio: ["ignore", "ignore", "pipe"],
+    },
+  )
   const closed = once(dev, "close")
   const timer = setTimeout(() => dev.kill(), 90_000)
   try {
@@ -1361,7 +1361,11 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
       if (!url) continue
       const page = await fetch(new URL("guide/writing/", url))
       assert.equal(page.status, 200)
-      assert.match(await page.text(), /<h1>Writing pages<\/h1>/)
+      const html = await page.text()
+      assert.match(html, /<h1>Writing pages<\/h1>/)
+      assert.match(html, /data-page-inspection/)
+      assert.doesNotMatch(html, /data-page-editing|data-docs-editor-/)
+      assert.equal((await fetch(new URL("/__docs/workbench/editor.css", url))).status, 404)
       assert.equal((await fetch(new URL("/__docs/workbench/editor.js", url))).status, 404)
       served = true
       break

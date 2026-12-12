@@ -1,5 +1,30 @@
 # @docs-sdk-dev/core
 
+## 0.9.0
+
+### Minor Changes
+
+- 7d36b03: Match guides to a local project, compare installed documentation releases, look up diagnostic codes and review aggregate feedback. Verify trusted tutorials and shared interactions across framework examples. Release tarballs now expose a version-pinned setup guide.
+
+  Set `CHOKIDAR_USEPOLLING=true` for environments that silently drop watch events.
+
+### Patch Changes
+
+- 8ddf986: Use the exported `ManifestDocument` type to avoid repeating document declarations. Reduce memory use during semantic indexing and syntax highlighting, and check cached Site inputs in bounded batches.
+
+  Reuse link destinations when updating navigation, load search controls while the dialog opens, and preserve collection vocabulary when searching a subset of the index.
+- 727f242: Speed up the first page in SSR development by compiling requested routes and their dependencies on demand. Reuse TypeScript declaration extraction across restarts and defer code highlighting until render. Requesting a whole-site index or saving an edit still runs a full build.
+- cb838aa: Speed up page discovery, navigation ordering, search indexing and TypeScript reference extraction. Builds reuse Markdown projections across pages while keeping relative links specific to each dynamic route.
+
+  Keep navigation text stable while Inter loads on devices with a local copy. Plain Islands sites omit unused Geist font files.
+
+  Reduce the published manifest, code highlighting markup and browser label payloads. The Site package ships compact Workbench and DevTools clients without their duplicate build inputs.
+- Updated dependencies [8ddf986]
+- Updated dependencies [73bc643]
+- Updated dependencies [cb838aa]
+- Updated dependencies [fa2873d]
+  - @docs-sdk-dev/reader@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes

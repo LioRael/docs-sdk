@@ -510,6 +510,8 @@ export async function serveDev(
     )
   }
 
+  const canEditPage =
+    liveWorkbench && (await import("./workbench-compile.js")).editorAvailable(root)
   const workbench = options.workbench
     ? (await import("./workbench-http.js")).workbenchHandler(root, async () => {
         schedule()
@@ -683,7 +685,7 @@ export async function serveDev(
         )
       }
       const toolbar = workbench
-        ? `<link rel="stylesheet" data-docs-dev-runtime href="/__docs/workbench/toolbar.css"><div id="docs-dev-toolbar" style="display:contents"${status === 200 ? " data-page-inspection" : ""}></div><script type="module" data-docs-dev-runtime src="/__docs/workbench/toolbar.js"></script>`
+        ? `<link rel="stylesheet" data-docs-dev-runtime href="/__docs/workbench/toolbar.css"><div id="docs-dev-toolbar" style="display:contents"${status === 200 ? " data-page-inspection" + (canEditPage ? " data-page-editing" : "") : ""}></div><script type="module" data-docs-dev-runtime src="/__docs/workbench/toolbar.js"></script>`
         : ""
       return html.replace("</body>", toolbar + client(revision) + "</body>")
     }

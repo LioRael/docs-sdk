@@ -1,5 +1,26 @@
 # @docs-sdk-dev/typescript
 
+## 0.9.0
+
+### Minor Changes
+
+- 7d36b03: Match guides to a local project, compare installed documentation releases, look up diagnostic codes and review aggregate feedback. Verify trusted tutorials and shared interactions across framework examples. Release tarballs now expose a version-pinned setup guide.
+
+  Set `CHOKIDAR_USEPOLLING=true` for environments that silently drop watch events.
+
+### Patch Changes
+
+- cb838aa: Speed up page discovery, navigation ordering, search indexing and TypeScript reference extraction. Builds reuse Markdown projections across pages while keeping relative links specific to each dynamic route.
+
+  Keep navigation text stable while Inter loads on devices with a local copy. Plain Islands sites omit unused Geist font files.
+
+  Reduce the published manifest, code highlighting markup and browser label payloads. The Site package ships compact Workbench and DevTools clients without their duplicate build inputs.
+- Updated dependencies [8ddf986]
+- Updated dependencies [727f242]
+- Updated dependencies [cb838aa]
+- Updated dependencies [7d36b03]
+  - @docs-sdk-dev/core@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes

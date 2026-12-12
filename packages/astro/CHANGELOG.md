@@ -1,5 +1,28 @@
 # @docs-sdk-dev/astro
 
+## 0.9.0
+
+### Patch Changes
+
+- 73bc643: Serve the selected Markdown variant on hybrid Vercel and Cloudflare deployments. Keep generated redirects when staging a Cloudflare deployment at the site root. Use `docs read --format markdown` to print just the requested page, section or heading. See all retrieval modes with `docs context --help`. Update the bundled host and Reader guides.
+- Updated dependencies [8ddf986]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+- Updated dependencies [73bc643]
+- Updated dependencies [fa2873d]
+- Updated dependencies [727f242]
+- Updated dependencies [52907ec]
+- Updated dependencies [cb838aa]
+- Updated dependencies [53a27e7]
+- Updated dependencies [fa2873d]
+- Updated dependencies [7d36b03]
+- Updated dependencies [fa2873d]
+- Updated dependencies [fa2873d]
+  - @docs-sdk-dev/core@0.9.0
+  - @docs-sdk-dev/web@0.9.0
+  - @docs-sdk-dev/node@0.9.0
+  - @docs-sdk-dev/vite@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes

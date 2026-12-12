@@ -358,7 +358,7 @@ const iconPaths = {
   close: "m6 6 12 12M18 6 6 18",
 }
 
-function DevToolbar(props: { canInspect: boolean }) {
+function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   const initial = readPreferences()
   const [dock, setDock] = createSignal(initial.dock)
   const [expanded, setExpanded] = createSignal(initial.expanded || initial.pinned)
@@ -1259,7 +1259,7 @@ function DevToolbar(props: { canInspect: boolean }) {
             >
               <Icon name="theme" /> <span>Theme</span>
             </ToolbarButton>
-            <Show when={props.canInspect}>
+            <Show when={props.canEditPage}>
               <ToolbarButton
                 data-current={editingPage() || undefined}
                 aria-pressed={editingPage() ? "true" : "false"}
@@ -1270,6 +1270,8 @@ function DevToolbar(props: { canInspect: boolean }) {
                 <Icon name="code" />{" "}
                 <span>{loadingEditor() ? "Loading editor…" : "Edit page"}</span>
               </ToolbarButton>
+            </Show>
+            <Show when={props.canInspect}>
               <ToolbarButton
                 class="docs-dev-inspect-icon"
                 data-current={view() === "inspection" || undefined}
@@ -1491,4 +1493,13 @@ function DevToolbar(props: { canInspect: boolean }) {
 }
 
 const root = document.getElementById("docs-dev-toolbar")
-if (root) render(() => <DevToolbar canInspect={root.hasAttribute("data-page-inspection")} />, root)
+if (root)
+  render(
+    () => (
+      <DevToolbar
+        canInspect={root.hasAttribute("data-page-inspection")}
+        canEditPage={root.hasAttribute("data-page-editing")}
+      />
+    ),
+    root,
+  )
