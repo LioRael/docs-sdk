@@ -213,6 +213,32 @@ test("revisions are deterministic and change only with the facts they cover", as
   assert.notEqual(revision(first, "document:ui/widget"), revision(second, "document:ui/widget"))
 })
 
+test("evidence revisions use canonical order without changing source attribution", () => {
+  const z = { source: "z.ts", revision: "1" }
+  const a = { source: "a.ts", revision: "1" }
+  const entity: EntityInput = {
+    ...component({}),
+    provenance: [z, a, { revision: "1", source: "z.ts" }],
+    relations: [{ type: "references", target: "api:target" }],
+  }
+  const target = { id: "api:target", type: "api", data: {}, provenance: [] }
+  const build = (...inputs: EntityInput[]) => {
+    const { index, diagnostics } = buildSemanticIndex([], { digest, entities: [...inputs, target] })
+    assert.deepEqual(diagnostics, [])
+    const variant = index.entities.find(({ id }) => id === entity.id)!.variants[0]!
+    return [variant, index.relations[0]!]
+  }
+  for (const item of build(entity)) {
+    assert.deepEqual(item.provenance, [z, a])
+    assert.equal(item.provenanceRevision, digest(canonicalJson([a, z])))
+  }
+  const b = { source: "b.ts", revision: "1" }
+  for (const item of build(entity, { ...entity, provenance: [b, a] })) {
+    assert.deepEqual(item.provenance, [a, b, z])
+    assert.equal(item.provenanceRevision, digest(canonicalJson([a, b, z])))
+  }
+})
+
 test("extracted facts and authored prose can share a source without sharing revision policy", async () => {
   const file = "ui/mixed.mdx"
   const source = createCompiler(async () => ({ text: "", revision: "r" }))

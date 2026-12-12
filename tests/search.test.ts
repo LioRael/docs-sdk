@@ -536,6 +536,29 @@ test("constructor remains a numeric search term after full and sharded publicati
   }
 })
 
+test("a subset keeps the collection vocabulary when matching subheadings", () => {
+  const entry = buildSearchIndex(documents).entries[0]!
+  const engine = createSearch({
+    schemaVersion: 1,
+    entries: [
+      {
+        ...entry,
+        terms: { constructor: 2 },
+        length: 2,
+        subheadings: [{ anchor: "config", text: "Configuration" }],
+      },
+    ],
+    collection: {
+      entries: 2,
+      averageLength: 2,
+      frequency: { constructor: 1, configuration: 1 },
+    },
+  })
+  const [result] = engine.query("constructor config").results
+  assert.equal(result?.subheading, "Configuration")
+  assert.equal(result?.score, 0.9531)
+})
+
 test("cached assemblies reuse the parser's search text only for the exact unmodified section", async () => {
   const { cloneCompiledDocument, createSearchRecordBuilder } = await import("@docs-sdk-dev/core")
   for (const text of [
@@ -573,6 +596,7 @@ test("result highlighting marks query words as ranking matches them", async () =
   // camelCase parts match on their own; adjacent matches join into one mark.
   assert.deepEqual(marked("Set defaultOpen to start expanded", "open"), ["Open"])
   assert.deepEqual(marked("Set defaultOpen", "default open"), ["defaultOpen"])
+  assert.deepEqual(marked("🎛 openV2ÉtéCache", "V2 cache"), ["V2", "Cache"])
   // Words of four or more letters mark the start of longer words; shorter ones match whole words only.
   assert.deepEqual(marked("Validation and validity", "valid"), ["Valid", "valid"])
   assert.deepEqual(marked("Caching and cat", "cat"), ["cat"])

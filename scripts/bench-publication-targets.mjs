@@ -1,5 +1,6 @@
 import { mkdir, writeFile, readFile, mkdtemp, rm } from "node:fs/promises"
 import { join, resolve } from "node:path"
+import { decodeArtifactInventory } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/cli/dist/operations.js"
 
 const size = Number(process.argv[2] ?? 100)
@@ -28,8 +29,8 @@ for (const web of [true, false]) {
       const start = performance.now()
       const build = await buildSite(root)
       const ms = Math.round(performance.now() - start)
-      const inventory = JSON.parse(
-        await readFile(join(root, build.directory, "artifacts.json"), "utf8"),
+      const inventory = decodeArtifactInventory(
+        await readFile(join(root, build.directory, "artifacts.json")),
       )
       const files = Object.values(inventory.files)
       console.log(

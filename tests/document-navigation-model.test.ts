@@ -96,6 +96,7 @@ test("navigation models retain duplicate placements, exact active branches and b
     createElement(NavigationTree, { view, documentKey: "start", placement: "other-intro" }),
   )
   assert.equal(html.match(/href="\/start\/"/g)?.length, 2)
+  assert.equal(html.match(/<li><a href="\/start\/"/g)?.length, 2)
   assert.equal(html.match(/aria-current="page"/g)?.length, 1)
   assert.match(html, /<details class="nav-folder" open="" data-docs-nav-key="second"/)
 })
