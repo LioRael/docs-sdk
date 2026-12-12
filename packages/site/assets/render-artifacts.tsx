@@ -27,12 +27,12 @@ import { frameCodeHtml, highlightHtml } from "./highlight-html.ts"
 import {
   exampleInstallationOutline,
   exampleSnapshotOnlyMarkup,
-  hasOnlyNativePreviewVariants,
   insertExampleStatus,
   linkArticleHeadings,
   prepareExampleFrames,
   scrollableTables,
   stripExampleFallback,
+  usesSnapshotInsteadOfCopy,
 } from "./render-html.ts"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 import type { resolvePageState } from "./render-page-state.ts"
@@ -314,7 +314,8 @@ export function createArtifactRenderer({
             example.contextScope,
           )
         : undefined
-    const snapshotOnly = !!preview && hasOnlyNativePreviewVariants(example.variants)
+    const snapshotOnly =
+      !!preview && usesSnapshotInsteadOfCopy(example.variants, example.groupFallbackHtml)
     const variants = webExampleVariants(example.variants)
     const frame = {
       class: fumadocs ? "doc-preview-surface" : "example",

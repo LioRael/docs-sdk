@@ -101,13 +101,17 @@ export default {dimensions:{framework:{kind:"preference",values:["react","vue","
     expect((await page.request.get(address("/guide/nearby.react/"))).status()).toBe(404)
     await expect(page.getByText("Conventional preview", { exact: true })).toBeVisible()
     await expect(page.getByText("JSON preview", { exact: true })).toBeVisible()
-    await expect(page.getByText("Custom discovery text", { exact: true })).toBeVisible()
+    await expect(page.getByText("Custom discovery text", { exact: true })).toHaveCount(0)
     const out = join(root, "dist/site")
     const inventory = await readFile(join(out, "artifacts.json"))
     const reader = await openDocs({
       revision: digest(inventory),
       host: { sha256: digest, readBytes: (path) => readFile(join(out, path)) },
     })
+    const portable = await reader.read("guide/other")
+    expect(portable.status).toBe("exact")
+    if (portable.status === "exact")
+      expect(portable.value.markdown).toContain("Custom discovery text")
     const vue: typeof reader = reader.withContext({ framework: "vue" })
     const rows = await vue.collection<{ files: string[] }>(
       "showcase",

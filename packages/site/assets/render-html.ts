@@ -148,9 +148,33 @@ export function insertExampleStatus(html: string, statuses: ReadonlyMap<string, 
   return changed ? serialize(fragment) : html
 }
 
-export function hasOnlyNativePreviewVariants(variants?: readonly ExampleVariant[]) {
+function isPlainExampleCopy(nodes: readonly DefaultTreeAdapterTypes.ChildNode[]) {
+  return nodes.every(
+    (node) =>
+      (node.nodeName === "#text" && "value" in node && !node.value.trim()) ||
+      ("tagName" in node &&
+        node.tagName === "p" &&
+        node.attrs.length === 0 &&
+        node.childNodes.every((child) => child.nodeName === "#text")),
+  )
+}
+
+/** Remove only in-frame prose; rich alternatives are still part of the example's projection. */
+export function usesSnapshotInsteadOfCopy(
+  variants: readonly ExampleVariant[] | undefined,
+  groupFallback: string | undefined,
+  activeFallback?: readonly DefaultTreeAdapterTypes.ChildNode[],
+) {
+  const plain = (html: string | undefined) =>
+    !html || isPlainExampleCopy(parseFragment(html).childNodes)
   return (
-    !variants || variants.every((variant) => !variant.resource && variant.serverPreview !== false)
+    (!activeFallback || isPlainExampleCopy(activeFallback)) &&
+    plain(groupFallback) &&
+    (!variants ||
+      variants.every(
+        (variant) =>
+          !variant.resource && variant.serverPreview !== false && plain(variant.fallbackHtml),
+      ))
   )
 }
 
@@ -209,7 +233,19 @@ export function prepareExampleFrames(
           : undefined
         // A real first frame replaces portable prose, even while a browser module is loading.
         // Keep fallbacks for activation-only and mixed previews; Markdown is published separately.
-        if (nodes.length && hasOnlyNativePreviewVariants(variants)) {
+        const fallback = node.childNodes.find(
+          (child) =>
+            "attrs" in child &&
+            child.attrs.some(({ name }) => name === "data-docs-example-fallback"),
+        )
+        if (
+          nodes.length &&
+          usesSnapshotInsteadOfCopy(
+            variants,
+            attributes["data-docs-example-group-fallback"],
+            fallback && "childNodes" in fallback ? fallback.childNodes : undefined,
+          )
+        ) {
           markExampleSnapshot(nodes)
           node.childNodes = node.childNodes.filter(
             (child) =>
