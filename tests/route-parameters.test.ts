@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import test from "node:test"
-import { documentMarkdown } from "@docs-sdk-dev/core"
+import { createProjectionCache, documentMarkdown } from "@docs-sdk-dev/core"
 import {
   capture,
   createPageAssemblyCache,
@@ -70,9 +70,10 @@ test("dynamic directories publish only valid parent bindings and retain identity
     "# Install\n\n{{projectName}} {{resource.route#params.product}}",
   )
   await put(symbols + "/index.md", "# API\n\nSelected {{resource.route#params.symbol}}")
+  const projections = createProjectionCache()
   async function compile() {
     const snapshot = await capture(root)
-    return project(snapshot, await loadProject(root, snapshot)).compile()
+    return project(snapshot, await loadProject(root, snapshot), undefined, projections).compile()
   }
   const docs = await compile()
   assert.deepEqual(docs.map(({ route }) => route).sort(), [
@@ -87,6 +88,7 @@ test("dynamic directories publish only valid parent bindings and retain identity
   assert.equal(ui.navigationDirectory ?? ui.identity.scope, "products/kit/v1")
   const cli = docs.find(({ route }) => route === "/products/cli/v3/")!
   assert.equal(cli.navigationDirectory ?? cli.identity.scope, "products/cli/v2")
+  assert.match(documentMarkdown(cli), /\[Install\]\(\/products\/cli\/v3\/installation\/\)/)
   assert.match(documentMarkdown(ui), /\[Install\]\(\/products\/ui\/v1\/installation\/\)/)
   assert.match(
     documentMarkdown(docs.find(({ route }) => route === "/products/ui/v1/installation/")!),

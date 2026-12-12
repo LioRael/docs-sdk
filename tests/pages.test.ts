@@ -244,6 +244,36 @@ test("_meta.json orders a folder and names it; other pages follow by order, then
   assert.equal(pages[0]!.file, "content/pages/api/list.md")
 })
 
+test("nested metadata orders generated and authored pages without moving unrelated documents", () => {
+  const parent = file("guide/_meta.json", '{"pages":["start","advanced"]}')
+  const child = file("guide/advanced/_meta.json", '{"pages":["generated","deep"]}')
+  const { describe } = createCompiler(async () => {
+    throw new Error("Navigation should not read page bodies")
+  })
+  for (const metadata of [
+    [parent, child],
+    [child, parent],
+  ]) {
+    const { pages, documentOrder } = discoverPages(
+      [...metadata, file("guide/advanced/deep.md", "---\nscope: other\n---\n# Deep")],
+      "content/pages",
+      { generated: true },
+    )
+    const deep = pages[0]!
+    const result = documentOrder([
+      describe(deep.scope, deep, deep.file),
+      describe("other", { id: "outside", title: "Outside" }, "source.ts"),
+      describe("guide", { id: "start", title: "Start" }, "source.ts"),
+      describe("guide/advanced", { id: "generated", title: "Generated" }, "source.ts"),
+    ])
+    assert.deepEqual(
+      result.map((page) => page.identity.id),
+      ["start", "outside", "generated", "deep"],
+    )
+    assert.equal(result[3]!.navigationDirectory, "guide/advanced")
+  }
+})
+
 test("a _meta.json title may give one text per locale", () => {
   assert.deepEqual(
     discoverPages(

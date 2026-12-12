@@ -7,26 +7,22 @@ import { isAgentApiPath } from "./agent-delivery.js"
 import { prepareAgentPublication } from "./agent-publication.js"
 import { digestCanonicalArray } from "./digest.js"
 import { analyzeProjectSemantics } from "./project-analysis.js"
-import { createDimensionInspector, localeDimension } from "@docs-sdk-dev/reader"
 import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
 import { prepareMetadata, type MetadataPublication } from "./metadata-publication.js"
 import type { SiteSsrInput, WebBuild, WithWeb } from "./web-adapter.js"
-import { sep } from "node:path"
-import { relative } from "node:path"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
-import { conditionReferences } from "@docs-sdk-dev/reader"
 import { publishDimensionPlacements, publishDimensions } from "./published-dimensions.js"
-import { isPublicationPath } from "@docs-sdk-dev/reader"
 import { visitProductDocuments } from "@docs-sdk-dev/web/navigation"
-import { dimensionContext, scopedContext, compileNavigationViews } from "@docs-sdk-dev/core"
-import { documentKey, defineOutline } from "@docs-sdk-dev/reader"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { webEnvironmentInput } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises"
-import { dirname, join, posix, resolve } from "node:path"
+import { dirname, join, posix, relative, resolve, sep } from "node:path"
 import { createHeadingMarkdownWriter, writeDocumentMarkdown } from "./section-markdown.js"
 import {
+  compileNavigationViews,
+  dimensionContext,
+  scopedContext,
   isSourceAssetPath,
   indexSearchRecords,
   buildSemanticIndex,
@@ -61,7 +57,13 @@ import {
   type UrlPolicy,
 } from "@docs-sdk-dev/core"
 import {
+  conditionReferences,
+  createDimensionInspector,
   createPublicationProjectionCatalog,
+  defineOutline,
+  documentKey,
+  isPublicationPath,
+  localeDimension,
   createSemanticReader,
   localizedTitles,
   type LocalizedText,
@@ -78,11 +80,11 @@ import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
 import {
   planPublicationAccess,
+  projectNavigationViews,
   publicationAssetBytes,
   type PublicationAccessPlan,
   type PublicationAccessView,
 } from "./access-publication.js"
-import { projectNavigationViews } from "./access-publication.js"
 import type { ProjectDefinition } from "./load-config.js"
 import { validatePublishedDimensionValues } from "./dimension-values.js"
 import {
@@ -1477,7 +1479,7 @@ export async function writeOutputs(
       for (const [path, content] of agent)
         await write(path, /\.md$|\.txt$/.test(path) ? markdown(content) : content)
     }
-    await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
+    await write("manifest.json", JSON.stringify(manifest) + "\n")
     await write(
       "llms.txt",
       markdown(
@@ -1760,7 +1762,7 @@ export async function preparePublication(
     )
   const defaultSidebar = site.sidebar === undefined ? "scoped" : undefined
   const revision = digestCanonicalArray([
-    "artifact-inventory-v12",
+    "artifact-inventory-v13",
     ...(options.requestOnly ? ["on-demand-code-blocks"] : []),
     snapshot.revision,
     documents,

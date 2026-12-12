@@ -118,6 +118,13 @@ try {
           )
         }
       }
+      if (pkg.name === "@docs-sdk-dev/site") {
+        for (const entry of ["workbench", "dev-toolbar"]) {
+          assert.ok(paths.includes(`dist/${entry}-client.js`))
+          assert.ok(!paths.includes(`assets/${entry}.tsx`))
+        }
+        assert.ok(paths.includes("assets/dev-toolbar.css"))
+      }
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
         assert.ok(

@@ -19,6 +19,7 @@ import {
 } from "@docs-sdk-dev/reader"
 import { projectExample, type DefinedExample } from "./source-reference.js"
 import { projectBlockValues } from "./markdown.js"
+import { copyPlainParagraph } from "./markdown-parser.js"
 import {
   hasValueToken,
   resolveValue,
@@ -1522,7 +1523,7 @@ export function createCompiler(
     const exact = receipts.flatMap(({ derivedFrom, dependencyContext }) =>
       derivedFrom && dependencyContext ? [[derivedFrom, dependencyContext] as const] : [],
     )
-    return {
+    return copyPlainParagraph(rendered, {
       ...output,
       ...("outline" in content &&
         content.outline && { outline: [...content.outline, ...(output.outline ?? [])] }),
@@ -1546,7 +1547,7 @@ export function createCompiler(
         ...values.provenance,
         ...receipts.flatMap((item) => item.provenance),
       ],
-    }
+    })
   }
 
   function baseDocument(

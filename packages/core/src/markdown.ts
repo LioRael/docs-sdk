@@ -21,7 +21,12 @@ import {
 } from "./markdown-components.js"
 import { type MediaParagraph, prepareMediaHtml } from "./markdown-media.js"
 import type { ProjectedOutline } from "@docs-sdk-dev/reader"
-import { visibleMarkdownText, projectedHeadings, treeHeadingPositions } from "./markdown-parser.js"
+import {
+  plainParagraphs,
+  visibleMarkdownText,
+  projectedHeadings,
+  treeHeadingPositions,
+} from "./markdown-parser.js"
 import { planWebContent } from "./render-plan.js"
 import { nodeRange } from "./markdown-block-edits.js"
 import { type MdxSourceOptions } from "./markdown-mdx.js"
@@ -183,7 +188,7 @@ export function compileMarkdown(
       (node as unknown as ComponentNode).content.forEach(collect as never)
   }
   if (components) tree.children.forEach(collect as never)
-  return {
+  const projection = {
     ...compiled,
     ...(embeddedExamples.length && { embeddedExamples }),
     ...(islands.size
@@ -194,6 +199,20 @@ export function compileMarkdown(
         }
       : {}),
   }
+  const paragraph = tree.children[0]
+  if (
+    !isMdx &&
+    !parsePlainMarkdown &&
+    !preparedTree &&
+    !shorthand &&
+    tree.children.length === 1 &&
+    paragraph?.type === "paragraph" &&
+    paragraph.children.length === 1 &&
+    paragraph.children[0]?.type === "text" &&
+    paragraph.children[0].value === projection.markdown
+  )
+    plainParagraphs.set(projection, projection.markdown)
+  return projection
 }
 
 function prepareProjection(

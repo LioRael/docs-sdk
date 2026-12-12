@@ -1,5 +1,10 @@
 import { contextKey, semanticOutline, type OutlineContribution } from "@docs-sdk-dev/reader"
-import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
+import {
+  copyPlainParagraph,
+  headingPositions,
+  headingRanges,
+  projectedHeadings,
+} from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { documentMarkdownTitle, sectionMarkdown } from "./markdown-projection.js"
@@ -12,8 +17,10 @@ export function cloneCompiledDocument(document: Document): Document {
   function transfer(from: Document, to: Document) {
     for (const [i, section] of from.sections.entries()) {
       for (const [j, artifact] of section.artifacts.entries()) {
+        const target = to.sections[i]!.artifacts[j]!
+        copyPlainParagraph(artifact, target)
         const evidence = artifact.headings && projectedHeadings.get(artifact.headings)
-        if (evidence) projectedHeadings.set(to.sections[i]!.artifacts[j]!.headings!, evidence)
+        if (evidence) projectedHeadings.set(target.headings!, evidence)
       }
     }
     from.contextVariants?.forEach(({ document }, index) =>

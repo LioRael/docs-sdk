@@ -1015,8 +1015,13 @@ export function project(
     routeParameters?: PageInput["routeParameters"],
     documentValues?: { params?: Arguments; props?: Arguments; state?: Arguments },
     captureTree?: (tree: NonNullable<IncludedMarkdown["tree"]>) => void,
-  ) =>
-    createCompiler(read, fragments, (source, link) => resolveLink(source, link, routeParameters), {
+  ) => {
+    // The same source may resolve sibling links differently for each route binding.
+    const revision = routeParameters
+      ? digest(JSON.stringify([linkRevision, routeParameters]))
+      : linkRevision
+    const link = (source: string, url: string) => resolveLink(source, url, routeParameters)
+    return createCompiler(read, fragments, link, {
       sectionGeneration,
       dimensionDefinitions: dimensionRegistry?.definitions,
       dimensionProjections: dimensionRegistry?.projections,
@@ -1070,7 +1075,10 @@ export function project(
       captureTree,
       dimensions,
       routes: { editions: style.editions, omit: style.omit },
-      linkRevision,
+      get linkRevision() {
+        // Collections share this compiler, but their declared asset inputs can differ.
+        return localAssets.paths.size && restrictions.getStore() ? undefined : revision
+      },
       facts,
       projections: definition.registry?.projections,
       components,
@@ -1097,6 +1105,7 @@ export function project(
       validateAccess: (rules, source) => validateAccessRules(rules, definition.access, source),
       recordAccessContexts: !!definition.access,
     })
+  }
   const compiler = makeCompiler()
 
   async function binding(id: string) {

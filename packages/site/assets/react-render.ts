@@ -215,10 +215,11 @@ function renderPage(
         element("meta", { charSet: "utf-8" }),
         site.motion === false && element("style", null, controlMotionOffStyles),
         assets.script &&
+          clientLabels &&
           element("script", {
             type: "application/json",
             "data-docs-labels": "",
-            dangerouslySetInnerHTML: { __html: clientLabels.replaceAll("<", "\\u003c") },
+            dangerouslySetInnerHTML: { __html: clientLabels },
           }),
         assets.script &&
           site.context &&
