@@ -51,6 +51,7 @@ function installedMarkdown(
 
   // Keep Site setup offline and point to the full server and app integration examples.
   const page = "https://docs-sdk.dev" + document.route
+  const plugins = page + "#use-the-plugins-in-react-and-next"
   return markdown
     .replace(
       /^(## (?:Answer questions with AI|使用 AI 回答问题)\n[\s\S]*?^```\n)\n[\s\S]*?(?=^## )/m,
@@ -58,7 +59,7 @@ function installedMarkdown(
     )
     .replace(
       /^(## (?:Use the plugins in React and Next|在 React 和 Next 中使用插件)\n)\n[\s\S]*?(?=^## )/m,
-      "$1\n[lib/docs-page.tsx · app/layout.tsx](" + page + "#use-the-plugins-in-react-and-next)\n\n",
+      "$1\n[lib/docs-page.tsx · app/layout.tsx](" + plugins + ")\n\n",
     )
 }
 
