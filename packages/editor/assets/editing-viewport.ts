@@ -44,8 +44,12 @@ export function editingViewport(pane: HTMLElement, signal: AbortSignal) {
   }
 
   function aim(scroll: number, target: number, now: number) {
-    if (flight) flight.target = target
-    else if (Math.abs(target - scroll) > 0.5)
+    if (flight) {
+      const distance = target - flight.top
+      if (distance * flight.speed < 0) flight.speed = 0
+      else if (Math.abs(flight.speed) > Math.abs(distance) * rate) flight.speed = distance * rate
+      flight.target = target
+    } else if (Math.abs(target - scroll) > 0.5)
       flight = { top: scroll, target, speed: (target - scroll) * launchRate, time: now }
   }
 
@@ -91,12 +95,12 @@ export function editingViewport(pane: HTMLElement, signal: AbortSignal) {
       manual()
       return position()
     }
-    if (!flight && !reveal) return scroll
+    if (now < heldUntil || (!flight && !reveal)) return scroll
 
     const limit = pane.scrollHeight - pane.clientHeight - start
     let low = -start
     let high = limit
-    if (typewriter && now >= heldUntil) {
+    if (typewriter) {
       following = true
       const bounds = pane.getBoundingClientRect()
       const center = scroll + box.y - bounds.top + (box.height - bounds.height) / 2

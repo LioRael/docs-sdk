@@ -24,6 +24,19 @@ function typography(block: HTMLElement) {
   }
 }
 
+// Track the derivative of each live type metric. A reversal starts at the
+// rendered size and keeps its incoming velocity, including a second reversal.
+const metrics = [
+  "fontSize",
+  "fontWeight",
+  "lineHeight",
+  "letterSpacing",
+  "paddingInlineStart",
+  "marginTop",
+  "marginBottom",
+] as const
+type Velocity = Partial<Record<(typeof metrics)[number], number>>
+
 export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, align: () => void) {
   const doc = article.ownerDocument
   const win = doc.defaultView!
@@ -34,12 +47,13 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     motion.matches &&
     !root.hasAttribute("data-docs-motion-reduced") &&
     root.dataset.docsPreset !== "uisdk"
-  const active = new Set<Animation>()
+  const active = new Map<HTMLElement, Animation>()
+  const slopes = new WeakMap<Animation, () => Velocity>()
   let frame = 0
 
   function stop() {
     win.cancelAnimationFrame(frame)
-    for (const animation of active) animation.cancel()
+    for (const animation of active.values()) animation.cancel()
     active.clear()
     frame = 0
   }
@@ -47,18 +61,61 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
   function follow() {
     frame = 0
     if (!enabled()) stop()
-    for (const animation of active) {
+    for (const [node, animation] of active) {
       if (
         animation.playState === "finished" ||
         animation.playState === "idle" ||
-        !(animation.effect as KeyframeEffect).target?.isConnected
+        !node.isConnected
       ) {
         animation.cancel()
-        active.delete(animation)
+        active.delete(node)
       }
     }
     align()
     if (active.size) frame = win.requestAnimationFrame(follow)
+  }
+
+  function start(node: HTMLElement, frames: Keyframe[], duration: number, timing = easing) {
+    active.get(node)?.cancel()
+    const animation = node.animate(frames, { duration, easing: timing })
+    active.set(node, animation)
+    if (!frame) follow()
+    return animation
+  }
+
+  function resizeType(node: HTMLElement, from: ReturnType<typeof typography>, speed: Velocity) {
+    const to = typography(node)
+    const duration = 270
+    const rate = (2 * Math.PI) / 180
+    const tracks = metrics.flatMap((key) => {
+      const value = parseFloat(to[key])
+      const gap = parseFloat(from[key]) - value
+      if (!Number.isFinite(gap)) return []
+      return [{ key, value, gap, velocity: speed[key] ?? 0 }]
+    })
+    const frames = Array.from({ length: 31 }, (_, i) => {
+      const offset = i / 30
+      if (!i) return { offset, ...from }
+      if (i === 30) return { offset, ...to }
+      const time = offset * duration
+      const decay = Math.exp(-rate * time)
+      const keyframe: Keyframe = { offset }
+      for (const { key, value, gap, velocity } of tracks) {
+        const at = value + (gap + (velocity + rate * gap) * time) * decay
+        keyframe[key] = key === "fontWeight" ? String(Math.max(1, Math.min(at, 1000))) : at + "px"
+      }
+      return keyframe
+    })
+    const motion = start(node, frames, duration, "linear")
+    slopes.set(motion, () => {
+      const time = Number(motion.currentTime)
+      const velocity: Velocity = {}
+      for (const track of tracks) {
+        const drift = (track.velocity + rate * track.gap) * time
+        velocity[track.key] = (track.velocity - rate * drift) * Math.exp(-rate * time)
+      }
+      return velocity
+    })
   }
 
   function play(node: HTMLElement, from: Keyframe, duration: number) {
@@ -66,8 +123,7 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     // from pixels. Interpolate two resolved lengths, then release to CSS.
     const to =
       from.lineHeight === undefined ? {} : { lineHeight: getComputedStyle(node).lineHeight }
-    active.add(node.animate([from, to], { duration, easing }))
-    if (!frame) follow()
+    start(node, [from, to], duration)
   }
 
   // Watch only new runs. Native bold/italic commands and history can bypass
@@ -76,8 +132,12 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     if (!enabled()) return
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (!(node instanceof HTMLElement) || !node.matches("strong, b, em, i, code")) continue
-        const paragraph = node.closest(".prose > p[data-docs-editor-block]")
+        if (
+          !(node instanceof HTMLElement) ||
+          !node.matches("strong, b, em, i, del, s, strike, code")
+        )
+          continue
+        const paragraph = node.closest(".prose > :is(p, blockquote)[data-docs-editor-block]")
         if (!paragraph || !article.contains(paragraph)) continue
         // Native toggle commands read the computed font weight. Animate paint
         // without changing the answer to a second command during the transition.
@@ -128,11 +188,41 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     }
   }
 
+  function captureRemoval(first: HTMLElement, last: HTMLElement) {
+    const after = last.nextElementSibling
+    const parent = first.parentElement
+    if (!after || !parent || last.parentElement !== parent) return
+    const offset = () => after.getBoundingClientRect().top - parent.getBoundingClientRect().top
+    const top = offset()
+    return () => {
+      const merged = after.previousElementSibling
+      if (
+        !after.isConnected ||
+        after.parentElement !== parent ||
+        !parent.isConnected ||
+        (first.isConnected && last.isConnected) ||
+        !(merged instanceof HTMLElement) ||
+        !merged.matches("p, h2, h3, h4, h5, h6, blockquote")
+      )
+        return
+      const delta = top - offset()
+      if (delta <= 0) return
+      const gap = Math.max(
+        parseFloat(getComputedStyle(merged).marginBottom),
+        parseFloat(getComputedStyle(after).marginTop),
+      )
+      play(merged, { marginBottom: gap + delta + "px" }, 210)
+    }
+  }
+
   function captureParagraph(block: HTMLElement, action: string) {
     if (action === "insertParagraph") {
       // Enter on an empty heading converts it back to prose. Let the
       // typography transition handle that replacement, not a split.
-      if (!block.matches("p") && (!block.tagName.startsWith("H") || !block.textContent)) return
+      if (block.matches("p") && /^(?:---|___|\*\*\*|\x60{3}.*|~{3}.*)$/.test(block.textContent))
+        return
+      if (!block.matches("p, blockquote") && (!block.tagName.startsWith("H") || !block.textContent))
+        return
       const parent = block.parentElement!
       const before = block.previousElementSibling
       const after = block.nextElementSibling
@@ -140,7 +230,7 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
         const first = before ? before.nextElementSibling : parent.firstElementChild
         const second = first?.nextElementSibling
         if (
-          !first?.matches("p, h2, h3, h4, h5, h6") ||
+          !first?.matches("p, h2, h3, h4, h5, h6, blockquote") ||
           !(second instanceof HTMLElement) ||
           !second.matches("p, h2, h3, h4, h5, h6") ||
           second.nextElementSibling !== after
@@ -164,29 +254,13 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     if (!forward && action !== "deleteContentBackward") return
     const first = forward ? block : block.previousElementSibling
     const second = first?.nextElementSibling
-    const after = second?.nextElementSibling
-    if (!(first instanceof HTMLElement) || !first.matches("p") || !second?.matches("p") || !after)
-      return
-    const parent = block.parentElement!
-    const offset = () => after.getBoundingClientRect().top - parent.getBoundingClientRect().top
-    const top = offset()
-    return () => {
-      const merged = after.previousElementSibling
-      if (
-        !after.isConnected ||
-        (merged !== first && merged !== second) ||
-        (first.isConnected && second.isConnected) ||
-        !(merged instanceof HTMLElement)
-      )
-        return
-      const delta = top - offset()
-      if (delta <= 0) return
-      const gap = Math.max(
-        parseFloat(getComputedStyle(merged).marginBottom),
-        parseFloat(getComputedStyle(after).marginTop),
-      )
-      play(merged, { marginBottom: gap + delta + "px" }, 210)
-    }
+    if (
+      first instanceof HTMLElement &&
+      first.matches("p") &&
+      second instanceof HTMLElement &&
+      second.matches("p")
+    )
+      return captureRemoval(first, second)
   }
 
   // Capture actual in-flight metrics before a native edit replaces the block.
@@ -203,6 +277,17 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
       action === "deleteContentForward" &&
       focus instanceof Text &&
       selection.focusOffset === focus.length
+    if (
+      !selection.isCollapsed &&
+      selection.rangeCount &&
+      (action.startsWith("delete") || action.startsWith("insert"))
+    ) {
+      const range = selection.getRangeAt(0)
+      const first = proseBlock(range.startContainer)
+      const last = proseBlock(range.endContainer)
+      if (first && last && first !== last && article.contains(first))
+        return captureRemoval(first, last)
+    }
     if (!history && !space && !back && !enter && !forward) return
     const element = focus instanceof Element ? focus : focus?.parentElement
     const list = !space && element?.closest<HTMLElement>(".prose > :is(ul, ol)")
@@ -213,10 +298,12 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     const flow =
       selection.isCollapsed && (enter || back || forward) && captureParagraph(block, action)
     if (flow) return flow
-    if (!history && !space && !back && !(enter && selection.focusOffset === 0)) return resize
+    if (!history && !space && !back && !enter) return resize
     const parent = block.parentElement!
     const previous = block.previousElementSibling
     const following = block.nextElementSibling
+    const prior = active.get(block)
+    const speed = prior && slopes.get(prior)?.()
     const from = typography(block)
     return () => {
       if (block.isConnected) return resize?.()
@@ -224,18 +311,52 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
       const next = previous ? previous.nextElementSibling : parent.firstElementChild
       if (
         !(next instanceof HTMLElement) ||
-        next.nextElementSibling !== following ||
+        (next.nextElementSibling !== following &&
+          !(next.matches("hr") && next.nextElementSibling?.nextElementSibling === following)) ||
         next.localName === block.localName ||
-        proseBlock(next) !== next
+        (!next.matches("hr[data-docs-editor-rule]") && proseBlock(next) !== next)
       )
         return
-      if (block.tagName.startsWith("H") || next.tagName.startsWith("H")) play(next, from, 270)
-      else if (block.hasAttribute(listAttribute) || next.hasAttribute(listAttribute))
+      if (block.tagName.startsWith("H") || next.tagName.startsWith("H"))
+        resizeType(next, from, speed ?? {})
+      else if (next.matches("hr")) play(next, { opacity: 0, scale: "0.85 1" }, 210)
+      else if (
+        block.hasAttribute(listAttribute) ||
+        next.hasAttribute(listAttribute) ||
+        next.matches("blockquote, pre") ||
+        block.matches("blockquote, pre")
+      )
         play(next, { paddingInlineStart: from.paddingInlineStart, opacity: 0.65 }, 210)
     }
   }
 
   let update: (() => void) | undefined
+  article.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Tab" || event.isComposing || !enabled()) return
+      const selection = doc.getSelection()
+      const item = () => {
+        const node = selection?.focusNode
+        return (node instanceof Element ? node : node?.parentElement)?.closest("li")
+      }
+      const prior = item()
+      if (!prior || !selection?.isCollapsed || !article.contains(prior)) return
+      const left = prior.getBoundingClientRect().left
+      update = () => {
+        const next = item()
+        if (!next) return
+        const delta = left - next.getBoundingClientRect().left
+        if (delta)
+          play(
+            next,
+            { marginLeft: parseFloat(getComputedStyle(next).marginLeft) + delta + "px" },
+            180,
+          )
+      }
+    },
+    { capture: true, signal },
+  )
   article.addEventListener(
     "beforeinput",
     (event) => {

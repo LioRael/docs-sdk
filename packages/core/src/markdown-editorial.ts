@@ -1,4 +1,4 @@
-import type { Code, Heading, Link, List, Paragraph } from "mdast"
+import type { Blockquote, Code, Heading, Link, List, Paragraph } from "mdast"
 
 /** The bytes after a simple literal link label, including its unchanged destination. */
 function editorialLinkSuffix(body: string, link: Link) {
@@ -20,31 +20,54 @@ function editorialLinkSuffix(body: string, link: Link) {
   if (suffix.startsWith("](") && suffix.endsWith(")")) return suffix
 }
 
-/** Match existing, single-line literal list labels, never list structure. */
+/** Only map literal labels. A mixed tree or a rich parent stays protected as a whole. */
 export function literalListLabels(source: string, list: List) {
-  return list.children.flatMap((item) => {
-    const paragraph = item.children[0]
-    const start = item.position?.start
-    if (
-      item.checked != null ||
-      item.children.length !== 1 ||
-      paragraph?.type !== "paragraph" ||
-      paragraph.children.length !== 1 ||
-      start?.offset === undefined
-    )
-      return []
-    const label = paragraph.children[0]
-    const from = label?.position?.start.offset
-    const to = label?.position?.end.offset
-    if (label?.type !== "text" || from === undefined || to === undefined || !label.value.trim())
-      return []
-    if (
-      !/^(?:[-+*]|\d{1,9}[.)])[ \t]+$/.test(source.slice(start.offset, from)) ||
-      /[\r\n]|(?:^|[^\\])(?:\\\\)*[{}]/.test(source.slice(from, to))
-    )
-      return []
-    return [{ start, range: [from, to] as const, value: label.value }]
-  })
+  const labels: {
+    start: NonNullable<List["position"]>["start"]
+    range: readonly [number, number]
+    value: string
+  }[] = []
+  let tasks = 0
+  const nested = list.children.some((item) => item.children.some((child) => child.type === "list"))
+  function visit(level: List): boolean {
+    for (const item of level.children) {
+      const paragraph = item.children[0]
+      const sublist = item.children[1]
+      const start = item.position?.start
+      if (
+        item.children.length > 2 ||
+        (sublist && sublist.type !== "list") ||
+        paragraph?.type !== "paragraph" ||
+        paragraph.children.length !== 1 ||
+        start?.offset === undefined
+      ) {
+        if (nested) return false
+        continue
+      }
+      const label = paragraph.children[0]
+      const from = label?.position?.start.offset
+      const to = label?.position?.end.offset
+      if (label?.type !== "text" || from === undefined || to === undefined || !label.value.trim()) {
+        if (nested) return false
+        continue
+      }
+      const prefix = source.slice(start.offset, from)
+      if (
+        !/^(?:[-+*]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\] )?$/.test(prefix) ||
+        /\[.\] $/.test(prefix) !== (item.checked != null) ||
+        /[\r\n]|(?:^|[^\\])(?:\\\\)*[{}]/.test(source.slice(from, to))
+      ) {
+        if (nested) return false
+        continue
+      }
+      if (item.checked != null) tasks++
+      labels.push({ start, range: [from, to], value: label.value })
+      if (sublist && !visit(sublist)) return false
+    }
+    return true
+  }
+  if (!visit(list) || (nested && tasks && tasks !== labels.length)) return []
+  return labels
 }
 
 /** Only a complete top-level literal fence can be edited as its displayed code. */
@@ -71,21 +94,33 @@ export function editorialFence(body: string, block: Code) {
 
 type EditorialInline = {
   value: string
-  mark?: "strong" | "emphasis" | "link" | "break" | "inlineCode"
+  mark?: "strong" | "emphasis" | "delete" | "link" | "break" | "inlineCode"
   raw: string
   linkSuffix?: string
 }
 
 /** The renderer and Workbench must agree on exactly which authored nodes can be edited. */
-export function editorialProse(body: string, block: Paragraph | Heading, mdx: boolean) {
+export function editorialProse(body: string, node: Paragraph | Heading | Blockquote, mdx: boolean) {
+  const block = node.type === "blockquote" ? node.children[0] : node
+  if (!block || (block.type !== "paragraph" && block.type !== "heading")) return
+  if (
+    node.type === "blockquote" &&
+    (mdx || node.children.length !== 1 || block.type !== "paragraph")
+  )
+    return
   const start = block.children[0]?.position?.start.offset
   const end = block.children.at(-1)?.position?.end.offset
-  const position = block.position
+  const position = node.position
   if (
     start === undefined ||
     end === undefined ||
     position?.start.offset === undefined ||
     position.end.offset === undefined
+  )
+    return
+  if (
+    node.type === "blockquote" &&
+    (position.start.line !== position.end.line || body.slice(position.start.offset, start) !== "> ")
   )
     return
   if (
@@ -121,7 +156,13 @@ export function editorialProse(body: string, block: Paragraph | Heading, mdx: bo
       inline.push({ value: "\n", mark: "break", raw })
       continue
     }
-    if (child.type !== "strong" && child.type !== "emphasis" && child.type !== "link") return
+    if (
+      child.type !== "strong" &&
+      child.type !== "emphasis" &&
+      child.type !== "delete" &&
+      child.type !== "link"
+    )
+      return
     const label = child.children[0]
     if (child.children.length !== 1 || label?.type !== "text" || /[\r\n]/.test(raw)) return
     const linkSuffix = child.type === "link" ? editorialLinkSuffix(body, child) : undefined

@@ -143,6 +143,18 @@ export function fenceReplacement(source: string, { node, target }: FenceRegion) 
   const eol = raw.includes("\r\n") ? "\r\n" : "\n"
   const opening = raw.slice(0, raw.indexOf("\n") + 1)
   const closing = raw.slice(raw.lastIndexOf("\n") + 1)
+  return writeFence(opening, closing, value, eol)
+}
+
+export const draftFence = /^(?:\x60{3}|~{3})(?!mermaid$|math$)[a-z0-9_+-]{0,32}$/i
+
+export function draftFenceText(node: HTMLElement, eol: string) {
+  const prefix = node.getAttribute("data-docs-editor-fence")
+  if (!prefix || !draftFence.test(prefix)) throw new Error("Unexpected code fence.")
+  return writeFence(prefix + eol, prefix.slice(0, 3), codeText(node), eol)
+}
+
+function writeFence(opening: string, closing: string, value: string, eol: string) {
   const marker = opening[0]!
   let width = opening.match(/^[`~]+/)![0].length
   // Pasting a closing fence into an example must never escape into the page.

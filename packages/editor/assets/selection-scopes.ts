@@ -10,7 +10,7 @@ function expand(article: HTMLElement, range: Range) {
     !block?.matches("p, li, h1, h2, h3, h4, h5, h6") ||
     !article.contains(block) ||
     !block.contains(range.endContainer) ||
-    block.querySelector('[contenteditable="false"]')
+    block.querySelector('[contenteditable="false"]:not([data-docs-editor-stop])')
   )
     return
 
@@ -32,7 +32,7 @@ function expand(article: HTMLElement, range: Range) {
     }
   }
 
-  const mark = parent?.closest("a, code, strong, em, b, i")
+  const mark = parent?.closest("a, code, strong, em, b, i, s, del, strike")
   if (mark && block.contains(mark) && mark.contains(range.endContainer)) {
     prefix.setEndBefore(mark)
     consider(prefix.toString().length, mark.textContent?.length ?? 0)

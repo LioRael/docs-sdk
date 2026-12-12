@@ -130,7 +130,8 @@ export function pageEditorialSpans(source: string, bodyStart: number, file: stri
     ]
   })
   const prose = tree.children.flatMap((block) => {
-    if (block.type !== "paragraph" && block.type !== "heading") return []
+    if (block.type !== "paragraph" && block.type !== "heading" && block.type !== "blockquote")
+      return []
     const mapped = editorialProse(body, block, file.endsWith(".mdx"))
     if (!mapped) return []
     const { start, end, blockStart, blockEnd, line, value, inline } = mapped
@@ -140,6 +141,7 @@ export function pageEditorialSpans(source: string, bodyStart: number, file: stri
         range: [bodyStart + start, bodyStart + end] as const,
         blockRange: [bodyStart + blockStart, bodyStart + blockEnd] as const,
         depth: block.type === "heading" ? block.depth : undefined,
+        ...(block.type === "blockquote" && { quote: true }),
         value,
         ...(inline.some((part) => part.mark) || value.includes("\n") ? { inline } : {}),
       },

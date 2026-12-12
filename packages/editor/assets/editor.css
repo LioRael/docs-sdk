@@ -126,6 +126,29 @@
   padding-inline: 4px;
 }
 
+.docs-dev-selection-tools {
+  display: none;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--dev-border);
+  border-radius: 10px;
+  background: var(--dev-surface);
+  color: inherit;
+  box-shadow: var(--dev-shadow);
+}
+
+.docs-dev-selection-tools:popover-open {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-docs-motion-reduced]) .docs-dev-selection-tools:popover-open {
+    animation: docs-dev-editor-enter 110ms ease-out both;
+  }
+}
+
 .docs-dev-editor-format i {
   font-family: ui-serif, Georgia, serif;
   font-weight: 600;
@@ -147,8 +170,26 @@
   caret-color: var(--docs-color-focus, currentColor);
 }
 
+[data-docs-editor-stop][contenteditable="false"] {
+  display: inline-block;
+  inline-size: 0;
+  block-size: 1.15em;
+  vertical-align: -0.2em;
+  pointer-events: none;
+}
+
 [data-docs-editor-surface]:focus {
   outline: none;
+}
+
+[data-docs-editor-surface] li > input[type="checkbox"]:enabled {
+  cursor: pointer;
+  margin-inline-end: 0.35em;
+  accent-color: currentColor;
+}
+
+[data-docs-editor-surface] li:has(> input[type="checkbox"]) {
+  list-style: none;
 }
 
 [data-docs-editor-cjk] :is([data-docs-editor-block], [data-docs-editor-field]) {

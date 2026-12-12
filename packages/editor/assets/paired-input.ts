@@ -39,10 +39,10 @@ function pairAt(text: string, index: number) {
   }
 }
 
-const plain = "p, h2, h3, h4, h5, h6, li"
+const plain = "p, h2, h3, h4, h5, h6, li, blockquote"
 
-export function pairedInput(event: InputEvent, edit: Range) {
-  const key = event.inputType === "insertText" && event.data
+export function pairedInput(event: InputEvent, edit: Range, typed = event.data) {
+  const key = event.inputType === "insertText" && typed
   if (!event.cancelable || event.isComposing || !key || (!pairs.has(key) && !closers.has(key)))
     return
   const { startContainer: node, startOffset: start, endOffset: end } = edit

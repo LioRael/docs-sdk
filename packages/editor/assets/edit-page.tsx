@@ -1,3 +1,4 @@
+import { selectionToolbar } from "./selection-toolbar.ts"
 import { SidebarEditor } from "./edit-sidebar.tsx"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
@@ -100,10 +101,12 @@ function PageEditor(props: {
   let surface: ReturnType<typeof mountDocumentSurface>
   let caret: ReturnType<typeof mountIslandsCaret>
   let disposeHeadingDecoration: (() => void) | undefined
+  let toolbar: ReturnType<typeof selectionToolbar> | undefined
   let closed = false
   onCleanup(() => {
     closed = true
     props.article.removeAttribute("data-docs-editor-cjk")
+    toolbar?.dispose()
     caret?.dispose()
     disposeHeadingDecoration?.()
     surface?.dispose()
@@ -129,11 +132,17 @@ function PageEditor(props: {
       change: setDirty,
       notice: setStatus,
       busy,
-      formatState: setFormats,
+      formatState(state) {
+        setFormats(state)
+        toolbar?.schedule()
+      },
     })
     if (surface) {
       caret = mountIslandsCaret(props.article, setTypewriter)
-      disposeHeadingDecoration = mountEditingHeadingDecoration(props.article, caret?.reposition)
+      disposeHeadingDecoration = mountEditingHeadingDecoration(props.article, () => {
+        caret?.reposition()
+        toolbar?.schedule()
+      })
     }
     setEditable(!!surface)
     setSource(current)
@@ -276,6 +285,37 @@ function PageEditor(props: {
             >
               <span aria-hidden="true">文</span>
             </Button>
+            <div
+              ref={(element: HTMLDivElement) => {
+                toolbar = selectionToolbar(props.article, element)
+              }}
+              class="docs-dev-editor-format docs-dev-selection-tools"
+              data-docs-editor-format=""
+              popover="manual"
+              role="group"
+              aria-label="Format selection"
+            >
+              {(["bold", "italic", "strikeThrough"] as const).map((kind) => {
+                const label =
+                  kind === "bold" ? "Bold" : kind === "italic" ? "Italic" : "Strike through"
+                return (
+                  <Button
+                    aria-label={label + " selection"}
+                    title={label}
+                    aria-pressed={
+                      formats()[kind] === "mixed" ? "mixed" : formats()[kind] ? "true" : "false"
+                    }
+                    disabled={busy() || formats()[kind] === undefined}
+                    onPointerDown={(event) => {
+                      if (event.button === 0) event.preventDefault()
+                    }}
+                    onClick={() => surface?.toggleFormat(kind)}
+                  >
+                    {kind === "bold" ? <b>B</b> : kind === "italic" ? <i>I</i> : <s>S</s>}
+                  </Button>
+                )
+              })}
+            </div>
             <div
               class="docs-dev-editor-format"
               role="group"

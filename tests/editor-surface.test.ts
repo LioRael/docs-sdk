@@ -51,6 +51,40 @@ test("the editor only maps literal source and complete undecorated code fences",
   )
 })
 
+test("only single-line quotes and literal list labels receive source ranges", async () => {
+  const { pageEditorialSpans } = await import("@docs-sdk-dev/core/internal/page-source")
+  const body = [
+    "> Keep ~~this~~",
+    "",
+    "> {{skip}}",
+    "",
+    "> two",
+    "> lines",
+    "",
+    "- [ ] First",
+    "  - [x] Nested",
+    "",
+    "Protected {{value}}",
+    "",
+    "- Parent",
+    "  - **Rich item**",
+  ].join("\r\n")
+  const { prose, listItems } = pageEditorialSpans(body, 0, "start.md")
+  assert.deepEqual(
+    prose.map((p) => body.slice(...p.blockRange)),
+    ["> Keep ~~this~~"],
+  )
+  assert.equal(prose[0]?.quote, true)
+  assert.equal(prose[0]?.inline?.at(-1)?.mark, "delete")
+  assert.deepEqual(
+    listItems.map((p) => body.slice(...p.range)),
+    ["First", "Nested"],
+  )
+  const mdx = pageEditorialSpans("> Skip\n\n- [ ] First", 0, "start.mdx")
+  assert.deepEqual(mdx.prose, [])
+  assert.deepEqual(mdx.listItems, [])
+})
+
 test("pair scopes use native offsets and leave escaped or incomplete punctuation alone", async () => {
   const { textPairs } = await import("../packages/editor/assets/paired-input.ts")
   const scopes = (text: string) =>
@@ -81,4 +115,9 @@ test("CJK typing respects local script, incomplete code, URLs and numeric prefix
   assert.equal(cjkPunctuation("1项目", 1, "."), undefined)
   assert.equal(cjkPunctuation("图片png", 2, "."), undefined)
   assert.equal(cjkPunctuation("测试", 2, ",paste"), undefined)
+  assert.equal(cjkPunctuation("他说：", 3, '"'), "“")
+  assert.equal(cjkPunctuation("“测试”", 3, '"'), "”")
+  assert.equal(cjkPunctuation("‘测试", 3, "'"), "’")
+  assert.equal(cjkPunctuation("don't", 3, "'"), undefined)
+  assert.equal(cjkPunctuation("3中文", 1, '"'), undefined)
 })
