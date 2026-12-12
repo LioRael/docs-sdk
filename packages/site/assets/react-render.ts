@@ -302,6 +302,7 @@ function renderPage(
             href: resources.nativeScript,
             "data-docs-native-client": "",
           }),
+        assets.script && element("meta", { property: "csp-nonce" }),
         assets.script &&
           element("script", { src: assets.script, type: "module", "data-docs-client": "" }),
       ),

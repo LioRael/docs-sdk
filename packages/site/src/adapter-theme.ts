@@ -199,7 +199,7 @@ ${lensoStyles}
     const responsive = rules
       .replaceAll("/* mobile */560px", mobileBreakpoint)
       .replaceAll("/* narrow */900px", narrowBreakpoint)
-    return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
+    return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer ui-sdk, docs.tokens, docs.components;
 ${fonts?.css ?? ""}
 ${tokens}
 @layer docs.components {

@@ -115,7 +115,16 @@ export function mountOutlineRange(signal: AbortSignal) {
         (record.type === "childList" || record.attributeName === "href"),
     )
     if (linksChanged || [...targets].some((target) => !pane.contains(target))) {
-      for (const item of tracks) item.links = readLinks(item.track)
+      for (const item of tracks) {
+        // Hydration can replace a heading without moving it. Keep its range until
+        // IntersectionObserver reports the replacement's actual position.
+        const active = new Set(
+          item.links.filter(({ target }) => visible.has(target)).map(({ link }) => link),
+        )
+        item.links = readLinks(item.track)
+        for (const { link, target } of item.links)
+          if (!targets.has(target) && active.has(link)) visible.add(target)
+      }
       trackHeadings()
       sync(false)
     } else if (changesOutline) sync(true)

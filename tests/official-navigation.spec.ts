@@ -56,6 +56,29 @@ test("Quick Start tab labels stay still while the hover background fades in and 
   await openSite(page, "/get-started/quick-start/")
   const list = page.locator("#goal").getByRole("tablist")
   const label = list.getByRole("tab", { name: "Site (static)", exact: true })
+  await expectStableHover(
+    page,
+    list,
+    label,
+    list.getByRole("tab", { name: "Framework", exact: true }),
+  )
+})
+
+test("navigation and outline labels stay still when another link fades in and out", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSite(page, "/get-started/quick-start/")
+  const header = page.locator(".bar .docs-product-sections")
+  const outline = page.locator(".outline [data-docs-toc]")
+  await expect(outline).toHaveAttribute("data-range-active", "")
+  for (const list of [header, outline]) {
+    const links = list.getByRole("link")
+    await expectStableHover(page, list, links.first(), links.last())
+  }
+})
+
+async function expectStableHover(page: Page, list: Locator, label: Locator, target: Locator) {
   await expect(label).toBeVisible()
   await list.evaluate(async (node) => {
     node.scrollIntoView({ block: "center", behavior: "instant" })
@@ -64,7 +87,7 @@ test("Quick Start tab labels stay still while the hover background fades in and 
   await page.mouse.move(4, 4)
   const before = await label.screenshot()
   const marker = list.locator(":scope > .islands-hover-indicator")
-  const target = list.getByRole("tab", { name: "Framework", exact: true })
+  const bounds = await target.boundingBox()
   // The first pointer entry mounts the marker, so it may have no starting opacity.
   await target.hover()
   await expect(marker).toHaveCSS("opacity", "1")
@@ -72,9 +95,7 @@ test("Quick Start tab labels stay still while the hover background fades in and 
   await page.mouse.move(4, 4)
   await expect(marker).toHaveCSS("opacity", "0")
   // Hold the fade midway so even a slow screenshot captures the composited state.
-  await page.addStyleTag({
-    content: "#goal .islands-hover-indicator { transition-duration: 10s !important }",
-  })
+  await marker.evaluate((node) => node.style.setProperty("transition-duration", "10s", "important"))
   const checkFade = async () => {
     await marker.evaluate((node) => {
       const fade = node
@@ -87,6 +108,7 @@ test("Quick Start tab labels stay still while the hover background fades in and 
       fade.pause()
       fade.currentTime = Number(fade.effect!.getTiming().duration) / 2
     })
+    expect(await target.boundingBox()).toEqual(bounds)
     expect(await label.screenshot()).toEqual(before)
     await marker.evaluate((node) => node.getAnimations().forEach((animation) => animation.finish()))
   }
@@ -95,8 +117,9 @@ test("Quick Start tab labels stay still while the hover background fades in and 
   await checkFade()
   await page.mouse.move(4, 4)
   await checkFade()
+  await marker.evaluate((node) => node.style.removeProperty("transition-duration"))
   expect(await label.screenshot()).toEqual(before)
-})
+}
 
 test("the three desktop Landing Islands persist into Quick Start", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -131,7 +154,7 @@ test("the three desktop Landing Islands persist into Quick Start", async ({ page
   }
 })
 
-async function openSite(page: Page, path: string) {
+async function serveSite(page: Page) {
   await page.route(origin + "/**", async (route) => {
     const url = new URL(route.request().url())
     const file = resolve(
@@ -147,8 +170,102 @@ async function openSite(page: Page, path: string) {
       await route.fulfill({ status: 404 })
     }
   })
+}
+
+async function openSite(page: Page, path: string) {
+  await serveSite(page)
   await page.goto(origin + path)
 }
+
+test("first paint preserves the article layout while controls load", async ({ page }) => {
+  await serveSite(page)
+  const cases = [
+    {
+      width: 1440,
+      path: "/get-started/quick-start/",
+      anchor: "#task-heading",
+      ready: "#goal [role=tablist]:not([inert])",
+    },
+    {
+      width: 390,
+      path: "/get-started/introduction/",
+      anchor: "#main > .article-lead",
+      ready: "[data-docs-appearance-select]:not([hidden]) [data-slot=select-trigger]",
+    },
+    {
+      width: 1440,
+      path: "/framework/hosts/?ctx.framework=solid&pm=pnpm",
+      anchor: "#compose-a-document",
+      ready:
+        ".docs-tabs[data-docs-package-install]:not([data-docs-tab-preview]) [role=tab][aria-selected=true]",
+    },
+    {
+      width: 1440,
+      path: "/framework/components/disclosure/tabs/?ctx.framework=react",
+      anchor: ".bar .search",
+      ready: '.bar [data-docs-switcher="integration"] [role=combobox]',
+    },
+    {
+      width: 390,
+      path: "/framework/components/disclosure/tabs/?ctx.framework=react",
+      anchor: "#installation",
+      ready: "#interactive-preview [data-docs-mounted] [data-docs-component-root]:not(:empty)",
+    },
+  ]
+  for (const { width, path, anchor, ready } of cases) {
+    await page.setViewportSize({ width, height: 900 })
+    let release!: () => void
+    const modules = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route("**/*.js", async (route) => {
+      await modules
+      await route.fallback()
+    })
+    const landmark = page.locator(anchor).first()
+    let initial
+    try {
+      await page.goto(origin + path, { waitUntil: "commit" })
+      await expect(landmark).toBeVisible()
+      await page.waitForFunction(
+        () => performance.getEntriesByName("first-contentful-paint").length > 0,
+      )
+      await page.evaluate(() => document.fonts.ready)
+      initial = await page.evaluateHandle((selector) => {
+        // Hydration can replace the heading. Track the visible landmark on each frame.
+        const bounds = () =>
+          document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect()
+        const { x, y, width, height } = bounds()
+        const box = { x, y, width, height }
+        let frame = 0
+        let moved: typeof box | undefined
+        const measure = () => {
+          const next = bounds()
+          if (next.x !== x || next.y !== y || next.width !== width || next.height !== height)
+            moved ??= { x: next.x, y: next.y, width: next.width, height: next.height }
+          frame = requestAnimationFrame(measure)
+        }
+        measure()
+        return () => {
+          cancelAnimationFrame(frame)
+          return { box, moved }
+        }
+      }, anchor)
+    } finally {
+      release()
+    }
+    await page.waitForLoadState("load")
+    await page.unroute("**/*.js")
+    await expect(page.locator(ready).first()).toBeAttached()
+    await page.evaluate(() => document.fonts.ready)
+    const { box, moved } = await initial.evaluate((stop) => stop())
+    await initial.dispose()
+    expect(moved ?? (await landmark.boundingBox()), path).toEqual(box)
+    if (path.includes("pm=pnpm")) await expect(page.locator(ready).first()).toHaveText("pnpm")
+    if (anchor === "#installation")
+      await expect(page.locator("#interactive-preview > [data-docs-example-fallback]")).toBeHidden()
+  }
+})
 
 for (const width of [390, 1440]) {
   test(`the Islands sidebar shows and expands a nested group at ${width}px`, async ({ page }) => {

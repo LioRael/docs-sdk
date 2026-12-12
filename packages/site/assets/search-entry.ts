@@ -60,7 +60,11 @@ export function mountSearchEntry(
   trigger.setAttribute("aria-keyshortcuts", ariaKeyshortcuts(searchShortcut))
   trigger.setAttribute("aria-haspopup", "dialog")
   const warm = () => {
-    void loadStyles()
+    // Applying a new stylesheet on hover can change the header's font metrics.
+    if (style && !style.rel && !styles) {
+      style.as = "style"
+      style.rel = "preload"
+    }
     void load().catch(() => {})
   }
   trigger.addEventListener("pointerenter", warm, { signal, passive: true })
