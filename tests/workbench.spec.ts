@@ -1558,6 +1558,70 @@ test("DevTools indents and toggles tasks across native undo and a reload", async
   })
 })
 
+test("DevTools animates paragraph and heading conversions @editor", async ({
+  page,
+  browserName,
+}, info) => {
+  test.skip(browserName === "firefox", "Firefox inserts an extra paragraph during conversion.")
+  await writingFixture(
+    page,
+    info,
+    "First section\r\n\r\nKeep this.\r\n\r\n## Second\r\n\r\n## Third",
+    async (prose, save) => {
+      const first = prose.locator(":scope > :first-child")
+      const draftLinks = page.locator('[data-docs-toc] a[href^="#docs-draft-heading-"]')
+      await first.click()
+      await first.evaluate((node) => {
+        getSelection()!.collapse(node.firstChild, 0)
+        const parent = node.parentElement!
+        const surface = node.closest("[data-docs-editor-surface]")!
+        surface.addEventListener("input", () => {
+          const line = parent.firstElementChild!
+          const animation = line
+            .getAnimations()
+            .find((item) =>
+              (item.effect as KeyframeEffect).getKeyframes().some((frame) => "fontSize" in frame),
+            )
+          if (!animation) return
+          animation.pause()
+          const sizeAt = (time: number) => {
+            animation.currentTime = time
+            const style = getComputedStyle(line)
+            return [
+              parseFloat(style.fontSize),
+              parseFloat(style.marginBlockStart),
+              line.nextElementSibling!.getBoundingClientRect().top,
+            ]
+          }
+          const start = sizeAt(0)
+          const middle = sizeAt(50)
+          const end = sizeAt(Number(animation.effect!.getTiming().duration))
+          animation.finish()
+          const interpolated = middle.every((value, i) =>
+            line.matches("h2")
+              ? start[i]! < value && value < end[i]!
+              : start[i]! > value && value > end[i]!,
+          )
+          if (interpolated) parent.setAttribute("data-test-animated", line.localName)
+        })
+      })
+      await page.keyboard.type("# ")
+      await expect(prose).toHaveAttribute("data-test-animated", "h2")
+      await expect(draftLinks).toHaveText(["First section", "First section"])
+      await expect(page.locator("[data-docs-toc] a").first()).toHaveText("First section")
+      await page.keyboard.press("Backspace")
+      await expect(prose).toHaveAttribute("data-test-animated", "p")
+      await expect(draftLinks).toHaveCount(0)
+      await page.keyboard.type("# ")
+      expect(await save()).toContain("## First section")
+      await expect(page.locator('[data-docs-toc] a[href="#first-section"]')).toHaveText([
+        "First section",
+        "First section",
+      ])
+    },
+  )
+})
+
 test("DevTools carries heading motion through reversals and closes a multi-paragraph gap", async ({
   page,
 }, info) => {
