@@ -1,5 +1,5 @@
 ---
-description: "创建独立文档站，在 React 与 Solid 之间选择渲染器，或为现有应用添加文档。"
+description: "用 Docs SDK 创建独立文档站，或在现有仓库中为老项目接入新手册。"
 ---
 
 # 安装
