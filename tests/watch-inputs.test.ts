@@ -145,13 +145,24 @@ test("exhausted watches switch to polling without queuing another initial build"
   assert.equal(attempts, 1)
 })
 
-test("an idle watcher does not reschedule builds when native handles are unavailable", async (t) => {
+async function watchWithPolling(root: string, value: "1" | "true", prepare: () => Promise<void>) {
+  const previous = process.env.CHOKIDAR_USEPOLLING
+  process.env.CHOKIDAR_USEPOLLING = value
+  try {
+    return await watchProjectInputs(root, prepare)
+  } finally {
+    if (previous === undefined) delete process.env.CHOKIDAR_USEPOLLING
+    else process.env.CHOKIDAR_USEPOLLING = previous
+  }
+}
+
+test("polling ignores generated output during the initial build", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-watch-idle-"))
   const output = join(root, ".docs-sdk")
   await mkdir(output)
   await writeFile(join(root, "page.md"), "Initial")
   let builds = 0
-  const stop = await watchProjectInputs(root, async () => {
+  const stop = await watchWithPolling(root, "1", async () => {
     await writeFile(join(output, "generated"), String(++builds))
   })
   t.after(async () => {
@@ -177,16 +188,9 @@ test("opt-in polling tracks only selected inputs, refreshes the selection and st
   await mkdir(notes)
   await select([])
   let builds = 0
-  const previous = process.env.CHOKIDAR_USEPOLLING
-  process.env.CHOKIDAR_USEPOLLING = "true"
-  try {
-    stop = await watchProjectInputs(root, async () => {
-      builds++
-    })
-  } finally {
-    if (previous === undefined) delete process.env.CHOKIDAR_USEPOLLING
-    else process.env.CHOKIDAR_USEPOLLING = previous
-  }
+  stop = await watchWithPolling(root, "true", async () => {
+    builds++
+  })
   async function waitForBuilds(count: number) {
     for (let attempt = 0; builds < count && attempt < 400; attempt++) await delay(10)
     assert.equal(builds, count)
