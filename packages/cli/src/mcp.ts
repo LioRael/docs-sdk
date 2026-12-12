@@ -142,7 +142,9 @@ const remoteOperationIds = [
 function remoteContext(operation: Operation): Operation {
   const variants = (operation.input.oneOf ?? []) as JsonSchema[]
   const questions = variants.filter(
-    (variant) => variant.required?.includes("query") || variant.required?.includes("document"),
+    (variant) =>
+      !variant.properties?.project &&
+      (variant.required?.includes("query") || variant.required?.includes("document")),
   )
   return {
     ...operation,

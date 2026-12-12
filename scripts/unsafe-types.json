@@ -32,7 +32,7 @@
     "packages/solid": 1,
     "packages/typescript": 4,
     "packages/web": 8,
-    "scripts": 663,
+    "scripts": 631,
     "tests": 413
   },
   "typescript(no-unsafe-return)": {
@@ -47,7 +47,7 @@
     "packages/reader": 4,
     "packages/site": 6,
     "packages/web": 3,
-    "scripts": 135,
+    "scripts": 127,
     "tests": 83
   }
 }

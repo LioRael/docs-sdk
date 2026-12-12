@@ -1,4 +1,12 @@
 {
   "title": "Docs SDK",
-  "pages": ["identity", "reader", "publication", "contracts"]
+  "pages": [
+    "identity",
+    "reader",
+    "publication",
+    "contracts",
+    "package-guides",
+    "project-context",
+    "upgrade-guide"
+  ]
 }

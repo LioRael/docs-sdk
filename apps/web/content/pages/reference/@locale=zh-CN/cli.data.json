@@ -21,6 +21,31 @@
       "value": "用途"
     },
     {
+      "path": ["summaries", "docs.connect"],
+      "from": "Infer reading preferences locally, create a guide URL and optionally preview a starter page.",
+      "value": "在本地推断阅读偏好，生成指南链接，并按需预览入门页面。"
+    },
+    {
+      "path": ["summaries", "docs.upgrade-guide"],
+      "from": "Compare two installed documentation releases and check selected TypeScript consumers for upgrade issues.",
+      "value": "比较两个已安装的文档版本，在指定的 TypeScript 文件中检查升级影响。"
+    },
+    {
+      "path": ["summaries", "docs.error"],
+      "from": "Find recovery instructions for diagnostic codes in a pasted message using this CLI release.",
+      "value": "使用当前 CLI 版本的错误码索引，从粘贴的消息中查找修复方法。"
+    },
+    {
+      "path": ["summaries", "guides.verify"],
+      "from": "Run a trusted Markdown tutorial in a temporary project and check shared interactions across example variants.",
+      "value": "在临时项目中运行可信的 Markdown 教程，并检查示例各变体的交互行为。"
+    },
+    {
+      "path": ["summaries", "docs.insights"],
+      "from": "Review public aggregate counters against the current publication and rerun reviewed retrieval questions. Returns maintenance tasks and a regression dataset.",
+      "value": "根据当前发布物复核公开汇总计数并重新运行已复核的检索问题，返回维护任务和回归数据集。"
+    },
+    {
       "path": ["summaries", "block.apply"],
       "from": "Apply a reviewed Markdown or native JSON block replacement under the project source lock.",
       "value": "在项目源文件锁保护下应用已复核的 Markdown 或原生 JSON 块替换。"

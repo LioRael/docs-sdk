@@ -1,13 +1,15 @@
 ---
 dimensions: { locale: en }
-description: "Compose article, navigation and reading regions while keeping routes and sessions in your application."
+description: "Build a layout with search and navigation. Use trackOutline in React and Next.js or pass a scroll root in Solid."
 ---
 
 # Build a documentation layout
 
 Resolve a document on the server, then compose its title, content and navigation around the layout your application already uses. Start with [the host setup](/framework/hosts/). Keep a normal anchor for every document destination so a direct request, browser back and a pre-hydration click all work.
 
-## Attach an outline
+## Track the outline in a nested scrolling pane [#attach-an-outline]
+
+If the active heading stays fixed as the reader scrolls, check which element owns the scrollbar. A nested pane emits its own scroll events. When the article scrolls with the window, leave the custom scroll root unset.
 
 Use the resolved outline for the active document. Nest groups only when the outline view defines them. Render links from the outline's published anchor values. To track the outline in a nested scrolling pane in React or Next.js, enable `trackOutline` on the server `Document.Root` and add `data-docs-scroll-root` to the pane that scrolls. Place the outline built from the resolved anchors inside the same document root.
 

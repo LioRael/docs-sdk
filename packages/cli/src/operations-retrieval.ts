@@ -94,7 +94,7 @@ const retrievalQuestions: JsonSchema = {
   },
 }
 
-const datasetSchema: JsonSchema = {
+export const datasetSchema: JsonSchema = {
   type: "object",
   required: ["schemaVersion", "questions"],
   additionalProperties: false,
@@ -150,6 +150,33 @@ const answersSchema: JsonSchema = {
       },
     },
   },
+}
+
+export function evaluatePublishedRetrieval(
+  dataset: RetrievalDataset,
+  {
+    manifest,
+    readText,
+    search,
+  }: Pick<Awaited<ReturnType<typeof searchIndex>>, "manifest" | "readText" | "search">,
+) {
+  const reader = manifest.dimensionDeclarations?.length
+    ? createReader(manifest, readText)
+    : undefined
+  return evaluateRetrieval(
+    dataset,
+    reader
+      ? {
+          query(query, options) {
+            const requested = options?.context ?? {}
+            return search.query(query, {
+              ...contextualSearch(manifest, reader, requested).options,
+              limit: options?.limit,
+            })
+          },
+        }
+      : search,
+  )
 }
 
 export const retrievalOperations: readonly HostOperation[] = [
@@ -424,22 +451,9 @@ export const retrievalOperations: readonly HostOperation[] = [
           "Each answer needs at least one text or citation assertion.",
           { source: dataset },
         )
-      const reader = manifest.dimensionDeclarations?.length
-        ? createReader(manifest, readText)
-        : undefined
-      const retrieval = evaluateRetrieval(
+      const retrieval = evaluatePublishedRetrieval(
         threshold === undefined ? tasks : { ...tasks, minimumRecall: threshold },
-        reader
-          ? {
-              query(query, options) {
-                const requested = options?.context ?? {}
-                return search.query(query, {
-                  ...contextualSearch(manifest, reader, requested).options,
-                  limit: options?.limit,
-                })
-              },
-            }
-          : search,
+        { manifest, readText, search },
       )
       let submission: EvaluationAnswers | undefined
       let answersRevision: string | undefined

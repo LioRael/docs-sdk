@@ -141,7 +141,7 @@ test("the CLI prints readable errors on request and keeps JSON in a pipe", async
   assert.equal(text.status, 1)
   assert.equal(
     text.stderr,
-    "error DOCS_REFERENCE_UNKNOWN  content/pages/guide/a.md:3\n  Unresolved documentation link /guide/nope/.\n  3 | See [missing](/guide/nope/).\n",
+    "error DOCS_REFERENCE_UNKNOWN  content/pages/guide/a.md:3\n  Unresolved documentation link /guide/nope/.\n  3 | See [missing](/guide/nope/).\n  https://docs-sdk.dev/reference/errors/publication-reader/#docs-reference-unknown\n",
   )
   const piped = cli()
   assert.equal(piped.status, 1)

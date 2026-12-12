@@ -19,6 +19,7 @@
     "@docs-sdk-dev/solid": "workspace:*",
     "@docs-sdk-dev/typescript": "workspace:*",
     "@fontsource-variable/noto-sans-sc": "5.3.1",
-    "@takumi-rs/core": "2.22.1"
+    "@takumi-rs/core": "2.22.1",
+    "fflate": "0.8.2"
   }
 }

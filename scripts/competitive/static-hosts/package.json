@@ -1,0 +1,10 @@
+{
+  "name": "docs-sdk-static-comparison",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "astro": "7.5.0",
+    "@astrojs/starlight": "0.43.1",
+    "vitepress": "1.6.4"
+  }
+}

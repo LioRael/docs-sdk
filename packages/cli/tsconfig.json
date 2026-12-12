@@ -24,6 +24,9 @@
     },
     {
       "path": "../create"
+    },
+    {
+      "path": "../typescript"
     }
   ]
 }

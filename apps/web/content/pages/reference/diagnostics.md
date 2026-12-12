@@ -8,7 +8,13 @@ description: "Locate invalid input, stale plans and missing projected content us
 Start with the failing command and its first located error. `docs diagnostics --json` emits structured findings for an editor or agent. Preserve the code, source path, line and document identity when reporting a problem.
 Start with the code’s row, then use the diagnostic message to identify the exact file, entity, field or operation. A single code can have several triggers. Keep an independently verified baseline for commands that compare or review publications.
 
+Run `docs error DOCS_VALUE_CYCLE` for the recovery text bundled with your CLI release. You can also quote a diagnostic containing several codes. Lookup runs locally without loading project code. Paste only the codes to keep sensitive text out of your shell history. Add `--json` for the release, matches and unrecognized codes.
+
+[See a circular reference example](/reference/errors/access-context/#docs-value-cycle) or [publish an error reference for your own product](#publish-error-reference).
+
 ## Project, discovery and configuration [#project-configuration]
+
+[Open individual fixes and shareable links](/reference/errors/project-configuration/).
 
 | Code                       | Cause and recovery                                                                                                                                                                            |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,7 +36,11 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_SNAPSHOT_MISSING`    | The baseline build lacks its project snapshot or dependency records. Rebuild or restore the matching retained publication.                                                                    |
 | `DOCS_WORKBENCH_SOURCE`    | The requested Workbench action has no locally owned source it can edit. Select a local Markdown, MDX or authored document JSON input.                                                         |
 
+> `DOCS_SITE_INVALID` When deploying under `/manual/`, check the configured public path and Vite base together. Rebuild and open a nested route under that prefix.
+
 ## Access, Context and preferences [#access-context]
+
+[Open individual fixes and shareable links](/reference/errors/access-context/).
 
 | Code                               | Cause and recovery                                                                                                                                                                |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,7 +71,11 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_VALUE_REFERENCE`             | A native value expression or reference is malformed. Check its typed reference, key and selection syntax at the reported location.                                                |
 | `DOCS_VALUE_TYPE`                  | The value resolved to an incompatible type, such as an object in a text position. Select a scalar field or use a renderer that supports the actual value.                         |
 
+> `DOCS_VALUE_CYCLE` If `title` reads `label` and `label` reads `title`, give one of them a literal value. Run `docs validate` to check the remaining references.
+
 ## Pages, content and templates [#authoring]
+
+[Open individual fixes and shareable links](/reference/errors/authoring/).
 
 | Code                             | Cause and recovery                                                                                                                                                               |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -107,7 +121,13 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_TEMPLATE_SOURCE_ONLY`      | This template has no editable JSON binding. Modify its owning source definition or add an intended binding first.                                                                |
 | `DOCS_TEMPLATE_UNKNOWN`          | The requested template or its base was not discovered. Place the owning resource in discovery, register it explicitly or fix the requested ID.                                   |
 
+> `DOCS_ANCHOR_DUPLICATE` If two headings end with `[#setup]`, give the second one a distinct ID such as `[#server-setup]`. Update links intended for that heading.
+
+> `DOCS_DOCUMENT_DUPLICATE` Check whether an authored page and a generated record both claim `guide/install` in English. Give the generated record its own ID if it describes another task.
+
 ## Sources, providers and extensions [#source-providers]
+
+[Open individual fixes and shareable links](/reference/errors/source-providers/).
 
 | Code                          | Cause and recovery                                                                                                                                                 |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -145,7 +165,11 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_STORYBOOK_URL`          | The configured Storybook base is invalid. Use the absolute HTTP(S) directory of the deployed Storybook build.                                                      |
 | `DOCS_TOKEN_SOURCE`           | A captured design-token source does not meet the adapter's shape or reference constraints. Fix the named token path and its value or alias.                        |
 
+> `DOCS_SOURCE_INVALID` For an invalid JSON record, open the source path in the diagnostic. Check the reported field against the adapter schema before regenerating the page.
+
 ## Schema and TypeScript extraction [#schema-types]
+
+[Open individual fixes and shareable links](/reference/errors/schema-types/).
 
 | Code                        | Cause and recovery                                                                                                                                                         |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -159,7 +183,11 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_TYPESCRIPT_ENTRY`     | A requested source or package entry cannot resolve TypeScript declarations. Install the intended package and select an entry that exposes types.                           |
 | `DOCS_TYPESCRIPT_REFERENCE` | A generated reference names an export the resolved entry cannot provide. Verify the exact installed subpath and selected symbol under the consumer's module resolution.    |
 
+> `DOCS_OPENAPI_REF` For a missing `#/components/schemas/Order`, check the spelling and case of the key in `components.schemas` in the referenced file.
+
 ## Derivations, examples and build profiles [#derivations-examples]
+
+[Open individual fixes and shareable links](/reference/errors/derivations-examples/).
 
 | Code                                   | Cause and recovery                                                                                                                                                                        |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -191,7 +219,11 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_EXAMPLE_VERIFICATION_UNDECLARED` | An existing receipt has no matching current declaration. Restore its intended declaration and rerun checks, or drop the obsolete evidence.                                                |
 | `DOCS_EXAMPLE_VERIFICATION_UNVERIFIED` | The receipt cannot establish a passing result for the example. Inspect the named variant and check outcomes, then fix and rerun the failing check.                                        |
 
+> `DOCS_DERIVATION_STALE` Run `docs derivations --status stale --json`. Review the new source beside its translation before generating a new confirmation plan.
+
 ## Semantic data, navigation and contracts [#semantic-diagnostics]
+
+[Open individual fixes and shareable links](/reference/errors/semantic-diagnostics/).
 
 | Code                         | Cause and recovery                                                                                                                                                  |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -223,7 +255,11 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_TRACE_LIMIT`           | An evidence traversal limit is invalid or prevents continued tracing. Supply a positive safe traversal bound appropriate for the query.                             |
 | `DOCS_VIEW_INVALID`          | A native view or composed source view is invalid or has no owning document. Check its matching authored page, unique source association and view declaration.       |
 
+> `DOCS_ENTITY_CONFLICT` If two providers publish different types for the same button prop in one edition, keep one authoritative declaration or publish the types in separate versions.
+
 ## Publication, dependencies and Reader [#publication-reader]
+
+[Open individual fixes and shareable links](/reference/errors/publication-reader/).
 
 | Code                              | Cause and recovery                                                                                                                                                                         |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -258,7 +294,11 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_SKILL_REFERENCE`            | A Skill reference selects an absent document edition or section. Use the full published identity and a section ID that exists there.                                                       |
 | `DOCS_STORE_INTEGRITY`            | A store returned malformed content or the wrong document revision for a pinned read, batch or release. Check the requested identity and revision against durable state before exposing it. |
 
+> `DOCS_REFERENCE_UNKNOWN` If a guide links to `/guide/install/`, run `docs explain /guide/install/` in the project. Check the target route and edition before changing the authored link.
+
 ## Web hosts and rendering [#rendering]
+
+[Open individual fixes and shareable links](/reference/errors/rendering/).
 
 | Code                       | Cause and recovery                                                                                                                                        |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -271,7 +311,11 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_RENDERER_ISLAND`     | A renderer changed a registered island or its child activation slot. Preserve its ownership boundary through renderDefault().                             |
 | `DOCS_WEB_ADAPTER_MISSING` | The producer needs a compatible Site renderer for Web output. Install the appropriate Site package or select a portable target.                           |
 
+> `DOCS_RENDERER_ANCHOR` If a heading override drops `id="setup"`, preserve the supplied ID and open the rebuilt page at `#setup`.
+
 ## Metadata, site audit and search [#metadata-audit]
+
+[Open individual fixes and shareable links](/reference/errors/metadata-audit/).
 
 | Code                               | Cause and recovery                                                                                                                                                        |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -322,7 +366,11 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_SITE_TITLE`                  | The rendered page has no readable document title. Set the page title or fix title rendering in the host head.                                                             |
 | `DOCS_SITE_VIEWPORT`               | The rendered HTML lacks a device-width viewport. Set the viewport through the host's document head or metadata API.                                                       |
 
+> `DOCS_LINK_BROKEN` For `/guide/install/#node`, check both the page and its `node` heading. Run `docs build` and then `docs audit --site` after fixing the link.
+
 ## Operation, migration and write review [#operations]
+
+[Open individual fixes and shareable links](/reference/errors/operations/).
 
 | Code                              | Cause and recovery                                                                                                                                                                        |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -356,4 +404,33 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 | `DOCS_WRITE_CONFLICT`             | The target bytes or filesystem state no longer match the reviewed write. Inspect the current file and regenerate the candidate before applying.                                           |
 | `DOCS_WRITE_FAILED`               | The host could not complete the source write. Check the reported path and underlying filesystem error, then inspect the result before retrying.                                           |
 
+> `DOCS_PLAN_STALE` If another author edited a page after your preview, rerun the original command without `--apply`. Compare the proposed changes before using the new review hash.
+
 If validation succeeds but deployment fails, run `docs verify` on the built revision. Check that the upload contains the active publication's files and that the host mounts the configured URL prefix. For missing documentation in an installed dependency, run the query from the consuming project and compare the exact installed software and documentation versions.
+
+## Publish an error reference [#publish-error-reference]
+
+Group your product’s errors under H2 headings with explicit IDs in `content/catalog.md`. Each table row pairs an uppercase code in backticks with its cause and recovery. An optional block quote after the table gives a worked example for that code.
+
+```md
+## Export [#export]
+
+| Code           | Cause and recovery                               |
+| -------------- | ------------------------------------------------ |
+| `EXPORT_EMPTY` | No rows match. Remove the date filter and retry. |
+
+> `EXPORT_EMPTY` If the report ends before your first order, extend the date range.
+```
+
+Save the extension as `content/errors.extension.ts`.
+
+```ts
+import { errorReference } from "@docs-sdk-dev/core/authoring"
+
+export default errorReference({
+  scope: "errors",
+  catalogs: [{ source: "content/catalog.md" }],
+})
+```
+
+Build and open `/errors/export/#export-empty`, or read the `error:errors/export#EXPORT_EMPTY` fact with Reader. Set `dimensions` on each catalog entry for releases or languages with different instructions. The CLI’s `docs error` command covers Docs SDK’s own diagnostics only.

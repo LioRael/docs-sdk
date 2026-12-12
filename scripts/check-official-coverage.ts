@@ -806,6 +806,7 @@ for (const path of ts.sys.readDirectory(
 }
 
 const diagnosticGuides = new Map<string, Record<string, string>>()
+const searchTargets = new Set(search.entries.map(({ route }) => route))
 for (const route of ["/reference/diagnostics/", "/zh-CN/reference/diagnostics/"]) {
   const page = documentAt(route)
   if (!page) continue
@@ -831,7 +832,15 @@ for (const route of ["/reference/diagnostics/", "/zh-CN/reference/diagnostics/"]
     if (!anchor || !recovery!.trim())
       faults.push(`Diagnostic reference row lacks a documented category or recovery: ${code}`)
     const guides = diagnosticGuides.get(code!) ?? {}
-    guides[locale] = anchor ? `${route}#${anchor}` : route
+    if (!anchor) continue
+    const detail =
+      route.replace("/diagnostics/", "/errors/") +
+      anchor +
+      "/#" +
+      code!.toLowerCase().replaceAll("_", "-")
+    documentAt(detail)
+    if (!searchTargets.has(detail)) faults.push(`Diagnostic fix missing from search: ${detail}`)
+    guides[locale] = detail
     diagnosticGuides.set(code!, guides)
   }
   for (const code of diagnosticSources.keys())

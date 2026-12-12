@@ -1,0 +1,31 @@
+---
+dimensionDefinitions:
+  framework:
+    kind: preference
+    values: ["solid", "react"]
+    default: "solid"
+    label: Framework
+---
+
+# Bookmark a guide
+
+Press **Bookmark** to mark the guide. Press it again to remove the mark. When focused, the button accepts Enter or Space. The example keeps the selection only while it is mounted.
+
+<Example ref="bookmark-button" />
+
+## Accessible state
+
+Keep the button's name stable. The toggle exposes its state through `aria-pressed`, so a screen reader can announce both the name and the selection.
+
+<ContextContent>
+<When framework="solid">
+
+Use `Toggle` from `@ui-sdk/solid/toggle` in a Solid 2 component.
+
+</When>
+<When framework="react">
+
+Use `Toggle` from `@ui-sdk/react/toggle` in a React client component.
+
+</When>
+</ContextContent>

@@ -161,6 +161,33 @@ test("review an installed TypeScript API change, stale documentation pin, failin
   assert.equal(report.migration?.status, "exact")
   if (report.migration?.status === "exact" && report.migration.kind === "markdown")
     assert.match(report.migration.value.markdown, /number label/)
+  const { upgradeGuide } = await import("../packages/cli/src/upgrade-guide.ts")
+  const input = {
+    package: name,
+    before: before.version,
+    after: after.version,
+    files: ["source.ts"],
+    migration: "migration",
+    examples: ["usage"],
+  }
+  const guide = await upgradeGuide(root, input)
+  assert.match(guide.markdown, /TS2322/)
+  assert.match(guide.markdown, /number label/)
+  assert.match(guide.markdown, /source.ts:2/)
+  assert.equal(
+    guide.changes.find((item) => item.name === "spare")?.relevance,
+    "unrelated-in-checked-scope",
+  )
+  assert.equal(guide.checks[0]?.introduced[0]?.code, 2322)
+  assert.deepEqual(guide.removedEditions, report.removedEditions)
+  await assert.rejects(
+    upgradeGuide(root, { ...input, afterPin: before.inventoryRevision }),
+    /differs/,
+  )
+  await assert.rejects(
+    upgradeGuide(root, { ...input, files: ["../2.0.0/source.ts"] }),
+    /inside the project/,
+  )
   const diagnostics = compareTypeScriptDiagnostics(
     before.program,
     after.program,

@@ -19,6 +19,18 @@ npm run dev
 
 Add a Markdown page under `content/`. Run `npm run build` to generate the site.
 
+## Try it on a real project
+
+[Open the playground](https://docs-sdk.dev/playground/) to switch between Solid and React, edit two guides through a shared template and inspect the Markdown available to agents. Download the result as a starter project.
+
+- [Match a guide to your app](apps/web/content/pages/sdk/project-context.md) using local package metadata.
+- [Ship guides with a package](apps/web/content/pages/sdk/package-guides.md) and [compare two installed releases](apps/web/content/pages/sdk/upgrade-guide.md).
+- [Run a tutorial](examples/executable-guides) or reuse one keyboard interaction across implementations.
+- [Build a directory, a component guide and a CLI reference](examples/showcases) from working examples.
+- [Review opt-in aggregate feedback](apps/web/content/pages/agent/insights.md) and retain failed questions as retrieval tests.
+
+Check the installed CLI's `docs --help` for the commands available in your release. See [release notes](apps/web/content/pages/project/releases.md) and the [task benchmark](scripts/competitive) for compatibility checks and reproducible comparisons.
+
 ## Choose a starting point
 
 - [Docs Site](https://docs-sdk.dev/site/development/) for a standalone documentation site with static or server rendering.

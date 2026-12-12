@@ -1861,3 +1861,82 @@ test("mobile menu group labels align with the text of their links", async ({ pag
     for (const difference of group) expect(Math.abs(difference)).toBeLessThan(1)
   }
 })
+
+test("the playground compiles locally and switches the live framework, template and portable output", async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  await openSite(page, "/playground/")
+  const editor = page.getByRole("textbox", { name: "Source text" })
+  const output = page.getByRole("region", { name: "Compiler output" })
+  const choose = (name: string) => page.getByRole("radio", { name, exact: true }).click()
+  await expect(output).toContainText("createSignal")
+  await choose("React")
+  await expect(output).toContainText("useState")
+  await output.getByRole("button", { name: /React/ }).click()
+  await expect(output.getByRole("button", { name: /React/ })).toHaveText("React · +1 · 1")
+  await choose("bun")
+  await expect(output).toContainText("bun add @ui-sdk/react")
+  await choose("Template")
+  await editor.fill("## {{framework}} guide\n\n{{data.purpose}}")
+  await expect(output.getByRole("heading", { name: "React guide" })).toHaveCount(2)
+  await choose("Agent")
+  await expect(output).toContainText("## React guide")
+  await choose("Semantic")
+  await expect(output).toContainText("section:guide/toggle#usage")
+  await choose("JSON")
+  await editor.fill("{")
+  await expect(output.getByRole("alert")).toBeVisible()
+  await page.getByRole("button", { name: "Reset" }).click()
+  await expect(output).toContainText("document:guide/counter")
+  await choose("Preview")
+  await expect(output).toContainText("useState")
+  await choose("Markdown")
+  await editor.fill(
+    "# Local\n\nHello **{{framework}}**.\n\n![private](https://external.invalid/private)",
+  )
+  await expect(output).toContainText("Hello React.")
+  await expect(output.locator("img,script,iframe")).toHaveCount(0)
+  const chooser = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Import package.json" }).click()
+  await (
+    await chooser
+  ).setFiles({
+    name: "package.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        name: "private-project",
+        dependencies: { "solid-js": "2.0.5" },
+        packageManager: "pnpm@10.0.0",
+      }),
+    ),
+  })
+  await expect(output).toContainText("Hello Solid.")
+  await expect(page.getByRole("radio", { name: "pnpm", exact: true })).toBeChecked()
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }),
+  )
+  await page.getByRole("button", { name: "Share draft" }).click()
+  const link = await page.getByRole("textbox", { name: "Share link" }).inputValue()
+  expect(link).not.toContain("private-project")
+  await page.goto(link)
+  await page.reload()
+  await expect(output).toContainText("Hello Solid.")
+  await expect(editor).toHaveValue(/\*\*\{\{framework\}\}\*\*/)
+  await expect(page.getByRole("radio", { name: "pnpm", exact: true })).toBeChecked()
+  const download = page.waitForEvent("download")
+  await page.getByRole("button", { name: "Download starter" }).click()
+  expect((await download).suggestedFilename()).toBe("docs-playground.zip")
+  expect(errors).toEqual([])
+})
+
+test("the Chinese playground adapts to a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 })
+  await page.emulateMedia({ colorScheme: "dark" })
+  await openSite(page, "/zh-CN/playground/?source=template&framework=react")
+  const output = page.getByRole("region", { name: "编译结果" })
+  await expect(output.getByRole("heading", { name: "在 React 中安装" })).toHaveCount(2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
