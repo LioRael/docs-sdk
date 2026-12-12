@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Choose who owns the route, the rendering and the publication."
+description: "Choose a Site, Framework or Reader integration based on who handles routing, layout and rendering in your app."
 ---
 
 # Choosing an approach

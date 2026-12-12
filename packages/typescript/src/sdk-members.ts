@@ -10,16 +10,23 @@ export interface SdkMember {
 }
 
 // Barrel exports often resolve to the same symbol. Keep the cache scoped to the consumer Program.
-const memberCache = new WeakMap<ts.TypeChecker, WeakMap<ts.Symbol, SdkMember[]>>()
+const memberCache = new WeakMap<
+  ts.TypeChecker,
+  {
+    members: WeakMap<ts.Symbol, SdkMember[]>
+    labels: WeakMap<ts.Node, { type: ts.Type; text: string }>
+  }
+>()
 
 /** Describe SDK-owned fields without expanding host platform types or recursive objects. */
 export function sdkMembers(checker: ts.TypeChecker, symbol: ts.Symbol): SdkMember[] {
   let cached = memberCache.get(checker)
   if (!cached) {
-    cached = new WeakMap()
+    cached = { members: new WeakMap(), labels: new WeakMap() }
     memberCache.set(checker, cached)
   }
-  const existing = cached.get(symbol)
+  const { members, labels } = cached
+  const existing = members.get(symbol)
   if (existing) return existing
   const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0]
   if (!declaration) return []
@@ -41,8 +48,18 @@ export function sdkMembers(checker: ts.TypeChecker, symbol: ts.Symbol): SdkMembe
       : checker.getTypeOfSymbolAtLocation(symbol, declaration)
   const rows = new Map<string, SdkMember>()
   const active = new Set<ts.Type>()
-  const typeText = (value: ts.Type, at: ts.Node) =>
-    checker.typeToString(value, at, ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope)
+  // One declaration can be instantiated with different type arguments.
+  function typeText(value: ts.Type, at: ts.Node) {
+    const label = labels.get(at)
+    if (label?.type === value) return label.text
+    const text = checker.typeToString(
+      value,
+      at,
+      ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope,
+    )
+    labels.set(at, { type: value, text })
+    return text
+  }
 
   function record(
     path: string,
@@ -144,7 +161,7 @@ export function sdkMembers(checker: ts.TypeChecker, symbol: ts.Symbol): SdkMembe
   }
 
   visit(type, "", 0)
-  const members = [...rows.values()]
-  cached.set(symbol, members)
-  return members
+  const result = [...rows.values()]
+  members.set(symbol, result)
+  return result
 }

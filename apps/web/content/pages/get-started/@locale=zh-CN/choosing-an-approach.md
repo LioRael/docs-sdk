@@ -1,5 +1,5 @@
 ---
-description: "根据路由、渲染和发布由谁负责，选择合适的方式。"
+description: "根据应用中路由、布局和渲染的归属，选择 Site、Framework 或 Reader。"
 ---
 
 # 选择接入方式

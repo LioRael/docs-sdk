@@ -1,10 +1,15 @@
 import { inlineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { defineCollection } from "@docs-sdk-dev/core/authoring"
-import { createCompiler, markdown } from "@docs-sdk-dev/core"
-import { defineTemplate } from "@docs-sdk-dev/core/authoring"
-import { buildSearchIndex, indexSearchRecords, evaluateRetrieval } from "@docs-sdk-dev/core"
+import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import {
+  buildSearchIndex,
+  createCompiler,
+  evaluateRetrieval,
+  indexSearchRecords,
+  markdown,
+  searchRecords,
+} from "@docs-sdk-dev/core"
 import { splitSearchIndex, createSearch, queryTerms, tokenize } from "@docs-sdk-dev/reader/search"
 
 const template = defineTemplate<{ body: string; props: string }>({
@@ -66,6 +71,37 @@ test("tokenize splits words in any script and camelCase identifiers", () => {
     "propriétés",
     "x1",
   ])
+})
+
+test("index length includes each weighted occurrence and each camelCase part", () => {
+  const index = indexSearchRecords([
+    {
+      ...searchRecords(documents)[0]!,
+      title: "Open",
+      heading: "defaultOpen",
+      description: "Open by default",
+      text: "defaultOpen open",
+    },
+  ])
+  const entry = index.entries[0]!
+  assert.deepEqual({ ...entry.terms }, { open: 10, defaultopen: 4, default: 6, by: 2 })
+  assert.equal(entry.length, 22)
+})
+
+test("query filtering combines a document selector or condition with the requested edition", () => {
+  const entries = buildSearchIndex(documents).entries.map((entry) => ({
+    ...entry,
+    when: { mode: "advanced" },
+  }))
+  const engine = createSearch({ schemaVersion: 1, entries })
+  const context = { locale: "en" }
+  assert.deepEqual(engine.query("defaultOpen", { context }).results, [])
+  const advanced = engine.query("defaultOpen", { context: { ...context, mode: "advanced" } })
+  assert.deepEqual(
+    advanced.results.map((hit) => hit.document),
+    ["document:components/widget@locale=en"],
+  )
+  assert.deepEqual(engine.query("defaultOpen", { context, acceptDocument: () => true }), advanced)
 })
 
 test("results are ranked, edition-filtered and carry IDs, routes and sources", () => {
@@ -323,8 +359,7 @@ test("a result points at the subheading that shares the query's words, keeping t
   assert.ok(!("subheadings" in intro!), "results do not carry the whole heading list")
 })
 
-test("a locale's index answers that locale's searches exactly as the full index does", async () => {
-  const { splitSearchIndex } = await import("@docs-sdk-dev/reader/search")
+test("a locale's index answers that locale's searches exactly as the full index does", () => {
   const full = buildSearchIndex(documents)
   const split = splitSearchIndex(full)
   assert.deepEqual([...split.keys()], ["en", "fr"])
@@ -350,7 +385,6 @@ test("CJK queries find the same localized heading through Agent ranking and depl
   const { createStaticSearchClient } = await import("@zbsearch/static")
   const { searchFields } = await import("@docs-sdk-dev/web/search-contract")
   const { searchFiles } = await import("@docs-sdk-dev/site/adapter")
-  const { searchRecords } = await import("@docs-sdk-dev/core")
   const { closestSubheading } = await import("@docs-sdk-dev/reader/search")
   for (const [locale, title, question] of [
     ["zh-TW", "管理用戶權限", "權限"],
@@ -405,7 +439,6 @@ test("the reader can still match a whole CJK term in an older published index", 
 })
 
 test("site records and agent ranking share one block-code policy while inline names remain searchable", async () => {
-  const { searchRecords } = await import("@docs-sdk-dev/core")
   const docs = await createCompiler(async () => ({ text: "", revision: "r" })).collection(
     collection,
     [
@@ -449,7 +482,7 @@ test("site records and agent ranking share one block-code policy while inline na
 })
 
 test("warm search extraction reuses exact bodies while metadata, policy and membership stay current", async () => {
-  const { createSearchRecordBuilder, searchRecords } = await import("@docs-sdk-dev/core")
+  const { createSearchRecordBuilder } = await import("@docs-sdk-dev/core")
   const builder = createSearchRecordBuilder()
   const edited = structuredClone(documents)
   const record = edited[0]!
@@ -466,7 +499,7 @@ test("warm search extraction reuses exact bodies while metadata, policy and memb
   assert.ok(included.some((entry) => entry.text.includes("needle()")))
   assert.deepEqual(builder.records([]), [])
   const empty = builder.stats()
-  builder.records(edited)
+  builder.records(documents)
   assert.equal(builder.stats().parsed - empty.parsed, cold.parsed)
 })
 
@@ -503,29 +536,54 @@ test("constructor remains a numeric search term after full and sharded publicati
   }
 })
 
-test("cached assemblies reuse the parser's search text only for the exact unmodified section", async () => {
-  const { cloneCompiledDocument, createCompiler, searchRecords, createSearchRecordBuilder } =
-    await import("@docs-sdk-dev/core")
-  const text =
-    "## Options\n\n![A diagram](icon.png) and `inlineValue`.\n\n```ts\nblockIdentifier()\n```"
-  const compiler = createCompiler(async () => ({ revision: "test", text }))
-  const original = await compiler.page({
-    scope: "guide",
-    id: "test",
-    title: "Test",
-    file: "input.md",
+test("a subset keeps the collection vocabulary when matching subheadings", () => {
+  const entry = buildSearchIndex(documents).entries[0]!
+  const engine = createSearch({
+    schemaVersion: 1,
+    entries: [
+      {
+        ...entry,
+        terms: { constructor: 2 },
+        length: 2,
+        subheadings: [{ anchor: "config", text: "Configuration" }],
+      },
+    ],
+    collection: {
+      entries: 2,
+      averageLength: 2,
+      frequency: { constructor: 1, configuration: 1 },
+    },
   })
-  const copy = cloneCompiledDocument(original)
-  const builder = createSearchRecordBuilder()
-  for (const policy of ["include", "exclude"] as const) {
-    const expected = searchRecords([structuredClone(copy)], policy)
-    assert.deepEqual(builder.records([copy], policy), expected)
+  const [result] = engine.query("constructor config").results
+  assert.equal(result?.subheading, "Configuration")
+  assert.equal(result?.score, 0.9531)
+})
+
+test("cached assemblies reuse the parser's search text only for the exact unmodified section", async () => {
+  const { cloneCompiledDocument, createSearchRecordBuilder } = await import("@docs-sdk-dev/core")
+  for (const text of [
+    "A plain  paragraph\ncontinued on the next line.\n",
+    "## Options\n\n![A diagram](icon.png) and `inlineValue`.\n\n```ts\nblockIdentifier()\n```",
+  ]) {
+    const compiler = createCompiler(async () => ({ revision: "test", text }))
+    const original = await compiler.page({
+      scope: "guide",
+      id: "test",
+      title: "Test",
+      file: "input.md",
+    })
+    const copy = cloneCompiledDocument(original)
+    const builder = createSearchRecordBuilder()
+    for (const policy of ["include", "exclude"] as const) {
+      const expected = searchRecords([structuredClone(copy)], policy)
+      assert.deepEqual(builder.records([copy], policy), expected)
+    }
+    assert.deepEqual(builder.stats(), { reused: 2, parsed: 0 })
+    copy.sections[0]!.artifacts[0]!.markdown += "\n\nChanged words."
+    assert.match(builder.records([copy])[0]!.text, /Changed words/)
+    assert.doesNotMatch(builder.records([original])[0]!.text, /Changed words/)
+    assert.equal(builder.stats().parsed, 1)
   }
-  assert.deepEqual(builder.stats(), { reused: 2, parsed: 0 })
-  copy.sections[0]!.artifacts[0]!.markdown += "\n\nChanged words."
-  assert.match(builder.records([copy])[0]!.text, /Changed words/)
-  assert.doesNotMatch(builder.records([original])[0]!.text, /Changed words/)
-  assert.equal(builder.stats().parsed, 1)
 })
 
 test("result highlighting marks query words as ranking matches them", async () => {
@@ -538,6 +596,7 @@ test("result highlighting marks query words as ranking matches them", async () =
   // camelCase parts match on their own; adjacent matches join into one mark.
   assert.deepEqual(marked("Set defaultOpen to start expanded", "open"), ["Open"])
   assert.deepEqual(marked("Set defaultOpen", "default open"), ["defaultOpen"])
+  assert.deepEqual(marked("🎛 openV2ÉtéCache", "V2 cache"), ["V2", "Cache"])
   // Words of four or more letters mark the start of longer words; shorter ones match whole words only.
   assert.deepEqual(marked("Validation and validity", "valid"), ["Valid", "valid"])
   assert.deepEqual(marked("Caching and cat", "cat"), ["cat"])

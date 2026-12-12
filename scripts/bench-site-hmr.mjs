@@ -6,6 +6,7 @@ import { arch, cpus, platform, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { chromium } from "@playwright/test"
+import { summarize } from "./bench-samples.mjs"
 
 const checkouts = process.argv.slice(2).map((path) => resolve(path))
 if (checkouts.length !== 2)
@@ -17,19 +18,12 @@ const route = "/guide/part-0/page-0/"
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-hmr-"))
 const original =
   "# Guide\n\nA measured reading workload.\n\n## Install\n\n```ts\nconfigure({ enabled: true })\n```\n\nInitial file contents.\n"
-const hosts = []
+/** @type {Array<() => Promise<void>>} */
+const stopHosts = []
+/** @type {import("@playwright/test").Browser | undefined} */
 let browser
 
-function summary(samples) {
-  const sorted = [...samples].sort((left, right) => left - right)
-  return {
-    min: sorted[0],
-    median: sorted[Math.floor(sorted.length / 2)],
-    max: sorted.at(-1),
-    samples,
-  }
-}
-
+/** @param {string} root */
 async function fixture(root) {
   for (let part = 0; part < 5; part++) {
     const folder = join(root, "content/pages/guide", "part-" + part)
@@ -46,7 +40,12 @@ async function fixture(root) {
   )
 }
 
-async function start(checkout, index) {
+/**
+ * @param {import("@playwright/test").Browser} browser
+ * @param {string} checkout
+ * @param {number} index
+ */
+async function start(browser, checkout, index) {
   const root = join(scratch, String(index))
   await fixture(root)
   const started = performance.now()
@@ -55,21 +54,19 @@ async function start(checkout, index) {
     [join(checkout, "packages/cli/dist/cli.js"), "dev", "--root", root, "--port", "0"],
     { stdio: ["ignore", "ignore", "pipe"] },
   )
-  const host = {
-    checkout,
-    child,
-    exited: once(child, "close"),
-    file: join(root, "content/pages/guide/part-0/page-0.md"),
-    log: [],
-    visible: [],
-    build: [],
-  }
-  hosts.push(host)
+  const exited = once(child, "close")
+  stopHosts.push(async () => {
+    child.kill("SIGTERM")
+    await exited
+  })
+  /** @type {string[]} */
+  const log = []
   const lines = createInterface({ input: child.stderr })
+  /** @type {string} */
   const origin = await new Promise((accept, reject) => {
-    const timeout = setTimeout(() => reject(new Error(host.log.join("\n"))), 30_000)
+    const timeout = setTimeout(() => reject(new Error(log.join("\n"))), 30_000)
     lines.on("line", (line) => {
-      host.log.push(line)
+      log.push(line)
       const url = /Serving .* at (http:\/\/[^ ]+)\. Watching/.exec(line)?.[1]
       if (url) {
         clearTimeout(timeout)
@@ -78,23 +75,38 @@ async function start(checkout, index) {
     })
     child.once("exit", () => {
       clearTimeout(timeout)
-      reject(new Error(host.log.join("\n")))
+      reject(new Error(log.join("\n")))
     })
   })
-  host.readyMs = +(performance.now() - started).toFixed(2)
-  host.context = await browser.newContext()
-  host.page = await host.context.newPage()
-  const connected = host.page.waitForResponse(
-    (response) => response.url() === origin + "/__docs/events",
-  )
-  await host.page.goto(origin + route, { waitUntil: "load" })
+  const readyMs = +(performance.now() - started).toFixed(2)
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const connected = page.waitForResponse((response) => response.url() === origin + "/__docs/events")
+  await page.goto(origin + route, { waitUntil: "load" })
   await connected
-  await host.page.getByText("Initial file contents.").waitFor()
+  await page.getByText("Initial file contents.").waitFor()
+  /** @type {number[]} */
+  const visible = []
+  /** @type {number[]} */
+  const build = []
+  return {
+    checkout,
+    page,
+    log,
+    readyMs,
+    visible,
+    build,
+    file: join(root, "content/pages/guide/part-0/page-0.md"),
+  }
 }
 
+/**
+ * @param {Awaited<ReturnType<typeof start>>} host
+ * @param {string} marker
+ */
 async function edit(host, marker) {
   await host.page.evaluate(() => {
-    window.docsBenchmarkSentinel = true
+    Object.assign(window, { docsBenchmarkSentinel: true })
   })
   const before = host.log.length
   const started = performance.now()
@@ -105,7 +117,12 @@ async function edit(host, marker) {
     { polling: "raf" },
   )
   const visible = +(performance.now() - started).toFixed(2)
-  assert.equal(await host.page.evaluate(() => window.docsBenchmarkSentinel), true)
+  assert.equal(
+    await host.page.evaluate(
+      () => "docsBenchmarkSentinel" in window && window.docsBenchmarkSentinel === true,
+    ),
+    true,
+  )
   const receipt = host.log
     .slice(before)
     .find((line) => line.startsWith(`Built ${pageCount} pages in `))
@@ -116,7 +133,9 @@ async function edit(host, marker) {
 
 try {
   browser = await chromium.launch()
-  for (const [index, checkout] of checkouts.entries()) await start(checkout, index)
+  const hosts = []
+  for (const [index, checkout] of checkouts.entries())
+    hosts.push(await start(browser, checkout, index))
   // Warm each host once, then alternate order. Every edit produces a fresh revision in each fixture.
   for (let round = 0; round <= repetitions; round++) {
     for (const index of round % 2 ? [1, 0] : [0, 1]) {
@@ -141,8 +160,8 @@ try {
         results: hosts.map(({ checkout, readyMs, visible, build }) => ({
           checkout,
           readyMs,
-          saveToTextMs: summary(visible),
-          serverBuildMs: summary(build),
+          saveToTextMs: summarize(visible),
+          serverBuildMs: summarize(build),
         })),
       },
       null,
@@ -150,11 +169,10 @@ try {
     ),
   )
 } finally {
-  for (const host of hosts) {
-    await host.context?.close()
-    host.child.kill("SIGTERM")
-    await host.exited
+  try {
+    await browser?.close()
+  } finally {
+    await Promise.all(stopHosts.map((stop) => stop()))
+    await rm(scratch, { recursive: true, force: true })
   }
-  await browser?.close()
-  await rm(scratch, { recursive: true, force: true })
 }

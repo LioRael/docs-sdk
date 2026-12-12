@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { createProjectionCache } from "@docs-sdk-dev/core"
 import { defineAccess } from "@docs-sdk-dev/core/access"
 import {
   capture,
@@ -416,4 +417,32 @@ test("cached collections discover sibling edition declarations once per unchange
       ["roomy", "roomy"],
     )
   assert.deepEqual(assemblies.collectionStats(), { reused: 4, compiled: 4 })
+})
+
+test("a shared Markdown projection cannot bypass a collection's declared asset inputs", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/collection-assets-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"), { recursive: true })
+  await writeFile(join(root, "content/card.txt"), "Card")
+  const projections = createProjectionCache()
+  async function compile(inputs: string[]) {
+    await writeFile(
+      join(root, "docs.config.ts"),
+      `import { defineSource } from "@docs-sdk-dev/core/sources"
+      export default { collections: [{
+        id: "cards", scope: "cards", template: { id: "card", source: "docs.config.ts",
+          sections: [{ id: "body", build: () => ({ markdown: "[Card](content/card.txt)", source: "docs.config.ts" }) }] },
+        from: defineSource({
+          sourceId: "cards", inputs: ${JSON.stringify(inputs)}, cache: { version: "1", inputs: "context" },
+          async load() { return { records: [{ id: "one", title: "One", data: {} }] } },
+        }),
+      }] }`,
+    )
+    const snapshot = await capture(root)
+    return project(snapshot, await loadProject(root, snapshot), undefined, projections).compile()
+  }
+  const [card] = await compile(["content/card.txt"])
+  assert.match(card!.sections[0]!.artifacts[0]!.markdown, /resource-assets\/authored/)
+  await assert.rejects(compile([]), { code: "DOCS_REFERENCE_UNKNOWN" })
 })

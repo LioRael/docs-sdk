@@ -1,7 +1,9 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {
+  clientLabelKeys,
   englishLabels,
+  readClientLabels,
   fill,
   labelsFor,
   resolveThemeLabels,
@@ -13,6 +15,13 @@ import { dirname, join } from "node:path"
 import { compileWebPublication } from "../packages/node/src/web-publication.js"
 import { capture, loadProject } from "../packages/node/src/project.js"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+
+test("browser defaults match every client label without a page payload", () => {
+  assert.deepEqual(
+    readClientLabels(),
+    Object.fromEntries(clientLabelKeys.map((key) => [key, englishLabels[key]])),
+  )
+})
 
 test("labels come from the project's overrides, then the built-in language, then English", () => {
   assert.equal(labelsFor("en").onThisPage, "On this page")

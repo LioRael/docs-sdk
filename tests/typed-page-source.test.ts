@@ -32,6 +32,40 @@ async function fixture(t: TestContext) {
   return { root, put, compile }
 }
 
+test("declarations combine document preferences with project availability in translated guides", async (t) => {
+  const { root, put } = await fixture(t)
+  await put(
+    "docs.config.ts",
+    `export default {
+      dimensions: {
+        locale: { values: ["en", "zh-CN"], default: "en", derivation: { from: "en" } },
+        framework: { kind: "preference", values: ["solid", "react"], default: "solid" }
+      }
+    }`,
+  )
+  await put(
+    "content/pages/install.md",
+    `---
+dimensions: { locale: en }
+dimensionDefinitions:
+  task: { kind: preference, values: [new, existing], default: new }
+---
+# Install
+
+:::when{task="existing"}
+Use your current project.
+:::
+`,
+  )
+  await put(
+    "content/pages/react.md",
+    "---\ndimensions: { locale: en }\navailability: { framework: react }\n---\n# React\n",
+  )
+  const declarations = await generateProjectDeclarations(root)
+  assert.match(declarations, /"framework": "react" \| "solid"/)
+  assert.match(declarations, /"task": "existing" \| "new"/)
+})
+
 test("zero-config authoring combines Markdown, MDX, JSON, semantic TS and native TSX through one discovery", async (t) => {
   const { put, compile } = await fixture(t)
   await put("content/index.md", "# Documentation\n\nStart here.")

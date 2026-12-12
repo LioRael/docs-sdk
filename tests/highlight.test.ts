@@ -121,8 +121,38 @@ test("adjacent code spans share markup only when both appearance modes match", (
   const a = { text: "export ", light: "#d73a49", dark: "#f97583" }
   const b = { ...a, text: "type " }
   const c = { ...a, text: "<&>", dark: "#b392f0" }
-  const html = highlightLine([a, b, c], true)
+  const indent = { ...c, text: "  \t" }
+  const html = highlightLine([indent, a, b, c], true)
+  assert.ok(html.startsWith(indent.text + "<span"))
   assert.match(html, /data-docs-token="3">export type <\/span>/)
   assert.match(html, /--docs-token-dark:#b392f0[^>]*>&lt;&amp;&gt;</)
-  assert.equal(text(html), "export type <&>")
+  assert.equal(text(html), indent.text + "export type <&>")
+})
+
+test("large listings retain the source and only defer plain, shared-palette syntax runs", () => {
+  const code = 'export const label = "👋 你好 &amp; &lt;tag&gt;"\n'
+  const fence = `<pre><code class="language-ts">${code.repeat(16)}</code></pre>`
+  const html = fence.repeat(32)
+  const compact = { sharedPalette: true, deferTokens: true }
+  const render = (input: string) => highlightHtml(input, undefined, undefined, true, compact)
+  const full = highlightHtml(html, undefined, undefined, true, { sharedPalette: true })
+  const out = render(html)
+  assert.equal(text(out), text(full))
+  assert.equal(out.match(/data-docs-tokens=/g)?.length, 30)
+  assert.equal(out.match(/data-highlighted/g)?.length, 2)
+  assert.ok(out.length < full.length / 2)
+  assert.ok(!out.includes("<tag>"))
+  assert.doesNotMatch(render(fence), /data-docs-tokens=/)
+  assert.match(render(fence.replace(code.repeat(16), code.repeat(480))), /data-docs-tokens=/)
+  assert.doesNotMatch(full, /data-docs-tokens=/)
+  assert.doesNotMatch(
+    highlightHtml(
+      html,
+      undefined,
+      { light: "github", dark: "github", lineNumbers: true },
+      true,
+      compact,
+    ),
+    /data-docs-tokens=/,
+  )
 })

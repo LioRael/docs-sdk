@@ -1,11 +1,11 @@
 ---
 dimensions: { locale: en }
-description: "Give readers a separate canonical route for each supported translation or release."
+description: "Set up internationalization (i18n) and versioning with a canonical route for each translation and release."
 ---
 
 # Publish languages and versions
 
-Keep a stable document identity across editions. These two files both publish the document `cli/install` with a different language context and canonical route.
+For localization, give each translation its own language directory and keep the same document ID across editions. These two files both publish the document `cli/install` with a different language context and canonical route.
 
 ```text
 content/pages/cli/install.md

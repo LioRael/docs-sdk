@@ -85,13 +85,19 @@ try {
     packed.map((pkg) => pkg.name).sort(),
     packages.map((name) => "@docs-sdk-dev/" + name).sort(),
   )
-  for (const name of ["core", "reader", "linker", "node", "web", "solid"]) {
+  for (const name of ["core", "reader", "linker", "node", "web", "solid", "site"]) {
     const pkg = packed.find((entry) => entry.name === "@docs-sdk-dev/" + name)!
     const guides = pkg.files.filter(({ path }) => path.startsWith("docs/"))
     assert.ok(
       guides.some(({ path }) => path === "docs/index.md"),
       pkg.name,
     )
+    if (name === "site")
+      for (const path of ["docs/site/authoring.md", "docs/zh-CN/site/authoring.md"])
+        assert.ok(
+          guides.some((guide) => guide.path === path),
+          path,
+        )
     assert.ok(
       pkg.files.every(({ path }) => !path.startsWith("skills/")),
       pkg.name,
@@ -124,6 +130,13 @@ try {
             pkg.name + " packs retired implementation " + name + extension,
           )
         }
+      }
+      if (pkg.name === "@docs-sdk-dev/site") {
+        for (const entry of ["workbench", "dev-toolbar"]) {
+          assert.ok(paths.includes(`dist/${entry}-client.js`))
+          assert.ok(!paths.includes(`assets/${entry}.tsx`))
+        }
+        assert.ok(paths.includes("assets/dev-toolbar.css"))
       }
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
@@ -257,6 +270,12 @@ try {
 
   await createProject(app)
   install(app, packages)
+  const sitePackage = join(app, "node_modules/@docs-sdk-dev/site")
+  const siteRelease = JSON.parse(await readFile(join(sitePackage, "package.json"), "utf8"))
+  const siteIndex = await readFile(join(sitePackage, "docs/index.md"), "utf8")
+  assert.ok(siteIndex.includes(`(@docs-sdk-dev/site ${siteRelease.version})`))
+  assert.ok(siteIndex.includes("(./site/authoring.md)"))
+  assert.ok(siteIndex.includes("(./zh-CN/site/authoring.md)"))
   run(
     process.execPath,
     [
@@ -330,8 +349,15 @@ try {
   )
   for (const route of ["guide/preview", "reference/preview"]) {
     const html = await readFile(join(previewHost, "dist/site", route, "index.html"), "utf8")
-    assert.match(html, /Native Solid counter/)
+    assert.match(html, /<button[^>]*>Installed preview<\/button>/)
+    // A generated page may still derive its SEO metadata from the portable projection.
+    assert.doesNotMatch(html.slice(html.indexOf("<body")), /Native Solid counter/)
     assert.match(html, /data-docs-example-variants/)
+    const markdown = await readFile(
+      join(previewHost, "dist/site/content", route, "index.md"),
+      "utf8",
+    )
+    assert.match(markdown, /Native Solid counter/)
   }
   assert.match(
     await readFile(join(previewHost, "dist/site/content/guide/preview/index.md"), "utf8"),

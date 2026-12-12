@@ -66,6 +66,7 @@ export const verificationOperations: readonly HostOperation[] = [
       )
       return {
         ...source,
+        status: report.findings.some((item) => item.severity === "error") ? "fail" : source.status,
         diagnostics: [...source.diagnostics, ...report.findings],
         site: {
           status: report.status,

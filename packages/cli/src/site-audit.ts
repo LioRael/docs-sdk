@@ -1,6 +1,6 @@
 import type { MetadataDiagnostic, ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 import { parse, type DefaultTreeAdapterTypes } from "parse5"
-import { createReader, type Context, type Manifest } from "@docs-sdk-dev/reader"
+import { createReader, sharedPageContext, type Context, type Manifest } from "@docs-sdk-dev/reader"
 
 function elementsOf(text: string) {
   const elements: DefaultTreeAdapterTypes.Element[] = []
@@ -18,6 +18,38 @@ const textOf = (element: DefaultTreeAdapterTypes.Element) =>
     .flatMap((node) => ("value" in node ? [node.value] : []))
     .join("")
     .trim()
+
+function decode(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+const routeOf = (path: string) => path.replace(/\/index\.html$/, "/").replace(/\/?$/, "/")
+
+function pageProblem(
+  page: Manifest["documents"][number],
+  artifact: string,
+  code: string,
+  message: string,
+  line?: number,
+) {
+  return {
+    domain: "site",
+    severity: code === "DOCS_SITE_LINK" ? "error" : "warning",
+    code,
+    message,
+    location: {
+      document: page.key,
+      source: page.provenance[0]?.source,
+      dimensions: page.identity.dimensions,
+    },
+    related: page.provenance,
+    detail: { artifact, line },
+  }
+}
 
 export async function auditSite(
   manifest: Manifest,
@@ -54,6 +86,12 @@ export async function auditSite(
         ).contextPages
       : undefined
   const reader = contextPages && createReader(manifest, read)
+  const mount = manifest.basePath ?? ""
+  const pages = new Map(manifest.documents.map((page) => [page.route, page]))
+  const redirects = new Map(manifest.redirects?.map(({ from, to }) => [from, to]))
+  // Keep only the anchor index and unresolved fragments. Parsed HTML trees are large.
+  const targets = new Map<string, Set<string>>()
+  const fragments: { key: string; id: string; finding: ReturnType<typeof pageProblem> }[] = []
   for (const page of manifest.documents) {
     const file = page.route.slice(1) + "index.html"
     const elements = elementsOf(await read(file))
@@ -63,19 +101,8 @@ export async function auditSite(
         (el) =>
           el.tagName === "meta" && (attr(el, "name") === name || attr(el, "property") === name),
       )
-    const problem = (code: string, message: string, element?: DefaultTreeAdapterTypes.Element) => ({
-      domain: "site",
-      severity: "warning",
-      code,
-      message,
-      location: {
-        document: page.key,
-        source: page.provenance[0]?.source,
-        dimensions: page.identity.dimensions,
-      },
-      related: page.provenance,
-      detail: { artifact: file, line: element?.sourceCodeLocation?.startLine },
-    })
+    const problem = (code: string, message: string, element?: DefaultTreeAdapterTypes.Element) =>
+      pageProblem(page, file, code, message, element?.sourceCodeLocation?.startLine)
     for (const diagnostic of metadata?.diagnostics ?? [])
       findings.push(problem(diagnostic.code, diagnostic.message))
     for (const field of [
@@ -98,13 +125,79 @@ export async function auditSite(
     }
     if (elements.filter((el) => el.tagName === "title").length > 1)
       findings.push(problem("DOCS_SITE_METADATA_DUPLICATE", "Publish one title element."))
-    function checkHeadings(
-      sections: Manifest["documents"][number]["sections"],
+    const canonical = elements.find(
+      (el) => el.tagName === "link" && attr(el, "rel")?.split(/\s+/).includes("canonical"),
+    )
+    const href = attr(canonical, "href")
+    const url = href && URL.parse(href)
+    const origin = url && /^https?:$/.test(url.protocol) ? url.origin : "https://site.invalid"
+    const address = new URL(mount + page.route, origin)
+    function checkRendered(
       pageElements: readonly DefaultTreeAdapterTypes.Element[],
       artifact: string,
+      context?: Context,
     ) {
-      const anchors = new Set(pageElements.map((el) => attr(el, "id")).filter(Boolean))
-      for (const section of sections)
+      const projection = reader ? reader.projection(page.identity, context ?? {}) : page
+      const key = projection?.markdown ?? page.markdown
+      const anchors = new Set<string>()
+      const base = attr(
+        pageElements.find((el) => el.tagName === "base"),
+        "href",
+      )
+      const relativeTo = base ? (URL.parse(base, address) ?? address) : address
+      const seen = new Set<string>()
+      for (const el of pageElements) {
+        const id = attr(el, "id")
+        if (id) anchors.add(id)
+        if (el.tagName !== "a") continue
+        const name = attr(el, "name")
+        if (name) anchors.add(name)
+        const link = attr(el, "href")
+        if (
+          !link ||
+          seen.has(link) ||
+          attr(el, "rel")?.toLowerCase().split(/\s+/).includes("external")
+        )
+          continue
+        seen.add(link)
+        const target = URL.parse(link, relativeTo)
+        if (!target || target.origin !== origin) continue
+        if (mount && target.pathname !== mount && !target.pathname.startsWith(mount + "/")) continue
+        const path = decode(target.pathname.slice(mount.length))
+        const route = routeOf(path)
+        const redirected = redirects.get(route)
+        const destination = pages.get(redirected ?? route)
+        const line = el.sourceCodeLocation?.startLine
+        const broken = () =>
+          pageProblem(
+            page,
+            artifact,
+            "DOCS_SITE_LINK",
+            "Repair the internal link to " + link + ".",
+            line,
+          )
+        if (!destination) {
+          if (!redirected && has && !has(path.slice(1)) && !has(route.slice(1) + "index.html"))
+            findings.push(broken())
+          continue
+        }
+        const fragment = decode(target.hash.slice(1).split(":~:")[0]!)
+        if (!fragment || fragment.toLowerCase() === "top") continue
+        const params = target.searchParams
+        const selection = sharedPageContext(
+          destination.identity.dimensions,
+          params.get("pm"),
+          params,
+        )
+        const targetKey =
+          destination === page && link.startsWith("#")
+            ? key
+            : (reader?.projection(destination.identity, selection)?.markdown ??
+              destination.markdown)
+        fragments.push({ key: targetKey, id: fragment, finding: broken() })
+      }
+      targets.set(key, anchors)
+      for (const section of projection?.sections ?? [])
         for (const heading of section.headings ?? []) {
           if (anchors.has(heading.id)) continue
           const finding = problem(
@@ -115,13 +208,9 @@ export async function auditSite(
           findings.push(finding)
         }
     }
-    if (!page.availability || reader?.projection(page.identity, {}))
-      checkHeadings(page.sections, elements, file)
-    for (const alternate of contextPages?.[page.route] ?? []) {
-      const projection = reader!.projection(page.identity, alternate.context)
-      if (projection)
-        checkHeadings(projection.sections, elementsOf(await read(alternate.file)), alternate.file)
-    }
+    checkRendered(elements, file)
+    for (const alternate of contextPages?.[page.route] ?? [])
+      checkRendered(elementsOf(await read(alternate.file)), alternate.file, alternate.context)
     const title = elements.find((el) => el.tagName === "title")
     if (!title?.childNodes.some((n) => "value" in n && n.value.trim()))
       findings.push(problem("DOCS_SITE_TITLE", "Supply a readable HTML title.", title))
@@ -135,11 +224,6 @@ export async function auditSite(
       )
     if (!elements.some((el) => el.tagName === "h1"))
       findings.push(problem("DOCS_SITE_HEADING", "Provide a primary heading in the rendered page."))
-    const canonical = elements.find(
-      (el) => el.tagName === "link" && attr(el, "rel")?.split(/\s+/).includes("canonical"),
-    )
-    const href = attr(canonical, "href")
-    const url = href && URL.parse(href)
     if (
       (!url || !["https:", "http:"].includes(url.protocol)) &&
       !(metadata?.sources?.canonical && !metadata.metadata.canonical)
@@ -242,6 +326,8 @@ export async function auditSite(
         ),
       )
   }
+  for (const { key, id, finding } of fragments)
+    if (!targets.get(key)?.has(id)) findings.push(finding)
   const siteFinding = (code: string, message: string, artifact: string) => ({
     domain: "site",
     severity: "warning",

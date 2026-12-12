@@ -20,7 +20,15 @@ import {
 } from "@docs-sdk-dev/core"
 import { digest } from "@docs-sdk-dev/node/internal/artifacts"
 
-import { sha256, text, context, paths, buildRevisionPin, offset } from "./operations-schemas.js"
+import {
+  sha256,
+  text,
+  context,
+  paths,
+  buildRevisionPin,
+  offset,
+  retrievalCitation,
+} from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"
 import { searchIndex } from "./operations-publication-reader.js"
 
@@ -28,6 +36,26 @@ const searchInventoryPin = {
   ...sha256,
   description:
     "Verify the published manifest and search index against this retained artifact inventory SHA-256.",
+}
+
+/** Search and evaluation must run against the same selected editions, including implicit defaults. */
+function publicationSearch({
+  search,
+  manifest,
+  readText,
+}: Pick<Awaited<ReturnType<typeof searchIndex>>, "manifest" | "readText" | "search">) {
+  if (!manifest.dimensionDeclarations?.length && !manifest.documents.some((page) => page.when))
+    return search
+  const reader = createReader(manifest, readText)
+  return {
+    query(query: string, options: { context?: Context; limit?: number; offset?: number } = {}) {
+      return search.query(query, {
+        ...contextualSearch(manifest, reader, options.context ?? {}).options,
+        limit: options.limit,
+        offset: options.offset,
+      })
+    },
+  }
 }
 
 const searchResults: JsonSchema = {
@@ -58,19 +86,7 @@ const searchResults: JsonSchema = {
       snippet: { type: "string" },
       score: { type: "number" },
       rank: { type: "integer", minimum: 1 },
-      citation: {
-        type: "object",
-        required: ["revision", "document", "section", "route", "context", "sources"],
-        properties: {
-          revision: text,
-          inventoryRevision: sha256,
-          document: text,
-          section: text,
-          route: text,
-          context,
-          sources: paths,
-        },
-      },
+      citation: retrievalCitation,
     },
   },
 }
@@ -160,23 +176,7 @@ export function evaluatePublishedRetrieval(
     search,
   }: Pick<Awaited<ReturnType<typeof searchIndex>>, "manifest" | "readText" | "search">,
 ) {
-  const reader = manifest.dimensionDeclarations?.length
-    ? createReader(manifest, readText)
-    : undefined
-  return evaluateRetrieval(
-    dataset,
-    reader
-      ? {
-          query(query, options) {
-            const requested = options?.context ?? {}
-            return search.query(query, {
-              ...contextualSearch(manifest, reader, requested).options,
-              limit: options?.limit,
-            })
-          },
-        }
-      : search,
-  )
+  return evaluateRetrieval(dataset, publicationSearch({ manifest, readText, search }))
 }
 
 export const retrievalOperations: readonly HostOperation[] = [
@@ -248,11 +248,8 @@ export const retrievalOperations: readonly HostOperation[] = [
         throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", {
           field: "input.limit",
         })
-      const { search, receipt, manifest, readText } = await searchIndex(
-        host,
-        expectedBuildRevision,
-        expectedInventoryRevision,
-      )
+      const publication = await searchIndex(host, expectedBuildRevision, expectedInventoryRevision)
+      const { receipt } = publication
       context ??= {}
       const scope = digest(
         canonicalJson([
@@ -273,13 +270,11 @@ export const retrievalOperations: readonly HostOperation[] = [
         if (!match || match[1] !== scope) throw invalid()
         offset = Number(match[2])
       }
-      const filters =
-        manifest.dimensionDeclarations?.length &&
-        (Object.keys(context).length ||
-          manifest.documents.some((page) => page.availability || page.contextVariants?.length))
-          ? contextualSearch(manifest, createReader(manifest, readText), context).options
-          : { context }
-      const found = search.query(query, { ...filters, offset, limit: limit + 1 })
+      const found = publicationSearch(publication).query(query, {
+        context,
+        offset,
+        limit: limit + 1,
+      })
       if (offset && !found.results.length) throw invalid()
       return {
         ...found,
@@ -424,13 +419,8 @@ export const retrievalOperations: readonly HostOperation[] = [
       const runRoot = run ? resolve(projectRoot, ".docs-sdk", run) : projectRoot
       if (run && (await realpath(runRoot)) !== runRoot)
         throw new DocsError("DOCS_RUN_DIRECTORY", "Expected a local private build directory.")
-      const {
-        search,
-        receipt,
-        manifest,
-        readText,
-        path: indexPath,
-      } = await searchIndex({ root: runRoot }, undefined, expectedInventoryRevision)
+      const publication = await searchIndex({ root: runRoot }, undefined, expectedInventoryRevision)
+      const { receipt, path: indexPath } = publication
       if (expectedIndexRevision && expectedIndexRevision !== receipt.indexRevision)
         throw new DocsError(
           "DOCS_EVAL_REVISION",
@@ -451,9 +441,9 @@ export const retrievalOperations: readonly HostOperation[] = [
           "Each answer needs at least one text or citation assertion.",
           { source: dataset },
         )
-      const retrieval = evaluatePublishedRetrieval(
+      const retrieval = evaluateRetrieval(
         threshold === undefined ? tasks : { ...tasks, minimumRecall: threshold },
-        { manifest, readText, search },
+        publicationSearch(publication),
       )
       let submission: EvaluationAnswers | undefined
       let answersRevision: string | undefined

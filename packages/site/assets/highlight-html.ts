@@ -1,4 +1,4 @@
-import { numberCodeLines } from "./code-lines.ts"
+import { encode, numberCodeLines } from "./code-lines.ts"
 import {
   annotatedCodeLines,
   codeAnnotationAttribute,
@@ -14,8 +14,8 @@ import {
   type ProjectedCodeBlock,
 } from "@docs-sdk-dev/node/internal/web-serving"
 import {
+  compactTokens,
   defaults,
-  encode,
   highlight,
   highlightLine,
   pieceHtml,
@@ -99,6 +99,7 @@ export function highlightHtml(
     blocks?: readonly ProjectedCodeBlock[]
     source?: string
     sharedPalette?: boolean
+    deferTokens?: boolean
   },
 ) {
   if (
@@ -110,8 +111,14 @@ export function highlightHtml(
   const sharedPalette = annotate?.sharedPalette ?? false
   let offset = 0
   const output: string[] = []
-  for (const block of annotate?.blocks ?? scanProjection(html)) {
-    const rendered = render(block)
+  const blocks = annotate?.blocks ?? scanProjection(html)
+  // Large reference pages can otherwise spend most of their DOM on offscreen syntax spans.
+  const defer = annotate?.deferTokens && sharedPalette && html.length >= 16_384
+  for (const [index, block] of blocks.entries()) {
+    const rendered = render(
+      block,
+      !!defer && ((blocks.length >= 24 && index >= 2) || block.code.length >= 8_192),
+    )
     if (rendered == null) continue
     output.push(html.slice(offset, block.start), rendered)
     offset = block.end
@@ -120,7 +127,10 @@ export function highlightHtml(
   output.push(html.slice(offset))
   return output.join("")
 
-  function render({ code, language, twoslash, start, end, lines }: ProjectedCodeBlock) {
+  function render(
+    { code, language, twoslash, start, end, lines }: ProjectedCodeBlock,
+    compact: boolean,
+  ) {
     if (lines) {
       const tokens = language && tokenize(code, language, options)
       if (!tokens) return
@@ -166,8 +176,13 @@ export function highlightHtml(
     }
     const trailing = code.endsWith("\n") ? "\n" : ""
     const source = trailing ? code.slice(0, -1) : code
-    const highlighted = language ? highlight(source, language, options, sharedPalette) : null
     const numbered = options.lineNumbers && (!uiSdk || defaultCodeLineNumbers(language, source))
+    if (compact && language && !numbered && !twoslash) {
+      const runs = compactTokens(code, language, options)
+      if (runs)
+        return `<pre data-docs-tokens="${runs}"><code class="language-${language}">${encode(code)}</code></pre>`
+    }
+    const highlighted = language ? highlight(source, language, options, sharedPalette) : null
     if (highlighted === null && !numbered) return undefined
     const rendered = highlighted === null ? encode(code) : highlighted + trailing
     if (!numbered)

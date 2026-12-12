@@ -448,6 +448,8 @@
       transparent
     );
   }
+  /* Reserve space before copy mounts so wrapped listings keep deep links in view. */
+  [data-docs-code-frame] > pre[data-docs-code-text]:first-child code,
   [data-docs-code-frame]:has(> .code-copy-float) > pre code {
     padding-inline-end: calc(var(--code-inset) + 40px);
   }

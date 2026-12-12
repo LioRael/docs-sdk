@@ -14,7 +14,8 @@ import { renderIslandPreview } from "@docs-sdk-dev/web/island-preview"
 import { checkRenderedContent } from "@docs-sdk-dev/web/content-anchors"
 import { createContextBridge, type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import { ExamplePreviewFrame, renderArtifact } from "@docs-sdk-dev/solid/render"
-import { renderToString } from "@solidjs/web"
+import { renderToString, ssr } from "@solidjs/web"
+import type { JSX } from "@solidjs/web"
 import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
 import baseTheme from "virtual:docs-theme"
 import renderMath from "virtual:docs-math"
@@ -25,10 +26,13 @@ import { ExampleToolIcon } from "./example-tool-icon.tsx"
 import { frameCodeHtml, highlightHtml } from "./highlight-html.ts"
 import {
   exampleInstallationOutline,
+  exampleSnapshotOnlyMarkup,
   insertExampleStatus,
   linkArticleHeadings,
   prepareExampleFrames,
   scrollableTables,
+  stripExampleFallback,
+  usesSnapshotInsteadOfCopy,
 } from "./render-html.ts"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 import type { resolvePageState } from "./render-page-state.ts"
@@ -241,6 +245,7 @@ export function createArtifactRenderer({
         usesPublishedAnnotations && body === artifact.html ? artifact.codeAnnotations : undefined,
       blocks: assets.codeBlocks?.get(body),
       sharedPalette: useBuiltInStyles && uiSdk,
+      deferTokens: !!assets.script,
       source: artifact.provenance[0]?.source,
     }).replace(
       /<details name="user-content-docs-disclosure-(\d+)"/g,
@@ -293,7 +298,26 @@ export function createArtifactRenderer({
     ...example.projectionContext,
     ...example.contextScope?.values,
   })
-  const renderExample = (example: NonNullable<Artifact["example"]>, standaloneAnchor?: string) => {
+  const renderExample = (
+    example: NonNullable<Artifact["example"]>,
+    portable: () => JSX.Element,
+    standaloneAnchor?: string,
+  ) => {
+    const context = exampleContext(example)
+    const selected = selectExample(example, example.variants, context)
+    const preview =
+      stableExampleFrames && selected
+        ? renderExamplePreview(
+            example.id,
+            selected,
+            context,
+            !!(example.variants || selected.files?.length || selected.setup),
+            example.contextScope,
+          )
+        : undefined
+    const snapshotOnly =
+      !!preview && usesSnapshotInsteadOfCopy(example.variants, example.groupFallbackHtml)
+    const variants = webExampleVariants(example.variants)
     const frame = {
       class: fumadocs ? "doc-preview-surface" : "example",
       "data-docs-example-frame": "",
@@ -301,10 +325,10 @@ export function createArtifactRenderer({
     }
     const host = {
       "data-docs-example-island": example.framework && exampleModuleKey(example),
-      "data-docs-example-group-fallback": example.groupFallbackHtml,
+      "data-docs-example-group-fallback": snapshotOnly ? undefined : example.groupFallbackHtml,
       "data-docs-example-scope": example.contextScope && JSON.stringify(example.contextScope),
       "data-docs-example-variants":
-        example.variants && JSON.stringify(webExampleVariants(example.variants)),
+        variants && JSON.stringify(snapshotOnly ? variants.map(stripExampleFallback) : variants),
       "data-docs-example-context": JSON.stringify(example.projectionContext ?? example.context),
       "data-docs-preload": example.preload,
       "data-docs-example": example.source,
@@ -316,31 +340,28 @@ export function createArtifactRenderer({
       "data-docs-controls": example.controls ? JSON.stringify(example.controls) : undefined,
     }
     const fallback = () => fumadocs && <p>{labels.exampleNoScript}</p>
-    const context = exampleContext(example)
-    const selected = selectExample(example, example.variants, context)
     return stableExampleFrames ? (
       <>
+        {!snapshotOnly && portable()}
         <div {...frame} data-docs-stable-example="">
           <p data-docs-example-loading="" role="status">
             {labels.exampleLoading}
           </p>
-          {selected &&
-            renderExamplePreview(
-              example.id,
-              selected,
-              context,
-              !!(example.variants || selected.files?.length || selected.setup),
-              example.contextScope,
-            )}
+          {snapshotOnly
+            ? ssr(exampleSnapshotOnlyMarkup(renderToString(() => preview, { noScripts: true })))
+            : preview}
           <div {...host}>{fallback()}</div>
         </div>
         {selected?.setup &&
           installation(selected, context, standaloneAnchor ?? nextInstallationAnchor())}
       </>
     ) : (
-      <div {...frame} {...host}>
-        {fallback()}
-      </div>
+      <>
+        {portable()}
+        <div {...frame} {...host}>
+          {fallback()}
+        </div>
+      </>
     )
   }
   return { formatArtifact, renderExample, exampleStyles }

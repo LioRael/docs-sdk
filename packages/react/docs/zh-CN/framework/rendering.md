@@ -1,6 +1,6 @@
 # 将文档嵌入应用
 
-当应用已经管理路由，或帮助面板要与宿主共用导航时，可使用 Framework。先编译发布物，再把清单和文本读取函数交给文档运行时。源内容发现和编译应在浏览器包之外完成。
+当应用已经管理路由，或帮助面板要与宿主共用导航时，可使用 Framework。在 Solid 或 React 中，先编译发布物，再把清单和文本读取函数交给文档运行时。源内容发现和编译应在浏览器包之外完成。
 
 ```ts
 import type { Manifest } from "@docs-sdk-dev/reader"
@@ -60,7 +60,7 @@ Read the publication from its deployed URL.
 
 ### 将声明的上下文值传给生成内容
 
-下面的配置会构建一个视图，两个面板共享同一个可写的运行时键。读者可以在本地切换面板，Markdown 读者得到与其上下文匹配的面板。
+两个面板共享同一个可写的运行时键。读者可以在本地切换面板。本例的 Markdown 包含默认的 Node 面板。要分享所选面板，请[绑定阅读偏好并发布条件内容](https://docs-sdk.dev/zh-CN/sdk/context/#select-content-with-a-reading-preference)。
 
 ```ts
 import { value } from "@docs-sdk-dev/core"

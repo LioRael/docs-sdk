@@ -30,3 +30,99 @@
     opacity: 0;
   }
 }
+
+/* The marker is created on first pointer entry. Keep its styles with the tracker. */
+@scope (html[data-docs-islands-site][data-docs-preset="default"]) {
+  :has(> .islands-hover-indicator) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .islands-hover-indicator {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--islands-hover);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :is(.outline [data-docs-toc], .islands-compact-outline [data-docs-toc])
+    > .islands-hover-indicator {
+    --islands-hover-trail: 185ms;
+    background: var(--islands-outline-hover);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :scope:not([data-docs-motion-reduced]) {
+      .islands-hover-indicator {
+        transition: opacity 100ms ease-out;
+      }
+
+      .islands-hover-indicator[data-visible] {
+        opacity: 1;
+      }
+
+      :is(.outline [data-docs-toc], .islands-compact-outline [data-docs-toc]):has(
+          [data-hover-indicator-target]:is([data-viewport-active], [aria-current="location"])
+        )
+        > .islands-hover-indicator {
+        opacity: 0;
+      }
+
+      :has(> .islands-hover-indicator):has(
+          [data-hover-indicator-target]:is(:active, [inert], [hidden], :disabled)
+        )
+        > .islands-hover-indicator {
+        visibility: hidden;
+      }
+
+      .islands-hover-indicator[data-moving] {
+        --islands-hover-lead-time: 100ms;
+        --islands-hover-follow-time: var(--islands-hover-trail, 225ms);
+        transition:
+          top var(--islands-hover-top-time, var(--islands-hover-follow-time))
+            var(--islands-ease-out),
+          right var(--islands-hover-right-time, var(--islands-hover-follow-time))
+            var(--islands-ease-out),
+          bottom var(--islands-hover-bottom-time, var(--islands-hover-follow-time))
+            var(--islands-ease-out),
+          left var(--islands-hover-left-time, var(--islands-hover-follow-time))
+            var(--islands-ease-out),
+          opacity 100ms ease-out;
+      }
+
+      .islands-hover-indicator[data-moving="top"] {
+        --islands-hover-top-time: var(--islands-hover-lead-time);
+      }
+
+      .islands-hover-indicator[data-moving="right"] {
+        --islands-hover-right-time: var(--islands-hover-lead-time);
+      }
+
+      .islands-hover-indicator[data-moving="bottom"] {
+        --islands-hover-bottom-time: var(--islands-hover-lead-time);
+      }
+
+      .islands-hover-indicator[data-moving="left"] {
+        --islands-hover-left-time: var(--islands-hover-lead-time);
+      }
+    }
+  }
+
+  :has(> .islands-hover-indicator[data-visible])
+    [data-hover-indicator-target]:not(:active, [aria-current], [aria-selected="true"]) {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .bar .docs-product-sections > .islands-hover-indicator,
+  [data-slot="select-list"] > .islands-hover-indicator:not([data-moving]) {
+    transition-property: opacity;
+  }
+
+  [data-slot="select-content"]:is([data-closed], [data-ending-style], [data-modality="keyboard"])
+    .islands-hover-indicator {
+    visibility: hidden;
+  }
+}

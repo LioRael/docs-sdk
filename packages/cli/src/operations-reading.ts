@@ -3,17 +3,21 @@ import { relative } from "node:path"
 import {
   canonicalJson,
   defineOperation,
+  documentEntityId,
+  sectionEntityId,
   DocsError,
   type Context,
   type Identity,
 } from "@docs-sdk-dev/core"
-import { createReader } from "@docs-sdk-dev/reader"
+import { contextualSearch, createReader } from "@docs-sdk-dev/reader"
+import type { RetrievalCitation } from "@docs-sdk-dev/reader/retrieval"
 import { digest, readArtifactRange } from "@docs-sdk-dev/node/internal/artifacts"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 
 import {
   sha256,
   documentIdentity,
+  retrievalCitation,
   context,
   buildRevisionPin,
   text,
@@ -38,15 +42,16 @@ export const readingOperations: readonly HostOperation[] = [
     reads: ["output"],
     projectCode: "none",
     summary:
-      "Read published Markdown by document, section or heading. Pass context to select a reading projection. Null when unavailable.",
+      "Read published Markdown by identity or pass { citation: results[i].citation } from docs_context or docs_search to reopen the cited edition and anchor. Null when unavailable.",
     effect: "read",
     changes: [],
     idempotent: true,
     input: {
       type: "object",
-      required: ["identity"],
+      oneOf: [{ required: ["identity"] }, { required: ["citation"] }],
       additionalProperties: false,
       properties: {
+        citation: retrievalCitation,
         identity: {
           ...documentIdentity,
           description:
@@ -83,13 +88,15 @@ export const readingOperations: readonly HostOperation[] = [
     async run(
       {
         identity,
+        citation,
         context,
         section,
         heading,
         expectedBuildRevision,
         expectedInventoryRevision,
       }: {
-        identity: Identity
+        identity?: Identity
+        citation?: RetrievalCitation
         context?: Context
         section?: string
         heading?: string
@@ -98,6 +105,24 @@ export const readingOperations: readonly HostOperation[] = [
       },
       host: Host,
     ) {
+      if (citation) {
+        if (
+          context ||
+          section ||
+          heading ||
+          (expectedBuildRevision && expectedBuildRevision !== citation.revision) ||
+          (expectedInventoryRevision &&
+            citation.inventoryRevision &&
+            expectedInventoryRevision !== citation.inventoryRevision)
+        )
+          throw new DocsError(
+            "DOCS_OPERATION_INPUT",
+            "A citation already selects its context, anchor and revisions.",
+            { field: "input.citation" },
+          )
+        expectedBuildRevision = citation.revision
+        expectedInventoryRevision ??= citation.inventoryRevision
+      }
       if (heading !== undefined && section === undefined)
         throw new DocsError(
           "DOCS_OPERATION_INPUT",
@@ -113,6 +138,27 @@ export const readingOperations: readonly HostOperation[] = [
         "reader" in publication
           ? publication.reader
           : createReader(publication.manifest, publication.readText)
+      if (citation) {
+        // Look up the published variant instead of parsing an opaque ID into dimensions.
+        const { manifest } = publication
+        const view = contextualSearch(manifest, reader, citation.context)
+        const page = view.documents.get(citation.document)
+        if (!page || !view.options.acceptDocument(citation.document)) return null
+        const [path, anchor] = citation.route.split("#")
+        if (!anchor || (path !== page.route && path !== (manifest.basePath ?? "") + page.route))
+          return null
+        identity = page.identity
+        context = citation.context
+        const suffix = citation.document.slice(documentEntityId(identity).length)
+        section = reader
+          .projection(identity, context)
+          ?.sections.find(
+            ({ id }) => sectionEntityId(page.identity, id) + suffix === citation.section,
+          )?.id
+        if (!section) return null
+        heading = anchor
+      }
+      if (!identity) return null
       const requested = context ?? (reader.lookup(identity)?.availability ? {} : undefined)
       const result = await reader.read(identity, section, heading, requested)
       const inventoryRevision = verifiedInventory(publication, expectedInventoryRevision)

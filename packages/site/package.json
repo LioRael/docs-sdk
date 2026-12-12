@@ -16,10 +16,13 @@
     "access": "public"
   },
   "files": [
+    "docs",
     "dist/*.js",
     "dist/*.js.map",
     "dist/*.d.ts",
-    "assets"
+    "assets",
+    "!assets/workbench.tsx",
+    "!assets/dev-toolbar.tsx"
   ],
   "exports": {
     "./build-profile": {

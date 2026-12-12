@@ -3,30 +3,25 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { arch, cpus, platform, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
+import { summarize } from "./bench-samples.mjs"
 
 const checkouts = process.argv.slice(2).map((path) => resolve(path))
 if (!checkouts.length || checkouts.length > 2)
   throw new Error("Usage: node scripts/bench-snapshot.mjs <built checkout> [candidate checkout]")
 
+/** @type {Pick<typeof import("../packages/node/dist/project.js"), "capture" | "materializeSnapshot">[]} */
 const implementations = await Promise.all(
-  checkouts.map((root) => import(pathToFileURL(join(root, "packages/node/dist/project.js")))),
+  checkouts.map((root) => import(pathToFileURL(join(root, "packages/node/dist/project.js")).href)),
 )
 const fixture = await mkdtemp(join(tmpdir(), "docs-sdk-snapshot-benchmark-"))
 const files = 3001
 const repetitions = 7
+/** @type {number[][]} */
 const readSamples = checkouts.map(() => [])
+/** @type {number[][]} */
 const writeSamples = checkouts.map(() => [])
+/** @type {Set<string>} */
 const revisions = new Set()
-
-function summarize(samples) {
-  const ordered = [...samples].sort((left, right) => left - right)
-  return {
-    median: ordered[Math.floor(ordered.length / 2)],
-    min: ordered[0],
-    max: ordered.at(-1),
-    samples,
-  }
-}
 
 try {
   const prose = "# Capture and stage fixture\n\n" + "Markdown content. ".repeat(58) + "\n"

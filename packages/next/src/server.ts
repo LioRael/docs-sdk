@@ -25,6 +25,7 @@ import {
 } from "@docs-sdk-dev/web/context-bridge"
 import { createDocs as createDocsApplication } from "@docs-sdk-dev/web/application"
 import {
+  mountMarkdown,
   publicResourceAssetResponse,
   resourceAssetHeaders,
 } from "@docs-sdk-dev/node/internal/web-serving"
@@ -36,6 +37,7 @@ import {
   readAgentContext,
   prepareRequestPage,
   createDocsRuntime,
+  type ResolvedDocument,
   type RuntimeReader,
 } from "@docs-sdk-dev/web/runtime"
 import { toNextMetadata } from "./metadata.js"
@@ -187,6 +189,17 @@ export function createDocs(settings: {
   }
   function basePath(publication: DocsPublication) {
     return settings.basePath ?? publication.manifest.basePath ?? ""
+  }
+  // Resolve the excerpt before rewriting links so Reader offsets stay publication-relative.
+  async function mountedContext(
+    publication: DocsPublication,
+    page: ResolvedDocument | undefined,
+    section?: string,
+  ): ReturnType<typeof readAgentContext> {
+    if (!page) return null
+    const result = await readAgentContext(page, section)
+    const base = basePath(publication)
+    return base && result ? { ...result, markdown: mountMarkdown(result.markdown, base) } : result
   }
   async function publicPage(slug: readonly string[]) {
     const publication = await publicViewForRender()
@@ -394,11 +407,11 @@ export function createDocs(settings: {
       },
       async getAgentContext(slug: readonly string[], section?: string) {
         const { selected } = await selectionFor(slug)
-        return selected?.page ? readAgentContext(selected.page, section) : null
+        return mountedContext(publication, selected?.page, section)
       },
       async getMarkdown(slug: readonly string[], context?: Context) {
         const { selected } = await selectionFor(slug, context)
-        return (await selected?.page?.read())?.markdown
+        return (await mountedContext(publication, selected?.page))?.markdown
       },
       async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
         return runtime.facts.resolve(...args)
@@ -528,7 +541,7 @@ export function createDocs(settings: {
       const { publication, lookup, entry } = await publicPage(slug)
       if (!entry) return null
       const { page } = await pageFor(publication, lookup, entry, undefined, context)
-      return page ? readAgentContext(page, section) : null
+      return mountedContext(publication, page, section)
     },
     async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
       return publicIndex(await settings.publicPublication()).runtime.facts.resolve(...args)
@@ -540,7 +553,7 @@ export function createDocs(settings: {
       const { publication, lookup, entry } = await publicPage(slug)
       if (!entry) return
       const { page } = await pageFor(publication, lookup, entry, undefined, context)
-      return (await page?.read())?.markdown
+      return (await mountedContext(publication, page))?.markdown
     },
   }
 }

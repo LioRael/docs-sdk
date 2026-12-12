@@ -16,19 +16,25 @@ async function buildWorkbench(name) {
     plugins: [solid()],
     build: {
       write: false,
-      lib: { entry, formats: ["es"], fileName: "client" },
+      modulePreload: false,
       minify: true,
-      // The Workbench handler serves a single client.js module.
-      rolldownOptions: { output: { codeSplitting: false } },
+      // The development server serves each entry as a standalone browser script.
+      rolldownOptions: {
+        input: entry,
+        output: { codeSplitting: false, entryFileNames: "client.js" },
+      },
     },
   })
   const bundles = Array.isArray(result) ? result : [result]
-  const chunk = bundles
-    .flatMap((bundle) => ("output" in bundle ? bundle.output : []))
-    .find((item) => item.type === "chunk" && item.isEntry)
-  if (!chunk || chunk.type !== "chunk") throw new Error("Missing Workbench entry.")
-  if ([...chunk.imports, ...chunk.dynamicImports].some((file) => file !== "client.js"))
-    throw new Error("The Workbench bundle must be self-contained.")
+  const output = bundles.flatMap((bundle) => ("output" in bundle ? bundle.output : []))
+  const [chunk] = output
+  if (
+    output.length !== 1 ||
+    chunk?.type !== "chunk" ||
+    !chunk.isEntry ||
+    [...chunk.imports, ...chunk.dynamicImports].some((file) => file !== chunk.fileName)
+  )
+    throw new Error(`The ${name} bundle must be a single self-contained module.`)
   return chunk.code
 }
 

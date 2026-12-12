@@ -27,6 +27,15 @@ export function visibleMarkdownText(
   return words.join(" ").replace(/\s+/g, " ").trim()
 }
 
+/** Preserve a parser-confirmed plain paragraph without adding fields to a public artifact. */
+export const plainParagraphs = new WeakMap<object, string>()
+
+export function copyPlainParagraph<T extends object>(source: object, target: T): T {
+  const text = plainParagraphs.get(source)
+  if (text !== undefined) plainParagraphs.set(target, text)
+  return target
+}
+
 /** Locate headings in the published Markdown using the compiler's block grammar. */
 export function headingPositions(markdown: string) {
   return treeHeadingPositions(markdownParser.parse(markdown), 0)

@@ -148,7 +148,9 @@ export const agentOpenApi = {
           },
           markdownPath: {
             type: "string",
-            description: "Path to the raw Markdown artifact, relative to the site origin.",
+            description:
+              "Root-relative URL path to the raw Markdown artifact, including the site base path.",
+            pattern: "^/",
           },
         },
         required: ["route", "title", "dimensions", "markdownPath"],

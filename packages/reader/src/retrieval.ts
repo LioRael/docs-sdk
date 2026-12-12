@@ -1,6 +1,6 @@
 import { openPinnedReader, type PublicationHost } from "./document-reader.js"
 import { DocsError } from "./model.js"
-import { acceptsSearchEntry, readPublishedSearchIndex, searchEntryResult } from "./search-view.js"
+import { readPublishedSearchIndex, searchEntryFilter, searchEntryResult } from "./search-view.js"
 import {
   closestSubheading,
   createSearch,
@@ -196,6 +196,7 @@ export function createRetrieval(input: RetrievalInput) {
         const timeout = AbortSignal.timeout(timeoutMs)
         const signal = options.signal ? AbortSignal.any([timeout, options.signal]) : timeout
         sections ??= new Map(index.entries.map((entry) => [entry.section, entry]))
+        const accepts = searchEntryFilter(options)
         const results: SearchResult[] = []
         const seen = new Set<string>()
         let matched = 0
@@ -229,7 +230,7 @@ export function createRetrieval(input: RetrievalInput) {
               if (seen.has(candidate.section)) continue
               seen.add(candidate.section)
               const entry = sections.get(candidate.section)
-              if (!entry || !acceptsSearchEntry(entry, options)) continue
+              if (!entry || !accepts(entry)) continue
               if (matched < offset) {
                 matched++
                 continue

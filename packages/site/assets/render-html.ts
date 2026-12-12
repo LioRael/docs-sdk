@@ -1,6 +1,7 @@
 import { parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 
+import type { ExampleVariant } from "@docs-sdk-dev/core"
 import type { OutlineContribution } from "@docs-sdk-dev/reader"
 
 export function exampleInstallationOutline(
@@ -147,6 +148,62 @@ export function insertExampleStatus(html: string, statuses: ReadonlyMap<string, 
   return changed ? serialize(fragment) : html
 }
 
+function isPlainExampleCopy(nodes: readonly DefaultTreeAdapterTypes.ChildNode[]) {
+  return nodes.every(
+    (node) =>
+      (node.nodeName === "#text" && "value" in node && !node.value.trim()) ||
+      ("tagName" in node &&
+        node.tagName === "p" &&
+        node.attrs.length === 0 &&
+        node.childNodes.every((child) => child.nodeName === "#text")),
+  )
+}
+
+/** Remove only in-frame prose; rich alternatives are still part of the example's projection. */
+export function usesSnapshotInsteadOfCopy(
+  variants: readonly ExampleVariant[] | undefined,
+  groupFallback: string | undefined,
+  activeFallback?: readonly DefaultTreeAdapterTypes.ChildNode[],
+) {
+  const plain = (html: string | undefined) =>
+    !html || isPlainExampleCopy(parseFragment(html).childNodes)
+  return (
+    (!activeFallback || isPlainExampleCopy(activeFallback)) &&
+    plain(groupFallback) &&
+    (!variants ||
+      variants.every(
+        (variant) =>
+          !variant.resource &&
+          variant.serverPreview !== false &&
+          // A live-only framework still needs its portable projection when readers switch to it.
+          (variant.framework === undefined || variant.framework === "react") &&
+          plain(variant.fallbackHtml),
+      ))
+  )
+}
+
+export function stripExampleFallback<T extends { fallbackHtml?: string; markdown?: string }>({
+  fallbackHtml: _html,
+  markdown: _markdown,
+  ...variant
+}: T) {
+  return variant
+}
+
+function markExampleSnapshot(nodes: readonly DefaultTreeAdapterTypes.ChildNode[]) {
+  for (const child of nodes) {
+    if (!("attrs" in child)) continue
+    const snapshot = child.attrs.find(({ name }) => name === "data-docs-example-prerender")
+    if (snapshot) snapshot.value = "only"
+  }
+}
+
+export function exampleSnapshotOnlyMarkup(html: string) {
+  const fragment = parseFragment(html)
+  markExampleSnapshot(fragment.childNodes)
+  return serialize(fragment)
+}
+
 export function prepareExampleFrames(
   html: string,
   loading: string,
@@ -175,6 +232,38 @@ export function prepareExampleFrames(
         const attributes = Object.fromEntries(host.attrs.map(({ name, value }) => [name, value]))
         const markup = preview(attributes)
         const nodes = markup ? parseFragment(markup.frame).childNodes : []
+        const variants = attributes["data-docs-example-variants"]
+          ? (JSON.parse(attributes["data-docs-example-variants"]) as ExampleVariant[])
+          : undefined
+        // A real first frame replaces portable prose, even while a browser module is loading.
+        // Keep fallbacks for activation-only and mixed previews; Markdown is published separately.
+        const fallback = node.childNodes.find(
+          (child) =>
+            "attrs" in child &&
+            child.attrs.some(({ name }) => name === "data-docs-example-fallback"),
+        )
+        if (
+          nodes.length &&
+          usesSnapshotInsteadOfCopy(
+            variants,
+            attributes["data-docs-example-group-fallback"],
+            fallback && "childNodes" in fallback ? fallback.childNodes : undefined,
+          )
+        ) {
+          markExampleSnapshot(nodes)
+          node.childNodes = node.childNodes.filter(
+            (child) =>
+              !(
+                "attrs" in child &&
+                child.attrs.some(({ name }) => name === "data-docs-example-fallback")
+              ),
+          )
+          host.attrs = host.attrs.filter(({ name }) => name !== "data-docs-example-group-fallback")
+          const serialized = host.attrs.find(({ name }) => name === "data-docs-example-variants")
+          if (serialized && variants) {
+            serialized.value = JSON.stringify(variants.map(stripExampleFallback))
+          }
+        }
         for (const child of [status!, ...nodes]) child.parentNode = node
         node.childNodes.unshift(status!, ...nodes)
         if (markup?.after) {

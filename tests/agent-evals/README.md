@@ -1,6 +1,6 @@
 # Consumer Skill evaluation
 
-Compare downstream jobs under the same model, candidate tarballs, time limit and fixtures. Arm A receives public declarations and local tool help. Arm B also receives the product guides. Site tasks use a local snapshot of the official documentation. Arm C receives the same guides and the discoverable product Skill. Arm D uses the previous Skill with the same guides. A separate grader executes the finished project and checks its outputs. Authenticate Codex CLI before running the suite.
+Compare downstream jobs under the same model, candidate tarballs, time limit and fixtures. Arm A receives public declarations and local tool help. Arm B also receives the product guides and, for Site tasks, a local documentation snapshot. Arm C adds the discoverable product Skill to B. Arm D uses the previous Skill with the same guides. Arm E receives the packages as installed from npm tarballs and the current Skill. It keeps the CLI for Site tasks and never injects `.reference/docs`. A separate grader executes the finished project and checks its outputs. Authenticate Codex CLI before running model jobs.
 
 Build the packages, generate the SDK package guides and prepare a private toolchain. The runtime includes a separate published 0.2.0 Site for the compatibility task and supplies production artifacts so Reader and React jobs can run with the CLI package and executable absent.
 
@@ -13,7 +13,20 @@ python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/re
   --tasks new-site site-ssr reader-only react-render-only skill-publication migration --arms A B C
 ```
 
-Add `--arms A C D --legacy-skill /absolute/path/to/archived/docs-sdk` for a paired comparison against the previous immutable Skill. Pass `--docs` and `--skill` to use an archived manual or product Skill set. Arm C records observed Skill file access when it appears in a command trace. This measure omits automatic context loads that issue no file command. The default is `gpt-6.2-sol` at low reasoning effort, with 300 seconds per job and three parallel jobs. Use new output directories for repeats. Host contention and provider caching affect elapsed time and charged tokens. A model name does not freeze a hosted deployment.
+Add `--arms A C D --legacy-skill /absolute/path/to/archived/docs-sdk` for a paired comparison against the previous immutable Skill. Pass `--docs` and `--skill` to use an archived snapshot or product Skill set. Arms C, D and E record observed Skill file access when it appears in a command trace. This measure omits automatic context loads that issue no file command. The default is `gpt-6.2-sol` at low reasoning effort, with 300 seconds per job and three parallel jobs. Use new output directories for repeats. Host contention and provider caching affect elapsed time and charged tokens. A model name does not freeze a hosted deployment.
+
+## Verify the installed-only environment
+
+After preparing the runtime, verify the offline inputs without calling Codex or grading any tasks.
+
+```sh
+python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/setup" \
+  --tasks new-site editions native-tsx reader-only react-render-only --arms E --setup-only
+```
+
+Each `setup.json` records installed package versions, the Skill digest, the Site manual index digest when present, and whether a reference snapshot was supplied. Check that `referenceSnapshot` is false. The Site index can be absent on older releases such as npm 0.8.1. Site jobs probe the local CLI import and help. Reader and framework jobs check that the CLI and Site packages are absent.
+
+For a measured comparison, run the same tasks with `--arms C E` in a fresh output directory and omit `--setup-only`. Compare completion, `observedCommands`, input tokens, cached input and elapsed seconds per task. The command count covers completed shell commands visible in the trace. An offline setup check alone provides no model performance data.
 
 ## Content-centric authoring
 

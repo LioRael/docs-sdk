@@ -1,46 +1,11 @@
-import { createSignal } from "solid-js"
-import { defaultSelectorStyle, key, selectorStyle, settingsIconPath } from "./preferences.js"
+import { applyLayout, attrs, key, needsChrome, read, type Choices } from "./preferences.js"
 import "./reader-appearance.css"
 
-const attrs = [
-  "data-docs-header",
-  "data-docs-footer",
-  "data-docs-mobile-footer",
-  selectorStyle,
-  "data-docs-footer-agent-resources",
-  "data-docs-sections",
-  "data-docs-appearance-placement",
-] as const
-export type Choices = {
-  theme?: "islands" | "uisdk"
-  pageHeader?: boolean
-  footer?: boolean
-  group?: boolean
-  sections?: "horizontal" | "vertical"
-}
-function read(storage: Storage): Choices {
-  try {
-    const stored: unknown = JSON.parse(storage.getItem(key) ?? "null")
-    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {}
-    const value = stored as Record<string, unknown>
-    return {
-      theme: value.theme === "islands" || value.theme === "uisdk" ? value.theme : undefined,
-      pageHeader: typeof value.pageHeader === "boolean" ? value.pageHeader : undefined,
-      footer: typeof value.footer === "boolean" ? value.footer : undefined,
-      group: typeof value.group === "boolean" ? value.group : undefined,
-      sections:
-        value.sections === "horizontal" || value.sections === "vertical"
-          ? value.sections
-          : undefined,
-    }
-  } catch {
-    return {}
-  }
-}
+export type { Choices } from "./preferences.js"
 
 function preferences() {
   try {
-    return read(window.localStorage)
+    return read(window.localStorage, key)
   } catch {
     return {}
   }
@@ -89,37 +54,52 @@ const copy = {
 
 export type Labels = (typeof copy)["en"]
 
-const defaults = new WeakMap<Document, readonly (string | null)[]>()
 const chromeLoads = new WeakMap<Document, Promise<void>>()
 
 export function mountTheme(document: Document, signal: AbortSignal) {
+  void mountSettings(document, signal).catch((error: unknown) => {
+    if (!signal.aborted) console.error("Could not mount reading settings.", error)
+  })
+}
+
+async function mountSettings(document: Document, signal: AbortSignal) {
   const root = document.documentElement
   if (signal.aborted || !root.hasAttribute("data-docs-islands-theme")) return
-  if (!document.querySelector('[data-docs-plugin="reader-appearance"]')) return
-  const appearance = document.querySelector("[data-docs-appearance][data-docs-appearance-select]")
-  if (!appearance || appearance.querySelector("[data-official-reader-settings]")) return
-
-  const initial =
-    defaults.get(document) ??
-    attrs.map((name) => (name === selectorStyle ? defaultSelectorStyle : root.getAttribute(name)))
-  defaults.set(document, initial)
+  const plugin = document.querySelector<HTMLScriptElement & { defaults?: Element }>(
+    '[data-docs-plugin="reader-appearance"]',
+  )
+  const appearance = document.querySelector<HTMLElement>("[data-docs-appearance-select]")
+  if (!plugin || !appearance) return
+  // The landing page already renders the launcher and needs no client renderer to bind it.
+  if (!appearance.querySelector("[data-official-reader-settings]")) {
+    const [render, ReaderSettingsLauncher] = await Promise.all([
+      import("@solidjs/web").then((module) => module.render),
+      import("./launcher.jsx").then((module) => module.ReaderSettingsLauncher),
+    ])
+    if (signal.aborted || !appearance.isConnected) return
+    const slot = document.createElement("div")
+    const unmount = render(() => ReaderSettingsLauncher({ locale: root.lang }), slot)
+    appearance.append(...slot.childNodes)
+    signal.addEventListener("abort", unmount, { once: true })
+  }
+  const host = appearance.querySelector<HTMLElement>("[data-official-reader-settings]")
+  const launcher = host?.querySelector<HTMLButtonElement>(".reader-settings-trigger")
+  if (!host || !launcher || !host.inert) return
+  host.inert = false
+  const defaults = (plugin.defaults ??= root.cloneNode(false) as Element)
+  const initial = attrs.map((name) => defaults.getAttribute(name))
   const text = root.lang.toLowerCase().startsWith("zh") ? copy.zh : copy.en
-  const host = document.createElement("div")
-  host.dataset.officialReaderSettings = ""
-  const tokens = document.createElement("style")
+  const tokens =
+    document.head.querySelector<HTMLStyleElement>("style[data-reader-tokens]") ??
+    document.createElement("style")
+  tokens.dataset.readerTokens = ""
   let tokenLoad: Promise<void> | undefined
   const loadTokens = () =>
     (tokenLoad ??= import("./tokens.js").then(({ swatchCss }) => {
-      if (signal.aborted) return
+      if (signal.aborted || tokens.isConnected) return
       tokens.textContent = swatchCss
       document.head.append(tokens)
     }))
-  appearance.append(host)
-  const set = (index: number, value: string | null) => {
-    const name = attrs[index]!
-    if (value === null) root.removeAttribute(name)
-    else root.setAttribute(name, value)
-  }
   // Keep optional chrome CSS off the default reading path. A loaded link persists across soft navigation.
   const loadChrome = () => {
     if (document.querySelector('link[rel="stylesheet"][data-docs-chrome-style]'))
@@ -147,15 +127,10 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   const applyWhenReady = (value: Choices) => {
     const request = ++application
     const applySettings = () => {
-      applySelectorStyle(value.group)
-      apply(value)
+      applyLayout(root, attrs, initial, value)
+      applyTheme(value)
     }
-    if (
-      value.pageHeader === undefined &&
-      value.footer === undefined &&
-      !value.group &&
-      value.sections !== "vertical"
-    ) {
+    if (!needsChrome(value)) {
       applySettings()
       return
     }
@@ -165,48 +140,25 @@ export function mountTheme(document: Document, signal: AbortSignal) {
       })
       .catch((error: unknown) => console.error("Could not update the reading layout.", error))
   }
-  const applySelectorStyle = (group: Choices["group"]) => {
-    const style = group === undefined ? initial[3]! : group ? "group" : "separate"
-    if (root.getAttribute(selectorStyle) !== style) set(3, style)
-  }
-  const apply = (value: Choices) => {
+  const applyTheme = (value: Choices) => {
     if (value.theme === "uisdk") {
       root.dataset.docsReaderTheme = "uisdk"
       void loadTokens().catch((error: unknown) =>
         console.error("Could not load appearance tokens.", error),
       )
     } else delete root.dataset.docsReaderTheme
-    set(
-      0,
-      value.pageHeader === undefined
-        ? initial[0]!
-        : value.pageHeader
-          ? "top"
-          : initial[0] === "top"
-            ? "sidebar"
-            : initial[0]!,
-    )
-    for (const index of [1, 2])
-      set(index, value.footer === undefined ? initial[index]! : value.footer ? "fixed" : "hidden")
-    set(4, value.footer ? "on" : initial[4]!)
-    set(5, value.sections ?? initial[5]!)
-    set(6, value.footer ? "outline" : initial[6]!)
   }
-  const [settings, setSettings] = createSignal<Choices>(preferences())
-  const [mobile, setMobile] = createSignal(matchMedia("(width <= 760px)").matches)
-  const footerVisible = () => {
-    const defaultsToVisible = ["fixed", "scroll"].includes(initial[mobile() ? 2 : 1] ?? "")
-    return settings().footer ?? defaultsToVisible
-  }
+  let settings = preferences()
+  let panel: ReturnType<typeof import("./panel.jsx").openReaderPanel> | undefined
   const media = matchMedia("(width <= 760px)")
-  const updateViewport = () => {
-    setMobile(media.matches)
-    applyWhenReady(settings())
-  }
-  media.addEventListener("change", updateViewport, { signal })
-  const update = (value: Choices, reset = false) => {
+  const sync = (value: Choices) => {
+    settings = value
     applyWhenReady(value)
-    setSettings(value)
+    panel?.sync(value, media.matches)
+  }
+  media.addEventListener("change", () => sync(settings), { signal })
+  const update = (value: Choices, reset = false) => {
+    sync(value)
     try {
       if (reset) localStorage.removeItem(key)
       else localStorage.setItem(key, JSON.stringify(value))
@@ -218,40 +170,13 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     "storage",
     (event) => {
       if (event.key !== key && event.key !== null) return
-      const value = preferences()
-      applyWhenReady(value)
-      setSettings(value)
+      sync(preferences())
     },
     { signal },
   )
-  applyWhenReady(settings())
+  applyWhenReady(settings)
 
   // The native launcher keeps the optional popover and its controls off the reading path.
-  const launcher = document.createElement("button")
-  launcher.className = "reader-settings-trigger"
-  launcher.dataset.slot = "popover-trigger"
-  launcher.type = "button"
-  launcher.setAttribute("aria-label", text.trigger)
-  launcher.setAttribute("aria-haspopup", "dialog")
-  launcher.setAttribute("aria-expanded", "false")
-  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg")
-  icon.setAttribute("viewBox", "0 0 20 20")
-  icon.setAttribute("width", "14")
-  icon.setAttribute("height", "14")
-  icon.setAttribute("fill", "none")
-  icon.setAttribute("stroke", "currentColor")
-  icon.setAttribute("stroke-width", "1.5")
-  icon.setAttribute("stroke-linecap", "round")
-  icon.setAttribute("aria-hidden", "true")
-  const path = document.createElementNS(icon.namespaceURI!, "path")
-  path.setAttribute("d", settingsIconPath)
-  icon.append(path)
-  const label = document.createElement("span")
-  label.dataset.docsAppearanceLabel = ""
-  label.textContent = text.trigger
-  launcher.append(icon, label)
-  host.append(launcher)
-  let dispose: (() => void) | undefined
   const loadPanel = () => import("./panel.jsx")
   for (const event of ["pointerenter", "pointerdown", "focus"] as const)
     launcher.addEventListener(event, () => void loadPanel().catch(() => {}), { once: true, signal })
@@ -264,7 +189,7 @@ export function mountTheme(document: Document, signal: AbortSignal) {
         const { openReaderPanel } = await loadPanel()
         if (signal.aborted) return
         launcher.remove()
-        dispose = openReaderPanel(host, text, initial, settings, mobile, update, footerVisible)
+        panel = openReaderPanel(host, text, initial, settings, media.matches, update)
       } catch (error) {
         if (!signal.aborted) {
           host.append(launcher)
@@ -279,10 +204,10 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   signal.addEventListener(
     "abort",
     () => {
-      dispose?.()
-      host.remove()
-      tokens.remove()
-      apply({})
+      panel?.dispose()
+      // The shell survives soft navigation. Only retire the page's listeners and panel.
+      host.inert = true
+      if (launcher.parentNode !== host) host.append(launcher)
     },
     { once: true },
   )

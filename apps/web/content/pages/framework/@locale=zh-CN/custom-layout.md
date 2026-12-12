@@ -1,5 +1,5 @@
 ---
-description: "组合搜索与导航。在 React 和 Next.js 中使用 trackOutline，在 Solid 中传入滚动根元素。"
+description: "在应用中组合正文和导航。正文位于嵌套滚动区域中时，让目录跟踪当前标题。"
 ---
 
 # 构建自定义文档布局
@@ -10,7 +10,9 @@ description: "组合搜索与导航。在 React 和 Next.js 中使用 trackOutli
 
 如果读者滚动时当前标题没有变化，请检查滚动条属于哪个元素。嵌套面板会触发自己的滚动事件。正文跟随浏览器窗口滚动时，保留默认滚动根元素即可。
 
-使用当前文档解析后的目录。目录视图声明了分组时，再渲染嵌套分组。用发布物中的锚点值生成链接。在 React 或 Next.js 的嵌套滚动面板中跟踪页内目录时，在服务端 `Document.Root` 启用 `trackOutline`，并在实际滚动的面板上加 `data-docs-scroll-root`。用已解析的锚点构建目录，再将它放进同一个文档根节点。
+使用当前文档解析后的目录。目录视图声明了分组时，再渲染嵌套分组。用发布物中的锚点值生成链接。
+
+即使页面本身静止，页内目录也要跟随正文所在的滚动区域更新。在 React 或 Next.js 的嵌套滚动面板中跟踪页内目录时，在服务端 `Document.Root` 启用 `trackOutline`，并在实际滚动的面板上加 `data-docs-scroll-root`。用已解析的锚点构建目录，再将它放进同一个文档根节点。
 
 ```tsx
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"

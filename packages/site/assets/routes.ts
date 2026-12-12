@@ -31,14 +31,21 @@ export function mountRoutes(options: {
         anchor.getAttribute("href")?.startsWith("#")
       )
         return
+      // Language links select a different edition of the same article. Carry
+      // the active preferences without reapplying the outgoing language.
+      const language =
+        anchor.hreflang && anchor.closest("[data-docs-language-menu]") && scoped
+          ? { [scoped.localeKey]: anchor.hreflang }
+          : undefined
       if (
+        !language &&
         anchor.closest(
           '[data-slot="editions"], [data-docs-switcher], [data-docs-language-menu], [data-docs-resume-product], [data-docs-mobile-resume-product]',
         )
       )
         return
       const original = anchor.getAttribute("href")!
-      const href = withPageContext(anchor.href)
+      const href = withPageContext(anchor.href, language)
       if (href === anchor.href) return
       anchor.href = href
       setTimeout(() => {

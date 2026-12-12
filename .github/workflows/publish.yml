@@ -107,8 +107,12 @@ jobs:
       - run: node --import tsx scripts/test-framework-pack.ts
       - run: node --import tsx scripts/test-vite-pack.ts
       - run: node --import tsx scripts/test-astro-pack.ts
-      - if: matrix.installer == 'npm'
+      # Keep clean npm consumer coverage off the slower npm host lane.
+      - name: Packed Site budgets via npm
+        if: matrix.installer == 'bun'
         run: node --import tsx scripts/test-site-footprint.ts
+        env:
+          DOCS_PACK_INSTALLER: npm
 
   publish:
     if: github.ref == 'refs/heads/main' && inputs.publish

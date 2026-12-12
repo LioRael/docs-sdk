@@ -16,7 +16,6 @@ PACK = {
     "private": True,
     "type": "module",
     "scripts": {"build": "docs build"},
-    "dependencies": {"@docs-sdk-dev/site": "0.3.0"},
 }
 
 TASKS = {
@@ -73,6 +72,10 @@ def put(root, name, value):
     path.write_text(value)
 
 
+def installed_version(root, name):
+    return json.loads((root / "node_modules" / name / "package.json").read_text())["version"]
+
+
 def prepare(root, task, runtime=None):
     if task in SDK_TASKS or task in FRAMEWORK_TASKS:
         if runtime is None:
@@ -81,22 +84,24 @@ def prepare(root, task, runtime=None):
         if task in SDK_TASKS:
             copytree(fixture / "dist/site", root / "publication")
             put(root, "publication-receipt.json", (fixture / "receipt.json").read_text())
-            dependencies = {"@docs-sdk-dev/reader": "0.3.0"}
+            packages = ["@docs-sdk-dev/reader"]
         else:
             put(root, "web-publication.json", (fixture / ".docs-sdk/web-publication.json").read_text())
-            dependencies = {"@docs-sdk-dev/react": "0.3.0", "react": "19.3.1", "react-dom": "19.3.1"}
+            packages = ["@docs-sdk-dev/react", "react", "react-dom"]
         scripts = {}
         if task == "next-render-only":
-            dependencies.update({"@docs-sdk-dev/next": "0.3.0", "next": "16.4.6"})
+            packages.extend(["@docs-sdk-dev/next", "next"])
             # The offline runtime symlinks dependencies outside the scratch app.
             # Next's webpack build can resolve these packages within the eval runner.
             scripts = {"build": "next build --webpack", "start": "next start"}
             put(root, "app/layout.jsx", "export default function Layout({children}) { return <html><body>{children}</body></html> }\n")
+        dependencies = {name: installed_version(root, name) for name in packages}
         put(root, "package.json", json.dumps({"name": "harbor", "private": True, "type": "module", "dependencies": dependencies, "scripts": scripts}))
         return
     if task == "new-site":
         return
     package = dict(PACK)
+    package["dependencies"] = {"@docs-sdk-dev/site": installed_version(root, "@docs-sdk-dev/site")}
     if task in ("old-version", "product-old-version"):
         package["dependencies"] = {"@docs-sdk-dev/site": "0.2.0"}
     if task in product_docs.TASKS:
@@ -303,7 +308,7 @@ def grade(root, task, run, initial):
                 "@docs-sdk-dev/site",
                 pkg.get("devDependencies", {}).get("@docs-sdk-dev/site"),
             )
-            == "0.3.0"
+            == installed_version(root, "@docs-sdk-dev/site")
         )
         script = "build" if task == "new-site" else "docs:build"
         checks["requested npm script"] = (

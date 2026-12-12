@@ -2,7 +2,9 @@
 
 Find a neighboring page and follow its scope, frontmatter and link conventions. Ordinary prose belongs in Markdown. Use a supported MDX block or structured JSON when it improves the published result. Start with `content/<scope>/<id>.md`. Existing projects can keep pages under `content/pages/`. Relative links should still lead to their intended sections after the build.
 
-For TypeScript authoring, open the installed `docs/site/authoring.md` from the Docs SDK guide index. A semantic `.ts` page default-exports Content API data. A native `.tsx` page default-exports a component for the actual host. A hybrid page exports the canonical `body` and renders it through that host's Content renderer. Use the host's native TSX and put helper files in an underscore-prefixed directory. Match registered content types to the same project extension in every format.
+Use `node_modules/@docs-sdk-dev/site/docs/index.md` to find the matching guide. For TypeScript pages, open `node_modules/@docs-sdk-dev/site/docs/site/authoring.md` directly. If missing, check the version in the installed Site package manifest. Releases such as npm 0.8.1 lack the manual. When online, consult the [authoring guide](https://docs-sdk.dev/content/site/authoring/index.md) and verify its signatures against the local declarations. Offline, rely on those declarations and neighboring examples.
+
+A semantic `.ts` page default-exports Content API data. A native `.tsx` page default-exports a component for the actual host. A hybrid page exports the canonical `body` and renders it through that host's Content renderer. Use the host's native TSX and put helper files in an underscore-prefixed directory. Match registered content types to the same project extension in every format.
 
 For access-controlled pages, provide semantic `body` or `projection.markdown` so the host can render the authorized subset. Keep private Next.js Views in a trusted server loader on the authorized publication. Generated App Router routes and the public registry contain public views.
 
