@@ -1,0 +1,29 @@
+packages/editor/README.md
+  s_e4334ba8b33359::t_09b866a8e180ed 17
+packages/editor/assets/document-surface.ts
+  s_e4334ba8b33359::t_2065245266720b 2,455,464-468,800-801,902-903,924,931,1002,1006-1009,1069-1094,1309-1310
+packages/editor/assets/editor.css
+  s_e4334ba8b33359::t_c6a1e3027c41db 215-236
+packages/editor/assets/heading-input.ts
+  s_e4334ba8b33359::t_4f58a60afe2a09 1-117
+packages/editor/assets/heading-motion.ts
+  s_e4334ba8b33359::t_65ad54b660776a 1-116
+tests/workbench.spec.ts
+  s_e4334ba8b33359::t_3875dd8b2fa555 1392-1494
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "408c6d58d4c2060c885ef9bfb241591322de569c",
+  "prompts": {},
+  "sessions": {
+    "s_e4334ba8b33359": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a267ec-d267-7253-bffc-d3f046800409",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
