@@ -1,7 +1,6 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
-import { watch } from "node:fs"
 import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
@@ -364,7 +363,7 @@ export async function serveDev(
   const site = resolve(stateRoot, "dist/site")
   const clients = new Set<ServerResponse>()
   let styleRevision = 0
-  let styleWatcher: ReturnType<typeof watch> | undefined
+  let styleWatcher: ReturnType<typeof watchInputs> | undefined
   let last: DevMessage | undefined
   let ogCache: DevOgCache | undefined
   let proxy:
@@ -435,6 +434,9 @@ export async function serveDev(
       throw error
     }
   }
+  let cold = ssr && !liveWorkbench && !(await stat(site).catch(() => undefined))
+  let previews: Awaited<ReturnType<typeof import("./dev-routes.js").openDevRoutes>>
+  let lazy = false
   async function build() {
     const start = performance.now()
     try {
@@ -444,8 +446,20 @@ export async function serveDev(
         // Keep watching the prior selection if an invalid edit prevents a new one from loading.
         watcher.refresh()
       }
+      if (cold) {
+        cold = false
+        previews = await (
+          await import("./dev-routes.js")
+        ).openDevRoutes(root, stateRoot, withDevTools)
+        if (previews) {
+          lazy = true
+          return
+        }
+      }
+      await previews?.settled()
       const reply = await nextBuild()
       if ("refreshCommonJs" in reply) return reportFailure(reply.event)
+      lazy = false
       ogCache = reply.ogCache
       await setProxy(reply.proxy)
       if (reply.event.webCacheReason) log(reply.event.webCacheReason)
@@ -486,6 +500,7 @@ export async function serveDev(
   if (initial?.type === "failed" && !(await stat(site).catch(() => null))) {
     stopWatching()
     await running
+    await previews?.close()
     await worker?.close()
     await proxy?.server.close()
     throw new DocsError(
@@ -550,7 +565,28 @@ export async function serveDev(
     }
     const url = new URL(request.url ?? "/", "http://localhost")
     // Resolve the pointer once so routing and file reads use the same publication.
-    const { directory: base, basePath, handler, protected: access } = await activeMount()
+    let preview: Mount | undefined
+    if (lazy && previews) {
+      if (url.pathname === "/__docs/events") return connect(request, response)
+      if (!prefersMarkdown(request.headers.accept)) {
+        try {
+          preview = await previews.resolve(url)
+        } catch (error) {
+          log("Route preview unavailable. " + String(error))
+        }
+      }
+      if (!preview) {
+        if (!running && lazy) schedule()
+        await running
+        if (lazy) return response.writeHead(503).end("Documentation build failed.")
+      }
+    }
+    const {
+      directory: base,
+      basePath,
+      handler,
+      protected: access,
+    } = preview ?? (await activeMount())
     if (access && handler) return handler(request, response)
     if (ssr && url.pathname === basePath + "/assets/__docs-live-islands.css") {
       if (request.method !== "GET" && request.method !== "HEAD")
@@ -575,21 +611,7 @@ export async function serveDev(
       )
     )
       return proxy.server.middlewares(request, response, () => response.writeHead(404).end())
-    if (url.pathname === "/__docs/events") {
-      // A page reconnecting over a kept-alive socket while the server closes would hold the close open.
-      if (closed) return response.writeHead(503).end()
-      response.writeHead(200, {
-        "content-type": "text/event-stream",
-        "cache-control": "no-cache",
-        connection: "keep-alive",
-      })
-      response.write(": connected\n\n")
-      // A page opened while the last build had failed sees the error at once.
-      if (last?.type === "failed") response.write(`data: ${JSON.stringify(last)}\n\n`)
-      clients.add(response)
-      request.on("close", () => clients.delete(response))
-      return
-    }
+    if (url.pathname === "/__docs/events") return connect(request, response)
     if (url.pathname === "/__docs/changed") {
       const changed = await pageChanged(
         base,
@@ -632,6 +654,21 @@ export async function serveDev(
     return servePublishedFile(request, response, url, base, basePath, withDevTools(basename(base)))
   }
 
+  function connect(request: IncomingMessage, response: ServerResponse) {
+    // A page reconnecting over a kept-alive socket while the server closes would hold the close open.
+    if (closed) return response.writeHead(503).end()
+    response.writeHead(200, {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache",
+      connection: "keep-alive",
+    })
+    response.write(": connected\n\n")
+    // A page opened while the last build had failed sees the error at once.
+    if (last?.type === "failed") response.write(`data: ${JSON.stringify(last)}\n\n`)
+    clients.add(response)
+    request.on("close", () => clients.delete(response))
+    return
+  }
   function withDevTools(revision: string) {
     return (html: string, status: number) => {
       if (ssr) {
@@ -660,7 +697,7 @@ export async function serveDev(
     styleWatcher?.close()
   }
   try {
-    if (ssr) await activeMount()
+    if (ssr && !lazy) await activeMount()
     await new Promise<void>((done, fail) => {
       server.once("error", fail)
       server.listen(options.port ?? 4173, options.host ?? "localhost", () => done())
@@ -668,6 +705,7 @@ export async function serveDev(
   } catch (error) {
     stopWatching()
     await running
+    await previews?.close()
     await worker?.close()
     await proxy?.server.close()
     throw error
@@ -675,12 +713,16 @@ export async function serveDev(
   if (ssr) {
     // Watch the directory so atomic saves that replace the stylesheet keep working.
     const source = fileURLToPath(islandsSource)
-    styleWatcher = watch(dirname(source), (_event, file) => {
-      if (file !== basename(source)) return
-      const revision = ++styleRevision
-      for (const response of clients) response.write(`event: islands-style\ndata: ${revision}\n\n`)
-    })
-    styleWatcher.on("error", (error) => log("Islands stylesheet watcher: " + error.message))
+    styleWatcher = watchInputs(
+      dirname(source),
+      (file) => file === basename(source),
+      () => {
+        const revision = ++styleRevision
+        for (const response of clients)
+          response.write(`event: islands-style\ndata: ${revision}\n\n`)
+      },
+    )
+    styleWatcher.refresh()
   }
   const address = server.address()
   const url = `http://${options.host ?? "localhost"}:${typeof address === "object" && address ? address.port : options.port}/`
@@ -693,6 +735,7 @@ export async function serveDev(
       }),
     async settled() {
       // A pending save may not have scheduled its build yet.
+      watcher.poll()
       await new Promise((done) => setTimeout(done, 150))
       while (running) await running
     },
@@ -705,6 +748,7 @@ export async function serveDev(
       await proxy?.server.close()
       await stopped
       await running
+      await previews?.close()
       await worker?.close()
     },
   }

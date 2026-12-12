@@ -11,7 +11,7 @@ import {
   type Document,
   type GenerationExecutor,
 } from "@docs-sdk-dev/core"
-import { createSourceCache } from "./source-cache.js"
+import { createSourceCacheForHost } from "./source-cache.js"
 import { deserialize, serialize } from "node:v8"
 
 interface AssemblyStore {
@@ -81,9 +81,11 @@ function readAssembly(store: AssemblyStore | undefined, key: string): Document |
 /** One previous generation of standalone pages. Each compile still checks global routes and links. */
 export function createPageAssemblyCache({
   cacheSources = true,
+  declarationRoot,
   persisted,
 }: {
   cacheSources?: boolean
+  declarationRoot?: string
   persisted?: AssemblyStore
 } = {}) {
   type Page = Parameters<ReturnType<typeof createCompiler>["page"]>[0]
@@ -99,7 +101,7 @@ export function createPageAssemblyCache({
   return {
     persistent: persisted !== undefined,
     stats: () => ({ reused, compiled }),
-    sources: cacheSources ? createSourceCache() : undefined,
+    sources: cacheSources ? createSourceCacheForHost({ declarationRoot }) : undefined,
     generation: createGenerationExecutor() as GenerationExecutor,
     collectionStats: () => ({ reused: collectionsReused, compiled: collectionsCompiled }),
     retainCollections(ids: string[]) {
