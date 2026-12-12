@@ -1,4 +1,5 @@
 import { clientLabelsSource } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { prepareTabPreviews } from "./tab-preview.ts"
 import { placeSiteAppearance } from "./appearance-placement.ts"
 import { patchChildren } from "./navigation-tree.ts"
 import { moveSiteReading, siteReadingPosition } from "./site-reading.ts"
@@ -118,24 +119,19 @@ export async function prepareRoute(
   )
     return
 
+  prepareTabPreviews(next, url.searchParams)
   const state = preserve ? captureState(layout) : undefined
-  if (styleHrefs(next) !== styleHrefs(document)) {
-    const commitStyles = await prepareStylesheets(
-      next,
-      url,
-      signal,
-      stylesheets,
-      nativeHeadStylesheets,
-    )
-    if (!commitStyles) return
-    commitStyles()
-  }
-
-  const prepareMotion = layout.querySelector("main[data-docs-motion]")
-    ? await prepareRouteMotion(layout, mode, previousPath !== url.pathname, animate).catch(
+  const motionReady = layout.querySelector("main[data-docs-motion]")
+    ? prepareRouteMotion(layout, mode, previousPath !== url.pathname, animate).catch(
         () => undefined,
       )
     : undefined
+  let commitStyles: (() => void) | undefined
+  if (styleHrefs(next) !== styleHrefs(document)) {
+    commitStyles = await prepareStylesheets(next, url, signal, stylesheets, nativeHeadStylesheets)
+    if (!commitStyles) return
+  }
+  const prepareMotion = await motionReady
   if (signal.aborted) return
   const motion = prepareMotion?.(next, signal)
   return {
@@ -164,6 +160,8 @@ export async function prepareRoute(
       activeMotion.get(layout)?.()
       activeMotion.delete(layout)
       if (motion) activeMotion.set(layout, motion.stop)
+      // Keep the outgoing page styled until its replacement can paint in the same frame.
+      commitStyles?.()
       for (const node of currentNav)
         patchChildren(node, Array.from(nextNav.get(node.dataset.docsNav)!.childNodes))
       // A rebuild may have changed the search index under the same URL.
@@ -389,11 +387,13 @@ async function prepareStylesheets(
   } finally {
     wait.abort()
   }
+  const discard = () => {
+    for (const { link } of staged) link.remove()
+  }
+  signal.addEventListener("abort", discard, { once: true })
   return () => {
-    if (signal.aborted) {
-      for (const { link } of staged) link.remove()
-      signal.throwIfAborted()
-    }
+    signal.removeEventListener("abort", discard)
+    signal.throwIfAborted()
     // Moving existing stylesheet nodes can begin a new fetch and temporarily remove their rules.
     for (const { link, media } of staged) link.media = media
     // Activated Vite example modules reuse the stylesheets that were loaded for their first frame.

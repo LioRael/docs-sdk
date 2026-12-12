@@ -137,6 +137,7 @@ export async function themeStyles(
           notice: `Geist: SIL Open Font License 1.1, see ./${noticeFile}`,
         }))
       : undefined
+  const fontPreloads: string[] = []
   const islandsLayout =
     theme.preset === "default" ? theme.light.layout : resolveTheme().light.layout
   const islands =
@@ -156,9 +157,17 @@ export async function themeStyles(
               writeFile(join(output, "assets", file), font),
               writeFile(join(output, "assets", notice), license),
             ])
-            return { source, file, notice }
+            return { name, source, file, notice }
           }),
         ]).then(([styles, fontFaces, ...fonts]) => {
+          const { body, heading } = theme.light.typography
+          for (const { name, file } of fonts) {
+            if (
+              (name === "Inter" && body.startsWith("Inter,")) ||
+              (name === "Inter-Tight" && heading.startsWith('"Inter Tight",'))
+            )
+              fontPreloads.push("/assets/" + file)
+          }
           const css = fonts.reduce(
             (current, { source, file }) => current.replace("./" + source, "./" + file),
             fontFaces.toString("utf8"),
@@ -194,7 +203,7 @@ ${lensoStyles}
     const responsive = rules
       .replaceAll("/* mobile */560px", mobileBreakpoint)
       .replaceAll("/* narrow */900px", narrowBreakpoint)
-    return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
+    return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer ui-sdk, docs.tokens, docs.components;
 ${fonts?.css ?? ""}
 ${tokens}
 @layer docs.components {
@@ -251,6 +260,7 @@ ${responsive}
   }
   return {
     base: styles(),
+    fontPreloads,
     features: features.flatMap(({ feature, css }) =>
       feature === "sidebar-disclosure" ? [] : [{ feature, css }],
     ),

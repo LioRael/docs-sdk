@@ -578,6 +578,7 @@ export async function buildSiteAssets(
     import("@docs-sdk-dev/node/internal/site-build").SiteAssets["featureStyles"]
   > = {}
   const styles = new Set<string>()
+  let fontPreloads: string[] | undefined
   async function stylesheet(source: string, feature?: SiteStyleFeature) {
     const href = `/assets/docs-${digest(source).slice(0, 12)}.css`
     await writeFile(join(output, href), source)
@@ -598,6 +599,7 @@ export async function buildSiteAssets(
       !options.liveThemeStyles && !react && theme.islands
         ? compileGeneratedStyle(theme.islands, { scopedNesting: true })
         : ""
+    if (theme.fontPreloads.length) fontPreloads = theme.fontPreloads
     const baseCss = compileGeneratedStyle(theme.base) + combined
     await stylesheet(baseCss, theme.documentComponents ? "theme" : undefined)
     if (theme.sidebarDisclosure) {
@@ -628,6 +630,7 @@ export async function buildSiteAssets(
   const theme: SiteRenderTheme = {
     appearance,
     chrome,
+    fontPreloads,
     cssMode,
     density,
     contrast,

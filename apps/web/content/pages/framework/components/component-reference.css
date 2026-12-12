@@ -1,7 +1,10 @@
 /* Once the component is interactive, its fallback is no longer a second introduction.
    Keep it available when scripts are unavailable or the demo has not mounted. */
 #main
-  [data-docs-example-frame]:has(> [data-docs-example-variants] [data-docs-example-ready])
+  [data-docs-example-frame]:has(
+    > [data-docs-example-variants]
+      :is([data-docs-example-ready], [data-docs-mounted] [data-docs-component-root]:not(:empty))
+  )
   > [data-docs-example-fallback] {
   display: none;
 }

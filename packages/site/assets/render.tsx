@@ -2,6 +2,7 @@ import { controlMotionOffStyles } from "./motion-policy.ts"
 import { ContentsIcon, IslandsOutline } from "./islands-outline.tsx"
 import { themeChromeAttributes } from "@docs-sdk-dev/core/theme"
 import { placeReadingScript, prepareReadingScript } from "./reading-restore.ts"
+import { contextParameter } from "@docs-sdk-dev/web/context-url"
 import { createReadingDimensionControls } from "@docs-sdk-dev/web/dimension"
 import { DimensionLabel } from "./dimension-label.tsx"
 import { composeThemes } from "@docs-sdk-dev/solid/theme"
@@ -88,6 +89,7 @@ import { type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
+import { prepareTabPreviews } from "./tab-preview.ts"
 import { themeChangesMarkup } from "./theme-markup.ts"
 
 export const nativeThemeMarkup =
@@ -546,6 +548,49 @@ function defaultHtmlPage(
       )
     : []
   const sidebarDimensions = sidebarLocale || sidebarControls.length > 0
+  // A direct link can enable another selector. Resolve its initial rows with
+  // the same scoped model as the server, before the sidebar measures its height.
+  const preferencePreview = () => {
+    if (!runtime || !assets.script) return
+    const axes = dimensionState.definitions.filter((axis) => sidebarControls.includes(axis.name))
+    const changes = axes.flatMap((axis) => {
+      if (axis.url === false || !axes.some((other) => other.dependencies?.includes(axis.id)))
+        return []
+      return (dimensionState.available[axis.name] ?? []).flatMap((value) => {
+        if (value === reading[axis.name]) return []
+        const next = runtime.inspect(identity, {
+          ...dimensionRequest,
+          requested: { ...dimensionRequest.requested, [axis.name]: value },
+        })
+        const rows = axes.flatMap(({ name, presentation }) => {
+          const selected = next.effective[name]
+          if (reading[name] === selected) return []
+          const label = selected && (presentation?.valueLabels?.[selected] ?? selected)
+          return [[name, label]]
+        })
+        return rows.length ? [[contextParameter(axis.name), value, rows]] : []
+      })
+    })
+    if (!changes.length) return
+    const data = JSON.stringify(changes).replaceAll("<", "\\u003c")
+    return (
+      <script
+        innerHTML={`{
+      const params = new URLSearchParams(location.search)
+      for (const [key, value, rows] of ${data}) {
+        if (params.get(key) !== value) continue
+        for (const host of document.currentScript.previousElementSibling.children) {
+          const row = rows.find(([name]) => name === host.dataset.docsSwitcher)
+          if (!row) continue
+          host.hidden = !row[1]
+          const choice = host.querySelector('[data-slot="edition-choice"]')
+          if (choice && row[1]) choice.textContent = row[1]
+        }
+      }
+    }`}
+      />
+    )
+  }
   const appearanceControls = () => (
     <>
       {islandsSite && (
@@ -1058,6 +1103,7 @@ function defaultHtmlPage(
                     <div class="docs-header-preferences" data-docs-nav="header-preferences">
                       {sidebarControls.flatMap((name) => dimensionControls("header", name))}
                     </div>
+                    {preferencePreview()}
                   </>
                 )}
               </div>
@@ -1953,6 +1999,10 @@ function defaultHtmlPage(
       >
         <head>
           <meta charset="utf-8" />
+          {islands &&
+            assets.theme?.fontPreloads?.map((href) => (
+              <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={href} />
+            ))}
           {site.motion === false && <style>{controlMotionOffStyles}</style>}
           {theme.blockPaintUntilDocumentReady && (
             <link
@@ -2006,6 +2056,8 @@ function defaultHtmlPage(
             </>
           ))}
           <Slot name="document.head" />
+          {/* UI SDK uses adopted sheets here. Prepending styles can restart optional font selection. */}
+          {assets.script && useBuiltInStyles && <meta property="csp-nonce" />}
           {scopedStylesheets(scopedTheme?.paths, assets.scopedStyles).map((href) => (
             <link rel="stylesheet" href={href} data-docs-scoped-style="" />
           ))}
@@ -2108,6 +2160,15 @@ function defaultHtmlPage(
           ) : (
             themeLayoutContent?.()
           )}
+          {islands &&
+            pageResources.script &&
+            document.sections.some((section) =>
+              section.artifacts.some((artifact) => artifact.html.includes("data-docs-tabs")),
+            ) && (
+              <script
+                innerHTML={`(${prepareTabPreviews.toString()})(document,new URLSearchParams(location.search))`}
+              />
+            )}
           {restoreReading && <script innerHTML={assets.readingRestore ?? placeReadingScript} />}
           {theme.blockPaintUntilDocumentReady && <span hidden id="docs-document-ready" />}
         </body>

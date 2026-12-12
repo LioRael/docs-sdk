@@ -2119,6 +2119,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     :scope:not([data-docs-motion-reduced]) {
       /* Keep label rasterization stable when the marker behind it starts or ends a fade. */
+      .bar [data-docs-nav="primary"] > a,
+      :is(.outline, .islands-compact-outline) [data-docs-toc] > a,
       .prose
         :is([data-docs-content-tabs], .docs-tabs > [data-slot="tabs"])
         > [role="tablist"]
@@ -2160,7 +2162,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
-  .prose :is([data-docs-content-tabs], .docs-tabs > [data-slot="tabs"]) {
+  .prose :is([data-docs-tab-preview], [data-docs-content-tabs], .docs-tabs > [data-slot="tabs"]) {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -2172,7 +2174,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       align-items: stretch;
     }
 
-    > [role="tablist"] {
+    > :is([role="tablist"], [data-docs-tab-labels]) {
       display: flex;
       align-self: stretch;
       gap: 4px;
@@ -2189,7 +2191,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         max-inline-size: min(38%, 12rem);
       }
 
-      > [role="tab"] {
+      > :is([role="tab"], [data-docs-tab-labels] > span) {
         min-block-size: 28px;
         padding: 0 8px;
         border: 0;
@@ -2208,12 +2210,12 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
           overflow-wrap: anywhere;
         }
 
-        &:hover:not([aria-selected="true"], :disabled) {
+        &[role="tab"]:hover:not([aria-selected="true"], :disabled) {
           background: var(--islands-hover);
           color: var(--fg);
         }
 
-        &[aria-selected="true"] {
+        &:is([aria-selected="true"], [data-selected]) {
           background: var(
             --islands-tab-selected,
             color-mix(in srgb, var(--fg) 10%, var(--islands-block))
@@ -2230,7 +2232,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     &:not([data-docs-code-tabs], .docs-tabs[data-docs-code-tabs] > *) {
       gap: 0;
 
-      > [role="tablist"] {
+      > :is([role="tablist"], [data-docs-tab-labels]) {
         --islands-tab-selected: light-dark(
           color-mix(in srgb, var(--fg) 10%, var(--docs-color-elevated)),
           color-mix(in srgb, var(--fg) 15%, var(--docs-color-elevated))
@@ -2250,7 +2252,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         border: 0;
       }
 
-      > [role="tabpanel"]:not([hidden]) {
+      > [role="tabpanel"]:not([hidden]),
+      &[data-docs-tab-preview] > ul {
         flex: 1;
         margin-block-start: 6px;
         min-inline-size: 0;
@@ -2279,6 +2282,59 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
+  .prose [data-docs-tab-preview] {
+    margin-block: 20px;
+
+    > ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    > ul > li:not([data-docs-initial-panel]),
+    > ul > li > :first-child {
+      display: none;
+    }
+
+    > ul > li[data-docs-initial-panel] {
+      display: flow-root;
+      margin: 0;
+    }
+
+    > [data-docs-tab-labels] > span {
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    &[data-docs-code-tabs] {
+      gap: 0;
+      border-radius: 16px;
+      background: var(--islands-block);
+
+      > [data-docs-tab-labels] {
+        padding: 5px;
+        margin-inline-end: 38px;
+      }
+
+      > ul > li > [data-docs-code-frame] {
+        margin: 0;
+        background: transparent;
+
+        > figcaption {
+          display: none;
+        }
+      }
+    }
+  }
+
+  .prose
+    [data-docs-tab-preview]
+    > ul:has(
+      > [data-docs-initial-panel]
+        > [data-docs-code-frame]:nth-child(2):last-child
+        > pre[data-docs-code-text]
+    ),
   .prose
     .docs-tabs
     > [data-slot="tabs"]
@@ -2289,6 +2345,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     padding: 0;
     background: transparent;
 
+    > [data-docs-initial-panel] > [data-docs-code-frame],
     > div > [data-docs-code-frame] {
       margin-block: 0;
     }
@@ -3817,6 +3874,12 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
       .docs-header-preferences:not(:empty) {
         grid-area: 4 / 1 / 5 / -1;
+      }
+
+      .docs-header-preferences,
+      .docs-header-preferences > :not([hidden]) {
+        grid-template-columns: minmax(0, 1fr);
+        min-inline-size: 0;
       }
 
       .docs-header-preferences > :not([hidden]) {
