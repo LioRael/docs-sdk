@@ -423,7 +423,7 @@ const commandDefinitions: readonly (Command | CommandBinding)[] = [
   {
     name: "context",
     arguments:
-      "<query> [context-json | --page <url>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> [--from <directory>] [--context <json>]",
+      "<query> [context-json | --page <url>] [--limit <count>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> [--from <directory>] [--context <json>]",
     operation: "docs.context",
   },
   bind(
@@ -1136,6 +1136,7 @@ export function parseCommand(
       const { input, positional } = workflowArgs(args, {
         document: "document",
         page: "page",
+        limit: "limit",
         validate: "validate",
         "available-values": "availableValues",
         batch: "batch",
@@ -1154,6 +1155,11 @@ export function parseCommand(
       ].filter(([name]) => Object.hasOwn(input, name!))
       if (mode.length > 1) throw new Error("Choose one Docs Context input mode.")
       const [name, operation] = mode[0] ?? []
+      const bounds = input.limit === undefined ? {} : { limit: Number(input.limit) }
+      if (input.limit !== undefined) {
+        if (name && name !== "page") throw new Error("--limit requires a Context query.")
+        delete input.limit
+      }
       if (name === "package") {
         const { package: pkg, export: member, from, context } = input
         if (positional.length || typeof pkg !== "string" || typeof member !== "string")
@@ -1183,7 +1189,10 @@ export function parseCommand(
       }
       if (name === "page") {
         if (positional.length !== 1) throw new Error("Expected a query with --page <path>.")
-        return { operation: "docs.context", input: { query: positional[0], page: input.page } }
+        return {
+          operation: "docs.context",
+          input: { query: positional[0], page: input.page, ...bounds },
+        }
       }
       if (name) {
         if (positional.length) throw new Error("Expected one context request as JSON.")
@@ -1195,6 +1204,7 @@ export function parseCommand(
         operation: "docs.context",
         input: {
           query: positional[0] ?? "",
+          ...bounds,
           ...(positional[1] && { context: json(positional[1], {}) }),
         },
       }

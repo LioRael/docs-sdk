@@ -13,12 +13,13 @@ import {
   writeFile,
 } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import { DocsError } from "@docs-sdk-dev/core"
 import { type Manifest } from "@docs-sdk-dev/reader"
 import { readPublicationArtifacts } from "@docs-sdk-dev/reader"
 import { publicationHistory, publicationRecord } from "./publications.js"
 import { agentDeliveryData } from "./agent-publication.js"
-import type { DeploymentPage } from "./markdown-delivery.js"
+import { mounted, type DeploymentPage } from "./markdown-delivery.js"
 
 export const deploymentTargets = ["static", "node", "vercel", "cloudflare"] as const
 export type DeploymentTarget = (typeof deploymentTargets)[number]
@@ -33,8 +34,6 @@ const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "E
 const fail = (message: string) => new DocsError("DOCS_DEPLOYMENT_INVALID", message)
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n"
 const exact = (path: string) => path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-const mounted = (base: string, path: string) =>
-  base + "/" + path.split("/").map(encodeURIComponent).join("/")
 const functionPath = "/__docs_sdk_markdown"
 const markdownAccept = [
   {
@@ -230,11 +229,12 @@ export async function prepareDeployment(root: string, input: DeploymentInput) {
       }),
     ) as Record<string, DeploymentPage>
     if (layout.manifest.agent && files.has("index.html") && !pages[layout.base + "/"]) {
-      const home = agentDeliveryData(layout.manifest).home
-      if (home && files.has(home.markdownPath))
+      const home =
+        layout.manifest.documents.find((page) => page.route === "/") ?? layout.manifest.documents[0]
+      if (home && files.has(home.markdown))
         pages[layout.base + "/"] = {
           html: mounted(layout.base, "index.html"),
-          markdown: mounted(layout.base, home.markdownPath),
+          markdown: mounted(layout.base, home.markdown),
         }
     }
     if (input.target === "vercel")
@@ -263,13 +263,68 @@ export async function prepareDeployment(root: string, input: DeploymentInput) {
   }
 }
 
+/** The edge runtime needs public selectors, never section bodies, source maps or semantic indexes. */
+function markdownManifest(manifest: Manifest): Manifest | undefined {
+  if (
+    !manifest.documents.some(
+      (page) => page.contextVariants?.length || page.when || page.availability,
+    )
+  )
+    return
+  const path = (file: string) => mounted(manifest.basePath ?? "", file)
+  return {
+    schemaVersion: manifest.schemaVersion,
+    buildRevision: manifest.buildRevision,
+    dimensionDeclarations: manifest.dimensionDeclarations,
+    dimensionPolicy: manifest.dimensionPolicy,
+    dimensionPlacements: manifest.dimensionPlacements,
+    dimensionGraph: manifest.dimensionGraph,
+    documents: manifest.documents.map((page) => ({
+      key: page.key,
+      identity: page.identity,
+      route: page.route,
+      title: page.title,
+      mode: page.mode,
+      availability: page.availability,
+      when: page.when,
+      markdown: path(page.markdown),
+      contextDefaults: page.contextDefaults,
+      contextVariants: page.contextVariants?.map(({ context, markdown }) => ({
+        context,
+        markdown: path(markdown),
+        sections: [],
+      })),
+      sections: [],
+      provenance: [],
+    })),
+  }
+}
+
 async function writeRuntime(
   directory: string,
   pages: Record<string, DeploymentPage>,
   manifest: Manifest,
   publication: string,
 ) {
-  await writeFile(join(directory, "pages.mjs"), "export default " + json(pages))
+  const selection = markdownManifest(manifest)
+  if (selection) {
+    // Deployments are self-contained. Bundle the same Reader used by Node only for contextual sites.
+    const { build } = await import("esbuild")
+    await build({
+      entryPoints: [fileURLToPath(new URL("./markdown-selection.js", import.meta.url))],
+      bundle: true,
+      format: "esm",
+      platform: "neutral",
+      target: "es2023",
+      minify: true,
+      outfile: join(directory, "markdown-selection.mjs"),
+    })
+  }
+  const selector = selection
+    ? `import { createMarkdownSelector } from "./markdown-selection.mjs"
+export const selectMarkdown = createMarkdownSelector(${JSON.stringify(selection)})`
+    : "export const selectMarkdown = undefined"
+  await writeFile(join(directory, "pages.mjs"), selector + "\nexport default " + json(pages))
   await cp(
     new URL("./markdown-delivery.js", import.meta.url),
     join(directory, "markdown-delivery.mjs"),
@@ -391,6 +446,9 @@ async function prepareVercel(
     await writeRuntime(fn, pages, layout.manifest, layout.publication)
     for (const asset of new Set([
       ...Object.values(pages).flatMap((page) => [page.html, page.markdown]),
+      ...layout.manifest.documents.flatMap(
+        (page) => page.contextVariants?.map(({ markdown }) => mounted(base, markdown)) ?? [],
+      ),
       ...(agent
         ? [
             ...layout.manifest.documents.map((page) => mounted(base, page.markdown)),
@@ -414,7 +472,7 @@ async function prepareVercel(
       `import { readFile } from "node:fs/promises"
 import { promisify } from "node:util"
 import { gunzip } from "node:zlib"
-import pages from "./pages.mjs"
+import pages, { selectMarkdown } from "./pages.mjs"
 import { deliverPublicPage } from "./markdown-delivery.mjs"
 ${
   agent
@@ -463,11 +521,11 @@ ${
       const path = url.searchParams.get("__docs_route") ?? url.pathname.replace(/index\\.html$/, "")
       const page = Object.hasOwn(pages, path) && pages[path]
       if (!page) return outgoing.writeHead(404).end()
-      result = await deliverPublicPage(request, url.origin, page, async (asset) => {
+      result = await deliverPublicPage(request, page, async (asset) => {
         const source = await read(asset)
         source.headers.set("content-type", "text/html; charset=utf-8")
         return source
-      })
+      }, selectMarkdown)
     }
     outgoing.writeHead(result.status, Object.fromEntries(result.headers))
     outgoing.end(method === "HEAD" ? undefined : Buffer.from(await result.arrayBuffer()))
@@ -558,7 +616,7 @@ async function prepareCloudflare(
   await writeRuntime(staging, pages, layout.manifest, layout.publication)
   await writeFile(
     join(staging, "worker.mjs"),
-    `import pages from "./pages.mjs"
+    `import pages, { selectMarkdown } from "./pages.mjs"
 import { deliverPublicPage } from "./markdown-delivery.mjs"
 ${
   layout.manifest.agent
@@ -582,8 +640,8 @@ ${
   if (request.method !== "GET" && request.method !== "HEAD")
     return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } })
   const page = Object.hasOwn(pages, url.pathname) && pages[url.pathname]
-  if (page) return deliverPublicPage(request, url.origin, page, (path) =>
-    env.ASSETS.fetch(new Request(new URL(path === page.html ? url.pathname : path, url).href, { method: request.method })))
+  if (page) return deliverPublicPage(request, page, (path) =>
+    env.ASSETS.fetch(new Request(new URL(path === page.html ? url.pathname : path, url).href, { method: request.method })), selectMarkdown)
   const asset = await env.ASSETS.fetch(request)
 ${
   layout.manifest.agent

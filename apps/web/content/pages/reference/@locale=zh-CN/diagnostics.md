@@ -308,6 +308,7 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_SITE_HREFLANG`               | 语言版本缺少相互指向的替代链接。使用正确的语言标记，连接受影响且已发布的版本。                     |
 | `DOCS_SITE_IMAGE_ALT`              | 渲染图片缺少替代文本。描述有用内容，或为装饰图片提供空的 alt。                                     |
 | `DOCS_SITE_INDEXING`               | robots 指令、站点地图和规范策略对页面是否收录不一致。对齐输出，并从站点地图移除 noindex 页面。     |
+| `DOCS_SITE_LINK`                   | 修复页面中失效的文件、路由或锚点链接。对宿主接管的路由使用 `rel="external"`。                      |
 | `DOCS_SITE_METADATA_DUPLICATE`     | 渲染页面重复输出标题或链接预览等元数据。确保每项必需 head 值只由宿主布局中的一个来源输出。         |
 | `DOCS_SITE_OG_URL`                 | Open Graph URL 与页面规范 URL 不一致。将二者设为相同发布地址。                                     |
 | `DOCS_SITE_REDIRECT`               | 输出的重定向及其可读链接没有指向声明目标。重新构建重定向，并在暂存文件中检查二者。                 |

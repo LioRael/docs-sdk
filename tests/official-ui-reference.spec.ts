@@ -316,7 +316,9 @@ test("mobile search accepts input while its stylesheet downloads", async ({ page
   const commandHeld = new Promise<void>((resolve) => {
     releaseCommand = resolve
   })
-  await page.route(/\/assets\/search-[\w-]{8}\.js$/, async (request) => {
+  let commandRequested = false
+  await page.route(/\/assets\/search-command-[\w-]{8}\.js$/, async (request) => {
+    commandRequested = true
     await commandHeld
     await request.fallback()
   })
@@ -334,6 +336,7 @@ test("mobile search accepts input while its stylesheet downloads", async ({ page
     await expect(pending.getByRole("combobox", { name: "Search query" })).toBeFocused()
     await page.keyboard.type("content")
     await expect.poll(() => count).toBe(1)
+    await expect.poll(() => commandRequested).toBe(true)
     release()
     await expect.poll(backdropOpacity).toBe("1")
     const surface = page.locator(".islands-search-dialog .islands-search-surface")

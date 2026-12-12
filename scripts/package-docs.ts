@@ -25,6 +25,7 @@ const packageGuidesByRole = {
     "sdk/sdk-validation",
   ],
   web: ["framework/application", "framework/events", "framework/surfaces", "framework/rendering"],
+  site: ["site/authoring", "site/editions", "site/search", "site/navigation", "site/appearance"],
   solid: ["framework/hosts", "framework/rendering", "framework/vite"],
   react: ["framework/hosts", "framework/rendering"],
   next: ["framework/hosts", "framework/hosts/next-native-preview"],

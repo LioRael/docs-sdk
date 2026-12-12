@@ -88,9 +88,19 @@ export async function includePackageManifests(modules: Set<string>) {
 }
 
 async function unchanged(modules: Record<string, string>) {
-  for (const [file, expected] of Object.entries(modules)) {
-    const actual = await readFile(file).then(digest, () => null)
-    if (actual !== expected) return false
+  // Check a bounded batch at a time so stale entries still short-circuit.
+  const entries = Object.entries(modules)
+  const batchSize = 16
+  for (let index = 0; index < entries.length; index += batchSize) {
+    const matches = await Promise.all(
+      entries.slice(index, index + batchSize).map(([file, expected]) =>
+        readFile(file).then(
+          (bytes) => digest(bytes) === expected,
+          () => false,
+        ),
+      ),
+    )
+    if (matches.includes(false)) return false
   }
   return true
 }

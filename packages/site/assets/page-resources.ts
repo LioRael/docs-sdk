@@ -32,6 +32,7 @@ export function planPageResources(
       feature !== "article-rich" &&
       feature !== "article-rich-media" &&
       feature !== "article-tables" &&
+      feature !== "article-tables-media" &&
       feature !== "docked-outline" &&
       feature !== "outline-range" &&
       feature !== "chrome-controls" &&
@@ -159,6 +160,16 @@ export function planPageResources(
     } else {
       features.add("article-rich")
     }
+  }
+
+  if (
+    features.has("article-tables") &&
+    features.has("media") &&
+    availableFeatures.includes("article-tables-media")
+  ) {
+    features.delete("article-tables")
+    features.delete("media")
+    features.add("article-tables-media")
   }
 
   const components = features.has("document-components")

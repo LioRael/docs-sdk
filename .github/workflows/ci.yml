@@ -29,6 +29,8 @@ jobs:
       - name: Check verification scope rules
         shell: bash
         run: bash .github/scripts/verify-scope.test.sh
+      - name: Check Chromium shard coverage
+        run: node --test scripts/ci-browser-shard.test.mjs
       - id: scope
         name: Select verification for the tested merge commit
         shell: bash
@@ -81,7 +83,7 @@ jobs:
       - run: bun run lint
       - name: Check the guide and example contracts without unrelated SDK test shards
         if: needs.plan.outputs.prose-only == 'true'
-        run: node --import tsx --test tests/official-guides.test.ts tests/official-examples.test.ts
+        run: node --import tsx --test tests/official-guides.test.ts tests/official-examples.test.ts tests/packaged-docs.test.ts
       - name: Verify common authoring workflows fit their step and file budgets
         if: needs.plan.outputs.prose-only != 'true'
         run: node --import tsx scripts/eval-authoring.ts dx
@@ -238,6 +240,8 @@ jobs:
           node packages/cli/dist/cli.js audit --site --root apps/web --json > "$RUNNER_TEMP/site-audit.json"
           jq -e '.site.status == "pass" and .site.matchesWorkingSnapshot == true' "$RUNNER_TEMP/site-audit.json"
       - run: node packages/cli/dist/cli.js eval --root apps/web
+      - name: Verify answer excerpts and reopen their citations
+        run: node --import tsx scripts/check-retrieval-context.ts
       - name: Verify publication resource budgets
         shell: bash
         run: |
@@ -300,12 +304,10 @@ jobs:
       - name: Run affected browser checks
         shell: bash
         run: |
-          specs=()
-          # The official-* suite consumes apps/web; other suites test separate fixtures.
-          if [[ "$SITE_ONLY" == true ]]; then
-            specs+=('tests/official-.*\.spec\.ts$')
-          fi
-          bunx playwright test "${specs[@]}" --fully-parallel --shard="$SHARD" --reporter=dot,github,./scripts/playwright-timings.mjs
+          node scripts/ci-browser-shard.mjs "$SHARD" > "$RUNNER_TEMP/chromium-specs.txt"
+          mapfile -t specs < "$RUNNER_TEMP/chromium-specs.txt"
+          test "${#specs[@]}" -gt 0
+          bunx playwright test "${specs[@]}" --fully-parallel --reporter=dot,github,./scripts/playwright-timings.mjs
         env:
           DOCS_PLAYWRIGHT_TIMINGS: ${{ runner.temp }}/chromium-timings.json
       - name: Archive test timing data

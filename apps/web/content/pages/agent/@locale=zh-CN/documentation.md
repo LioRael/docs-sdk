@@ -1,5 +1,5 @@
 ---
-description: "了解何时使用 Docs SDK 发布 Markdown 和 MDX、嵌入文档，或通过 HTTP API 和 npm CLI 读取已发布的手册。"
+description: "让 AI 助手从已发布的站点获取 Markdown，用 CLI 或 MCP 定位章节并核对来源。"
 ---
 
 # 供 Agent 读取的文档

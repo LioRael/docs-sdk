@@ -2,6 +2,8 @@
 
 在同一个 Docs SDK 项目中维护语义内容、模板、来源声明和维度策略。[TypeScript 内容](https://docs-sdk.dev/zh-CN/site/authoring/#用-typescript-构建语义页面)可以跨宿主使用。原生 TSX 采用宿主的框架编写，再由宿主管理路由、渲染和交互。
 
+要在已有 Next.js App Router 中加载已构建的文档，请从 `@docs-sdk-dev/next/server` 导入 `createDocs` 和 `publicPublication`。在页首选择 React 和 Next.js，再按[快速启动](#quick-start)接入。
+
 已有 Astro 项目可参考 [Astro 集成](https://docs-sdk.dev/zh-CN/framework/hosts/astro/)，用静态构建或服务端渲染交付公开文档。
 
 ## 快速启动

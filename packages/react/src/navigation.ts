@@ -214,7 +214,8 @@ function renderPublishedNavigation(
       { "data-docs-navigation-list": "" },
       visibleNavigationSiblings(state, nodes, windowSize).map((node, index) => {
         if (!node) return createElement("li", { key: "gap-" + index, "aria-hidden": true }, "…")
-        return createElement("li", { key: node.id, "data-docs-nav-key": node.id }, content(node))
+        const key = node.children || !node.route || Link !== anchor ? node.id : undefined
+        return createElement("li", { key: node.id, "data-docs-nav-key": key }, content(node))
       }),
     )
   return list(state.nodes)

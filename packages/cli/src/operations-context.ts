@@ -1,4 +1,5 @@
 import type { HostOperation } from "./operations-contracts.js"
+import { readContextExcerpt } from "@docs-sdk-dev/node/internal/mcp"
 import { retrievalHit } from "@docs-sdk-dev/reader/retrieval"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
 import { contextualSearch, projectReadingChoices } from "@docs-sdk-dev/reader"
@@ -181,6 +182,13 @@ const contextBatch: JsonSchema = {
   },
 }
 
+const limit: JsonSchema = {
+  type: "integer",
+  minimum: 1,
+  maximum: 3,
+  description: "Number of matching excerpts to read. Default 3.",
+}
+
 export const contextOperations: readonly HostOperation[] = [
   defineOperation({
     id: "docs.context",
@@ -199,6 +207,7 @@ export const contextOperations: readonly HostOperation[] = [
         batch: contextBatch,
         document: documentIdentity,
         query: text,
+        limit,
         context,
         page: { ...text, description: "Shared Site URL or route in the local publication." },
         package: text,
@@ -215,11 +224,15 @@ export const contextOperations: readonly HostOperation[] = [
           properties: { document: documentIdentity, context },
         },
         { required: ["batch"], additionalProperties: false, properties: { batch: contextBatch } },
-        { required: ["query"], additionalProperties: false, properties: { query: text, context } },
+        {
+          required: ["query"],
+          additionalProperties: false,
+          properties: { query: text, context, limit },
+        },
         {
           required: ["query", "page"],
           additionalProperties: false,
-          properties: { query: text, page: text },
+          properties: { query: text, page: text, limit },
         },
         {
           required: ["package", "export"],
@@ -234,6 +247,7 @@ export const contextOperations: readonly HostOperation[] = [
         document?: Identity
         batch?: ContextBatch
         query?: string
+        limit?: number
         page?: string
         context?: Context
         package?: string
@@ -299,10 +313,10 @@ export const contextOperations: readonly HostOperation[] = [
       const matches = search.query(
         input.query!,
         manifest.dimensionDeclarations?.length
-          ? { ...scoped.options, limit: 3 }
+          ? { ...scoped.options, limit: input.limit ?? 3 }
           : {
               context: requested,
-              limit: 3,
+              limit: input.limit ?? 3,
               acceptDocument(variant) {
                 const document = documents.get(variant)
                 if (!document) return false
@@ -352,15 +366,24 @@ export const contextOperations: readonly HostOperation[] = [
           })
           const heading = match.subheading ? match.route.split("#")[1] : undefined
           const excerpt =
-            projection && section && (await reader.read(projection, section.id, heading))
+            projection &&
+            section &&
+            (await readContextExcerpt(
+              reader,
+              projection,
+              section,
+              input.query!,
+              heading,
+              scoped.options.locale,
+            ))
           if (!excerpt)
             throw new DocsError(
               "DOCS_SEARCH_INVALID",
               "Search result does not match a published section or heading.",
               { source: match.route },
             )
-          const limit = 1600
-          const route = (manifest.basePath ?? "") + match.route
+          const route =
+            (manifest.basePath ?? "") + projection.route + "#" + (excerpt.heading ?? section.id)
           const { rank, citation } = retrievalHit(
             { ...match, route },
             receipt.buildRevision,
@@ -375,8 +398,8 @@ export const contextOperations: readonly HostOperation[] = [
             document: match.document,
             section: match.section,
             context: match.context,
-            markdown: excerpt.markdown.slice(0, limit),
-            truncated: excerpt.markdown.length > limit,
+            markdown: excerpt.markdown,
+            truncated: excerpt.truncated,
             ...(resolution?.status === "fallback" && { fallback: resolution.reasons }),
             provenance: section.provenance,
           }

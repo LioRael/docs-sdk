@@ -7,6 +7,7 @@ import { arch, cpus, platform, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { setTimeout as delay } from "node:timers/promises"
+import { summarize } from "./bench-samples.mjs"
 
 const apps = process.argv.slice(2).map((path) => resolve(path))
 if (!apps.length || apps.length > 2)
@@ -20,18 +21,15 @@ const fixtureSession = "fixture-session"
 const cookie = { cookie: "docs-session=" + fixtureSession }
 const measurements = 11
 const hosts = []
+/** @param {number} ms */
 const rounded = (ms) => +ms.toFixed(3)
 
-function summarize(samples) {
-  const times = samples.map((sample) => sample.ttfb).sort((left, right) => left - right)
-  return {
-    min: times[0],
-    median: times[Math.floor(times.length / 2)],
-    max: times.at(-1),
-    samples,
-  }
+/** @param {Awaited<ReturnType<typeof shared>>[]} samples */
+function summarizeRequests(samples) {
+  return { ...summarize(samples.map(({ ttfb }) => ttfb)), samples }
 }
 
+/** @param {string} app */
 async function prepare(app, index) {
   const directory = join(scratch, String(index))
   const deployment = join(directory, "deployment")
@@ -96,6 +94,7 @@ async function start(host) {
   host.readyMs = rounded(performance.now() - started)
 }
 
+/** @param {HeadersInit} [headers] */
 async function probe(host, path, headers) {
   const started = performance.now()
   const response = await fetch(host.origin + path, {
@@ -193,9 +192,9 @@ try {
             readyMs,
             first,
             stale,
-            hit: summarize(hit),
-            private: summarize(allowed),
-            denied: summarize(denied),
+            hit: summarizeRequests(hit),
+            private: summarizeRequests(allowed),
+            denied: summarizeRequests(denied),
             revoked,
           }),
         ),

@@ -41,12 +41,14 @@ export function openReaderPanel(
   host: HTMLElement,
   text: Labels,
   initial: readonly (string | null)[],
-  settings: () => Choices,
-  mobile: () => boolean,
+  choices: Choices,
+  compact: boolean,
   update: Update,
-  footerVisible = () =>
-    settings().footer ?? ["fixed", "scroll"].includes(initial[mobile() ? 2 : 1] ?? ""),
 ) {
+  const [settings, setSettings] = createSignal(choices)
+  const [mobile, setMobile] = createSignal(compact)
+  const footerVisible = () =>
+    settings().footer ?? ["fixed", "scroll"].includes(initial[mobile() ? 2 : 1] ?? "")
   const root = host.ownerDocument.documentElement
   const scheme = createAppearance(
     appearanceValues.find((value) => value === root.dataset.docsAppearanceDefault),
@@ -178,9 +180,15 @@ export function openReaderPanel(
     ),
     host,
   )
-  return () => {
-    dispose()
-    stopWatching()
-    stopApplying()
+  return {
+    sync(value: Choices, compact: boolean) {
+      setSettings(value)
+      setMobile(compact)
+    },
+    dispose() {
+      dispose()
+      stopWatching()
+      stopApplying()
+    },
   }
 }

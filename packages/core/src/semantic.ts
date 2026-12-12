@@ -78,23 +78,28 @@ export const factPayload = (
     ...(schemaVersion !== undefined && schemaVersion !== 1 && { schemaVersion }),
   })
 
-function dedupe(provenance: readonly Provenance[]) {
-  const seen = new Set<string>()
-  return provenance.filter((item) => {
+function dedupe(provenance: readonly Provenance[], order: "source" | "canonical" = "source") {
+  if (!provenance.length) return []
+  if (provenance.length === 1 && provenance[0]) return [provenance[0]]
+  const unique = new Map<string, Provenance>()
+  provenance.forEach((item) => {
     const key = canonicalJson(item)
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
+    if (!unique.has(key)) unique.set(key, item)
   })
+  return order === "canonical"
+    ? [...unique.keys()].sort().map((key) => unique.get(key)!)
+    : [...unique.values()]
 }
 
-const orderedEvidence = (items: readonly Provenance[]) =>
-  dedupe(items).sort((a, b) => sort(canonicalJson(a), canonicalJson(b)))
+// Evidence is already unique. Sort the canonical bytes without changing source attribution.
+function canonicalEvidence(provenance: readonly Provenance[]) {
+  return `[${provenance.map(canonicalJson).sort().join(",")}]`
+}
 
-function revisionRelation(relation: Relation, digest: SemanticOptions["digest"]) {
+function revisionRelation(relation: Relation, options: SemanticOptions) {
   const { provenance, ...fact } = relation
-  relation.factRevision = digest(canonicalJson(fact))
-  relation.provenanceRevision = digest(canonicalJson(orderedEvidence(provenance)))
+  relation.factRevision = options.digest(canonicalJson(fact))
+  relation.provenanceRevision = options.digest(canonicalEvidence(provenance))
 }
 
 function finishIndex(
@@ -129,7 +134,7 @@ function finishIndex(
         provenance: dedupe(provenance),
         evidence: evidence ?? "declared",
       }
-      revisionRelation(relation, options.digest)
+      revisionRelation(relation, options)
       result.index.relations.push(relation)
     }
     result.index.relations.sort((left, right) => sort(left.id, right.id))
@@ -153,12 +158,9 @@ type SemanticOptions = {
   relations?: readonly RelationContribution[]
 }
 type Contribution = { input: EntityInput; origin: string }
+type AddEntity = (input: EntityInput, origin: string) => void
 
-function collectInputs(
-  documents: readonly Document[],
-  options: SemanticOptions,
-  add: (input: EntityInput, origin: string) => void,
-) {
+function collectInputs(documents: readonly Document[], options: SemanticOptions, add: AddEntity) {
   /**
    * Revision of what people wrote in an edition: title, description and every artifact not generated from code. Keyed
    * by section, so moving a section (which translated editions inherit from the shared template) is not a change.
@@ -399,13 +401,12 @@ function validateTarget(
 }
 
 export function buildSemanticIndex(documents: readonly Document[], options: SemanticOptions) {
-  const contributions: Contribution[] = []
-  collectInputs(documents, options, (input, origin) => contributions.push({ input, origin }))
-  return finishIndex(assembleIndex(contributions, options, true), documents, options)
+  const result = assembleIndex((add) => collectInputs(documents, options, add), options, true)
+  return finishIndex(result, documents, options)
 }
 
 function assembleIndex(
-  contributions: readonly Contribution[],
+  collect: (add: AddEntity) => void,
   options: SemanticOptions,
   validateTargets: boolean,
 ) {
@@ -430,9 +431,6 @@ function assembleIndex(
         sources: provenance.map((item) => [item.source, item.revision ?? null]),
       }),
     )
-
-  const evidenceRevision = (items: readonly Provenance[]) =>
-    options.digest(canonicalJson(orderedEvidence(items)))
 
   function add(input: EntityInput, origin: string) {
     if (
@@ -500,7 +498,7 @@ function assembleIndex(
       factRevision: options.digest(
         factPayload(input.type, input.data, input.schemaVersion, input.priority),
       ),
-      provenanceRevision: evidenceRevision(provenance),
+      provenanceRevision: options.digest(canonicalEvidence(provenance)),
       data: input.data,
       provenance,
     }
@@ -519,8 +517,8 @@ function assembleIndex(
     }
     if (existing) {
       if (canonicalJson(existing.provenance) !== canonicalJson(provenance)) {
-        existing.provenance = orderedEvidence([...existing.provenance, ...provenance])
-        existing.provenanceRevision = evidenceRevision(existing.provenance)
+        existing.provenance = dedupe([...existing.provenance, ...provenance], "canonical")
+        existing.provenanceRevision = options.digest(canonicalJson(existing.provenance))
         existing.revision = revision(
           input.type,
           input.data,
@@ -664,7 +662,7 @@ function assembleIndex(
           entity: source,
           message: `Contributions disagree about the order or evidence of ${id}.`,
         })
-      } else existing.provenance = orderedEvidence([...existing.provenance, ...provenance])
+      } else existing.provenance = dedupe([...existing.provenance, ...provenance], "canonical")
     } else
       relations.set(id, {
         id,
@@ -680,7 +678,7 @@ function assembleIndex(
       })
   }
 
-  for (const { input, origin } of contributions) add(input, origin)
+  collect(add)
 
   for (const input of options.relations ?? []) {
     const source = entities.get(input.source)
@@ -699,18 +697,16 @@ function assembleIndex(
   }
 
   for (const relation of relations.values()) {
-    revisionRelation(relation, options.digest)
+    revisionRelation(relation, options)
     if (validateTargets) validateTarget(relation, entities, diagnostics)
   }
 
+  for (const entity of entities.values())
+    if (entity.variants.length > 1)
+      entity.variants.sort((left, right) => sort(left.variantId, right.variantId))
   const index: SemanticIndex = {
     schemaVersion: 1,
-    entities: [...entities.values()]
-      .sort((left, right) => sort(left.id, right.id))
-      .map((entity) => ({
-        ...entity,
-        variants: entity.variants.sort((left, right) => sort(left.variantId, right.variantId)),
-      })),
+    entities: [...entities.values()].sort((left, right) => sort(left.id, right.id)),
     relations: [...relations.values()].sort((left, right) => sort(left.id, right.id)),
   }
   return { index, diagnostics }
@@ -915,7 +911,13 @@ export function createSemanticIndexBuilder(store?: {
       if (result) reused++
       else {
         compiled++
-        const part = assembleIndex(item.inputs, { ...options, relations: item.relations }, false)
+        const part = assembleIndex(
+          (add) => {
+            for (const { input, origin } of item.inputs) add(input, origin)
+          },
+          { ...options, relations: item.relations },
+          false,
+        )
         // Preserve the full compiler's diagnostic ordering and error recovery.
         if (part.diagnostics.length || !part.index.entities[0])
           return buildSemanticIndex(documents, options)

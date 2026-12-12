@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Preview edits, interpret build diagnostics, and validate the publication readers will receive."
+description: "Use the dev server to preview edits, diagnose a failed build and learn why an old page can stay visible."
 ---
 
 # Develop and preview a site
@@ -14,7 +14,7 @@ docs build
 docs audit --site
 ```
 
-Use `dev` while editing. The current Site rebuilds when project inputs change and serves the last successful build when an edit cannot compile. After a rebuild, an open page whose content changed updates in place and keeps its scroll position, focus and open accordions. A page the edit did not change stays as it is. A change the page cannot apply in place, such as a new client script, reloads it. Read the terminal diagnostic before debugging the page you see in the browser. A new file under `content/` is discoverable unless its folder is reserved for a different resource or excluded by the project's discovery rules.
+Use `dev` while editing. The current Site rebuilds when project inputs change and serves the last successful build when an edit cannot compile. After a rebuild, an open page whose content changed updates in place and keeps its scroll position, focus and open accordions. A page the edit did not change stays as it is. A change the page cannot apply in place, such as a new client script, reloads it. If an edit fails, read the first compiler diagnostic in the terminal. Keep the preview open while you fix the error. A new file under `content/` is discoverable unless its folder is reserved for a different resource or excluded by the project's discovery rules.
 
 ## Inspect a surprising result
 

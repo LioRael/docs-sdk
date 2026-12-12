@@ -2,13 +2,34 @@
 theme: landing-transition
 dimensions: { locale: en }
 template: agent-task
+dimensionDefinitions:
+  project: { kind: preference, contextKey: project, values: [new, existing], default: new }
+  goal:
+    {
+      kind: preference,
+      contextKey: goal,
+      values: [site-static, site-ssr, framework, sdk-read, sdk-publish],
+      default: site-static,
+    }
 description: "Choose a task for a coding agent or follow the manual installation."
 ---
 
 # Quick Start
 
-Choose a task and starting point to give your coding agent. Build a site, integrate an application, or read and publish documentation from code.
+Choose a task and a starting point. Share the resulting URL or open the matching Markdown to give the instructions to your coding agent.
 
-The standalone Docs Site uses Solid 2 Start mode by default. Since 0.5.0, you can [create a Site with React instead](/get-started/installation/); it does not require Solid. Use the [Framework host guide](/framework/hosts/) when your application owns the routes.
+:::when{goal="site-static site-ssr"}
+Docs Site defaults to Solid 2 in Start mode. To use React, follow [Installation](/get-started/installation/). The task installs [product-docs](/agent/skills/) to write and verify one guide.
+:::
 
-To document a product, start with [`product-docs`](/agent/skills/). The Site tasks below load it and publish one guide based on your product.
+:::when{goal="framework"}
+If your application owns the routes, use a [Framework host](/framework/hosts/). The task below uses SolidJS.
+:::
+
+:::when{goal="sdk-read sdk-publish"}
+The [SDK](/sdk/overview/) lets your program read or produce a documentation package without a website.
+:::
+
+:::when{project="existing"}
+For an existing project, point the agent to the workspace, package manager and build command you already use.
+:::

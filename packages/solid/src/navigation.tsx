@@ -39,7 +39,7 @@ export function NavigationTree(props: {
         return visible.map((node) => {
           if (!node) return Item({ "aria-hidden": "true", children: "…" })
           return Item({
-            "data-docs-nav-key": node.id,
+            "data-docs-nav-key": node.children || !node.route ? node.id : undefined,
             get children() {
               if (node.kind === "separator")
                 return node.title

@@ -40,7 +40,11 @@ export const defaults: CodePresentation = { light: "github", dark: "github", lin
 const hex = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
 export type Piece = { text: string; light?: string; dark?: string }
 
+// A dev server can see an unbounded sequence of code edits. Limit retained source
+// across palettes, and keep small, frequently reused examples hot.
+const maxCachedCharacters = 512 * 1024
 const cache = new Map<string, Piece[][] | null>()
+let cachedCharacters = 0
 
 /** The colored tokens of each line, or null to keep the block as it is (unknown language, or tokens that do not
  * reproduce the source exactly). */
@@ -51,7 +55,11 @@ export function tokenize(
 ): Piece[][] | null {
   const key = `${options.light}:${options.dark}:${language}\n${code}`
   const cached = cache.get(key)
-  if (cached !== undefined) return cached
+  if (cached !== undefined) {
+    cache.delete(key)
+    cache.set(key, cached)
+    return cached
+  }
   let result: Piece[][] | null = null
   if (language !== "ansi" && isSupportedLanguage(language)) {
     try {
@@ -81,7 +89,14 @@ export function tokenize(
       result = null
     }
   }
+  if (key.length > maxCachedCharacters) return result
+  while (cachedCharacters + key.length > maxCachedCharacters) {
+    const oldest = cache.keys().next().value!
+    cachedCharacters -= oldest.length
+    cache.delete(oldest)
+  }
   cache.set(key, result)
+  cachedCharacters += key.length
   return result
 }
 
@@ -96,6 +111,33 @@ const sharedPairs = new Map([
   ["#22863a:#85e89d", 5],
   ["#616973:#a1aab7", 6],
 ])
+
+/** Runs use UTF-16 lengths so the browser can slice the original text without parsing HTML. */
+export function compactTokens(code: string, language: string, options: CodePresentation) {
+  const lines = tokenize(code, language, options)
+  if (!lines) return
+  const runs: string[] = []
+  let color = -1
+  let length = 0
+  function append(key: number, size: number) {
+    if (color !== key) {
+      if (length) runs.push(color + length.toString(36))
+      color = key
+      length = 0
+    }
+    length += size
+  }
+  for (const [index, line] of lines.entries()) {
+    if (index) append(7, 1)
+    for (const piece of line) {
+      const key = !piece.light && !piece.dark ? 7 : sharedPairs.get(piece.light + ":" + piece.dark)
+      if (key === undefined) return
+      append(key, piece.text.length)
+    }
+  }
+  append(-1, 0)
+  return runs.length > 1 ? runs.join(",") : undefined
+}
 
 export function pieceHtml(piece: Piece, text = piece.text, sharedPalette = false) {
   if (!piece.light && !piece.dark) return encode(text)

@@ -6,12 +6,12 @@ description: "安装用于产品文档的 product-docs，或选择 Site、Framew
 
 构建、审查或维护产品手册时，优先安装 `product-docs`。它可以独立使用，Agent 会从项目源文件和与安装版本匹配的 Docs SDK 指南查证实现细节。需要具体接入步骤或 API 时，再选用技术 Skill。
 
-| Skill            | 用途                                              |
-| ---------------- | ------------------------------------------------- |
-| `product-docs`   | 设计、编写、审查和维护产品文档。                  |
-| `docs-site`      | 创建、维护或迁移独立文档站点。                    |
-| `docs-framework` | 在自己的 Solid、React 或 Next.js 应用中渲染文档。 |
-| `docs-sdk`       | 在程序中编译、发布或读取内容。                    |
+| Skill            | 用途                                                     |
+| ---------------- | -------------------------------------------------------- |
+| `product-docs`   | 设计、编写、审查和维护产品文档。                         |
+| `docs-site`      | 创建、维护或迁移独立文档站点。                           |
+| `docs-framework` | 在自己的 Solid、React、Next.js 或 Astro 应用中渲染文档。 |
+| `docs-sdk`       | 在程序中编译、发布或读取内容。                           |
 
 ## 使用已安装的 Skill [#use-the-installed-skill]
 

@@ -157,7 +157,7 @@ export function mountSearchEntry(
     trigger?.focus({ preventScroll: true })
     pending.showModal()
     input.focus()
-    try {
+    async function revealPending() {
       if (overlay && !styleReady) {
         await overlay
         if (!pending.open) return
@@ -166,10 +166,16 @@ export function mountSearchEntry(
         pending.getBoundingClientRect()
         delete pending.dataset.startingStyle
       }
-      const { mountSearch, prepareSearchCommand } = await load()
-      await Promise.all([
-        animated && pending.open ? finishPendingSearchMotion(animated) : undefined,
-        islands ? prepareSearchCommand() : undefined,
+      if (animated && pending.open) await finishPendingSearchMotion(animated)
+    }
+    try {
+      // A keyboard shortcut has no pointer warmup. Load the controls while the dialog appears.
+      const [{ mountSearch }] = await Promise.all([
+        load().then(async (module) => {
+          if (islands && pending.open) await module.prepareSearchCommand()
+          return module
+        }),
+        revealPending(),
       ])
       if (composing && pending.open)
         await new Promise<void>((resolve) => {

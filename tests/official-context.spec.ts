@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { resolve } from "node:path"
+import { gzipSync } from "node:zlib"
+import { readFile } from "node:fs/promises"
 import { servePreview } from "../packages/site/src/dev.js"
 
 let site: Awaited<ReturnType<typeof servePreview>>
@@ -20,6 +22,57 @@ async function choose(page: Page, value: string) {
   const control = value === "Next.js" || value === "Pure React" ? integration(page) : selector(page)
   await control.click()
   await page.getByRole("option", { name: value, exact: true }).click()
+}
+
+for (const activation of ["click", "Enter"]) {
+  test(`reading loads a small selector entry and the first ${activation} survives a delayed popup`, async ({
+    page,
+  }) => {
+    await page.goto(new URL("/get-started/introduction/", site.url).href, {
+      waitUntil: "networkidle",
+    })
+    const control = page.getByRole("combobox", { name: "Language", exact: true })
+    await expect(control).toBeVisible()
+    const scripts = await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .map(({ name }) => new URL(name))
+        .filter(({ origin, pathname }) => origin === location.origin && pathname.endsWith(".js"))
+        .map(({ pathname }) => pathname),
+    )
+    // Measure all modules actually downloaded by this route, including dynamic imports.
+    const sizes = await Promise.all(
+      [...new Set(scripts)].map(
+        async (path) => gzipSync(await readFile(resolve("apps/web/dist/site", "." + path))).length,
+      ),
+    )
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(118 * 1024)
+    expect(scripts.length).toBeLessThan(60)
+
+    const previous = await control.elementHandle()
+    let release!: () => void
+    const pause = new Promise<void>((done) => {
+      release = done
+    })
+    await page.route(/\.js$/, async (route) => {
+      await pause
+      await route.continue()
+    })
+    try {
+      const loading = page.waitForRequest(/\.js$/)
+      if (activation === "click") await control.click()
+      else await control.press(activation)
+      await loading
+      await expect(control).toBeFocused()
+    } finally {
+      release()
+    }
+    await expect(page.getByRole("option", { name: "English", exact: true })).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(control).toHaveAttribute("aria-expanded", "false")
+    await expect(control).toBeFocused()
+    expect(await control.evaluate((node, original) => node === original, previous)).toBe(true)
+  })
 }
 
 test("the official reading choice selects article, navigation, Markdown and share URL together", async ({

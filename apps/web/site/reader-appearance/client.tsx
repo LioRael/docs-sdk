@@ -1,6 +1,3 @@
-import { render } from "@solidjs/web"
-import { ReaderSettingsLauncher } from "./launcher.js"
-import { createSignal } from "solid-js"
 import { applyLayout, attrs, key, needsChrome, read, type Choices } from "./preferences.js"
 import "./reader-appearance.css"
 
@@ -60,6 +57,12 @@ export type Labels = (typeof copy)["en"]
 const chromeLoads = new WeakMap<Document, Promise<void>>()
 
 export function mountTheme(document: Document, signal: AbortSignal) {
+  void mountSettings(document, signal).catch((error: unknown) => {
+    if (!signal.aborted) console.error("Could not mount reading settings.", error)
+  })
+}
+
+async function mountSettings(document: Document, signal: AbortSignal) {
   const root = document.documentElement
   if (signal.aborted || !root.hasAttribute("data-docs-islands-theme")) return
   const plugin = document.querySelector<HTMLScriptElement & { defaults?: Element }>(
@@ -67,9 +70,15 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   )
   const appearance = document.querySelector<HTMLElement>("[data-docs-appearance-select]")
   if (!plugin || !appearance) return
+  // The landing page already renders the launcher and needs no client renderer to bind it.
   if (!appearance.querySelector("[data-official-reader-settings]")) {
+    const [render, ReaderSettingsLauncher] = await Promise.all([
+      import("@solidjs/web").then((module) => module.render),
+      import("./launcher.jsx").then((module) => module.ReaderSettingsLauncher),
+    ])
+    if (signal.aborted || !appearance.isConnected) return
     const slot = document.createElement("div")
-    const unmount = render(() => <ReaderSettingsLauncher locale={root.lang} />, slot)
+    const unmount = render(() => ReaderSettingsLauncher({ locale: root.lang }), slot)
     appearance.append(...slot.childNodes)
     signal.addEventListener("abort", unmount, { once: true })
   }
@@ -139,21 +148,17 @@ export function mountTheme(document: Document, signal: AbortSignal) {
       )
     } else delete root.dataset.docsReaderTheme
   }
-  const [settings, setSettings] = createSignal<Choices>(preferences())
-  const [mobile, setMobile] = createSignal(matchMedia("(width <= 760px)").matches)
-  const footerVisible = () => {
-    const defaultsToVisible = ["fixed", "scroll"].includes(initial[mobile() ? 2 : 1] ?? "")
-    return settings().footer ?? defaultsToVisible
-  }
+  let settings = preferences()
+  let panel: ReturnType<typeof import("./panel.jsx").openReaderPanel> | undefined
   const media = matchMedia("(width <= 760px)")
-  const updateViewport = () => {
-    setMobile(media.matches)
-    applyWhenReady(settings())
-  }
-  media.addEventListener("change", updateViewport, { signal })
-  const update = (value: Choices, reset = false) => {
+  const sync = (value: Choices) => {
+    settings = value
     applyWhenReady(value)
-    setSettings(value)
+    panel?.sync(value, media.matches)
+  }
+  media.addEventListener("change", () => sync(settings), { signal })
+  const update = (value: Choices, reset = false) => {
+    sync(value)
     try {
       if (reset) localStorage.removeItem(key)
       else localStorage.setItem(key, JSON.stringify(value))
@@ -165,16 +170,13 @@ export function mountTheme(document: Document, signal: AbortSignal) {
     "storage",
     (event) => {
       if (event.key !== key && event.key !== null) return
-      const value = preferences()
-      applyWhenReady(value)
-      setSettings(value)
+      sync(preferences())
     },
     { signal },
   )
-  applyWhenReady(settings())
+  applyWhenReady(settings)
 
   // The native launcher keeps the optional popover and its controls off the reading path.
-  let dispose: (() => void) | undefined
   const loadPanel = () => import("./panel.jsx")
   for (const event of ["pointerenter", "pointerdown", "focus"] as const)
     launcher.addEventListener(event, () => void loadPanel().catch(() => {}), { once: true, signal })
@@ -187,7 +189,7 @@ export function mountTheme(document: Document, signal: AbortSignal) {
         const { openReaderPanel } = await loadPanel()
         if (signal.aborted) return
         launcher.remove()
-        dispose = openReaderPanel(host, text, initial, settings, mobile, update, footerVisible)
+        panel = openReaderPanel(host, text, initial, settings, media.matches, update)
       } catch (error) {
         if (!signal.aborted) {
           host.append(launcher)
@@ -202,7 +204,7 @@ export function mountTheme(document: Document, signal: AbortSignal) {
   signal.addEventListener(
     "abort",
     () => {
-      dispose?.()
+      panel?.dispose()
       // The shell survives soft navigation. Only retire the page's listeners and panel.
       host.inert = true
       if (launcher.parentNode !== host) host.append(launcher)

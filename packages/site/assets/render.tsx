@@ -423,6 +423,22 @@ function defaultHtmlPage(
       </div>
     )
   }
+  // A document can bind its own preference to tabs in the article. Keep the
+  // named control available to custom layouts without adding a second picker.
+  const inlinePreferences = new Set(
+    dimensionState.definitions.flatMap((axis) =>
+      axis.owner.kind === "document" &&
+      axis.kind === "preference" &&
+      axis.contextKey &&
+      document.sections.some((section) =>
+        section.artifacts.some((artifact) =>
+          artifact.html.includes(`data-docs-bound-key="${axis.contextKey}"`),
+        ),
+      )
+        ? [axis.name]
+        : [],
+    ),
+  )
   const readingControls = createReadingDimensionControls({
     ...dimensionState,
     editions: editionState.dimensions,
@@ -437,7 +453,7 @@ function defaultHtmlPage(
   ) =>
     readingControls(placement, name).flatMap((control) => {
       const key = control.kind === "edition" ? control.name : control.props.name
-      if (exclude.includes(key)) return []
+      if (exclude.includes(key) || (!name && inlinePreferences.has(key))) return []
       if (control.kind === "edition") {
         if (options?.presentation === "picker")
           return [editionPicker(placement, control.switcher, options)]
@@ -540,6 +556,7 @@ function defaultHtmlPage(
   const sidebarControls = integratedDimensions
     ? dimensionState.definitions.flatMap((axis) =>
         axis.kind === "preference" &&
+        !inlinePreferences.has(axis.name) &&
         axis.name !== "product" &&
         axis.name !== "packageManager" &&
         axis.name !== localeKey

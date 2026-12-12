@@ -134,6 +134,56 @@ type ManifestSection = {
   headingIndexes?: MarkdownHeadingIndexes
 }
 
+/** A document edition and its content projections in a published manifest. */
+export type ManifestDocument = {
+  key: string
+  identity: Identity & { dimensions: Record<string, string> }
+  route: string
+  title: string
+  availability?: Context
+  when?: Condition
+  navigationHidden?: boolean
+  outlineView?: OutlineView | null
+  description?: string
+  /** Validated user-defined metadata for structured consumers. */
+  meta?: Record<string, JsonValue>
+  /** Author-selected custom metadata fields for the article header. */
+  showMetadata?: readonly string[]
+  /** Layout instructions consumed by Web hosts independently of custom metadata. */
+  presentation?: {
+    toc?: boolean
+    outlineActions?: boolean
+    sidebar?: string | false
+    layout?: string | false
+    actions?: readonly { text: string; href: string }[]
+    rendererProfile?: string
+    motion?:
+      | false
+      | {
+          on: readonly ("context" | "template-navigation" | "preview-update")[]
+          sections?: readonly string[]
+          content?: readonly ("code" | "prose" | "preview")[]
+        }
+  }
+  origin?: {
+    kind: "generated" | "overlay" | "authored"
+    collection: string
+    source: string
+    upstreamRevision: string
+    authored?: string
+  }
+  mode: "template" | "replacement" | "markdown"
+  template?: { id: string; revision: string }
+  provenance: Provenance[]
+  markdown: string
+  contextDefaults?: Context
+  contextVariants?: { context: Context; markdown: string; sections: ManifestSection[] }[]
+  sections: ManifestSection[]
+
+  /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
+  losses?: (ProjectionLoss & { section: string })[]
+}
+
 export interface Manifest {
   /** Discovery artifacts for the public documentation interface. */
   agent?: { indexes: readonly string[] }
@@ -192,54 +242,7 @@ export interface Manifest {
   buildRevision: string
   /** Declared by newer static publishers. Older publications have no delivery catalog. */
   projections?: PublicationProjectionCatalog
-  documents: {
-    key: string
-    identity: Identity & { dimensions: Record<string, string> }
-    route: string
-    title: string
-    availability?: Context
-    when?: Condition
-    navigationHidden?: boolean
-    outlineView?: OutlineView | null
-    description?: string
-    /** Validated user-defined metadata for structured consumers. */
-    meta?: Record<string, JsonValue>
-    /** Author-selected custom metadata fields for the article header. */
-    showMetadata?: readonly string[]
-    /** Layout instructions consumed by Web hosts independently of custom metadata. */
-    presentation?: {
-      toc?: boolean
-      outlineActions?: boolean
-      sidebar?: string | false
-      layout?: string | false
-      actions?: readonly { text: string; href: string }[]
-      rendererProfile?: string
-      motion?:
-        | false
-        | {
-            on: readonly ("context" | "template-navigation" | "preview-update")[]
-            sections?: readonly string[]
-            content?: readonly ("code" | "prose" | "preview")[]
-          }
-    }
-    origin?: {
-      kind: "generated" | "overlay" | "authored"
-      collection: string
-      source: string
-      upstreamRevision: string
-      authored?: string
-    }
-    mode: "template" | "replacement" | "markdown"
-    template?: { id: string; revision: string }
-    provenance: Provenance[]
-    markdown: string
-    contextDefaults?: Context
-    contextVariants?: { context: Context; markdown: string; sections: ManifestSection[] }[]
-    sections: ManifestSection[]
-
-    /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
-    losses?: (ProjectionLoss & { section: string })[]
-  }[]
+  documents: ManifestDocument[]
   sources?: readonly SourceReceipt[]
   /** Added in M2. Absent in older builds; readers that ignore it keep working. */
   semantic?: SemanticPointer
@@ -275,13 +278,11 @@ export interface Manifest {
   }
 }
 
-type PublishedSection = Manifest["documents"][number]["sections"][number]
-
 /** Published entry or section metadata with its resolved Markdown and optional heading excerpt. */
 export type PublishedMarkdownRead =
-  | Manifest["documents"][number]
-  | PublishedSection
-  | (PublishedSection & { heading: NonNullable<PublishedSection["headings"]>[number] })
+  | ManifestDocument
+  | ManifestSection
+  | (ManifestSection & { heading: NonNullable<ManifestSection["headings"]>[number] })
 
 export function documentKey(identity: Identity) {
   return JSON.stringify([
@@ -356,11 +357,10 @@ function buildReader(
   const routes = new Map(manifest.documents.map((document) => [document.route, document]))
   const redirects = new Map(manifest.redirects?.map((redirect) => [redirect.from, redirect.to]))
   const localeKey = localeDimension(manifest.dimensionPolicy)
-  let dimensions:
-    ReturnType<typeof inspectPinnedDimensions<Manifest["documents"][number]>> | undefined
+  let dimensions: ReturnType<typeof inspectPinnedDimensions<ManifestDocument>> | undefined
   const runtime = () => (dimensions ??= inspectDimensions(manifest))
-  let directory: ReturnType<typeof indexDirectory<Manifest["documents"][number]>> | undefined
-  function automaticView(page: Manifest["documents"][number], reading: Context) {
+  let directory: ReturnType<typeof indexDirectory<ManifestDocument>> | undefined
+  function automaticView(page: ManifestDocument, reading: Context) {
     directory ??= indexDirectory(manifest.documents)
     const context = page.identity.dimensions
     const labels = localizedTitles(
@@ -378,9 +378,8 @@ function buildReader(
     return automaticSidebar(sections, context, routes)
   }
 
-  type Page = Manifest["documents"][number]
-  const selections = new WeakMap<Page, Page>()
-  function project(document: Manifest["documents"][number], effective: Context) {
+  const selections = new WeakMap<ManifestDocument, ManifestDocument>()
+  function project(document: ManifestDocument, effective: Context) {
     if (documents.get(document.key) !== document) return null
     const alternate =
       document.contextVariants &&
@@ -417,10 +416,12 @@ function buildReader(
   const resolveCompatible = (identity: Identity) =>
     resolveDocumentContext(runtime().registry.editions(identity), identity.dimensions ?? {})
   type Explanation = Pick<
-    DimensionInspection<Page>,
+    DimensionInspection<ManifestDocument>,
     "status" | "requested" | "effective" | "resolved" | "reasons"
   >
-  function resolveEdition(identity: Identity): Resolution<Page> & { resolution?: Explanation } {
+  function resolveEdition(
+    identity: Identity,
+  ): Resolution<ManifestDocument> & { resolution?: Explanation } {
     if (!manifest.dimensionDeclarations?.length && !manifest.dimensionPolicy)
       return resolveCompatible(identity)
     const state = runtime().inspect(identity, { requested: identity.dimensions })
@@ -435,7 +436,7 @@ function buildReader(
       resolution,
     }
   }
-  function resolve(identity: Identity): Resolution<Manifest["documents"][number]> {
+  function resolve(identity: Identity): Resolution<ManifestDocument> {
     const exact = lookup(identity)
     if (exact) return { status: "exact", value: exact }
     const available = runtime().registry.editions(identity)
@@ -448,7 +449,7 @@ function buildReader(
   }
   /** Read an issued projection without reselecting its edition or context. */
   function read(
-    page: Page,
+    page: ManifestDocument,
     sectionId?: string,
     headingId?: string,
   ): Promise<PublishedMarkdownRead | null>
@@ -459,7 +460,7 @@ function buildReader(
     requested?: Context,
   ): Promise<PublishedMarkdownRead | null>
   async function read(
-    input: Identity | Page,
+    input: Identity | ManifestDocument,
     sectionId?: string,
     headingId?: string,
     requested?: Context,

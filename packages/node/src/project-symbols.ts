@@ -123,8 +123,7 @@ export function projectSymbols(
     publicOnly && !visibility ? planPublicationAccess(definition, documents, snapshot) : undefined
   if (access) {
     if (definition.derivedDimensionSources) {
-      const full =
-        index ?? analyzeProjectSemantics(documents, definition, { derivations: false }).index
+      const full = index ?? analyzeProjectSemantics(documents, definition).index
       populateAccessPresentation(access, definition, documents, full, snapshot)
     } else access.dimensionDeclarations = dimensions
   }
@@ -256,16 +255,20 @@ export function projectSymbols(
     projectReadingChoices(visible?.dimensionDeclarations ?? definition.dimensionDeclarations),
   ))
     put({ kind: "dimension", id, values: axis.values })
+  // A full project needs its inherited dimensions alongside document-local
+  // declarations. A filtered view can only index its own entities and relations.
   const facts =
     ((visibility || !visible) && index) ||
     analyzeProjectSemantics(
       pages,
-      {
-        registry: definition.registry,
-        entities: visible ? visible.entities : definition.entities,
-        relations: visible ? visible.relations : definition.relations,
-      },
-      { derivations: false },
+      visible
+        ? {
+            registry: definition.registry,
+            entities: visible.entities,
+            relations: visible.relations,
+          }
+        : definition,
+      { derivations: !visible },
     ).index
   for (const item of facts.entities) {
     const origin = item.variants[0]?.provenance[0]

@@ -5,6 +5,11 @@ import { spawnSync } from "node:child_process"
 import { resolve } from "node:path"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 import { createMcpServer } from "../packages/cli/src/mcp.ts"
+import type { RetrievalCitation } from "@docs-sdk-dev/reader/retrieval"
+
+type ContextResult = {
+  results: { markdown: string; truncated: boolean; route: string; citation: RetrievalCitation }[]
+}
 
 test("Context resolves the published edition while Check reads current source diagnostics", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
@@ -46,8 +51,8 @@ test("Context resolves the published edition while Check reads current source di
   )
   assert.equal(fromPage.status, 0, fromPage.stderr)
   assert.deepEqual(JSON.parse(fromPage.stdout).context, { version: "v2", packageManager: "pnpm" })
-  const next = JSON.parse(fromPage.stdout).results
-  const previous = JSON.parse(publishedOnly.stdout).results
+  const next = (JSON.parse(fromPage.stdout) as ContextResult).results
+  const previous = (JSON.parse(publishedOnly.stdout) as ContextResult).results
   assert.equal(next[0].citation.revision, after.buildRevision)
   assert.equal(previous[0].citation.revision, before.buildRevision)
   assert.deepEqual(next, [
@@ -64,6 +69,17 @@ test("Context resolves the published edition while Check reads current source di
   }
   assert.deepEqual(answer.context, { version: "v1", product: "orchard", packageManager: "bun" })
   assert.match(answer.results[0]!.markdown, /orchard-v1/)
+  const cited = await execute(root, {
+    operation: "docs.read",
+    input: { citation: next[0].citation },
+  })
+  assert.equal(cited.status, "ok")
+  assert.equal((cited.result as { markdown: string }).markdown, next[0].markdown)
+  const old = await execute(root, {
+    operation: "docs.read",
+    input: { citation: previous[0].citation },
+  })
+  assert.equal(old.diagnostics[0]?.code, "DOCS_BUILD_REVISION")
   const denied = spawnSync(process.execPath, [cli, "check", "--root", root, "--no-project-code"], {
     encoding: "utf8",
   })
@@ -142,7 +158,12 @@ test("an agent can inspect a fallback and retrieve a translation from its shared
     { encoding: "utf8" },
   )
   assert.equal(inspected.status, 0, inspected.stderr)
-  const report = JSON.parse(inspected.stdout)
+  const report = JSON.parse(inspected.stdout) as {
+    status: string
+    resolved: { locale: string }
+    requested: { locale: string }
+    definitions: { id: string }[]
+  }
   assert.equal(report.status, "fallback")
   assert.equal(report.resolved.locale, "en")
   assert.equal(report.requested.locale, "fr")
@@ -157,4 +178,84 @@ test("an agent can inspect a fallback and retrieve a translation from its shared
     "/guides/locale/en/intro/#body",
     "/guides/locale/fr/install/#body",
   ])
+})
+
+test("Context selects the passage containing a symbol and cites its actual heading", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/context-evidence-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const directory = resolve(root, "content/pages/manual")
+  await mkdir(directory, { recursive: true })
+  await writeFile(
+    resolve(directory, "settings.md"),
+    [
+      "# Settings",
+      "## Configure the editor",
+      "Choose an editor for your project.",
+      "## Delivery",
+      "Set `deliveryPolicy` on this page.",
+      "🍐 Background. ".repeat(150),
+      "Set `retryDelayMs` to control the retry delay for a failed delivery.",
+      "🍐 More details. ".repeat(150),
+      "## Appendix",
+      // Cross the threshold for separate heading files, including the weak editor match.
+      "Background. ".repeat(3000),
+    ].join("\n\n"),
+  )
+  await writeFile(resolve(directory, "intro.md"), "# Introduction\n\nConfigure the editor.")
+  await writeFile(
+    resolve(directory, "limits.md"),
+    "# Limits\n\n" + "More details. ".repeat(116) + "\n\nSee `queueDepth`.\n",
+  )
+  await buildSite(root)
+  const command = spawnSync(
+    process.execPath,
+    [
+      resolve("packages/cli/dist/cli.js"),
+      "context",
+      "How do I configure retryDelayMs?",
+      "--limit",
+      "1",
+      "--root",
+      root,
+      "--json",
+    ],
+    { encoding: "utf8" },
+  )
+  assert.equal(command.status, 0, command.stderr)
+  const { results } = JSON.parse(command.stdout) as ContextResult
+  assert.equal(results.length, 1)
+  const hit = results[0]
+  assert.equal(hit.route, "/manual/settings/#delivery")
+  assert.equal(hit.citation.route, hit.route)
+  assert.equal(hit.truncated, true)
+  assert.match(hit.markdown, /retryDelayMs/)
+  assert.ok(hit.markdown.length <= 1600)
+  assert.equal(Buffer.from(hit.markdown).toString(), hit.markdown)
+  const response = await execute(root, {
+    operation: "docs.read",
+    input: { citation: hit.citation },
+  })
+  const section = (response.result as { markdown: string }).markdown
+  assert.match(section, /^## Delivery/)
+  assert.ok(section.includes(hit.markdown))
+  const narrow = await execute(root, {
+    operation: "docs.context",
+    input: { query: "How do I configure deliveryPolicy?", limit: 1 },
+  })
+  const [nearby] = (narrow.result as ContextResult).results
+  assert.equal(nearby.route, hit.route)
+  assert.match(nearby.markdown, /deliveryPolicy/)
+  const tail = await execute(root, {
+    operation: "docs.context",
+    input: { query: "queueDepth", limit: 1 },
+  })
+  const [last] = (tail.result as ContextResult).results
+  assert.equal(last.truncated, true)
+  assert.match(last.markdown, /queueDepth/)
+  const invalid = await execute(root, {
+    operation: "docs.context",
+    input: { query: "editor", limit: 0 },
+  })
+  assert.equal(invalid.status, "invalid")
 })

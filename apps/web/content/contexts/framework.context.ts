@@ -74,8 +74,8 @@ export const sdkGoal = defineContextKey({
 })
 export const project = defineContextKey({
   id: "project",
-  values: ["New project", "Existing project"],
-  default: "New project",
+  values: ["new", "existing"],
+  default: "new",
   writable: true,
 })
 

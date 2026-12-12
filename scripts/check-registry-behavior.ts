@@ -45,28 +45,28 @@ const releasePins: readonly {
     },
   },
   {
-    version: "0.6.0",
+    version: "0.8.1",
     role: "current",
     config: "@docs-sdk-dev/node/config",
     rendererDependencies: [
       "@solidjs/vite-plugin@3.0.1",
-      "@solidjs/web@2.0.3",
+      "@solidjs/web@2.0.5",
       "@ui-sdk/solid@0.1.0-beta.24",
-      "solid-js@2.0.3",
+      "solid-js@2.0.5",
     ],
     integrity: {
       "@docs-sdk-dev/cli":
-        "sha512-VUriu4KAxsu0tIQ7vzrkKvK5S9JI6Nin1iTLFJh98J8m/1UytL2obzoa6YXGqyPMgEBe5a7FPpFuVemdn1RUfg==",
+        "sha512-q1T6QzBanRCYIV0pHfoTpCW+ohRdnA0VTCvSNA/D2bpJWsu4qAD4dqkv9jtBTCWCbafFzkF3hcG5gV+remRU4A==",
       "@docs-sdk-dev/core":
-        "sha512-Vulkab+o+oopcEJXnQIhRMDBu1I/KqwwwqhasqqtsVgZIzHXs3BUPtdQfq55vD/cKUp38u6WEPMyJfZPCh9piQ==",
+        "sha512-O6nbpHoD5jGoTK4aENRzzIEff5np+WfCIO2z8jRdoW8m/ElbfTgBKdUk6JvmZlEpdfLuGN1t9cpqc+rSWVzyow==",
       "@docs-sdk-dev/node":
-        "sha512-HomzowkatjooEhR6kOv0e6HMnzx/EmdFwtQ4nzllFAap+CosTmpgUdMVxMU8RZfLB9pM12ZM+lnR1hJBhMoEGg==",
+        "sha512-4H8sMctQ0w0h66RTXzgUaN2WSd9oFNzjM9sHoDR1j+ApQmsy2D/AtW/9Y654gSwING4F4TElPsB7v4z9YqYZxQ==",
       "@docs-sdk-dev/site":
-        "sha512-QvT6vq4Yn9kCz73M733uFqo4L7qvbGqzFuJjNgo4tVoLpqJUxNNqnslDeL79Ta9TDHyuCkvuLFc6w0+SlByTrA==",
+        "sha512-zf8Dh57u2Yw/77SLm2G+S3QyfEMsfFflhyCA1RVWaGcmJYv4TttvnR+Dl/DpB45+cqRcNBh1QVnGZZHm5s8U1g==",
       "@docs-sdk-dev/solid":
-        "sha512-gFnGDMW7WLeYTp2xolkX3PJURjxRpMf5xf8n7zNS84iw1/XmCWMIeDGWv1o7y1Gm9YR9VfyZG8fvb4RYWcK9bg==",
+        "sha512-e65bIGmYXOYt7/uXrfgVg6qYeKqpIPPgvqE2OV1EDlwWMYks4LV7Wxru25m6fjqtDaF6aKwklIEF55ZMGST8KQ==",
       "create-docs-sdk":
-        "sha512-1ZdSgUtuTUwzVRub/6A2e6PQOOjNqUJ4y8VgCJ46SSQSt9ph0UV/n4JO9DvfSPRmV1Tamg3QdH0JFLB/QUPczw==",
+        "sha512-yHTZ4MuSPKMhrwl9jZtxORjAVDLIpEfVhZGCwjCEh7khXjw7QL/CG5GaLLLRpScjA0DUTEyHlArZSaAyk4FNAg==",
     },
   },
 ]

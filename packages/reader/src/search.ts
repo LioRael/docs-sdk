@@ -40,7 +40,6 @@ export interface SearchResult extends Omit<SearchEntry, "terms" | "length" | "su
   subheading?: string
 }
 
-const camelBoundary = /(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u
 const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
 const segmenters = new Map<string, Intl.Segmenter>()
 
@@ -69,6 +68,18 @@ export function segmentSearchText(text: string, locale?: string) {
   return words.join(" ")
 }
 
+/** Emit the whole word, then any camelCase parts with their original UTF-16 offsets. */
+function visitWord(word: string, start: number, visit: (token: string, offset: number) => void) {
+  visit(word, start)
+  const boundary = /(?<=[\p{Ll}\p{N}])\p{Lu}/gu
+  let offset = 0
+  for (let match = boundary.exec(word); match; match = boundary.exec(word)) {
+    visit(word.slice(offset, match.index), start + offset)
+    offset = match.index
+  }
+  if (offset) visit(word.slice(offset), start + offset)
+}
+
 /**
  * Lowercase words of letters and digits in any script. camelCase identifiers also yield their parts, so
  * `defaultOpen` matches both "defaultopen" and "open". Single CJK characters remain searchable.
@@ -79,10 +90,8 @@ export function tokenize(text: string, locale?: string): string[] {
     const lower = word.toLowerCase()
     if (lower.length > 1 || cjk.test(lower)) tokens.push(lower)
   }
-  for (const word of segmentSearchText(text, locale).match(/[\p{L}\p{N}]+/gu) ?? []) {
-    add(word)
-    if (camelBoundary.test(word)) for (const part of word.split(camelBoundary)) add(part)
-  }
+  for (const word of segmentSearchText(text, locale).match(/[\p{L}\p{N}]+/gu) ?? [])
+    visitWord(word, 0, add)
   return tokens
 }
 
@@ -160,21 +169,10 @@ export function matchedRanges(text: string, query: string, locale?: string): [nu
       ranges.push([start, start + (lower.length === token.length ? prefix.length : token.length)])
   }
   for (const run of text.matchAll(/[\p{L}\p{N}]+/gu)) {
-    const words = cjk.test(run[0])
-      ? [...segmenterFor(run[0], locale).segment(run[0])]
-          .filter((part) => part.isWordLike)
-          .map((part) => [part.segment, part.index] as const)
-      : [[run[0], 0] as const]
-    for (const [word, offset] of words) {
-      const start = run.index + offset
-      mark(word, start)
-      let position = start
-      if (camelBoundary.test(word))
-        for (const part of word.split(camelBoundary)) {
-          mark(part, position)
-          position += part.length
-        }
-    }
+    if (!cjk.test(run[0])) visitWord(run[0], run.index, mark)
+    else
+      for (const part of segmenterFor(run[0], locale).segment(run[0]))
+        if (part.isWordLike) visitWord(part.segment, run.index + part.index, mark)
   }
   ranges.sort((left, right) => left[0] - right[0] || right[1] - left[1])
   const merged: [number, number][] = []
@@ -285,7 +283,7 @@ export function createSearch(index: SearchIndex) {
       else postings.set(term, [position])
     }
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
-  const vocabulary = [...postings.keys()].sort()
+  const vocabulary = (collection ? Object.keys(collection.frequency) : [...postings.keys()]).sort()
   return {
     query(text: string, options: SearchQueryOptions = {}) {
       const terms = queryTerms(text, options.locale ?? options.context?.[localeKey])

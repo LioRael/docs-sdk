@@ -147,6 +147,36 @@ test("static projections prune equivalent branches before reaching the work budg
   assert.throws(() => registry.projections(intro.identity, keys, {}, 2), /up to 2 reading contexts/)
 })
 
+test("sparse profiles and compatibility prune impossible projections before either limit", () => {
+  const values = Array.from({ length: 32 }, (_, index) => "v" + index)
+  const axis = { kind: "preference" as const, values }
+  const profiles = Object.fromEntries(values.map((id) => [id, { runtime: id, framework: id }]))
+  const registry = createDimensionRegistry([intro], [], {
+    axes: { runtime: axis, framework: axis, mode: { kind: "preference", values: ["ssg", "ssr"] } },
+    order: [],
+    profiles,
+    compatibility: [{ when: not({ runtime: "v0" }), allow: { mode: ["ssg"] } }],
+  })
+  const keys = new Set(["runtime", "framework", "mode"])
+  const result = registry.projections(intro.identity, keys, {}, 33)
+  assert.deepEqual(result.current, { runtime: "v0", framework: "v0", mode: "ssg" })
+  assert.deepEqual(
+    result.variants.map(({ context }) => context),
+    [
+      { runtime: "v0", framework: "v0", mode: "ssr" },
+      ...values.slice(1).map((id) => ({ runtime: id, framework: id, mode: "ssg" })),
+    ],
+  )
+  assert.throws(
+    () => registry.projections(intro.identity, keys, {}, 32),
+    /up to 32 reading contexts/,
+  )
+  const pinned = registry.projections(intro.identity, new Set(["framework", "mode"]), {
+    runtime: "v4",
+  })
+  assert.deepEqual(pinned, { current: { framework: "v4", mode: "ssg" }, variants: [] })
+})
+
 test("transient fallback preserves persisted intent across inactivation and reactivation", () => {
   const records = new Map<string, string>()
   const persistence = createPersistenceRuntime({
