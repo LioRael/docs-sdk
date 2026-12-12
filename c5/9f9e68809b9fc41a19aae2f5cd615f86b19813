@@ -1,0 +1,43 @@
+packages/site/assets/react-client.ts
+  s_88572ed025da8c::t_99b4944f181d66 84-85
+packages/site/assets/react-render.ts
+  s_88572ed025da8c::t_2a5e04c83562a6 124-129,135-139,160-177,219-221,284-295,370
+packages/site/assets/render.tsx
+  s_237c5357fa0064::t_32ad6f8dec20c8 1644-1646,1649,1659-1667
+packages/site/src/adapter-theme.ts
+  s_88572ed025da8c::t_b69ccbf26a5354 22,24,118,176-177,225-230
+packages/site/src/adapter.ts
+  s_88572ed025da8c::t_bf6c13e580ef69 600,614,637
+packages/site/src/islands-style.ts
+  s_88572ed025da8c::t_f0281df172742d 5-17,22-25,30-31,35,37,40
+packages/web/styles/islands.css
+  s_88572ed025da8c::t_fe03572de78633 88-162,413,587,598,1985-2004,3684,3702,3718,4502,4649-4658
+tests/official-ui-reference.spec.ts
+  s_88572ed025da8c::t_e86fd227986fc3 61-81
+tests/site-navigation-composition.spec.ts
+  s_88572ed025da8c::t_a0e07fadcead03 171,189-192,226-275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c59f9e68809b9fc41a19aae2f5cd615f86b19813",
+  "prompts": {},
+  "sessions": {
+    "s_237c5357fa0064": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26958-c4e2-7b91-8ea4-636d58982d6e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_88572ed025da8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a31-f260-7350-8c47-ec834a4cb9b4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
