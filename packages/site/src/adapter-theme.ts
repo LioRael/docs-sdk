@@ -246,6 +246,8 @@ ${responsive}
       .map(({ css }) => css)
       .join("\n")
     features.push({ feature: "article-rich", css })
+    const media = features.find(({ feature }) => feature === "media")
+    if (media) features.push({ feature: "article-rich-media", css: media.css + "\n" + css })
   }
   return {
     base: styles(),
