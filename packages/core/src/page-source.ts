@@ -1,0 +1,149 @@
+import { editorialFence, editorialProse, literalListLabels } from "./markdown-editorial.js"
+import { isScalar, LineCounter, parseDocument } from "yaml"
+import { parseMdx } from "./markdown-mdx.js"
+import { markdownParser } from "./markdown-parser.js"
+import { DocsError } from "./model.js"
+
+const pageMarkdownParser = markdownParser()
+
+const fail = (message: string, source: string, extra: { line?: number } = {}): never => {
+  throw new DocsError("DOCS_PAGE_INVALID", message, { source, ...extra })
+}
+
+export function pageTitleHeading(lines: string[], end: number) {
+  const first = lines.findIndex((item, index) => index >= end && item.trim() !== "")
+  const heading = first === -1 ? undefined : /^(#\s+)(.+?)\s*#*\s*$/.exec(lines[first]!)
+  return heading && { line: first, prefix: heading[1]!, value: heading[2]! }
+}
+
+/** The title span in source, only when a plain first H1 supplies the title. */
+export function markdownPageTitleSpan(content: string, source: string) {
+  const lines = content.split("\n")
+  const { values, end } = inspectPageFrontmatter(lines, source)
+  if (Object.hasOwn(values, "title")) return undefined
+  const heading = pageTitleHeading(lines, end)
+  if (!heading || /[`]/.test(heading.value)) return undefined
+  const lineStart = lines
+    .slice(0, heading.line)
+    .reduce((offset, line) => offset + line.length + 1, 0)
+  const start = lineStart + heading.prefix.length
+  return {
+    start,
+    end: start + heading.value.length,
+    bodyStart: Math.min(content.length, lineStart + lines[heading.line]!.length + 1),
+    value: heading.value,
+  }
+}
+
+export function inspectPageFrontmatter(lines: string[], source: string) {
+  if (lines[0]?.trim() !== "---")
+    return {
+      values: {} as Record<string, unknown>,
+      end: 0,
+      line: () => undefined,
+      scalarRange: (_key: string): readonly [number, number] | undefined => undefined,
+      withTitle: (title: string) => `---\ntitle: ${JSON.stringify(title)}\n---`,
+      withFields: (fields: Readonly<Record<string, string>>) =>
+        "---\n" +
+        Object.entries(fields)
+          .map(([key, value]) => key + ": " + JSON.stringify(value))
+          .join("\n") +
+        "\n---",
+    }
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---")
+  if (end === -1) fail("Frontmatter is not closed with ---.", source, { line: 1 })
+  const counter = new LineCounter()
+  const yaml = lines.slice(1, end).join("\n") + "\n"
+  const document = parseDocument(yaml, {
+    lineCounter: counter,
+    uniqueKeys: true,
+  })
+  const [error] = document.errors
+  if (error)
+    fail(`Frontmatter is not valid YAML: ${error.message.split("\n")[0]}`, source, {
+      line: counter.linePos(error.pos[0]).line + 1,
+    })
+  const value = document.toJS() as unknown
+  if (value !== null && (typeof value !== "object" || Array.isArray(value)))
+    fail("Frontmatter holds key: value fields.", source, { line: 2 })
+  // The line a field starts on, for errors about its value.
+  const line = (key: string) => {
+    const node = document.getIn([key], true) as { range?: [number, number] } | undefined
+    return node?.range ? counter.linePos(node.range[0]).line + 1 : undefined
+  }
+  return {
+    values: (value ?? {}) as Record<string, unknown>,
+    end: end + 1,
+    line,
+    scalarRange(key: string): readonly [number, number] | undefined {
+      const node = document.getIn([key], true)
+      if (
+        !isScalar(node) ||
+        !node.range ||
+        typeof node.value !== "string" ||
+        node.anchor ||
+        node.tag
+      )
+        return undefined
+      const [start, end] = node.range
+      if (/[\r\n]/.test(yaml.slice(start, end))) return undefined
+      return [lines[0]!.length + 1 + start, lines[0]!.length + 1 + end]
+    },
+    withTitle(title: string) {
+      document.set("title", title)
+      return "---\n" + document.toString() + "---"
+    },
+    withFields(fields: Readonly<Record<string, string>>) {
+      for (const [key, value] of Object.entries(fields)) document.set(key, value)
+      return "---\n" + document.toString() + "---"
+    },
+  }
+}
+
+/** Locate editable prose in the original UTF-16 source, including its line endings. */
+export function pageEditorialSpans(source: string, bodyStart: number, file: string) {
+  const body = source.slice(bodyStart)
+  const precedingLines = source.slice(0, bodyStart).split("\n").length - 1
+  const tree = file.endsWith(".mdx") ? parseMdx(body) : pageMarkdownParser.parse(body)
+  const listItems = file.endsWith(".mdx")
+    ? []
+    : tree.children.flatMap((block) =>
+        block.type === "list"
+          ? literalListLabels(body, block).map(({ start, range, value }) => ({
+              line: precedingLines + start.line,
+              range: [bodyStart + range[0], bodyStart + range[1]] as const,
+              value,
+              syntax: "list" as const,
+            }))
+          : [],
+      )
+  const fences = tree.children.flatMap((block) => {
+    if (block.type !== "code") return []
+    const mapped = editorialFence(body, block)
+    if (!mapped) return []
+    return [
+      {
+        line: precedingLines + mapped.line,
+        range: [bodyStart + mapped.start, bodyStart + mapped.end] as const,
+        value: mapped.value,
+      },
+    ]
+  })
+  const prose = tree.children.flatMap((block) => {
+    if (block.type !== "paragraph" && block.type !== "heading") return []
+    const mapped = editorialProse(body, block, file.endsWith(".mdx"))
+    if (!mapped) return []
+    const { start, end, blockStart, blockEnd, line, value, inline } = mapped
+    return [
+      {
+        line: precedingLines + line,
+        range: [bodyStart + start, bodyStart + end] as const,
+        blockRange: [bodyStart + blockStart, bodyStart + blockEnd] as const,
+        depth: block.type === "heading" ? block.depth : undefined,
+        value,
+        ...(inline.some((part) => part.mark) || value.includes("\n") ? { inline } : {}),
+      },
+    ]
+  })
+  return { prose, listItems, fences }
+}

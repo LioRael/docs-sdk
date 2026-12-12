@@ -84,6 +84,8 @@ React 应用使用文档组件时，从宿主样式表入口导入 `@docs-sdk-de
 
 宿主作者也可直接加载 `@docs-sdk-dev/web/site.css` 和 `@docs-sdk-dev/web/default-theme.css`。`@docs-sdk-dev/web/ui-sdk-layout.css` 提供共享交互样式。`@docs-sdk-dev/web/fonts.css` 定义随包字体并引用 `@docs-sdk-dev/web/fonts/*`。已加载完整宿主主题时，沿用主题自身的导入。
 
+Editor 草稿尚未发布到 npm。启用后，本地 DevTools 只在开发环境编译 `@docs-sdk-dev/editor/browser` 并加载 `@docs-sdk-dev/editor/editor.css`；生产站点不需要这两个资源。
+
 Islands Site 的样式位于 `@docs-sdk-dev/web/islands.css`，字体定义位于 `@docs-sdk-dev/web/islands-fonts.css`。自定义宿主使用内置 Islands 布局时，在 Site 基础样式之后加载这两个文件。
 
 启用相应 Solid 主题插件时，导入 `@docs-sdk-dev/solid/banner.css` 和 `@docs-sdk-dev/solid/page-actions.css`。组合方式见[外观指南](/zh-CN/site/appearance/#组合插件)。

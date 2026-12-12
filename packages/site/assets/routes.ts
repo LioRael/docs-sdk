@@ -1,3 +1,4 @@
+import { editorSource } from "virtual:docs-client-features"
 import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
 import { canonicalContextUrl, managerChange, scoped, withPageContext } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
@@ -128,6 +129,17 @@ export function mountRoutes(options: {
     const refresh = mode === "refresh"
     const contextChange = mode === "context"
     const preserve = refresh || contextChange
+    const blocked = () => {
+      if (!editorSource) return false
+      const event = refresh ? "docs:before-dev-update-commit" : "docs:before-page-change"
+      if (dispatchEvent(new Event(event, { cancelable: true }))) return false
+      // A history traversal has already changed the URL. Keep the displayed
+      // document addressable, with the requested destination one Back away.
+      if (mode === "traversal" && location.href !== displayed.href)
+        history.pushState({ [stateKey]: entry }, "", displayed.href)
+      return true
+    }
+    if (!refresh && blocked()) return
     if (mode === "push") {
       remember()
       persist()
@@ -136,6 +148,7 @@ export function mountRoutes(options: {
     const controller = new AbortController()
     request = controller
     const fallback = () => {
+      if (!refresh && blocked()) return
       if (preserve) throw new Error("The updated page cannot replace the displayed one in place.")
       if (mode === "traversal" || location.href === url.href) location.reload()
       else location.assign(url.href)
@@ -179,6 +192,8 @@ export function mountRoutes(options: {
         fallback()
         return
       }
+      // A draft can open while the next page is in flight.
+      if (blocked()) return
       const { next, state } = route
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
@@ -206,7 +221,10 @@ export function mountRoutes(options: {
       void options.afterChange(searchChanged, false)
     } catch (error) {
       if (controller.signal.aborted) return
-      if (refresh) throw error
+      if (refresh) {
+        if (blocked()) return
+        throw error
+      }
       console.error("Could not complete documentation navigation.", error)
       fallback()
     } finally {

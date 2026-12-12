@@ -6,6 +6,8 @@ export interface ProjectedCodeBlock {
   code: string
   language?: string
   twoslash: boolean
+  /** Source coordinates from a host, preserved through syntax highlighting. */
+  sourceAttribute?: { name: string; value: string }
   /** Source ranges inside the rendered markup of individual decorated lines. */
   lines?: readonly { start: number; end: number }[]
 }
@@ -26,13 +28,17 @@ export function projectedCodeBlocks(html: string): ProjectedCodeBlock[] {
       const [code] = child.childNodes
       const location = child.sourceCodeLocation
       const twoslash = child.attrs.some(({ name }) => name === "data-docs-twoslash")
+      const sourceAttribute = child.attrs.find(
+        ({ name, value }) =>
+          /^data-docs-[a-z-]+-source$/.test(name) && /^[a-f0-9]{64}:[1-9]\d*$/.test(value),
+      )
       const decorated = child.attrs.some(({ name }) => name === "data-docs-decorated-code")
       const decorationAttrs = ["data-docs-decorated-code", "data-docs-code-focus"]
       if (
         !location?.endTag ||
         (decorated
           ? child.attrs.some(({ name }) => !decorationAttrs.includes(name))
-          : child.attrs.length !== Number(twoslash)) ||
+          : child.attrs.length !== Number(twoslash) + Number(!!sourceAttribute)) ||
         child.childNodes.length !== 1 ||
         !code ||
         !("tagName" in code) ||
@@ -83,6 +89,7 @@ export function projectedCodeBlocks(html: string): ProjectedCodeBlock[] {
         code: text?.value ?? "",
         language,
         twoslash,
+        ...(sourceAttribute && { sourceAttribute }),
       })
     }
   }

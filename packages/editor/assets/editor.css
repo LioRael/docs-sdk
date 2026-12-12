@@ -1,0 +1,294 @@
+.docs-dev-editor-host {
+  position: fixed;
+  z-index: 69;
+  inset-inline: 12px;
+  inset-block-start: var(--inspector-y);
+  display: grid;
+  justify-items: end;
+  pointer-events: none;
+}
+
+.docs-dev-editor-host[hidden] {
+  display: none;
+}
+
+.docs-dev-editor-host[data-dock-row="bottom"] {
+  transform: translateY(-100%);
+}
+
+.docs-dev-page-edit {
+  box-sizing: border-box;
+  inline-size: min(100%, 380px);
+  max-block-size: var(--inspector-height);
+  overflow: auto;
+  pointer-events: auto;
+  background: var(--dev-surface);
+  border: 1px solid var(--dev-border);
+  border-radius: 12px;
+  box-shadow: var(--dev-shadow);
+  animation: docs-dev-editor-enter 135ms ease-out both;
+}
+
+@keyframes docs-dev-editor-enter {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-dev-page-edit {
+    animation: none;
+  }
+}
+
+.docs-dev-page-editor {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.docs-dev-page-edit-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.docs-dev-page-edit-heading {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.docs-dev-page-editor p {
+  margin: 0;
+}
+
+.docs-dev-page-editor small,
+.docs-dev-page-editor [role="status"] {
+  color: var(--dev-muted);
+  overflow-wrap: anywhere;
+}
+
+.docs-dev-page-editor a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.docs-dev-page-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.docs-dev-tools
+  :is(.docs-dev-page-edit-actions, .docs-dev-sidebar-actions, .docs-dev-sidebar-form)
+  button {
+  appearance: none;
+  padding: 4px 8px;
+  box-shadow: none;
+  border: 1px solid transparent;
+  border-radius: var(--dev-control-radius);
+  background: transparent;
+}
+
+.docs-dev-tools
+  :is(.docs-dev-page-edit-actions, .docs-dev-sidebar-actions, .docs-dev-sidebar-form)
+  button:hover:not(:disabled) {
+  background: var(--dev-hover);
+}
+
+.docs-dev-tools
+  :is(.docs-dev-page-edit-actions, .docs-dev-sidebar-actions, .docs-dev-sidebar-form)
+  button[data-variant="solid"] {
+  background: var(--dev-control);
+  border-color: var(--dev-border);
+}
+
+.docs-dev-tools
+  :is(.docs-dev-page-edit-actions, .docs-dev-sidebar-actions, .docs-dev-sidebar-form)
+  button:disabled {
+  opacity: 0.5;
+}
+
+.docs-dev-editor-format {
+  display: inline-flex;
+  gap: 2px;
+  padding-inline-end: 6px;
+  border-inline-end: 1px solid var(--dev-divider);
+}
+
+.docs-dev-page-edit-actions .docs-dev-editor-format button {
+  min-inline-size: 28px;
+  padding-inline: 4px;
+}
+
+.docs-dev-editor-format i {
+  font-family: ui-serif, Georgia, serif;
+  font-weight: 600;
+}
+
+.docs-dev-tools .docs-dev-page-edit-actions button[aria-pressed="true"] {
+  background: var(--dev-control);
+  border-color: var(--dev-border);
+}
+
+.docs-dev-tools .docs-dev-page-edit-actions .docs-dev-editor-format button[aria-pressed="mixed"] {
+  border-color: var(--dev-border);
+  background: color-mix(in srgb, var(--dev-control) 45%, transparent);
+}
+
+[data-docs-editor-surface] {
+  cursor: text;
+  white-space: normal;
+  caret-color: var(--docs-color-focus, currentColor);
+}
+
+[data-docs-editor-surface]:focus {
+  outline: none;
+}
+
+[data-docs-layout] > main[data-docs-editor-typewriter] {
+  padding-block: var(--docs-editor-half);
+  overflow-anchor: none;
+}
+
+[data-docs-editor-surface] [contenteditable="false"] {
+  cursor: auto;
+}
+
+.docs-dev-sidebar-edit {
+  display: block;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--dev-divider);
+  overflow-wrap: anywhere;
+}
+
+.docs-dev-sidebar-editor summary {
+  cursor: pointer;
+}
+
+.docs-dev-sidebar-editor section {
+  padding-block-start: 6px;
+}
+
+.docs-dev-sidebar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.docs-dev-sidebar-form {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+.docs-dev-sidebar-edit p {
+  margin-block: 4px;
+}
+
+.docs-dev-sidebar-form input {
+  inline-size: 100%;
+  box-sizing: border-box;
+  background: var(--dev-control);
+  color: inherit;
+  border: 1px solid var(--dev-border);
+  border-radius: var(--dev-control-radius);
+  padding: 6px;
+}
+
+[data-docs-editor-surface] [data-docs-editor-inline-link] {
+  cursor: text;
+}
+
+/* Painted at the last glyph of the real heading, outside the editing surface. */
+.docs-dev-heading-link-indicator {
+  position: fixed;
+  inline-size: var(--docs-editor-link-size);
+  block-size: var(--docs-editor-link-size);
+  z-index: 68;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10.25 8H7a4 4 0 0 0 0 8h3.25m3.5-8H17a4 4 0 0 1 0 8h-3.25M8 12h8' fill='none' stroke='%23737b73' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.docs-dev-heading-link-indicator[hidden] {
+  display: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html[data-docs-islands-theme]:not([data-docs-motion-reduced], [data-docs-preset="uisdk"]) {
+    & .docs-dev-heading-link-indicator {
+      transition:
+        opacity 120ms ease-out,
+        display 120ms allow-discrete;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    & .docs-dev-page-edit-actions button[aria-pressed] {
+      transition:
+        background-color 120ms ease-out,
+        border-color 120ms ease-out,
+        opacity 120ms ease-out;
+    }
+  }
+}
+
+/* The native caret is hidden only after the corresponding ink has been measured. */
+.docs-dev-edit-ink {
+  position: fixed;
+  inset: 0;
+  z-index: 67;
+  pointer-events: none;
+  contain: strict;
+}
+
+.docs-dev-selection > div,
+.docs-dev-caret-cue {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
+
+.docs-dev-selection > div {
+  background: color-mix(in srgb, var(--docs-color-focus, Highlight) 22%, transparent);
+}
+
+.docs-dev-caret-cue > div {
+  height: 100%;
+  border-radius: 1px;
+  background: var(--docs-color-focus, currentColor);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  html:not([data-docs-motion-reduced], [data-docs-preset="uisdk"]) {
+    & [data-docs-editor-ink] {
+      caret-color: transparent;
+    }
+    & [data-docs-editor-ink="selection"] ::selection,
+    & [data-docs-editor-ink="selection"]::selection {
+      color: currentColor;
+      background: transparent;
+    }
+  }
+}
+
+.docs-dev-edit-ink[hidden],
+html[data-docs-motion-reduced] .docs-dev-edit-ink,
+html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .docs-dev-edit-ink {
+    display: none;
+  }
+}

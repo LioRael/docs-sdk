@@ -320,6 +320,22 @@
         "create-docs-sdk": "./dist/cli.js",
       },
     },
+    "packages/editor": {
+      "name": "@docs-sdk-dev/editor",
+      "version": "0.6.0",
+      "dependencies": {
+        "@solidjs/vite-plugin": "3.0.1",
+        "@solidjs/web": "2.0.5",
+        "@ui-sdk/solid": "0.1.0-beta.24",
+        "solid-js": "2.0.5",
+      },
+      "peerDependencies": {
+        "react": "^19.3.1",
+      },
+      "optionalPeers": [
+        "react",
+      ],
+    },
     "packages/linker": {
       "name": "@docs-sdk-dev/linker",
       "version": "0.8.1",
@@ -716,6 +732,8 @@
     "@docs-sdk-dev/cli": ["@docs-sdk-dev/cli@workspace:packages/cli"],
 
     "@docs-sdk-dev/core": ["@docs-sdk-dev/core@workspace:packages/core"],
+
+    "@docs-sdk-dev/editor": ["@docs-sdk-dev/editor@workspace:packages/editor"],
 
     "@docs-sdk-dev/example-api-client": ["@docs-sdk-dev/example-api-client@workspace:examples/api-client"],
 

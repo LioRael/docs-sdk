@@ -442,6 +442,7 @@ export type HastNode = {
   value?: string
   properties?: Record<string, unknown>
   children?: HastNode[]
+  position?: Node["position"]
 }
 const sanitizedIdPrefix = defaultSchema.clobberPrefix ?? ""
 const footnoteLabelId = sanitizedIdPrefix + "footnote-label"

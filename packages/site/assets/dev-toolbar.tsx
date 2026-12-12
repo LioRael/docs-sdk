@@ -377,6 +377,68 @@ function DevToolbar(props: { canInspect: boolean }) {
     width: 442,
     height: 480,
   })
+  const [editingPage, setEditingPage] = createSignal(false)
+  const [loadingEditor, setLoadingEditor] = createSignal(false)
+  const [editorError, setEditorError] = createSignal("")
+  let disposePageEditor: (() => void) | undefined
+  let toolbarDisposed = false
+  let editorHost: HTMLDivElement | undefined
+  async function editPage() {
+    if (editingPage()) {
+      editorHost?.querySelector<HTMLElement>(".docs-dev-page-edit-actions button")?.focus({
+        preventScroll: true,
+      })
+      return
+    }
+    if (loadingEditor()) return
+    setEditorError("")
+    setLoadingEditor(true)
+    const locationAtLaunch = location.href
+    let style = document.querySelector<HTMLLinkElement>("link[data-docs-dev-editor]")
+    try {
+      const url = "/__docs/workbench/editor.js"
+      const stylesheet = style
+        ? Promise.resolve()
+        : new Promise<void>((resolve, reject) => {
+            style = document.createElement("link")
+            style.rel = "stylesheet"
+            style.href = "/__docs/workbench/editor.css"
+            style.dataset.docsDevEditor = ""
+            style.onload = () => resolve()
+            style.onerror = () => reject(new Error("Could not load the editor styles."))
+            document.head.append(style)
+          })
+      const [editor] = await Promise.all([
+        import(/* @vite-ignore */ url) as Promise<{
+          openPageEditor(
+            send: typeof request,
+            close: () => void,
+            host: HTMLElement,
+          ): (() => void) | undefined
+        }>,
+        stylesheet,
+      ])
+      if (toolbarDisposed || !editorHost || location.href !== locationAtLaunch) return
+      setView(undefined)
+      disposePageEditor = editor.openPageEditor(
+        request,
+        () => {
+          disposePageEditor?.()
+          disposePageEditor = undefined
+          setEditingPage(false)
+        },
+        editorHost,
+      )
+      setEditingPage(disposePageEditor !== undefined)
+    } catch (cause) {
+      style?.remove()
+      if (!toolbarDisposed) {
+        setEditorError(cause instanceof Error ? cause.message : "Could not load the editor.")
+      }
+    } finally {
+      if (!toolbarDisposed) setLoadingEditor(false)
+    }
+  }
   const [view, setView] = createSignal<View>()
   const [inspection, setInspection] = createSignal<Inspection>()
   const [source, setSource] = createSignal<Source>()
@@ -653,6 +715,8 @@ function DevToolbar(props: { canInspect: boolean }) {
     if (!disposed && frame && expandedPanel) disposeDock = observeDock()
   })
   onCleanup(() => {
+    toolbarDisposed = true
+    disposePageEditor?.()
     disposed = true
     inspectionRequest?.abort()
     clearTimeout(previewTimer)
@@ -1103,6 +1167,18 @@ function DevToolbar(props: { canInspect: boolean }) {
     <div class="docs-dev-tools">
       <div
         ref={(node) => {
+          editorHost = node
+        }}
+        class="docs-dev-editor-host"
+        hidden={!editingPage()}
+        data-dock-row={dock() < 3 ? "top" : "bottom"}
+        style={{
+          "--inspector-y": `${panelPosition().top}px`,
+          "--inspector-height": `${panelPosition().height}px`,
+        }}
+      />
+      <div
+        ref={(node) => {
           docking = node
         }}
         class="docs-dev-docking"
@@ -1184,6 +1260,16 @@ function DevToolbar(props: { canInspect: boolean }) {
               <Icon name="theme" /> <span>Theme</span>
             </ToolbarButton>
             <Show when={props.canInspect}>
+              <ToolbarButton
+                data-current={editingPage() || undefined}
+                aria-pressed={editingPage() ? "true" : "false"}
+                aria-disabled={loadingEditor() ? "true" : undefined}
+                title={editorError() || undefined}
+                onClick={() => void editPage()}
+              >
+                <Icon name="code" />{" "}
+                <span>{loadingEditor() ? "Loading editor…" : "Edit page"}</span>
+              </ToolbarButton>
               <ToolbarButton
                 class="docs-dev-inspect-icon"
                 data-current={view() === "inspection" || undefined}
@@ -1376,9 +1462,9 @@ function DevToolbar(props: { canInspect: boolean }) {
                 </Tabs>
               </Show>
             </Show>
-            <Show when={error()}>
+            <Show when={editorError() || error()}>
               <p class="docs-dev-error" role="alert">
-                {error()}
+                {editorError() || error()}
               </p>
             </Show>
             <div class="docs-dev-footer">

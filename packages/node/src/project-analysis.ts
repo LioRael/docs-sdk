@@ -51,6 +51,7 @@ type AnalysisOptions = {
   includeModule?: boolean
   moduleDirectory?: string
   includeDrafts?: boolean
+  editorSource?: boolean
   renderPlan?: boolean
   parsePlainMarkdown?: NonNullable<Parameters<typeof project>[5]>["parsePlainMarkdown"]
   projections?: ProjectionCache
@@ -68,6 +69,7 @@ export async function prepareProjectAnalysis(
     includeModule,
     moduleDirectory,
     includeDrafts,
+    editorSource,
     renderPlan,
     parsePlainMarkdown,
     projections,
@@ -88,6 +90,7 @@ export async function prepareProjectAnalysis(
   const assemble = () =>
     (model ??= project(snapshot, definition, undefined, projections, assemblies, {
       includeDrafts,
+      editorSource,
       renderPlan,
       parsePlainMarkdown,
     }))

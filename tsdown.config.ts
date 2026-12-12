@@ -1,7 +1,7 @@
 import { defineConfig } from "tsdown"
 
 export default defineConfig({
-  workspace: "packages/*",
+  workspace: { include: "packages/*", exclude: "packages/editor" },
   entry: ["src/**/*.ts", "src/**/*.tsx", "!src/**/*.d.ts"],
   format: "esm",
   platform: "node",

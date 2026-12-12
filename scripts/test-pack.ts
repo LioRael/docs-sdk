@@ -46,6 +46,7 @@ const packages = [
   "web",
   "solid",
   "site",
+  "editor",
 ]
 
 function run(command: string, args: string[], cwd: string) {
@@ -125,11 +126,11 @@ try {
         }
       }
       if (pkg.name === "@docs-sdk-dev/site") {
-        for (const entry of ["workbench", "dev-toolbar"]) {
-          assert.ok(paths.includes(`dist/${entry}-client.js`))
-          assert.ok(!paths.includes(`assets/${entry}.tsx`))
-        }
+        // The local server compiles each entry on demand from the installed Site.
+        for (const entry of ["workbench", "dev-toolbar"])
+          assert.ok(paths.includes(`assets/${entry}.tsx`))
         assert.ok(paths.includes("assets/dev-toolbar.css"))
+        assert.ok(!paths.some((path) => /dist\/(?:workbench|dev-toolbar)-client\./.test(path)))
       }
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
@@ -144,9 +145,14 @@ try {
         "package.json",
         ...(pkg.name === "@docs-sdk-dev/web"
           ? ["dist/runtime.js", "dist/runtime.d.ts"]
-          : ["dist/index.js", "dist/index.d.ts"]),
+          : pkg.name === "@docs-sdk-dev/editor"
+            ? ["assets/edit-page.tsx", "assets/editor.css"]
+            : ["dist/index.js", "dist/index.d.ts"]),
       ])
         assert.ok(paths.includes(path))
+      if (pkg.name === "@docs-sdk-dev/editor") {
+        assert.ok(!paths.some((path) => path.startsWith("dist/")))
+      }
       assert.ok(paths.every((path) => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
       return [pkg.name.split("/")[1]!, pkg.file] as const
     }),
@@ -264,7 +270,9 @@ try {
   await createProject(app)
   install(app, packages)
   const sitePackage = join(app, "node_modules/@docs-sdk-dev/site")
-  const siteRelease = JSON.parse(await readFile(join(sitePackage, "package.json"), "utf8"))
+  const siteRelease = JSON.parse(await readFile(join(sitePackage, "package.json"), "utf8")) as {
+    version: string
+  }
   const siteIndex = await readFile(join(sitePackage, "docs/index.md"), "utf8")
   assert.ok(siteIndex.includes(`(@docs-sdk-dev/site ${siteRelease.version})`))
   assert.ok(siteIndex.includes("(./site/authoring.md)"))
@@ -1310,6 +1318,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
       const page = await fetch(new URL("guide/writing/", url))
       assert.equal(page.status, 200)
       assert.match(await page.text(), /<h1>Writing pages<\/h1>/)
+      assert.equal((await fetch(new URL("/__docs/workbench/editor.js", url))).status, 404)
       served = true
       break
     }
@@ -1326,6 +1335,26 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     dev.kill()
     await closed
   }
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+    import assert from "node:assert/strict"
+    import { createRequire } from "node:module"
+    import { buildDevToolbar } from "@docs-sdk-dev/site/workbench-bundle"
+    // The normal starter can compile DevTools without installing the inline editor.
+    assert.throws(() => createRequire(import.meta.url).resolve("@docs-sdk-dev/editor/browser"), {
+      code: "MODULE_NOT_FOUND",
+    })
+    const toolbar = await buildDevToolbar()
+    assert.ok(toolbar.includes("/editor.js"))
+    assert.doesNotMatch(toolbar, /Loading local source/)
+  `,
+    ],
+    created,
+  )
   run(
     process.execPath,
     [

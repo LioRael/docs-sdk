@@ -29,3 +29,5 @@ export {
   type SourceReview,
   type SourceReviewExpectation,
 } from "./source-review.js"
+
+export { newDocument, type NewDocument } from "./new-document.js"

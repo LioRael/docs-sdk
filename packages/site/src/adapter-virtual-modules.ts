@@ -287,7 +287,7 @@ const featureEntries = {
   fumadocsToc: "fumadocs-toc.ts",
 } as const
 
-export type ClientFeature = keyof typeof featureEntries
+export type ClientFeature = keyof typeof featureEntries | "editorSource"
 export const clientFeaturesOption: unique symbol = Symbol()
 
 export function clientFeaturesPlugin(
@@ -301,7 +301,7 @@ export function clientFeaturesPlugin(
     resolveId: (source) => (source === specifier ? id : undefined),
     load(source) {
       if (source !== id) return
-      return Object.entries(featureEntries)
+      const loaders = Object.entries(featureEntries)
         .map(([feature, module]) => {
           const target = module.startsWith("@")
             ? module
@@ -315,6 +315,7 @@ export function clientFeaturesPlugin(
           return `export const ${feature} = ${loader}`
         })
         .join("\n")
+      return `export const editorSource = ${enabled?.includes("editorSource") ?? false}\n${loaders}`
     },
   }
 }

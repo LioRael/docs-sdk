@@ -1,11 +1,13 @@
 import { isDocsError, operationDiagnostic } from "@docs-sdk-dev/core"
 import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { join, posix } from "node:path"
+import { newDocument } from "@docs-sdk-dev/node/internal/authoring"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { previewScaffold } from "@docs-sdk-dev/node/internal/registry"
 import {
   applyWorkbench,
+  inlineWorkbenchSource,
   devConfigDraft,
   patchDevConfig,
   previewDevConfig,
@@ -17,12 +19,15 @@ import {
 } from "@docs-sdk-dev/node/internal/site-build"
 import { buildDevToolbar, buildWorkbench } from "./workbench-bundle.js"
 
+import { buildClient, resolveEditorAsset } from "./workbench-compile.js"
+
 const path = "/__docs/workbench"
 const style = `*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:CanvasText;background:Canvas;color-scheme:light dark}main{max-width:1100px;margin:auto;padding:24px}header,nav,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid GrayText;padding-bottom:12px}h1{font-size:22px;margin:0}h2{font-size:17px}label,[data-slot=field],[data-slot=select-label]{display:grid;gap:6px;margin:14px 0 6px}[data-slot=select-trigger]{display:inline-flex;align-items:center;gap:8px}[data-slot=checkbox]{width:1.75rem;height:1.75rem;padding:0}button,select,textarea,input{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:4px;padding:6px 10px}textarea,pre{width:100%;font:14px/1.55 ui-monospace,monospace;tab-size:2}textarea{min-height:22rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-inline-start:2px solid GrayText;padding:8px 12px}.diff{display:grid;grid-template-columns:1fr 1fr;gap:18px}.diff>*{min-width:0}a{color:LinkText}button:disabled{opacity:.55}.workspace{display:grid;grid-template-columns:minmax(12rem,16rem) minmax(0,1fr);gap:24px;margin-top:16px}.documents{display:block;align-self:start;max-height:80vh;overflow:auto}.documents ul{list-style:none;padding:0;margin:0}.documents ul ul{padding-inline-start:12px}.documents summary{padding:5px 0;cursor:pointer}.documents button{display:block;text-align:start;border:0;width:100%;padding:6px}.documents small{display:block;font-size:.8em}.documents [aria-current=page]{background:Highlight;color:HighlightText}.editor{min-width:0}@media(max-width:650px){.workspace{display:block}.documents{max-height:30vh;margin-bottom:16px}main{padding:14px}.diff{display:block}}`
 
-export function workbenchHandler(root: string) {
+export function workbenchHandler(root: string, publishSourceEdit: () => Promise<void>) {
   let bundle: Promise<string> | undefined
   let toolbar: Promise<string> | undefined
+  let editor: Promise<string> | undefined
   let controls: Promise<string> | undefined
   return async (
     request: IncomingMessage,
@@ -68,7 +73,7 @@ export function workbenchHandler(root: string) {
         return
       }
       if (request.method === "GET" && url.pathname === path + "/client.js") {
-        bundle ??= buildWorkbench().catch((error) => {
+        bundle ??= buildWorkbench(root).catch((error) => {
           bundle = undefined
           throw error
         })
@@ -76,11 +81,23 @@ export function workbenchHandler(root: string) {
         return
       }
       if (request.method === "GET" && url.pathname === path + "/toolbar.js") {
-        toolbar ??= buildDevToolbar().catch((error) => {
+        toolbar ??= buildDevToolbar(root).catch((error) => {
           toolbar = undefined
           throw error
         })
         send(200, "text/javascript", await toolbar)
+        return
+      }
+      if (request.method === "GET" && url.pathname === path + "/editor.js") {
+        editor ??= buildClient(resolveEditorAsset(root, "browser"), root).catch((error) => {
+          editor = undefined
+          throw error
+        })
+        send(200, "text/javascript", await editor)
+        return
+      }
+      if (request.method === "GET" && url.pathname === path + "/editor.css") {
+        send(200, "text/css", await readFile(resolveEditorAsset(root, "editor.css"), "utf8"))
         return
       }
       if (request.method === "GET" && url.pathname === path + "/toolbar.css") {
@@ -140,11 +157,14 @@ export function workbenchHandler(root: string) {
         case "/config-save":
           result = await saveDevConfig(root, input)
           break
+        case "/sidebar-create-preview":
+        case "/sidebar-create-apply":
+        case "/inline-source":
         case "/pages": {
           const manifest: Manifest = JSON.parse(
             await readFile(join(directory, "manifest.json"), "utf8"),
           )
-          result = manifest.documents.map((doc) => ({
+          const pages = manifest.documents.map((doc) => ({
             key: doc.key,
             title: doc.title,
             route: (manifest.basePath ?? "") + doc.route,
@@ -158,6 +178,89 @@ export function workbenchHandler(root: string) {
                   layer === "entry" && /^content\/.+\.(?:mdx?|doc\.json)$/.test(source),
               )?.source,
           }))
+          if (url.pathname.startsWith(path + "/sidebar-create-")) {
+            const body: unknown = input
+            if (typeof body !== "object" || body === null || Array.isArray(body))
+              throw new Error("Expected a page creation request.")
+            const { route: requestedRoute, slug, title, review } = body as Record<string, unknown>
+            const matches = pages.filter(({ route }) => route === requestedRoute)
+            const page = matches.length === 1 && matches[0]
+            const file = page && page.file
+            if (!file || !page || Object.keys(page.identity.dimensions).length)
+              throw new Error("Choose a locally authored page without edition dimensions.")
+            await inlineWorkbenchSource(root, file, page.title)
+            const folder = posix.dirname(file)
+            const relative =
+              folder === "content/pages" || folder === "content"
+                ? ""
+                : folder.replace(/^content\/(?:pages\/)?/, "")
+            if (!file.startsWith("content/") || relative !== page.identity.scope)
+              throw new Error("This document’s navigation scope differs from its source folder.")
+            if (
+              typeof slug !== "string" ||
+              !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+              slug.length > 70
+            )
+              throw new Error("Use a page name with lowercase letters, digits and single hyphens.")
+            if (
+              slug === "index" ||
+              typeof title !== "string" ||
+              !title.trim() ||
+              title.length > 200 ||
+              /[\r\n<>`]|#\s*$/.test(title)
+            )
+              throw new Error("Use a new page name and a single line of plain title text.")
+            const applying = url.pathname === path + "/sidebar-create-apply"
+            const reviewed =
+              applying && typeof review === "string" && /^[0-9a-f]{64}$/.test(review)
+                ? { review }
+                : undefined
+            if (applying && !reviewed) throw new Error("Review the new page before creating it.")
+            const address = relative ? relative + "/" + slug : slug
+            const created = await newDocument(
+              root,
+              {
+                path: address,
+                title: title.trim(),
+                format: "markdown",
+                ...reviewed,
+              },
+              folder + "/" + slug + ".md",
+            )
+            result =
+              "route" in created
+                ? { ...created, route: (manifest.basePath ?? "") + created.route }
+                : created
+            if (applying) await publishSourceEdit()
+          } else if (url.pathname === path + "/inline-source") {
+            const matches = pages.filter(({ route }) => route === input.route)
+            const page = matches.length === 1 && matches[0]
+            if (!page || !page.file) throw new Error("This route has no unambiguous local source.")
+            const document = manifest.documents.find(({ key }) => key === page.key)
+            const sections =
+              document?.mode === "markdown" &&
+              !document.template &&
+              !document.contextVariants?.length &&
+              document.origin?.kind !== "generated" &&
+              document.origin?.kind !== "overlay"
+                ? document.sections.filter(({ provenance }) =>
+                    provenance.every((item) => item.source === page.file && !item.git),
+                  )
+                : []
+            // The revision comes from the active publication, never the client.
+            const revision =
+              !document?.origin && !document?.provenance.some((item) => item.git)
+                ? sections.flatMap(({ provenance }) => provenance).find((item) => item.revision)
+                    ?.revision
+                : undefined
+            const source = await inlineWorkbenchSource(root, page.file, page.title, revision)
+            const bodySections = sections
+              .filter(({ provenance }) =>
+                provenance.some((item) => item.revision === source.revision),
+              )
+              .map(({ id }) => id)
+            result = { ...source, bodySections }
+          } else result = pages
           break
         }
         case "/source":
@@ -168,6 +271,9 @@ export function workbenchHandler(root: string) {
           break
         case "/apply":
           result = await applyWorkbench(root, input)
+          // Inline editing reloads after apply. Wait for the dev host to publish
+          // the edit rather than reloading between the write and the file watcher.
+          await publishSourceEdit()
           break
         case "/scaffold-preview":
           result = await previewScaffold(root, input)

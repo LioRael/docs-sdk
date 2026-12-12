@@ -47,6 +47,7 @@ export {
   previewWorkbench,
   scaffoldWorkbenchSource,
   workbenchSource,
+  inlineWorkbenchSource,
 } from "./workbench.js"
 export { hasPassiveThemeSlots } from "./theme-markup-analysis.js"
 export {
