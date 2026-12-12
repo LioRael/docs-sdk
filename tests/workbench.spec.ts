@@ -1909,7 +1909,7 @@ test("DevTools moves the caret layer with the reading pane and yields to manual 
     await page.keyboard.press("ArrowUp")
     await expect.poll(distance).toBeLessThan(1)
     await expect(page.getByRole("button", { name: "Save page" })).toBeDisabled()
-    await page.keyboard.press("End")
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
     await surface.evaluate((node) => {
       const last = node.querySelector(".prose > p:last-child")!
       node.addEventListener(
