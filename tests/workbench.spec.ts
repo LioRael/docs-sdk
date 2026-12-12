@@ -1164,6 +1164,7 @@ test("DevTools formats adjacent paragraphs and exposes a mixed state", async ({ 
       getSelection()!.setBaseAndExtent(second!.firstChild!, 8, first!.firstChild!, 0)
     })
     await expect(bold).toHaveAttribute("aria-pressed", "mixed")
+    await expectCenteredTools(page)
     await bold.click()
     await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
     await expect(bold).toHaveAttribute("aria-pressed", "true")
@@ -1388,6 +1389,20 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
     await rm(root, { recursive: true, force: true })
   }
 })
+
+async function expectCenteredTools(page: import("@playwright/test").Page) {
+  const controls = page.getByRole("group", { name: "Format selection" })
+  await expect(controls).toBeVisible()
+  await expect
+    .poll(() =>
+      controls.evaluate((bar) => {
+        const selected = getSelection()!.getRangeAt(0).getBoundingClientRect()
+        const tools = bar.getBoundingClientRect()
+        return Math.abs(tools.left + tools.width / 2 - selected.left - selected.width / 2)
+      }),
+    )
+    .toBeLessThan(1)
+}
 
 async function openWritingSurface(page: import("@playwright/test").Page, url: string) {
   await page.goto(new URL("/start/", url).href)
@@ -3239,33 +3254,40 @@ test(
   "DevTools keeps selection tools and task controls usable across engines",
   { tag: "@editor" },
   async ({ page }, info) => {
-    await writingFixture(page, info, "Write here\r\n\r\n- [ ] Check this", async (prose, save) => {
-      const first = prose.locator("p").first()
-      await first.click()
-      await first.evaluate((node) =>
-        getSelection()!.setBaseAndExtent(node.firstChild!, 5, node.firstChild!, 0),
-      )
-      const controls = page.getByRole("group", { name: "Format selection" })
-      await expect(controls).toBeVisible()
-      const bold = controls.getByRole("button", { name: "Bold selection" })
-      await expect(bold.locator("svg")).toBeVisible()
-      await page.keyboard.press("Alt+F10")
-      await expect(bold).toBeFocused()
-      await page.keyboard.press("Escape")
-      await expect(controls).toBeHidden()
-      expect(await first.evaluate(() => getSelection()?.toString())).toBe("Write")
-      await page.keyboard.press("ControlOrMeta+b")
-      await expect(first.locator("b,strong")).toHaveText("Write")
-      await page.emulateMedia({ reducedMotion: "reduce" })
-      const task = prose.getByRole("checkbox")
-      await task.click()
-      await expect(task).toBeChecked()
-      expect(await task.evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe(
-        "none",
-      )
-      await expect(controls).toBeHidden()
-      expect(await save()).toBe("# Start\r\n\r\n**Write** here\r\n\r\n- [x] Check this\r\n")
-    })
+    await writingFixture(
+      page,
+      info,
+      "## Plan\r\n\r\nWrite here\r\n\r\n- [ ] Check this",
+      async (prose, save) => {
+        const first = prose.locator("p").first()
+        await first.click()
+        await first.evaluate((node) =>
+          getSelection()!.setBaseAndExtent(node.firstChild!, 5, node.firstChild!, 0),
+        )
+        const controls = page.getByRole("group", { name: "Format selection" })
+        await expectCenteredTools(page)
+        const bold = controls.getByRole("button", { name: "Bold selection" })
+        await expect(bold.locator("svg")).toBeVisible()
+        await page.keyboard.press("Alt+F10")
+        await expect(bold).toBeFocused()
+        await page.keyboard.press("Escape")
+        await expect(controls).toBeHidden()
+        expect(await first.evaluate(() => getSelection()?.toString())).toBe("Write")
+        await page.keyboard.press("ControlOrMeta+b")
+        await expect(first.locator("b,strong")).toHaveText("Write")
+        await page.emulateMedia({ reducedMotion: "reduce" })
+        const task = prose.getByRole("checkbox")
+        await task.click()
+        await expect(task).toBeChecked()
+        expect(await task.evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe(
+          "none",
+        )
+        await expect(controls).toBeHidden()
+        expect(await save()).toBe(
+          "# Start\r\n\r\n## Plan\r\n\r\n**Write** here\r\n\r\n- [x] Check this\r\n",
+        )
+      },
+    )
   },
 )
 

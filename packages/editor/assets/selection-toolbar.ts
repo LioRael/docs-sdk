@@ -1,3 +1,20 @@
+import { selectionLines } from "./selection-motion.ts"
+
+// Anchor to the union of the selected text, independent of drag direction.
+// Element boxes can include the unselected width of a whole paragraph.
+function selectionBounds(range: Range) {
+  if (range.startContainer === range.endContainer && range.startContainer instanceof Text)
+    return range.getBoundingClientRect()
+  const rows = selectionLines(range)
+  if (!rows) return range.getBoundingClientRect()
+  return {
+    left: Math.min(...rows.map((row) => row.x)),
+    right: Math.max(...rows.map((row) => row.x + row.width)),
+    top: Math.min(...rows.map((row) => row.y)),
+    bottom: Math.max(...rows.map((row) => row.y + row.height)),
+  }
+}
+
 // A manual popover keeps the controls in the DevTools theme and outside
 // contenteditable, even when the dock has a transformed scrolling ancestor.
 export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
@@ -42,59 +59,24 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
     )
       return hide()
     remember(selection)
-    const range = selection.getRangeAt(0)
-    const edge = range.cloneRange()
-    edge.collapse(
-      selection.focusNode === range.startContainer && selection.focusOffset === range.startOffset,
-    )
-    const rect = range.getBoundingClientRect()
-    const focus = edge.getBoundingClientRect()
-    const line = focus.height ? focus : rect
+    const rect = selectionBounds(selection.getRangeAt(0))
     const pane = article.closest("[data-docs-layout] > main")?.getBoundingClientRect()
     const top = Math.max(pane?.top ?? 0, 0)
     const bottom = Math.min(pane?.bottom ?? view.innerHeight, view.innerHeight)
-    if (!rect.width || line.bottom < top || line.top > bottom) return hide()
+    if (rect.right <= rect.left || rect.bottom < top || rect.top > bottom) return hide()
     if (!shown()) bar.showPopover()
-    const single = rect.height < line.height * 1.6
-    const center = single ? (rect.left + rect.right) / 2 : line.x
-    let x = Math.max(
-      8,
-      Math.min(view.innerWidth - 8 - bar.offsetWidth, center - bar.offsetWidth / 2),
-    )
-    const above = rect.top - bar.offsetHeight - 9
-    const below = rect.bottom + 8
-    const y =
-      above >= top
-        ? above
-        : below + bar.offsetHeight <= bottom
-          ? below
-          : Math.max(
-              top + 4,
-              Math.min(bottom - bar.offsetHeight - 4, line.top - bar.offsetHeight - 8),
-            )
-    // Leave a short preceding heading legible when the toolbar can fit
-    // beside its text and still be within one button of the selection.
-    const start = range.startContainer
-    const prior = (start instanceof Element ? start : start.parentElement)?.closest(
-      "p",
-    )?.previousElementSibling
-    if (single && y === above && prior?.matches("h1,h2,h3,h4,h5,h6")) {
-      const title = doc.createRange()
-      title.selectNodeContents(prior)
-      const ink = title.getBoundingClientRect()
-      const right = ink.right + 12
-      if (
-        ink.bottom > y &&
-        ink.top < rect.top &&
-        right > x &&
-        right <= rect.right + bar.offsetHeight &&
-        right + bar.offsetWidth < view.innerWidth - 8
-      )
-        x = right
-    }
+    // Change sides vertically when space is tight. Only the viewport edge
+    // can shift the toolbar away from the selection's horizontal center.
+    const center = (rect.left + rect.right) / 2
+    const width = bar.offsetWidth
+    const height = bar.offsetHeight
+    const x = Math.max(8, Math.min(view.innerWidth - 8 - width, center - width / 2))
+    const above = rect.top - height - 9
+    const below = rect.bottom + 9
+    const y = above >= top ? above : below + height <= bottom ? below : top + 4
     bar.style.transformOrigin =
-      Math.max(0, Math.round(center - x)) + "px " + (y < line.top ? "bottom" : "top")
-    bar.style.left = Math.round(x) + "px"
+      Math.max(0, Math.min(width, center - x)) + "px " + (y < rect.top ? "bottom" : "top")
+    bar.style.left = x + "px"
     bar.style.top = Math.round(y) + "px"
   }
   function schedule() {
