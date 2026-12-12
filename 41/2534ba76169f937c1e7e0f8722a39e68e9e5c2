@@ -1,0 +1,28 @@
+packages/editor/README.md
+  h_9d56aba080c170 19-20
+packages/editor/assets/caret-presentation.ts
+  h_9d56aba080c170 1,51,71,81,115-117,126,129,133,150,175-183
+packages/editor/assets/document-surface.ts
+  h_9d56aba080c170 12-13,1208-1219,1384
+packages/editor/assets/editing-viewport.ts
+  h_9d56aba080c170 1-76
+packages/editor/assets/paired-input.ts
+  h_9d56aba080c170 1-83
+packages/editor/assets/selection-motion.ts
+  h_9d56aba080c170 42,80,152-155,175-180,182
+packages/editor/assets/selection-scopes.ts
+  h_9d56aba080c170 1-118
+tests/workbench.spec.ts
+  h_9d56aba080c170 1582-1717
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "412534ba76169f937c1e7e0f8722a39e68e9e5c2",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

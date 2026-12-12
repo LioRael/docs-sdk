@@ -1,0 +1,14 @@
+apps/web/content/pages/get-started/@locale=zh-CN/installation.md
+  h_9d56aba080c170 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5198de88e277e0aff1bce79fb3e36be31a8a8c73",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

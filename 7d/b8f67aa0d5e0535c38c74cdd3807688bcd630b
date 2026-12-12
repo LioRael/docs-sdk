@@ -1,0 +1,50 @@
+apps/web/content/pages/_parts/landing.css
+  h_9d56aba080c170 200-221
+apps/web/content/pages/_parts/landing.tsx
+  h_9d56aba080c170 3,218-221
+apps/web/content/pages/framework/components/component-reference.css
+  h_9d56aba080c170 4-7
+apps/web/site/reader-appearance/client.tsx
+  h_9d56aba080c170 2,5,9,63-74,76-79,83,114-115,117,127,199-201
+apps/web/site/reader-appearance/launcher.tsx
+  h_9d56aba080c170 1-32
+apps/web/site/reader-appearance/preferences.ts
+  h_9d56aba080c170 5-80
+apps/web/site/reader-appearance/theme.tsx
+  h_9d56aba080c170 3-17,23-50
+packages/node/src/web-adapter.ts
+  h_9d56aba080c170 17
+packages/site/assets/outline-range.ts
+  h_9d56aba080c170 118-127
+packages/site/assets/react-render.ts
+  h_9d56aba080c170 304
+packages/site/assets/render.tsx
+  h_9d56aba080c170 5,92,551-593,1106,2002-2005,2059-2060,2163-2171
+packages/site/assets/route-transition.ts
+  h_9d56aba080c170 2,122,124-125,129-134,163-164,390-393,395-396
+packages/site/assets/tab-preview.ts
+  h_9d56aba080c170 1-38
+packages/site/assets/tabs.tsx
+  h_9d56aba080c170 12-16,25-26,61
+packages/site/src/adapter-theme.ts
+  h_9d56aba080c170 140,160,163-170,206,263
+packages/site/src/adapter.ts
+  h_9d56aba080c170 581,602,633
+packages/solid/src/context.tsx
+  h_9d56aba080c170 50-57
+packages/web/styles/islands.css
+  h_9d56aba080c170 2122-2123,2165,2177,2194,2213,2218,2235,2255-2256,2285-2337,2348,3879-3884
+tests/official-navigation.spec.ts
+  h_9d56aba080c170 59-81,90,98,111,120,122,157,173-176,180-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7db8f67aa0d5e0535c38c74cdd3807688bcd630b",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
