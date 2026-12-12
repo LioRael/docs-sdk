@@ -1,4 +1,4 @@
-import { mountHeadingMotion } from "./heading-motion.ts"
+import { mountEditingMotion } from "./editing-motion.ts"
 
 // Islands' presentation only. The editor's native DOM and selection never contain this icon.
 export function mountEditingHeadingDecoration(article: HTMLElement, alignCaret?: () => void) {
@@ -61,7 +61,7 @@ export function mountEditingHeadingDecoration(article: HTMLElement, alignCaret?:
     if (!frame) frame = win?.requestAnimationFrame(draw) ?? 0
   }
 
-  mountHeadingMotion(article, signal, () => {
+  mountEditingMotion(article, signal, () => {
     adorn()
     alignCaret?.()
   })

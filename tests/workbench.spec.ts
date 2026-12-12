@@ -1492,6 +1492,79 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
   }
 })
 
+test("DevTools animates new list rows and saves consecutive inline shortcuts", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-markdown-input-"))
+  const file = join(root, "content/pages/start.md")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, "# Start\r\n\r\nFirst step\r\n\r\nKeep this.\r\n")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  try {
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await page.goto(new URL("/start/", server.url).href)
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    const edit = page.getByRole("button", { name: "Edit page", exact: true })
+    await expect(launch.or(edit).first()).toBeVisible()
+    if (await launch.isVisible()) await launch.click()
+    await edit.click()
+    const first = page.locator("#main .prose > :first-child")
+    await expect(first).toHaveAttribute("data-docs-editor-block")
+    await first.click()
+    await first.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
+    await page.keyboard.type("3) ")
+    const list = page.locator("#main .prose > ol")
+    await expect(list).toHaveAttribute("start", "3")
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(first).toHaveText("3)First step")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect(list).toHaveText("First step")
+    await list.evaluate((node) => {
+      const item = node.firstElementChild!
+      getSelection()!.collapse(item.firstChild, item.textContent!.length)
+      const watcher = new MutationObserver(() => {
+        const motion = node.lastElementChild!.getAnimations()[0]
+        if (!motion) return
+        watcher.disconnect()
+        motion.pause()
+        const top = () => node.nextElementSibling!.getBoundingClientRect().top
+        motion.currentTime = 0
+        const start = top()
+        motion.currentTime = 45
+        const middle = top()
+        motion.finish()
+        node.setAttribute("data-test-flow", String(start < middle && middle < top()))
+      })
+      watcher.observe(node, { childList: true })
+    })
+    await page.keyboard.press("Enter")
+    await expect(list).toHaveAttribute("data-test-flow", "true")
+    await page.keyboard.type("Second step")
+    await page.keyboard.press("Enter")
+    await page.keyboard.press("Enter")
+    const prose = page.locator("#main .prose > ol + p")
+    await expect(prose).toHaveText("")
+    const sentence = "Use **bold** and *italic* and `docs dev` again."
+    await page.keyboard.type(sentence)
+    await expect(prose.locator("strong")).toHaveText("bold")
+    await expect(prose.locator("em")).toHaveText("italic")
+    await expect(prose.locator("code")).toHaveText("docs dev")
+    await expect(prose).toHaveText("Use bold and italic and docs dev again.")
+    const navigation = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await navigation
+    expect(await readFile(file, "utf8")).toBe(
+      `# Start\r\n\r\n3) First step\r\n4) Second step\r\n\r\n${sentence}\r\n\r\nKeep this.\r\n`,
+    )
+    await expect(list.locator("li")).toHaveText(["First step", "Second step"])
+    await expect(prose.locator("code")).toHaveText("docs dev")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("DevTools keeps the authored Markdown title and body in one edit history", async ({
   page,
 }, info) => {
