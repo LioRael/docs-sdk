@@ -156,14 +156,16 @@ function renderPage(
     text: editionLabels,
     choices: (name) => editionModel.runtime.choices(document.identity, name, dimensionRequest),
   })
+  // Existing React sites use the navigation filter slot without a selector list.
+  const selectors = islands ? assets.theme?.chrome?.selectors : undefined
   const dimensionControls = (placement: string, name?: string) =>
     readingControls(placement, name)
       .filter(
         (control) =>
-          !islands ||
-          name ||
+          !selectors ||
+          !!name ||
           control.kind !== "preference" ||
-          assets.theme?.chrome?.selectors?.includes(control.props.name),
+          selectors.includes(control.props.name),
       )
       .map((control) =>
         control.kind === "preference"
