@@ -9,7 +9,7 @@
     "framework-cards": "Choose Code Block for one file or Tabs for alternative instructions.",
     "framework-code-block": "The retention.ts example displays three lines. Show line 3, collapse the panel, or copy the unmodified text.",
     "framework-code-group": "Choose Inspect or Build to read the corresponding command.",
-    "framework-copy": "Copy writes https://docs-sdk.dev/ and reports whether the write succeeded.",
+    "framework-copy": "Copy writes the Docs SDK homepage URL and reports whether the write succeeded.",
     "framework-dimension-picker": "The selector switches the example between Solid and React.",
     "framework-document": "The example resolves the Compose content primitives guide and renders its title, body excerpt and outline.",
     "framework-document-navigation": "Code Block is the current page, and Tabs is the next page.",
