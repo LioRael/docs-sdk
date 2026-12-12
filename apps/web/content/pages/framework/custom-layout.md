@@ -89,7 +89,7 @@ export default defineTheme({
 })
 ```
 
-For React, import the same APIs from `@docs-sdk-dev/react/theme`. Brand, header and navigation slots belong to the persistent Site shell. Use `staticRegion` for shell components whose markup stays the same between documents. Article and outline slots follow the selected document. The default Site can update page-local styles and tokens during soft navigation. Switching to a different shell or a custom layout can require a full page load.
+For React, import the same APIs from `@docs-sdk-dev/react/theme`. Brand, header and navigation slots belong to the persistent Site shell. Use `staticRegion` for shell components whose markup stays the same between documents. Article and outline slots follow the selected document. On the default Solid Site, `header.dimensions` and `navigation.drawer` can also follow the selected document without a full page load; they already render inside the updated navigation regions. The default Site can update page-local styles and tokens during soft navigation. Switching to a different shell or a custom layout can require a full page load.
 
 The Site puts active edition, preference and language controls in `navigation.filters`. Set the slot to `null` to hide the automatic controls. Place a specific dimension with `dimensionControls?.("header", "framework")`. A token preset controls appearance. Select `site.theme.skin: "fumadocs"` to opt into the Fumadocs skin with the Solid renderer.
 

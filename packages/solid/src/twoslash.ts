@@ -9,6 +9,7 @@ export type { TwoslashOptions } from "@docs-sdk-dev/typescript/twoslash"
  * identifier to see its type, and see queried types and the errors a block declares under their line. Types come
  * from Twoslash at build time, so pages ship no compiler. A block with an error it does not declare fails the build.
  * Needs `@docs-sdk-dev/typescript` installed next to this package.
+ * @deprecated For Site, activate the TwoSlash Extension with `docs add twoslash` instead.
  */
 export function twoslashTheme(options: TwoslashOptions = {}): SolidDocsTheme {
   let annotate: SolidDocsTheme["annotateCode"]

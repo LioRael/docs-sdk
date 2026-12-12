@@ -236,15 +236,7 @@ See the [Ask AI plugin API](/reference/api/solid-ask-ai/) and the [Ask handler A
 
 ## Show types in code blocks
 
-`twoslashTheme` shows TypeScript types in code blocks. Readers point at an identifier to see its type and documentation. It needs `@docs-sdk-dev/typescript` installed next to `@docs-sdk-dev/solid`:
-
-```tsx twoslash
-import { defineTheme } from "@docs-sdk-dev/solid/theme"
-import { twoslashTheme } from "@docs-sdk-dev/solid/twoslash"
-import "@docs-sdk-dev/solid/twoslash.css"
-
-export default defineTheme({ extends: twoslashTheme() })
-```
+TwoSlash is a code-annotation Extension. It does not replace your theme or require a stylesheet import in `site/theme.tsx`. Run `docs add twoslash` to review the activation, then `docs add twoslash --apply <review>` to create `content/extensions/twoslash.extension.ts`. Install `@docs-sdk-dev/typescript` in the project. If you are moving from `twoslashTheme()`, remove the old theme composition and stylesheet import after activating the Extension.
 
 Add `twoslash` to the fence of each TypeScript or JavaScript block that should show types:
 
@@ -257,7 +249,7 @@ const config = defineConfig({ site: { title: "Acme" } })
 ```
 ````
 
-This site uses the plugin, so the same block shows its types here. Point at `defineConfig` or `site`:
+This site uses the Extension, so the same block shows its types here. Point at `defineConfig` or `site`:
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
@@ -284,7 +276,7 @@ await buildNext(process.argv.slice(2), ".next", output, options)
 
 Import `@docs-sdk-dev/react/twoslash.css` in the root layout to style the types and the tooltip.
 
-See the [Twoslash plugin API](/reference/api/solid-twoslash/) for every option.
+See the [TwoSlash Extension options](/reference/api/site-plugin-twoslash/) for every option.
 
 ## Use the plugins in React and Next
 

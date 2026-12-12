@@ -192,7 +192,8 @@
       "source": "assets/registry/twoslash.ts",
       "target": "content/extensions/twoslash.extension.ts",
       "dependencies": [
-        "@docs-sdk-dev/site"
+        "@docs-sdk-dev/site",
+        "@docs-sdk-dev/typescript"
       ]
     },
     "ask-ai": {
