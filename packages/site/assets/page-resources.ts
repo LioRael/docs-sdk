@@ -31,6 +31,7 @@ export function planPageResources(
       feature !== "article-controls" &&
       feature !== "article-rich" &&
       feature !== "article-rich-media" &&
+      feature !== "article-tasks" &&
       feature !== "article-tables" &&
       feature !== "article-tables-media" &&
       feature !== "docked-outline" &&
@@ -87,6 +88,8 @@ export function planPageResources(
         // Render kinds are compiler facts. HTML may also contain opaque or combined output
         // (for example inactive contextual tabs), so missing kinds still use the legacy fallback.
         const kinds = artifact.renderKinds
+        if (!features.has("article-tasks") && artifact.html.includes("task-list-item"))
+          features.add("article-tasks")
         const hasTable = kinds?.includes("table")
         if (!features.has("article-tables") && (hasTable || /<table[\s>]/i.test(artifact.html)))
           features.add("article-tables")

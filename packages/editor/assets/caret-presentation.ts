@@ -10,6 +10,12 @@ function caretBox(doc: Document, node: Node, offset: number): Box | undefined {
   let rect = point.getBoundingClientRect()
   if (!rect.height && node instanceof Element) {
     const br = node.childNodes.item(offset)
+    const stop = node.childNodes.item(offset - 1)
+    if (stop instanceof HTMLElement && stop.hasAttribute("data-docs-editor-stop")) {
+      const bounds = stop.getBoundingClientRect()
+      if (bounds.height)
+        return { x: bounds.left - 1, y: bounds.top, width: 2, height: bounds.height }
+    }
     const edge = textPoint(node, offset)
     if (br instanceof HTMLBRElement) point.selectNode(br)
     else if (edge) {
@@ -229,7 +235,7 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
     () => {
       composing = false
       snap = true
-      reveal = !!viewport?.typewriter()
+      reveal = true
       activity()
     },
     { signal },

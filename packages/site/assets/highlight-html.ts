@@ -119,7 +119,10 @@ export function highlightHtml(
     output.push(
       html.slice(offset, block.start),
       source
-        ? rendered.replace("<pre", () => `<pre ${source.name}="${attribute(source.value)}"`)
+        ? rendered.replace(
+            /<(?:pre|span)\b/,
+            (tag) => `${tag} ${source.name}="${attribute(source.value)}"`,
+          )
         : rendered,
     )
     offset = block.end

@@ -1,6 +1,7 @@
 import { isDocsError, operationDiagnostic } from "@docs-sdk-dev/core"
 import { readFile } from "node:fs/promises"
 import { join, posix } from "node:path"
+import { fileURLToPath } from "node:url"
 import { newDocument } from "@docs-sdk-dev/node/internal/authoring"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import type { Manifest } from "@docs-sdk-dev/reader"
@@ -29,6 +30,7 @@ export function workbenchHandler(root: string, publishSourceEdit: () => Promise<
   let toolbar: Promise<string> | undefined
   const canEditPage = editorAvailable(root)
   let editor: Promise<string> | undefined
+  let math: Promise<string> | undefined
   let controls: Promise<string> | undefined
   return async (
     request: IncomingMessage,
@@ -61,6 +63,7 @@ export function workbenchHandler(root: string, publishSourceEdit: () => Promise<
         [
           "/editor.js",
           "/editor.css",
+          "/math.js",
           "/inline-source",
           "/sidebar-create-preview",
           "/sidebar-create-apply",
@@ -108,6 +111,15 @@ export function workbenchHandler(root: string, publishSourceEdit: () => Promise<
           throw error
         })
         send(200, "text/javascript", await editor)
+        return
+      }
+      if (request.method === "GET" && url.pathname === path + "/math.js") {
+        const entry = fileURLToPath(new URL("../assets/math.ts", import.meta.url))
+        math ??= buildClient(entry, root, true).catch((error) => {
+          math = undefined
+          throw error
+        })
+        send(200, "text/javascript", await math)
         return
       }
       if (request.method === "GET" && url.pathname === path + "/editor.css") {

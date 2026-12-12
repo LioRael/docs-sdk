@@ -29,7 +29,13 @@ import {
 } from "./markdown-parser.js"
 import { planWebContent } from "./render-plan.js"
 import { nodeRange } from "./markdown-block-edits.js"
-import { editorialFence, editorialProse, literalListLabels } from "./markdown-editorial.js"
+import {
+  editorialFence,
+  editorialImage,
+  editorialTable,
+  editorialProse,
+  literalListLabels,
+} from "./markdown-editorial.js"
 import { type MdxSourceOptions } from "./markdown-mdx.js"
 import type { LiteralBlock, AnnotationProjection, BlockOrigin } from "./content.js"
 export { inspectMdx, markdownFileReferences, type MdxConstruct } from "./markdown-inspection.js"
@@ -104,16 +110,36 @@ export function compileMarkdown(
               ({ start }) =>
                 [start.offset!, { tag: "li", stamp: editorRevision + ":" + start.line }] as const,
             )
+          if (!isMdx && (node.type === "table" || node.type === "paragraph")) {
+            const media =
+              node.type === "table" ? editorialTable(text, node) : editorialImage(text, node)
+            if (media)
+              return [
+                [
+                  media.start,
+                  {
+                    tag: node.type === "table" ? "table" : "p",
+                    stamp: editorRevision + ":" + media.line,
+                  },
+                ] as const,
+              ]
+          }
           if (node.type === "code") {
             const fence = editorialFence(text, node)
             return fence
               ? [[fence.start, { tag: "pre", stamp: editorRevision + ":" + fence.line }] as const]
               : []
           }
-          if (node.type !== "paragraph" && node.type !== "heading") return []
+          if (node.type !== "paragraph" && node.type !== "heading" && node.type !== "blockquote")
+            return []
           const mapped = editorialProse(text, node, isMdx)
           if (!mapped) return []
-          const tag = node.type === "paragraph" ? "p" : `h${node.depth}`
+          const tag =
+            node.type === "blockquote"
+              ? "blockquote"
+              : node.type === "paragraph"
+                ? "p"
+                : `h${node.depth}`
           return [[mapped.blockStart, { tag, stamp: editorRevision + ":" + mapped.line }] as const]
         }),
       )
@@ -495,7 +521,7 @@ function prepareProjection(
     search: () => visibleMarkdownText(tree, false),
     web() {
       const hast = html.runSync(tree)
-      // Stamp only the actual top-level HTML element produced from a literal authored node.
+      // Stamp only HTML elements produced from a literal authored node.
       // Apply after sanitization, so source HTML cannot supply an editor stamp itself.
       if (editorialOrigins?.size) {
         function stamp(node: HastNode) {
@@ -503,15 +529,16 @@ function prepareProjection(
           const origin = offset === undefined ? undefined : editorialOrigins!.get(offset)
           if (origin && node.type === "element" && node.tagName === origin.tag)
             node.properties = { ...node.properties, dataDocsEditorSource: origin.stamp }
-        }
-        for (const node of (hast as HastNode).children ?? []) {
-          stamp(node)
           if (
             node.type === "element" &&
-            (node.tagName === "ul" || node.tagName === "ol" || node.tagName === "figure")
+            (node.tagName === "ul" ||
+              node.tagName === "ol" ||
+              node.tagName === "li" ||
+              node.tagName === "figure")
           )
-            for (const item of node.children ?? []) stamp(item)
+            for (const child of node.children ?? []) stamp(child)
         }
+        for (const node of (hast as HastNode).children ?? []) stamp(node)
       }
       const { semanticEntries, headingSourceIndexes, ...anchors } = anchorElements(
         hast as HastNode,

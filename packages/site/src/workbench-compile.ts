@@ -30,7 +30,11 @@ export function resolveEditorAsset(root: string, asset: "browser" | "editor.css"
   return file
 }
 
-export async function buildClient(entry: string, root: string): Promise<string> {
+export async function buildClient(
+  entry: string,
+  root: string,
+  preserveExports = false,
+): Promise<string> {
   // Resolve editor dependencies only on local authoring routes, not Site
   // import, package installation, or production builds.
   const owner = optionalEditorAsset(root, "browser")
@@ -56,8 +60,8 @@ export async function buildClient(entry: string, root: string): Promise<string> 
       minify: true,
       rolldownOptions: {
         input: entry,
-        // Only the lazy editor is imported for its named export.
-        preserveEntrySignatures: entry === owner ? "strict" : false,
+        // On-demand authoring modules have public entry points.
+        preserveEntrySignatures: entry === owner || preserveExports ? "strict" : false,
         output: { codeSplitting: false, entryFileNames: "client.js" },
       },
     },

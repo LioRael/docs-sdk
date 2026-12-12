@@ -1,4 +1,10 @@
-import { editorialFence, editorialProse, literalListLabels } from "./markdown-editorial.js"
+import {
+  editorialFence,
+  editorialImage,
+  editorialTable,
+  editorialProse,
+  literalListLabels,
+} from "./markdown-editorial.js"
 import { isScalar, LineCounter, parseDocument } from "yaml"
 import { parseMdx } from "./markdown-mdx.js"
 import { markdownParser } from "./markdown-parser.js"
@@ -126,11 +132,13 @@ export function pageEditorialSpans(source: string, bodyStart: number, file: stri
         line: precedingLines + mapped.line,
         range: [bodyStart + mapped.start, bodyStart + mapped.end] as const,
         value: mapped.value,
+        ...(mapped.math && { math: true as const }),
       },
     ]
   })
   const prose = tree.children.flatMap((block) => {
-    if (block.type !== "paragraph" && block.type !== "heading") return []
+    if (block.type !== "paragraph" && block.type !== "heading" && block.type !== "blockquote")
+      return []
     const mapped = editorialProse(body, block, file.endsWith(".mdx"))
     if (!mapped) return []
     const { start, end, blockStart, blockEnd, line, value, inline } = mapped
@@ -140,10 +148,38 @@ export function pageEditorialSpans(source: string, bodyStart: number, file: stri
         range: [bodyStart + start, bodyStart + end] as const,
         blockRange: [bodyStart + blockStart, bodyStart + blockEnd] as const,
         depth: block.type === "heading" ? block.depth : undefined,
+        ...(block.type === "blockquote" && { quote: true }),
         value,
         ...(inline.some((part) => part.mark) || value.includes("\n") ? { inline } : {}),
       },
     ]
   })
-  return { prose, listItems, fences }
+  function locate<T extends { start: number; end: number; line: number }>(mapped: T | undefined) {
+    if (!mapped) return []
+    const { start, end, line, ...data } = mapped
+    return [
+      {
+        ...data,
+        line: precedingLines + line,
+        range: [bodyStart + start, bodyStart + end] as const,
+      },
+    ]
+  }
+  const tables = file.endsWith(".mdx")
+    ? []
+    : tree.children.flatMap((node) =>
+        node.type === "table" ? locate(editorialTable(body, node)) : [],
+      )
+  const images = file.endsWith(".mdx")
+    ? []
+    : tree.children.flatMap((node) =>
+        node.type === "paragraph" ? locate(editorialImage(body, node)) : [],
+      )
+  return {
+    prose,
+    listItems,
+    fences,
+    ...(tables.length && { tables }),
+    ...(images.length && { images }),
+  }
 }

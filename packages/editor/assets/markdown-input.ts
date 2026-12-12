@@ -1,5 +1,7 @@
+import { draftFence } from "./fenced-code.ts"
+
 export const listAttribute = "data-docs-editor-list"
-const blockSelector = `.prose > :is(p, h2, h3, h4, h5, h6, [${listAttribute}])`
+const blockSelector = `.prose > :is(p, h2, h3, h4, h5, h6, blockquote[data-docs-editor-block], pre[data-docs-editor-fence], [${listAttribute}])`
 
 export function listMarker(prefix: string) {
   if (/^[-+*]$/.test(prefix)) return { tag: "ul", marker: prefix + " " }
@@ -16,50 +18,124 @@ export function proseBlock(node: Node | null) {
   return (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>(blockSelector)
 }
 
-// Only a typed space completes a pair. Keep literal paste, escaped markers,
-// links, code and unfinished spans under native editing.
-export function inlineInput(event: InputEvent, edit: Range) {
+// Give Chromium a real caret stop outside the closing mark. A space inside
+// the temporary span keeps insertHTML from dropping a trailing code element.
+// The stop contains no text, never reaches the draft and retires on input.
+const stopAttribute = "data-docs-editor-stop"
+
+export function mountInlineHistory(article: HTMLElement, signal: AbortSignal) {
+  const doc = article.ownerDocument
+  let stop: HTMLElement | undefined
+  let redo: HTMLElement | undefined
+  function leave(edge: HTMLElement) {
+    edge.textContent = ""
+    edge.removeAttribute("style")
+    if (edge.previousElementSibling?.matches("strong, em, del, code"))
+      edge.previousElementSibling.removeAttribute("style")
+    edge.contentEditable = "false"
+    const point = doc.createRange()
+    point.setStartAfter(edge)
+    doc.getSelection()?.collapse(point.startContainer, point.startOffset)
+    stop = edge
+  }
+  article.addEventListener(
+    "input",
+    (event) => {
+      if (event.inputType === "historyRedo" && redo?.isConnected) {
+        leave(redo)
+        redo = undefined
+        return
+      }
+      redo = event.inputType === "historyUndo" && stop && !stop.isConnected ? stop : undefined
+      if (stop) {
+        stop.removeAttribute("contenteditable")
+        stop = undefined
+      }
+      if (event.inputType !== "historyUndo" && event.inputType !== "historyRedo") return
+      const selection = doc.getSelection()
+      if (!selection?.rangeCount) return
+      const range = selection.getRangeAt(0)
+      const parent =
+        range.startContainer instanceof Element
+          ? range.startContainer
+          : range.startContainer.parentElement
+      const line = parent?.closest("p, li, blockquote, h2, h3, h4, h5, h6")
+      if (!line) return
+      if (
+        event.inputType === "historyUndo" &&
+        !range.collapsed &&
+        (inlinePattern.test(range.toString()) ||
+          codePattern.test(range.toString()) ||
+          /^[,.:;!?"']$/.test(range.toString()))
+      )
+        selection.collapseToEnd()
+    },
+    { signal },
+  )
+  return leave
+}
+
+const inlinePattern =
+  /(?:^|\s|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])(\*\*|\*|__|_|~~)([^*_\x60~\r\n]+)\1$/u
+const codePattern =
+  /(?:^|\s|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])(\x60)([^\x60\r\n]+)\1$/u
+
+// Match only a typed closing delimiter in a plain prose run. Paste,
+// composition, links, inline code and escaped markers stay literal.
+export function inlineInput(event: InputEvent, edit: Range, leave: (edge: HTMLElement) => void) {
   const { startContainer: node, startOffset: end } = edit
+  const key = event.data
   if (
     !edit.collapsed ||
     event.isComposing ||
     !event.cancelable ||
     event.inputType !== "insertText" ||
-    event.data !== " " ||
-    !(node instanceof Text) ||
-    (node.data[end - 1] !== "*" && node.data[end - 1] !== "`")
+    !key ||
+    !/^[*_\x60~]$/.test(key) ||
+    !(node instanceof Text)
   )
     return
-  // Chromium may wrap the plain text after a mark in a span with the prose color.
   let parent = node.parentElement
   while (parent?.matches("span[style]") && parent.attributes.length === 1)
     parent = parent.parentElement
-  if (!parent?.matches(".prose > p")) return
-  const left = node.data.slice(0, end)
-  const match = /(?:^|\s)(\*\*|\*|`)([^*`\r\n]+)\1$/u.exec(left)
+  if (!parent?.matches(".prose > p, .prose > blockquote[data-docs-editor-block]")) return
+  const match = (key === "\x60" ? codePattern : inlinePattern).exec(node.data.slice(0, end) + key)
   if (!match) return
   const mark = match[1]!
   const value = match[2]!
   if (value.trim() !== value || value.includes("\\")) return
-  const start = end - value.length - 2 * mark.length
+  const start = end + 1 - value.length - 2 * mark.length
   if (start === 0 && node.previousSibling) return
-  const tag = mark === "`" ? "code" : mark === "**" ? "strong" : "em"
-  const inline = node.ownerDocument.createElement(tag)
+  const tag = mark === "\x60" ? "code" : mark === "~~" ? "del" : mark.length === 2 ? "strong" : "em"
+  const doc = node.ownerDocument
+  const inline = doc.createElement(tag)
   inline.textContent = value
   const surface = parent.closest<HTMLElement>("[data-docs-editor-surface]")
   return (selection: Selection) => {
-    selection.setBaseAndExtent(node, start, node, end)
-    // Chromium copies inherited caret ink into inserted HTML. Keep it out of
-    // the content and restore the host style before the browser can paint.
+    // Commit the literal closer first so one undo removes only the formatting.
+    if (!doc.execCommand("insertText", false, key)) return false
+    const tail = selection.focusNode
+    if (!(tail instanceof Text) || tail !== node || selection.focusOffset !== end + 1) return true
+    selection.setBaseAndExtent(tail, start, tail, end + 1)
     const caret = surface?.style.caretColor
     const priority = surface?.style.getPropertyPriority("caret-color")
     try {
       surface?.style.setProperty("caret-color", "auto", "important")
-      // Leave the caret outside the mark, in the same native history entry.
-      const html = inline.outerHTML + "&nbsp;"
-      const inserted = node.ownerDocument.execCommand("insertHTML", false, html)
-      if (!inserted) selection.collapse(node, end)
-      return inserted
+      if (
+        !doc.execCommand(
+          "insertHTML",
+          false,
+          inline.outerHTML + "<span data-docs-editor-stop>&nbsp;</span>",
+        )
+      ) {
+        selection.collapseToEnd()
+        return true
+      }
+      const edge = selection.focusNode?.parentElement?.closest<HTMLElement>(
+        "span[" + stopAttribute + "]",
+      )
+      if (edge) leave(edge)
+      return true
     } finally {
       if (caret) surface?.style.setProperty("caret-color", caret, priority)
       else surface?.style.removeProperty("caret-color")
@@ -98,7 +174,19 @@ export function blockInput(event: InputEvent, edit: Range, lists: boolean) {
   if (!space && !enter && event.inputType !== "deleteContentBackward") return
   if (!edit.collapsed || event.isComposing || !event.cancelable) return
   const block = proseBlock(edit.startContainer)
-  if (!block || (!space && !block.tagName.startsWith("H"))) return
+  if (!block || !block.matches("p, h2, h3, h4, h5, h6, blockquote")) return
+  if (block.matches("p") && !space && (!lists || !enter)) return
+  if (block.matches("blockquote")) {
+    if (space) return
+    const line = block.querySelector(":scope > p:only-child") ?? block
+    const before = edit.cloneRange()
+    before.setStart(line, 0)
+    const prefix = before.toString()
+    if (enter && prefix && prefix === line.textContent)
+      return { block, before, tag: "break", prefix }
+    if (!prefix && (!enter || !line.textContent)) return { block, before, tag: "p", prefix }
+    return
+  }
   if (
     block.childElementCount &&
     !(block.childElementCount === 1 && block.lastChild instanceof HTMLBRElement)
@@ -108,6 +196,12 @@ export function blockInput(event: InputEvent, edit: Range, lists: boolean) {
   const before = edit.cloneRange()
   before.setStart(block, 0)
   const prefix = before.toString()
+  if (enter && block.matches("p")) {
+    if (prefix !== block.textContent) return
+    if (draftFence.test(prefix)) return { block, before, tag: "pre", prefix }
+    if (/^(?:---|___|\*\*\*)$/.test(prefix)) return { block, before, tag: "hr", prefix }
+    return
+  }
   if (enter && block.textContent) {
     // A native break after a heading yields an untyped DIV in Chromium.
     // Start a real paragraph so the next line can itself become a heading.
@@ -115,6 +209,7 @@ export function blockInput(event: InputEvent, edit: Range, lists: boolean) {
     return { block, before, tag: "break", prefix }
   }
   if (lists && space && block.localName === "p") {
+    if (prefix === ">") return { block, before, tag: "blockquote", prefix }
     const list = listMarker(prefix)
     if (list) return { block, before, tag: list.tag, prefix, list }
   }
@@ -124,7 +219,8 @@ export function blockInput(event: InputEvent, edit: Range, lists: boolean) {
 }
 
 function place(selection: Selection, block: HTMLElement, offset: number) {
-  const line = block.hasAttribute(listAttribute) ? block.firstElementChild : block
+  const line =
+    block.hasAttribute(listAttribute) || block.matches("pre") ? block.firstElementChild : block
   if (!line) return
   if (line.firstChild instanceof Text && offset <= line.firstChild.length)
     selection.collapse(line.firstChild, offset)
@@ -191,12 +287,28 @@ export function replaceBlock(
   }
   const next = doc.createElement(tag)
   next.setAttribute("data-docs-editor-block", id)
-  const line = change.list ? doc.createElement("li") : next
+  const line = change.list
+    ? doc.createElement("li")
+    : tag === "pre"
+      ? doc.createElement("code")
+      : tag === "hr"
+        ? doc.createElement("p")
+        : next
   if (change.list) {
     next.setAttribute(listAttribute, prefix)
     if (change.list.numbering) next.setAttribute("start", String(change.list.numbering.start))
     line.setAttribute("data-docs-editor-field", "list-item")
     next.append(line)
+  } else if (tag === "pre") {
+    next.setAttribute("data-docs-editor-fence", prefix)
+    next.setAttribute("data-docs-editor-field", "code")
+    next.append(line)
+  } else if (tag === "hr") {
+    next.setAttribute("data-docs-editor-rule", prefix)
+    line.setAttribute("data-docs-editor-block", "")
+    line.setAttribute("data-docs-editor-field", "paragraph")
+  } else if (tag === "blockquote") {
+    next.setAttribute("data-docs-editor-field", "quote")
   } else {
     next.setAttribute("data-docs-editor-field", "heading")
     if (block.id) next.id = block.id
@@ -207,13 +319,15 @@ export function replaceBlock(
   else line.append(doc.createElement("br"))
   const saved = selection.getRangeAt(0).cloneRange()
   selection.selectAllChildren(block)
-  if (!doc.execCommand("insertHTML", false, next.outerHTML)) {
+  if (
+    !doc.execCommand("insertHTML", false, next.outerHTML + (tag === "hr" ? line.outerHTML : ""))
+  ) {
     selection.removeAllRanges()
     selection.addRange(saved)
     return false
   }
   const inserted = proseBlock(selection.focusNode)
-  if (inserted?.localName === tag) {
+  if (inserted && inserted.localName === (tag === "hr" ? "p" : tag)) {
     conversions.set(inserted, { original: block, offset: prefix.length })
     place(selection, inserted, 0)
   }

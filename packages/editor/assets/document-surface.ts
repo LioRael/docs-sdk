@@ -1,6 +1,7 @@
 import {
   bindFences,
   breakCodeLine,
+  draftFenceText,
   fenceReplacement,
   insertCodeText,
   type FenceRegion,
@@ -12,22 +13,38 @@ import {
   draftList,
   exitList,
   inlineInput,
+  mountInlineHistory,
   listAttribute,
   listMarker,
   replaceBlock,
 } from "./markdown-input.ts"
-import { pairedInput } from "./paired-input.ts"
+import { mountListInput, taskInput } from "./list-input.ts"
+import { cjkPunctuation, convertPunctuation } from "./cjk-input.ts"
+import { mountPairDeletion, pairedInput } from "./paired-input.ts"
 import { mountSelectionScopes } from "./selection-scopes.ts"
 
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
+import {
+  bindTables,
+  changeTable,
+  tableReplacement,
+  navigateTable,
+  restoreTable,
+  tableCell,
+  type TableRegion,
+  type TableTarget,
+  type TableAction,
+} from "./table-input.ts"
+import type { ImageTarget } from "./media-source.ts"
+
 type Span = readonly [number, number]
-export type FormatAction = "bold" | "italic"
+export type FormatAction = "bold" | "italic" | "strikeThrough"
 type InlineFormat = boolean | "mixed"
 export type FormatState = Readonly<Partial<Record<FormatAction, InlineFormat>>>
 type InlinePart = {
   value: string
-  mark?: "strong" | "emphasis" | "link" | "break" | "inlineCode"
+  mark?: "strong" | "emphasis" | "delete" | "link" | "break" | "inlineCode"
   linkId?: string
 }
 type SourceInline = InlinePart & { raw: string; linkSuffix?: string }
@@ -42,6 +59,7 @@ type ProseTarget = {
   range: Span
   blockRange: Span
   depth?: number
+  quote?: boolean
   value: string
   inline?: SourceInline[]
 }
@@ -53,6 +71,8 @@ export interface EditSource {
   prose: ProseTarget[]
   listItems?: (FieldTarget & { line: number })[]
   fences?: FenceTarget[]
+  tables?: TableTarget[]
+  images?: ImageTarget[]
   bodySections: string[]
   emptyBody?: boolean
   title?: FieldTarget
@@ -80,6 +100,7 @@ type Region =
   | { kind: "field"; node: HTMLElement; target: FieldTarget }
   | ListRegion
   | FenceRegion
+  | TableRegion
 
 const atomMessage =
   "This selection crosses protected document content. Edit within the text or use Workbench."
@@ -87,7 +108,7 @@ const linkBoundaryMessage =
   "Edit inside the link text. Selections that cross a link cannot change its destination."
 const markupMessage =
   "This change cannot be saved without changing unsupported Markdown or layout. Use Undo or Workbench."
-const editableTag = /^(?:P|H[2-6])$/
+const editableTag = /^(?:P|H[2-6]|BLOCKQUOTE)$/
 const editorField = "data-docs-editor-field"
 const editorBlock = "data-docs-editor-block"
 const editorLink = "data-docs-editor-inline-link"
@@ -200,9 +221,16 @@ function readInline(
         !heading &&
         !mark &&
         !child.attributes.length &&
-        child.matches("strong, b, em, i")
+        child.matches("strong, b, em, i, del, strike, s")
       ) {
-        visit(child, child.matches("strong, b") ? "strong" : "emphasis")
+        visit(
+          child,
+          child.matches("del, strike, s")
+            ? "delete"
+            : child.matches("strong, b")
+              ? "strong"
+              : "emphasis",
+        )
       } else throw new Error(markupMessage)
     }
   }
@@ -297,7 +325,7 @@ function writeInline(
       // delimiters, otherwise the text comes back unstyled on the next render.
       const text = part.value.trim()
       if (!text) return part.value
-      const marker = part.mark === "strong" ? "**" : "*"
+      const marker = part.mark === "strong" ? "**" : part.mark === "delete" ? "~~" : "*"
       const before = part.value.slice(0, part.value.length - part.value.trimStart().length)
       const after = part.value.slice(part.value.trimEnd().length)
       const escaped = literal(text)
@@ -347,9 +375,12 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
     counts.set(stamp, (counts.get(stamp) ?? 0) + 1)
     const target = byStamp.get(stamp)
     if (!target) continue
-    const headingLink = node.tagName !== "P" && node.querySelector(generatedHeadingLink)
-    const text = headingLink || node
-    const depth = node.tagName === "P" ? undefined : Number(node.tagName.slice(1))
+    const quote = node.matches("blockquote")
+    if (quote !== !!target.quote) continue
+    const headingLink = node.tagName.startsWith("H") && node.querySelector(generatedHeadingLink)
+    const text = quote ? node.querySelector(":scope > p:only-child") : headingLink || node
+    if (!text) continue
+    const depth = node.tagName.startsWith("H") ? Number(node.tagName.slice(1)) : undefined
     if ((headingLink && node.children.length !== 1) || target.depth !== depth) continue
     try {
       if (
@@ -404,7 +435,9 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
 // Normalize only the detached draft. The live nodes own native history and
 // the initial source binding still requires exact, unadorned Markdown tags.
 function stripBrowserPaint(fragment: DocumentFragment) {
-  for (const node of fragment.querySelectorAll("span, font, strong, b, em, i, code")) {
+  for (const stop of fragment.querySelectorAll("span[data-docs-editor-stop]"))
+    stop.replaceWith(...Array.from(stop.childNodes))
+  for (const node of fragment.querySelectorAll("span, font, strong, b, em, i, del, code")) {
     node.removeAttribute("style")
     if (node.matches("font")) {
       node.removeAttribute("color")
@@ -424,7 +457,8 @@ function extractBlocks(
   const result: {
     id: string | null
     depth?: number
-    list?: boolean
+    structural?: boolean
+    quote?: boolean
     value: string
     inline: InlinePart[]
   }[] = []
@@ -436,16 +470,31 @@ function extractBlocks(
         visit(child)
         continue
       }
+      if (
+        child instanceof HTMLElement &&
+        child.matches("pre[data-docs-editor-fence], hr[data-docs-editor-rule]")
+      ) {
+        const value = child.matches("pre")
+          ? draftFenceText(child, source.source.includes("\r\n") ? "\r\n" : "\n")
+          : child.getAttribute("data-docs-editor-rule")
+        if (!value || (child.matches("hr") && !/^(?:---|___|\*\*\*)$/.test(value)))
+          throw new Error(markupMessage)
+        result.push({ id: child.getAttribute(editorBlock), structural: true, value, inline: [] })
+        continue
+      }
       if (child instanceof HTMLElement && child.hasAttribute(listAttribute)) {
         const marker = listMarker(child.getAttribute(listAttribute)!)
         if (!marker || child.localName !== marker.tag) throw new Error(markupMessage)
         const value = listItemsText(child, marker, source.source.includes("\r\n") ? "\r\n" : "\n")
-        result.push({ id: child.getAttribute(editorBlock), list: true, value, inline: [] })
+        result.push({ id: child.getAttribute(editorBlock), structural: true, value, inline: [] })
         continue
       }
-      if (!child.matches("p, h1, h2, h3, h4, h5, h6, div")) throw new Error(markupMessage)
+      if (!child.matches("p, h1, h2, h3, h4, h5, h6, div, blockquote"))
+        throw new Error(markupMessage)
       const depth = child.tagName.startsWith("H") ? Number(child.tagName.slice(1)) : undefined
-      const inline = readInline(child, false, depth !== undefined, links)
+      const quote = child.matches("blockquote")
+      const line = quote ? (child.querySelector(":scope > p:only-child") ?? child) : child
+      const inline = readInline(line, false, depth !== undefined, links)
       for (const part of inline) part.value = part.value.replace(/\u00a0/g, " ")
       const trim = (part: InlinePart) => part.mark !== "link" && part.mark !== "inlineCode"
       while (inline.length && trim(inline[0]!) && !inline[0]!.value.trim()) inline.shift()
@@ -472,7 +521,7 @@ function extractBlocks(
         )
       )
         throw new Error(markupMessage)
-      result.push({ id: child.getAttribute(editorBlock), depth, value, inline })
+      result.push({ id: child.getAttribute(editorBlock), depth, quote, value, inline })
     }
   }
   stripBrowserPaint(fragment)
@@ -518,8 +567,12 @@ function bodyReplacement(
     const depth =
       block.id && duplicate && seen.get(block.id) === block.depth ? undefined : block.depth
     if (block.id && !duplicate) seen.set(block.id, block.depth)
-    const compatible = !block.list && original?.depth === depth && original
-    const value = block.list
+    const compatible =
+      !block.structural &&
+      !!original?.quote === !!block.quote &&
+      original?.depth === depth &&
+      original
+    const value = block.structural
       ? block.value
       : compatible && sameInline(block.inline, compatible.inline ?? [{ value: compatible.value }])
         ? source.source.slice(...compatible.range)
@@ -528,9 +581,11 @@ function bodyReplacement(
           : writeInline(block.inline, compatible ? compatible.inline : undefined, links, eol)
     const prefix = compatible
       ? source.source.slice(compatible.blockRange[0], compatible.range[0])
-      : depth
-        ? "#".repeat(depth) + " "
-        : ""
+      : block.quote
+        ? "> "
+        : depth
+          ? "#".repeat(depth) + " "
+          : ""
     const suffix = compatible
       ? source.source.slice(compatible.range[1], compatible.blockRange[1])
       : ""
@@ -600,36 +655,36 @@ function literalListRegion(
   let uniform = true
   let first = -1
   let end = -1
-  for (const child of list.children) {
-    if (!(child instanceof HTMLElement) || !child.matches("li") || child.children.length) return
+  let rootCount = 0
+  for (const child of list.querySelectorAll<HTMLElement>("li")) {
     const field = fields.get(child)
     const key = child.getAttribute("data-docs-editor-source")
     if (!field || !key || items.has(key)) return
     const start = source.lastIndexOf("\n", field.range[0] - 1) + 1
-    const prefix = source.slice(start, field.range[0])
-    if (!markerPattern.test(prefix)) return
+    const prefix = source.slice(start, field.range[0]).replace(/\[[ xX]\] $/, "")
     if (end >= 0 && source.slice(end, start) !== eol) return
+    end = field.range[1]
+    items.set(key, field)
+    if (child.parentElement !== list) continue
+    if (!markerPattern.test(prefix)) return
     if (first < 0) {
       first = start
       marker = prefix
       if (ordered) {
         const start = Number(prefix.slice(0, -2))
         const suffix = prefix.slice(-2)
-        // Zero-padded or irregular numbering is editable as labels only,
-        // unless all items use the same literal marker as before.
         if (prefix === start + suffix) numbering = { start, suffix }
       }
     } else {
       if (marker !== prefix) uniform = false
-      if (numbering && prefix !== numbering.start + items.size + numbering.suffix)
+      if (numbering && prefix !== numbering.start + rootCount + numbering.suffix)
         numbering = undefined
       if (!uniform && !numbering) return
     }
-    end = field.range[1]
-    items.set(key, field)
+    rootCount++
   }
   if (!marker || first < 0) return
-  return {
+  const region: ListRegion = {
     kind: "list",
     node: list,
     range: [first, end],
@@ -637,6 +692,12 @@ function literalListRegion(
     ...(!uniform && numbering && { numbering }),
     eol,
     items,
+  }
+  // Only enable structural commands for lists we can already round-trip byte for byte.
+  try {
+    if (listReplacement(list, { source }, region) === source.slice(first, end)) return region
+  } catch {
+    return
   }
 }
 
@@ -672,24 +733,66 @@ function listItemsText(
   )
     throw new Error(markupMessage)
   const seen = new Set<string>()
-  return Array.from(node.children, (item, index) => {
-    if (!item.matches("li")) throw new Error(markupMessage)
-    const parts = readInline(item)
-    if (parts.some((part) => part.mark)) throw new Error(markupMessage)
-    const value = dataText(parts.map((part) => part.value).join(""))
-    if (!value) throw new Error("Add text to the new list item before saving.")
-    const key = item.getAttribute("data-docs-editor-source")
-    const original = key && !seen.has(key) ? originalLabel?.(key, value) : undefined
-    if (key) seen.add(key)
-    const label = original ?? literal(value)
-    if (!list.numbering) return list.marker + label
-    const number = list.numbering.start + index
-    if (number > 999_999_999) throw new Error(markupMessage)
-    return number + list.numbering.suffix + label
-  }).join(eol)
+  const lines: string[] = []
+  // Native indent may put the nested list inside the LI or next to it.
+  function write(
+    level: Element,
+    indent: string,
+    marker: string,
+    numbering?: ListRegion["numbering"],
+  ) {
+    let index = 0
+    let childIndent = ""
+    function nested(child: Element) {
+      if (!childIndent || !child.matches("ul,ol")) throw new Error(markupMessage)
+      const ordered = child.matches("ol")
+      write(
+        child,
+        childIndent,
+        ordered ? "1. " : level.matches("ul") ? marker : "- ",
+        ordered ? { start: 1, suffix: ". " } : undefined,
+      )
+    }
+    for (const item of level.children) {
+      if (!item.matches("li")) {
+        nested(item)
+        continue
+      }
+      const number = (numbering?.start ?? 0) + index++
+      if (number > 999_999_999) throw new Error(markupMessage)
+      const prefix = numbering ? number + numbering.suffix : marker
+      const sublist = item.querySelector(":scope > :is(ul, ol):last-child")
+      const box = item.querySelector<HTMLInputElement>(
+        ':scope > input[type="checkbox"]:first-child',
+      )
+      let labelNode: Element = item
+      if (sublist || box) {
+        labelNode = item.cloneNode(false) as Element
+        for (const child of item.childNodes)
+          if (child !== box && child !== sublist) labelNode.append(child.cloneNode(true))
+      }
+      const parts = readInline(labelNode)
+      if (parts.some((part) => part.mark)) throw new Error(markupMessage)
+      const value = dataText(parts.map((part) => part.value).join(""))
+      if (!value) throw new Error("Add text to the new list item before saving.")
+      const key = item.getAttribute("data-docs-editor-source")
+      const original = key && !seen.has(key) ? originalLabel?.(key, value) : undefined
+      if (key) seen.add(key)
+      const task = box ? (box.hasAttribute("checked") ? "[x] " : "[ ] ") : ""
+      lines.push(indent + prefix + task + (original ?? literal(value)))
+      childIndent = indent + " ".repeat(prefix.length)
+      if (sublist) nested(sublist)
+    }
+  }
+  write(node, "", list.marker, list.numbering)
+  return lines.join(eol)
 }
 
-function listReplacement(article: HTMLElement, source: EditSource, list: ListRegion) {
+function listReplacement(
+  article: HTMLElement,
+  source: Pick<EditSource, "source">,
+  list: ListRegion,
+) {
   if (!article.contains(list.node)) throw new Error(markupMessage)
   const value = listItemsText(list.node, list, list.eol, (key, label) => {
     const field = list.items.get(key)
@@ -715,10 +818,12 @@ export function mountDocumentSurface(
     notice(text: string): void
     busy(): boolean
     formatState?(state: FormatState): void
+    mediaChanges?(): { span: Span; value: string }[]
   },
 ) {
   const doc = article.ownerDocument
   const bookmarks: Array<() => void> = []
+  const wrappedQuotes = new Map<HTMLElement, HTMLParagraphElement>()
   const wrappedHeadings: Array<{ node: HTMLElement; anchor: HTMLAnchorElement }> = []
   const protectedNodes = new Set<Element>()
   const attributes = [
@@ -764,6 +869,12 @@ export function mountDocumentSurface(
     regions.push({ kind: "field", node, target })
   }
   const allowedSections = new Set(source.bodySections)
+  const tables = bindTables(article, allowedSections, source.revision, source.tables ?? [])
+  for (const table of tables) {
+    table.node.setAttribute(editorField, "table")
+    nodes.add(table.node)
+    regions.push(table)
+  }
   for (const fence of bindFences(article, allowedSections, source.revision, source.fences ?? [])) {
     fence.node.setAttribute(editorField, "code")
     nodes.add(fence.node)
@@ -774,7 +885,7 @@ export function mountDocumentSurface(
   )
   const items = Array.from(
     article.querySelectorAll<HTMLElement>(
-      ":scope > section[id] > .prose > :is(ul,ol) > li[data-docs-editor-source]",
+      ":scope > section[id] > .prose > :is(ul,ol) li[data-docs-editor-source]",
     ),
   )
   const counts = new Map<string, number>()
@@ -788,20 +899,25 @@ export function mountDocumentSurface(
     const target = listByStamp.get(stamp)
     const section = item.closest("section[id]")
     if (!target || counts.get(stamp) !== 1 || !section || !allowedSections.has(section.id)) continue
-    const node = !item.children.length
-      ? item
-      : item.children.length === 1 && item.firstElementChild?.matches("p")
+    const node =
+      item.children.length === 1 && item.firstElementChild?.matches("p")
         ? (item.firstElementChild as HTMLElement)
-        : undefined
-    if (!node || node.childElementCount || dataText(node.textContent) !== target.value) continue
+        : item
+    if (Array.from(node.children).some((child) => !child.matches('ul,ol,input[type="checkbox"]')))
+      continue
+    const label = Array.from(node.childNodes)
+      .filter((child) => child.nodeType === Node.TEXT_NODE)
+      .map((child) => child.textContent)
+      .join("")
+    if (dataText(label) !== target.value) continue
     node.setAttribute(editorField, "list-item")
     nodes.add(node)
     listFields.set(node, target)
   }
   const nativeLists = new Map<HTMLElement, ListRegion | undefined>()
   for (const [node, target] of listFields) {
-    const list = node.parentElement
-    if (list?.matches("ul, ol")) {
+    const list = node.matches("li") ? node.closest<HTMLElement>(".prose > :is(ul, ol)") : null
+    if (list) {
       if (!nativeLists.has(list)) {
         const region = literalListRegion(source.source, list, listFields)
         nativeLists.set(list, region)
@@ -818,6 +934,11 @@ export function mountDocumentSurface(
       }
       if (nativeLists.get(list)) continue
     }
+    if (node.childElementCount || node.closest("li li")) {
+      nodes.delete(node)
+      node.removeAttribute(editorField)
+      continue
+    }
     regions.push({ kind: "field", node, target })
   }
   for (const blocks of bodyGroups) {
@@ -832,10 +953,21 @@ export function mountDocumentSurface(
         link.element.setAttribute(editorLink, link.id)
         link.element.removeAttribute("href")
       }
+      if (target.quote) {
+        const line = node.querySelector("p")!
+        wrappedQuotes.set(node, line)
+        node.replaceChildren(...Array.from(line.childNodes))
+      }
       node.setAttribute(editorBlock, id)
       node.setAttribute(
         editorField,
-        target.depth === 1 ? "title" : target.depth ? "heading" : "paragraph",
+        target.depth === 1
+          ? "title"
+          : target.depth
+            ? "heading"
+            : target.quote
+              ? "quote"
+              : "paragraph",
       )
       nodes.add(node)
       if (!target.depth || target.depth === 1) continue
@@ -867,7 +999,7 @@ export function mountDocumentSurface(
     }
     regions.push({ kind: "body", start, end, blocks })
   }
-  if (!regions.length) return undefined
+  if (!regions.length && !options.mediaChanges) return undefined
 
   const ancestors = new Set<Element>()
   for (const node of nodes) {
@@ -902,7 +1034,7 @@ export function mountDocumentSurface(
   let composing = false
 
   function draft() {
-    const changes: { span: Span; value: string }[] = []
+    const changes: { span: Span; value: string }[] = options.mediaChanges?.() ?? []
     for (const node of protectedNodes) if (!article.contains(node)) throw new Error(markupMessage)
     for (const region of regions) {
       if (region.kind === "field") {
@@ -925,6 +1057,11 @@ export function mountDocumentSurface(
                 ? writeHeadingTitle(value)
                 : literal(value),
         })
+      } else if (region.kind === "table") {
+        if (!article.contains(region.node)) throw new Error(markupMessage)
+        const value = tableReplacement(source.source, region, literal)
+        if (value !== source.source.slice(...region.target.range))
+          changes.push({ span: region.target.range, value })
       } else if (region.kind === "fence") {
         if (!article.contains(region.node)) throw new Error(markupMessage)
         const value = fenceReplacement(source.source, region)
@@ -1002,7 +1139,12 @@ export function mountDocumentSurface(
     const start = inside(edit.startContainer)
     const end = inside(edit.endContainer)
     if (start || end) return start !== end || structural
-    if (edit.collapsed || !boundLinks.length) return false
+    if (
+      edit.collapsed ||
+      !boundLinks.length ||
+      (edit.startContainer === edit.endContainer && edit.startContainer instanceof Text)
+    )
+      return false
     const affected = doc.createRange()
     affected.setStart(edit.startContainer, edit.startOffset)
     affected.setEnd(edit.endContainer, edit.endOffset)
@@ -1033,7 +1175,7 @@ export function mountDocumentSurface(
         ? edit.startContainer
         : edit.startContainer.parentElement
     const item = anchor?.closest("li")
-    if (!(item instanceof HTMLElement) || item.parentElement !== list.node) return true
+    if (!(item instanceof HTMLElement) || !list.node.contains(item)) return true
     if (action === "insertParagraph") {
       if (dataText(item.textContent))
         return !!list.numbering && list.numbering.start + list.node.children.length > 999_999_999
@@ -1065,30 +1207,84 @@ export function mountDocumentSurface(
     return !!text.slice(0, edit.startOffset).trim() && !!text.slice(edit.startOffset).trim()
   }
 
-  function crossesList(range: Range | StaticRange) {
+  function crossesDraftStructure(range: Range | StaticRange) {
     if (range.collapsed) return false
+    const fence = newFence(range.startContainer)
+    if (fence || newFence(range.endContainer)) return fence !== newFence(range.endContainer)
     const first = draftList(range.startContainer)
     const last = draftList(range.endContainer)
     if (first || last) return first !== last
     if (!(range instanceof Range)) return false
     if (range.startContainer === range.endContainer && range.startContainer instanceof Text)
       return false
-    const lists = article.querySelectorAll(`[${listAttribute}]`)
-    return Array.from(lists).some((node) => range.intersectsNode(node))
+    const structures = article.querySelectorAll(
+      `[${listAttribute}], pre[data-docs-editor-fence], hr[data-docs-editor-rule]`,
+    )
+    return Array.from(structures).some((node) => range.intersectsNode(node))
   }
 
-  function perform(event: InputEvent, command: () => boolean) {
-    event.preventDefault()
+  function newFence(node: Node) {
+    return (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>(
+      "pre[data-docs-editor-fence]",
+    )
+  }
+
+  // WebKit dispatches beforeinput during execCommand. Only admit the
+  // synchronous native event for a command already checked by this surface.
+  function runCommand(command: () => boolean) {
+    const previous = executingCommand
     executingCommand = true
     try {
-      if (!command()) options.notice(markupMessage)
+      return command()
     } finally {
-      executingCommand = false
+      executingCommand = previous
     }
   }
+  function perform(event: Event, command: () => boolean) {
+    event.preventDefault()
+    if (!runCommand(command)) options.notice(markupMessage)
+  }
+  function editTable(cell: HTMLTableCellElement, action: TableAction) {
+    if (
+      composing ||
+      options.busy() ||
+      !article.contains(cell) ||
+      !tables.some((region) => region.node.contains(cell)) ||
+      tableCell(cell) !== cell
+    )
+      return
+    if (!runCommand(() => changeTable(cell, action)))
+      options.notice("This table change is unavailable.")
+  }
+
+  mountListInput(article, nativeLists, signal, () => composing || options.busy(), perform)
+  const leaveInline = mountInlineHistory(article, signal)
+  const deletePair = mountPairDeletion(article, signal, options.notice)
+  // Native editing may replace a mapped block. Use the index as a hint and
+  // check live boundaries even on a hit, especially for extended selections.
+  const byNode = new WeakMap<Element, Region>()
+  for (const region of regions) {
+    if (region.kind === "body") {
+      for (const block of region.blocks) byNode.set(block.node, region)
+    } else byNode.set(region.node, region)
+  }
+  function regionAt(node: Node) {
+    let element = node instanceof Element ? node : node.parentElement
+    while (element && element !== article) {
+      const region = byNode.get(element)
+      if (region) return region
+      element = element.parentElement
+    }
+  }
+  let lastRegion: Region | undefined
 
   function guard(event: InputEvent) {
-    if (executingCommand || (formatting && /^(?:formatBold|formatItalic)$/.test(event.inputType)))
+    if (event.target instanceof Element && event.target.closest("[data-docs-editor-media-fields]"))
+      return
+    if (
+      executingCommand ||
+      (formatting && /^(?:formatBold|formatItalic|formatStrikeThrough)$/.test(event.inputType))
+    )
       return
     if (options.busy()) return event.preventDefault()
     const selection = doc.getSelection()
@@ -1117,15 +1313,57 @@ export function mountDocumentSurface(
       ...targetRanges,
       ...(selected && (!selected.collapsed || !targetRanges.length) ? [selected] : []),
     ]
+    // A burst of typing usually stays in one region. Check the live
+    // boundaries even on a cache hit, including after splits and undo.
+    const covers = (region: Region) => {
+      if (region.kind === "body" && (!region.start.isConnected || !region.end.isConnected))
+        return false
+      const range = regionRange(doc, region)
+      return (
+        affected.length > 0 &&
+        affected.every(
+          (edit) =>
+            contains(range, edit.startContainer, edit.startOffset) &&
+            contains(range, edit.endContainer, edit.endOffset),
+        )
+      )
+    }
+    const hint = affected.length && regionAt(affected[0]!.startContainer)
+    const candidate = hint || lastRegion
+    const allowed = candidate && covers(candidate) ? candidate : regions.find(covers)
+    lastRegion = allowed
+    if (allowed?.kind === "table") {
+      const cell = selected && tableCell(selected.startContainer)
+      if (
+        !cell ||
+        !selected ||
+        !cell.contains(selected.endContainer) ||
+        !affected.every(
+          (edit) => cell.contains(edit.startContainer) && cell.contains(edit.endContainer),
+        ) ||
+        atRegionBoundary(cell, selected, event.inputType) ||
+        !/^(?:insert(?:Text|CompositionText|ReplacementText|Paragraph)|delete(?!ByDrag))/.test(
+          event.inputType,
+        ) ||
+        /[\r\n]/.test(event.data ?? "")
+      ) {
+        event.preventDefault()
+        options.notice(atomMessage)
+      } else if (event.inputType === "insertParagraph") {
+        perform(event, () => navigateTable(cell, false, true))
+      }
+      return
+    }
     // The browser creates these paragraphs in the same native undo history.
     // New paragraphs share a source gap. Allow edits between them, but never
     // absorb the surrounding list or any existing source block.
     let exit: HTMLElement[] | undefined
-    for (const region of regions) {
-      if (region.kind !== "list") continue
-      if (!selected) continue
-      exit = listExitProseFor(region, [...affected, selected])
-      if (exit) break
+    if (!allowed && selected) {
+      for (const region of regions) {
+        if (region.kind !== "list") continue
+        exit = listExitProseFor(region, [...affected, selected])
+        if (exit) break
+      }
     }
     if (exit?.length) {
       const edge = event.inputType.endsWith("Forward") ? exit.at(-1)! : exit[0]!
@@ -1142,19 +1380,6 @@ export function mountDocumentSurface(
       }
       return
     }
-    const allowed = regions.find((region) => {
-      if (region.kind === "body" && (!region.start.isConnected || !region.end.isConnected))
-        return false
-      const range = regionRange(doc, region)
-      return (
-        affected.length &&
-        affected.every(
-          (edit) =>
-            contains(range, edit.startContainer, edit.startOffset) &&
-            contains(range, edit.endContainer, edit.endOffset),
-        )
-      )
-    })
     if (selection && selected && !composing) {
       const change = blockInput(event, selected, source.file.endsWith(".md"))
       // Backspace at the first heading can target the preceding protected
@@ -1174,23 +1399,25 @@ export function mountDocumentSurface(
         return perform(event, () => replaceBlock(change, selection))
       }
       if (allowed?.kind === "body" && source.file.endsWith(".md")) {
-        const inline = inlineInput(event, selected)
+        const inline = inlineInput(event, selected, leaveInline)
         if (inline) return perform(event, () => inline(selection))
       }
     }
+    const fence =
+      allowed?.kind === "fence" ? allowed.node : selected && newFence(selected.startContainer)
     const list = selected && draftList(selected.startContainer)
     const marker = list && listMarker(list.getAttribute(listAttribute)!)
     const draft = list && marker && { node: list, numbering: marker.numbering }
     if (
       !allowed ||
-      (selected && crossesList(selected)) ||
-      affected.some(crossesList) ||
+      (selected && crossesDraftStructure(selected)) ||
+      affected.some(crossesDraftStructure) ||
       (draft && listStructureBlocked(draft, selected, event.inputType)) ||
       /^format|^insert(?:OrderedList|UnorderedList|FromDrop)$/.test(event.inputType) ||
       (event.inputType === "insertLineBreak" &&
-        allowed.kind !== "fence" &&
+        !fence &&
         (allowed.kind !== "body" || !canInsertHardBreak(selected))) ||
-      (allowed.kind === "fence" && atRegionBoundary(allowed.node, selected, event.inputType)) ||
+      (fence && atRegionBoundary(fence, selected, event.inputType)) ||
       (allowed.kind === "field" &&
         (event.inputType === "insertParagraph" ||
           (allowed.target.syntax === "list" &&
@@ -1205,10 +1432,10 @@ export function mountDocumentSurface(
       !list.lastElementChild?.textContent?.trim()
     ) {
       perform(event, () => exitList(doc))
-    } else if (allowed.kind === "fence" && event.inputType === "insertParagraph") {
+    } else if (fence && event.inputType === "insertParagraph") {
       perform(event, () =>
         selection && selected && !composing && !event.isComposing
-          ? breakCodeLine(allowed.node, selection)
+          ? breakCodeLine(fence, selection)
           : doc.execCommand("insertLineBreak"),
       )
     } else if (affected.some((edit) => linkBoundary(edit, event.inputType === "insertParagraph"))) {
@@ -1216,7 +1443,38 @@ export function mountDocumentSurface(
       options.notice(linkBoundaryMessage)
     } else if (selection && selected && !composing && !event.isComposing) {
       if (allowed.kind === "body" || allowed.kind === "list") {
-        const pair = pairedInput(event, selected)
+        const task = taskInput(event, selected, nativeLists)
+        if (task) return perform(event, () => task(selection))
+        if (
+          event.inputType === "insertText" &&
+          event.cancelable &&
+          event.data &&
+          selected.collapsed &&
+          article.hasAttribute("data-docs-editor-cjk") &&
+          selected.startContainer instanceof Text &&
+          selected.startContainer.parentElement?.matches("p, h2, h3, h4, h5, h6, li, blockquote")
+        ) {
+          const wide = cjkPunctuation(
+            selected.startContainer.data,
+            selected.startOffset,
+            event.data,
+          )
+          if (wide) {
+            const node = selected.startContainer
+            const offset = selected.startOffset
+            const key = event.data
+            const quote = pairedInput(event, selected, wide)
+            if (quote && (wide === "”" || wide === "’"))
+              return perform(event, () => quote(selection))
+            const replacement = quote ? wide + (wide === "“" ? "”" : "’") : wide
+            return perform(event, () => {
+              const changed = convertPunctuation(selection, node, offset, key, replacement)
+              if (quote && changed) selection.modify("move", "backward", "character")
+              return changed
+            })
+          }
+        }
+        const pair = pairedInput(event, selected) ?? deletePair(event, selected)
         if (pair) return perform(event, () => pair(selection))
       }
       if (
@@ -1273,7 +1531,12 @@ export function mountDocumentSurface(
   }
 
   function isFormatAllowed(kind: FormatAction, paragraphs: Element[], range: Range) {
-    const opposite = kind === "bold" ? "em, i" : "strong, b"
+    const opposite =
+      kind === "bold"
+        ? "em, i, del, strike, s"
+        : kind === "italic"
+          ? "strong, b, del, strike, s"
+          : "strong, b, em, i"
     return !paragraphs.some((paragraph) =>
       Array.from(paragraph.querySelectorAll(`${opposite}, code, [${editorLink}]`)).some((mark) =>
         range.intersectsNode(mark),
@@ -1283,7 +1546,7 @@ export function mountDocumentSurface(
 
   function markState(kind: FormatAction, paragraphs: Element[], range: Range): InlineFormat {
     if (range.collapsed) return doc.queryCommandState(kind)
-    const selector = kind === "bold" ? "strong, b" : "em, i"
+    const selector = kind === "bold" ? "strong, b" : kind === "italic" ? "em, i" : "del, strike, s"
     let marked = false
     let plain = false
     for (const paragraph of paragraphs) {
@@ -1325,11 +1588,16 @@ export function mountDocumentSurface(
           focus: selection.focusNode,
           focusOffset: selection.focusOffset,
         }
-        for (const kind of ["bold", "italic"] as const)
+        for (const kind of ["bold", "italic", "strikeThrough"] as const)
           if (isFormatAllowed(kind, paragraphs, range))
             state[kind] = markState(kind, paragraphs, range)
       }
-      if (state.bold === lastFormat.bold && state.italic === lastFormat.italic) return
+      if (
+        state.bold === lastFormat.bold &&
+        state.italic === lastFormat.italic &&
+        state.strikeThrough === lastFormat.strikeThrough
+      )
+        return
       lastFormat = state
       options.formatState?.(state)
     })
@@ -1368,7 +1636,62 @@ export function mountDocumentSurface(
   article.addEventListener(
     "keydown",
     (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-docs-editor-media-fields]")
+      )
+        return
       const key = event.key.toLowerCase()
+      if (
+        tables.length &&
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        !composing &&
+        doc.activeElement === article &&
+        !options.busy() &&
+        !event.ctrlKey &&
+        !event.metaKey
+      ) {
+        const selection = doc.getSelection()
+        const cell = selection && tableCell(selection.anchorNode)
+        if (cell && cell.contains(selection.focusNode)) {
+          if (!event.altKey && (key === "tab" || key === "enter")) {
+            if (!event.shiftKey)
+              return perform(event, () => navigateTable(cell, false, key === "enter"))
+            if (navigateTable(cell, true, key === "enter") || key === "enter")
+              event.preventDefault()
+            return
+          }
+          if (event.shiftKey && event.altKey && /^arrow(up|down|left|right)$/.test(key)) {
+            event.preventDefault()
+            editTable(cell, key.slice(5) as TableAction)
+            return
+          }
+        }
+      }
+      if (
+        key === "enter" &&
+        event.metaKey !== event.ctrlKey &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        !composing &&
+        !options.busy()
+      ) {
+        const selection = doc.getSelection()
+        const pre = selection?.isCollapsed && selection.focusNode && newFence(selection.focusNode)
+        if (pre && article.contains(pre)) {
+          selection.collapse(pre, pre.childNodes.length)
+          return perform(event, () =>
+            doc.execCommand(
+              "insertHTML",
+              false,
+              '<p data-docs-editor-block="" data-docs-editor-field="paragraph"><br></p>',
+            ),
+          )
+        }
+      }
       if (
         (key !== "b" && key !== "i") ||
         event.metaKey === event.ctrlKey ||
@@ -1411,6 +1734,12 @@ export function mountDocumentSurface(
   article.addEventListener(
     "input",
     (event) => {
+      if (event instanceof InputEvent && /^history(?:Undo|Redo)$/.test(event.inputType)) {
+        for (const region of tables)
+          region.node
+            .querySelector(":scope > table[contenteditable=false]")
+            ?.removeAttribute("contenteditable")
+      }
       restoreSelection?.()
       restoreSelection = undefined
       if (!composing && !(event instanceof InputEvent && event.isComposing)) report()
@@ -1420,11 +1749,22 @@ export function mountDocumentSurface(
   article.addEventListener(
     "paste",
     (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-docs-editor-media-fields]")
+      )
+        return
       event.preventDefault()
       const value = event.clipboardData?.getData("text/plain")
       const selection = doc.getSelection()
       const edit = selection?.rangeCount ? selection.getRangeAt(0) : undefined
       if (!value || !edit || options.busy()) return
+      const cell = tableCell(edit.startContainer)
+      if (cell) {
+        if (!cell.contains(edit.endContainer)) return options.notice(atomMessage)
+        doc.execCommand("insertText", false, value.replace(/[\r\n\t]+/g, " "))
+        return
+      }
       const multiline = /[\r\n]/.test(value)
       if (linkBoundary(edit, multiline)) return options.notice(linkBoundaryMessage)
       const allowed = regions.find((region) => {
@@ -1436,9 +1776,14 @@ export function mountDocumentSurface(
           (region.kind === "body" || region.kind === "fence" || !multiline)
         )
       })
-      if (!allowed || crossesList(edit) || (multiline && draftList(edit.startContainer)))
+      if (
+        !allowed ||
+        allowed.kind === "table" ||
+        crossesDraftStructure(edit) ||
+        (multiline && draftList(edit.startContainer))
+      )
         return options.notice(atomMessage)
-      if (allowed.kind === "fence" && multiline) {
+      if ((allowed.kind === "fence" || newFence(edit.startContainer)) && multiline) {
         // Insert a single text node so each newline stays inside the same
         // code element. Never use the clipboard's HTML representation.
         insertCodeText(doc, value)
@@ -1462,6 +1807,7 @@ export function mountDocumentSurface(
       return composing
     },
     toggleFormat,
+    editTable,
     draft() {
       return composing ? undefined : draft()
     },
@@ -1479,9 +1825,15 @@ export function mountDocumentSurface(
           region.start.remove()
           region.end.remove()
         } else if (region.kind === "list") region.end?.remove()
+        else if (region.kind === "table") restoreTable(region)
         else if (region.kind === "fence") region.restore()
       }
       if (initial && !initial.textContent) initial.remove()
+      for (const [node, line] of wrappedQuotes) {
+        if (!article.contains(node)) continue
+        line.replaceChildren(...Array.from(node.childNodes))
+        node.replaceChildren("\n", line, "\n")
+      }
       for (const { node, anchor } of wrappedHeadings) {
         if (!article.contains(node)) continue
         anchor.replaceChildren(...Array.from(node.childNodes))

@@ -1164,6 +1164,7 @@ test("DevTools formats adjacent paragraphs and exposes a mixed state", async ({ 
       getSelection()!.setBaseAndExtent(second!.firstChild!, 8, first!.firstChild!, 0)
     })
     await expect(bold).toHaveAttribute("aria-pressed", "mixed")
+    await expectCenteredTools(page)
     await bold.click()
     await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
     await expect(bold).toHaveAttribute("aria-pressed", "true")
@@ -1389,6 +1390,260 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
   }
 })
 
+async function expectCenteredTools(page: import("@playwright/test").Page) {
+  const controls = page.getByRole("group", { name: "Format selection" })
+  await expect(controls).toBeVisible()
+  await expect
+    .poll(() =>
+      controls.evaluate((bar) => {
+        const selected = getSelection()!.getRangeAt(0).getBoundingClientRect()
+        const tools = bar.getBoundingClientRect()
+        return Math.abs(tools.left + tools.width / 2 - selected.left - selected.width / 2)
+      }),
+    )
+    .toBeLessThan(1)
+}
+
+async function openWritingSurface(page: import("@playwright/test").Page, url: string) {
+  await page.goto(new URL("/start/", url).href)
+  const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+  const edit = page.getByRole("button", { name: "Edit page", exact: true })
+  await expect(launch.or(edit).first()).toBeVisible()
+  if (await launch.isVisible()) await launch.click()
+  await edit.click()
+}
+
+async function writingFixture(
+  page: import("@playwright/test").Page,
+  info: TestInfo,
+  body: string,
+  run: (
+    prose: import("@playwright/test").Locator,
+    save: () => Promise<string>,
+    open: () => Promise<void>,
+  ) => Promise<void>,
+) {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-writing-"))
+  const file = join(root, "content/pages/start.md")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  await writeFile(file, "# Start\r\n\r\n" + body + "\r\n")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  try {
+    const prose = page.locator("#main .prose").first()
+    const open = async () => {
+      await openWritingSurface(page, server.url)
+      await expect(prose.locator("[data-docs-editor-block]").first()).toBeVisible()
+    }
+    const save = async () => {
+      const navigation = workbenchDocumentReload(page)
+      await page.getByRole("button", { name: "Save page" }).click()
+      await navigation
+      return readFile(file, "utf8")
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await open()
+    await run(prose, save, open)
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+}
+
+test("DevTools closes inline marks immediately and formats a selection in place", async ({
+  page,
+}, info) => {
+  await writingFixture(page, info, "Start here\r\n\r\nNext paragraph", async (prose, save) => {
+    const first = prose.locator("p").first()
+    await first.click()
+    await first.evaluate((node) =>
+      getSelection()!.collapse(node.firstChild, node.textContent!.length),
+    )
+    await page.keyboard.type(" **bold**")
+    await expect(first.locator("strong")).toHaveText("bold")
+    await expect(page.locator(".docs-dev-caret-cue")).toBeVisible()
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(first).toHaveText("Start here **bold**")
+    expect(await first.evaluate(() => getSelection()?.isCollapsed)).toBe(true)
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await page.keyboard.type("! *word* ~~old~~ `snake_case`.")
+    await expect(first.locator("strong")).toHaveText("bold")
+    await expect(first.locator("em")).toHaveText("word")
+    await expect(first.locator("del")).toHaveText("old")
+    await expect(first.locator("code")).toHaveText("snake_case")
+    const second = prose.locator("p").last()
+    await second.evaluate((node) =>
+      getSelection()!.setBaseAndExtent(node.firstChild!, 4, node.firstChild!, 0),
+    )
+    const tools = page.getByRole("group", { name: "Format selection" })
+    await expect(tools).toBeVisible()
+    await tools.getByRole("button", { name: "Strike through selection" }).click()
+    await expect(second.locator("strike, s, del")).toHaveText("Next")
+    await page.keyboard.press("Escape")
+    await expect(tools).toBeHidden()
+    expect(await second.evaluate(() => getSelection()?.toString())).toBe("Next")
+    expect(await save()).toBe(
+      "# Start\r\n\r\nStart here **bold**! *word* ~~old~~ `snake_case`.\r\n\r\n~~Next~~ paragraph\r\n",
+    )
+    await expect(second.locator("del")).toHaveText("Next")
+  })
+})
+
+test("DevTools continues from a quote through a divider and a typed code fence", async ({
+  page,
+}, info) => {
+  await writingFixture(page, info, "Keep this\r\n\r\nAfter", async (prose, save, open) => {
+    const first = prose.locator("p").first()
+    await first.click()
+    await first.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
+    await page.keyboard.type("> ")
+    await expect(prose.locator("blockquote")).toHaveText("Keep this")
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
+    await page.keyboard.press("Enter")
+    await page.keyboard.type("---")
+    await page.keyboard.press("Enter")
+    await expect(prose.locator("hr")).toHaveCount(1)
+    await page.keyboard.type("```ts")
+    await page.keyboard.press("Enter")
+    await page.keyboard.type("const x = 1")
+    await page.keyboard.press("Enter")
+    await page.keyboard.insertText("```")
+    await page.keyboard.press("ControlOrMeta+Enter")
+    await page.keyboard.type("Exit")
+    const result =
+      "# Start\r\n\r\n> Keep this\r\n\r\n---\r\n\r\n````ts\r\nconst x = 1\r\n```\r\n````\r\n\r\nExit\r\n\r\nAfter\r\n"
+    expect(await save()).toBe(result)
+    await open()
+    const quote = prose.locator("blockquote")
+    await expect(quote).toHaveAttribute("data-docs-editor-field", "quote")
+    await quote.click()
+    await quote.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
+    await page.keyboard.press("Backspace")
+    await expect(prose.locator("blockquote")).toHaveCount(0)
+    expect(await save()).toBe(result.replace("> Keep", "Keep"))
+  })
+})
+
+test("DevTools indents and toggles tasks across native undo and a reload", async ({
+  page,
+}, info) => {
+  await writingFixture(page, info, "Plan\r\n\r\nAfter", async (prose, save, open) => {
+    const first = prose.locator("p").first()
+    await first.click()
+    await first.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
+    await page.keyboard.type("- [ ] ")
+    const boxes = prose.getByRole("checkbox")
+    await expect(boxes.first()).not.toBeChecked()
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
+    await page.keyboard.press("ControlOrMeta+Enter")
+    await expect(boxes.first()).toBeChecked()
+    await page.keyboard.press("Enter")
+    await page.keyboard.type("[x] Write")
+    await page.keyboard.press("Tab")
+    await expect(prose.locator("ul ul li")).toHaveText("Write")
+    await page.keyboard.press("Shift+Tab")
+    await expect(prose.locator("ul ul")).toHaveCount(0)
+    await page.keyboard.press("Tab")
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(prose.locator("ul ul")).toHaveCount(0)
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect(prose.locator("ul ul li")).toHaveText("Write")
+    const result = "# Start\r\n\r\n- [x] Plan\r\n  - [x] Write\r\n\r\nAfter\r\n"
+    expect(await save()).toBe(result)
+    await open()
+    await expect(boxes.last()).toBeEnabled()
+    await boxes.last().click()
+    await expect(boxes.last()).not.toBeChecked()
+    expect(await save()).toBe(result.replace("[x] Write", "[ ] Write"))
+  })
+})
+
+test("DevTools carries heading motion through reversals and closes a multi-paragraph gap", async ({
+  page,
+}, info) => {
+  await writingFixture(
+    page,
+    info,
+    "Alpha 中文 👩‍💻\r\n\r\nBeta\r\n\r\nGamma\r\n\r\nDelta",
+    async (prose) => {
+      const first = prose.locator(":scope > :first-child")
+      await first.click()
+      const originalTop = await first.evaluate((node) => {
+        getSelection()!.collapse(node.firstChild, 0)
+        const parent = node.parentElement!
+        const observer = new MutationObserver(() => {
+          const line = parent.firstElementChild!
+          const motion = line.getAnimations()[0]
+          if (!motion) return
+          motion.pause()
+          const size = (time: number) => {
+            motion.currentTime = time
+            return parseFloat(getComputedStyle(line).fontSize)
+          }
+          if (line.matches("h2")) {
+            parent.setAttribute("data-test-turn", String(size(34)))
+          } else {
+            observer.disconnect()
+            const atTurn = size(0)
+            const nextFrame = size(1000 / 120)
+            motion.finish()
+            const final = parseFloat(getComputedStyle(line).fontSize)
+            parent.setAttribute(
+              "data-test-continuous",
+              String(
+                Math.abs(atTurn - Number(parent.getAttribute("data-test-turn"))) < 0.05 &&
+                  nextFrame > atTurn &&
+                  final < atTurn,
+              ),
+            )
+          }
+        })
+        observer.observe(parent, { childList: true })
+        return parent.lastElementChild!.getBoundingClientRect().top
+      })
+      await page.keyboard.type("# ")
+      await expect(prose).toHaveAttribute("data-test-turn")
+      await page.keyboard.press("Backspace")
+      await expect(prose).toHaveAttribute("data-test-continuous", "true")
+      await prose.evaluate((node) => {
+        const lines = node.querySelectorAll("p")
+        getSelection()!.setBaseAndExtent(lines[0]!.firstChild!, 3, lines[2]!.firstChild!, 2)
+        const after = lines[3]!
+        node.closest("[data-docs-editor-surface]")!.addEventListener(
+          "input",
+          () => {
+            const motion = node.firstElementChild!.getAnimations()[0]
+            if (!motion) return
+            motion.pause()
+            motion.currentTime = 0
+            node.setAttribute("data-test-before", String(after.getBoundingClientRect().top))
+            motion.currentTime = 42
+            node.setAttribute("data-test-mid", String(after.getBoundingClientRect().top))
+            motion.finish()
+          },
+          { once: true },
+        )
+      })
+      await page.keyboard.press("Backspace")
+      await expect(first).toHaveText("Alpmma")
+      await expect(prose).toHaveAttribute("data-test-mid")
+      const before = Number(await prose.getAttribute("data-test-before"))
+      const mid = Number(await prose.getAttribute("data-test-mid"))
+      expect(Math.abs(before - originalTop)).toBeLessThan(1)
+      expect(mid).toBeLessThan(before)
+      expect(
+        await prose
+          .locator("p")
+          .last()
+          .evaluate((node) => node.getBoundingClientRect().top),
+      ).toBeLessThan(mid)
+      await page.keyboard.press("ControlOrMeta+z")
+      await expect(first).toHaveText("Alpha 中文 👩‍💻")
+      expect(await first.evaluate((node) => node.getAnimations().length)).toBe(0)
+    },
+  )
+})
+
 test("DevTools keeps typing in sync and resizes Markdown headings in the reading flow", async ({
   page,
 }, info) => {
@@ -1400,12 +1655,7 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
   const server = await startWorkbench(root, info)
   try {
     await page.emulateMedia({ reducedMotion: "no-preference" })
-    await page.goto(new URL("/start/", server.url).href)
-    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
-    const edit = page.getByRole("button", { name: "Edit page", exact: true })
-    await expect(launch.or(edit).first()).toBeVisible()
-    if (await launch.isVisible()) await launch.click()
-    await edit.click()
+    await openWritingSurface(page, server.url)
     const first = page.locator("#main .prose > :first-child")
     await expect(first).toHaveAttribute("data-docs-editor-block")
     await first.click()
@@ -1442,6 +1692,7 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
         motion.currentTime = 0
         const measure = () => [
           parseFloat(getComputedStyle(heading).fontSize),
+          parseFloat(getComputedStyle(heading).fontWeight),
           parseFloat(getComputedStyle(heading).lineHeight),
           heading.nextElementSibling!.getBoundingClientRect().y,
         ]
@@ -1472,10 +1723,33 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
     await page.keyboard.type("### ")
     await expect(page.locator("#main h3")).toHaveText("First section")
     expect(await first.evaluate((node) => node.getAnimations().length)).toBe(0)
-    await first.evaluate((node) =>
-      getSelection()!.collapse(node.firstChild, node.textContent!.length),
-    )
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await first.evaluate((node) => {
+      getSelection()!.collapse(node.firstChild, node.textContent!.length)
+      node.closest("[data-docs-editor-surface]")!.addEventListener(
+        "input",
+        () => {
+          const line = node.nextElementSibling!
+          const motion = line.getAnimations()[0]
+          if (!motion) return
+          motion.pause()
+          motion.currentTime = 0
+          const start = line.getBoundingClientRect().top
+          const style = getComputedStyle(line)
+          const inkFits = parseFloat(style.lineHeight) >= parseFloat(style.fontSize)
+          motion.currentTime = 30
+          const middle = line.getBoundingClientRect().top
+          motion.finish()
+          node.setAttribute(
+            "data-test-enter",
+            String(inkFits && start < middle && middle < line.getBoundingClientRect().top),
+          )
+        },
+        { once: true },
+      )
+    })
     await page.keyboard.press("Enter")
+    await expect(first).toHaveAttribute("data-test-enter", "true")
     await page.keyboard.type("## ")
     await page.keyboard.insertText("第二节")
     await expect(page.locator("#main .prose > h2")).toHaveText("第二节")
@@ -1504,12 +1778,7 @@ test("DevTools animates new list rows and saves consecutive inline shortcuts", a
   const server = await startWorkbench(root, info)
   try {
     await page.emulateMedia({ reducedMotion: "no-preference" })
-    await page.goto(new URL("/start/", server.url).href)
-    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
-    const edit = page.getByRole("button", { name: "Edit page", exact: true })
-    await expect(launch.or(edit).first()).toBeVisible()
-    if (await launch.isVisible()) await launch.click()
-    await edit.click()
+    await openWritingSurface(page, server.url)
     const first = page.locator("#main .prose > :first-child")
     await expect(first).toHaveAttribute("data-docs-editor-block")
     await first.click()
@@ -1591,12 +1860,7 @@ test("DevTools expands and restores text selections and pairs punctuation in one
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   const server = await startWorkbench(root, info)
   try {
-    await page.goto(new URL("/start/", server.url).href)
-    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
-    const edit = page.getByRole("button", { name: "Edit page", exact: true })
-    await expect(launch.or(edit).first()).toBeVisible()
-    if (await launch.isVisible()) await launch.click()
-    await edit.click()
+    await openWritingSurface(page, server.url)
     const line = page.locator("#main .prose > p").first()
     await expect(line).toHaveAttribute("data-docs-editor-block")
     await line.click()
@@ -1647,6 +1911,152 @@ test("DevTools expands and restores text selections and pairs punctuation in one
     await navigation
     expect(await readFile(file, "utf8")).toBe(
       original.replace("Write clearly. Keep going.", expected),
+    )
+    await expect(line).toHaveText(expected)
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools expands nested pairs and previews a deliberate unwrap without editing the draft", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-unwrap-"))
+  const file = join(root, "content/pages/start.md")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  const original = "Choose 【one (two words) three】."
+  await writeFile(file, "# Start\n\n" + original + "\n\nNext 「中文」.\n")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  try {
+    await openWritingSurface(page, server.url)
+    const lines = page.locator("#main .prose > p")
+    const line = lines.first()
+    await expect(line).toHaveAttribute("data-docs-editor-block")
+    await line.click()
+    const place = (offset: number) =>
+      line.evaluate((node, at) => getSelection()!.collapse(node.firstChild, at), offset)
+    const preview = () =>
+      page.evaluate(() =>
+        Array.from(CSS.highlights.get("docs-editor-pair") ?? [], (range) => range.toString()).join(
+          "",
+        ),
+      )
+    const grow = "ControlOrMeta+Alt+Shift+ArrowRight"
+    const shrink = "ControlOrMeta+Alt+Shift+ArrowLeft"
+    await place(original.indexOf("two") + 1)
+    const scopes = [
+      "two",
+      "two words",
+      "(two words)",
+      "one (two words) three",
+      "【one (two words) three】",
+    ]
+    for (const expected of scopes) {
+      await page.keyboard.press(grow)
+      expect(await page.evaluate(() => getSelection()!.toString())).toBe(expected)
+    }
+    for (const expected of [...scopes.slice(0, -1).reverse(), ""]) {
+      await page.keyboard.press(shrink)
+      expect(await page.evaluate(() => getSelection()!.toString())).toBe(expected)
+    }
+    await place(original.indexOf(")") + 1)
+    await page.keyboard.down("Backspace")
+    await page.keyboard.down("Backspace")
+    await page.keyboard.up("Backspace")
+    expect(await preview()).toBe("()")
+    await expect(line).toHaveText(original)
+    await expect(page.getByRole("button", { name: "Save page" })).toBeDisabled()
+    await page.keyboard.press("ArrowLeft")
+    expect(await preview()).toBe("")
+    await page.keyboard.press("ArrowRight")
+    await page.keyboard.press("Backspace")
+    expect(await preview()).toBe("()")
+    await page.keyboard.press("Backspace")
+    expect(await preview()).toBe("")
+    await expect(line).toHaveText("Choose 【one two words three】.")
+    expect(await page.evaluate(() => getSelection()!.focusOffset)).toBe(original.indexOf(")") - 1)
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(line).toHaveText(original)
+    expect(await page.evaluate(() => getSelection()!.isCollapsed)).toBe(true)
+    expect(await page.evaluate(() => getSelection()!.focusOffset)).toBe(original.indexOf(")") + 1)
+    await lines.last().evaluate((node) => getSelection()!.collapse(node.firstChild, 5))
+    await page.keyboard.press("Delete")
+    expect(await preview()).toBe("「」")
+    await page.keyboard.press("Delete")
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(lines.last()).toHaveText("Next 「中文」.")
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await page.keyboard.insertText("按")
+    await expect(lines.last()).toHaveText("Next 按中文.")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools keeps CJK spacing visual and limits full-width punctuation to typed prose", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/editor-cjk-"))
+  const file = join(root, "content/pages/start.md")
+  await mkdir(join(root, "content/pages"), { recursive: true })
+  const original = "# Start\r\n\r\n今天用Go写代码\r\n\r\nKeep `示例` literal.\r\n"
+  await writeFile(file, original)
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  try {
+    await openWritingSurface(page, server.url)
+    const line = page.locator("#main .prose > p").first()
+    const toggle = page.getByRole("button", { name: "CJK typography" })
+    await expect(toggle).toHaveAttribute("aria-pressed", "false")
+    await line.click()
+    await line.evaluate((node) =>
+      getSelection()!.collapse(node.firstChild, node.textContent!.length),
+    )
+    await page.keyboard.type(",")
+    await expect(line).toHaveText("今天用Go写代码,")
+    await page.keyboard.press("Backspace")
+    await toggle.click()
+    await expect(toggle).toHaveAttribute("aria-pressed", "true")
+    await expect(line).toHaveCSS("text-autospace", "normal")
+    await page.keyboard.type(",")
+    const ime = await page.context().newCDPSession(page)
+    try {
+      await ime.send("Input.imeSetComposition", { text: "hen", selectionStart: 3, selectionEnd: 3 })
+      await expect(line).toHaveText("今天用Go写代码，hen")
+      await ime.send("Input.insertText", { text: "很开心" })
+    } finally {
+      await ime.detach()
+    }
+    await page.keyboard.type(".")
+    await expect(line).toHaveText("今天用Go写代码，很开心。")
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(line).toHaveText("今天用Go写代码，很开心.")
+    expect(await line.evaluate(() => getSelection()?.isCollapsed)).toBe(true)
+    await page.keyboard.press("Backspace")
+    await page.keyboard.type(':"')
+    await page.keyboard.insertText("你好")
+    await page.keyboard.type('". 3.14 12:30')
+    await line.evaluate((node) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData("text/plain", " 原样,粘贴.")
+      node.dispatchEvent(
+        new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }),
+      )
+    })
+    const expected = "今天用Go写代码，很开心：“你好”。 3.14 12:30 原样,粘贴."
+    await expect(line).toHaveText(expected)
+    const code = page.locator("#main .prose > p code")
+    await code.evaluate((node) => getSelection()!.collapse(node.firstChild, 1))
+    await page.keyboard.type("?")
+    await expect(code).toHaveText("示?例")
+    const navigation = workbenchDocumentReload(page)
+    await page.getByRole("button", { name: "Save page" }).click()
+    await navigation
+    expect(await readFile(file, "utf8")).toBe(
+      original.replace("今天用Go写代码", expected).replace("示例", "示?例"),
     )
     await expect(line).toHaveText(expected)
   } finally {
@@ -1753,7 +2163,7 @@ test("DevTools moves the caret layer with the reading pane and yields to manual 
     await page.keyboard.press("ArrowUp")
     await expect.poll(distance).toBeLessThan(1)
     await expect(page.getByRole("button", { name: "Save page" })).toBeDisabled()
-    await page.keyboard.press("End")
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
     await surface.evaluate((node) => {
       const last = node.querySelector(".prose > p:last-child")!
       node.addEventListener(
@@ -2265,6 +2675,7 @@ test("production Site builds and servers do not include local editing code", asy
           "/__docs/workbench/toolbar.js",
           "/__docs/workbench/editor.js",
           "/__docs/workbench/editor.css",
+          "/__docs/workbench/math.js",
         ]) {
           expect((await fetch(new URL(route, server.url))).status).toBe(404)
         }
@@ -2838,3 +3249,187 @@ test("DevTools edits a highlighted fence in place and keeps pasted fences inside
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test(
+  "DevTools keeps selection tools and task controls usable across engines",
+  { tag: "@editor" },
+  async ({ page }, info) => {
+    await writingFixture(
+      page,
+      info,
+      "## Plan\r\n\r\nWrite here\r\n\r\n- [ ] Check this",
+      async (prose, save) => {
+        const first = prose.locator("p").first()
+        await first.click()
+        await first.evaluate((node) =>
+          getSelection()!.setBaseAndExtent(node.firstChild!, 5, node.firstChild!, 0),
+        )
+        const controls = page.getByRole("group", { name: "Format selection" })
+        await expectCenteredTools(page)
+        const bold = controls.getByRole("button", { name: "Bold selection" })
+        await expect(bold.locator("svg")).toBeVisible()
+        await page.keyboard.press("Alt+F10")
+        await expect(bold).toBeFocused()
+        await page.keyboard.press("Escape")
+        await expect(controls).toBeHidden()
+        expect(await first.evaluate(() => getSelection()?.toString())).toBe("Write")
+        await page.keyboard.press("ControlOrMeta+b")
+        await expect(first.locator("b,strong")).toHaveText("Write")
+        await page.emulateMedia({ reducedMotion: "reduce" })
+        const task = prose.getByRole("checkbox")
+        await task.click()
+        await expect(task).toBeChecked()
+        expect(await task.evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe(
+          "none",
+        )
+        await expect(controls).toBeHidden()
+        expect(await save()).toBe(
+          "# Start\r\n\r\n## Plan\r\n\r\n**Write** here\r\n\r\n- [x] Check this\r\n",
+        )
+      },
+    )
+  },
+)
+
+test(
+  "DevTools edits individual table cells without rewriting adjacent Markdown",
+  { tag: "@editor" },
+  async ({ page }, info) => {
+    const original =
+      "Plan\r\n\r\nItem   | Name | Cost\r\n:---- | :-: | -----:\r\n**Tea** | A\\|B |  4\r\nCoffee |    | 5"
+    await writingFixture(page, info, original, async (prose, save) => {
+      const cells = prose.locator("td")
+      await expect(cells.first()).toHaveAttribute("contenteditable", "false")
+      await cells.nth(1).click()
+      await cells
+        .nth(1)
+        .evaluate((node) => getSelection()!.collapse(node.firstChild!, node.textContent!.length))
+      await page.keyboard.insertText(" | C")
+      await page.keyboard.press("Tab")
+      await page.keyboard.type("2")
+      await page.keyboard.press("Enter")
+      await page.keyboard.press("Shift+Tab")
+      await page.keyboard.type("Oat")
+      await expect(cells.nth(4)).toHaveText("Oat")
+      await cells
+        .nth(3)
+        .evaluate((node) =>
+          getSelection()!.setBaseAndExtent(
+            node.firstChild!,
+            0,
+            node.nextElementSibling!.firstChild!,
+            2,
+          ),
+        )
+      await page.keyboard.press("Backspace")
+      await expect(cells.nth(3)).toHaveText("Coffee")
+      expect(await save()).toBe(
+        "# Start\r\n\r\n" +
+          original.replace("B |  4", "B \\| C |  42").replace("Coffee |    |", "Coffee | Oat   |") +
+          "\r\n",
+      )
+    })
+  },
+)
+
+test(
+  "DevTools keeps table navigation, row history and column alignment together",
+  { tag: "@editor" },
+  async ({ page }, info) => {
+    await writingFixture(
+      page,
+      info,
+      "Plan\r\n\r\n| Item | Count |\r\n| :--- | ---: |\r\n| One | 1 |",
+      async (prose, save, open) => {
+        const rows = prose.locator("tr")
+        await prose.locator("td").last().click()
+        await expect(prose.locator("td").last()).toHaveAttribute("data-docs-active-cell", "")
+        await page.keyboard.press("Tab")
+        await expect(rows).toHaveCount(3)
+        expect(
+          await rows
+            .last()
+            .locator("td")
+            .first()
+            .evaluate((el) => el.contains(getSelection()?.focusNode ?? null)),
+        ).toBe(true)
+        await page.keyboard.press("ControlOrMeta+z")
+        await expect(rows).toHaveCount(2)
+        await prose.locator("td").first().click()
+        const tools = page.getByRole("toolbar", { name: "Edit table" })
+        await expect(prose.locator("td").first()).toBeEditable()
+        await tools.getByRole("button", { name: "Insert row below" }).click()
+        await expect(rows).toHaveCount(3)
+        await page.keyboard.type("Two")
+        await page.keyboard.press("Tab")
+        await page.keyboard.type("2")
+        await tools.getByRole("button", { name: "Insert column after" }).click()
+        await expect(rows.last().locator("td")).toHaveCount(3)
+        await page.keyboard.type("New")
+        await expect(rows.last().locator("td").last()).toHaveText("New")
+        await tools.getByRole("button", { name: "Change column alignment" }).click()
+        await expect(rows.last().locator("td").last()).toHaveAttribute("align", "center")
+        await page.keyboard.press("Alt+Shift+ArrowLeft")
+        await expect(rows.last().locator("td").nth(1)).toHaveText("New")
+        expect(await save()).toBe(
+          "# Start\r\n\r\nPlan\r\n\r\n| Item |  | Count |\r\n| :--- | :---: | ---: |\r\n| One |  | 1 |\r\n| Two | New | 2 |\r\n",
+        )
+        await open()
+        await expect(rows.last().locator("td").nth(1)).toHaveAttribute("align", "center")
+        await expect(rows.last().locator("td").nth(1)).toHaveCSS("text-align", "center")
+        await expect(rows.last().locator("td").nth(1)).toBeEditable()
+      },
+    )
+  },
+)
+
+test(
+  "DevTools preserves an image destination and the last valid formula preview",
+  { tag: "@editor" },
+  async ({ page }, info) => {
+    const url = "https://example.test/image.svg?x=1&y=2"
+    await page.route("https://example.test/**", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40"/></svg>',
+      }),
+    )
+    const body = "Intro\r\n\r\n![Map](" + url + ' "Photo")\r\n\r\n~~~math\r\nx^2\r\n~~~'
+    await writingFixture(page, info, body, async (prose, save, open) => {
+      const formula = prose.locator(".katex")
+      const tex = page.getByRole("textbox", { name: "Formula (TeX)" })
+      const alt = page.getByRole("textbox", { name: "Alt text" })
+      const image = prose.locator("img")
+      const annotation = formula.locator("annotation")
+      await image.click()
+      await expect(alt).toBeFocused()
+      await alt.fill("New [map]")
+      await expect(alt).toHaveValue("New [map]")
+      await page.getByRole("textbox", { name: "Image title" }).fill('A "title"')
+      await page.keyboard.press("Escape")
+      await expect(image).toBeFocused()
+      await formula.click()
+      await expect(tex).toBeFocused()
+      await page.keyboard.press("ControlOrMeta+a")
+      await page.keyboard.type("x^3")
+      await expect(annotation).toHaveText("x^3")
+      await expect(tex).toHaveValue("x^3")
+      await tex.fill("x^{")
+      await expect(tex).toHaveAttribute("aria-invalid", "true")
+      await expect(annotation).toHaveText("x^3")
+      await expect(tex).toHaveValue("x^{")
+      await tex.fill("x^{10}")
+      await expect(annotation).toHaveText("x^{10}")
+      expect(await save()).toBe(
+        "# Start\r\n\r\nIntro\r\n\r\n![New \\[map\\]](" +
+          url +
+          ' "A \\"title\\"")\r\n\r\n~~~math\r\nx^{10}\r\n~~~\r\n',
+      )
+      await open()
+      await expect(annotation).toHaveText("x^{10}")
+      await expect(image).toHaveAttribute("alt", "New [map]")
+      await expect(image).toHaveAttribute("title", 'A "title"')
+      await expect(image).toHaveAttribute("data-docs-editor-media", "")
+    })
+  },
+)
