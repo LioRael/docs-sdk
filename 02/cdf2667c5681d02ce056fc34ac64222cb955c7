@@ -1,0 +1,16 @@
+apps/web/content/pages/framework/components/_theme.tsx
+  h_9d56aba080c170 4-5
+apps/web/content/pages/framework/components/component-reference.css
+  h_9d56aba080c170 11-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "02cdf2667c5681d02ce056fc34ac64222cb955c7",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
