@@ -105,3 +105,5 @@ React 和 Next 宿主在使用 [React 插件](/zh-CN/site/appearance/#use-the-pl
 Twoslash 类型在 Site 中使用 `@docs-sdk-dev/solid/twoslash.css`，在 React 和 Next 宿主中使用 `@docs-sdk-dev/react/twoslash.css`，两者都导入共享的 `@docs-sdk-dev/web/twoslash.css`。见[在代码块中显示类型](/zh-CN/site/appearance/#show-types-in-code-blocks)。
 
 单独渲染 API 请求面板的宿主可以导入 `@docs-sdk-dev/web/api-request.css`，复用布局和交互样式。
+
+渲染 [Segmented Control](/zh-CN/framework/components/disclosure/segmented-control/) 的模块导入 `@docs-sdk-dev/web/segmented-control.css`，获得轨道、指示器和状态样式。

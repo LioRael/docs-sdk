@@ -79,3 +79,6 @@ export {
 }
 
 export { createChoiceBehavior } from "@docs-sdk-dev/web/choices"
+
+// A separate module keeps the control out of chunks that only need tabs or accordions.
+export { SegmentedControl, createSegmentedControlBehavior } from "./segmented-control.js"

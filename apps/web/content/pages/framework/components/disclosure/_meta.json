@@ -3,5 +3,5 @@
     "en": "Disclosure",
     "zh-CN": "展开与折叠"
   },
-  "pages": ["tabs", "accordion", "file-tree", "media-zoom", "..."]
+  "pages": ["tabs", "segmented-control", "accordion", "file-tree", "media-zoom", "..."]
 }

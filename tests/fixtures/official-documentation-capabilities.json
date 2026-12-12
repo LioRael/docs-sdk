@@ -1387,6 +1387,10 @@
       "example": "framework-tabs"
     },
     {
+      "guide": "/framework/components/disclosure/segmented-control/",
+      "example": "framework-segmented-control"
+    },
+    {
       "guide": "/framework/components/document/agent-actions/",
       "example": "framework-agent-actions"
     },
@@ -1509,6 +1513,10 @@
     {
       "name": "createContentTabsBehavior",
       "guide": "/framework/behaviors/content/#createcontenttabsbehavior"
+    },
+    {
+      "name": "createSegmentedControlBehavior",
+      "guide": "/framework/behaviors/content/#createsegmentedcontrolbehavior"
     },
     {
       "name": "createAccordionBehavior",

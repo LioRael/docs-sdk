@@ -9,13 +9,6 @@
 
 @scope (.docs-playground) {
   :scope {
-    --pg-selected: light-dark(
-      color-mix(in srgb, var(--fg) 10%, var(--docs-color-elevated)),color-mix(
-        in srgb,
-        var(--fg) 15%,
-        var(--docs-color-elevated)
-      )
-    );
     --pg-inset: clamp(18px, 2vw, 32px);
     display: grid;
     grid-template-columns:
@@ -159,56 +152,44 @@
     opacity: 0.5;
     cursor: default;
   }
-  :is(button, a, textarea):focus-visible {
+  :is(button, a):focus-visible {
     outline: 2px solid var(--docs-color-focus);
     outline-offset: 2px;
   }
-  [data-slot="segmented-control"] {
+  .pg-context [data-docs-segmented-control] {
     display: flex;
-    position: relative;
-    gap: 2px;
-    isolation: isolate;
   }
-  .pg-context [data-slot="segmented-control"] {
-    padding: 3px;
-    background: var(--islands-block);
-    border-radius: calc(var(--islands-control-radius) + 3px);
-  }
-  .pg-context [role="radio"] {
-    flex: 1;
-    justify-content: center;
+  .pg-context [data-slot="segmented-control-item"] {
     padding-inline: 4px;
-    min-block-size: 30px;
   }
-  [data-slot="segmented-control-indicator"] {
-    pointer-events: none;
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: -1;
-    width: var(--segmented-control-indicator-width);
-    height: var(--segmented-control-indicator-height);
-    transform: translate(
-      var(--segmented-control-indicator-left),
-      var(--segmented-control-indicator-top)
-    );
+  /* The editor and output bars sit on the panel itself, so their controls drop the track. */
+  .pg-bar [data-docs-segmented-control] {
+    padding: 0;
+    background: transparent;
+  }
+  .pg-bar .copy-icon {
+    position: static;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 28px;
+    min-inline-size: 28px;
+    block-size: 28px;
+    min-block-size: 28px;
+    padding: 0;
+    border: 0;
     border-radius: var(--islands-control-radius);
-  }
-  [data-checked] {
+    background: transparent;
     color: var(--fg);
-  }
-  [data-slot="segmented-control-indicator"][data-visible],
-  [role="radiogroup"]:not(:has([data-visible])) [data-checked] {
-    background: var(--pg-selected);
+    &:is(:hover, [data-copy-status="copied"]) {
+      background: var(--islands-hover);
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
-    :scope:not([data-docs-motion-reduced] *)
-      [data-slot="segmented-control-indicator"][data-visible]:not(
-        [data-activation-direction="none"]
-      ) {
-      transition:
-        transform 220ms var(--islands-ease-out),
-        width 220ms var(--islands-ease-out);
+    :scope:not([data-docs-motion-reduced] *) [data-icon-motion] .pg-icon-reset {
+      transform-box: view-box;
+      transform-origin: 12px 12px;
+      animation: pg-rotate-ccw 1050ms linear;
     }
     button,
     footer a {
@@ -218,7 +199,7 @@
     }
   }
   @media (hover: hover) {
-    button:not(:disabled, [data-checked]):hover,
+    button:not(:disabled, [data-checked], .copy-icon):hover,
     .pg-bar button[data-slot="button"]:enabled:hover,
     footer a:hover {
       background: var(--islands-hover);
@@ -282,6 +263,12 @@
     color: var(--docs-color-control);
     font-variant-numeric: tabular-nums;
   }
+  /* The caret is the editing cue; a ring around the whole pane only adds noise. */
+  .pg-editor textarea:focus,
+  .pg-editor textarea:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
   @media (forced-colors: none) and (scripting: enabled) {
     .pg-editor textarea {
       color: transparent;
@@ -291,9 +278,6 @@
   @media (forced-colors: active), (scripting: none) {
     .pg-editor pre {
       visibility: hidden;
-    }
-    [data-checked] {
-      outline: 1px solid Highlight;
     }
   }
   .pg-scroll {
@@ -394,7 +378,7 @@
     .pg-context {
       justify-content: center;
     }
-    .pg-context [role="radio"] {
+    .pg-context [data-slot="segmented-control-item"] {
       padding-inline: 8px;
     }
     .pg-actions button {
@@ -452,7 +436,7 @@
     .pg-context > div {
       flex: auto;
     }
-    .pg-context [role="radio"] {
+    .pg-context [data-slot="segmented-control-item"] {
       padding-inline: 6px;
     }
     .pg-actions {
@@ -495,5 +479,86 @@
       font-size: 13px;
       padding: 14px;
     }
+  }
+}
+
+/* Kubai Line Icons 0.23.1, Rotate CCW hover motion. MIT, (c) 2026 Kubai087 and the Kubai Icons
+   contributors. A damped spring through one full turn that shrinks a little while it turns,
+   sampled from its motion engine. */
+@keyframes pg-rotate-ccw {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  4.17% {
+    transform: rotate(-18.4deg) scale(0.939);
+  }
+  8.33% {
+    transform: rotate(-62.9deg) scale(0.93);
+  }
+  12.5% {
+    transform: rotate(-120.2deg) scale(0.93);
+  }
+  16.67% {
+    transform: rotate(-180.5deg) scale(0.93);
+  }
+  20.83% {
+    transform: rotate(-237deg) scale(0.93);
+  }
+  25% {
+    transform: rotate(-285.5deg) scale(0.93);
+  }
+  29.17% {
+    transform: rotate(-324.4deg) scale(0.93);
+  }
+  33.33% {
+    transform: rotate(-353.1deg) scale(0.93);
+  }
+  37.5% {
+    transform: rotate(-372.5deg) scale(0.93);
+  }
+  41.67% {
+    transform: rotate(-384deg) scale(0.93);
+  }
+  45.83% {
+    transform: rotate(-389.2deg) scale(0.93);
+  }
+  50% {
+    transform: rotate(-389.9deg) scale(0.93);
+  }
+  54.17% {
+    transform: rotate(-387.4deg) scale(0.93);
+  }
+  58.33% {
+    transform: rotate(-383.2deg) scale(0.93);
+  }
+  62.5% {
+    transform: rotate(-378.3deg) scale(0.93);
+  }
+  66.67% {
+    transform: rotate(-373.3deg) scale(0.93);
+  }
+  70.83% {
+    transform: rotate(-368.8deg) scale(0.93);
+  }
+  75% {
+    transform: rotate(-365deg) scale(0.93);
+  }
+  79.17% {
+    transform: rotate(-362.1deg) scale(0.941);
+  }
+  83.33% {
+    transform: rotate(-359.9deg) scale(0.953);
+  }
+  87.5% {
+    transform: rotate(-358.6deg) scale(0.965);
+  }
+  91.67% {
+    transform: rotate(-357.8deg) scale(0.976);
+  }
+  95.83% {
+    transform: rotate(-357.5deg) scale(0.988);
+  }
+  100% {
+    transform: rotate(-360deg) scale(1);
   }
 }

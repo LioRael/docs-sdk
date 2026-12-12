@@ -104,3 +104,5 @@ React and Next hosts import `@docs-sdk-dev/react/banner.css`, `@docs-sdk-dev/rea
 Twoslash types use `@docs-sdk-dev/solid/twoslash.css` on the Site and `@docs-sdk-dev/react/twoslash.css` in React and Next hosts. Both import the shared `@docs-sdk-dev/web/twoslash.css`. See [types in code blocks](/site/appearance/#show-types-in-code-blocks).
 
 Hosts that render a standalone API request panel can import `@docs-sdk-dev/web/api-request.css` for its shared layout and interaction styles.
+
+Modules that render a [Segmented Control](/framework/components/disclosure/segmented-control/) import `@docs-sdk-dev/web/segmented-control.css` for its track, indicator and states.

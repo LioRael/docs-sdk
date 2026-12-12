@@ -1,0 +1,88 @@
+---
+dimensions: { locale: en }
+description: "Pick one of a few options from a row of buttons with a sliding indicator."
+presentation:
+  motion: { on: [context], content: [code, preview] }
+---
+
+# Segmented Control
+
+<Example ref="framework-segmented-control" anchor="interactive-preview" />
+
+## Usage and source code
+
+<ContextContent>
+<When framework="solid">
+
+```tsx
+import { SegmentedControl } from "@docs-sdk-dev/solid/content/choices"
+import "@docs-sdk-dev/web/segmented-control.css"
+
+export function ManagerChoice() {
+  return (
+    <SegmentedControl.Root aria-label="Package manager" defaultValue="npm">
+      <SegmentedControl.Item value="npm">npm</SegmentedControl.Item>
+      <SegmentedControl.Item value="pnpm">pnpm</SegmentedControl.Item>
+      <SegmentedControl.Item value="bun">Bun</SegmentedControl.Item>
+    </SegmentedControl.Root>
+  )
+}
+```
+
+</When>
+<When framework="react">
+
+```tsx
+"use client"
+
+import { SegmentedControl } from "@docs-sdk-dev/react/content/client"
+import "@docs-sdk-dev/web/segmented-control.css"
+
+export function ManagerChoice() {
+  return (
+    <SegmentedControl.Root aria-label="Package manager" defaultValue="npm">
+      <SegmentedControl.Item value="npm">npm</SegmentedControl.Item>
+      <SegmentedControl.Item value="pnpm">pnpm</SegmentedControl.Item>
+      <SegmentedControl.Item value="bun">Bun</SegmentedControl.Item>
+    </SegmentedControl.Root>
+  )
+}
+```
+
+</When>
+</ContextContent>
+
+## Anatomy
+
+`SegmentedControl.Root` owns the value and renders the indicator behind the checked `Item`. Each `Item` has a `value`. Use `createSegmentedControlBehavior` for an external controller.
+
+Use a segmented control to switch a setting or a view in place. Use [Tabs](/framework/components/disclosure/tabs/) when each choice reveals its own panel of content.
+
+## State, styling and accessibility
+
+Set `defaultValue` for the initial choice, or `value` with `onValueChange(value, details)` for controlled selection. The control works like a radio group: it has one tab stop, and arrow keys move to and check the next item. Name it with `aria-label` or a field label.
+
+Import `@docs-sdk-dev/web/segmented-control.css` in the module that renders the control. It draws the items on a recessed track with the theme tokens and slides the indicator to the checked item. Pages without the control load none of it. Items carry `data-checked` and `data-disabled`, and the root carries `data-docs-segmented-control` and `data-orientation`. Set `orientation="vertical"` to stack the items. The indicator stays still when the reader prefers reduced motion.
+
+<ContextContent>
+<When framework="react" integration="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
+## API reference
+
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/choices`](/reference/api/solid-content-choices/)
+
+</When>
+<When framework="react">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>

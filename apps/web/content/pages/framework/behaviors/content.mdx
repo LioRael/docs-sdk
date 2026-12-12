@@ -51,6 +51,10 @@ A host can supply `allowed(target, context)`, a URL policy and entity descriptio
 
 Import from the Solid choices or React client content entry. This is the UI SDK Tabs controller. Pass it as `controller` to `ContentTabs.Root` and call `setValue(value)` to request a selection from outside the tree. The root applies the same controlled and cancellation policy as a trigger press.
 
+## createSegmentedControlBehavior
+
+Import from the Solid choices or React client content entry. This is the UI SDK Segmented Control controller. Pass it as `controller` to `SegmentedControl.Root` and call `setValue(value)` to check an item from outside the tree. The root applies the same controlled policy as a press.
+
 ## createAccordionBehavior
 
 Import from the Solid choices or React client content entry. Pass the UI SDK Accordion controller to `Accordion.Root`. It can open, close, toggle or set values. Use `openAll()` only with `multiple` enabled. The mounted root decides whether a requested change is available.
