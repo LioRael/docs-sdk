@@ -10,7 +10,7 @@ function rootList(node: Node, lists: Lists) {
 
 function checkbox(checked: boolean) {
   return (
-    '<input type="checkbox" tabindex="-1" aria-label="Complete task"' +
+    '<input type="checkbox" data-docs-editor-task tabindex="-1" aria-label="Complete task"' +
     (checked ? " checked" : "") +
     ">"
   )
@@ -122,7 +122,14 @@ export function mountListInput(
   article.addEventListener(
     "keydown",
     (event) => {
-      if (event.defaultPrevented || event.isComposing || event.altKey || busy()) return
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        busy() ||
+        doc.activeElement !== article
+      )
+        return
       const tab = event.key === "Tab" && !event.ctrlKey && !event.metaKey
       const enter = event.key === "Enter" && event.metaKey !== event.ctrlKey && !event.shiftKey
       if (!tab && !enter) return

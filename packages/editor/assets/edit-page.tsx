@@ -1,3 +1,6 @@
+import { TableBar } from "./table-bar.tsx"
+import { mountMediaFields } from "./media-fields.tsx"
+import { FormatBar } from "./format-bar.tsx"
 import { selectionToolbar } from "./selection-toolbar.ts"
 import { SidebarEditor } from "./edit-sidebar.tsx"
 import { render } from "@solidjs/web"
@@ -99,6 +102,7 @@ function PageEditor(props: {
   const [typewriter, setTypewriter] = createSignal<boolean>()
   const [formats, setFormats] = createSignal<FormatState>({})
   let surface: ReturnType<typeof mountDocumentSurface>
+  let media: ReturnType<typeof mountMediaFields>
   let caret: ReturnType<typeof mountIslandsCaret>
   let disposeHeadingDecoration: (() => void) | undefined
   let toolbar: ReturnType<typeof selectionToolbar> | undefined
@@ -110,6 +114,7 @@ function PageEditor(props: {
     caret?.dispose()
     disposeHeadingDecoration?.()
     surface?.dispose()
+    media?.dispose()
   })
   untrack(() => (props.dirty.current = isDirty))
 
@@ -128,7 +133,9 @@ function PageEditor(props: {
   )
   void loadSource.then((current) => {
     if (closed) return
+    media = mountMediaFields(props.article, current, busy)
     surface = mountDocumentSurface(props.article, current, {
+      mediaChanges: media?.changes,
       change: setDirty,
       notice: setStatus,
       busy,
@@ -218,7 +225,9 @@ function PageEditor(props: {
         event.altKey ||
         event.shiftKey ||
         event.key.toLowerCase() !== "s" ||
-        (event.target instanceof Element && event.target.closest("input, textarea, select"))
+        (event.target instanceof Element &&
+          event.target.closest("input, textarea, select") &&
+          !event.target.closest("[data-docs-editor-media-fields]"))
       )
         return
       event.preventDefault()
@@ -289,70 +298,27 @@ function PageEditor(props: {
               ref={(element: HTMLDivElement) => {
                 toolbar = selectionToolbar(props.article, element)
               }}
-              class="docs-dev-editor-format docs-dev-selection-tools"
+              class="docs-dev-selection-tools docs-dev-edit-popover"
               data-docs-editor-format=""
               popover="manual"
               role="group"
               aria-label="Format selection"
             >
-              {(["bold", "italic", "strikeThrough"] as const).map((kind) => {
-                const label =
-                  kind === "bold" ? "Bold" : kind === "italic" ? "Italic" : "Strike through"
-                return (
-                  <Button
-                    aria-label={label + " selection"}
-                    title={label}
-                    aria-pressed={
-                      formats()[kind] === "mixed" ? "mixed" : formats()[kind] ? "true" : "false"
-                    }
-                    disabled={busy() || formats()[kind] === undefined}
-                    onPointerDown={(event) => {
-                      if (event.button === 0) event.preventDefault()
-                    }}
-                    onClick={() => surface?.toggleFormat(kind)}
-                  >
-                    {kind === "bold" ? <b>B</b> : kind === "italic" ? <i>I</i> : <s>S</s>}
-                  </Button>
-                )
-              })}
+              <FormatBar
+                floating
+                state={formats()}
+                busy={busy()}
+                toggle={(kind) => surface?.toggleFormat(kind)}
+              />
             </div>
-            <div
-              class="docs-dev-editor-format"
-              role="group"
-              aria-label="Text formatting"
-              data-docs-editor-format=""
-            >
-              <Button
-                aria-label="Bold"
-                aria-pressed={
-                  formats().bold === "mixed" ? "mixed" : formats().bold ? "true" : "false"
-                }
-                aria-keyshortcuts="Meta+B Control+B"
-                title="Bold (⌘B / Ctrl+B)"
-                disabled={busy() || formats().bold === undefined}
-                onPointerDown={(event) => {
-                  if (event.button === 0) event.preventDefault()
-                }}
-                onClick={() => surface?.toggleFormat("bold")}
-              >
-                <b aria-hidden="true">B</b>
-              </Button>
-              <Button
-                aria-label="Italic"
-                aria-pressed={
-                  formats().italic === "mixed" ? "mixed" : formats().italic ? "true" : "false"
-                }
-                aria-keyshortcuts="Meta+I Control+I"
-                title="Italic (⌘I / Ctrl+I)"
-                disabled={busy() || formats().italic === undefined}
-                onPointerDown={(event) => {
-                  if (event.button === 0) event.preventDefault()
-                }}
-                onClick={() => surface?.toggleFormat("italic")}
-              >
-                <i aria-hidden="true">I</i>
-              </Button>
-            </div>
+            <Show when={source()?.tables?.length}>
+              <TableBar article={props.article} busy={busy()} notice={setStatus} />
+            </Show>
+            <FormatBar
+              state={formats()}
+              busy={busy()}
+              toggle={(kind) => surface?.toggleFormat(kind)}
+            />
           </Show>
           <Button disabled={busy()} onClick={() => props.finish(isDirty())}>
             {isDirty() ? "Discard" : "Close"}

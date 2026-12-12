@@ -25,6 +25,19 @@ import { mountSelectionScopes } from "./selection-scopes.ts"
 
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
+import {
+  bindTables,
+  changeTable,
+  tableReplacement,
+  navigateTable,
+  restoreTable,
+  tableCell,
+  type TableRegion,
+  type TableTarget,
+  type TableAction,
+} from "./table-input.ts"
+import type { ImageTarget } from "./media-source.ts"
+
 type Span = readonly [number, number]
 export type FormatAction = "bold" | "italic" | "strikeThrough"
 type InlineFormat = boolean | "mixed"
@@ -58,6 +71,8 @@ export interface EditSource {
   prose: ProseTarget[]
   listItems?: (FieldTarget & { line: number })[]
   fences?: FenceTarget[]
+  tables?: TableTarget[]
+  images?: ImageTarget[]
   bodySections: string[]
   emptyBody?: boolean
   title?: FieldTarget
@@ -85,6 +100,7 @@ type Region =
   | { kind: "field"; node: HTMLElement; target: FieldTarget }
   | ListRegion
   | FenceRegion
+  | TableRegion
 
 const atomMessage =
   "This selection crosses protected document content. Edit within the text or use Workbench."
@@ -802,6 +818,7 @@ export function mountDocumentSurface(
     notice(text: string): void
     busy(): boolean
     formatState?(state: FormatState): void
+    mediaChanges?(): { span: Span; value: string }[]
   },
 ) {
   const doc = article.ownerDocument
@@ -852,6 +869,12 @@ export function mountDocumentSurface(
     regions.push({ kind: "field", node, target })
   }
   const allowedSections = new Set(source.bodySections)
+  const tables = bindTables(article, allowedSections, source.revision, source.tables ?? [])
+  for (const table of tables) {
+    table.node.setAttribute(editorField, "table")
+    nodes.add(table.node)
+    regions.push(table)
+  }
   for (const fence of bindFences(article, allowedSections, source.revision, source.fences ?? [])) {
     fence.node.setAttribute(editorField, "code")
     nodes.add(fence.node)
@@ -976,7 +999,7 @@ export function mountDocumentSurface(
     }
     regions.push({ kind: "body", start, end, blocks })
   }
-  if (!regions.length) return undefined
+  if (!regions.length && !options.mediaChanges) return undefined
 
   const ancestors = new Set<Element>()
   for (const node of nodes) {
@@ -1011,7 +1034,7 @@ export function mountDocumentSurface(
   let composing = false
 
   function draft() {
-    const changes: { span: Span; value: string }[] = []
+    const changes: { span: Span; value: string }[] = options.mediaChanges?.() ?? []
     for (const node of protectedNodes) if (!article.contains(node)) throw new Error(markupMessage)
     for (const region of regions) {
       if (region.kind === "field") {
@@ -1034,6 +1057,11 @@ export function mountDocumentSurface(
                 ? writeHeadingTitle(value)
                 : literal(value),
         })
+      } else if (region.kind === "table") {
+        if (!article.contains(region.node)) throw new Error(markupMessage)
+        const value = tableReplacement(source.source, region, literal)
+        if (value !== source.source.slice(...region.target.range))
+          changes.push({ span: region.target.range, value })
       } else if (region.kind === "fence") {
         if (!article.contains(region.node)) throw new Error(markupMessage)
         const value = fenceReplacement(source.source, region)
@@ -1233,6 +1261,8 @@ export function mountDocumentSurface(
   let lastRegion: Region | undefined
 
   function guard(event: InputEvent) {
+    if (event.target instanceof Element && event.target.closest("[data-docs-editor-media-fields]"))
+      return
     if (
       executingCommand ||
       (formatting && /^(?:formatBold|formatItalic|formatStrikeThrough)$/.test(event.inputType))
@@ -1284,6 +1314,28 @@ export function mountDocumentSurface(
     const candidate = hint || lastRegion
     const allowed = candidate && covers(candidate) ? candidate : regions.find(covers)
     lastRegion = allowed
+    if (allowed?.kind === "table") {
+      const cell = selected && tableCell(selected.startContainer)
+      if (
+        !cell ||
+        !selected ||
+        !cell.contains(selected.endContainer) ||
+        !affected.every(
+          (edit) => cell.contains(edit.startContainer) && cell.contains(edit.endContainer),
+        ) ||
+        atRegionBoundary(cell, selected, event.inputType) ||
+        !/^(?:insert(?:Text|CompositionText|ReplacementText|Paragraph)|delete(?!ByDrag))/.test(
+          event.inputType,
+        ) ||
+        /[\r\n]/.test(event.data ?? "")
+      ) {
+        event.preventDefault()
+        options.notice(atomMessage)
+      } else if (event.inputType === "insertParagraph") {
+        perform(event, () => navigateTable(cell, false, true))
+      }
+      return
+    }
     // The browser creates these paragraphs in the same native undo history.
     // New paragraphs share a source gap. Allow edits between them, but never
     // absorb the surrounding list or any existing source block.
@@ -1566,7 +1618,37 @@ export function mountDocumentSurface(
   article.addEventListener(
     "keydown",
     (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-docs-editor-media-fields]")
+      )
+        return
       const key = event.key.toLowerCase()
+      if (
+        tables.length &&
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        !composing &&
+        doc.activeElement === article &&
+        !options.busy() &&
+        !event.ctrlKey &&
+        !event.metaKey
+      ) {
+        const selection = doc.getSelection()
+        const cell = selection && tableCell(selection.anchorNode)
+        if (cell && cell.contains(selection.focusNode)) {
+          if (!event.altKey && (key === "tab" || key === "enter")) {
+            if (navigateTable(cell, event.shiftKey, key === "enter")) event.preventDefault()
+            else if (key === "enter") event.preventDefault()
+            return
+          }
+          if (event.shiftKey && event.altKey && /^arrow(up|down|left|right)$/.test(key)) {
+            event.preventDefault()
+            changeTable(cell, key.slice(5) as TableAction)
+            return
+          }
+        }
+      }
       if (
         key === "enter" &&
         event.metaKey !== event.ctrlKey &&
@@ -1641,11 +1723,22 @@ export function mountDocumentSurface(
   article.addEventListener(
     "paste",
     (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-docs-editor-media-fields]")
+      )
+        return
       event.preventDefault()
       const value = event.clipboardData?.getData("text/plain")
       const selection = doc.getSelection()
       const edit = selection?.rangeCount ? selection.getRangeAt(0) : undefined
       if (!value || !edit || options.busy()) return
+      const cell = tableCell(edit.startContainer)
+      if (cell) {
+        if (!cell.contains(edit.endContainer)) return options.notice(atomMessage)
+        doc.execCommand("insertText", false, value.replace(/[\r\n\t]+/g, " "))
+        return
+      }
       const multiline = /[\r\n]/.test(value)
       if (linkBoundary(edit, multiline)) return options.notice(linkBoundaryMessage)
       const allowed = regions.find((region) => {
@@ -1657,7 +1750,12 @@ export function mountDocumentSurface(
           (region.kind === "body" || region.kind === "fence" || !multiline)
         )
       })
-      if (!allowed || crossesDraftStructure(edit) || (multiline && draftList(edit.startContainer)))
+      if (
+        !allowed ||
+        allowed.kind === "table" ||
+        crossesDraftStructure(edit) ||
+        (multiline && draftList(edit.startContainer))
+      )
         return options.notice(atomMessage)
       if ((allowed.kind === "fence" || newFence(edit.startContainer)) && multiline) {
         // Insert a single text node so each newline stays inside the same
@@ -1700,6 +1798,7 @@ export function mountDocumentSurface(
           region.start.remove()
           region.end.remove()
         } else if (region.kind === "list") region.end?.remove()
+        else if (region.kind === "table") restoreTable(region.node)
         else if (region.kind === "fence") region.restore()
       }
       if (initial && !initial.textContent) initial.remove()

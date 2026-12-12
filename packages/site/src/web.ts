@@ -137,8 +137,11 @@ async function buildWeb(
             ),
           }
     const hasFence = (language: string) =>
-      artifacts.some((artifact) =>
-        artifact.html.includes(`<pre><code class="language-${language}">`),
+      artifacts.some(
+        (artifact) =>
+          artifact.html.includes(`<pre><code class="language-${language}">`) ||
+          (artifact.html.includes("<pre data-docs-editor-source=") &&
+            artifact.html.includes(`><code class="language-${language}">`)),
       )
     const projectRoot = await realpath(root)
     const moduleEntries = Object.values(components).flatMap((component) =>

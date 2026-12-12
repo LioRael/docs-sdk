@@ -3233,3 +3233,161 @@ test("DevTools edits a highlighted fence in place and keeps pasted fences inside
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test(
+  "DevTools keeps selection tools and task controls usable across engines",
+  { tag: "@editor" },
+  async ({ page }, info) => {
+    await writingFixture(page, info, "Write here\r\n\r\n- [ ] Check this", async (prose, save) => {
+      const first = prose.locator("p").first()
+      await first.click()
+      await first.evaluate((node) =>
+        getSelection()!.setBaseAndExtent(node.firstChild!, 5, node.firstChild!, 0),
+      )
+      const controls = page.getByRole("group", { name: "Format selection" })
+      await expect(controls).toBeVisible()
+      const bold = controls.getByRole("button", { name: "Bold selection" })
+      await expect(bold.locator("svg")).toBeVisible()
+      await page.keyboard.press("Alt+F10")
+      await expect(bold).toBeFocused()
+      await page.keyboard.press("Escape")
+      await expect(controls).toBeHidden()
+      expect(await first.evaluate(() => getSelection()?.toString())).toBe("Write")
+      await page.keyboard.press("ControlOrMeta+b")
+      await expect(first.locator("b,strong")).toHaveText("Write")
+      await page.emulateMedia({ reducedMotion: "reduce" })
+      const task = prose.getByRole("checkbox")
+      await task.click()
+      await expect(task).toBeChecked()
+      expect(await task.evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe(
+        "none",
+      )
+      await expect(controls).toBeHidden()
+      expect(await save()).toBe("# Start\r\n\r\n**Write** here\r\n\r\n- [x] Check this\r\n")
+    })
+  },
+)
+
+test(
+  "DevTools edits individual table cells without rewriting adjacent Markdown",
+  { tag: "@editor" },
+  async ({ page }, info) => {
+    const original =
+      "Plan\r\n\r\nItem   | Name | Cost\r\n:---- | :-: | -----:\r\n**Tea** | A\\|B |  4\r\nCoffee |    | 5"
+    await writingFixture(page, info, original, async (prose, save) => {
+      const cells = prose.locator("td")
+      await expect(cells.first()).toHaveAttribute("contenteditable", "false")
+      await cells.nth(1).click()
+      await cells
+        .nth(1)
+        .evaluate((node) => getSelection()!.collapse(node.firstChild!, node.textContent!.length))
+      await page.keyboard.insertText(" | C")
+      await page.keyboard.press("Tab")
+      await page.keyboard.type("2")
+      await page.keyboard.press("Enter")
+      await page.keyboard.press("Shift+Tab")
+      await page.keyboard.type("Oat")
+      await expect(cells.nth(4)).toHaveText("Oat")
+      await cells
+        .nth(3)
+        .evaluate((node) =>
+          getSelection()!.setBaseAndExtent(
+            node.firstChild!,
+            0,
+            node.nextElementSibling!.firstChild!,
+            2,
+          ),
+        )
+      await page.keyboard.press("Backspace")
+      await expect(cells.nth(3)).toHaveText("Coffee")
+      expect(await save()).toBe(
+        "# Start\r\n\r\n" +
+          original.replace("B |  4", "B \\| C |  42").replace("Coffee |    |", "Coffee | Oat   |") +
+          "\r\n",
+      )
+    })
+  },
+)
+
+test(
+  "DevTools keeps table navigation, row history and column alignment together",
+  { tag: "@editor" },
+  async ({ page }, info) => {
+    await writingFixture(
+      page,
+      info,
+      "Plan\r\n\r\n| Item | Count |\r\n| :--- | ---: |\r\n| One | 1 |",
+      async (prose, save, open) => {
+        const rows = prose.locator("tr")
+        await prose.locator("td").last().click()
+        await page.keyboard.press("Tab")
+        await expect(rows).toHaveCount(3)
+        await page.keyboard.press("ControlOrMeta+z")
+        await expect(rows).toHaveCount(2)
+        await prose.locator("td").first().click()
+        const tools = page.getByRole("toolbar", { name: "Edit table" })
+        await tools.getByRole("button", { name: "Insert row below" }).click()
+        await page.keyboard.type("Two")
+        await page.keyboard.press("Tab")
+        await page.keyboard.type("2")
+        await tools.getByRole("button", { name: "Insert column after" }).click()
+        await page.keyboard.type("New")
+        await tools.getByRole("button", { name: "Change column alignment" }).click()
+        await page.keyboard.press("Alt+Shift+ArrowLeft")
+        await expect(rows.last().locator("td").nth(1)).toHaveText("New")
+        expect(await save()).toBe(
+          "# Start\r\n\r\nPlan\r\n\r\n| Item |  | Count |\r\n| :--- | :---: | ---: |\r\n| One |  | 1 |\r\n| Two | New | 2 |\r\n",
+        )
+        await open()
+        await expect(rows.last().locator("td").nth(1)).toHaveAttribute("align", "center")
+        await expect(rows.last().locator("td").nth(1)).toBeEditable()
+      },
+    )
+  },
+)
+
+test(
+  "DevTools preserves an image destination and the last valid formula preview",
+  { tag: "@editor" },
+  async ({ page }, info) => {
+    const url = "https://example.test/image.svg?x=1&y=2"
+    await page.route("https://example.test/**", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40"/></svg>',
+      }),
+    )
+    const body = "Intro\r\n\r\n![Map](" + url + ' "Photo")\r\n\r\n~~~math\r\nx^2\r\n~~~'
+    await writingFixture(page, info, body, async (prose, save, open) => {
+      const formula = prose.locator(".katex")
+      const tex = page.getByRole("textbox", { name: "Formula (TeX)" })
+      const alt = page.getByRole("textbox", { name: "Alt text" })
+      const image = prose.locator("img")
+      const annotation = formula.locator("annotation")
+      await image.click()
+      await expect(alt).toBeFocused()
+      await alt.fill("New [map]")
+      await page.getByRole("textbox", { name: "Image title" }).fill('A "title"')
+      await page.keyboard.press("Escape")
+      await expect(image).toBeFocused()
+      await formula.click()
+      await tex.fill("x^3")
+      await expect(annotation).toHaveText("x^3")
+      await tex.fill("x^{")
+      await expect(tex).toHaveAttribute("aria-invalid", "true")
+      await expect(annotation).toHaveText("x^3")
+      await tex.fill("x^{10}")
+      await expect(annotation).toHaveText("x^{10}")
+      expect(await save()).toBe(
+        "# Start\r\n\r\nIntro\r\n\r\n![New \\[map\\]](" +
+          url +
+          ' "A \\"title\\"")\r\n\r\n~~~math\r\nx^{10}\r\n~~~\r\n',
+      )
+      await open()
+      await expect(annotation).toHaveText("x^{10}")
+      await expect(image).toHaveAttribute("alt", "New [map]")
+      await expect(image).toHaveAttribute("title", 'A "title"')
+      await expect(image).toHaveAttribute("data-docs-editor-media", "")
+    })
+  },
+)

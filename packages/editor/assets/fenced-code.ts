@@ -1,5 +1,6 @@
 export type FenceTarget = {
   line: number
+  math?: boolean
   range: readonly [number, number]
   value: string
 }
@@ -137,7 +138,10 @@ export function bindFences(
 }
 
 export function fenceReplacement(source: string, { node, target }: FenceRegion) {
-  const value = codeText(node)
+  return writeFenceSource(source, target, codeText(node))
+}
+
+export function writeFenceSource(source: string, target: FenceTarget, value: string) {
   if (value === target.value) return
   const raw = source.slice(...target.range)
   const eol = raw.includes("\r\n") ? "\r\n" : "\n"
@@ -146,7 +150,7 @@ export function fenceReplacement(source: string, { node, target }: FenceRegion) 
   return writeFence(opening, closing, value, eol)
 }
 
-export const draftFence = /^(?:\x60{3}|~{3})(?!mermaid$|math$)[a-z0-9_+-]{0,32}$/i
+export const draftFence = /^(?:\x60{3}|~{3})(?!mermaid$)[a-z0-9_+-]{0,32}$/i
 
 export function draftFenceText(node: HTMLElement, eol: string) {
   const prefix = node.getAttribute("data-docs-editor-fence")

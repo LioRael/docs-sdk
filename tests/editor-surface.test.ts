@@ -121,3 +121,44 @@ test("CJK typing respects local script, incomplete code, URLs and numeric prefix
   assert.equal(cjkPunctuation("don't", 3, "'"), undefined)
   assert.equal(cjkPunctuation("3中文", 1, '"'), undefined)
 })
+
+test("editor objects preserve raw destinations, literal cells and opening fences", async () => {
+  const { pageEditorialSpans } = await import("@docs-sdk-dev/core/internal/page-source")
+  const { writeImage } = await import("../packages/editor/assets/media-source.ts")
+  const { writeFenceSource } = await import("../packages/editor/assets/fenced-code.ts")
+  const input = [
+    "# Title",
+    "",
+    "![A \\[label\\]](<img (1).jpg> 'Photo')",
+    "",
+    "Mixed ![icon](example.png) text",
+    "",
+    "| **Key** | Value |",
+    "| --- | :---: |",
+    "| a\\|b | x |",
+    "",
+    "| A | B |",
+    "| --- | --- |",
+    "| {{id}} | name |",
+    "",
+    "~~~math",
+    "x^2",
+    "~~~",
+    "",
+  ].join("\r\n")
+  const spans = pageEditorialSpans(input, input.indexOf("!["), "test.md")
+  assert.equal(spans.images?.length, 1)
+  const picture = spans.images![0]!
+  assert.equal(writeImage(input, picture, "A [label]", "Photo"), undefined)
+  assert.equal(
+    writeImage(input, picture, "New [alt]", "Photo"),
+    "![New \\[alt\\]](<img (1).jpg> 'Photo')",
+  )
+  assert.equal(writeImage(input, picture, picture.alt, ""), "![A \\[label\\]](<img (1).jpg>)")
+  assert.equal(spans.tables?.length, 1)
+  assert.equal(spans.tables![0]!.rows[0]![0]!.locked, true)
+  assert.equal(spans.tables![0]!.rows[1]![0]!.value, "a|b")
+  const formula = spans.fences[0]!
+  assert.equal(formula.math, true)
+  assert.equal(writeFenceSource(input, formula, "~~~\nx"), "~~~~math\r\n~~~\r\nx\r\n~~~~")
+})

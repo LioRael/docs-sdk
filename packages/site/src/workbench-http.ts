@@ -17,7 +17,7 @@ import {
   scaffoldWorkbenchSource,
   workbenchSource,
 } from "@docs-sdk-dev/node/internal/site-build"
-import { buildDevToolbar, buildWorkbench } from "./workbench-bundle.js"
+import { buildDevToolbar, buildWorkbench, buildMathPreview } from "./workbench-bundle.js"
 
 import { buildClient, resolveEditorAsset } from "./workbench-compile.js"
 
@@ -28,6 +28,7 @@ export function workbenchHandler(root: string, publishSourceEdit: () => Promise<
   let bundle: Promise<string> | undefined
   let toolbar: Promise<string> | undefined
   let editor: Promise<string> | undefined
+  let math: Promise<string> | undefined
   let controls: Promise<string> | undefined
   return async (
     request: IncomingMessage,
@@ -94,6 +95,14 @@ export function workbenchHandler(root: string, publishSourceEdit: () => Promise<
           throw error
         })
         send(200, "text/javascript", await editor)
+        return
+      }
+      if (request.method === "GET" && url.pathname === path + "/math.js") {
+        math ??= buildMathPreview(root).catch((error) => {
+          math = undefined
+          throw error
+        })
+        send(200, "text/javascript", await math)
         return
       }
       if (request.method === "GET" && url.pathname === path + "/editor.css") {

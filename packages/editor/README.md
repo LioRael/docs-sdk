@@ -6,7 +6,7 @@ Edit a local Markdown or MDX page directly in a Docs Site. The editor uses the a
 
 1. Add the matching version of `@docs-sdk-dev/editor` as a development dependency of the site.
 2. Start the site with `docs dev --workbench` in a trusted workspace. Open **Docs DevTools** and choose **Edit page**.
-3. Click the text to edit it. Drag across adjacent paragraphs or headings to replace a passage. Select plain paragraph text to open the formatting toolbar for bold, italic and strikethrough. Escape hides it without clearing the selection.
+3. Click the text to edit it. Drag across adjacent paragraphs or headings to replace a passage. Select plain paragraph text to open the formatting toolbar for bold, italic and strikethrough. Press Alt+F10 to focus the tools. Escape hides them and returns to the selection.
 4. Choose **Save page** or press ⌘S on macOS or Ctrl+S on Windows and Linux. The local server checks the draft against the current source and rebuilds the page and outline.
 
 If another process changes the file, the draft stays open. Copy any text you want to keep before choosing **Discard** to reload the current file.
@@ -27,6 +27,8 @@ On an Islands desktop site, turn on **Typewriter mode** to keep the line you are
 - Type ` ```ts ` on its own line and press Enter to start a TypeScript example. Change or omit the language as needed. Press ⌘Enter or Ctrl+Enter to continue below the new code block.
 - Start a simple Markdown list with `-`, `+`, `*`, `1.` or `3)` and a space. Enter splits an item. Press Enter on an empty last item to return to a paragraph. Use Tab to nest an item under the previous one and Shift+Tab to move it out. Saving preserves the marker and starting number.
 - Type `[ ]` or `[x]` and a space at the start of an item to create a task. Click its checkbox or press ⌘Enter or Ctrl+Enter in that item to toggle it.
+- In a Markdown table, press Tab or Shift+Tab to move between plain cells. Enter moves down. Tab from the last cell adds a row. Use the table toolbar to add or delete rows and columns and change column alignment. Alt+Shift+an arrow key moves the current row or column. Cells with links, code or emphasis keep their markup and stay read-only.
+- Click a standalone Markdown image to edit its alt text and title without changing the destination. Click a rendered `math` block to edit TeX in place. While the expression is incomplete, the preview keeps the last valid formula. Escape closes the fields and keeps the draft.
 - Edit ordinary fenced code examples, including titled examples. Enter keeps the current indentation and adds one level after `{`, `[` or `(`. Between matching brackets, Enter puts the closing bracket on its own line. Saving preserves the language and title and expands the fence if pasted text would close it.
 - When the current page appears in a sidebar, use **Sidebar** to rename its title or review and create a sibling page. Renaming the title keeps the URL.
 

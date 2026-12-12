@@ -29,7 +29,13 @@ import {
 } from "./markdown-parser.js"
 import { planWebContent } from "./render-plan.js"
 import { nodeRange } from "./markdown-block-edits.js"
-import { editorialFence, editorialProse, literalListLabels } from "./markdown-editorial.js"
+import {
+  editorialFence,
+  editorialImage,
+  editorialTable,
+  editorialProse,
+  literalListLabels,
+} from "./markdown-editorial.js"
 import { type MdxSourceOptions } from "./markdown-mdx.js"
 import type { LiteralBlock, AnnotationProjection, BlockOrigin } from "./content.js"
 export { inspectMdx, markdownFileReferences, type MdxConstruct } from "./markdown-inspection.js"
@@ -104,6 +110,20 @@ export function compileMarkdown(
               ({ start }) =>
                 [start.offset!, { tag: "li", stamp: editorRevision + ":" + start.line }] as const,
             )
+          if (!isMdx && (node.type === "table" || node.type === "paragraph")) {
+            const media =
+              node.type === "table" ? editorialTable(text, node) : editorialImage(text, node)
+            if (media)
+              return [
+                [
+                  media.start,
+                  {
+                    tag: node.type === "table" ? "table" : "p",
+                    stamp: editorRevision + ":" + media.line,
+                  },
+                ] as const,
+              ]
+          }
           if (node.type === "code") {
             const fence = editorialFence(text, node)
             return fence

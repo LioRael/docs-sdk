@@ -1,4 +1,4 @@
-import type { Blockquote, Code, Heading, Link, List, Paragraph } from "mdast"
+import type { Blockquote, Code, Heading, Link, List, Paragraph, Table } from "mdast"
 
 /** The bytes after a simple literal link label, including its unchanged destination. */
 function editorialLinkSuffix(body: string, link: Link) {
@@ -70,6 +70,90 @@ export function literalListLabels(source: string, list: List) {
   return labels
 }
 
+/** Keep cell offsets relative to the table. Replacing a value shouldn't
+ * reformat its neighbours, the separator line, or optional outside pipes. */
+export function editorialTable(body: string, node: Table) {
+  const start = node.position?.start
+  const end = node.position?.end.offset
+  if (start?.column !== 1 || start.offset === undefined || end === undefined || !node.align?.length)
+    return
+  const rows: { from: number; to: number; value: string; locked?: true }[][] = []
+  for (const row of node.children) {
+    if (row.children.length !== node.align.length) return
+    const cells: (typeof rows)[number] = []
+    for (const cell of row.children) {
+      const offset = cell.position?.start.offset
+      if (offset === undefined) return
+      const inner = offset + Number(body[offset] === "|")
+      const from =
+        cell.children[0]?.position?.start.offset ?? inner + Number(body.startsWith("  ", inner))
+      const to = cell.children.at(-1)?.position?.end.offset ?? from
+      if (/(?:^|[^\\])(?:\\\\)*[{}]/.test(body.slice(from, to))) return
+      let value = ""
+      let locked = false
+      for (const child of cell.children) {
+        if (child.type === "text") value += child.value
+        else if (child.type === "inlineCode") {
+          locked = true
+          value += child.value
+        } else if (
+          child.type === "strong" ||
+          child.type === "emphasis" ||
+          child.type === "delete" ||
+          child.type === "link"
+        ) {
+          locked = true
+          for (const part of child.children) {
+            if (part.type !== "text") return
+            value += part.value
+          }
+        } else return
+      }
+      cells.push({
+        from: from - start.offset,
+        to: to - start.offset,
+        value,
+        ...(locked && { locked: true as const }),
+      })
+    }
+    rows.push(cells)
+  }
+  return { start: start.offset, end, line: start.line, rows, align: node.align }
+}
+
+/** Only a standalone inline image has an unshared, unambiguous title.
+ * The original destination stays opaque to the editor. */
+export function editorialImage(body: string, node: Paragraph) {
+  const image = node.children[0]
+  const start = node.position?.start
+  const end = node.position?.end.offset
+  if (
+    node.children.length !== 1 ||
+    image?.type !== "image" ||
+    start?.offset === undefined ||
+    end === undefined ||
+    start.line !== node.position?.end.line
+  )
+    return
+  const raw = body.slice(start.offset, end)
+  const label = /^!\[((?:\\.|[^\[\]\\])*)\]\(/.exec(raw)
+  if (!label || !raw.endsWith(")") || /(?:^|[^\\])(?:\\\\)*[{}]/.test(raw)) return
+  const title =
+    image.title == null
+      ? undefined
+      : /[ \t]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))[ \t]*\)$/.exec(raw)
+  if (image.title != null && !title) return
+  return {
+    start: start.offset,
+    end,
+    line: start.line,
+    alt: image.alt ?? "",
+    altEnd: 2 + label[1]!.length,
+    title: image.title ?? "",
+    titleStart: title?.index ?? raw.length - 1,
+  }
+}
+
 /** Only a complete top-level literal fence can be edited as its displayed code. */
 export function editorialFence(body: string, block: Code) {
   const start = block.position?.start
@@ -78,7 +162,8 @@ export function editorialFence(body: string, block: Code) {
     start?.column !== 1 ||
     start.offset === undefined ||
     end === undefined ||
-    /^(?:mermaid|math)$/i.test(block.lang ?? "") ||
+    /^mermaid$/i.test(block.lang ?? "") ||
+    (block.lang === "math" && !!block.meta) ||
     (block.meta && !/^title=(?:"[^"]*"|'[^']*'|[^\s"']+)$/.test(block.meta))
   )
     return
@@ -89,7 +174,13 @@ export function editorialFence(body: string, block: Code) {
   const value = block.value.replace(/\r\n/g, "\n")
   const contents = raw.slice(opening[0].length, -closing[0].length).replace(/\r\n/g, "\n")
   if (contents !== (value ? value + "\n" : "")) return
-  return { start: start.offset, end, line: start.line, value }
+  return {
+    start: start.offset,
+    end,
+    line: start.line,
+    value,
+    ...(block.lang === "math" && { math: true as const }),
+  }
 }
 
 type EditorialInline = {

@@ -6,18 +6,22 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
   const lifetime = new AbortController()
   const { signal } = lifetime
   let frame = 0
+  let settle = 0
   let dragging = false
   let composing = false
   let dismissed = false
+  let bookmark: { anchor: Node; start: number; focus: Node; end: number } | undefined
   const shown = () => bar.matches(":popover-open")
   function hide() {
     if (shown()) bar.hidePopover()
   }
   function draw() {
     frame = 0
+    if (shown() && bar.contains(doc.activeElement)) return
     const selection = doc.getSelection()
     if (
       dragging ||
+      settle ||
       composing ||
       dismissed ||
       !selection?.rangeCount ||
@@ -28,6 +32,13 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
       !bar.querySelector("button:not(:disabled)")
     )
       return hide()
+    if (selection.anchorNode && selection.focusNode)
+      bookmark = {
+        anchor: selection.anchorNode,
+        start: selection.anchorOffset,
+        focus: selection.focusNode,
+        end: selection.focusOffset,
+      }
     const range = selection.getRangeAt(0)
     const edge = range.cloneRange()
     edge.collapse(
@@ -47,7 +58,7 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
       8,
       Math.min(view.innerWidth - 8 - bar.offsetWidth, center - bar.offsetWidth / 2),
     )
-    const above = rect.top - bar.offsetHeight - 8
+    const above = rect.top - bar.offsetHeight - 9
     const below = rect.bottom + 8
     const y =
       above >= top
@@ -58,6 +69,7 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
               top + 4,
               Math.min(bottom - bar.offsetHeight - 4, line.top - bar.offsetHeight - 8),
             )
+    bar.style.transformOrigin = Math.round(center - x) + "px " + (y < line.top ? "bottom" : "top")
     bar.style.left = Math.round(x) + "px"
     bar.style.top = Math.round(y) + "px"
   }
@@ -69,7 +81,38 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
     dismissed = false
     schedule()
   }
-  doc.addEventListener("selectionchange", reset, { signal })
+  function changed() {
+    if (bar.contains(doc.activeElement)) return
+    const selection = doc.getSelection()
+    if (
+      dismissed &&
+      selection?.anchorNode === bookmark?.anchor &&
+      selection?.anchorOffset === bookmark?.start &&
+      selection?.focusNode === bookmark?.focus &&
+      selection?.focusOffset === bookmark?.end
+    )
+      return
+    dismissed = false
+    view.clearTimeout(settle)
+    settle = 0
+    // Let a keyboard selection come to rest. A toolbar already in use
+    // stays in place as commands change the selected DOM.
+    if (
+      !dragging &&
+      !composing &&
+      selection &&
+      !selection.isCollapsed &&
+      article.contains(selection.focusNode) &&
+      !shown()
+    ) {
+      settle = view.setTimeout(() => {
+        settle = 0
+        schedule()
+      }, 160)
+    }
+    schedule()
+  }
+  doc.addEventListener("selectionchange", changed, { signal })
   doc.addEventListener("focusin", schedule, { signal })
   article.addEventListener(
     "pointerdown",
@@ -83,8 +126,9 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
     view.addEventListener(
       event,
       () => {
+        if (!dragging) return
         dragging = false
-        schedule()
+        changed()
       },
       { signal },
     )
@@ -107,7 +151,27 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
   doc.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || event.isComposing || !shown()) return
+      if (event.isComposing || (!shown() && !settle)) return
+      if (event.key === "F10" && event.altKey && doc.activeElement === article) {
+        event.preventDefault()
+        view.clearTimeout(settle)
+        settle = 0
+        schedule()
+        view.requestAnimationFrame(() => {
+          if (!signal.aborted && shown())
+            bar.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true })
+        })
+        return
+      }
+      if (event.key !== "Escape") return
+      if (bar.contains(doc.activeElement) && bookmark) {
+        const { anchor, start, focus, end } = bookmark
+        article.focus({ preventScroll: true })
+        if (article.contains(anchor) && article.contains(focus))
+          doc.getSelection()?.setBaseAndExtent(anchor, start, focus, end)
+      }
+      view.clearTimeout(settle)
+      settle = 0
       dismissed = true
       event.preventDefault()
       hide()
@@ -122,6 +186,7 @@ export function selectionToolbar(article: HTMLElement, bar: HTMLElement) {
     dispose() {
       lifetime.abort()
       view.cancelAnimationFrame(frame)
+      view.clearTimeout(settle)
       hide()
     },
   }
