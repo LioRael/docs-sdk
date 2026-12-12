@@ -137,7 +137,6 @@ export async function themeStyles(
           notice: `Geist: SIL Open Font License 1.1, see ./${noticeFile}`,
         }))
       : undefined
-  const fontPreloads: string[] = []
   const islandsLayout =
     theme.preset === "default" ? theme.light.layout : resolveTheme().light.layout
   const islands =
@@ -157,17 +156,9 @@ export async function themeStyles(
               writeFile(join(output, "assets", file), font),
               writeFile(join(output, "assets", notice), license),
             ])
-            return { name, source, file, notice }
+            return { source, file, notice }
           }),
         ]).then(([styles, fontFaces, ...fonts]) => {
-          const { body, heading } = theme.light.typography
-          for (const { name, file } of fonts) {
-            if (
-              (name === "Inter" && body.startsWith("Inter,")) ||
-              (name === "Inter-Tight" && heading.startsWith('"Inter Tight",'))
-            )
-              fontPreloads.push("/assets/" + file)
-          }
           const css = fonts.reduce(
             (current, { source, file }) => current.replace("./" + source, "./" + file),
             fontFaces.toString("utf8"),
@@ -260,7 +251,6 @@ ${responsive}
   }
   return {
     base: styles(),
-    fontPreloads,
     features: features.flatMap(({ feature, css }) =>
       feature === "sidebar-disclosure" ? [] : [{ feature, css }],
     ),

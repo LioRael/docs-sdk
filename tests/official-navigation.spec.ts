@@ -184,7 +184,7 @@ test("first paint preserves the article layout while controls load", async ({ pa
       width: 1440,
       path: "/get-started/quick-start/",
       anchor: "#task-heading",
-      ready: "#goal [role=tablist]",
+      ready: "#goal [role=tablist]:not([inert])",
     },
     {
       width: 390,
@@ -196,7 +196,8 @@ test("first paint preserves the article layout while controls load", async ({ pa
       width: 1440,
       path: "/framework/hosts/?ctx.framework=solid&pm=pnpm",
       anchor: "#compose-a-document",
-      ready: ".docs-tabs[data-docs-package-install] [role=tab][aria-selected=true]",
+      ready:
+        ".docs-tabs[data-docs-package-install]:not([data-docs-tab-preview]) [role=tab][aria-selected=true]",
     },
     {
       width: 1440,
@@ -230,7 +231,26 @@ test("first paint preserves the article layout while controls load", async ({ pa
         () => performance.getEntriesByName("first-contentful-paint").length > 0,
       )
       await page.evaluate(() => document.fonts.ready)
-      initial = await landmark.boundingBox()
+      initial = await page.evaluateHandle((selector) => {
+        // Hydration can replace the heading. Track the visible landmark on each frame.
+        const bounds = () =>
+          document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect()
+        const { x, y, width, height } = bounds()
+        const box = { x, y, width, height }
+        let frame = 0
+        let moved: typeof box | undefined
+        const measure = () => {
+          const next = bounds()
+          if (next.x !== x || next.y !== y || next.width !== width || next.height !== height)
+            moved ??= { x: next.x, y: next.y, width: next.width, height: next.height }
+          frame = requestAnimationFrame(measure)
+        }
+        measure()
+        return () => {
+          cancelAnimationFrame(frame)
+          return { box, moved }
+        }
+      }, anchor)
     } finally {
       release()
     }
@@ -238,7 +258,9 @@ test("first paint preserves the article layout while controls load", async ({ pa
     await page.unroute("**/*.js")
     await expect(page.locator(ready).first()).toBeAttached()
     await page.evaluate(() => document.fonts.ready)
-    expect(await landmark.boundingBox(), path).toEqual(initial)
+    const { box, moved } = await initial.evaluate((stop) => stop())
+    await initial.dispose()
+    expect(moved ?? (await landmark.boundingBox()), path).toEqual(box)
     if (path.includes("pm=pnpm")) await expect(page.locator(ready).first()).toHaveText("pnpm")
     if (anchor === "#installation")
       await expect(page.locator("#interactive-preview > [data-docs-example-fallback]")).toBeHidden()

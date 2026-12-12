@@ -9,11 +9,7 @@ const { Root: Tabs, List: TabsList, Panel: TabsPanel, Trigger: TabsTab } = Conte
 
 function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandContext) {
   const state = prepareTabs(list, signal, bridge)
-  const preview = list.parentElement?.matches("[data-docs-tab-preview]") ? list.parentElement : null
-  if (!state) {
-    preview?.replaceWith(list)
-    return
-  }
+  if (!state) return
   const { model, panels, code } = state
   const containers = new Map<string, HTMLElement>()
   const host = document.createElement("div")
@@ -22,8 +18,7 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
   if (code) host.setAttribute("data-docs-code-tabs", "")
   if (list.hasAttribute("data-docs-package-install"))
     host.setAttribute("data-docs-package-install", "")
-  const fallback = preview ?? list
-  fallback.before(host)
+  list.before(host)
   const [value, setValue] = createSignal(model.selected())
   const dispose = render(() => {
     const stop = model.subscribe?.(() => setValue(model.selected()))
@@ -58,7 +53,7 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
     )
   }, host)
   signal.addEventListener("abort", dispose, { once: true })
-  fallback.remove()
+  list.remove()
   watchContentTabAnchor(
     host,
     (target) => panels.find((panel) => containers.get(panel.value)?.contains(target))?.value,

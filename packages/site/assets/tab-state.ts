@@ -13,6 +13,15 @@ import {
 } from "./package-manager.ts"
 
 export function prepareTabs(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandContext) {
+  // Return the visible preview content to the list before either renderer reads it.
+  const preview = list.parentElement
+  const index = preview?.dataset.docsTabPreview
+  if (preview && index !== undefined) {
+    const body = preview.querySelector(':scope > [data-slot="tabs"] > [role="tabpanel"] > div')
+    if (body) list.children[Number(index)]?.append(...body.childNodes)
+    list.hidden = false
+    preview.replaceWith(list)
+  }
   const key = list.dataset.docsBoundKey
   const install = list.hasAttribute("data-docs-package-install")
   const preference = install ? "packageManager" : list.dataset.docsPreference

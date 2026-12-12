@@ -1,0 +1,31 @@
+:where(html[data-docs-preset="default"]:not([data-docs-appearance-placement="hidden"]))
+  [data-docs-appearance-select]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.reader-settings-trigger {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The scheme control can paint one frame before the optional reading settings.
+   Reserve the trigger's label, icon, gap and padding for that frame. */
+[data-docs-appearance-select]:not(:has(> [data-official-reader-settings])) {
+  &::after {
+    content: "Appearance";
+    visibility: hidden;
+    padding-inline: 30px;
+    font: 400 13px/16px var(--docs-typography-body);
+  }
+  &:lang(zh)::after {
+    content: "外观";
+  }
+
+  @media (width <= 760px) {
+    [data-docs-appearance-location="header"] &::after {
+      content: "";
+      padding-inline: 16px;
+    }
+  }
+}

@@ -1,9 +1,9 @@
 import { settingsIconPath } from "./preferences.js"
 
 // The native trigger reserves its final width while the optional panel loads.
-export function ReaderSettingsLauncher(props: { locale: string; hidden?: boolean }) {
+export function ReaderSettingsLauncher(props: { locale: string }) {
   return (
-    <div data-official-reader-settings hidden={props.hidden} inert>
+    <div data-official-reader-settings inert>
       <button
         type="button"
         class="reader-settings-trigger"

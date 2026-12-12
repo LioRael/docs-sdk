@@ -1999,10 +1999,6 @@ function defaultHtmlPage(
       >
         <head>
           <meta charset="utf-8" />
-          {islands &&
-            assets.theme?.fontPreloads?.map((href) => (
-              <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={href} />
-            ))}
           {site.motion === false && <style>{controlMotionOffStyles}</style>}
           {theme.blockPaintUntilDocumentReady && (
             <link

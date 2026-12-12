@@ -14,7 +14,7 @@ export interface CodePresentation {
 export type SiteRenderTheme = Pick<
   ResolvedTheme,
   "appearance" | "density" | "contrast" | "preset" | "skin" | "chrome" | "navigationPreset"
-> & { code: CodePresentation; cssMode?: ResolvedTheme["cssMode"]; fontPreloads?: readonly string[] }
+> & { code: CodePresentation; cssMode?: ResolvedTheme["cssMode"] }
 
 export type SiteStyleFeature =
   | "twoslash"

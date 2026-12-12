@@ -1,3 +1,5 @@
+import { render } from "@solidjs/web"
+import { ReaderSettingsLauncher } from "./launcher.js"
 import { createSignal } from "solid-js"
 import { applyLayout, attrs, key, needsChrome, read, type Choices } from "./preferences.js"
 import "./reader-appearance.css"
@@ -60,18 +62,23 @@ const chromeLoads = new WeakMap<Document, Promise<void>>()
 export function mountTheme(document: Document, signal: AbortSignal) {
   const root = document.documentElement
   if (signal.aborted || !root.hasAttribute("data-docs-islands-theme")) return
-  const plugin = document.querySelector<HTMLElement>('[data-docs-plugin="reader-appearance"]')
-  const host = document.querySelector<HTMLElement>(
-    "[data-docs-appearance-select] > [data-official-reader-settings]",
+  const plugin = document.querySelector<HTMLScriptElement & { defaults?: Element }>(
+    '[data-docs-plugin="reader-appearance"]',
   )
+  const appearance = document.querySelector<HTMLElement>("[data-docs-appearance-select]")
+  if (!plugin || !appearance) return
+  if (!appearance.querySelector("[data-official-reader-settings]")) {
+    const slot = document.createElement("div")
+    const unmount = render(() => <ReaderSettingsLauncher locale={root.lang} />, slot)
+    appearance.append(...slot.childNodes)
+    signal.addEventListener("abort", unmount, { once: true })
+  }
+  const host = appearance.querySelector<HTMLElement>("[data-official-reader-settings]")
   const launcher = host?.querySelector<HTMLButtonElement>(".reader-settings-trigger")
-  if (!plugin || !host || !launcher || !host.inert) return
+  if (!host || !launcher || !host.inert) return
   host.inert = false
-  const saved: unknown = JSON.parse(plugin.dataset.defaults ?? "null")
-  const initial = attrs.map((name, index) => {
-    const value: unknown = Array.isArray(saved) ? saved[index] : undefined
-    return value === null || typeof value === "string" ? value : root.getAttribute(name)
-  })
+  const defaults = (plugin.defaults ??= root.cloneNode(false) as Element)
+  const initial = attrs.map((name) => defaults.getAttribute(name))
   const text = root.lang.toLowerCase().startsWith("zh") ? copy.zh : copy.en
   const tokens =
     document.head.querySelector<HTMLStyleElement>("style[data-reader-tokens]") ??

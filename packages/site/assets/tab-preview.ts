@@ -3,6 +3,7 @@
 export function prepareTabPreviews(page: Document, params: URLSearchParams) {
   if (!page.documentElement.hasAttribute("data-docs-islands-theme")) return
   for (const list of page.querySelectorAll<HTMLElement>(".prose ul[data-docs-tabs]")) {
+    if (list.hidden || list.closest("[data-docs-react-native]")) continue
     const panels = Array.from(list.children)
     const install = list.hasAttribute("data-docs-package-install")
     const preference = install ? "packageManager" : list.dataset.docsPreference
@@ -20,19 +21,36 @@ export function prepareTabPreviews(page: Document, params: URLSearchParams) {
     const selected = match >= 0 ? match : panels.findIndex((item) => !item.hasAttribute("hidden"))
     if (selected < 0) continue
     const preview = page.createElement("div")
-    preview.dataset.docsTabPreview = ""
+    preview.className = "docs-tabs"
+    const tabs = page.createElement("div")
+    preview.dataset.docsTabPreview = String(selected)
+    tabs.dataset.slot = "tabs"
+    if (install) preview.dataset.docsPackageInstall = ""
     if (install || list.hasAttribute("data-docs-code-tabs")) preview.dataset.docsCodeTabs = ""
     const row = page.createElement("div")
-    row.dataset.docsTabLabels = ""
+    row.role = "tablist"
+    row.inert = true
     row.setAttribute("aria-hidden", "true")
     labels.forEach((label, index) => {
-      const tab = page.createElement("span")
+      const tab = page.createElement("button")
+      tab.type = "button"
+      tab.role = "tab"
       tab.textContent = label
-      if (index === selected) tab.dataset.selected = ""
+      if (index === selected) tab.ariaSelected = "true"
       row.append(tab)
     })
-    panels[selected]!.setAttribute("data-docs-initial-panel", "")
+    // Use the live panel structure so that code frames, captions and regular
+    // content share their final styles. The original list stays available for activation.
+    const panel = page.createElement("div")
+    const body = page.createElement("div")
+    panel.role = "tabpanel"
+    panel.dataset.selected = ""
+    const item = panels[selected]!
+    body.append(...Array.from(item.childNodes).filter((node) => node !== item.firstElementChild))
+    panel.append(body)
+    tabs.append(row, panel)
     list.before(preview)
-    preview.append(row, list)
+    list.hidden = true
+    preview.append(tabs, list)
   }
 }
