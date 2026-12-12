@@ -148,6 +148,34 @@ export function insertExampleStatus(html: string, statuses: ReadonlyMap<string, 
   return changed ? serialize(fragment) : html
 }
 
+export function hasOnlyNativePreviewVariants(variants?: readonly ExampleVariant[]) {
+  return (
+    !variants || variants.every((variant) => !variant.resource && variant.serverPreview !== false)
+  )
+}
+
+export function stripExampleFallback<T extends { fallbackHtml?: string; markdown?: string }>({
+  fallbackHtml: _html,
+  markdown: _markdown,
+  ...variant
+}: T) {
+  return variant
+}
+
+function markExampleSnapshot(nodes: readonly DefaultTreeAdapterTypes.ChildNode[]) {
+  for (const child of nodes) {
+    if (!("attrs" in child)) continue
+    const snapshot = child.attrs.find(({ name }) => name === "data-docs-example-prerender")
+    if (snapshot) snapshot.value = "only"
+  }
+}
+
+export function exampleSnapshotOnlyMarkup(html: string) {
+  const fragment = parseFragment(html)
+  markExampleSnapshot(fragment.childNodes)
+  return serialize(fragment)
+}
+
 export function prepareExampleFrames(
   html: string,
   loading: string,
@@ -181,16 +209,8 @@ export function prepareExampleFrames(
           : undefined
         // A real first frame replaces portable prose, even while a browser module is loading.
         // Keep fallbacks for activation-only and mixed previews; Markdown is published separately.
-        if (
-          nodes.length &&
-          (!variants ||
-            variants.every((variant) => !variant.resource && variant.serverPreview !== false))
-        ) {
-          for (const child of nodes) {
-            if (!("attrs" in child)) continue
-            const snapshot = child.attrs.find(({ name }) => name === "data-docs-example-prerender")
-            if (snapshot) snapshot.value = "only"
-          }
+        if (nodes.length && hasOnlyNativePreviewVariants(variants)) {
+          markExampleSnapshot(nodes)
           node.childNodes = node.childNodes.filter(
             (child) =>
               !(
@@ -201,9 +221,7 @@ export function prepareExampleFrames(
           host.attrs = host.attrs.filter(({ name }) => name !== "data-docs-example-group-fallback")
           const serialized = host.attrs.find(({ name }) => name === "data-docs-example-variants")
           if (serialized && variants) {
-            serialized.value = JSON.stringify(
-              variants.map(({ fallbackHtml: _html, markdown: _markdown, ...variant }) => variant),
-            )
+            serialized.value = JSON.stringify(variants.map(stripExampleFallback))
           }
         }
         for (const child of [status!, ...nodes]) child.parentNode = node

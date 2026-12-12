@@ -1454,19 +1454,21 @@ function defaultHtmlPage(
           {section.artifacts.map((artifact, index) => {
             const prepared =
               preparedExamples.get(artifact) ?? formatArtifact(artifact, section, index)
+            const prose = () => (
+              <div
+                class="prose"
+                data-docs-motion-block={
+                  (document.presentation?.motion ?? site.motion) ? artifact.blockId : undefined
+                }
+                data-docs-example-fallback={artifact.example?.variants ? "" : undefined}
+                innerHTML={prepared.html}
+              ></div>
+            )
             return (
               <>
-                <div
-                  class="prose"
-                  data-docs-motion-block={
-                    (document.presentation?.motion ?? site.motion) ? artifact.blockId : undefined
-                  }
-                  data-docs-example-fallback={artifact.example?.variants ? "" : undefined}
-                  innerHTML={prepared.html}
-                ></div>
-                {assets.script &&
-                  artifact.example &&
-                  renderExample(artifact.example, prepared.standaloneAnchor)}
+                {assets.script && artifact.example
+                  ? renderExample(artifact.example, prose, prepared.standaloneAnchor)
+                  : prose()}
                 {artifact.example &&
                   theme.ExampleStatus &&
                   site.exampleVerifications?.[artifact.example.id] &&
