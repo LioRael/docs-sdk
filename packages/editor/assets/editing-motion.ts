@@ -236,7 +236,11 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
   )
   article.addEventListener(
     "input",
-    () => {
+    (event) => {
+      // Undo can reuse the surviving paragraph of a merge. Its old margin
+      // would keep moving the restored text under a new pointer selection.
+      // Capture above already sampled any heading transition to reverse.
+      if (event.inputType === "historyUndo" || event.inputType === "historyRedo") stop()
       update?.()
       update = undefined
     },

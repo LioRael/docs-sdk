@@ -588,7 +588,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await page.mouse.down()
     await page.mouse.move(dragEnd.x, dragEnd.y, { steps: 8 })
     await page.mouse.up()
-    expect(await page.evaluate(() => getSelection()?.toString())).toMatch(/paragraph\.\s+Adj/)
+    expect(await page.evaluate(() => getSelection()?.toString())).toMatch(/^paragraph\.\s+Adj$/)
     await page.keyboard.insertText("middle")
     await expect(
       page.locator(".prose p", { hasText: "First middleacent paragraph." }),
