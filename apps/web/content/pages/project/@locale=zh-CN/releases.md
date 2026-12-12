@@ -13,6 +13,7 @@ description: "查看 Site、Framework 和 SDK 的版本变化，选择升级检�
 | 0.8.0 | 主题插槽可以独立放置导航和版本控件。            | 如果目录侧栏消失，将 `site.theme.navigationPreset` 设为 `"sidebar"`，或[放置命名视图](/zh-CN/site/navigation/)。 |
 | 0.7.1 | 调整了 Callout 的对齐、间距和主题颜色。         | 在明暗主题下检查自定义间距和颜色。                                                                               |
 | 0.7.0 | 新建独立站点时附带首页。                        | 保留已有入口路由，按需启用入场动画。                                                                             |
+| 0.6.0 | 移除 `defineView` 和 `values.providers`。       | 查询源记录用 `defineSourceView`，查询已发布的文档用 `defineDocumentView`，计算值改用 `values.computed`。         |
 | 0.5.0 | Site 支持 React 渲染器，新增 Astro 宿主适配器。 | 切换渲染器前检查对等依赖版本和[宿主边界](/zh-CN/framework/hosts/)。                                              |
 
 ## 选择兼容性检查

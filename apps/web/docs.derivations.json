@@ -694,7 +694,7 @@
         "variant": "document:project/releases@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "897348db3bd3e8d8c74c9d5ea9777751c9c3b86eee7c8f84d1882e976d61ec3a"
+        "revision": "66df0d657d8561e4b7f47df4aa80f3c4e81ab3c03423c061c045226991510251"
       }
     },
     "document:project/showcases@locale=zh-CN": {

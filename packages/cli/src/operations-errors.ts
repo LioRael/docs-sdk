@@ -7,7 +7,7 @@ export const errorOperations: readonly HostOperation[] = [
   defineOperation({
     id: "docs.error",
     version: 1,
-    reads: [],
+    reads: ["host-state"],
     projectCode: "none",
     summary:
       "Find recovery instructions for diagnostic codes in a pasted message using this CLI release.",

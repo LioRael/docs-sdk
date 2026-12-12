@@ -237,6 +237,7 @@ test("the host registry is a complete, discoverable contract", () => {
       "docs.rollback",
       "template.plan",
       "template.apply",
+      "guides.verify",
       "docs.migrate.apply",
       "docs.derivations.confirm",
     ],

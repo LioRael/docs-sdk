@@ -13,6 +13,7 @@ Use the version in the consuming application's lockfile. Consult the [runtime ma
 | 0.8.0   | Navigation and edition controls can be placed independently in theme slots.   | If a directory sidebar disappears, set `site.theme.navigationPreset` to `"sidebar"` or [place a named view](/site/navigation/#place-navigation-and-edition-controls). |
 | 0.7.1   | Callout alignment, spacing and theme colors changed.                          | Review any custom Callout spacing and colors in both themes.                                                                                                          |
 | 0.7.0   | New standalone projects include a landing page.                               | Keep existing entry routes and opt in to entrance motion only where needed.                                                                                           |
+| 0.6.0   | Removed `defineView` and `values.providers`.                                  | Use `defineSourceView` for source records, `defineDocumentView` for published documents and `values.computed` for calculations.                                       |
 | 0.5.0   | Site gained the React renderer and Astro gained a host adapter.               | Check peer versions and [host boundaries](/framework/hosts/) before changing renderers.                                                                               |
 
 ## Choose a compatibility check
