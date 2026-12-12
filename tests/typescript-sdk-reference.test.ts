@@ -88,6 +88,8 @@ test("public contracts preserve declared defaults, overloads and compound compon
     "export declare function open(config: Options): { readonly pending: boolean }",
     "export declare function open(query: string): string",
     "export declare const Panel: { Root(props: Options): void }",
+    "interface Box<T> { value: T }",
+    "export declare function pair(left: Box<string>, right: Box<number>): void",
   ].join("\n")
   const options = { noLib: true, declaration: true, emitDeclarationOnly: true, types: [] }
   const host: ts.CompilerHost = {
@@ -110,6 +112,14 @@ test("public contracts preserve declared defaults, overloads and compound compon
   assert.ok(panel?.some((row) => row.path === "Root().props.limit" && row.type.includes("20")))
   assert.ok(open?.some((row) => row.path === "(1).pending" && row.kind === "property"))
   assert.ok(open?.some((row) => row.path === "(2).query" && row.type === "string"))
+  const pair = facts.find(({ data }) => data.name === "pair")?.data.members
+  assert.deepEqual(
+    pair?.filter((row) => row.kind === "property").map(({ path, type }) => [path, type]),
+    [
+      ["().left.value", "string"],
+      ["().right.value", "number"],
+    ],
+  )
 })
 
 test("nested third-party declarations stay in the host's type contract", () => {

@@ -1,5 +1,10 @@
 import { semanticOutline } from "@docs-sdk-dev/reader"
-import { markdownParser, projectedHeadings, visibleMarkdownText } from "./markdown-parser.js"
+import {
+  markdownParser,
+  plainParagraphs,
+  projectedHeadings,
+  visibleMarkdownText,
+} from "./markdown-parser.js"
 import type { Document } from "./model.js"
 import {
   documentEntityId,
@@ -29,21 +34,25 @@ function searchText(markdown: string, code: CodeSearchPolicy, projected?: string
 }
 
 /** Each section edition with the text search reads from it; one traversal, so both kinds of index see the same text. */
-function* searchSections(
+function collectRecords(
   documents: readonly Document[],
   code: CodeSearchPolicy,
   extract: typeof searchText,
-) {
+): SearchRecord[] {
+  const records: SearchRecord[] = []
   for (const source of documents) {
     const hasEmptyVariant = source.contextVariants?.some(
       ({ context }) => !Object.keys(context).length,
     )
-    yield* searchProjection(source, code, extract, source.contextDefaults, !!hasEmptyVariant)
+    appendProjection(records, source, code, extract, source.contextDefaults, !!hasEmptyVariant)
     for (const { document, context } of source.contextVariants ?? [])
-      yield* searchProjection(document, code, extract, context, true)
+      appendProjection(records, document, code, extract, context, true)
   }
+  return records
 }
-function* searchProjection(
+
+function appendProjection(
+  records: SearchRecord[],
   document: Document,
   code: CodeSearchPolicy,
   extract: typeof searchText,
@@ -54,6 +63,7 @@ function* searchProjection(
   const citation = alternative ? context : document.identity.dimensions
   const required =
     projection || document.availability ? { ...projection, ...document.availability } : undefined
+  const documentId = variantId(documentEntityId(document.identity), citation)
   const outline = new Map<string, { anchor: string; text: string }[]>()
   for (const { anchor, text, section } of semanticOutline(document)) {
     if (anchor === section) continue
@@ -62,39 +72,40 @@ function* searchProjection(
     else outline.set(section, [{ anchor, text }])
   }
   for (const [position, section] of document.sections.entries()) {
-    const body = section.artifacts.map((artifact) => artifact.markdown).join("\n\n")
-    const headings = section.artifacts.length === 1 && section.artifacts[0]!.headings
-    const projection = headings && projectedHeadings.get(headings)
-    const text = extract(
-      body,
-      code,
-      projection && projection.text === body + "\n" ? projection.words[code] : undefined,
-    )
-    const contributions = section.artifacts.flatMap((artifact) => artifact.outline ?? [])
+    const only = section.artifacts.length === 1 ? section.artifacts[0] : undefined
+    const body =
+      only?.markdown ?? section.artifacts.map((artifact) => artifact.markdown).join("\n\n")
+    const projected = only?.headings && projectedHeadings.get(only.headings)
+    const words =
+      only && plainParagraphs.get(only) === body
+        ? body.replace(/\s+/g, " ").trim()
+        : projected?.text === body + "\n"
+          ? projected.words[code]
+          : undefined
+    const text = extract(body, code, words)
     const subheadings = outline.get(section.id)
-    const labels = contributions.flatMap((item) => (item.text ? [item.text] : []))
-    yield {
-      text: labels.length ? [text, ...labels].join(" ") : text,
-      // A description summarizes the whole page, so it guides page-level questions to the page's first section.
-      description: position === 0 ? document.description : undefined,
-      base: {
-        section: variantId(sectionEntityId(document.identity, section.id), citation),
-        document: variantId(documentEntityId(document.identity), citation),
-        route: `${document.route}#${section.id}`,
-        title: document.title,
-        ...(section.title ? { heading: section.title } : {}),
-        ...(subheadings?.length ? { subheadings } : {}),
-        context,
-        ...(required && { projection: required }),
-        ...(document.when && { when: document.when }),
-        sources: [
-          ...new Set(
-            section.artifacts.flatMap((artifact) => artifact.provenance.map((item) => item.source)),
-          ),
-        ].sort(),
-      },
-      snippet: text.length > 180 ? `${text.slice(0, 177)}…` : text,
+    const labels: string[] = []
+    const sources = new Set<string>()
+    for (const artifact of section.artifacts) {
+      for (const item of artifact.outline ?? []) if (item.text) labels.push(item.text)
+      for (const item of artifact.provenance) sources.add(item.source)
     }
+    records.push({
+      section: variantId(sectionEntityId(document.identity, section.id), citation),
+      document: documentId,
+      route: `${document.route}#${section.id}`,
+      title: document.title,
+      ...(section.title ? { heading: section.title } : {}),
+      ...(subheadings?.length ? { subheadings } : {}),
+      context,
+      ...(required && { projection: required }),
+      ...(document.when && { when: document.when }),
+      sources: [...sources].sort(),
+      // A description guides page-level questions to the page's first section.
+      ...(position === 0 && document.description ? { description: document.description } : {}),
+      text: labels.length ? [text, ...labels].join(" ") : text,
+      snippet: text.length > 180 ? `${text.slice(0, 177)}…` : text,
+    })
   }
 }
 
@@ -112,19 +123,17 @@ export function indexSearchRecords(
 ): SearchIndex {
   const entries: SearchEntry[] = []
   for (const { text, description, ...base } of records) {
-    const terms: Record<string, number> = Object.create(null)
+    const terms = Object.create(null) as SearchEntry["terms"]
+    let length = 0
     const add = (value: string, weight: number) => {
-      for (const token of tokenize(value, base.context[localeKey]))
-        terms[token] = (terms[token] ?? 0) + weight
+      const tokens = tokenize(value, base.context[localeKey])
+      length += tokens.length * weight
+      for (const token of tokens) terms[token] = (terms[token] ?? 0) + weight
     }
     add(text, 1)
     add(`${base.title} ${base.heading ?? ""}`, headingWeight)
     if (description) add(description, descriptionWeight)
-    entries.push({
-      ...base,
-      length: Object.values(terms).reduce((total, count) => total + count, 0),
-      terms,
-    })
+    entries.push({ ...base, length, terms })
   }
   return {
     schemaVersion: 1,
@@ -147,21 +156,6 @@ export function searchRecords(
   code: CodeSearchPolicy = "exclude",
 ): SearchRecord[] {
   return collectRecords(documents, code, searchText)
-}
-
-function collectRecords(
-  documents: readonly Document[],
-  code: CodeSearchPolicy,
-  extract: typeof searchText,
-): SearchRecord[] {
-  return [...searchSections(documents, code, extract)].map(
-    ({ base, description, text, snippet }) => ({
-      ...base,
-      ...(description ? { description } : {}),
-      text,
-      snippet,
-    }),
-  )
 }
 
 /** Reuse Markdown text extraction for one previous build. Record metadata always comes from the current documents. */

@@ -48,9 +48,14 @@ export async function buildClient(entry: string, root: string): Promise<string> 
     plugins: [solid()],
     build: {
       write: false,
-      lib: { entry, formats: ["es"], fileName: "client" },
+      modulePreload: false,
       minify: true,
-      rolldownOptions: { output: { codeSplitting: false } },
+      rolldownOptions: {
+        input: entry,
+        // Only the lazy editor is imported for its named export.
+        preserveEntrySignatures: entry === owner ? "strict" : false,
+        output: { codeSplitting: false, entryFileNames: "client.js" },
+      },
     },
   })
   const bundles = Array.isArray(result) ? result : [result]

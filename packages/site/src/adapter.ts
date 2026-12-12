@@ -163,6 +163,13 @@ export async function buildSiteAssets(
   const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
   const examplePreviews = options.protected ? {} : (options.examplePreviews ?? {})
   const nativePages = options.nativePages ?? []
+  const hasThemeModules = !!(
+    options.theme ||
+    options.scopedThemes?.length ||
+    options.themePlugins?.length ||
+    options.themePackage ||
+    options.themeClientPackage
+  )
   const hydrateNative = nativePages.some(([, interactive]) => interactive)
   const runtimes = new Set(
     Object.values(options.components ?? {}).map(({ framework = "solid" as const }) => framework),
@@ -524,14 +531,7 @@ export async function buildSiteAssets(
         await mkdir(temporary, { recursive: true })
         await cp(server, join(temporary, "server"), { recursive: true })
         await cp(output, join(temporary, "public"), { recursive: true })
-        if (
-          options.theme ||
-          options.scopedThemes?.length ||
-          options.themePlugins?.length ||
-          options.themePackage ||
-          options.themeClientPackage ||
-          options.persistenceModules?.length
-        )
+        if (hasThemeModules || options.persistenceModules?.length)
           await includePackageManifests(modules)
         const recorded = Object.fromEntries(
           await Promise.all(
@@ -593,6 +593,17 @@ export async function buildSiteAssets(
     const theme = await themeStyles(design, output, digest, {
       splitFeatures: !options.liveThemeStyles,
       islands: !react,
+      // Custom styles, live theme previews and user modules can select fonts outside the tokens.
+      pruneFonts: !(
+        options.liveThemeStyles ||
+        options.vite ||
+        hasThemeModules ||
+        Object.values(options.local ?? {}).some(Boolean) ||
+        css ||
+        nativePages.length ||
+        runtimes.size ||
+        examples.length
+      ),
     })
     const combined =
       !options.liveThemeStyles && !react && theme.islands

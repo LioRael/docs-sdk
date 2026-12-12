@@ -17,7 +17,11 @@ export async function themeStyles(
   theme: ResolvedTheme,
   output: string,
   digest: (value: Uint8Array) => string,
-  { splitFeatures, islands: includeIslands }: { splitFeatures: boolean; islands: boolean },
+  {
+    splitFeatures,
+    islands: includeIslands,
+    pruneFonts,
+  }: { splitFeatures: boolean; islands: boolean; pruneFonts: boolean },
 ) {
   const readAsset = (file: string) =>
     readFile(new URL(`../assets/${file}`, import.meta.url), "utf8")
@@ -110,9 +114,11 @@ export async function themeStyles(
   const components = split(componentSource, sharedFeatures)
   const presetStyles = split(presetSource, sharedFeatures)
   const documentStyles = documentComponents && split(documentComponents, sharedFeatures)
+  const tokens = themeTokenStyles(theme)
+  const needsGeist = !pruneFonts || !includeIslands || /\bGeist\b/i.test(tokens)
   const fontFiles = ["Geist", "Geist-Latin", "Geist-Mono", "Geist-Mono-Latin"]
   const fonts =
-    theme.skin === "default"
+    theme.skin === "default" && needsGeist
       ? await Promise.all([
           readShared("fonts.css").then((bytes) => bytes.toString("utf8")),
           readShared("fonts/Geist-OFL.txt").then(async (notice) => {
@@ -182,7 +188,6 @@ ${islandsRules(split(styles.toString("utf8"), islandsFeatures), mobile, narrow)}
     .replaceAll(/(?:width < 48rem|max-width: 43rem)/g, `width <= ${mobileBreakpoint}`)
     .replaceAll("width >= 80rem", `width > ${narrowBreakpoint}`)
     .replaceAll(/(?:width < 80rem|max-width: 64rem)/g, `width <= ${narrowBreakpoint}`)
-  const tokens = themeTokenStyles(theme)
   function styles(documentRules = "") {
     const shared = forWholeDocument(controls + components)
     const rules = fumadocs
@@ -194,7 +199,7 @@ ${lensoStyles}
     const responsive = rules
       .replaceAll("/* mobile */560px", mobileBreakpoint)
       .replaceAll("/* narrow */900px", narrowBreakpoint)
-    return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
+    return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer ui-sdk, docs.tokens, docs.components;
 ${fonts?.css ?? ""}
 ${tokens}
 @layer docs.components {
@@ -246,6 +251,8 @@ ${responsive}
       .map(({ css }) => css)
       .join("\n")
     features.push({ feature: "article-rich", css })
+    const media = features.find(({ feature }) => feature === "media")
+    if (media) features.push({ feature: "article-rich-media", css: media.css + "\n" + css })
   }
   return {
     base: styles(),

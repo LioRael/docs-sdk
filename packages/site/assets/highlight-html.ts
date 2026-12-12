@@ -1,4 +1,4 @@
-import { numberCodeLines } from "./code-lines.ts"
+import { encode, numberCodeLines } from "./code-lines.ts"
 import {
   annotatedCodeLines,
   codeAnnotationAttribute,
@@ -13,15 +13,7 @@ import {
   projectedCodeBlocks,
   type ProjectedCodeBlock,
 } from "@docs-sdk-dev/node/internal/web-serving"
-import {
-  defaults,
-  encode,
-  highlight,
-  highlightLine,
-  pieceHtml,
-  tokenize,
-  type Piece,
-} from "./highlight.ts"
+import { defaults, highlight, highlightLine, pieceHtml, tokenize, type Piece } from "./highlight.ts"
 
 const attribute = (text: string) => encode(text).replaceAll('"', "&quot;")
 

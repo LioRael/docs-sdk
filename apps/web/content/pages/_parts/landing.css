@@ -5,6 +5,11 @@
   --landing-panel-padding: clamp(24px, 3vw, 48px);
 }
 
+.landing .landing-desktop-frame {
+  justify-self: end;
+  margin-inline-end: calc(-3% - var(--landing-desktop-gutter));
+}
+
 .landing :is(h2, p, ul, figure, pre) {
   margin: 0;
 }
@@ -190,6 +195,28 @@
   padding: 12px clamp(16px, 1.65vw, 30px);
   color: var(--landing-muted);
   font-size: clamp(12px, 0.95vw, 15px);
+}
+
+/* Reserve both tool widths so the links keep their row while the client starts. */
+@media (scripting: enabled) {
+  .landing-footer-tools > .appearance[hidden] {
+    display: inline-flex;
+    visibility: hidden;
+    gap: 6px;
+  }
+
+  .landing-footer-tools [data-docs-appearance-control]:empty {
+    min-block-size: 32px;
+    padding-inline: 30px;
+    font: 400 13px/16px var(--docs-typography-body);
+
+    &::before {
+      content: "System";
+    }
+    &:lang(zh)::before {
+      content: "跟随系统";
+    }
+  }
 }
 
 .landing-footer nav {

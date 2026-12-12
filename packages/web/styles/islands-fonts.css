@@ -1,12 +1,14 @@
+/* Separate the optional downloads from installed Inter faces so the local fallback
+   can be selected on first paint, even when a download finishes late. */
 @font-face {
-  font-family: Inter;
+  font-family: DocsInter;
   src: url("./fonts/islands/Inter.woff2") format("woff2");
   font-weight: 400 700;
   font-display: optional;
 }
 
 @font-face {
-  font-family: "Inter Tight";
+  font-family: DocsInterTight;
   src: url("./fonts/islands/Inter-Tight.woff2") format("woff2");
   font-weight: 400 700;
   font-display: optional;

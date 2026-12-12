@@ -3,16 +3,15 @@ import type { Manifest } from "./document-reader.js"
 import { DocsError } from "./model.js"
 import type { SearchEntry, SearchIndex, SearchQueryOptions, SearchResult } from "./search.js"
 
-export function acceptsSearchEntry(entry: SearchEntry, options: SearchQueryOptions) {
-  return (
+export function searchEntryFilter(options: SearchQueryOptions) {
+  const filters = options.context && Object.entries(options.context)
+  return (entry: SearchEntry) =>
     (options.acceptDocument
       ? options.acceptDocument(entry.document)
-      : matchesCondition(entry.when, { ...entry.context, ...options.context })) &&
-    (!options.context ||
-      Object.entries(options.context).every(
-        ([key, value]) => !(key in entry.context) || entry.context[key] === value,
-      ))
-  )
+      : entry.when === undefined ||
+        matchesCondition(entry.when, { ...entry.context, ...options.context })) &&
+    (!filters ||
+      filters.every(([key, value]) => !(key in entry.context) || entry.context[key] === value))
 }
 
 export function searchEntryResult(
@@ -30,18 +29,26 @@ export function searchEntryResult(
   }
 }
 
+function matchesManifest(value: unknown, entries: number): value is SearchIndex {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "schemaVersion" in value &&
+    value.schemaVersion === 1 &&
+    "entries" in value &&
+    Array.isArray(value.entries) &&
+    value.entries.length === entries
+  )
+}
+
 export async function readPublishedSearchIndex(publication: {
   manifest: Manifest
   readText(path: string): Promise<string>
 }): Promise<SearchIndex> {
   const pointer = publication.manifest.search
   if (!pointer) return { schemaVersion: 1, entries: [] }
-  const value = JSON.parse(await publication.readText(pointer.path))
-  if (
-    value?.schemaVersion !== 1 ||
-    !Array.isArray(value.entries) ||
-    value.entries.length !== pointer.entries
-  )
+  const value: unknown = JSON.parse(await publication.readText(pointer.path))
+  if (!matchesManifest(value, pointer.entries))
     throw new DocsError(
       "DOCS_SEARCH_INVALID",
       "Published search index does not match its manifest.",

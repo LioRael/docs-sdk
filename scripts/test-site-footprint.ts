@@ -413,6 +413,10 @@ ${dimensions}export default defineConfig({ ${mixed ? "dimensions, " : ""}compone
       )
       const dist = join(project, "dist/site")
       const files = await tree(dist)
+      if (scenario === "minimal" || scenario === "markdown") {
+        assert.ok(files.some(([path]) => path.startsWith("assets/Inter-")))
+        assert.ok(!files.some(([path]) => path.startsWith("assets/Geist-")))
+      }
       const assets: Record<string, ReturnType<typeof size>> = Object.fromEntries(
         await Promise.all(
           files

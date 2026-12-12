@@ -649,14 +649,16 @@ export function discoverPages(
   options: { generated?: boolean } = {},
 ): PageDiscovery {
   const prefix = `${directory}/`
-  const pages: (DiscoveredPage & { order: number; folder: string; name: string })[] = []
+  const parentFolder = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")))
+  type Page = DiscoveredPage & { order: number; folder: string; name: string }
+  const pages: Page[] = []
   const metas = new Map<string, Meta & { source: string }>()
   const inputs = [...files]
   const foldersByFile = new Map<string, string>()
   for (const { path, source = path, text } of inputs) {
     if (!path.startsWith(prefix)) continue
     const local = path.slice(prefix.length)
-    const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
+    const folder = parentFolder(local)
     foldersByFile.set(source, folder)
     if (!/(?:^|\/)_?meta\.json$/.test(local)) continue
     const previous = metas.get(folder)
@@ -714,7 +716,7 @@ export function discoverPages(
       (!authored && !/(?:\.mdx?|\.doc\.json)$/.test(local))
     )
       continue
-    const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
+    const folder = parentFolder(local)
     const page = readPage(
       local,
       text,
@@ -771,52 +773,26 @@ export function discoverPages(
       )
     seen.set(key, page.file)
   }
-  // Folders, including ones that only hold other folders.
-  const folders = new Set<string>([""])
-  for (const page of pages)
-    for (
-      let path = page.folder;
-      path;
-      path = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""
-    )
-      folders.add(path)
+  // Index immediate children once. A page precedes a folder on a stable sort tie.
+  type Item = Page | { name: string; order: number; title: string }
+  const folders = new Map<string, Item[]>([["", []]])
+  for (const page of pages) {
+    for (let path = page.folder; !folders.has(path); path = parentFolder(path))
+      folders.set(path, [])
+    folders.get(page.folder)!.push(page)
+  }
+  for (const path of folders.keys()) {
+    if (!path) continue
+    const name = path.slice(path.lastIndexOf("/") + 1)
+    folders.get(parentFolder(path))!.push({ name, order: 0, title: name })
+  }
   const ordered: DiscoveredPage[] = []
   function visit(folder: string) {
-    type Item =
-      | { kind: "page"; name: string; order: number; title: string; page: DiscoveredPage }
-      | { kind: "folder"; name: string; order: number; title: string }
-    const items: Item[] = [
-      ...pages
-        .filter((page) => page.folder === folder)
-        .map((page) => ({
-          kind: "page" as const,
-          name: page.name,
-          order: page.order,
-          title: page.title,
-          page,
-        })),
-      ...[...folders]
-        .filter(
-          (path) =>
-            path && (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "") === folder,
-        )
-        .map((path) => ({
-          kind: "folder" as const,
-          name: path.slice(path.lastIndexOf("/") + 1),
-          order: 0,
-          title: path.slice(path.lastIndexOf("/") + 1),
-        })),
-    ]
-    const meta = metas.get(folder)
-    sortItems(items, meta)
+    const items = folders.get(folder)!
+    sortItems(items, metas.get(folder))
     for (const item of items) {
-      if (item.kind === "page") {
-        const {
-          order: _order,
-          folder: _folder,
-          name: _name,
-          ...page
-        } = item.page as DiscoveredPage & { order: number; folder: string; name: string }
+      if ("file" in item) {
+        const { order: _order, folder: _folder, name: _name, ...page } = item
         ordered.push(page)
       } else visit(folder ? `${folder}/${item.name}` : item.name)
     }
@@ -898,14 +874,14 @@ export function discoverPages(
     for (;;) {
       const layer = folderNavigation.get(folder)
       if (layer || !folder) return layer
-      folder = folder.slice(0, Math.max(0, folder.lastIndexOf("/")))
+      folder = parentFolder(folder)
     }
   }
   function sortItems<T extends { name: string; order: number; title: string }>(
     items: T[],
     meta?: Meta & { source: string },
     final = false,
-    authoredNames?: ReadonlySet<string>,
+    authored: readonly Item[] = [],
   ) {
     if (!meta?.pages?.length) {
       if (!final)
@@ -913,28 +889,26 @@ export function discoverPages(
       return
     }
     const ordering = meta.pages.filter((item) => typeof item === "string" || item.kind === "auto")
-    const listed = ordering.map((item) => (typeof item === "string" ? item : "..."))
-    if (new Set(listed).size !== listed.length)
+    const ranks = new Map(
+      ordering.map((item, index) => [typeof item === "string" ? item : "...", index]),
+    )
+    if (ranks.size !== ordering.length)
       fail("Duplicate name or automatic segment in folder navigation.", meta.source, {
         field: "pages",
       })
-    if (!options.generated || final)
-      for (const name of listed)
-        if (
-          name !== "..." &&
-          !authoredNames?.has(name) &&
-          !items.some((item) => item.name === name)
-        )
+    if (!options.generated || final) {
+      const names = new Set(items.map((item) => item.name))
+      for (const item of authored) names.add(item.name)
+      for (const name of ranks.keys())
+        if (name !== "..." && !names.has(name))
           fail(
             `${meta.source.split("/").at(-1)} lists ${name}, which is neither a page nor a folder here.`,
             meta.source,
             { field: "pages" },
           )
-    const auto = listed.indexOf("...")
-    const rank = (item: T) => {
-      const index = listed.indexOf(item.name)
-      return index === -1 ? (auto === -1 ? listed.length : auto) : index
     }
+    const auto = ranks.get("...") ?? -1
+    const rank = (item: T) => ranks.get(item.name) ?? (auto === -1 ? ranks.size : auto)
     const segment = ordering[auto]
     const sort = typeof segment === "object" && segment.kind === "auto" ? segment.sort : undefined
     items.sort(
@@ -948,39 +922,41 @@ export function discoverPages(
               ascending(left.title, right.title)),
     )
   }
-  function documentOrder(documents: readonly import("./model.js").Document[]) {
-    const navigations = [...metas].filter(([, meta]) => meta.pages?.length)
+  function documentOrder(documents: readonly Document[]) {
+    type Entry = { document: Document; authored?: Page; position: number }
+    const navigations = new Map<string, Entry[]>()
+    for (const [folder, meta] of metas) if (meta.pages?.length) navigations.set(folder, [])
     const files = new Map(pages.map((page) => [page.file, page]))
-    function authoredPage(document: import("./model.js").Document) {
+    const result = documents.map((document, position) => {
       const source = document.provenance[0]?.source ?? ""
       const instance = instances.get(document.key)
-      return instance?.file === source ? instance : files.get(source)
-    }
-    const result = documents.map((document) => {
-      const authored = authoredPage(document)
+      const authored = instance?.file === source ? instance : files.get(source)
       const directory = authored && scopeOf(authored.folder)
-      return directory !== undefined && directory !== document.identity.scope
-        ? { ...document, navigationDirectory: directory }
-        : document
+      if (directory !== undefined && directory !== document.identity.scope)
+        document = { ...document, navigationDirectory: directory }
+      if (navigations.size) {
+        const entry = { document, authored, position }
+        let folder = authored?.folder ?? document.identity.scope
+        for (;;) {
+          navigations.get(folder)?.push(entry)
+          if (!folder) break
+          folder = parentFolder(folder)
+        }
+      }
+      return document
     })
-    for (const [folder, meta] of navigations) {
+    for (const [folder, entries] of navigations) {
       const nodes = new Map<
         string,
-        { name: string; order: number; title: string; entries: typeof result }
+        { name: string; order: number; title: string; entries: Entry[] }
       >()
-      const positions: number[] = []
-      for (const [index, document] of result.entries()) {
-        const authored = authoredPage(document)
+      // A parent or child may already have moved these documents. Only reorder their current slots.
+      entries.sort((a, b) => a.position - b.position)
+      const positions = entries.map((entry) => entry.position)
+      for (const entry of entries) {
+        const { document, authored } = entry
         const actual = authored?.folder ?? document.identity.scope
-        const relative =
-          folder && actual === folder
-            ? ""
-            : folder
-              ? actual.startsWith(folder + "/")
-                ? actual.slice(folder.length + 1)
-                : undefined
-              : actual
-        if (relative === undefined) continue
+        const relative = folder ? actual.slice(folder.length + 1) : actual
         const name = relative.split("/")[0] || authored?.name || document.identity.id
         let node = nodes.get(name)
         if (!node) {
@@ -992,24 +968,16 @@ export function discoverPages(
           }
           nodes.set(name, node)
         }
-        positions.push(index)
-        node.entries.push(document)
+        node.entries.push(entry)
       }
       const order = [...nodes.values()]
-      const authoredNames = new Set(
-        pages.flatMap((page) => {
-          if (page.folder === folder) return [page.name]
-          const prefix = folder ? folder + "/" : ""
-          return page.folder.startsWith(prefix)
-            ? [page.folder.slice(prefix.length).split("/")[0]!]
-            : []
-        }),
-      )
-      sortItems(order, meta, true, authoredNames)
-      const sorted = order.flatMap((node) => node.entries)
-      positions.forEach((index, offset) => {
-        result[index] = sorted[offset]!
-      })
+      sortItems(order, metas.get(folder), true, folders.get(folder))
+      let offset = 0
+      for (const node of order)
+        for (const entry of node.entries) {
+          entry.position = positions[offset++]!
+          result[entry.position] = entry.document
+        }
     }
     return result
   }

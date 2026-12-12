@@ -24,6 +24,23 @@ function readThemeLabels(locale: string, labels?: ThemeLabelOverrides) {
   return read(locale)
 }
 
+// The browser includes the English defaults. Reuse the escaped overrides for each frozen label set.
+const clientScripts = new WeakMap<typeof englishLabels, string | null>()
+function clientLabelScript(labels: typeof englishLabels) {
+  let script = clientScripts.get(labels)
+  if (script === undefined) {
+    const keys = clientLabelKeys.filter((key) => labels[key] !== englishLabels[key])
+    script = keys.length
+      ? JSON.stringify(Object.fromEntries(keys.map((key) => [key, labels[key]]))).replaceAll(
+          "<",
+          "\\u003c",
+        )
+      : null
+    clientScripts.set(labels, script)
+  }
+  return script
+}
+
 type DimensionManifest = NonNullable<SitePageRenderInput["site"]["dimensionManifest"]>
 type PageModels = {
   editions: Editions<Document>
@@ -124,13 +141,6 @@ export function resolvePageState(
     // Sites can use a custom locale identifier outside BCP 47.
   }
   const labels = readThemeLabels(lang, site.labels)
-  const clientLabels = JSON.stringify(
-    Object.fromEntries(
-      clientLabelKeys
-        .filter((key) => !key.startsWith("exampleTrace") || labels[key] !== englishLabels[key])
-        .map((key) => [key, labels[key]]),
-    ),
-  )
   const byLocale = models.navigation
   const locale = pageLocale ?? ""
   let navigator = byLocale.get(locale)
@@ -166,7 +176,7 @@ export function resolvePageState(
     lang,
     direction,
     labels,
-    clientLabels,
+    clientLabels: clientLabelScript(labels),
     navigation,
     outline,
   }

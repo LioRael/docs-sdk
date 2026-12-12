@@ -1,4 +1,4 @@
-import { acceptsSearchEntry, searchEntryResult } from "./search-view.js"
+import { searchEntryFilter, searchEntryResult } from "./search-view.js"
 import type { Condition } from "./condition.js"
 import type { Context } from "./semantic.js"
 
@@ -40,6 +40,7 @@ export interface SearchResult extends Omit<SearchEntry, "terms" | "length" | "su
   subheading?: string
 }
 
+const camelBoundary = /(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u
 const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
 const segmenters = new Map<string, Intl.Segmenter>()
 
@@ -62,10 +63,10 @@ function segmenterFor(text: string, locale?: string) {
 /** Insert word boundaries for CJK prose before either search engine builds or queries its index. */
 export function segmentSearchText(text: string, locale?: string) {
   if (!cjk.test(text)) return text
-  return [...segmenterFor(text, locale).segment(text)]
-    .filter((part) => part.isWordLike)
-    .map((part) => part.segment)
-    .join(" ")
+  const words: string[] = []
+  for (const part of segmenterFor(text, locale).segment(text))
+    if (part.isWordLike) words.push(part.segment)
+  return words.join(" ")
 }
 
 /**
@@ -74,12 +75,13 @@ export function segmentSearchText(text: string, locale?: string) {
  */
 export function tokenize(text: string, locale?: string): string[] {
   const tokens: string[] = []
-  for (const [word] of segmentSearchText(text, locale).matchAll(/[\p{L}\p{N}]+/gu)) {
-    const parts = word.split(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u)
-    for (const token of parts.length > 1 ? [word, ...parts] : [word]) {
-      const lower = token.toLowerCase()
-      if (lower.length > 1 || cjk.test(lower)) tokens.push(lower)
-    }
+  function add(word: string) {
+    const lower = word.toLowerCase()
+    if (lower.length > 1 || cjk.test(lower)) tokens.push(lower)
+  }
+  for (const word of segmentSearchText(text, locale).match(/[\p{L}\p{N}]+/gu) ?? []) {
+    add(word)
+    if (camelBoundary.test(word)) for (const part of word.split(camelBoundary)) add(part)
   }
   return tokens
 }
@@ -167,9 +169,8 @@ export function matchedRanges(text: string, query: string, locale?: string): [nu
       const start = run.index + offset
       mark(word, start)
       let position = start
-      const parts = word.split(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u)
-      if (parts.length > 1)
-        for (const part of parts) {
+      if (camelBoundary.test(word))
+        for (const part of word.split(camelBoundary)) {
           mark(part, position)
           position += part.length
         }
@@ -191,21 +192,20 @@ export function matchedRanges(text: string, query: string, locale?: string): [nu
  */
 export function splitSearchIndex(index: SearchIndex): Map<string, SearchIndex> {
   const localeKey = index.localeDimension ?? "locale"
-  const locales = [
-    ...new Set(
-      index.entries.flatMap((entry) =>
-        entry.context[localeKey] ? [entry.context[localeKey]] : [],
-      ),
-    ),
-  ].sort()
-  if (locales.length < 2) return new Map()
-  const { frequency, count, average } = statistics(index)
+  const locales = new Set<string>()
+  for (const entry of index.entries) {
+    const locale = entry.context[localeKey]
+    if (locale) locales.add(locale)
+  }
+  if (locales.size < 2) return new Map()
+  const collection = index.collection ?? statistics(index.entries)
   return new Map(
-    locales.map((locale) => {
+    [...locales].sort().map((locale) => {
       const entries = index.entries.filter(
         (entry) => entry.context[localeKey] === undefined || entry.context[localeKey] === locale,
       )
-      const terms = new Set(entries.flatMap((entry) => Object.keys(entry.terms)))
+      const terms = new Set<string>()
+      for (const entry of entries) for (const term of Object.keys(entry.terms)) terms.add(term)
       return [
         locale,
         {
@@ -213,10 +213,10 @@ export function splitSearchIndex(index: SearchIndex): Map<string, SearchIndex> {
           entries,
           ...(index.localeDimension && { localeDimension: index.localeDimension }),
           collection: {
-            entries: count,
-            averageLength: average,
+            entries: collection.entries,
+            averageLength: collection.averageLength,
             frequency: Object.fromEntries(
-              [...terms].sort().map((term) => [term, frequency.get(term)!]),
+              [...terms].sort().map((term) => [term, collection.frequency[term]!]),
             ),
           },
         },
@@ -225,23 +225,15 @@ export function splitSearchIndex(index: SearchIndex): Map<string, SearchIndex> {
   )
 }
 
-function statistics(index: SearchIndex) {
-  if (index.collection)
-    return {
-      frequency: new Map(Object.entries(index.collection.frequency)),
-      count: index.collection.entries,
-      average: index.collection.averageLength,
-    }
-  const frequency = new Map<string, number>()
-  for (const entry of index.entries)
-    for (const term of Object.keys(entry.terms)) frequency.set(term, (frequency.get(term) ?? 0) + 1)
-  return {
-    frequency,
-    count: index.entries.length,
-    average:
-      index.entries.reduce((total, entry) => total + entry.length, 0) /
-      Math.max(1, index.entries.length),
-  }
+function averageLength(entries: SearchEntry[]) {
+  return entries.reduce((total, entry) => total + entry.length, 0) / Math.max(1, entries.length)
+}
+
+function statistics(entries: SearchEntry[]) {
+  const frequency = Object.create(null) as Record<string, number>
+  for (const entry of entries)
+    for (const term of Object.keys(entry.terms)) frequency[term] = (frequency[term] ?? 0) + 1
+  return { frequency, entries: entries.length, averageLength: averageLength(entries) }
 }
 
 export interface SearchQueryOptions {
@@ -281,17 +273,19 @@ function closest(
  */
 export function createSearch(index: SearchIndex) {
   const localeKey = index.localeDimension ?? "locale"
-  const { frequency, count, average } = statistics(index)
+  const { collection, entries } = index
+  const count = collection?.entries ?? entries.length
+  const average = collection?.averageLength ?? averageLength(entries)
   // Postings: the entries each word appears in, so a query scores only entries that share a word with it.
   const postings = new Map<string, number[]>()
-  for (const [position, entry] of index.entries.entries())
+  for (const [position, entry] of entries.entries())
     for (const term of Object.keys(entry.terms)) {
       const list = postings.get(term)
       if (list) list.push(position)
       else postings.set(term, [position])
     }
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
-  const vocabulary = [...frequency.keys()].sort()
+  const vocabulary = [...postings.keys()].sort()
   return {
     query(text: string, options: SearchQueryOptions = {}) {
       const terms = queryTerms(text, options.locale ?? options.context?.[localeKey])
@@ -336,10 +330,11 @@ export function createSearch(index: SearchIndex) {
         for (const term of group) {
           const positions = postings.get(term)
           if (!positions) continue
-          const df = frequency.get(term)!
+          // A full index already has the document frequency in the posting list.
+          const df = collection ? collection.frequency[term]! : positions.length
           const weight = expanded.get(term)! * Math.log(1 + (count - df + 0.5) / (df + 0.5))
           for (const position of positions) {
-            const entry = index.entries[position]!
+            const entry = entries[position]!
             const tf = entry.terms[term]!
             const score =
               (weight * (tf * 2.2)) / (tf + 1.2 * (0.25 + (0.75 * entry.length) / average))
@@ -350,10 +345,11 @@ export function createSearch(index: SearchIndex) {
           for (const [position, score] of best)
             scores.set(position, (scores.get(position) ?? 0) + score)
       }
+      const accepts = searchEntryFilter(options)
       const scored: { entry: SearchEntry; score: number }[] = []
       for (const position of [...scores.keys()].sort((left, right) => left - right)) {
-        const entry = index.entries[position]!
-        if (!acceptsSearchEntry(entry, options)) continue
+        const entry = entries[position]!
+        if (!accepts(entry)) continue
         const score = scores.get(position)!
         if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)) })
       }

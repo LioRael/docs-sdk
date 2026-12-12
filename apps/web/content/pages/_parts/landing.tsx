@@ -1,5 +1,6 @@
 import { renderLandingHero } from "@docs-sdk-dev/site/landing"
 import "@docs-sdk-dev/site/landing.css"
+import { ReaderSettingsLauncher } from "../../../site/reader-appearance/launcher.js"
 import "./landing.css"
 import "../../../site/landing-transition.css"
 
@@ -214,7 +215,10 @@ export function Landing(props: { language: keyof typeof copy }) {
             data-docs-appearance-preset="default"
             data-docs-appearance-eager=""
             hidden
-          />
+          >
+            <div data-docs-appearance-control />
+            <ReaderSettingsLauncher locale={props.language} />
+          </div>
         </div>
       </footer>
     </div>

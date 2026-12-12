@@ -1,13 +1,3 @@
-:where(html[data-docs-preset="default"]:not([data-docs-appearance-placement="hidden"]))
-  [data-docs-appearance-select]:not([hidden]):has(> [data-official-reader-settings]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.reader-settings-trigger {
-  display: inline-flex;
-  align-items: center;
-}
 .reader-settings-trigger:focus-visible {
   outline: 2px solid var(--docs-color-focus);
   outline-offset: 2px;

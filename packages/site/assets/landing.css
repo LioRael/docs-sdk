@@ -159,6 +159,7 @@
   }
 
   .landing-stage-desktop {
+    grid-template-columns: minmax(0, 1fr);
     --landing-desktop-gutter: clamp(18px, 2.55vw, 58px);
     padding-inline: var(--landing-desktop-gutter);
   }
@@ -172,11 +173,9 @@
 
   .landing-desktop-frame {
     display: block;
-    justify-self: safe center;
-    inline-size: min(
-      calc(100% + var(--landing-desktop-gutter) + clamp(10px, 6vw, 110px)),
-      calc(min(72svh, 960px) * 1904 / 1372)
-    );
+    box-sizing: border-box;
+    justify-self: center;
+    inline-size: min(100%, calc(min(72svh, 960px) * 1904 / 1372));
     aspect-ratio: 1904 / 1372;
     border: 1px solid #16261d;
     border-radius: 11px;
