@@ -1,0 +1,30 @@
+tests/official-ui-reference.spec.ts
+  s_88572ed025da8c::t_80dc030e46b140 61-74
+.changeset/slate-islands-default.md
+  s_88572ed025da8c::t_80dc030e46b140 1-6
+.changeset/compose-library-docs.md
+  s_88572ed025da8c::t_2c0d0f42241462 11
+tests/theme.test.ts
+  s_88572ed025da8c::t_80dc030e46b140 7,53-71
+  s_88572ed025da8c::t_dc8559c26f99e1 72
+apps/web/docs.config.ts
+  s_88572ed025da8c::t_2c0d0f42241462 56
+tests/theme.spec.ts
+  s_88572ed025da8c::t_80dc030e46b140 2,27-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a419870d57cf0d8d1fb830c718000fe7a101631",
+  "prompts": {},
+  "sessions": {
+    "s_88572ed025da8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a31-f260-7350-8c47-ec834a4cb9b4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
