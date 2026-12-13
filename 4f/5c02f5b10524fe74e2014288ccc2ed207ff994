@@ -1,0 +1,19 @@
+tests/fixtures/framework-api.snapshot.json
+  s_88572ed025da8c::t_b913683a02a38e 71,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4f5c02f5b10524fe74e2014288ccc2ed207ff994",
+  "prompts": {},
+  "sessions": {
+    "s_88572ed025da8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a31-f260-7350-8c47-ec834a4cb9b4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
