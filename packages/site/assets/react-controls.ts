@@ -62,6 +62,9 @@ export function mountDimensions(signal: AbortSignal) {
           choices.length
             ? createElement(DimensionSelect, {
                 label,
+                sidebarDimension: host.closest("[data-docs-islands-site] .docs-navigation-filters")
+                  ? name
+                  : undefined,
                 choices,
                 select: (value, source) =>
                   context.choose(

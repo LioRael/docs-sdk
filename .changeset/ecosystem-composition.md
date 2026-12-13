@@ -4,6 +4,7 @@
 "@docs-sdk-dev/site": minor
 "@docs-sdk-dev/web": minor
 "@docs-sdk-dev/solid": minor
+"@docs-sdk-dev/react": minor
 "@docs-sdk-dev/typescript": minor
 "create-docs-sdk": minor
 ---

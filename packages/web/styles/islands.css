@@ -128,6 +128,17 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       color: var(--muted);
       font-size: 12px;
     }
+    .docs-navigation-filters {
+      --islands-dimension-label-display: flex;
+      display: grid;
+      gap: 4px;
+
+      [data-docs-react-dimension],
+      [data-slot="select-trigger"] {
+        inline-size: 100%;
+        min-inline-size: 0;
+      }
+    }
     .docs-navigation-filters:not(:has(> :not([hidden], :empty))) {
       display: none;
     }
@@ -3681,7 +3692,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
-  :is(.bar, .docs-mobile-switchers, .docs-navigation-filters)
+  :is(.bar, .docs-mobile-switchers, .docs-navigation-filters, .docs-composition)
     :is(.docs-header-menu-trigger, [data-slot="select-trigger"], .docs-preference-fallback)::after {
     content: "";
     flex: none;
@@ -3699,7 +3710,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
-  :is(.bar, .docs-mobile-switchers, .docs-navigation-filters)
+  :is(.bar, .docs-mobile-switchers, .docs-navigation-filters, .docs-composition)
     :is(.docs-header-menu-trigger, [data-slot="select-trigger"])[aria-expanded="true"]::after {
     rotate: 180deg;
   }
@@ -4569,6 +4580,64 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       display: none;
     }
   }
+  :is(
+    .docs-composition:is([data-region="before"], [data-region="after"], [data-region="outline"]),
+    .docs-docked .docs-header-preferences
+  ) {
+    :is(.docs-header-select, .docs-header-menu):not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      inline-size: 100%;
+      min-inline-size: 0;
+      gap: 0;
+    }
+    [data-docs-segmented-control] {
+      inline-size: 100%;
+    }
+    :is([data-slot="select-trigger"], .docs-header-menu-trigger, .docs-preference-fallback):not(
+      [hidden]
+    ) {
+      display: flex;
+      inline-size: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  @media (width > /* islands mobile */ 760px) {
+    :is(
+        .docs-docked,
+        .docs-composition:is([data-region="before"], [data-region="after"], [data-region="outline"])
+      )
+      .search {
+      flex-basis: 100%;
+      inline-size: 100%;
+
+      > button[aria-haspopup="dialog"] {
+        display: flex;
+        inline-size: 100%;
+        min-block-size: 32px;
+        align-items: center;
+        justify-content: start;
+        gap: 8px;
+        padding-inline: 8px;
+        border: 0;
+        border-radius: var(--islands-control-radius);
+        background: var(--docs-color-surface);
+        font-size: 13px;
+
+        &:hover {
+          background: var(--islands-hover);
+        }
+      }
+      :is(.search-icon, .search-label-wide) {
+        display: inline;
+      }
+      .search-label {
+        display: none;
+      }
+    }
+  }
+
   .docs-composition {
     display: flex;
     align-items: center;
@@ -4595,26 +4664,12 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       padding: 0;
       border: 0;
     }
-    [data-slot="select-trigger"] {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 10px;
-      border: 0;
-      border-radius: var(--islands-control-radius);
-      box-shadow: none;
-      background: var(--docs-color-surface);
-      color: var(--fg);
-      font: 500 13px/20px var(--docs-typography-body);
-    }
-    [data-slot="select-trigger"]:is(:hover, :focus-visible, [aria-expanded="true"]) {
-      background: var(--islands-hover);
-    }
     &:is([data-region="before"], [data-region="after"], [data-region="outline"]) {
       --islands-dimension-label-display: flex;
-    }
-    &[data-region="before"] > .docs-header-menu {
-      width: 100%;
+
+      > div:has(> :is(.docs-header-select, .docs-header-menu, .search)) {
+        flex-basis: 100%;
+      }
     }
 
     > div {
@@ -4672,6 +4727,8 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       border: 0;
       background: none;
       .ui-header-actions {
+        flex-basis: 100%;
+        min-inline-size: 0;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -4679,9 +4736,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         margin: 0;
       }
       .docs-header-preferences {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
+        --islands-dimension-label-display: flex;
+        flex-basis: 100%;
+        display: grid;
+        gap: 4px;
       }
       .docs-product-sections {
         display: flex;

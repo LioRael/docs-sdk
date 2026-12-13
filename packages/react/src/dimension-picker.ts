@@ -30,6 +30,7 @@ import {
 } from "@docs-sdk-dev/web/dimension"
 import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
 import { useBoundContext, useContextSurface } from "./context.js"
+import { DimensionLabel } from "./dimension-label.js"
 import { DimensionSwitcher } from "./dimension-switcher.js"
 import { useContextValue } from "./runtime.js"
 
@@ -108,10 +109,12 @@ export function useDimensionBehavior(manifest: Manifest) {
 
 export function DimensionSelect({
   label,
+  sidebarDimension,
   choices,
   select,
 }: {
   label: string
+  sidebarDimension?: string
   choices: readonly DimensionSelectChoice[]
   select(value: string, source: string): void
 }): ReactNode {
@@ -128,6 +131,8 @@ export function DimensionSelect({
     createElement(
       SelectTrigger,
       { "aria-label": label, ...{ "data-docs-select-trigger": "" } },
+      sidebarDimension &&
+        createElement(DimensionLabel, { label, integration: sidebarDimension === "integration" }),
       createElement(SelectValue),
     ),
     createElement(

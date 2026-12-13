@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Locator } from "@playwright/test"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSite } from "@docs-sdk-dev/site/build"
@@ -140,6 +140,23 @@ test("a Site author composes navigation views and editions independently of thei
   }
 })
 
+async function expectFullWidth(control: Locator) {
+  await expect
+    .poll(() =>
+      control.evaluate((trigger) => {
+        const container = trigger.closest(".docs-composition, .docs-navigation-filters")!
+        const row = container.getBoundingClientRect()
+        const style = getComputedStyle(container)
+        const box = trigger.getBoundingClientRect()
+        return Math.max(
+          Math.abs(row.left + parseFloat(style.paddingLeft) - box.left),
+          Math.abs(row.right - parseFloat(style.paddingRight) - box.right),
+        )
+      }),
+    )
+    .toBeLessThan(1)
+}
+
 test("a docked Site keeps the active branch and conditional preferences in the drawer and sidebar", async ({
   browser,
 }) => {
@@ -197,7 +214,17 @@ test("a docked Site keeps the active branch and conditional preferences in the d
       ).toHaveCount(0)
       const rail = await page.locator(".ui-sidebar-rail").elementHandle()
       await page.getByText("Tablet", { exact: true }).filter({ visible: true }).click()
-      await expect(page.locator('[data-docs-switcher="runtime"]:visible')).toHaveCount(1)
+      const runtime = page.locator('[data-docs-switcher="runtime"]:visible').getByRole("combobox")
+      const segmented = page.locator("[data-docs-segmented-control]:visible")
+      await expect(runtime).toBeVisible()
+      await expect(runtime.locator(".islands-dimension-label")).toHaveText("Runtime")
+      await expect(runtime).toHaveCSS("padding-inline-start", "8px")
+      await expectFullWidth(runtime)
+      await expectFullWidth(segmented)
+      await runtime.click()
+      await expect(page.getByRole("option", { name: "Nightly" })).toBeVisible()
+      await page.keyboard.press("Escape")
+      await expect(runtime).toHaveAttribute("aria-expanded", "false")
       await page.getByRole("link", { name: "api", exact: true }).click()
       await expect(page).toHaveURL(/guide\/api\/\?ctx.platform=Tablet/)
       expect(await rail!.evaluate((node) => node.isConnected)).toBe(true)
@@ -252,6 +279,9 @@ test("React Site shares Islands controls across desktop, mobile and lazy search"
     await expect(page.locator('[data-docs-react-dimension="renderer"]')).toHaveCount(0)
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 820 })
+      await expect(selector.locator(".islands-dimension-label")).toBeVisible()
+      await expect(selector.locator(".islands-dimension-label")).toHaveText("Platform")
+      await expectFullWidth(selector)
       for (const control of [search, selector]) {
         await expect(control).toHaveCSS("border-radius", "10px")
         await expect(control).toHaveCSS("border-top-width", "0px")
