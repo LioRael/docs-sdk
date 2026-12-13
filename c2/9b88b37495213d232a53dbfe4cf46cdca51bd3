@@ -1,0 +1,27 @@
+apps/web/content/pages/site/authoring.md
+  s_8d22b912977cb2::t_7197f326bb5a50 24
+packages/site/docs/site/authoring.md
+  s_8d22b912977cb2::t_000bddb006e06b 19
+apps/web/docs.derivations.json
+  s_8d22b912977cb2::t_000bddb006e06b 1057
+packages/site/docs/zh-CN/site/authoring.md
+  s_8d22b912977cb2::t_000bddb006e06b 19
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_8d22b912977cb2::t_7197f326bb5a50 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c29b88b37495213d232a53dbfe4cf46cdca51bd3",
+  "prompts": {},
+  "sessions": {
+    "s_8d22b912977cb2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0940edbb-801f-4a87-9b94-849e131cc99a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
