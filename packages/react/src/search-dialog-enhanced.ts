@@ -63,6 +63,18 @@ export function ActiveSearchDialog(props: SearchDialogProps): ReactNode {
         {
           className: "search-dialog ui-search-dialog",
           initialFocus: () => document.getElementById(inputId),
+          // Match Site search before Command consumes Escape to clear a nonempty query.
+          onKeyDownCapture(event) {
+            if (
+              event.key !== "Escape" ||
+              event.nativeEvent.isComposing ||
+              event.target !== document.getElementById(inputId)
+            )
+              return
+            event.preventDefault()
+            event.stopPropagation()
+            setOpen(false)
+          },
         },
         createElement(DialogTitle, null, label),
         createElement(

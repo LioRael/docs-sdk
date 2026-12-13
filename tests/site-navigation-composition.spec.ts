@@ -290,6 +290,7 @@ for (const renderer of ["solid", "react"] as const)
             await expect(page.locator("[data-docs-search-loading]")).toHaveCount(0)
             const field = page.locator('[data-slot="command-input"]:visible')
             await expect(field).toBeFocused()
+            if (attempt === 0) await field.fill("Settings")
             await page.keyboard.press("Escape")
             await expect(field).toHaveCount(0)
           }
