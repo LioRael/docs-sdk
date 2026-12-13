@@ -52,8 +52,14 @@ export default defineConfig({
   ),
   site: {
     theme: {
-      navigationPreset: "products",
+      palette: "green",
+      tokens: { colors: { focus: { light: "#204fd6", dark: "#a8bbff" } } },
       chrome: {
+        tree: { view: "products", depth: 2 },
+        regions: {
+          brand: [{ view: "products", presentation: "brand" }],
+          primary: [{ view: "products", depth: 1, presentation: "tabs" }],
+        },
         selectors: ["locale", "framework", "integration"],
         footer: "hidden",
         selectorStyle: defaultSelectorStyle,

@@ -17,7 +17,7 @@ for (const renderer of ["solid", "react"] as const) {
       await writeFile(
         resolve(root, "docs.config.ts"),
         `export default {
-          site: { renderer: "${renderer}" },
+          site: { renderer: "${renderer}", theme: { chrome: { selectors: ["mode"] } } },
           dimensions: { mode: { kind: "preference", label: "Mode", values: ["basic", "async"], default: "basic" } },
         }`,
       )
@@ -111,16 +111,6 @@ presentation:
         resolve(root, "content/pages/install-quiet.mdx"),
         '---\npresentation: { motion: false }\n---\n\n# Package commands without motion\n\n<PackageInstall packages="@docs-sdk-dev/site" />\n',
       )
-      if (renderer === "solid") {
-        await mkdir(resolve(root, "site"))
-        await writeFile(
-          resolve(root, "site/theme.tsx"),
-          `import { defineTheme } from "@docs-sdk-dev/solid/theme"
-export default defineTheme({ slots: {
-  "navigation.filters": ({ dimensionControls }) => dimensionControls?.("navigation.filters", "mode"),
-} })`,
-        )
-      }
       await buildSite(root)
       server = await servePreview(root, { host: "127.0.0.1", port: 0 })
       await page.emulateMedia({ reducedMotion: "no-preference" })

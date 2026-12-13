@@ -78,9 +78,62 @@ export default function Example() {
 
 用 `entry` 通配模式及 `exclude` 筛选文件，用 `select` 选择导出，用 `classify` 识别工厂生成的组件，用 `map` 指定稳定的 ID 与标题。可按 `components/forms` 和 `components/layout` 等作用域分组，在各组设置 `catalog: false`，共同使用 `componentCatalog("components")` 视图。若组件接受任意 HTML 属性，可用 `props: "local"` 只列出项目中声明的属性，也可用 `props: { Badge: ["label"] }` 指定属性名。
 
-用 `from` 传入自己的组件数据源。设置 `storybook: { index: "stories/index.json", url: "https://stories.example.org/" }`，为 `componentPath` 与声明路径一致的 Story 生成链接。设置 `registry: "registry.json"` 按文件路径显示对应的 shadcn 条目。这两种输入都不会执行 Story 或安装组件。
+用 `from` 接入自定义组件源。`componentReference` 适合已逐条维护示例和无障碍说明的 Solid 集合。要从公开导出自动生成参考页，请用 `componentDocs`。
 
-用 `templateConfig` 统一调整章节顺序，用 `overrides.Badge.sections` 修改单个组件，用 `extendTemplate(componentDocsTemplate, …)` 增加章节。通过 `template` 替换完整模板，或用 Markdown、JSON、TS、TSX 编写对应文档。删除或重命名导出后重新构建，检查目录、Markdown 及清单是否还包含旧路由。
+## 让 React 和 Solid 共享组件标识 [#share-component-identities-across-react-and-solid]
+
+当导入、属性或示例随框架变化时，在站点声明版本维度，并在导航中显示它。这里使用 `renderer`，可以换成项目自己的名字。
+
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: { renderer: { values: ["solid", "react"], default: "solid" } },
+  site: { theme: { navigationPreset: "sidebar", chrome: { selectors: ["renderer"] } } },
+})
+```
+
+如果工作区中的包名是 `@kit/solid` 和 `@kit/react`，且各自在依赖或对等依赖中声明了唯一的对应运行时，可用 `componentDocs({ framework: { dimension: "renderer" } })`。相同包族、相同公开子路径、相同导出名的组件共享一个 ID。每个包分别提供自己的 `badge.example.tsx`。在目录中切换版本，检查安装命令、属性表、示例和源文件。只在一个框架中存在的组件仅发布对应版本。
+
+若包名无关或依赖不明确，请指定入口。下面把 React 的 `StatusBadge` 与 Solid 的 `Badge` 对应到 `badge`，并在预览后插入包名。显式配对时，相同 ID 会合并为不同版本。对于同名但含义不同的组件，在 `map` 中返回不同 ID。
+
+```ts title="content/extensions/components.extension.ts"
+import { markdown } from "@docs-sdk-dev/core"
+import { extendTemplate } from "@docs-sdk-dev/core/authoring"
+import { componentDocs, componentDocsTemplate } from "@docs-sdk-dev/typescript/component-docs"
+
+export default componentDocs({
+  framework: {
+    dimension: "renderer",
+    solid: { packageJson: "packages/solid/package.json" },
+    react: {
+      packageJson: "packages/react/package.json",
+      map: ({ name }) => (name === "StatusBadge" ? { id: "badge", title: "Badge" } : {}),
+      overrides: { StatusBadge: { sections: { usage: { title: "React import" } } } },
+    },
+  },
+  template: extendTemplate(componentDocsTemplate, {
+    id: "library",
+    source: "content/extensions/components.extension.ts",
+    order: ["preview", "support", "props"],
+    sections: [
+      {
+        id: "support",
+        title: "Package",
+        build: ({ data }) => (data.packageName ? markdown(data.packageName) : null),
+      },
+    ],
+  }),
+})
+```
+
+用 `templateConfig` 设置共享章节顺序，使用 `overrides.Badge.sections` 单独修改章节。框架覆写优先于通用覆写，`editions` 中的覆写最后应用。用 `template` 替换完整模板，或用 Markdown、JSON、TS、TSX 编写对应文档。重命名或删除导出后再次构建，检查目录、Markdown 和清单中是否还存在旧路由。
+
+## 关联 Storybook 和 shadcn [#connect-storybook-and-shadcn]
+
+在 `componentDocs` 中设置 `storybook: { index: "stories/index.json", url: "https://stories.example.org/", examples: { "badge--default": "badge-demo" } }`。`componentPath` 与声明路径匹配时生成链接。`examples` 可选，它将 Story ID 关联到已注册的 Docs SDK 示例。一个源文件导出多个组件时，用组件的 `overrides` 显式指定示例。构建过程不会加载或运行 Story 模块。
+
+`registry: "registry.json"` 按文件路径关联条目及依赖。若已在 HTTPS 目录发布各条目的 JSON，设置 `registry: { index: "registry.json", url: "https://example.org/r/" }`，即可显示对应的 shadcn 安装命令。构建不会安装条目。
 
 ## 为重复页面定义结构 [#give-repeated-pages-a-structure]
 

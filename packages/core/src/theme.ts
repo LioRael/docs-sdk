@@ -153,7 +153,7 @@ export const themeChromeChoices = {
 
 export type ChromeRegion =
   "brand" | "primary" | "actions" | "before" | "after" | "article" | "outline"
-export type ChromeItem =
+export type ChromeItem = { when?: Readonly<Record<string, string>> } & (
   | {
       dimension: string
       presentation?: "picker" | "links" | "tabs" | "segmented" | "list"
@@ -162,13 +162,14 @@ export type ChromeItem =
     }
   | {
       view: string
-      presentation?: "tree" | "picker" | "links" | "tabs" | "list"
+      presentation?: "tree" | "picker" | "brand" | "links" | "tabs" | "segmented" | "list"
       label?: string
       depth?: number
     }
   | { href: string; label: string; icon?: string }
   | { action: "search" | "repository" | "quickstart" }
   | { component: string }
+)
 
 function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
   const root = "site.theme.chrome.regions"
@@ -190,6 +191,7 @@ function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
         "dimension",
         "presentation",
         "showSingle",
+        "when",
         "label",
         "view",
         "depth",
@@ -198,6 +200,12 @@ function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
         "action",
         "component",
       ])
+      if (item.when !== undefined) {
+        checkFields(item.when, field + ".when", Object.keys(item.when ?? {}))
+        for (const [name, value] of Object.entries(item.when))
+          if (!name.trim() || typeof value !== "string" || !value.trim())
+            invalid(field + ".when", "expected dimension names and values")
+      }
       const keys = ["dimension", "view", "href", "action", "component"].filter((k) =>
         Object.hasOwn(item, k),
       )
@@ -208,7 +216,7 @@ function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
       if (item.label !== undefined && typeof item.label !== "string")
         invalid(field, "expected a label")
       if (key === "href") {
-        checkFields(item, field, ["href", "label", "icon"])
+        checkFields(item, field, ["when", "href", "label", "icon"])
         if (
           !item.label?.trim() ||
           /[\u0000-\u0020\\]/.test(value) ||
@@ -218,22 +226,24 @@ function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
         if (item.icon !== undefined && typeof item.icon !== "string")
           invalid(field, "expected an icon name")
       } else if (key === "action") {
-        checkFields(item, field, ["action"])
+        checkFields(item, field, ["when", "action"])
         choice(value, ["search", "repository", "quickstart"], "chrome.regions." + region)
         if (actions.has(value)) invalid(field, "duplicate action")
         actions.add(value)
-      } else if (key === "component") checkFields(item, field, ["component"])
+      } else if (key === "component") checkFields(item, field, ["when", "component"])
       else if (key === "view") {
-        checkFields(item, field, ["view", "presentation", "label", "depth"])
+        if (item.presentation === "brand" && (region !== "brand" || index !== 0 || item.when))
+          invalid(field, "a brand switcher must start the brand region and remain available")
+        checkFields(item, field, ["when", "view", "presentation", "label", "depth"])
         if (item.depth !== undefined && (!Number.isSafeInteger(item.depth) || item.depth < 0))
           invalid(field, "expected a nonnegative depth")
         choice(
           item.presentation,
-          ["picker", "links", "tree", "tabs", "list"],
+          ["picker", "brand", "links", "tree", "tabs", "segmented", "list"],
           "chrome.regions." + region,
         )
       } else {
-        checkFields(item, field, ["dimension", "presentation", "label", "showSingle"])
+        checkFields(item, field, ["when", "dimension", "presentation", "label", "showSingle"])
         if (item.showSingle !== undefined && typeof item.showSingle !== "boolean")
           invalid(field, "expected a boolean")
         choice(
@@ -315,17 +325,7 @@ const builtInPresets = new Map<string, ThemeTokens>([
   [
     "default",
     {
-      colors: {
-        canvas: { light: "#ffffff", dark: "#151715" },
-        surface: { light: "#e7e9e5", dark: "#323632" },
-        elevated: { light: "#f5f6f4", dark: "#202320" },
-        text: { light: "#1d211e", dark: "#f4f6f3" },
-        muted: { light: "#4d534e", dark: "#bec6be" },
-        border: { light: "#d7dad5", dark: "#424842" },
-        control: { light: "#737b73", dark: "#a1a9a1" },
-        accent: { light: "#345344", dark: "#c5d9c8" },
-        onAccent: { light: "#ffffff", dark: "#151715" },
-      },
+      ...paletteTokens({ palette: "slate" }),
       typography: {
         body: "DocsInter,Inter,ui-sans-serif,system-ui,sans-serif",
         heading: 'DocsInterTight,"Inter Tight",DocsInter,Inter,ui-sans-serif,system-ui,sans-serif',
@@ -353,11 +353,6 @@ const builtInPresets = new Map<string, ThemeTokens>([
       },
       spacing: { pageInset: "24px", sectionGap: "32px", paragraphGap: "12px" },
       shape: { panelRadius: "14px" },
-      code: {
-        background: { light: "#edefea", dark: "#323632" },
-        header: { light: "#edefea", dark: "#323632" },
-        border: { light: "#edefea", dark: "#323632" },
-      },
     },
   ],
   [
@@ -585,6 +580,9 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
           },
         }
       : undefined,
+    presets.get(preset),
+    preset === "uisdk" ? undefined : themeTokens,
+    paletteTokens(config),
     contrast === "increased"
       ? {
           colors: {
@@ -593,9 +591,6 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
           },
         }
       : undefined,
-    presets.get(preset),
-    preset === "uisdk" ? undefined : themeTokens,
-    paletteTokens(config),
     config.tokens,
   ]
   function resolve(scheme: Scheme): Values {

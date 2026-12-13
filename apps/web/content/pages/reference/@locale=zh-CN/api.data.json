@@ -19843,6 +19843,82 @@
       ],
       "from": "Brand seed in #rrggbb. Explicit color tokens take precedence.",
       "value": "以 #rrggbb 格式指定品牌色。显式指定的颜色令牌优先。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-sources/TokenAdapter"],
+      "from": "Convert a captured file to a DTCG token tree. Return undefined for built-in readers.",
+      "value": "将采集的文件转换为 DTCG 令牌树。返回 undefined 时使用内置读取器。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-content-playground/PreviewSlotProps::property:parts"
+      ],
+      "from": "Workspace only. Render each part once instead of rendering children.",
+      "value": "仅用于工作区。使用 parts 时，每个部分渲染一次，并跳过 children。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-content-preview/PreviewOptions::property:load.connectedHost"
+      ],
+      "from": "Scoped styles need a connected host while their fallback remains readable.",
+      "value": "作用域样式需要已连接的宿主，其回退内容仍可阅读。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-content-preview/PreviewOptions::property:load.hydration"
+      ],
+      "from": "Registered trusted adapter identity, paired with real server markup by the host.",
+      "value": "已注册的受信任适配器标识，由宿主与真实的服务端标记配对。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-content-preview/PreviewOptions::property:group().controls.trace"
+      ],
+      "from": "Whether the Site preview offers a scoped event trace.",
+      "value": "Site 预览是否提供限定范围的事件跟踪。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-content-preview/PreviewOptions::property:group().controls.fixed"
+      ],
+      "from": "Props the example passes that no control edits; the playground passes them as they are.",
+      "value": "示例传入但没有控件编辑的属性；演练场按原样传递它们。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-content-preview/mountPreview"],
+      "from": "Mount the Site workspace on a client-owned element. Dispose before changing variants or leaving the page.",
+      "value": "将 Site 工作区挂载到客户端管理的元素上。切换变体或离开页面前，请调用返回的清理函数。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/ComponentDocsOptions::property:registry.url"
+      ],
+      "from": "HTTPS directory containing the published item JSON files.",
+      "value": "用于存放已发布条目 JSON 文件的 HTTPS 目录。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocs::property:().options.registry.url"
+      ],
+      "from": "HTTPS directory containing the published item JSON files.",
+      "value": "用于存放已发布条目 JSON 文件的 HTTPS 目录。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-navigation/navigationBands"],
+      "from": "Choose sibling sets independently. No role or view name determines a level.",
+      "value": "独立选择各组同级节点。层级由配置决定，与角色和视图名称无关。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-playground/mountPlayground"],
+      "from": "Bind one trusted island to editable props. The host owns its fallback, controls and layout.",
+      "value": "将一个受信任的交互组件绑定到可编辑属性。宿主负责回退内容、控件和布局。"
     }
   ]
 }

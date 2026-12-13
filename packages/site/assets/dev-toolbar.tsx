@@ -9,9 +9,10 @@ import {
 import { placeSiteAppearance } from "./appearance-placement.ts"
 import {
   palettes,
-  paletteTokens,
+  type ThemeConfig,
   resolveTheme,
   themeChromeAttributes,
+  themeChromeChoices,
   type SiteThemeChrome,
 } from "@docs-sdk-dev/core/theme"
 import { Select } from "./control-select.ts"
@@ -46,7 +47,7 @@ import { Textarea } from "@ui-sdk/solid/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip"
 import { Toolbar, ToolbarButton } from "@ui-sdk/solid/toolbar"
 
-type Fields = { values: Record<string, string>; editable: string[] }
+type Fields = { values: Record<string, string>; editable: string[]; theme: ThemeConfig }
 type Source = Fields & { file: string; source: string; revision: string; preview?: string }
 type PreviewResult = Fields
 type EditorView = "theme" | "configuration" | "source"
@@ -71,6 +72,7 @@ const themes = [
 ]
 const defaultValues: Record<string, string> = {
   preset: "default",
+  density: "comfortable",
   appearance: "system",
   header: "sidebar",
   mobileOutline: "pinned",
@@ -86,38 +88,50 @@ const defaultValues: Record<string, string> = {
   search: "on",
 }
 const themeInputs = [
-  { key: "accent", label: "Brand color" },
-  { key: "neutral", label: "Neutral tint" },
-  { key: "canvas", label: "Canvas" },
-  { key: "elevated", label: "Sidebar & TOC" },
-  { key: "surface", label: "Control fill" },
-  { key: "radius", label: "Panel radius" },
+  { key: "accent", label: "Brand color", color: true },
+  { key: "neutral", label: "Neutral tint", color: true },
+  { key: "canvas", label: "Canvas · light", color: true },
+  { key: "darkCanvas", label: "Canvas · dark", color: true },
+  { key: "elevated", label: "Panels · light", color: true },
+  { key: "darkElevated", label: "Panels · dark", color: true },
+  { key: "surface", label: "Controls · light", color: true },
+  { key: "darkSurface", label: "Controls · dark", color: true },
+  { key: "bodySize", label: "Body size", color: false },
+  { key: "contentWidth", label: "Content width", color: false },
+  { key: "sidebarWidth", label: "Sidebar width", color: false },
+  { key: "gap", label: "Column gap", color: false },
+  { key: "radius", label: "Panel radius", color: false },
+  { key: "duration", label: "Motion duration", color: false },
 ] as const
-function palettePreview(values: Record<string, string | undefined>) {
-  const { accent, neutral } = values
-  const seed = accent ?? Object.entries(palettes).find(([key]) => key === values.palette)?.[1]
-  const color = (value?: string) => (value && /^#[a-f0-9]{6}$/i.test(value) ? value : undefined)
-  if (!color(seed) && !color(neutral)) return ""
-  const { colors, code } = paletteTokens({ accent: color(seed), neutral: color(neutral) })
-  const vars = (scheme: "light" | "dark") =>
-    Object.entries({ ...colors, ...(code?.background ? { block: code.background } : {}) })
-      .map(([key, value]) => {
-        const name =
-          key === "block"
-            ? "--docs-code-background"
-            : "--docs-color-" + key.replace(/[A-Z]/g, (l) => "-" + l.toLowerCase())
-        const css = typeof value === "string" ? value : value[scheme]
-        if (key === "block")
-          return ["background", "border", "header"]
-            .map((part) => "--docs-code-" + part + ":" + css + ";")
-            .join("")
-        return name + ":" + css + ";"
-      })
-      .join("")
-  return `:root{${vars("light")}}:root[data-docs-theme="dark"]{${vars("dark")}}@media(prefers-color-scheme:dark){:root:not([data-docs-theme="light"]){${vars("dark")}}}`
+
+function themeInputDefaults(config: ThemeConfig) {
+  const { light, dark } = resolveTheme(config)
+  const seed =
+    config.accent ??
+    (config.palette
+      ? palettes[config.palette]
+      : config.preset === "uisdk"
+        ? light.colors.accent
+        : palettes.slate)
+  return {
+    accent: seed,
+    neutral: config.neutral ?? seed,
+    canvas: light.colors.canvas,
+    darkCanvas: dark.colors.canvas,
+    surface: light.colors.surface,
+    darkSurface: dark.colors.surface,
+    elevated: light.colors.elevated,
+    darkElevated: dark.colors.elevated,
+    bodySize: light.typography.bodySize,
+    contentWidth: light.layout.contentWidth,
+    sidebarWidth: light.layout.sidebarWidth,
+    gap: light.layout.columnGap,
+    radius: light.shape.panelRadius,
+    duration: light.motion.duration,
+  }
 }
+
 const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches
-const publishedBrand = document.documentElement.hasAttribute("data-docs-brand")
 const publishedPreset = document.documentElement.dataset.docsPreset ?? "default"
 const publishedAppearance = document.documentElement.dataset.docsTheme
 let previewAppearance = publishedAppearance
@@ -148,16 +162,21 @@ const publishedChrome: SiteThemeChrome = {
 }
 const publishedTitle = document.querySelector(".bar .brand")?.textContent
 
-const themeDefaults = new Map(
-  themes.map(({ value }) => [value, resolveTheme({ preset: value }).light]),
-)
-
 const choiceFields = [
   {
     key: "preset",
     group: "theme",
     label: "Active theme",
     items: themes.map(({ value, label }) => [value, label] as const),
+  },
+  {
+    key: "density",
+    group: "theme",
+    label: "Density",
+    items: [
+      ["comfortable", "Comfortable"],
+      ["compact", "Compact"],
+    ],
   },
   {
     key: "palette",
@@ -555,7 +574,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   let previewVersion = 0
   let previewTimer: ReturnType<typeof setTimeout> | undefined
   let previewRequest: Promise<void> | undefined
-  let draftStyle: HTMLStyleElement | undefined
+  const [inputDefaults, setInputDefaults] = createSignal(themeInputDefaults({}))
   let frame!: HTMLDivElement
   let docking!: HTMLDivElement
   let expandedPanel!: HTMLDivElement
@@ -842,7 +861,6 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     if (!notice().startsWith("Saved.")) return
     const build = (event as CustomEvent<{ type: string; message?: string }>).detail
     if (build.type === "built") {
-      draftStyle?.remove()
       setNotice("Saved.")
     } else if (build.type === "failed") {
       setNotice("")
@@ -870,9 +888,12 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     setSource(latest)
     setDraft(latest.preview ?? latest.source)
     setSiteEdits({})
-    setFields(
-      latest.preview ? await request<Fields>("config-fields", { source: latest.preview }) : latest,
-    )
+    const current = latest.preview
+      ? await request<Fields>("config-fields", { source: latest.preview })
+      : latest
+    setFields(current)
+    if (themes.some((item) => item.value === (current.theme.preset ?? "default")))
+      setInputDefaults(themeInputDefaults(current.theme))
   }
   async function openInspection(trigger: HTMLElement) {
     returnFocus = trigger
@@ -943,17 +964,6 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     setError("")
     setNotice("")
     schedulePreview()
-    const colors = ["canvas", "elevated", "surface"].flatMap((key) =>
-      /^#[a-f0-9]{6}$/i.test(edits[key] ?? "") ? [`--docs-color-${key}:${edits[key]};`] : [],
-    )
-    const radius = /^\d{1,2}px$/.test(edits.radius ?? "")
-      ? `--docs-shape-panel-radius:${edits.radius};`
-      : ""
-    draftStyle ??= document.createElement("style")
-    draftStyle.textContent =
-      palettePreview({ ...fields()?.values, ...edits }) +
-      `:root{${radius}}:root[data-docs-theme="light"]{${colors.join("")}}@media(prefers-color-scheme:light){:root:not([data-docs-theme="dark"]){${colors.join("")}}}`
-    if (!draftStyle.isConnected) document.head.append(draftStyle)
   }
   function setField(field: string, value: string | null) {
     if (value === null) return
@@ -966,12 +976,57 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     }
     const baseline = fields()
     if (!baseline) return
+    if (field === "palette" && (siteEdits().accent || baseline.values.accent)) {
+      editSettings({ ...siteEdits(), accent: null, palette: value })
+      return
+    }
     const values = { ...baseline.values, ...siteEdits(), [field]: value }
     setDraftValue(field, value, baseline.values[field] ?? layoutDefault(field) ?? "")
     if (field === "preset") setActiveTheme(value)
     void showPreview({ values })
   }
-  async function patchSite(sourceText: string, edits: Record<string, string>) {
+  function editSettings(edits: Record<string, string | null>) {
+    const current = draft()
+    void run(async () => {
+      const source = await patchSite(current, edits)
+      const next = await request<Fields>("config-fields", { source })
+      setDraft(source)
+      setFields(next)
+      setSiteEdits({})
+      await previewDraft()
+      await showPreview(next)
+    })
+  }
+
+  function restoreDefaults() {
+    const keys = Object.keys(fields()?.values ?? {}).filter((key) => key !== "title")
+    const edits: Record<string, string | null> = Object.fromEntries(keys.map((key) => [key, null]))
+    const title = siteEdits().title
+    if (title !== undefined) edits.title = title
+    editSettings(edits)
+  }
+
+  function exportTheme() {
+    const current = draft()
+    const edits = siteEdits()
+    void run(async () => {
+      const source = await patchSite(current, edits)
+      const { theme } = await request<Fields>("config-fields", { source })
+      resolveTheme(theme)
+      const config =
+        'import { defineConfig } from "@docs-sdk-dev/site/config"\n\nexport default defineConfig(' +
+        JSON.stringify({ site: { theme } }, null, 2) +
+        ")\n"
+      const link = document.createElement("a")
+      link.href = URL.createObjectURL(new Blob([config], { type: "text/plain;charset=utf-8" }))
+      link.download = "docs.config.ts"
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+      setNotice("Exported docs.config.ts.")
+      await previewDraft()
+    })
+  }
+  async function patchSite(sourceText: string, edits: Record<string, string | null>) {
     let candidate = sourceText
     for (const [field, value] of Object.entries(edits)) {
       const patched = await request<{ source: string }>("config-field", {
@@ -1033,72 +1088,38 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       space.replaceWith(bar)
     }
   }
-  async function showPreview(result: Pick<PreviewResult, "values">) {
+  async function showPreview(result: Pick<PreviewResult, "values"> & { theme?: ThemeConfig }) {
     const version = ++previewVersion
     const root = document.documentElement
-    const preset = result.values.preset ?? publishedPreset
-    const appearance = result.values.appearance ?? publishedAppearance
-    const chrome = themeChromeAttributes({
-      search: (result.values.search as SiteThemeChrome["search"]) ?? publishedChrome.search,
-      appearance:
-        (result.values.appearancePlacement as SiteThemeChrome["appearance"]) ??
-        publishedChrome.appearance,
-      header: (result.values.header as SiteThemeChrome["header"]) ?? publishedChrome.header,
-      footer: (result.values.footer as SiteThemeChrome["footer"]) ?? publishedChrome.footer,
-      mobileFooter:
-        (result.values.mobileFooter as SiteThemeChrome["mobileFooter"]) ??
-        publishedChrome.mobileFooter,
-      footerAgentResources:
-        (result.values.footerAgentResources as SiteThemeChrome["footerAgentResources"]) ??
-        publishedChrome.footerAgentResources,
-      mobileOutline:
-        (result.values.mobileOutline as SiteThemeChrome["mobileOutline"]) ??
-        publishedChrome.mobileOutline,
-      sections: (result.values.sections as SiteThemeChrome["sections"]) ?? publishedChrome.sections,
-      scrollToTop:
-        (result.values.scrollToTop as SiteThemeChrome["scrollToTop"]) ??
-        publishedChrome.scrollToTop,
-      openAsMarkdown:
-        (result.values.openAsMarkdown as SiteThemeChrome["openAsMarkdown"]) ??
-        publishedChrome.openAsMarkdown,
-      titleNavigation:
-        (result.values.titleNavigation as SiteThemeChrome["titleNavigation"]) ??
-        publishedChrome.titleNavigation,
-      bottomNavigation:
-        (result.values.bottomNavigation as SiteThemeChrome["bottomNavigation"]) ??
-        publishedChrome.bottomNavigation,
-      selectorStyle:
-        (result.values.selectorStyle as SiteThemeChrome["selectorStyle"]) ??
-        publishedChrome.selectorStyle,
-      headingAnchors:
-        (result.values.headingAnchors as SiteThemeChrome["headingAnchors"]) ??
-        publishedChrome.headingAnchors,
-    })
+    const original = untrack(source)?.values
+    const setting = (key: string, fallback?: string) =>
+      result.values[key] ?? (original?.[key] === undefined ? fallback : undefined)
+    const preset = setting("preset", publishedPreset) ?? "default"
+    const appearance = setting("appearance", publishedAppearance)
+    const chrome = themeChromeAttributes(
+      Object.fromEntries(
+        (Object.keys(themeChromeChoices) as (keyof typeof themeChromeChoices)[]).map((key) => [
+          key,
+          setting(key === "appearance" ? "appearancePlacement" : key, publishedChrome[key]),
+        ]),
+      ),
+    )
     const switchLayout =
       root.dataset.docsPreset !== preset ||
       Object.entries(chrome).some(([name, value]) => root.getAttribute(name) !== (value ?? null))
     const reading = switchLayout ? capturePreviewReading() : undefined
-    const colors = ["canvas", "elevated", "surface"].flatMap((key) =>
-      /^#[a-f0-9]{6}$/i.test(result.values[key] ?? "")
-        ? [`--docs-color-${key}:${result.values[key]};`]
-        : [],
-    )
-    const radius = /^\d{1,2}px$/.test(result.values.radius ?? "")
-      ? `--docs-shape-panel-radius:${result.values.radius};`
-      : ""
+    const settings = result.theme ?? untrack(fields)?.theme
+    const config: ThemeConfig = { ...settings, preset }
     const css =
-      (preset !== publishedPreset && (preset === "default" || preset === "uisdk")
-        ? themeTokenStyles(resolveTheme({ preset }))
-        : "") +
-      palettePreview(result.values) +
-      `:root{${radius}}:root[data-docs-theme="light"]{${colors.join("")}}@media(prefers-color-scheme:light){:root:not([data-docs-theme="dark"]){${colors.join("")}}}`
+      !result.theme && root.dataset.docsPreset === preset
+        ? undefined
+        : themes.some((item) => item.value === preset)
+          ? themeTokenStyles(resolveTheme(config))
+          : ""
 
     function update() {
       if (version !== previewVersion) return
-      root.toggleAttribute(
-        "data-docs-brand",
-        publishedBrand || !!(result.values.accent || result.values.palette),
-      )
+      if (css) setInputDefaults(themeInputDefaults(config))
       root.dataset.docsPreset = preset
       root.toggleAttribute(
         "data-docs-islands-theme",
@@ -1119,7 +1140,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       const title = document.querySelector(".bar > .brand:not(.docs-mobile-brand)")
       const nextTitle = result.values.title ?? publishedTitle
       if (title && nextTitle) title.textContent = nextTitle
-      updatePreviewStyle(css)
+      if (css !== undefined) updatePreviewStyle(css)
       if (reading) restorePreviewReading(reading)
     }
 
@@ -1147,8 +1168,6 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       setSource({ ...original, preview: reset ? undefined : candidate })
       setActiveTheme(document.documentElement.dataset.docsPreset ?? "default")
     }
-    if (sourceText === draft() && edits === siteEdits()) draftStyle?.remove()
-    else if (draftStyle?.isConnected) document.head.append(draftStyle)
   }
 
   function schedulePreview() {
@@ -1174,7 +1193,6 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   function resetPreview() {
     void run(async () => {
       await showPreview(await request<PreviewResult>("config-reset", {}))
-      draftStyle?.remove()
       await reload()
       setActiveTheme(document.documentElement.dataset.docsPreset ?? "default")
     })
@@ -1189,26 +1207,11 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     })[view() ?? "theme"]
   const layoutDefault = (field: string) => {
     const islands = (siteEdits().preset ?? fields()?.values.preset ?? activeTheme()) === "default"
+    if (field === "palette" && islands) return "slate"
     if (field === "footer" || field === "mobileFooter") return islands ? "hidden" : "fixed"
     return defaultValues[field]
   }
   const colorSettings = () => siteEdits().preset ?? fields()?.values.preset ?? activeTheme()
-  const visibleThemeInputs = () => {
-    if (view() !== "theme") return []
-    const preset = colorSettings()
-    const defaults = themeDefaults.get(preset)
-    if (!defaults) return []
-    return themeInputs.map((field) => ({
-      ...field,
-      label: field.key === "elevated" && preset !== "default" ? "Raised surfaces" : field.label,
-      fallback:
-        field.key === "radius"
-          ? defaults.shape.panelRadius
-          : field.key === "neutral"
-            ? defaults.colors.muted
-            : defaults.colors[field.key],
-    }))
-  }
   const ChoiceField = (props: { field: Choice }) => (
     <div class="docs-dev-field docs-dev-choice">
       <Select
@@ -1270,32 +1273,36 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
 
   const ThemeFields = () => (
     <div class="docs-dev-fields">
-      <For each={choiceFields.filter((field) => field.group === "theme")}>
+      <For
+        each={choiceFields.filter((field) => field.group === "theme" || field.key === "appearance")}
+      >
         {(field) => <ChoiceField field={field} />}
       </For>
-      <For each={visibleThemeInputs()}>
+      <For each={themeInputs}>
         {(field) => (
           <Field class="docs-dev-field">
             <FieldLabel>{field.label}</FieldLabel>
             <div class="docs-dev-token">
-              <Show when={field.key !== "radius"}>
+              <Show when={field.color}>
                 <span
                   aria-hidden="true"
                   style={{
                     background:
-                      siteEdits()[field.key] ?? fields()?.values[field.key] ?? field.fallback,
+                      siteEdits()[field.key] ??
+                      fields()?.values[field.key] ??
+                      inputDefaults()[field.key],
                   }}
                 />
               </Show>
               <Input
                 disabled={busy() || !canEdit(field.key)}
-                value={siteEdits()[field.key] ?? fields()?.values[field.key] ?? field.fallback}
+                value={
+                  siteEdits()[field.key] ??
+                  fields()?.values[field.key] ??
+                  inputDefaults()[field.key]
+                }
                 onValueChange={(value) =>
-                  setDraftValue(
-                    field.key,
-                    value.trim(),
-                    fields()?.values[field.key] ?? field.fallback,
-                  )
+                  setDraftValue(field.key, value.trim(), fields()?.values[field.key] ?? "")
                 }
               />
             </div>
@@ -1598,7 +1605,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
                 {view() === "inspection"
                   ? "Published metadata, sources, evidence, and diagnostics for the current page."
                   : view() === "theme"
-                    ? "Edit theme colors and panel radius."
+                    ? "Preview colors, typography, layout and motion."
                     : "Edit navigation and site settings."}
               </DialogDescription>
             </div>
@@ -1671,6 +1678,14 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
                 <span role="status">{busy() ? "Updating…" : notice()}</span>
               </div>
               <div>
+                <Show when={view() === "theme"}>
+                  <Button disabled={busy()} onClick={restoreDefaults}>
+                    Defaults
+                  </Button>
+                  <Button disabled={busy()} onClick={exportTheme}>
+                    Export
+                  </Button>
+                </Show>
                 <Button disabled={busy() || !dirty()} onClick={resetPreview}>
                   Reset
                 </Button>

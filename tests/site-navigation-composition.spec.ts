@@ -186,7 +186,7 @@ test("a docked Site keeps the active branch and conditional preferences in the d
           theme:{palette:"blue",chrome:{header:"hidden",tree:{view:"library",depth:1},regions:{
             brand:[{view:"library",presentation:"picker",label:"Environment"}],
             primary:[{view:"library",presentation:"tabs"}],
-            before:[{action:"search"},{dimension:"platform",presentation:"segmented"},{dimension:"runtime"},{dimension:"solo"}],
+            before:[{action:"search"},{dimension:"platform",presentation:"segmented"},{dimension:"runtime"},{dimension:"solo"},{href:"/tablet/",label:"Tablet guide",when:{platform:"Tablet"}}],
             after:[{href:"https://example.com",label:"Community"}]
           }}}
         }
@@ -213,9 +213,12 @@ test("a docked Site keeps the active branch and conditional preferences in the d
         page.locator('[data-docs-switcher="solo"]:visible,[data-docs-switcher="runtime"]:visible'),
       ).toHaveCount(0)
       const rail = await page.locator(".ui-sidebar-rail").elementHandle()
+      const guide = page.getByRole("link", { name: "Tablet guide" })
+      await expect(guide).toHaveCount(0)
       await page.getByText("Tablet", { exact: true }).filter({ visible: true }).click()
       const runtime = page.locator('[data-docs-switcher="runtime"]:visible').getByRole("combobox")
       const segmented = page.locator("[data-docs-segmented-control]:visible")
+      await expect(guide).toBeVisible()
       await expect(runtime).toBeVisible()
       await expect(runtime.locator(".islands-dimension-label")).toHaveText("Runtime")
       await expect(runtime).toHaveCSS("padding-inline-start", "8px")
@@ -266,9 +269,9 @@ test("React Site shares Islands controls across desktop, mobile and lazy search"
       `export default {
       dimensions:{
         platform:{kind:"preference",values:["Web","App"],default:"Web"},
-        renderer:{kind:"preference",values:["X","Y"],default:"X"}
+        renderer:{kind:"preference",values:["X","Y"],default:"X"}, solo:{kind:"preference",values:["One"],default:"One"}
       },
-      site:{renderer:"react",theme:{chrome:{selectors:["platform"]}}}
+      site:{renderer:"react",theme:{chrome:{selectors:["platform","solo"]}}}
     }`,
     )
     await buildSite(root)
@@ -277,6 +280,7 @@ test("React Site shares Islands controls across desktop, mobile and lazy search"
     const search = page.locator("[data-docs-react-search] button").first()
     const selector = page.getByRole("combobox", { name: "Platform" })
     const menu = page.locator(".nav-mobile > summary")
+    await expect(page.locator('[data-docs-react-dimension="solo"]:visible')).toHaveCount(0)
     await expect(page.locator('[data-docs-react-dimension="renderer"]')).toHaveCount(0)
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 820 })
@@ -326,23 +330,27 @@ test("docked Islands aligns mobile actions and uses the site accent throughout t
   const root = await mkdtemp(resolve(".docs-sdk/docked-actions-"))
   let server: Awaited<ReturnType<typeof servePreview>> | undefined
   try {
-    await mkdir(join(root, "content"))
+    await mkdir(join(root, "content/guide"), { recursive: true })
+    await writeFile(join(root, "content/guide/other.md"), "# Other")
     await writeFile(
-      join(root, "content/start.md"),
+      join(root, "content/guide/start.md"),
       "# Start\n\n## Setup\n\nInstall.\n\n## Configure\n\nChoose a host.",
     )
     await writeFile(
       join(root, "docs.config.ts"),
-      `export default {site:{theme:{
-      accent:"#753bee", navigationPreset:"sidebar",chrome:{header:"hidden"}
+      `import {nav} from "@docs-sdk-dev/core"
+    export default { site:{navigation:{views:{catalog:[nav.group("Cloud",[nav.document("guide/start")]),nav.group("Local",[nav.document("guide/other")])]}},theme:{
+      accent:"#753bee",chrome:{header:"hidden",tree:{view:"catalog",depth:1},regions:{brand:[{view:"catalog",presentation:"brand",label:"Environment"}]}}
     }}}`,
     )
     await buildSite(root)
     server = await servePreview(root, { host: "127.0.0.1", port: 0 })
     await page.emulateMedia({ reducedMotion: "reduce" })
-    await page.goto(new URL("/start/", server.url).href)
+    await page.goto(new URL("/guide/start/", server.url).href)
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 820 })
+      await expect(page.getByRole("combobox", { name: "Environment" })).toBeVisible()
+      await expect(page.locator("[data-docs-search-product]")).toHaveCount(0)
       const toc = page.locator(width === 390 ? "[data-docs-compact-outline]" : ".outline")
       if (width === 390) await toc.locator("summary").click()
       const links = toc.locator("[data-docs-toc] a[data-viewport-active]")

@@ -3,7 +3,8 @@ import test from "node:test"
 import { siteSettings } from "../packages/cli/src/web.ts"
 import { defineConfig, defineTokens } from "@docs-sdk-dev/site/config"
 import { defineTheme, defineRenderers, defineThemeProfile } from "@docs-sdk-dev/solid/theme"
-import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
+import { palettes, resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
+import officialConfig from "../apps/web/docs.config.ts"
 import { hasPassiveThemeSlots } from "@docs-sdk-dev/node/internal/site-build"
 
 test("theme resolution is isolated, serializable and inherits individual appearance values", () => {
@@ -47,6 +48,26 @@ test("theme resolution is isolated, serializable and inherits individual appeara
   assert.notEqual(result.dark.colors.border, base.dark.colors.border)
   assert.deepEqual(result, resolveTheme(JSON.parse(JSON.stringify(config.site!.theme))))
   assert.deepEqual(base, resolveTheme())
+})
+
+test("the default Islands palette matches explicit Slate in both appearances", () => {
+  assert.deepEqual(resolveTheme(), resolveTheme({ palette: "slate" }))
+  const highContrast = resolveTheme({ contrast: "increased" })
+  assert.equal(highContrast.light.colors.border, "#707070")
+  assert.equal(highContrast.dark.colors.muted, "#dddddd")
+  const customNeutral = resolveTheme({ neutral: "#a68570" })
+  assert.equal(customNeutral.light.colors.accent, resolveTheme().light.colors.accent)
+  assert.notEqual(customNeutral.dark.colors.canvas, resolveTheme().dark.colors.canvas)
+})
+
+test("the official site retains its original Islands colors", () => {
+  const { light, dark } = resolveTheme(officialConfig.site!.theme)
+  assert.deepEqual(
+    [light.colors.accent, dark.colors.accent, light.colors.focus, dark.colors.focus],
+    ["#345344", "#c5d9c8", "#204fd6", "#a8bbff"],
+  )
+  assert.deepEqual([light.colors.canvas, dark.colors.canvas], ["#ffffff", "#151715"])
+  assert.deepEqual([light.code.background, dark.code.background], ["#edefea", "#323632"])
 })
 
 test("built-in presets resolve distinct tokens and accept site overrides", () => {
@@ -177,6 +198,38 @@ test("brand seeds keep readable surfaces and honor individual semantic overrides
       const c = Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255
       return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
     }, 0)
+  }
+  assert.equal(resolveTheme({ palette: "green" }).dark.colors.accent, "#c5d9c8")
+  assert.equal(
+    resolveTheme({ palette: "indigo", contrast: "increased" }).light.colors.border,
+    "#707070",
+  )
+  for (const palette of Object.keys(palettes) as (keyof typeof palettes)[]) {
+    const theme = resolveTheme({ palette })
+    for (const mode of ["light", "dark"] as const) {
+      const { colors, code } = theme[mode]
+      assert.equal(colors.focus, colors.accent)
+      for (const state of ["warning", "success", "danger", "info"] as const)
+        assert.equal(colors[state], resolveTheme()[mode].colors[state])
+      for (const foreground of [
+        colors.accent,
+        colors.muted,
+        colors.text,
+        colors.warning,
+        colors.danger,
+        colors.success,
+        colors.info,
+      ]) {
+        for (const bg of [colors.canvas, colors.surface, colors.elevated, code.background]) {
+          const a = luminance(foreground),
+            b = luminance(bg)
+          assert.ok(
+            (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5,
+            palette + " " + foreground + " on " + bg,
+          )
+        }
+      }
+    }
   }
   for (const accent of [
     "#ffffff",

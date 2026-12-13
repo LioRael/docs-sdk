@@ -54,6 +54,10 @@ function installedMarkdown(
   const plugins = page + "#use-the-plugins-in-react-and-next"
   return markdown
     .replace(
+      /^(?:React and Next hosts read the types|React 和 Next 宿主从发布产物读取类型)[\s\S]*?(?=^## )/m,
+      "[React · Next.js · TwoSlash](" + page + "#show-types-in-code-blocks)\n\n",
+    )
+    .replace(
       /^(## (?:Answer questions with AI|使用 AI 回答问题)\n[\s\S]*?^```\n)\n[\s\S]*?(?=^## )/m,
       "$1\n[createAskHandler · ask.ts](" + page + "#answer-questions-with-ai)\n\n",
     )

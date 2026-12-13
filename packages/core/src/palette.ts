@@ -2,6 +2,7 @@ import { DocsError } from "./model.js"
 import type { ThemeTokens } from "./theme.js"
 
 export const palettes = {
+  green: "#345344",
   slate: "#64748b",
   blue: "#2563eb",
   indigo: "#4f46e5",
@@ -56,11 +57,36 @@ export function paletteTokens({
     throw new DocsError("DOCS_SITE_INVALID", "site.theme.palette: unknown palette", {
       field: "palette",
     })
+  const green = { light: palettes.green, dark: "#c5d9c8" }
+  if (palette === "green" && accent === undefined && neutral === undefined) {
+    return {
+      colors: {
+        canvas: { light: "#ffffff", dark: "#151715" },
+        surface: { light: "#e7e9e5", dark: "#323632" },
+        elevated: { light: "#f5f6f4", dark: "#202320" },
+        text: { light: "#1d211e", dark: "#f4f6f3" },
+        muted: { light: "#4d534e", dark: "#bec6be" },
+        border: { light: "#d7dad5", dark: "#424842" },
+        control: { light: "#737b73", dark: "#a1a9a1" },
+        focus: green,
+        accent: green,
+        onAccent: { light: "#ffffff", dark: "#151715" },
+      },
+      code: {
+        background: { light: "#edefea", dark: "#323632" },
+        header: { light: "#edefea", dark: "#323632" },
+        border: { light: "#edefea", dark: "#323632" },
+      },
+    }
+  }
   const seed = accent !== undefined ? accent : palette && palettes[palette]
   const colors: NonNullable<ThemeTokens["colors"]> = {}
   if (seed !== undefined) {
     const rgb = channels(seed, "accent")
-    colors.focus = colors.accent = { light: ink(rgb, false), dark: ink(rgb, true) }
+    colors.focus = colors.accent =
+      palette === "green" && accent === undefined
+        ? green
+        : { light: ink(rgb, false), dark: ink(rgb, true) }
     colors.onAccent = { light: "#ffffff", dark: "#101010" }
   }
   if (neutral !== undefined || seed !== undefined) {
@@ -72,6 +98,7 @@ export function paletteTokens({
     colors.canvas = tint(255, 19, 0.012)
     colors.elevated = tint(250, 30, 0.036)
     colors.surface = tint(242, 45, 0.065)
+    colors.control = tint(110, 166, 0.05)
     colors.border = tint(226, 62, 0.09)
     colors.text = tint(25, 250, 0.04)
     colors.muted = tint(75, 201, 0.08)

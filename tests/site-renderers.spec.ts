@@ -294,7 +294,7 @@ for (const renderer of ["solid", "react"] as const) {
         import { nav } from "@docs-sdk-dev/core"
         export default {
           site: {
-            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "sidebar" },
+            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "sidebar", chrome: { selectors: ${renderer === "react" ? '["runtime"]' : "[]"} } },
             navigation: { views: { sidebar: [
               nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic", { icon: "compass" }), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
               nav.group("Secondary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/disabled")], { presentation: { theme: "secondary" } }),
@@ -484,13 +484,7 @@ for (const renderer of ["solid", "react"] as const) {
       const config = join(root, "docs.config.ts")
       const source = await readFile(config, "utf8")
       for (const cssMode of ["replace-skin", "replace"]) {
-        await writeFile(
-          config,
-          source.replace(
-            'theme: { navigationPreset: "sidebar" }',
-            `theme: { navigationPreset: "sidebar", cssMode: "${cssMode}" }`,
-          ),
-        )
+        await writeFile(config, source.replace("theme: {", `theme: { cssMode: "${cssMode}",`))
         await buildSite(root, { ssr: true })
         host = await serveSite(root, { port: 0, host: "127.0.0.1" })
         await page.goto(new URL("/manual/reading/named/", host.url).href)
