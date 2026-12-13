@@ -1,0 +1,163 @@
+.changeset/compose-library-docs.md
+  s_237c5357fa0064::t_be2d03fd5a9e77 1-11
+.changeset/slate-islands-default.md
+  s_237c5357fa0064::t_adea6afa4d8e45 1-6
+apps/web/content/pages/framework/@locale=zh-CN/generation.md
+  s_237c5357fa0064::t_ba7c13ed4c8883 81,83-136
+apps/web/content/pages/framework/components/examples/@locale=zh-CN/variant-playground.mdx
+  s_237c5357fa0064::t_48de95cadb4c7e 67-138
+apps/web/content/pages/framework/components/examples/variant-playground.mdx
+  s_237c5357fa0064::t_444a8827b25c07 68-139
+apps/web/content/pages/framework/generation.md
+  s_237c5357fa0064::t_30107f3c2e1f2c 82,84-137
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_237c5357fa0064::t_1c7f55fc030a5d 19846-19921
+apps/web/content/pages/sdk/@locale=zh-CN/sources.md
+  s_237c5357fa0064::t_b4499d41d31ca6 80
+apps/web/content/pages/sdk/sources.md
+  s_237c5357fa0064::t_ed617cc193f412 81
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_237c5357fa0064::t_48872c764e1b85 7,13-25,29,31-33
+apps/web/content/pages/site/@locale=zh-CN/navigation.md
+  s_237c5357fa0064::t_79a192682e4832 123-125
+apps/web/content/pages/site/appearance.md
+  s_237c5357fa0064::t_8d22c9fc2fc6c7 8,14-26,30,32-34
+apps/web/content/pages/site/navigation.md
+  s_237c5357fa0064::t_e79bd0d3cb0421 122-124
+apps/web/docs.config.ts
+  s_237c5357fa0064::t_fd963eb7f58d67 55-56,58-62
+apps/web/docs.derivations.json
+  s_237c5357fa0064::t_0b5703487e6d12 345,497,721,1017,1049,1129
+packages/core/src/design-system.ts
+  s_237c5357fa0064::t_0cf2d3f963a919 8,179,195-203,217-223
+packages/core/src/palette.ts
+  s_237c5357fa0064::t_86dfdd35c61cfa 5,60-81,86-89,101
+packages/core/src/sources.ts
+  s_237c5357fa0064::t_eeb9107285cd98 36
+packages/core/src/theme.ts
+  s_237c5357fa0064::t_225a535e8cb5dc 156,165,172,194,203-208,219,229,233,235-237,242,246,328,583-585
+packages/core/src/token-input.ts
+  s_237c5357fa0064::t_3f1d5e185a7c9c 1-71
+packages/node/docs/sdk/sources.md
+  s_237c5357fa0064::t_3456e544265dba 76
+packages/node/docs/zh-CN/sdk/sources.md
+  s_237c5357fa0064::t_6be8e085db885c 76
+packages/node/src/dev-config.ts
+  s_237c5357fa0064::t_59c80c1a004ad0 6,31-39,49,112-128,133-135,146-150,156-168,180-189,193-195,198-203,206,216,231-239
+packages/node/src/web-adapter.ts
+  s_237c5357fa0064::t_8259080be5819e 17
+packages/react/src/dimension-switcher.ts
+  s_237c5357fa0064::t_e9f9db736be8a2 21-28,35-39
+packages/site/assets/client.tsx
+  s_237c5357fa0064::t_bb53166d7749a0 14,40,43,46,48,66,110,116-120,146,161,166-168,170,194,206,214,216,231,253,276
+packages/site/assets/dev-toolbar.css
+  s_237c5357fa0064::t_b0ce2dc819da9e 10-15,17-18,20,822
+packages/site/assets/dev-toolbar.tsx
+  s_237c5357fa0064::t_dd5cabc622588d 12,15,50,75,91-104,106-131,133,172-180,577,891-896,979-982,988-1029,1091,1094-1106,1111-1112,1114-1118,1122,1143,1210,1276-1278,1281,1286,1291-1293,1299-1303,1305,1608,1681-1688
+packages/site/assets/dimension-controls.tsx
+  s_237c5357fa0064::t_f01b6edaf285b0 16-26
+packages/site/assets/examples.tsx
+  s_237c5357fa0064::t_08dd2f64ee88a8 1,3-4,16,29,31-32,130-135,149-155
+packages/site/assets/header-menu.tsx
+  s_237c5357fa0064::t_9ce719940012af 103
+packages/site/assets/react-controls.ts
+  s_237c5357fa0064::t_f3546d3dde64fb 60-63,65
+packages/site/assets/react-render.ts
+  s_237c5357fa0064::t_e335c01b4c2f20 159-179
+packages/site/assets/render-artifacts.tsx
+  s_237c5357fa0064::t_eda3ad2d4c213c 24
+packages/site/assets/render-navigation.tsx
+  s_237c5357fa0064::t_4ff9fec12be998 144,147,214
+packages/site/assets/render.tsx
+  s_237c5357fa0064::t_d7e7c263d915ea 29,257-283,285-286,288-298,807,999-1000,1002,1004,1069-1072,1087,1091-1096,1108,1170-1174,1194-1198
+packages/site/docs/site/appearance.md
+  s_237c5357fa0064::t_3f2bb92a2da4aa 3,9-21,25,27-29,224
+packages/site/docs/site/navigation.md
+  s_237c5357fa0064::t_1a0f09bde7455d 117-119
+packages/site/docs/zh-CN/site/appearance.md
+  s_237c5357fa0064::t_7b60a850e9d990 3,9-21,25,27-29,224
+packages/site/docs/zh-CN/site/navigation.md
+  s_237c5357fa0064::t_e6193fe77e97c0 119-121
+packages/solid/package.json
+  s_237c5357fa0064::t_31668e212b3331 195-209
+packages/solid/src/playground.ts
+  s_237c5357fa0064::t_6152191fa995ee 29-33,42-49
+packages/solid/src/preview-icons.tsx
+  s_237c5357fa0064::t_197f240d0342de 27-44
+packages/solid/src/preview-workspace.tsx
+  s_237c5357fa0064::t_98116cf5df8a24 1-628
+packages/solid/src/preview.tsx
+  s_237c5357fa0064::t_6f512799f42b24 1-103
+packages/typescript/src/component-docs.ts
+  s_237c5357fa0064::t_2f4eaa125ba54c 3,29,50,52-53,58,66-75,79,90-98,122,129-137,190-209,284-287,290-320,322-345,347-369,376-379,381-383,391,393-401,409,411-443,450-462,477-498,503-505,517,545,552-554,568,585,591-592,596,623
+packages/typescript/src/component-links.ts
+  s_237c5357fa0064::t_616acaaa01e243 1-133
+packages/web/package.json
+  s_237c5357fa0064::t_5a532039a6f9e9 199-202
+packages/web/src/navigation.ts
+  s_237c5357fa0064::t_95abbf3b8f2150 193-208
+packages/web/src/playground.ts
+  s_237c5357fa0064::t_3a5b0f0b612496 104-209
+packages/web/styles/islands.css
+  s_237c5357fa0064::t_b29fcc04330221 24,27,41,536,1843,2256,2851,4212,4719,4792-4799
+packages/web/styles/preview.css
+  s_237c5357fa0064::t_372ea4d7960b42 35-37
+packages/web/styles/preview.css.d.ts
+  s_237c5357fa0064::t_f4b311e417e853 1-2
+packages/web/styles/ui-sdk-document-components.css
+  s_237c5357fa0064::t_26e338178327c2 19,26,30
+scripts/package-docs.ts
+  s_237c5357fa0064::t_ac3fd0d5af3cb8 56-59
+skills/docs-framework/references/islands.md
+  s_237c5357fa0064::t_2ecbdbe7144413 16-17
+skills/docs-sdk/references/extension.md
+  s_237c5357fa0064::t_c48fc847e8f3c6 13
+skills/docs-site/references/site.md
+  s_237c5357fa0064::t_a62b5667d90c50 23
+skills/product-docs/references/examples.md
+  s_237c5357fa0064::t_cf61c9ae5e8b3b 13
+tests/design-token-catalog.test.ts
+  s_237c5357fa0064::t_4e893b8474738c 245-272
+tests/document-motion.spec.ts
+  s_237c5357fa0064::t_b641f4a71e043b 20
+tests/fixtures/framework-api.snapshot.json
+  s_237c5357fa0064::t_5cc18a31fc6bc0 28,30,99,129-130,159,199,204-205
+tests/island-host.spec.ts
+  s_237c5357fa0064::t_6304b21c619838 476-549
+tests/next.spec.ts
+  s_237c5357fa0064::t_3792461c25c255 491,495
+tests/official-ui-reference.spec.ts
+  s_237c5357fa0064::t_e45df6a4eb4a9d 61-74
+tests/playground.test.ts
+  s_237c5357fa0064::t_afcada593627eb 120-127,166-187,194-273
+tests/site-navigation-composition.spec.ts
+  s_237c5357fa0064::t_6f4af9249c18ef 189,216-217,221,272,274,283,333-334,336,341-343,349,352-353
+tests/site-renderers.spec.ts
+  s_237c5357fa0064::t_f389d2ec9f1313 297,487
+tests/site.spec.ts
+  s_237c5357fa0064::t_ae955a23606f7e 1115,1119,1125,1127
+tests/theme-plugins.spec.ts
+  s_237c5357fa0064::t_86daefc9d9e936 277
+tests/theme.spec.ts
+  s_237c5357fa0064::t_48ee149cf2c2d4 2,27-35
+tests/theme.test.ts
+  s_237c5357fa0064::t_3535b8cce85750 6-7,53-72,202-233
+tests/workbench.spec.ts
+  s_237c5357fa0064::t_817d9a6c0e5347 364-381
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b7d0c51c6fe1ee199e8c3305e5faa2ada0c50c11",
+  "prompts": {},
+  "sessions": {
+    "s_237c5357fa0064": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26958-c4e2-7b91-8ea4-636d58982d6e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
