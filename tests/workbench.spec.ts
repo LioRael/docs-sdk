@@ -506,6 +506,8 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await page.getByRole("button", { name: "Edit page", exact: true }).click()
   }
   try {
+    // Keep the same fallback font while measuring the layout before and after editing.
+    await page.route("**/*.woff2", (route) => route.abort())
     await page.goto(new URL("/start/", server.url).href)
     await page.getByRole("button", { name: "Open Docs DevTools" }).click()
     await expect(page.getByRole("button", { name: "Edit page", exact: true })).toBeVisible()
@@ -2691,7 +2693,8 @@ test("DevTools keeps the authored Markdown title and body in one edit history", 
   try {
     await page.goto(new URL("/start/", server.url).href)
     await openEditor()
-    const [headingPoint, proseStart, prosePoint] = await page.evaluate(() => {
+    const [headingPoint, proseStart, prosePoint] = await page.evaluate(async () => {
+      await document.fonts.ready
       function point(selector: string, offset: number) {
         const text = document.querySelector(selector)!.firstChild!
         const range = document.createRange()
