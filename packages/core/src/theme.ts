@@ -167,18 +167,7 @@ export type ChromeItem = { when?: Readonly<Record<string, string>> } & (
       depth?: number
     }
   | { href: string; label: string; icon?: string }
-  | {
-      action:
-        | "search"
-        | "repository"
-        | "quickstart"
-        | "markdown"
-        | "edit"
-        | "back-to-top"
-        | "copy"
-        | "chatgpt"
-        | "claude"
-    }
+  | { action: string }
   | { component: string }
 )
 
@@ -241,19 +230,15 @@ function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
           invalid(field, "expected an icon name")
       } else if (key === "action") {
         checkFields(item, field, ["when", "action"])
-        choice(
-          value,
-          region === "outlineActions"
-            ? ["markdown", "edit", "back-to-top", "copy", "chatgpt", "claude"]
-            : ["search", "repository", "quickstart"],
-          "chrome.regions." + region,
-        )
+        if (region === "outlineActions")
+          choice(value, ["markdown", "edit", "back-to-top", "copy", "chatgpt", "claude"], field)
+        else if (!/^[a-zA-Z][\w.-]*$/.test(value)) invalid(field, "expected an action name")
         if (actions.has(value)) invalid(field, "duplicate action")
         actions.add(value)
       } else if (key === "component") checkFields(item, field, ["when", "component"])
       else if (key === "view") {
-        if (item.presentation === "brand" && (region !== "brand" || index !== 0 || item.when))
-          invalid(field, "a brand switcher must start the brand region and remain available")
+        if (item.presentation === "brand" && region !== "brand")
+          invalid(field, "a brand switcher belongs in the brand region")
         checkFields(item, field, ["when", "view", "presentation", "label", "depth"])
         if (item.depth !== undefined && (!Number.isSafeInteger(item.depth) || item.depth < 0))
           invalid(field, "expected a nonnegative depth")

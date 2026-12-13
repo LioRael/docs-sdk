@@ -1,6 +1,37 @@
 import type { ExampleControls } from "@docs-sdk-dev/core"
 
 export type PlaygroundValue = string | number | boolean | undefined
+export interface PreviewSlotProps<Node> {
+  name: string
+  children: Node
+  /** Workspace only. Render each part once instead of rendering children. */
+  parts?: Record<"toolbar" | "preview" | "code" | "controls", () => Node>
+  controls?: ExampleControls
+  values(): Readonly<Record<string, PlaygroundValue>>
+  set(name: string, value: PlaygroundValue): void
+  reset(): void
+  files: readonly string[]
+  file(): string | undefined
+  selectFile(file: string): void
+  code(): string | undefined
+  narrow(): boolean
+  setNarrow(value: boolean): void
+  mode(): "light" | "dark" | undefined
+  setMode(value: "light" | "dark" | undefined): void
+  fullscreen(): boolean
+  toggleFullscreen(): void
+  panel(): string | undefined
+  selectPanel(panel?: "props" | "trace"): void
+  view(): string
+  selectView(view: "code" | "preview"): void
+}
+export type PreviewSlots<Node> = Partial<
+  Record<
+    "workspace" | "toolbar" | "preview" | "code" | "controls",
+    (props: PreviewSlotProps<Node>) => Node
+  >
+>
+
 type Value = PlaygroundValue
 function accepts(control: ExampleControls["props"][number], value: Value) {
   if (value === undefined) return true

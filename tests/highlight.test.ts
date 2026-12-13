@@ -118,7 +118,7 @@ test("shared Site token pairs retain both colors without repeating inline CSS", 
 })
 
 test("adjacent code spans share markup only when both appearance modes match", () => {
-  const a = { text: "export ", light: "#d73a49", dark: "#f97583" }
+  const a = { text: "export ", light: "#b92e40", dark: "#f97583" }
   const b = { ...a, text: "type " }
   const c = { ...a, text: "<&>", dark: "#b392f0" }
   const indent = { ...c, text: "  \t" }

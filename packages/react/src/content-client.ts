@@ -56,3 +56,10 @@ export {
   type PanelProps,
   type RequestSnapshot,
 } from "@docs-sdk-dev/web/api-request"
+
+export type PreviewSlotProps = import("@docs-sdk-dev/web/playground").PreviewSlotProps<
+  import("react").ReactNode
+>
+export type PreviewSlots = import("@docs-sdk-dev/web/playground").PreviewSlots<
+  import("react").ReactNode
+>

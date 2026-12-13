@@ -1589,6 +1589,7 @@ test("the DevTools dock morphs into page editing controls and back", async ({ pa
     await expect(close).toHaveAttribute("data-active", "")
 
     await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.evaluate(() => document.fonts.ready)
     let desktopToolbarWidth = 0
     for (const width of [1440, 390, 320, 280]) {
       await page.setViewportSize({ width, height: 800 })
@@ -1620,7 +1621,7 @@ test("the DevTools dock morphs into page editing controls and back", async ({ pa
         .toBe(true)
       const toolbarWidth = (await expanded.boundingBox())!.width
       if (width === 1440) desktopToolbarWidth = toolbarWidth
-      else if (width >= 320) expect(toolbarWidth).toBeCloseTo(desktopToolbarWidth, 1)
+      else if (width >= 320) expect(Math.abs(toolbarWidth - desktopToolbarWidth)).toBeLessThan(1)
       const config = expanded.getByRole("button", { name: "Config", exact: true })
       await expect(config).toHaveCSS("width", "30px")
       await expect(config.locator("svg")).toBeVisible()

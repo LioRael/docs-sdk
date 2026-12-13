@@ -42,6 +42,8 @@ for (const framework of ["solid", "react"] as const) {
       const scope = framework === "react" ? "react-folder" : "folder"
       expect(staticPage).toContain(`data-scope="${scope}"`)
       expect(staticPage).toContain("Setup shortcut")
+      expect(staticPage).toContain("data-highlighted")
+      expect(staticPage).toContain("data-docs-token=")
       expect(staticPage).toContain("Install the toolkit with the setup checklist.")
       expect(staticPage).toMatch(/data-setup-body[^]*id="configure-it"/)
       expect(staticPage).toContain('data-scope="named"')
@@ -150,6 +152,19 @@ for (const framework of ["solid", "react"] as const) {
           ).toBe("#0c2238")
           await expect(page.locator("html")).toHaveCSS("--guide-scope-test", "applied")
           await expect(page.locator("[data-header-controls] [data-docs-search]")).toHaveCount(1)
+          const frame = page.locator("figure[data-docs-code-frame]")
+          await expect(frame.locator("pre[data-highlighted] code.language-ts")).toHaveText(
+            'const tag = "<toolkit>"',
+          )
+          await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+          await frame.hover()
+          await frame
+            .locator("figcaption")
+            .getByRole("button", { name: "Copy", exact: true })
+            .click()
+          await expect
+            .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+            .toBe('const tag = "<toolkit>"\n')
           await page.goto(url("/another/info/"))
           await expect(page.locator("head link[data-docs-scoped-style]")).toHaveCount(0)
           await expect(page.locator("html")).toHaveCSS("--guide-scope-test", "")
@@ -194,10 +209,22 @@ for (const framework of ["solid", "react"] as const) {
           await page.getByRole("button", { name: "Account details" }).click()
           await expect(page.getByText("Account answer.")).toBeVisible()
           if (framework === "react") {
+            await page.goto(url("/library/badge/"))
+            const preview = page.locator(".prose [data-docs-example-frame]")
+            await expect(preview.locator(".example-body strong")).toHaveText("Ready")
+            await expect(preview.getByRole("tab", { name: "Preview" })).toHaveCSS(
+              "text-transform",
+              "none",
+            )
+            await preview.getByRole("button", { name: "Props", exact: true }).click()
+            await preview.getByRole("textbox", { name: "label" }).fill("Updated")
+            await expect(preview.locator(".example-body strong")).toHaveText("Updated")
             await page.goto(url("/examples/"))
-            await expect(page.getByText("Portable React preview.")).toBeVisible()
+
             await page.getByRole("button", { name: "Preview 0" }).click()
             await expect(page.getByRole("button", { name: "Preview 1" })).toBeVisible()
+            await expect(page.getByText("Portable React preview.")).toBeHidden()
+            await page.getByRole("button", { name: "Props", exact: true }).click()
             await page.getByRole("textbox", { name: "label" }).fill("Live")
             await expect(page.getByRole("button", { name: "Live 1" })).toBeVisible()
             await page.goto(url("/overview/"))
@@ -294,7 +321,7 @@ for (const renderer of ["solid", "react"] as const) {
         import { nav } from "@docs-sdk-dev/core"
         export default {
           site: {
-            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "sidebar", chrome: { selectors: ${renderer === "react" ? '["runtime"]' : "[]"} } },
+            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "sidebar", chrome: { selectors: [] } },
             navigation: { views: { sidebar: [
               nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic", { icon: "compass" }), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
               nav.group("Secondary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/disabled")], { presentation: { theme: "secondary" } }),
@@ -344,17 +371,15 @@ for (const renderer of ["solid", "react"] as const) {
           "# Automatic filters\n\n## One\n\nFirst option.\n\n## Two\n\nSecond option.",
         "automatic.theme.tsx": `export default { slots: {
           "article.actions": () => <a href="#two">Jump to the second option</a>,
-          ${renderer === "solid" ? '"header.dimensions": ({ dimensionControls }) => dimensionControls?.("header", "runtime"),' : ""}
+          "header.dimensions": ({ dimensionControls }) => dimensionControls?.("header", "runtime"),
           "navigation.drawer": ({ dimensionControls }) => <><a href="#one">Jump to the first option</a>
-            ${renderer === "solid" ? '{dimensionControls?.("drawer", "runtime")}' : ""}
+            {dimensionControls?.("drawer", "runtime")}
           </>,
         } }`,
         "full.md": "---\nlayout: full\n---\n\n# Full-width filters",
-        ...(renderer === "solid" && {
-          "full.theme.tsx": `export default { slots: { "navigation.filters": ({ dimensionControls }) =>
+        "full.theme.tsx": `export default { slots: { "navigation.filters": ({ dimensionControls }) =>
             dimensionControls?.("navigation.filters", "runtime")
           }}`,
-        }),
         "cleared.md": "---\ntheme: null\n---\n\n# Cleared theme",
         "named.md": "---\ntheme: secondary\n---\n\n# Selected theme",
         "cleared.theme.tsx":
@@ -392,6 +417,7 @@ for (const renderer of ["solid", "react"] as const) {
       const firstPopup = await firstRuntime.getAttribute("aria-controls")
       await page.keyboard.press("Escape")
       await expect(firstRuntime).toBeFocused()
+      await expect(page.getByRole("listbox")).toHaveCount(0)
       await secondRuntime.press("Enter")
       await expect(page.getByRole("listbox")).toBeVisible()
       const secondPopup = await secondRuntime.getAttribute("aria-controls")
@@ -400,6 +426,7 @@ for (const renderer of ["solid", "react"] as const) {
       expect(secondPopup).not.toBe(firstPopup)
       await page.keyboard.press("Escape")
       await expect(secondRuntime).toBeFocused()
+      await expect(page.getByRole("listbox")).toHaveCount(0)
       await firstRuntime.click()
       await page.getByRole("option", { name: "browser" }).click()
       await expect(page).toHaveURL(/[?&]ctx.runtime=browser/)

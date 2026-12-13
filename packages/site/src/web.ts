@@ -121,8 +121,10 @@ async function buildWeb(
     const webSnapshot = protectedInputs
       ? { ...snapshot, files: new Map([...snapshot.files].filter(([path]) => !blocked(path))) }
       : snapshot
-    const { artifacts, components, examples, exampleSources, examplePreviews } =
-      webModules(documents)
+    const { artifacts, components, examples, exampleSources, examplePreviews } = webModules(
+      documents,
+      site?.renderer,
+    )
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache =
       vite || process.env.DOCS_SDK_WEB_CACHE === "off"
@@ -327,20 +329,7 @@ async function buildWeb(
       ) {
         features.add("documentMotion")
       }
-      if (
-        framework === "solid"
-          ? hasExamples || customMarkup
-          : examples.length ||
-            artifacts.some((artifact) =>
-              [
-                ...(artifact.embeddedExamples ?? []),
-                ...(artifact.example ? [artifact.example] : []),
-              ].some((example) =>
-                (example.variants ?? [example]).some((variant) => !!variant.preview),
-              ),
-            )
-      )
-        features.add("examples")
+      if (hasExamples || customMarkup) features.add("examples")
       if (hasOutlineRange || hasExamples || customMarkup) features.add("outlineRange")
       if (hasIslands || customMarkup) features.add("islands")
       if (hasIslands || hasExamples || customMarkup) {

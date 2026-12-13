@@ -33,7 +33,8 @@ declare module "virtual:docs-theme-client" {
   export const loadThemeClient:
     | undefined
     | (() => Promise<{
-        previewSlots?: import("@docs-sdk-dev/solid/content/playground").PreviewSlots
+        previewSlots?: import("@docs-sdk-dev/solid/content/playground").PreviewSlots &
+          import("@docs-sdk-dev/react/content/client").PreviewSlots
         mountTheme?: import("@docs-sdk-dev/solid/theme").MountTheme
         islandLoaders?: Readonly<Record<string, import("@docs-sdk-dev/web/islands").IslandLoader>>
       }>)
@@ -99,6 +100,7 @@ declare module "virtual:docs-persistence" {
 
 declare module "virtual:docs-example-previews" {
   const modules: Readonly<Record<string, Readonly<Record<string, unknown>>>>
+  export const renderSolid: typeof renderReact
   export const renderReact:
     ((component: unknown, props: Record<string, unknown>) => string) | undefined
   export default modules

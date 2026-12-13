@@ -110,11 +110,21 @@ export function useDimensionBehavior(manifest: Manifest) {
 export function DimensionSelect({
   label,
   sidebarDimension,
+  leading,
+  defaultOpen,
+  popupClassName,
+  triggerClassName,
+  placeholder,
   choices,
   select,
 }: {
   label: string
   sidebarDimension?: string
+  leading?: ReactNode
+  defaultOpen?: boolean
+  popupClassName?: string
+  triggerClassName?: string
+  placeholder?: string
   choices: readonly DimensionSelectChoice[]
   select(value: string, source: string): void
 }): ReactNode {
@@ -123,6 +133,7 @@ export function DimensionSelect({
     Select<string>,
     {
       items: model.items,
+      defaultOpen,
       value: model.value,
       onValueChange(value: string | null, details: { source: string }) {
         model.select(value, (selected) => select(selected, details.source))
@@ -130,14 +141,14 @@ export function DimensionSelect({
     },
     createElement(
       SelectTrigger,
-      { "aria-label": label, ...{ "data-docs-select-trigger": "" } },
-      sidebarDimension &&
-        createElement(DimensionLabel, { label, integration: sidebarDimension === "integration" }),
-      createElement(SelectValue),
+      { className: triggerClassName, "aria-label": label, ...{ "data-docs-select-trigger": "" } },
+      leading,
+      sidebarDimension && createElement(DimensionLabel, { label }),
+      createElement(SelectValue, { placeholder }),
     ),
     createElement(
       SelectContent,
-      { align: "start", ...{ "data-docs-select-options": "" } },
+      { align: "start", className: popupClassName, ...{ "data-docs-select-options": "" } },
       createElement(SelectList),
     ),
   )

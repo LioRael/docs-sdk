@@ -5,6 +5,7 @@ import {
   publicComponentSymbol,
   valueSymbol,
 } from "./component-symbols.js"
+import { componentContract } from "./component-contract.js"
 import { reactRender } from "./react-render.js"
 import ts from "typescript"
 import { resolvePackageEntries } from "./package-exports.js"
@@ -339,7 +340,7 @@ export async function capturedProgram(
 export function components(options: ComponentOptions) {
   return defineSource<ComponentData>({
     sourceId: "components",
-    cache: { version: "2", inputs: "context" as const, options },
+    cache: { version: "3", inputs: "context" as const, options },
     load: async (context: SourceContext) => {
       const { scope } = context
       const { program, paths, reference, sources, specifiers } = await capturedProgram(
@@ -374,10 +375,15 @@ export function components(options: ComponentOptions) {
           missing.delete(name)
           if (options.filter && !options.filter(candidate)) continue
           const publicName =
-            name === "default" && ts.isFunctionDeclaration(declaration) && declaration.name
+            name === "default" &&
+            (ts.isFunctionDeclaration(declaration) || ts.isVariableDeclaration(declaration)) &&
+            declaration.name &&
+            ts.isIdentifier(declaration.name)
               ? declaration.name.text
               : name
-          const inferred = /^[A-Z]/.test(publicName) && returnsJsx(declaration, checker)
+          const contract = componentContract(declaration, checker)
+          const inferred =
+            /^[A-Z]/.test(publicName) && (!!contract || returnsJsx(declaration, checker))
           if (
             !inferred &&
             options.onUncertain &&

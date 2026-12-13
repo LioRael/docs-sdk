@@ -13,7 +13,7 @@ export type WebComponentModules = Readonly<
   >
 >
 
-export function webModules(documents: readonly Document[]) {
+export function webModules(documents: readonly Document[], renderer: "solid" | "react" = "solid") {
   const projections = documents.flatMap((document) => [
     document,
     ...(document.contextVariants?.map((variant) => variant.document) ?? []),
@@ -32,7 +32,7 @@ export function webModules(documents: readonly Document[]) {
     for (const { name, module, packageModule, export: symbol, framework } of artifact.islands ?? [])
       components[name] = { module, packageModule, export: symbol, framework }
   for (const asset of runnable)
-    if (asset.framework)
+    if (asset.framework || (renderer === "react" && !asset.resource))
       components[exampleModuleKey(asset)] = {
         module: asset.controls?.source ?? asset.source,
         export: asset.controls?.export ?? asset.export,

@@ -65,6 +65,7 @@ test("one component handbook discovers, publishes, traces and maintains its edit
     }
     const cold = await rebuild()
     assert.equal(cold.documents, 10)
+    assert.equal(cold.compiledExamples, 2)
     const initial = await publication()
     const current = { version: "v2", framework: "solid" }
     const previous = { version: "v1", framework: "solid" }

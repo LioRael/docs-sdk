@@ -1,3 +1,7 @@
+import { placeSiteAppearance } from "./appearance-placement.ts"
+import { mountCompactAppearanceEntry } from "./appearance-trigger.ts"
+import { mountChrome } from "./mount-chrome.ts"
+import { watchDrawer } from "./drawer-events.ts"
 import { loadDimensions } from "./package-manager.ts"
 import { appearanceValues } from "@docs-sdk-dev/web/appearance"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
@@ -5,7 +9,7 @@ import { preference, syncAppearance } from "./preference.ts"
 import { loadThemeClient, themePluginClients } from "virtual:docs-theme-client"
 import { mountRoutes } from "./routes.ts"
 import { mountNavigationHoverEntry } from "./navigation-hover-entry.ts"
-import { documentMotion, examples } from "virtual:docs-client-features"
+import { documentMotion } from "virtual:docs-client-features"
 
 let lifetime = new AbortController()
 window.addEventListener("pagehide", ({ persisted }) => {
@@ -18,9 +22,18 @@ function report(error: unknown) {
 
 async function start() {
   mountNavigationHoverEntry(report)
+  const control = document.querySelector<HTMLElement>("[data-docs-appearance-control]")
+  const appearanceHost = control?.closest<HTMLElement>("[data-docs-appearance-select]")
+  if (control && appearanceHost && CSS.supports("color", "light-dark(white,black)")) {
+    placeSiteAppearance()
+    window.addEventListener("resize", () => placeSiteAppearance(), { passive: true })
+    mountCompactAppearanceEntry(control, report, () => import("./react-appearance.ts"))
+    appearanceHost.hidden = false
+  }
   await loadDimensions(() => import("./scoped-context.ts")).catch(report)
   const routes = mountRoutes({
-    beforeChange() {
+    beforeChange(refresh) {
+      if (!refresh) document.querySelector("details.nav-mobile[open]")?.removeAttribute("open")
       lifetime.abort()
       lifetime = new AbortController()
     },
@@ -28,6 +41,25 @@ async function start() {
   })
   async function mountPage() {
     const { signal } = lifetime
+    const menu = document.querySelector<HTMLDetailsElement>("details.nav-mobile")
+    const trigger = menu?.querySelector("summary")
+    if (menu && trigger) {
+      const sync = () => trigger.setAttribute("aria-expanded", String(menu.open))
+      sync()
+      menu.addEventListener("toggle", sync, { signal })
+      signal.addEventListener(
+        "abort",
+        watchDrawer(
+          menu,
+          () => trigger,
+          () => menu.open,
+          (value) => {
+            menu.open = value
+          },
+        ),
+        { once: true },
+      )
+    }
     const session = document.querySelector("[data-docs-context-bridge]")
       ? await import("./context-bridge.ts").then(({ createPageBridge }) => createPageBridge(signal))
       : undefined
@@ -73,25 +105,51 @@ async function start() {
     if (document.querySelector("pre[data-docs-twoslash] [data-docs-type]"))
       jobs.push(import("./twoslash.ts").then(({ mount }) => mount(signal)))
 
-    if (document.querySelector("[data-docs-toc]"))
-      jobs.push(import("./outline.ts").then(({ mount }) => mount(signal)))
-    const search = document.querySelector<HTMLElement>("[data-docs-react-search]")
+    mountChrome(signal, (module, mount) =>
+      jobs.push(
+        module
+          .then((loaded) => {
+            if (!signal.aborted) mount(loaded)
+          })
+          .catch(report),
+      ),
+    )
+    const searches = [...document.querySelectorAll<HTMLElement>("[data-docs-react-search]")]
+    const search = searches[0]
     if (search) {
       let loading = false
-      const open = () => {
-        if (loading || signal.aborted) return
+      let outlet: HTMLElement | undefined
+      const open = (host: HTMLElement) => {
+        if (signal.aborted) return
+        if (menu?.open) {
+          menu.open = false
+          trigger?.focus()
+        }
+        if (loading) {
+          outlet?.querySelector("button")?.click()
+          return
+        }
+        if (searches.length > 1 || menu?.contains(host)) {
+          const target = host.cloneNode(false) as HTMLElement
+          target.removeAttribute("data-docs-react-search")
+          target.removeAttribute("data-docs-search")
+          target.dataset.docsSearchDelegated = ""
+          document.body.append(target)
+          signal.addEventListener("abort", () => target.remove(), { once: true })
+          outlet = target
+        }
         loading = true
         const styles = document.querySelector<HTMLLinkElement>("link[data-docs-search-style]")
         if (styles && !styles.rel) styles.rel = "stylesheet"
         void import("./react-controls.ts")
-          .then(({ mountSearch }) => mountSearch(search, signal, routes.navigate))
+          .then(({ mountSearch }) => mountSearch(outlet ?? host, signal, routes.navigate))
           .catch((error: unknown) => {
             loading = false
             report(error)
           })
       }
-      const trigger = search.querySelector("button")
-      trigger?.addEventListener("click", open, { signal })
+      for (const host of searches)
+        host.querySelector("button")?.addEventListener("click", () => open(host), { signal })
       document.addEventListener(
         "keydown",
         (event) => {
@@ -105,7 +163,7 @@ async function start() {
           )
             return
           event.preventDefault()
-          open()
+          open(searches.find((host) => host.getClientRects().length) ?? search)
         },
         { signal },
       )
@@ -124,27 +182,19 @@ async function start() {
       update()
       signal.addEventListener("abort", preference.subscribe(update), { once: true })
     }
-    if (document.querySelector("[data-docs-react-dimension]"))
+    if (
+      document.querySelector(
+        "[data-docs-react-dimension],[data-docs-visible-when],details[data-docs-header-menu]",
+      )
+    )
       jobs.push(
         import("./react-controls.ts").then(({ mountDimensions }) => mountDimensions(signal)),
       )
     if (document.querySelector("[data-docs-example]"))
       jobs.push(
-        examples
-          ? Promise.all([examples(), loadThemeClient?.()]).then(([module, theme]) => {
-              if (!signal.aborted)
-                module.mount(
-                  signal,
-                  undefined,
-                  session?.bridge,
-                  document,
-                  undefined,
-                  theme?.previewSlots,
-                )
-            })
-          : import("./react-examples.ts").then(({ mountExamples }) =>
-              mountExamples(signal, session?.bridge),
-            ),
+        Promise.all([import("./react-examples.ts"), loadThemeClient?.()]).then(([module, theme]) =>
+          module.mountExamples(signal, session?.bridge, theme?.previewSlots),
+        ),
       )
     if (document.querySelector("[data-docs-island]"))
       jobs.push(

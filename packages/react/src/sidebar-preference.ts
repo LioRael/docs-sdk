@@ -82,7 +82,7 @@ export function SidebarPreference({
       wrapper.current?.querySelector<HTMLElement>('[data-slot="select-trigger"]')?.focus()
   }, [enhanced])
   const valueLabel = (value: string) => valueLabels?.[value] ?? value
-  const leading = createElement(DimensionLabel, { label, integration: name === "integration" })
+  const leading = createElement(DimensionLabel, { label })
   const value = current.value === undefined ? undefined : valueLabel(current.value)
   return createElement(
     "nav",

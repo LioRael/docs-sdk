@@ -20,6 +20,19 @@ test("puts expensive specs in separate shards, with stable coverage for new spec
   assert.deepEqual(shards.flat().sort(), files.sort())
 })
 
+test("the full suite places Workbench and official UI reference on different runners", () => {
+  const files = readdirSync("tests", { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".spec.ts"))
+    .map((entry) => entry.parentPath + "/" + entry.name)
+  const shards = distributeBrowserSpecs(files, 4)
+  const workbench = shards.findIndex((shard) => shard.includes("tests/workbench.spec.ts"))
+  const reference = shards.findIndex((shard) =>
+    shard.includes("tests/official-ui-reference.spec.ts"),
+  )
+  assert.ok(workbench >= 0 && reference >= 0)
+  assert.notEqual(workbench, reference)
+})
+
 test("Playwright filters cover each current spec exactly once in both CI modes", () => {
   const files = readdirSync("tests", { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".spec.ts"))

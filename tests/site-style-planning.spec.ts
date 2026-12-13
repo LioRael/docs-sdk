@@ -65,7 +65,7 @@ test("mixed theme styles keep their order while unused component styles stay off
           .getByText("const", { exact: true })
         await codePage.emulateMedia({ colorScheme: "light" })
         await codePage.goto(new URL("/guide/types/", server.url).href)
-        await expect(keyword).toHaveCSS("color", "rgb(215, 58, 73)")
+        await expect(keyword).toHaveCSS("color", "rgb(185, 46, 64)")
         await codePage.emulateMedia({ colorScheme: "dark" })
         await expect(keyword).toHaveCSS("color", "rgb(249, 117, 131)")
       } finally {

@@ -1,18 +1,17 @@
-import { resolveContext } from "@docs-sdk-dev/reader"
+import { previewHostAttributes } from "@docs-sdk-dev/web/internal/preview-host"
+import { readExample, selectExample, renderInitialExample } from "./example-server.ts"
 import {
   exampleModuleKey,
   pageAnchors,
-  webExampleVariants,
   type Artifact,
   type ContentScope,
   type Document,
   type ExampleModule,
-  type ExampleVariant,
   type Section,
 } from "@docs-sdk-dev/core"
 import { renderIslandPreview } from "@docs-sdk-dev/web/island-preview"
 import { checkRenderedContent } from "@docs-sdk-dev/web/content-anchors"
-import { createContextBridge, type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
+import { type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import { ExamplePreviewFrame, renderArtifact } from "@docs-sdk-dev/solid/render"
 import { renderToString, ssr } from "@solidjs/web"
 import type { JSX } from "@solidjs/web"
@@ -22,7 +21,7 @@ import renderMath from "virtual:docs-math"
 import { defaultExamplePreview } from "./example-preview.tsx"
 import { ExampleInstallation } from "./example-installation.tsx"
 import { ExampleToolIcon, ExampleResetIcon } from "@docs-sdk-dev/solid/internal/preview-icons"
-import { frameCodeHtml, highlightHtml } from "./highlight-html.ts"
+import { frameCodeHtml, createSiteHighlighter } from "./highlight-html.ts"
 import {
   exampleInstallationOutline,
   exampleSnapshotOnlyMarkup,
@@ -30,7 +29,6 @@ import {
   linkArticleHeadings,
   prepareExampleFrames,
   scrollableTables,
-  stripExampleFallback,
   usesSnapshotInsteadOfCopy,
 } from "./render-html.ts"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
@@ -69,7 +67,12 @@ export function createArtifactRenderer({
 }) {
   const islandPreviews = assets.script && !site.auth?.dynamic ? theme.islandPreviews : undefined
   const exampleStatus = theme.ExampleStatus
-  const usesPublishedAnnotations = theme.annotateCode === baseTheme.annotateCode
+  const highlight = createSiteHighlighter(
+    assets,
+    renderMath,
+    theme.annotateCode,
+    baseTheme.annotateCode,
+  )
   const stableExampleFrames = !!assets.script && useBuiltInStyles
   const exampleStyles = new Set<string>()
   const anchors = new Set(pageAnchors(document))
@@ -98,41 +101,6 @@ export function createArtifactRenderer({
       </section>
     )
   }
-  function selectExample(
-    example: ExampleModule,
-    variants: readonly ExampleVariant[] | undefined,
-    context: Record<string, string>,
-  ) {
-    if (!variants)
-      return !example.context ||
-        resolveContext([{ context: example.context }], context).status === "exact"
-        ? example
-        : undefined
-    const selected = resolveContext(variants, context)
-    return selected.status === "exact" ? selected.value : undefined
-  }
-  function renderInitialExample(
-    example: ExampleModule,
-    context: Record<string, string>,
-    placement?: ContentScope,
-  ) {
-    const contract = site.context
-    const grant =
-      contract && Object.hasOwn(contract.grants, example.id) && contract.grants[example.id]
-    if (!contract || !grant) return defaultExamplePreview(example)
-    const lifetime = new AbortController()
-    try {
-      const { bridge } = createContextBridge(
-        { ...contract, grants: { [example.id]: { ...grant, write: [] } } },
-        { signal: lifetime.signal, values: snapshot?.values, requested: context },
-      )
-      return defaultExamplePreview(example, bridge(example.id, placement, lifetime.signal))
-    } catch {
-      return undefined
-    } finally {
-      lifetime.abort()
-    }
-  }
   function renderExamplePreview(
     id: string,
     example: ExampleModule,
@@ -143,12 +111,12 @@ export function createArtifactRenderer({
     if (site.auth?.dynamic || example.preview?.layout === "code" || example.preview?.isolated)
       return
     const definition = islandPreviews?.["example:" + id]
-    const snapshot = definition && renderIslandPreview(definition, JSON.stringify(context))
+    const previewSnapshot = definition && renderIslandPreview(definition, JSON.stringify(context))
     const html = definition
-      ? snapshot && "html" in snapshot
-        ? snapshot.html
+      ? previewSnapshot && "html" in previewSnapshot
+        ? previewSnapshot.html
         : undefined
-      : renderInitialExample(example, context, placement)
+      : renderInitialExample(site, snapshot, defaultExamplePreview, example, context, placement)
     if (!html) return
 
     const resources = assets.islandResources
@@ -172,46 +140,13 @@ export function createArtifactRenderer({
     )
   }
   function renderEmbeddedExamplePreview(attributes: Record<string, string>) {
-    const id = attributes["data-docs-example-name"]
-    const source = attributes["data-docs-example"]
-    if (!id || !source) return
-    const declared = JSON.parse(attributes["data-docs-example-context"] ?? "{}")
-    const variants: ExampleVariant[] | undefined = attributes["data-docs-example-variants"]
-      ? JSON.parse(attributes["data-docs-example-variants"])
-      : undefined
-    const context = variants ? { ...reading, ...declared } : reading
-    const framework = attributes["data-docs-example-framework"] as ExampleModule["framework"]
-    const example = selectExample(
-      {
-        id,
-        source,
-        framework,
-        export: attributes["data-docs-example-export"],
-        serverPreview: attributes["data-docs-example-server-preview"] === "off" ? false : undefined,
-        context: variants ? undefined : declared,
-        controls: JSON.parse(attributes["data-docs-controls"] ?? "null") ?? undefined,
-        files: JSON.parse(attributes["data-docs-example-files"] ?? "null") ?? undefined,
-        preview: attributes["data-docs-example-preview"]
-          ? (JSON.parse(attributes["data-docs-example-preview"]) as ExampleModule["preview"])
-          : undefined,
-        setup: JSON.parse(attributes["data-docs-example-setup"] ?? "null") ?? undefined,
-      },
-      variants,
-      context,
-    )
-    if (!example) return
+    const selected = readExample(attributes, reading)
+    if (!selected) return
+    const { id, example, context, placement, hasCode } = selected
     return {
-      frame: renderToString(
-        () =>
-          renderExamplePreview(
-            id,
-            example,
-            context,
-            !!(variants || example.files?.length || example.setup),
-            JSON.parse(attributes["data-docs-example-scope"] ?? "null") ?? undefined,
-          ),
-        { noScripts: true },
-      ),
+      frame: renderToString(() => renderExamplePreview(id, example, context, hasCode, placement), {
+        noScripts: true,
+      }),
       after: example.setup
         ? renderToString(() => installation(example, context, nextInstallationAnchor()), {
             noScripts: true,
@@ -242,15 +177,11 @@ export function createArtifactRenderer({
           )
         : artifact.html
     if (body !== artifact.html) checkRenderedContent(artifact, body)
-    const html = highlightHtml(body, renderMath, assets.theme?.code, uiSdk, {
-      annotator: assets.compileCode === false ? undefined : theme.annotateCode,
-      annotations:
-        usesPublishedAnnotations && body === artifact.html ? artifact.codeAnnotations : undefined,
-      blocks: assets.codeBlocks?.get(body),
-      sharedPalette: useBuiltInStyles && uiSdk,
-      deferTokens: !!assets.script,
-      source: artifact.provenance[0]?.source,
-    }).replace(
+    const html = highlight(
+      body,
+      artifact.provenance[0]?.source,
+      body === artifact.html ? artifact.codeAnnotations : undefined,
+    ).replace(
       /<details name="user-content-docs-disclosure-(\d+)"/g,
       (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`,
     )
@@ -320,29 +251,12 @@ export function createArtifactRenderer({
         : undefined
     const snapshotOnly =
       !!preview && usesSnapshotInsteadOfCopy(example.variants, example.groupFallbackHtml)
-    const variants = webExampleVariants(example.variants)
     const frame = {
       class: fumadocs ? "doc-preview-surface" : "example",
       "data-docs-example-frame": "",
       "data-slot": fumadocs ? "docs-preview-surface" : undefined,
     }
-    const host = {
-      "data-docs-example-island": example.framework && exampleModuleKey(example),
-      "data-docs-example-group-fallback": snapshotOnly ? undefined : example.groupFallbackHtml,
-      "data-docs-example-scope": example.contextScope && JSON.stringify(example.contextScope),
-      "data-docs-example-variants":
-        variants && JSON.stringify(snapshotOnly ? variants.map(stripExampleFallback) : variants),
-      "data-docs-example-context": JSON.stringify(example.projectionContext ?? example.context),
-      "data-docs-preload": example.preload,
-      "data-docs-example": example.source,
-      "data-docs-example-name": example.id,
-      "data-docs-example-export": example.export,
-      "data-docs-example-preview": example.preview && JSON.stringify(example.preview),
-      "data-docs-example-setup": example.setup && JSON.stringify(example.setup),
-      "data-docs-example-files":
-        !example.variants && example.files ? JSON.stringify(example.files) : undefined,
-      "data-docs-controls": example.controls ? JSON.stringify(example.controls) : undefined,
-    }
+    const host = previewHostAttributes(example, snapshotOnly)
     const fallback = () => fumadocs && <p>{labels.exampleNoScript}</p>
     return stableExampleFrames ? (
       <>

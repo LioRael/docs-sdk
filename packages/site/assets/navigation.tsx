@@ -1,6 +1,7 @@
+import { watchDrawer } from "./drawer-events.ts"
 import { render } from "@solidjs/web"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
-import { createSignal, onCleanup } from "solid-js"
+import { createSignal, untrack } from "solid-js"
 import { disclosures } from "./navigation-tree.ts"
 import { revealSidebarCurrent } from "./sidebar-scroll.ts"
 
@@ -33,36 +34,7 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
     const [open, setOpen] = createSignal(folder.open)
     let trigger!: HTMLButtonElement
     let panel!: HTMLDivElement
-    const dispose = render(() => {
-      if (mobileMenu) {
-        const outside = (event: MouseEvent | FocusEvent) => {
-          const target = event.target
-          // Choosing a dimension can remove the clicked option before the event reaches document.
-          if (!open() || !(target instanceof Element) || event.composedPath().includes(host)) return
-          // A selector can temporarily move focus into a popover outside the drawer.
-          if (target.closest("[popover]:popover-open")) return
-          setOpen(false)
-        }
-        const escape = (event: KeyboardEvent) => {
-          if (event.key !== "Escape" || event.defaultPrevented || !open()) return
-          if (host.querySelector("[popover]:popover-open")) return
-          setOpen(false)
-          host.querySelector<HTMLButtonElement>('[data-slot="collapsible-trigger"]')?.focus()
-        }
-        const resize = () => {
-          if (open() && !trigger.getClientRects().length) setOpen(false)
-        }
-        window.addEventListener("resize", resize)
-        document.addEventListener("click", outside)
-        document.addEventListener("focusin", outside)
-        document.addEventListener("keydown", escape)
-        onCleanup(() => {
-          window.removeEventListener("resize", resize)
-          document.removeEventListener("click", outside)
-          document.removeEventListener("focusin", outside)
-          document.removeEventListener("keydown", escape)
-        })
-      }
+    const unmount = render(() => {
       return (
         <Collapsible {...name} open={open()} onOpenChange={setOpen}>
           <CollapsibleTrigger
@@ -85,6 +57,18 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
         </Collapsible>
       )
     }, host)
+    const stop =
+      mobileMenu &&
+      watchDrawer(
+        host,
+        () => trigger,
+        () => untrack(open),
+        setOpen,
+      )
+    const dispose = () => {
+      if (stop) stop()
+      unmount()
+    }
     disclosures.set(host, { trigger, panel, setOpen, dispose })
     if (restoreFocus) trigger.focus()
     signal?.addEventListener("abort", dispose, { once: true })

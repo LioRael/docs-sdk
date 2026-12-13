@@ -24,7 +24,6 @@ type Layout = {
   dimensions: string[]
   views: string[]
 }
-type Action = Extract<ChromeItem, { action: string }>["action"]
 type Source = { region: ChromeRegion; index: number } | { item: ChromeItem }
 type RegionSource = Extract<Source, { region: ChromeRegion }>
 type ItemControl = {
@@ -65,10 +64,14 @@ const actionNames = {
   copy: "Copy page",
   chatgpt: "Open in ChatGPT",
   claude: "Open in Claude",
-} satisfies Record<Action, string>
+}
+type Action = keyof typeof actionNames
 
 function itemName(item: ChromeItem) {
-  if ("action" in item) return actionNames[item.action]
+  if ("action" in item)
+    return Object.hasOwn(actionNames, item.action)
+      ? actionNames[item.action as Action]
+      : item.action
   if ("label" in item && item.label) return item.label
   if ("dimension" in item) return item.dimension
   if ("view" in item) return item.view
@@ -80,7 +83,10 @@ function supported(region: ChromeRegion, item: ChromeItem) {
   if ("view" in item && item.presentation === "brand") return false
   if (!("action" in item)) return region !== "outlineActions" || "href" in item
   const pageAction =
-    item.action !== "search" && item.action !== "repository" && item.action !== "quickstart"
+    Object.hasOwn(actionNames, item.action) &&
+    item.action !== "search" &&
+    item.action !== "repository" &&
+    item.action !== "quickstart"
   return pageAction === (region === "outlineActions")
 }
 

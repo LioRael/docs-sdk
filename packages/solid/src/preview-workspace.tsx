@@ -30,7 +30,7 @@ import {
 } from "@ui-sdk/solid/select"
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
 import type { ExamplePreview, ExampleControls } from "@docs-sdk-dev/core"
-import { exampleSizeMotion } from "./example-size.js"
+import { exampleSizeMotion } from "@docs-sdk-dev/web/internal/preview"
 import { readClientLabels } from "@docs-sdk-dev/web/client-labels"
 import { ExampleToolIcon, ExampleResetIcon } from "@docs-sdk-dev/solid/internal/preview-icons"
 
@@ -416,7 +416,7 @@ export function PreviewWorkspace(
     <Slot region="preview">
       <Errored
         fallback={(_, retry) => (
-          <Button data-docs-example-settled="" onClick={() => retry()}>
+          <Button data-docs-example-error="" data-docs-example-settled="" onClick={() => retry()}>
             {labels.retryExample}
           </Button>
         )}

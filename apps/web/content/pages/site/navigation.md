@@ -119,13 +119,13 @@ A navigation placement can organize a document with pages from other scopes. Its
 
 ## Place controls by region
 
-In the default Solid Site layout, run `docs dev --workbench`, enter Edit mode, and use the region’s **Add item** control. Use **Edit layout** in DevTools to pick a region from the toolbar. Choose a dimension or navigation view and its presentation, or enter a link. Drag a control between rows to reorder it, or onto another region’s add control to move it there. The item menu also offers move and remove commands. Layout edits update `site.theme.chrome.regions` and reopen Edit mode after the site rebuilds. Save or discard text edits before changing the layout. For regions assembled in code, edit `docs.config.ts` directly.
+In the default Solid Site layout, run `docs dev --workbench`, enter Edit mode, and use the region’s **Add item** control. If a region has no add control on the current page, open the header’s add control and choose it under **Placement**. Choose a dimension or navigation view and its presentation, or enter a link. Drag a control between rows to reorder it, or onto another region’s add control to move it there. The item menu also offers move and remove commands. Layout edits update `site.theme.chrome.regions` and reopen Edit mode after the site rebuilds. Save or discard text edits before changing the layout. For regions assembled in code, edit `docs.config.ts` directly.
 
-The **Add item** row below the table of contents adds links and page actions. The corresponding `regions.outlineActions` array accepts links and the action names `markdown`, `edit`, `back-to-top`, `copy`, `chatgpt`, and `claude`. An explicit empty array hides the built-in actions. Assistant actions need a public page and `site.url`.
+The **Add item** row below the table of contents adds links and page actions. In Solid Site, the corresponding `regions.outlineActions` array accepts links and the action names `markdown`, `edit`, `back-to-top`, `copy`, `chatgpt`, and `claude`. An explicit empty array hides the built-in actions. Assistant actions need a public page and `site.url`.
 
 In Solid Site and React Site, set `site.theme.chrome.selectors: ["platform"]` to show a picker for an existing preference. The name can refer to a site or page dimension. Its `when` determines availability and `persistence` determines how to remember a choice. Declaring a preference alone adds no global picker.
 
-In Solid Site, change the first brand item below to `{ view: "library", presentation: "brand" }` to replace the site title with the active branch switcher. Keep the single tab row in `primary` and the `tree`. Each can read a different depth without assigning product or section roles. Use `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` to show a link for one choice. Hiding a link does not restrict access to its destination.
+Both Site renderers accept the same regions. Set `site.renderer` to `"react"` or `"solid"` without changing the navigation configuration. To keep the title and add a separate branch picker, place the brand item later in the array or give it a `when` condition. To replace the title, change the first brand item below to `{ view: "library", presentation: "brand" }` for the active branch switcher. Keep the single tab row in `primary` and the `tree`. Each can read a different depth without assigning product or section roles. Use `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` to show a link for one choice. Hiding a link does not restrict access to its destination.
 
 For multiple levels, define a view in `content/library.navigation.ts`. Suppose it groups documents by environment, then task, and the site has a `/community/` page. This configuration places an environment picker beside the brand and task links below it. The sidebar tree starts at the current task’s children.
 
@@ -158,7 +158,7 @@ export default defineConfig({
 })
 ```
 
-`depth` starts at zero and follows the current page’s path. Change `header` to `"top"` to move the brand and tasks to the top bar. Each region follows array order. You can also place controls in `actions`, `article`, and `outline`. Move the repository link with `{ action: "repository" }` or render your theme’s `chromeComponents.status` with `{ component: "status" }`.
+`depth` starts at zero and follows the current page’s path. Change `header` to `"top"` to move the brand and tasks to the top bar. Each region follows array order. You can also place controls in `actions`, `article`, and `outline`. Move the repository link with `{ action: "repository" }` or render your theme’s `chromeComponents.status` with `{ component: "status" }`. For a custom action, register the control as `chromeComponents.feedback` in the theme and place `{ action: "feedback" }` in one region. An unregistered name fails the build.
 
 Preference controls hide a single available value by default. Set `showSingle: true` to keep it visible. Use `presentation: "list"` to stack choices or `"picker"` to save space. If a menu disappears on a page, check that the view includes the page and that its path reaches the chosen depth.
 

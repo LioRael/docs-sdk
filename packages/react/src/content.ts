@@ -1,3 +1,4 @@
+import { previewHostAttributes } from "@docs-sdk-dev/web/internal/preview-host"
 import { englishLabels, type Labels } from "@docs-sdk-dev/web/client-labels"
 import {
   Children,
@@ -655,7 +656,7 @@ export function renderArtifact(
 }
 
 function contentArtifact(
-  artifact: RenderableArtifact,
+  artifact: RenderableArtifact & Pick<Artifact, "example">,
   context: ContentRenderContext,
   renderers?: Renderers,
   resourceBase?: string,
@@ -688,18 +689,35 @@ function contentArtifact(
     previews,
     exampleStatus || undefined,
   )
-  const prose =
+  const example = !restricted && !resourceBase && artifact.example
+  const prose = { key: exampleStatus ? undefined : key, className: "prose" }
+  const container = {
+    ...(!example && prose),
+    "data-docs-example-fallback": example ? "" : undefined,
+  }
+  const content =
     body === undefined
       ? createElement("div", {
-          key: exampleStatus ? undefined : key,
-          className: "prose",
+          ...container,
           dangerouslySetInnerHTML: { __html: mountArtifactHtml(artifact.html, resourceBase) },
         })
-      : createElement("div", { key: exampleStatus ? undefined : key, className: "prose" }, body)
-  if (!exampleStatus) return prose
+      : createElement("div", container, body)
+  const rendered = example
+    ? createElement(
+        "div",
+        prose,
+        createElement(
+          "div",
+          { "data-docs-example-frame": "", className: "example" },
+          content,
+          createElement("div", previewHostAttributes(example)),
+        ),
+      )
+    : content
+  if (!exampleStatus) return rendered
   // An example the artifact shows without a named element, such as a generated example entry, gets its status after it.
   const rest = Object.keys(verifications).map((example) => exampleStatus(example))
-  return createElement(Fragment, { key }, prose, ...rest)
+  return createElement(Fragment, { key }, rendered, ...rest)
 }
 
 export interface ContentProps {

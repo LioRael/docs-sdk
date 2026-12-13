@@ -74,11 +74,11 @@ export function presetTextFor(
   return { ...base, ...(language ? overrides[language] : {}), ...(locale ? overrides[locale] : {}) }
 }
 const quote = (text: string) => text.replaceAll("|", "\\|").replaceAll("\n", " ")
-export function codeFence(code: string) {
+export function codeFence(code: string, language: "tsx" | "vue" | "svelte" = "tsx") {
   const fence = "`".repeat(
     Math.max(2, ...[...code.matchAll(/`+/g)].map((match) => match[0].length)) + 1,
   )
-  return `${fence}tsx\n${code.trim()}\n${fence}`
+  return `${fence}${language}\n${code.trim()}\n${fence}`
 }
 /** Props table projected from extracted facts. The facts, not this text, are the source of truth. */
 export const propsTable = (props: readonly PropFact[], text: PresetText = englishPresetText) => {
@@ -187,7 +187,8 @@ export function componentControls(
         : []
     if (type === "string")
       return [{ ...base, kind: "string", ...(typeof value === "string" && { value }) }]
-    const options = type.split("|").map((item) => /^\s*"([^"]*)"\s*$/.exec(item)?.[1])
+    const options =
+      prop.variants ?? type.split("|").map((item) => /^\s*"([^"]*)"\s*$/.exec(item)?.[1])
     if (options.length > 1 && options.every((option) => option !== undefined))
       return [
         {

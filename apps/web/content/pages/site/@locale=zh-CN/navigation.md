@@ -120,13 +120,13 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 ## 按区域放置控件 [#place-controls-by-region]
 
-在 Solid Site 的默认布局中运行 `docs dev --workbench`，进入编辑模式后，点区域里的 **Add item**，也可以用工具栏的 **Edit layout** 选择区域。选择维度或导航视图后可指定展示样式，也可以直接填写链接。在条目之间拖拽可以排序，拖到另一区域的添加按钮可以移动。条目菜单也提供移动和移除命令。改动会写入 `site.theme.chrome.regions`，构建完成后回到编辑模式。修改布局前请先保存或丢弃正文草稿。通过代码组合的区域可直接编辑 `docs.config.ts`。
+在 Solid Site 的默认布局中运行 `docs dev --workbench`，进入编辑模式后，点区域里的 **Add item**。如果当前页面没有该区域的添加入口，点页头的加号，在 **Placement** 中选择。选择维度或导航视图后可指定展示样式，也可以直接填写链接。在条目之间拖拽可以排序，拖到另一区域的添加按钮可以移动。条目菜单也提供移动和移除命令。改动会写入 `site.theme.chrome.regions`，构建完成后回到编辑模式。修改布局前请先保存或丢弃正文草稿。通过代码组合的区域可直接编辑 `docs.config.ts`。
 
-用目录下方的 **Add item** 添加链接或页面操作。对应的 `regions.outlineActions` 数组支持链接，以及 `markdown`、`edit`、`back-to-top`、`copy`、`chatgpt`、`claude` 操作。显式设置空数组可隐藏内置操作。AI 助手操作需要公开页面，并配置 `site.url`。
+用目录下方的 **Add item** 添加链接或页面操作。在 Solid Site 中，对应的 `regions.outlineActions` 数组支持链接，以及 `markdown`、`edit`、`back-to-top`、`copy`、`chatgpt`、`claude` 操作。显式设置空数组可隐藏内置操作。AI 助手操作需要公开页面，并配置 `site.url`。
 
 使用 Solid Site 或 React Site 时，要让读者切换已有偏好，可以设置 `site.theme.chrome.selectors: ["platform"]`。名称取自站点或当前页面的维度。维度的 `when` 决定它何时可用，`persistence` 决定如何记住选择。只声明偏好不会生成全局选择器。
 
-Solid Site 的品牌切换器也能使用任意命名的视图。把下例中 `brand` 的第一项改为 `{ view: "library", presentation: "brand" }`，即可用当前分支名称替换站点标题。保留 `primary` 中的单组标签和 `tree`。调整各自的 `depth`，无需给分组指定产品或章节角色。用 `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` 可让链接跟随读者的选择显示。隐藏链接不能限制文档访问。
+Solid Site 与 React Site 使用相同的区域配置。切换 `site.renderer` 时，导航配置可以原样保留。要保留站点标题并单独显示分支选择器，可以把品牌项放到数组首位之后，或为它设置 `when` 条件。把下例中 `brand` 的第一项改为 `{ view: "library", presentation: "brand" }`，即可用当前分支名称替换站点标题。保留 `primary` 中的单组标签和 `tree`。调整各自的 `depth`，无需给分组指定产品或章节角色。用 `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` 可让链接跟随读者的选择显示。隐藏链接不能限制文档访问。
 
 需要同时展示多个层级时，先在 `content/library.navigation.ts` 定义导航视图。假设它按环境、任务和文档分组，并且站点已有 `/community/` 页面。下面的配置把环境放在品牌旁，任务放在下方，侧栏树从当前任务的子项开始。
 
@@ -159,7 +159,7 @@ export default defineConfig({
 })
 ```
 
-`depth` 从 0 开始，按当前页面的导航路径向下选取分支。把 `header` 改为 `"top"` 可将品牌和任务移到顶部。每个区域按数组顺序排列。还可以在 `actions`、`article` 和 `outline` 区域放置控件。用 `{ action: "repository" }` 移动仓库链接，或用 `{ component: "status" }` 渲染主题的 `chromeComponents.status`。
+`depth` 从 0 开始，按当前页面的导航路径向下选取分支。把 `header` 改为 `"top"` 可将品牌和任务移到顶部。每个区域按数组顺序排列。还可以在 `actions`、`article` 和 `outline` 区域放置控件。用 `{ action: "repository" }` 移动仓库链接，或用 `{ component: "status" }` 渲染主题的 `chromeComponents.status`。要添加自定义操作，先在主题中注册 `chromeComponents.feedback`，再把 `{ action: "feedback" }` 放到一个区域内。使用未注册的名称会导致构建失败。
 
 偏好控件默认隐藏只有一个可用值的维度。需要保留时设置 `showSingle: true`。用 `presentation: "list"` 垂直排列选项，或用 `"picker"` 节省空间。若某个页面没有显示菜单，请先检查视图是否包含该页，以及当前路径是否有足够的层级。
 

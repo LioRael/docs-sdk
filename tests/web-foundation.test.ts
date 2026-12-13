@@ -217,6 +217,28 @@ test("React semantic fragments share the registry and Context without changing t
   })
 })
 
+test("React keeps standalone previews and portable fallbacks in the same prose scope", async () => {
+  const compiler = createCompiler(async () => ({ text: "", revision: "r" }))
+  const document = await compiler.page({
+    file: "guide.md",
+    sourceRevision: "r",
+    scope: "guide",
+    id: "preview",
+    title: "Preview",
+    parts: [{ markdown: "Portable button.", example: { id: "button", source: "site/button.tsx" } }],
+  })
+  const html = renderToStaticMarkup(createElement(DocumentContent, { document }))
+  assert.match(
+    html,
+    /<div class="prose"><div [^>]*data-docs-example-frame[^>]*><div data-docs-example-fallback=""><p>Portable button\.<\/p><\/div><div [^>]*data-docs-example="/,
+  )
+  const restricted = renderToStaticMarkup(
+    createElement(DocumentContent, { document, restricted: true }),
+  )
+  assert.match(restricted, /<div class="prose"><p>Portable button\.<\/p><\/div>/)
+  assert.doesNotMatch(restricted, /data-docs-example-frame/)
+})
+
 test("native React mounts authored asset URLs in HTML and custom link renderers", async () => {
   const compiler = createCompiler(async () => ({ text: "", revision: "r" }), undefined, undefined, {
     renderPlan: true,

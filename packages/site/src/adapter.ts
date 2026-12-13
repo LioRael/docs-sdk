@@ -230,16 +230,11 @@ export async function buildSiteAssets(
     status = "hit"
   } else {
     const { build } = vite
-    const useSolid =
-      !react ||
-      runtimes.has("solid") ||
-      options[clientFeaturesOption]?.required.includes("examples")
+    const useSolid = !react || runtimes.has("solid")
     const required = [
       ...(react ? ["@docs-sdk-dev/react/server", "react", "react-dom/server"] : []),
       ...(useSolid ? ["@solidjs/vite-plugin", "@solidjs/web", "solid-js"] : []),
-      ...(!react || options[clientFeaturesOption]?.required.includes("examples")
-        ? ["@docs-sdk-dev/solid/theme", "@ui-sdk/solid/button"]
-        : []),
+      ...(!react ? ["@docs-sdk-dev/solid/theme", "@ui-sdk/solid/button"] : []),
     ]
     const require = createRequire(join(projectRoot, "package.json"))
     const adapterRequire = createRequire(import.meta.url)
@@ -279,7 +274,7 @@ export async function buildSiteAssets(
     }
     const solid = useSolid ? (await import("@solidjs/vite-plugin")).default : undefined
     // Keep .cts in Vite’s CommonJS pipeline so module.exports is available to default imports.
-    const solidOptions = { exclude: /\.cts$/ }
+    const solidOptions = { exclude: /(?:\.cts|\/assets\/react-[^/]+\.tsx)$/ }
     const trackCss = !!slot || !!options.prepareSourceRoot
     const modules = new Set<string>()
     const captured = new Map<string, string>()
@@ -388,11 +383,11 @@ export async function buildSiteAssets(
       },
       plugins: [
         trackCss && cssDependencies(modules),
-        reactIslandsPlugin(options.components ?? {}),
+        reactIslandsPlugin(options.components ?? {}, react && useSolid),
         inputPlugin,
         nativePagePlugin(nativePages, "server", undefined, framework),
         examplePreviewsPlugin(examplePreviews),
-        !react && solid?.({ ...solidOptions, ssr: hydrateNative }),
+        solid?.({ ...solidOptions, ssr: react || hydrateNative }),
         themePlugin(
           options.theme,
           options.themePackage,
@@ -428,12 +423,18 @@ export async function buildSiteAssets(
       base: "./",
       plugins: [
         trackCss && cssDependencies(modules),
-        reactIslandsPlugin(options.components ?? {}),
+        reactIslandsPlugin(options.components ?? {}, react && useSolid),
         nativePagePlugin(nativePages, "client"),
         inputPlugin,
         ...frameworks,
         solid?.(solidOptions),
-        examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
+        examplesPlugin(
+          common.root,
+          examples,
+          options.exampleSources ?? [],
+          compiledExamples,
+          options.components ?? {},
+        ),
         clientFeaturesPlugin(clientFeatures, framework),
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
@@ -792,7 +793,7 @@ export async function buildSiteAssets(
     return staticChunkClosure(entry ? [entry] : [], manifest)
   }
   const componentHost = ownerClosure("components.tsx")
-  const exampleHost = ownerClosure("examples.tsx")
+  const exampleHost = ownerClosure(react ? "react-examples.ts" : "examples.tsx")
   function resource(
     entries: readonly string[],
     owner: ReturnType<typeof ownerClosure>,

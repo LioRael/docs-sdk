@@ -1,4 +1,5 @@
 import { publicComponentSymbol } from "./component-symbols.js"
+import { componentContract, isSnippet } from "./component-contract.js"
 import { reactRender } from "./react-render.js"
 import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
@@ -23,6 +24,8 @@ export interface PropFact {
   description: string
   default?: string
   deprecated?: string
+  role?: "variant" | "event" | "slot"
+  variants?: readonly string[]
 }
 export interface LineRange {
   start: number
@@ -41,6 +44,9 @@ export interface ExtractedComponent extends SourceLocation {
   declarationName?: string
   propsType: string
   range: LineRange
+  framework?: "solid" | "react" | "vue" | "svelte"
+  events?: ExtractedComponent["props"]
+  slots?: ExtractedComponent["props"]
   props: (PropFact & {
     range: LineRange
     declaration?: PropDeclaration
@@ -231,8 +237,10 @@ export function extractProgramComponent(
   const symbol =
     publicComponentSymbol(module, input.export, checker) ?? fail(`Missing export ${input.export}.`)
   const declaration = symbol.valueDeclaration ?? fail("Expected a component value declaration.")
+  const contract = componentContract(declaration, checker)
   const wrapped = reactRender(declaration, checker)
   function propsType() {
+    if (contract) return checker.getTypeFromTypeNode(contract.props)
     if (wrapped?.props) return checker.getTypeFromTypeNode(wrapped.props)
     const signatures = checker.getTypeOfSymbolAtLocation(symbol, declaration).getCallSignatures()
     if (signatures.length !== 1) return fail("Expected one callable component signature.")
@@ -253,6 +261,7 @@ export function extractProgramComponent(
   }
   const result: ExtractedComponent = {
     name: input.export,
+    ...(contract && { framework: contract.framework }),
     ...(symbol.name !== input.export && { declarationName: symbol.name }),
     ...locate(declaration.getSourceFile()),
     propsType: "{}",
@@ -290,7 +299,7 @@ export function extractProgramComponent(
               fail(`Missing selected prop ${name} of ${input.export}.`),
           )
         : checker.getPropertiesOfType(type)
-  for (const prop of properties) {
+  function fact(prop: ts.Symbol, role?: PropFact["role"]): ExtractedComponent["props"][number] {
     const declarations = prop.getDeclarations() ?? []
     const node =
       prop.valueDeclaration ?? declarations[0] ?? fail(`Missing declaration for ${prop.name}.`)
@@ -304,17 +313,53 @@ export function extractProgramComponent(
     const tags = prop.getJsDocTags(checker)
     const fallback = tags.find((tag) => tag.name === "default" || tag.name === "defaultValue")
     const deprecated = tags.find((tag) => tag.name === "deprecated")
-    result.props.push({
+    const exposed = (!role && contract?.publicProps?.getProperty(prop.name)) || prop
+    const valueType = checker.getTypeOfSymbolAtLocation(exposed, node)
+    const value = checker.getNonNullableType(valueType)
+    const variants =
+      value.isUnion() && value.types.every((t) => t.isStringLiteral())
+        ? value.types.map((t) => t.value)
+        : undefined
+    if (!role) {
+      const tag = tags.find(
+        (tag) => tag.name === "event" || tag.name === "slot" || tag.name === "variant",
+      )?.name
+      if (tag === "slot" || tag === "variant" || tag === "event") role = tag
+      else if (prop.name === "children" || isSnippet(node, checker)) role = "slot"
+      else if (/^on[A-Z:]/.test(prop.name) && value.getCallSignatures().length) role = "event"
+      else if (variants) role = "variant"
+    }
+    return {
+      ...(role && { role }),
+      ...(variants && role === "variant" && { variants }),
       name: prop.name,
-      required: !(prop.flags & ts.SymbolFlags.Optional),
-      type: checker.typeToString(checker.getTypeOfSymbolAtLocation(prop, node), node, flags),
+      required: !(exposed.flags & ts.SymbolFlags.Optional),
+      type: checker.typeToString(valueType, node, flags),
       description: ts.displayPartsToString(prop.getDocumentationComment(checker)),
       ...(fallback && { default: ts.displayPartsToString(fallback.text) }),
       ...(deprecated && { deprecated: ts.displayPartsToString(deprecated.text) }),
       range: range(node),
       declaration: location(node),
       ...(additionalDeclarations.length > 0 && { additionalDeclarations }),
-    })
+    }
+  }
+  result.props = properties.map((prop) => fact(prop))
+  // Vue's separate event and slot maps are not JSX inputs. Never offer them as editable props.
+  for (const [key, role] of [
+    ["events", "event"],
+    ["slots", "slot"],
+  ] as const) {
+    const member = contract?.[key]
+    if (!member) continue
+    const type = checker.getTypeFromTypeNode(member)
+    if (
+      !(type.flags & ts.TypeFlags.Object) ||
+      checker.isArrayType(type) ||
+      checker.isTupleType(type)
+    )
+      continue
+    const facts = checker.getPropertiesOfType(type).map((symbol) => fact(symbol, role))
+    if (facts.length) result[key] = facts
   }
   return result
 }
@@ -358,6 +403,14 @@ export function componentEntities(
     evidence: "extracted",
   })
   const context = options.context ?? {}
+  const members = [
+    ...component.props.map((prop) => ({ prop, id: ids.props[prop.name]!, type: "prop" })),
+    ...[...(component.events ?? []), ...(component.slots ?? [])].map((prop) => ({
+      prop,
+      id: "symbol:" + path + "#" + prop.role + "." + prop.name,
+      type: "symbol",
+    })),
+  ]
   const entities: EntityInput[] = [
     {
       id: ids.symbol,
@@ -376,21 +429,29 @@ export function componentEntities(
       type: "component",
       context,
       provenance: [at(component.range, declared)],
-      data: { name: component.name, source: component.source },
+      data: {
+        name: component.name,
+        source: component.source,
+        ...(component.framework && { framework: component.framework }),
+      },
       relations: [
         { type: "derivedFrom", target: ids.symbol, evidence: "extracted" },
-        ...component.props.map((prop, order) => ({
+        ...members.map(({ id }, order) => ({
           type: "contains" as const,
-          target: ids.props[prop.name]!,
+          target: id,
           evidence: "extracted" as const,
           order,
         })),
       ],
     },
-    ...component.props.map(
-      ({ range, declaration, additionalDeclarations, ...prop }): EntityInput => ({
-        id: ids.props[prop.name]!,
-        type: "prop",
+    ...members.map(
+      ({
+        id,
+        type,
+        prop: { range, declaration, additionalDeclarations, ...prop },
+      }): EntityInput => ({
+        id,
+        type,
         context,
         data: prop,
         provenance: [
