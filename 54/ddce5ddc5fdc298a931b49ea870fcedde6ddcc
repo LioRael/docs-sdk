@@ -1,0 +1,41 @@
+packages/site/assets/dimension-visibility.ts
+  s_88572ed025da8c::t_266a9c7d0fe411 1-15
+packages/web/styles/islands.css
+  s_88572ed025da8c::t_5d7b2d9585637e 4086-4090,4093-4098,4101,4106-4135
+  s_88572ed025da8c::t_8ca3bc9e09e0b4 4084-4085,4136-4140,4143-4146
+packages/web/src/preview-host.ts
+  s_88572ed025da8c::t_8d99f2a8461c40 1,5
+packages/react/src/server.ts
+  s_88572ed025da8c::t_266a9c7d0fe411 789,793
+tests/site-renderers.spec.ts
+  s_88572ed025da8c::t_5d7b2d9585637e 420,429
+  s_88572ed025da8c::t_2c39602b27a03c 324,374,376,380
+packages/site/assets/dimension-controls.tsx
+  s_88572ed025da8c::t_266a9c7d0fe411 1,3
+packages/site/assets/react-controls.ts
+  s_88572ed025da8c::t_266a9c7d0fe411 1,7
+packages/core/src/reading.ts
+  s_88572ed025da8c::t_d0545b65bab535 14
+packages/site/src/adapter-virtual-modules.ts
+  s_88572ed025da8c::t_36c16339786226 484,505-513
+packages/site/src/adapter.ts
+  s_88572ed025da8c::t_c5af1bc63579cc 386,426
+tests/site-style-planning.spec.ts
+  s_88572ed025da8c::t_f22dc2313f8163 68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "54ddce5ddc5fdc298a931b49ea870fcedde6ddcc",
+  "prompts": {},
+  "sessions": {
+    "s_88572ed025da8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a31-f260-7350-8c47-ec834a4cb9b4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
