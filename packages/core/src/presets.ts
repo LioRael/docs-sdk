@@ -33,3 +33,16 @@ export function knowledgeBase(options: MarkdownPresetOptions) {
 export function changelog(options: MarkdownPresetOptions) {
   return markdownPreset("changelog", options.scope ?? "releases", options)
 }
+
+export {
+  skillDocs,
+  skillTemplate,
+  skillCatalogTemplate,
+  type SkillDocsOptions,
+  type SkillDocsSource,
+  type SkillPageData,
+  type SkillCatalogData,
+  type SkillInstallInput,
+  type SkillReferenceLink,
+  type SkillSourceData,
+} from "./skill-docs.js"

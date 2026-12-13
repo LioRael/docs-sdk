@@ -23,6 +23,7 @@
 | 数据库                        | 通过确定性查询，将所需数据导出到经过验证的快照。参阅 [SQLite 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/database)。                      |
 | Notion、Contentful 和 Sanity | 从 `@docs-sdk-dev/core/sources` 用 `notionDocs`、`notionBlocks`、`contentfulEntries` 或 `sanityDocuments` 读取捕获的 JSON，按导出数据形状选择适配器。 |
 | GitHub Releases            | 用 `githubReleases({ file })` 读取捕获的发布 JSON。                                                                                    |
+| Agent Skills               | 用 `@docs-sdk-dev/core/presets` 中的 `skillDocs()` 发布本地或固定 Git 提交中的 `SKILL.md`。[Agent Skills 指南](https://docs-sdk.dev/site/skills/)                  |
 | 表格数据、schema 和注册表           | 用 `dataRecords` 读取捕获的 JSON 或 CSV，`configuration` 读取 JSON Schema 字段，`registry` 读取 Docs SDK 注册表目录。                              |
 | Storybook 与设计令牌            | 通过 `storybook` 或 `storybookCatalog` 读取索引条目，用 `designTokens` 或 `designTokenCatalog` 读取捕获的令牌定义。                                 |
 | 声明文件与 OpenAPI              | 将实际随版本分发的输入交给 [TypeScript 和 OpenAPI Source](https://docs-sdk.dev/zh-CN/framework/generation/)。                                                    |

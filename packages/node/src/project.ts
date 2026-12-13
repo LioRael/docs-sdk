@@ -2126,7 +2126,13 @@ export function project(
             ...config.sections,
             body: page.parts?.length
               ? { replace: false, after: page.parts }
-              : { replace: page.content ?? { markdown: page.text!, source: page.file } },
+              : {
+                  replace: page.content ?? {
+                    markdown: page.text!,
+                    source: page.file,
+                    ...(page.literal && { literal: true }),
+                  },
+                },
           }
         }
         const dataPath = templateDataPath(registered.source)

@@ -19993,6 +19993,280 @@
       "path": ["descriptions", "symbol:reference/web-playground/PreviewSlotProps::property:parts"],
       "from": "Workspace only. Render each part once instead of rendering children.",
       "value": "仅用于工作区。使用 parts 时，每个部分渲染一次，并跳过 children。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/SkillDocsOptions::property:catalogTemplate"
+      ],
+      "from": "Template for the catalog page. Extend `skillCatalogTemplate()` or supply a complete replacement.",
+      "value": "目录页的模板。继承 `skillCatalogTemplate()`，或提供完整的替代模板。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/SkillDocsOptions::property:description"
+      ],
+      "from": "Catalog introduction, shown as plain text.",
+      "value": "目录页简介，以纯文本显示。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsOptions::property:install"],
+      "from": "Return the install command for a Skill, or `false` to omit the install section.",
+      "value": "返回 Skill 的安装命令，或设为 `false` 省略安装章节。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsOptions::property:instance"],
+      "from": "Stable name when the extension is enabled more than once.",
+      "value": "多次启用该扩展时使用的稳定名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/SkillDocsOptions::property:navigation"
+      ],
+      "from": "Navigation view for the sidebar of every generated page, or `false` to leave navigation to the project. Defaults to the scope.",
+      "value": "所有生成页面的侧边栏所用的导航视图；设为 `false` 则由项目自行安排导航。默认为路由范围。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/SkillDocsOptions::property:referenceDirectories"
+      ],
+      "from": "Directories inside a Skill whose Markdown files become child documents. Defaults to `references` and `reference`.",
+      "value": "Skill 内的目录，其中的 Markdown 文件会生成子文档。默认为 `references` 和 `reference`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/SkillDocsOptions::property:repository"
+      ],
+      "from": "Repository for install commands and source links of local Skills, such as `owner/repo`.",
+      "value": "本地 Skill 的安装命令和来源链接所用的仓库，例如 `owner/repo`。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsOptions::property:scope"],
+      "from": "Route scope and Collection ID. Defaults to `skills`.",
+      "value": "路由范围和 Collection ID，默认为 `skills`。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsOptions::property:sources"],
+      "from": "Defaults to every `SKILL.md` in the project capture outside `public/`, `content/sources/` and dependencies.",
+      "value": "默认为项目快照中 `public/`、`content/sources/` 和依赖目录之外的所有 `SKILL.md`。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsOptions::property:template"],
+      "from": "Template for Skill and reference pages. Extend `skillTemplate()` or supply a complete replacement.",
+      "value": "Skill 页面和参考页面的模板。继承 `skillTemplate()`，或提供完整的替代模板。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsOptions::property:title"],
+      "from": "Catalog page title. Defaults to `Skills`.",
+      "value": "目录页标题，默认为 `Skills`。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsSource"],
+      "from": "One place to discover Agent Skills. A local entry reads the project capture; a Git entry reads a pinned `docs.sources.json` mount.",
+      "value": "发现 Agent Skills 的一个位置。本地条目读取项目快照，Git 条目读取固定在 `docs.sources.json` 中的挂载目录。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsSource::property:exclude"],
+      "from": "Globs of `SKILL.md` files to leave out, relative to the same root as `include`.",
+      "value": "要排除的 `SKILL.md` 文件的 glob，与 `include` 相对于同一根目录。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsSource::property:git"],
+      "from": "A Git source declared in `docs.sources.json` with `providerInputs`. Sync it with `docs sources sync NAME`.",
+      "value": "在 `docs.sources.json` 中声明并启用 `providerInputs` 的 Git 来源。使用 `docs sources sync NAME` 同步。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsSource::property:include"],
+      "from": "Globs of `SKILL.md` files relative to the project root, or to the Git mount.",
+      "value": "`SKILL.md` 文件的 glob，相对于项目根目录或 Git 挂载目录。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsSource::property:label"],
+      "from": "Heading for this group in the catalog and sidebar.",
+      "value": "该组在目录页和侧边栏中的标题。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsSource::property:license"],
+      "from": "License to show when an upstream Skill declares none. Set it only after confirming you may republish the content.",
+      "value": "上游 Skill 未声明许可时显示的许可。请先确认可以转载该内容再设置。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillDocsSource::property:namespace"],
+      "from": "Route segment that keeps Skills with the same name apart, such as `acme` in `/skills/acme/pdf/`.",
+      "value": "区分同名 Skill 的路由段，例如 `/skills/acme/pdf/` 中的 `acme`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/SkillDocsSource::property:repository"
+      ],
+      "from": "Repository readers install from, such as `owner/repo` or an HTTPS URL. A Git entry defaults to its declared repository.",
+      "value": "读者安装 Skill 的仓库，例如 `owner/repo` 或 HTTPS URL。Git 条目默认使用其声明的仓库。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillPageData"],
+      "from": "Template data for a Skill page or one of its reference documents.",
+      "value": "Skill 页面或其参考文档的模板数据。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillPageData::property:frontmatter"],
+      "from": "Every field of the original frontmatter, for templates that show non-standard keys.",
+      "value": "原始 frontmatter 的全部字段，供需要显示非标准字段的模板使用。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillPageData::property:raw"],
+      "from": "Site path of the original Markdown file.",
+      "value": "原始 Markdown 文件的站点路径。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillPageData::property:skill"],
+      "from": "For a reference document: its Skill page.",
+      "value": "参考文档所属的 Skill 页面。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillReferenceLink::property:link"],
+      "from": "Link target relative to the linking document's source file.",
+      "value": "相对于链接所在文档源文件的链接目标。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillReferenceLink::property:path"],
+      "from": "Original path inside the Skill directory, such as `references/forms.md`.",
+      "value": "Skill 目录内的原始路径，例如 `references/forms.md`。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillSourceData::property:name"],
+      "from": "The `docs.sources.json` name of a Git entry.",
+      "value": "Git 条目在 `docs.sources.json` 中的名称。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillSourceData::property:path"],
+      "from": "Path of the file in its repository, or in the project for a local Skill.",
+      "value": "文件在其仓库中的路径；本地 Skill 则为项目内路径。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/SkillSourceData::property:repository"
+      ],
+      "from": "Repository web URL, when known.",
+      "value": "仓库的 Web URL（如已知）。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillSourceData::property:revision"],
+      "from": "SHA-256 of the file bytes.",
+      "value": "文件字节的 SHA-256。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/SkillSourceData::property:url"],
+      "from": "Web URL of the file at the pinned commit, when the repository is on GitHub.",
+      "value": "仓库位于 GitHub 时，该文件在固定提交下的 Web URL。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/skillCatalogTemplate"],
+      "from": "The default catalog page: Skills grouped by source, each with its description.",
+      "value": "默认目录页：按来源分组列出 Skill 及其描述。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/skillDocs"],
+      "from": "Publish Agent Skills as documentation. Each `SKILL.md` becomes a page, each Markdown file under its reference\ndirectories becomes a child page, and a catalog lists them. Skill files are displayed as written and never run.",
+      "value": "把 Agent Skills 发布为文档。每个 `SKILL.md` 生成一个页面，其参考目录下的每个 Markdown 文件生成一个子页面，并由目录页列出。Skill 文件按原样展示，绝不执行。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.catalogTemplate"
+      ],
+      "from": "Template for the catalog page. Extend `skillCatalogTemplate()` or supply a complete replacement.",
+      "value": "目录页的模板。继承 `skillCatalogTemplate()`，或提供完整的替代模板。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.description"
+      ],
+      "from": "Catalog introduction, shown as plain text.",
+      "value": "目录页简介，以纯文本显示。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.install"
+      ],
+      "from": "Return the install command for a Skill, or `false` to omit the install section.",
+      "value": "返回 Skill 的安装命令，或设为 `false` 省略安装章节。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.instance"
+      ],
+      "from": "Stable name when the extension is enabled more than once.",
+      "value": "多次启用该扩展时使用的稳定名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.navigation"
+      ],
+      "from": "Navigation view for the sidebar of every generated page, or `false` to leave navigation to the project. Defaults to the scope.",
+      "value": "所有生成页面的侧边栏所用的导航视图；设为 `false` 则由项目自行安排导航。默认为路由范围。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.referenceDirectories"
+      ],
+      "from": "Directories inside a Skill whose Markdown files become child documents. Defaults to `references` and `reference`.",
+      "value": "Skill 内的目录，其中的 Markdown 文件会生成子文档。默认为 `references` 和 `reference`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.repository"
+      ],
+      "from": "Repository for install commands and source links of local Skills, such as `owner/repo`.",
+      "value": "本地 Skill 的安装命令和来源链接所用的仓库，例如 `owner/repo`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.scope"
+      ],
+      "from": "Route scope and Collection ID. Defaults to `skills`.",
+      "value": "路由范围和 Collection ID，默认为 `skills`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.sources"
+      ],
+      "from": "Defaults to every `SKILL.md` in the project capture outside `public/`, `content/sources/` and dependencies.",
+      "value": "默认为项目快照中 `public/`、`content/sources/` 和依赖目录之外的所有 `SKILL.md`。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.template"
+      ],
+      "from": "Template for Skill and reference pages. Extend `skillTemplate()` or supply a complete replacement.",
+      "value": "Skill 页面和参考页面的模板。继承 `skillTemplate()`，或提供完整的替代模板。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillDocs::property:().options.title"
+      ],
+      "from": "Catalog page title. Defaults to `Skills`.",
+      "value": "目录页标题，默认为 `Skills`。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/skillTemplate"],
+      "from": "The default Skill page: metadata, install command, original instructions, references and provenance.",
+      "value": "默认 Skill 页面：元数据、安装命令、原始说明、参考文档和来源。"
     }
   ]
 }

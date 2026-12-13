@@ -150,6 +150,8 @@ export interface PageInput {
   git?: Provenance["git"]
   /** Prepared source with the original line numbers, e.g. after blanking frontmatter. */
   text?: string
+  /** Display the body as written, without value tokens, includes or directives. Use for content the project did not author. */
+  literal?: boolean
   content?: ContentTree
   /** Upstream facts that supplied the native body. */
   contentDependencies?: readonly string[]
@@ -501,7 +503,11 @@ function checkContent(value: unknown) {
       (typeof value.markdown === "string" &&
         (value.source === undefined || typeof value.source === "string") &&
         Object.keys(value).every(
-          (key) => key === "markdown" || key === "source" || key === "access",
+          (key) =>
+            key === "markdown" ||
+            key === "source" ||
+            key === "access" ||
+            (key === "literal" && typeof value.literal === "boolean"),
         )))
   )
 }
@@ -1074,6 +1080,7 @@ export function createCompiler(
       documentValues?: DocumentValues
       onExampleCondition?: (when: Condition, source: string) => void
       editorSource?: boolean
+      literal?: boolean
     },
   ): Promise<Artifact[]> {
     const source = "file" in content ? content.file : (content.source ?? assembly.source)
@@ -1098,12 +1105,17 @@ export function createCompiler(
     const rules = declaration(content.access, source)
     const file = "file" in content ? (captured ?? (await read(source))) : undefined
     const input = text ?? file?.text ?? ("markdown" in content ? content.markdown : undefined)
-    const own = text === undefined && input !== undefined ? fileAccess(input, source) : undefined
+    // Literal Markdown declares no access of its own. Its directives stay visible text.
+    const literal = ("literal" in content && content.literal === true) || settings?.literal === true
+    const own =
+      text === undefined && input !== undefined && !literal ? fileAccess(input, source) : undefined
     const inherited = own
       ? [...rules, ...own.access, ...own.editionAccess, ...own.sectionAccess]
       : rules
     const markdown =
-      input === undefined ? undefined : markdownAccessSegments(own?.text ?? input, source)
+      input === undefined || literal
+        ? undefined
+        : markdownAccessSegments(own?.text ?? input, source)
     const blocks = "blocks" in content ? contentAccessSegments(content, source) : undefined
     const addAccess = (
       artifact: Artifact,
@@ -1198,6 +1210,7 @@ export function createCompiler(
       contextScope?: ContentScope
       documentValues?: DocumentValues
       editorSource?: boolean
+      literal?: boolean
     },
   ): Promise<Artifact> {
     const locked = settings?.contextScope?.locked
@@ -1377,8 +1390,10 @@ export function createCompiler(
         /<(?:Include|When|Value|Reference|APIReference)\b|<CodeBlock\s[^>]*\bsrc\s*=|=\{\s*ref\(|\bbind:[\w-]+=/.test(
           loaded.text,
         ))
+    const literal = ("literal" in content && content.literal === true) || settings?.literal === true
     const included =
       !fallback &&
+      !literal &&
       (includes ||
         hasValueToken(loaded.text, !!dataKeys?.size || !!Object.keys(values.named ?? {}).length) ||
         /^:::(?:scope|example)\s/m.test(loaded.text))
@@ -1846,7 +1861,7 @@ export function createCompiler(
       const body = sectionAccess(page.sectionAccess, ["body"], page.file).get("body") ?? []
       validateAccess(body, page.file)
       const file = !page.parts && !page.content ? await read(page.file) : undefined
-      const raw = file ? fileAccess(page.text ?? file.text, page.file) : undefined
+      const raw = file && !page.literal ? fileAccess(page.text ?? file.text, page.file) : undefined
       if (raw) {
         const origins: AccessOrigin[] = [...(base.accessOrigins ?? [])]
         for (const kind of ["document", "edition"] as const) {
