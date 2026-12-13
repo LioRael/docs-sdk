@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fieldnotes Help</title>
+    <link rel="stylesheet" href="/host.css" />
+  </head>
+  <body>
+    <header id="product-header">
+      <strong>Fieldnotes <span>Help</span></strong>
+      <label>Search docs <input type="search" id="search" /></label>
+    </header>
+    <ul id="results" aria-label="Search results" hidden></ul>
+    <div class="workspace">
+      <aside id="product-sidebar">
+        <label
+          >Version
+          <select id="versions"></select
+        ></label>
+        <nav id="topics" aria-label="Topics"></nav>
+      </aside>
+      <main id="document" aria-label="Document"></main>
+      <nav id="outline" aria-label="On this page"></nav>
+    </div>
+    <script type="module" src="/src/host.ts"></script>
+  </body>
+</html>

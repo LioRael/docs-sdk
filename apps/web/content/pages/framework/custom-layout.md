@@ -101,6 +101,27 @@ Framework hosts can apply the same theme rules when they assemble their own regi
 
 Set `site.theme.cssMode: "extend"` to add `site/style.css` after the default skin. With `"replace-skin"`, that file supplies the skin and can use the generated global and scoped CSS tokens. Use `"replace"` when your stylesheet also supplies all tokens. Both replacement modes require `site/style.css`.
 
+## Use the host's own layout [#headless]
+
+Use `@docs-sdk-dev/web/headless` to add documentation to an application that already owns its header, navigation, and router. Unlike `replace-skin` or `replace`, this entry mounts no markup and imports no theme stylesheet.
+
+```ts
+import { createHeadlessDocs } from "@docs-sdk-dev/web/headless"
+
+const docs = createHeadlessDocs({ reader: publication })
+const page = docs.resolvePage({ identity: "guide/install" })
+
+if (page.status === "exact" || page.status === "fallback") {
+  const document = await page.read()
+  const sidebar = page.navigation.groups
+  const editions = page.navigation.switchers
+  const outline = page.selectOutline()
+  const results = await docs.search("install", { page })
+}
+```
+
+Render these values in the host's own components. Call `resolveRoute()` with a canonical publication route when the host opens a navigation or edition link. Keep the parent layout mounted and let the host router handle Back and Forward. Pass an already-authorized reader for protected content; the headless entry does not grant access on its own. Call `docs.dispose()` when the host removes this instance.
+
 ## Order reading controls [#order-reading-controls]
 
 Use the [reading controls recipe](/framework/theme-customization/#order-reading-controls) to set their order or show the same control in two places.

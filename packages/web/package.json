@@ -79,6 +79,10 @@
       "types": "./dist/application.d.ts",
       "default": "./dist/application.js"
     },
+    "./headless": {
+      "types": "./dist/headless.d.ts",
+      "default": "./dist/headless.js"
+    },
     "./runtime": {
       "types": "./dist/runtime.d.ts",
       "default": "./dist/runtime.js"
