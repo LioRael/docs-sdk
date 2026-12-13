@@ -1208,6 +1208,16 @@
   min-inline-size: 148px;
 }
 
+.docs-dev-layout-menu .docs-menu-submenu-chevron {
+  position: absolute;
+  inset-inline-end: 8px;
+  color: var(--docs-color-muted);
+}
+
+.docs-dev-layout-menu .docs-menu-submenu-chevron:dir(rtl) {
+  scale: -1 1;
+}
+
 .docs-dev-layout-menu [role="menuitem"].docs-dev-layout-menu-remove {
   margin-block-start: 5px;
 }
