@@ -63,11 +63,12 @@ export function ActiveSearchDialog(props: SearchDialogProps): ReactNode {
         {
           className: "search-dialog ui-search-dialog",
           initialFocus: () => document.getElementById(inputId),
-          // Match Site search before Command consumes Escape to clear a nonempty query.
+          // Site dismisses immediately. Standalone and Next hosts keep Command’s clear-first behavior.
           onKeyDownCapture(event) {
             if (
               event.key !== "Escape" ||
               event.nativeEvent.isComposing ||
+              document.documentElement.dataset.docsRenderer !== "react" ||
               event.target !== document.getElementById(inputId)
             )
               return
