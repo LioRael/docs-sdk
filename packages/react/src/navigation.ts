@@ -353,6 +353,27 @@ export function MobileTableOfContents({
   )
 }
 
+function articleArrow(rel: "prev" | "next", pager = false) {
+  return createElement(
+    "svg",
+    {
+      "aria-hidden": true,
+      className: pager ? "pager-arrow" : undefined,
+      width: 16,
+      height: 16,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 2,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+    },
+    createElement("path", {
+      d: rel === "prev" ? "M19 12H5m7 7-7-7 7-7" : "M5 12h14m-7-7 7 7-7 7",
+    }),
+  )
+}
+
 export function ArticleNeighbors({
   navigation,
   link: Link = anchor,
@@ -377,23 +398,7 @@ export function ArticleNeighbors({
           rel,
           href: item.route,
           "aria-label": label + " · " + item.title,
-          children: createElement(
-            "svg",
-            {
-              "aria-hidden": true,
-              width: 16,
-              height: 16,
-              viewBox: "0 0 24 24",
-              fill: "none",
-              stroke: "currentColor",
-              strokeWidth: 2,
-              strokeLinecap: "round",
-              strokeLinejoin: "round",
-            },
-            createElement("path", {
-              d: rel === "prev" ? "M19 12H5m7 7-7-7 7-7" : "M5 12h14m-7-7 7 7-7 7",
-            }),
-          ),
+          children: articleArrow(rel),
         }),
     ),
   )
@@ -403,6 +408,7 @@ export function AdjacentPages({
   navigation,
   link: Link = anchor,
   label = "Adjacent pages",
+  islands,
   previousLabel = "Previous",
   nextLabel = "Next",
 }: {
@@ -412,16 +418,26 @@ export function AdjacentPages({
   label?: string
   previousLabel?: string
   nextLabel?: string
+  islands?: boolean
 }): ReactNode {
   const { previous, next } = navigation
   if (!previous?.route && !next?.route) return null
-  const title = (direction: string, text: string) =>
-    createElement(
+  const title = (direction: string, text: string, rel: "prev" | "next") => {
+    const caption = createElement(
       Fragment,
       null,
       createElement("span", null, direction),
       createElement("span", { className: "pager-title" }, text),
     )
+    return islands
+      ? createElement(
+          Fragment,
+          null,
+          articleArrow(rel, true),
+          createElement("div", { className: "pager-caption" }, caption),
+        )
+      : caption
+  }
   return createElement(
     "nav",
     { "aria-label": label, className: "page-nav " + docsChrome.pagination.className },
@@ -429,13 +445,13 @@ export function AdjacentPages({
       createElement(Link, {
         href: previous.route,
         rel: "prev",
-        children: title(previousLabel, previous.title),
+        children: title(previousLabel, previous.title, "prev"),
       }),
     next?.route &&
       createElement(Link, {
         href: next.route,
         rel: "next",
-        children: title(nextLabel, next.title),
+        children: title(nextLabel, next.title, "next"),
       }),
   )
 }

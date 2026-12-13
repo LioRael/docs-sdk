@@ -1,4 +1,4 @@
-import { watchVisibility } from "./dimension-visibility.ts"
+import { watchBrand, watchVisibility } from "./dimension-visibility.ts"
 import { createElement } from "react"
 import { createRoot } from "react-dom/client"
 import { SearchDialog, SegmentedControl } from "@docs-sdk-dev/react/client"
@@ -78,6 +78,17 @@ export function mountDimensions(signal: AbortSignal) {
     fallback.after(host)
     const root = createRoot(host)
     const dimension = fallback.dataset.docsReadingChoice
+    if (context)
+      watchBrand(
+        fallback,
+        context,
+        () =>
+          options.map((option) => ({
+            value: option.dataset.docsChoice ?? "",
+            href: option.getAttribute("href") ?? undefined,
+          })),
+        signal,
+      )
     root.render(
       createElement(DimensionSelect, {
         label,
@@ -102,7 +113,11 @@ export function mountDimensions(signal: AbortSignal) {
             option.dataset.via !== "entry"
           ) {
             context.choose(dimension, option.dataset.docsChoice)
-          } else option.click()
+          } else {
+            if (dimension && option.dataset.docsChoice)
+              context?.remember(dimension, option.dataset.docsChoice, option.getAttribute("href")!)
+            option.click()
+          }
         },
       }),
     )

@@ -4641,7 +4641,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       flex-basis: 100%;
       inline-size: 100%;
 
-      > button[aria-haspopup="dialog"] {
+      > button:is([aria-haspopup="dialog"], [data-slot="dialog-trigger"], [aria-label]) {
         display: flex;
         inline-size: 100%;
         min-block-size: 32px;
@@ -4696,7 +4696,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     &:is([data-region="before"], [data-region="after"], [data-region="outline"]) {
       --islands-dimension-label-display: flex;
 
-      > div:has(> :is(.docs-header-select, .docs-header-menu, .search)) {
+      > div:has(> :is(.docs-header-select, .docs-header-menu, .search, [data-docs-react-search])) {
         flex-basis: 100%;
       }
     }

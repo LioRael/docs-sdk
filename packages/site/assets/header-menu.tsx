@@ -1,9 +1,10 @@
+import { watchBrand } from "./dimension-visibility.ts"
 import { createSignal, untrack } from "solid-js"
 import { render } from "@solidjs/web"
 import { englishEditionText } from "@docs-sdk-dev/core"
 import { SelectEntry } from "./select-entry.tsx"
 import { DimensionLabel } from "./dimension-label.tsx"
-import { scoped, watchPackageManager } from "./package-manager.ts"
+import { scoped } from "./package-manager.ts"
 import { createSelectWidthTransition } from "./select-width.ts"
 import { retainHeaderMenu } from "./navigation-tree.ts"
 
@@ -66,37 +67,8 @@ export async function mountHeaderMenus(signal: AbortSignal) {
         : undefined
     const lifetime = controller?.signal ?? signal
     const context = scoped
-    let updateBrand: (() => void) | undefined
-    if (dimension === "product" && !inDrawer && context) {
-      const header = fallback.closest("header")
-      const brands = Array.from(
-        header?.querySelectorAll<HTMLAnchorElement>(
-          "[data-docs-resume-product], [data-docs-mobile-resume-product]",
-        ) ?? [],
-        (link) => [link, link.getAttribute("href")!] as const,
-      )
-      if (brands.length) {
-        updateBrand = () => {
-          const { options } = untrack(menu)
-          const preferred = context.current()?.state.persisted
-          const product = options.find(({ value }) => value === preferred?.product)
-          const locale = preferred?.[context.localeKey]
-          for (const [brand, initial] of brands) {
-            const href = product?.href && product !== options[0] ? product.href : initial
-            brand.setAttribute("href", locale ? context.localize(href, locale) : href)
-          }
-        }
-        updateBrand()
-        watchPackageManager(updateBrand, lifetime)
-        lifetime.addEventListener(
-          "abort",
-          () => {
-            for (const [brand, initial] of brands) brand.setAttribute("href", initial)
-          },
-          { once: true },
-        )
-      }
-    }
+    const updateBrand =
+      context && watchBrand(fallback, context, () => untrack(menu).options, lifetime)
     const focused = fallback.contains(document.activeElement)
     const container = document.createElement("div")
     fallback.after(container)

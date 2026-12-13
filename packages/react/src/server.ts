@@ -493,6 +493,7 @@ function documentShell({
       "Pagination",
       createElement(AdjacentPages, {
         ...adjacent,
+        islands: islandsSite,
         label: labels.pagination,
       }),
     )
@@ -715,16 +716,16 @@ function documentShell({
                       pagination,
                     },
                   }),
+                  islandsSite &&
+                    !hasRail &&
+                    actions &&
+                    createElement(
+                      "div",
+                      { "data-docs-article-actions": "wide" },
+                      createElement("div", { className: "outline-actions" }, actions),
+                    ),
+                  appearanceSlot("article-end"),
                 ),
-                islandsSite &&
-                  !hasRail &&
-                  actions &&
-                  createElement(
-                    "div",
-                    { "data-docs-article-actions": "wide" },
-                    createElement("div", { className: "outline-actions" }, actions),
-                  ),
-                appearanceSlot("article-end"),
               ),
             navigation: () =>
               !showSidebar
