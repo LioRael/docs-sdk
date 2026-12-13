@@ -1046,7 +1046,7 @@
         "variant": "document:site/appearance@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "2afc754b4ca0d417c859abf6920852e477b7bdc07f829745e68d39bf246a0844"
+        "revision": "ffa5736162a12179cecd481910e1040bd7472550082cd5bcbeef376b2884dfea"
       }
     },
     "document:site/authoring@locale=zh-CN": {

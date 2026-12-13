@@ -58,6 +58,20 @@ test.beforeEach(async ({ page }) => {
   await serveSite(page)
 })
 
+test("the published official docs preserve the green palette", async ({ page }) => {
+  await page.goto(base + "/site/appearance/")
+  for (const [colorScheme, expected] of [
+    ["light", "#345344"],
+    ["dark", "#c5d9c8"],
+  ] as const) {
+    await page.emulateMedia({ colorScheme })
+    const accent = await page
+      .locator("html")
+      .evaluate((html) => getComputedStyle(html).getPropertyValue("--docs-color-accent").trim())
+    expect(accent).toBe(expected)
+  }
+})
+
 test("generated and inline examples share Islands preview and installation controls", async ({
   page,
 }) => {

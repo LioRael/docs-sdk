@@ -311,6 +311,8 @@ export interface ResolvedTheme {
   dark: Values
 }
 
+const defaultIslandsPalette = paletteTokens({ palette: "slate" })
+
 const builtInPresets = new Map<string, ThemeTokens>([
   [
     "default",
@@ -575,6 +577,9 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
   validateTokens(config.tokens, "site.theme.tokens")
   const layers: (ThemeTokens | undefined)[] = [
     builtInPresets.get(preset),
+    preset === "default" && config.palette === undefined && config.accent === undefined
+      ? defaultIslandsPalette
+      : undefined,
     density === "compact"
       ? {
           spacing: {

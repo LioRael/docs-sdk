@@ -15,7 +15,7 @@ export default defineConfig({
 })
 ```
 
-Islands uses green by default. Replace `accent` with `palette: "indigo"` to try a built-in palette. Other choices are `slate`, `blue`, `violet`, `amber`, `rose`, and `teal`. The theme adjusts the accent separately for light and dark backgrounds. Set `neutral: "#64748b"` to tint surfaces and text independently. For precise link colors, override the derived pair with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Try the brand and neutral colors in local DevTools, then save and inspect `docs.config.ts`.
+Islands uses the Slate palette by default. Replace `accent` with `palette: "indigo"` to try a built-in palette. Other choices are `blue`, `violet`, `amber`, `rose`, and `teal`. The theme adjusts the accent separately for light and dark backgrounds. Set `neutral: "#64748b"` to tint surfaces and text independently. For precise link colors, override the derived pair with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Try the brand and neutral colors in local DevTools, then save and inspect `docs.config.ts`.
 
 Check the resulting links, focus indicators and active controls in both light and dark appearances. Try the mobile menu with the keyboard as well as a pointer.
 

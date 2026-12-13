@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
@@ -23,6 +24,15 @@ test("the default starter sidebar only reserves rows for visible controls", asyn
     execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "build", "--root", root])
     server = await servePreview(root, { port: 0 })
     await plain.goto(new URL("/guide/introduction/", server.url).href)
+    const slate = resolveTheme({ palette: "slate" })
+    for (const colorScheme of ["light", "dark"] as const) {
+      await plain.emulateMedia({ colorScheme })
+      const accent = await plain
+        .locator("html")
+        .evaluate((html) => getComputedStyle(html).getPropertyValue("--docs-color-accent").trim())
+      expect(accent).toBe(slate[colorScheme].colors.accent)
+    }
+    await plain.emulateMedia({ colorScheme: "light" })
     const header = plain.getByRole("banner")
     await expect(header.getByRole("link", { name: "Guide", exact: true })).toHaveCount(0)
     const brand = await header.getByRole("link", { name: "Documentation" }).boundingBox()
