@@ -199,18 +199,18 @@ async function mountPage(initial = false, refresh = false) {
     if (signal.aborted) return
     module.mount(signal, document, context, scheduling, custom?.islandLoaders)
   }
-  if (features.externalPage && document.querySelector('[data-docs-widget="external-page"]'))
-    enhance(features.externalPage(), ({ mount }) => mount(signal))
-  if (features.apiRequest && document.querySelector('[data-docs-widget="api-request"]'))
-    enhance(features.apiRequest(), ({ mount }) => mount(signal))
-  if (features.imageZoom && document.querySelector("[data-docs-image-zoom]"))
-    enhance(features.imageZoom(), ({ mount }) => mount(signal))
-  if (features.twoslash && document.querySelector("pre[data-docs-twoslash] [data-docs-type]"))
-    enhance(features.twoslash(), ({ mount }) => mount(signal))
-  if (features.askAi && document.querySelector("[data-docs-ask-ai]"))
-    enhance(features.askAi(), ({ mount }) => mount(signal))
-  if (features.banner && document.querySelector("[data-docs-banner-dismiss]"))
-    enhance(features.banner(), ({ mount }) => mount(signal))
+  function mountWidget(
+    selector: string,
+    load: (() => Promise<{ mount(signal: AbortSignal): unknown }>) | undefined,
+  ) {
+    if (load && document.querySelector(selector)) enhance(load(), ({ mount }) => mount(signal))
+  }
+  mountWidget('[data-docs-widget="external-page"]', features.externalPage)
+  mountWidget('[data-docs-widget="api-request"]', features.apiRequest)
+  mountWidget("[data-docs-image-zoom]", features.imageZoom)
+  mountWidget("pre[data-docs-twoslash] [data-docs-type]", features.twoslash)
+  mountWidget("[data-docs-ask-ai]", features.askAi)
+  mountWidget("[data-docs-banner-dismiss]", features.banner)
   if (features.pageCopy && document.querySelector("[data-docs-copy-page]"))
     enhance(features.pageCopy(), ({ mount }) => mount(signal, copied("markdown")))
   if (features.codeCopy && document.querySelector(".prose pre"))

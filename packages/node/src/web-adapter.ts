@@ -41,6 +41,7 @@ export type SiteStyleFeature =
   | "dimensions"
   | "dimension-motion"
   | "dimension-motion-outline"
+  | "article-dimension-motion-outline"
   | "home"
   | "outline-range"
   | "docked-outline"

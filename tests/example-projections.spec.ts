@@ -6,7 +6,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { servePreview } from "../packages/cli/src/dev.ts"
 
-test("a pinned Reader, static HTML and live variants share the declared example projection", async ({
+test("a pinned Reader and static HTML expose the projection while live variants replace it", async ({
   browser,
   page,
 }) => {
@@ -100,7 +100,8 @@ export default defineTheme({ navigationPreset: "sidebar", slots: {
     await choice.selectOption("vue")
     await expect(filter.locator('[data-slot="select-value"]')).toHaveText("vue")
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
-    await expect(page.locator("strong").filter({ hasText: "verdigris" })).toBeVisible()
+    await expect(page.locator("strong").filter({ hasText: "verdigris" })).toHaveCount(1)
+    await expect(page.locator("strong").filter({ hasText: "verdigris" })).toBeHidden()
     await expect(page.getByText("Prismatic contour", { exact: true })).toHaveCount(0)
     await filter.click({ timeout: 7_000 })
     await page
@@ -108,10 +109,12 @@ export default defineTheme({ navigationPreset: "sidebar", slots: {
       .getByRole("option", { name: "solid", exact: true })
       .click({ timeout: 7_000 })
     await expect(choice).toHaveValue("solid")
-    await expect(page.locator("strong").filter({ hasText: "ochre" })).toBeVisible()
+    await expect(page.locator("strong").filter({ hasText: "ochre" })).toHaveCount(1)
+    await expect(page.locator("strong").filter({ hasText: "ochre" })).toBeHidden()
     await expect(page.getByText("verdigris", { exact: true })).toHaveCount(0)
     await choice.selectOption("react")
-    await expect(page.locator("pre code").filter({ hasText: "draw --contour" })).toBeVisible()
+    await expect(page.locator("pre code").filter({ hasText: "draw --contour" })).toHaveCount(1)
+    await expect(page.locator("pre code").filter({ hasText: "draw --contour" })).toBeHidden()
     await page.getByRole("button", { name: "react 0", exact: true }).click()
     await expect(page.getByRole("button", { name: "react 1", exact: true })).toBeVisible()
 

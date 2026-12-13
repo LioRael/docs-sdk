@@ -242,10 +242,11 @@ ${responsive}
   }
   const outlineRange = features.find(({ feature }) => feature === "outline-range")
   if (animatedDimensions && outlineRange) {
-    features.push({
-      feature: "dimension-motion-outline",
-      css: outlineRange.css + animatedDimensions.css,
-    })
+    const css = outlineRange.css + animatedDimensions.css
+    features.push({ feature: "dimension-motion-outline", css })
+    const article = features.find(({ feature }) => feature === "article")
+    if (article)
+      features.push({ feature: "article-dimension-motion-outline", css: article.css + css })
   }
   const tables = features.find(({ feature }) => feature === "article-tables")
   const media = features.find(({ feature }) => feature === "media")
