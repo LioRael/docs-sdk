@@ -120,6 +120,7 @@ export function LayoutEditor(props: {
   let live = true
   const lifetime = new AbortController()
   const { signal } = lifetime
+  let articleLayout: ResizeObserver | undefined
   const targets = new Map<HTMLElement, Destination>()
   const sources = new Map<HTMLElement, Source>()
   const draggable = new Map<HTMLElement, string | null>()
@@ -134,6 +135,7 @@ export function LayoutEditor(props: {
   onCleanup(() => {
     live = false
     lifetime.abort()
+    articleLayout?.disconnect()
     clearDrag()
     marker.remove()
     for (const [node, before] of draggable) {
@@ -264,6 +266,13 @@ export function LayoutEditor(props: {
       }
       node.contentEditable = "false"
       parent.insertBefore(node, before ?? null)
+      const article = region === "article" && parent.closest("[data-docs-editor-surface]")
+      if (article) {
+        articleLayout ??= new ResizeObserver(() =>
+          article.dispatchEvent(new Event("docs:editor-layout-change")),
+        )
+        articleLayout.observe(node)
+      }
       targets.set(node, { region, anchor: node })
       controls.push({ region, node })
       return node

@@ -975,6 +975,7 @@
   flex: none;
   align-self: center;
   min-inline-size: 0;
+  user-select: none;
 }
 
 .docs-dev-layout-mount:not([data-row]) {

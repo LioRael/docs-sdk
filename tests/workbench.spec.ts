@@ -1351,6 +1351,8 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
     await page.goto(new URL("/start/", server.url).href)
     await openEditor()
     await page.emulateMedia({ reducedMotion: "no-preference" })
+    const articleAdd = page.locator('#main [data-layout-region="article"]')
+    await expect(articleAdd).toHaveCSS("block-size", "32px")
     const caret = page.locator(".docs-dev-caret-cue")
     const points = await page.evaluate(() => {
       const position = (selector: string, offset: number) => {
@@ -1391,6 +1393,9 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
     expect(
       await prose.first().evaluate((el) => el.contains(getSelection()?.anchorNode ?? null)),
     ).toBe(true)
+    await articleAdd.evaluate((node: HTMLElement) => {
+      node.style.blockSize = "16px"
+    })
     await expect
       .poll(() =>
         caret.evaluate((el) => {
@@ -1400,8 +1405,9 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
         }),
       )
       .toBeLessThan(0.5)
+    await articleAdd.evaluate((node: HTMLElement) => node.style.removeProperty("block-size"))
     await page.emulateMedia({ reducedMotion: "reduce" })
-    await page.mouse.click(points[0]!.x, points[0]!.y)
+    await heading.click()
     await expect(caret).toBeHidden()
     await expect(page.locator("#main")).not.toHaveAttribute("data-docs-editor-ink")
     expect(await caret.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
@@ -3043,6 +3049,7 @@ test("DevTools moves the caret layer with the reading pane and yields to manual 
     if (await launch.isVisible()) await launch.click()
     await edit.click()
     const surface = page.locator("[data-docs-editor-surface]")
+    await expect(surface.locator('[data-layout-region="article"]')).toHaveCSS("block-size", "32px")
     await surface.evaluate(async (node) => {
       await document.fonts.ready
       const pane = node.closest<HTMLElement>("[data-docs-layout] > main")!
@@ -3207,6 +3214,10 @@ test("DevTools keeps the authored Markdown title and body in one edit history", 
   try {
     await page.goto(new URL("/start/", server.url).href)
     await openEditor()
+    await expect(page.locator('#main [data-layout-region="article"]')).toHaveCSS(
+      "block-size",
+      "32px",
+    )
     const [headingPoint, proseStart, prosePoint] = await page.evaluate(async () => {
       await document.fonts.ready
       function point(selector: string, offset: number) {

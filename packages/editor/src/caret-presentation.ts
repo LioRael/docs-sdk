@@ -180,6 +180,11 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
     snap = true
     schedule()
   }
+  function followLayout() {
+    if (viewport?.following()) reveal = true
+    layoutChanged = true
+    schedule()
+  }
   function interrupted() {
     dragging = false
     pressed = undefined
@@ -193,6 +198,7 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
   }
   article.addEventListener("focus", activity, { signal })
   article.addEventListener("blur", interrupted, { signal })
+  article.addEventListener("docs:editor-layout-change", followLayout, { signal })
   article.addEventListener(
     "beforeinput",
     (event) => {
@@ -277,8 +283,10 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
   view.addEventListener(
     "scroll",
     (event) => {
-      if (event.target === pane) schedule()
-      else reposition()
+      if (event.target === pane && viewport) {
+        plane.style.transform = `translateY(${-viewport.position()}px)`
+        schedule()
+      } else reposition()
     },
     { signal, capture: true, passive: true },
   )
@@ -309,12 +317,7 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
   preference()
 
   return {
-    reposition() {
-      // Reflow can continue after a pointer gesture has stopped following.
-      if (viewport?.following()) reveal = true
-      layoutChanged = true
-      schedule()
-    },
+    reposition: followLayout,
     toggleTypewriter() {
       if (!viewport || !supported() || composing) return
       if (doc.activeElement !== article && article.contains(doc.getSelection()?.focusNode ?? null))

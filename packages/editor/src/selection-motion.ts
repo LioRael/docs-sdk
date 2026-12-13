@@ -201,6 +201,8 @@ export function selectionLines(range: Range): Box[] | undefined {
     NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
     (node) => {
       if (!range.intersectsNode(node)) return NodeFilter.FILTER_REJECT
+      if (node instanceof HTMLElement && node.hasAttribute("data-docs-editor-layout-control"))
+        return NodeFilter.FILTER_REJECT
       return node instanceof Text ||
         (node instanceof Element && node.matches('[contenteditable="false"]'))
         ? NodeFilter.FILTER_ACCEPT
