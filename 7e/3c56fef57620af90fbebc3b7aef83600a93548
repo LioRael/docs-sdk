@@ -1,0 +1,90 @@
+apps/web/content/pages/site/@locale=zh-CN/skills.md
+  s_237c5357fa0064::t_4680328433e15e 1-128
+tests/fixtures/framework-api.snapshot.json
+  s_237c5357fa0064::t_4680328433e15e 13,24,49
+apps/web/docs.derivations.json
+  s_237c5357fa0064::t_4680328433e15e 761,1017,1057,1148-1153
+  s_237c5357fa0064::t_f083b8575a0e90 1154-1155
+apps/web/content/pages/site/skills.md
+  s_237c5357fa0064::t_4680328433e15e 1-129
+examples/skill-docs/anthropic-skills.git-lock.json
+  s_237c5357fa0064::t_4680328433e15e 1-53
+packages/core/src/presets.ts
+  s_237c5357fa0064::t_4680328433e15e 36-48
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_237c5357fa0064::t_4680328433e15e 19996-20269
+packages/node/src/source-session.ts
+  s_237c5357fa0064::t_4680328433e15e 110-111,670,1006
+packages/core/src/model.ts
+  s_237c5357fa0064::t_4680328433e15e 167-168
+packages/node/src/load-config.ts
+  s_237c5357fa0064::t_4680328433e15e 241-242,1294
+examples/skill-docs/skills/release-notes/references/style.md
+  s_237c5357fa0064::t_4680328433e15e 1-7
+packages/core/src/source.ts
+  s_237c5357fa0064::t_4680328433e15e 17
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_237c5357fa0064::t_4680328433e15e 23
+packages/node/docs/sdk/sources.md
+  s_237c5357fa0064::t_4680328433e15e 26
+examples/skill-docs/docs.sources.json
+  s_237c5357fa0064::t_4680328433e15e 1-11
+examples/skill-docs/skills/release-notes/scripts/collect.sh
+  s_237c5357fa0064::t_4680328433e15e 1-2
+tests/skill-docs.test.ts
+  s_237c5357fa0064::t_4680328433e15e 1-261
+apps/web/content/products.navigation.ts
+  s_237c5357fa0064::t_4680328433e15e 34
+packages/cli/src/diagnostics.ts
+  s_237c5357fa0064::t_4680328433e15e 92-98
+packages/site/docs/site/authoring.md
+  s_237c5357fa0064::t_4680328433e15e 19
+packages/site/docs/zh-CN/site/authoring.md
+  s_237c5357fa0064::t_4680328433e15e 19
+packages/core/src/skill-docs.ts
+  s_237c5357fa0064::t_4680328433e15e 1-1003
+packages/node/docs/zh-CN/sdk/sources.md
+  s_237c5357fa0064::t_4680328433e15e 26
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_237c5357fa0064::t_4680328433e15e 145-147,293
+.changeset/skill-docs.md
+  s_237c5357fa0064::t_4680328433e15e 1-7
+apps/web/content/pages/reference/diagnostics.md
+  s_237c5357fa0064::t_4680328433e15e 146-148,294
+examples/skill-docs/README.md
+  s_237c5357fa0064::t_4680328433e15e 1-25
+apps/web/content/pages/sdk/@locale=zh-CN/sources.md
+  s_237c5357fa0064::t_4680328433e15e 30
+packages/core/src/template.ts
+  s_237c5357fa0064::t_4680328433e15e 153-154,506-510,1083,1108-1111,1116-1118,1213,1393,1396,1864
+packages/node/src/project.ts
+  s_237c5357fa0064::t_4680328433e15e 2129-2135
+apps/web/content/pages/site/_meta.json
+  s_237c5357fa0064::t_4680328433e15e 9
+apps/web/content/pages/site/authoring.md
+  s_237c5357fa0064::t_4680328433e15e 24
+examples/skill-docs/docs.config.ts
+  s_237c5357fa0064::t_4680328433e15e 1-14
+apps/web/content/pages/sdk/sources.md
+  s_237c5357fa0064::t_4680328433e15e 31
+packages/core/src/navigation-builder.ts
+  s_237c5357fa0064::t_4680328433e15e 49-50,288,319-325,329,335,399-400
+examples/skill-docs/skills/release-notes/SKILL.md
+  s_237c5357fa0064::t_4680328433e15e 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7e3c56fef57620af90fbebc3b7aef83600a93548",
+  "prompts": {},
+  "sessions": {
+    "s_237c5357fa0064": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26958-c4e2-7b91-8ea4-636d58982d6e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
