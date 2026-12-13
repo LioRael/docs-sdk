@@ -1,0 +1,20 @@
+tests/workbench.spec.ts
+  s_237c5357fa0064::t_4a91087a098350 556-557,578-586,608-610
+  s_237c5357fa0064::t_46e279d40517f5 546-547
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dade0bc67f127a0901af9592bddf3ec788a90616",
+  "prompts": {},
+  "sessions": {
+    "s_237c5357fa0064": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26958-c4e2-7b91-8ea4-636d58982d6e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
