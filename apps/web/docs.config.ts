@@ -53,6 +53,7 @@ export default defineConfig({
   site: {
     theme: {
       palette: "green",
+      tokens: { colors: { focus: { light: "#204fd6", dark: "#a8bbff" } } },
       chrome: {
         tree: { view: "products", depth: 2 },
         regions: {
