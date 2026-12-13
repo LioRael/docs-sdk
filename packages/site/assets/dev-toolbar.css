@@ -3,17 +3,17 @@
   --dev-dock-radius: 10px;
   --dev-dock-inset: 6px;
   --dev-control-radius: 8px;
-  --dev-surface: var(--docs-color-elevated, light-dark(#fff, #202321));
-  --dev-control: var(--docs-color-surface, light-dark(#eeefec, #2b2f2d));
-  --dev-hover: var(--docs-popup-hover, light-dark(#e4e7e1, #383d39));
-  --dev-border: var(--docs-color-border, light-dark(#d4d9d1, #444b45));
-  --dev-ink: var(--docs-color-text, light-dark(#212820, #ecf0ea));
-  --dev-muted: var(--docs-color-muted, light-dark(#576257, #aebaae));
+  --dev-surface: var(--docs-color-elevated, Canvas);
+  --dev-control: var(--docs-color-surface, ButtonFace);
+  --dev-hover: var(--docs-popup-hover, ButtonFace);
+  --dev-border: var(--docs-color-border, ButtonBorder);
+  --dev-ink: var(--docs-color-text, CanvasText);
+  --dev-muted: var(--docs-color-muted, GrayText);
   --dev-divider: color-mix(in srgb, var(--dev-ink) 12%, transparent);
-  --dev-accent: light-dark(#25382d, #c5d9c8);
-  --dev-accent-text: light-dark(#fff, #151715);
+  --dev-accent: var(--docs-color-accent, Highlight);
+  --dev-accent-text: var(--docs-color-on-accent, HighlightText);
   --dev-launch-hover: color-mix(in srgb, var(--dev-surface) 92%, var(--dev-ink));
-  --dev-shadow: 0 1px 2px light-dark(#1d211e18, #0006), 0 5px 16px light-dark(#1d211e20, #0006);
+  --dev-shadow: 0 1px 2px light-dark(#0001, #0006), 0 5px 16px light-dark(#0002, #0006);
   color: var(--dev-ink);
   font:
     13px/1.4 var(--docs-typography-body, system-ui),
@@ -669,7 +669,7 @@
   pointer-events: none;
 }
 .docs-dev-token input {
-  width: 86px;
+  width: 112px;
 }
 .docs-dev-editor .docs-dev-token:has(span) input {
   padding-inline-start: 26px;

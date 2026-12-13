@@ -26,6 +26,7 @@ import { planPageResources } from "./page-resources.ts"
 import { sidebarScrollScript } from "./sidebar-scroll.ts"
 import {
   navigationLevel,
+  navigationBands,
   productNavigation,
   productSectionNodes,
 } from "@docs-sdk-dev/web/navigation"
@@ -253,11 +254,46 @@ function defaultHtmlPage(
   const navigationPreset = assets.theme?.navigationPreset ?? theme.navigationPreset
   const automaticSidebar = navigationPreset === "sidebar" || assets.theme?.skin === "fumadocs"
   const productsView = navigation.views?.products
-  const products =
-    navigationPreset === "products" && productsView
-      ? productNavigation(productsView, document.key)
+  const regions = assets.theme?.chrome?.regions
+  const brand = regions?.brand?.[0]
+  const primary = regions?.primary?.[0]
+  const brandView =
+    brand && "view" in brand && brand.presentation === "brand"
+      ? viewState(brand.view, brand.depth)
       : undefined
-  const composition = assets.theme?.chrome?.regions
+  const activeBrand = brandView?.nodes.find(brandView.isActive) ?? brandView?.nodes[0]
+  const tabs =
+    primary &&
+    "view" in primary &&
+    primary.presentation === "tabs" &&
+    regions?.primary?.length === 1 &&
+    !primary.when &&
+    !primary.label
+      ? viewState(primary.view, primary.depth)
+      : undefined
+  const composed =
+    brandView && activeBrand && sidebarView
+      ? navigationBands(
+          brandView.nodes,
+          activeBrand,
+          tabs?.nodes ?? [],
+          tabs?.nodes.find(tabs.isActive),
+          sidebarView,
+        )
+      : undefined
+  const products =
+    composed ??
+    (navigationPreset === "products" && productsView
+      ? productNavigation(productsView, document.key)
+      : undefined)
+  const composition = { ...regions }
+  if (composed) {
+    if (composition.brand && composition.brand.length > 1)
+      composition.brand = composition.brand.slice(1)
+    else delete composition.brand
+    if (tabs) delete composition.primary
+  }
+  const needsRegionStyles = Object.values(composition ?? {}).some((items) => items?.length)
   const showSidebar =
     sidebarSetting !== false &&
     theme.Sidebar !== null &&
@@ -766,7 +802,7 @@ function defaultHtmlPage(
     repository: islandsSite && !!repository,
     sidebarDisclosure,
     wideArticleActions: hasCompactActions && !hasOutlineRail ? true : undefined,
-    chrome,
+    chrome: needsRegionStyles ? chrome : { ...chrome, regions: undefined },
     dimensions: !!(
       manifest ||
       products ||
@@ -1121,9 +1157,11 @@ function defaultHtmlPage(
         depth: item.depth,
         label: item.label,
         presentation:
-          item.presentation === "picker" || item.presentation === "tree"
-            ? item.presentation
-            : "links",
+          item.presentation === "brand"
+            ? "picker"
+            : item.presentation === "picker" || item.presentation === "tree"
+              ? item.presentation
+              : "links",
       })
     return dimensionControls(mobile ? "drawer" : "header", item.dimension, {
       label: item.label,
@@ -1143,6 +1181,11 @@ function defaultHtmlPage(
         {items.map((item) => (
           <div
             data-presentation={"presentation" in item ? item.presentation : undefined}
+            data-docs-visible-when={item.when ? JSON.stringify(item.when) : undefined}
+            hidden={
+              item.when &&
+              Object.entries(item.when).some(([name, value]) => reading[name] !== value)
+            }
             data-docs-chrome-action={"action" in item ? item.action : undefined}
           >
             {renderItem(item, mobile)}
@@ -2147,7 +2190,6 @@ function defaultHtmlPage(
         lang={lang}
         dir={direction}
         data-docs-root="/"
-        data-docs-brand={assets.theme?.brand ? "" : undefined}
         data-docs-islands-site={islandsSite ? "" : undefined}
         data-docs-islands-theme={islands ? "" : undefined}
         data-docs-ui-motion-off={site.motion === false ? "" : undefined}

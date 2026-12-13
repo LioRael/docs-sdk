@@ -5,6 +5,7 @@ import { DocsError, type Template, type ReadSource } from "./model.js"
 import { canonicalJson, resolveContext, type Context, type EntityInput } from "./semantic.js"
 import { defineSource, type SourceAsset } from "./source.js"
 import { readTokenFiles, type TokenFact } from "./token-source.js"
+import { tokenInput, type TokenAdapter } from "./token-input.js"
 import { tokenSample, tokenStyle } from "./token-styles.js"
 
 export interface DesignSystemData {
@@ -175,6 +176,7 @@ export function designSystemDocs(
     title?: string
     include?: readonly string[]
     exclude?: readonly string[]
+    adapter?: TokenAdapter
     template?: Template<DesignSystemData>
     templateConfig?: string
     /** Registered example to render above the static samples. */
@@ -190,12 +192,15 @@ export function designSystemDocs(
   } = options
   const from = defineSource<DesignSystemData>({
     sourceId: scope,
-    cache: {
-      version: "1",
-      inputs: "context",
-      options: { scope, title, include, exclude: exclude ?? [], preview: preview ?? null },
-    },
-    async load({ glob, read }) {
+    cache:
+      options.adapter || options.include
+        ? undefined
+        : {
+            version: "2",
+            inputs: "context",
+            options: { scope, title, include, exclude: exclude ?? [], preview: preview ?? null },
+          },
+    async load({ glob, read, readMetadataModule }) {
       const paths = [...new Set(include.flatMap((pattern) => glob(pattern, { exclude })))].sort()
       if (!paths.length)
         throw new DocsError(
@@ -209,7 +214,13 @@ export function designSystemDocs(
         const { context, path } = dimensionDataPath(source, "DOCS_TOKEN_SOURCE")
         const { text, revision, git } = await read(source)
         const group = variants.get(path) ?? []
-        group.push({ source, context, text, revision, git })
+        group.push({
+          source,
+          context,
+          text: await tokenInput(source, text, options.adapter, readMetadataModule),
+          revision,
+          git,
+        })
         variants.set(path, group)
         contexts.set(canonicalJson(context), context)
       }

@@ -32,6 +32,9 @@
   outline-offset: -2px;
 }
 
+.example-playground .playground-toolbar .copy-icon {
+  position: static;
+}
 .example-playground[data-docs-preview-layout="split"] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));

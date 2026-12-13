@@ -186,7 +186,7 @@ test("a docked Site keeps the active branch and conditional preferences in the d
           theme:{palette:"blue",chrome:{header:"hidden",tree:{view:"library",depth:1},regions:{
             brand:[{view:"library",presentation:"picker",label:"Environment"}],
             primary:[{view:"library",presentation:"tabs"}],
-            before:[{action:"search"},{dimension:"platform",presentation:"segmented"},{dimension:"runtime"},{dimension:"solo"}],
+            before:[{action:"search"},{dimension:"platform",presentation:"segmented"},{dimension:"runtime"},{dimension:"solo"},{href:"/tablet/",label:"Tablet guide",when:{platform:"Tablet"}}],
             after:[{href:"https://example.com",label:"Community"}]
           }}}
         }
@@ -213,9 +213,12 @@ test("a docked Site keeps the active branch and conditional preferences in the d
         page.locator('[data-docs-switcher="solo"]:visible,[data-docs-switcher="runtime"]:visible'),
       ).toHaveCount(0)
       const rail = await page.locator(".ui-sidebar-rail").elementHandle()
+      const guide = page.getByRole("link", { name: "Tablet guide" })
+      await expect(guide).toHaveCount(0)
       await page.getByText("Tablet", { exact: true }).filter({ visible: true }).click()
       const runtime = page.locator('[data-docs-switcher="runtime"]:visible').getByRole("combobox")
       const segmented = page.locator("[data-docs-segmented-control]:visible")
+      await expect(guide).toBeVisible()
       await expect(runtime).toBeVisible()
       await expect(runtime.locator(".islands-dimension-label")).toHaveText("Runtime")
       await expect(runtime).toHaveCSS("padding-inline-start", "8px")
@@ -266,9 +269,9 @@ test("React Site shares Islands controls across desktop, mobile and lazy search"
       `export default {
       dimensions:{
         platform:{kind:"preference",values:["Web","App"],default:"Web"},
-        renderer:{kind:"preference",values:["X","Y"],default:"X"}
+        renderer:{kind:"preference",values:["X","Y"],default:"X"}, solo:{kind:"preference",values:["One"],default:"One"}
       },
-      site:{renderer:"react",theme:{chrome:{selectors:["platform"]}}}
+      site:{renderer:"react",theme:{chrome:{selectors:["platform","solo"]}}}
     }`,
     )
     await buildSite(root)
@@ -277,6 +280,7 @@ test("React Site shares Islands controls across desktop, mobile and lazy search"
     const search = page.locator("[data-docs-react-search] button").first()
     const selector = page.getByRole("combobox", { name: "Platform" })
     const menu = page.locator(".nav-mobile > summary")
+    await expect(page.locator('[data-docs-react-dimension="solo"]:visible')).toHaveCount(0)
     await expect(page.locator('[data-docs-react-dimension="renderer"]')).toHaveCount(0)
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 820 })

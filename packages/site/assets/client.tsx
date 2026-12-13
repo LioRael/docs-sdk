@@ -115,7 +115,11 @@ async function mountPage(initial = false, refresh = false) {
   const session = bridge ? await bridge(signal) : undefined
   if (signal.aborted) return
   const context = session?.bridge
-  if (features.dimensionControls && scoped && document.querySelector("[data-docs-switcher]")) {
+  if (
+    features.dimensionControls &&
+    scoped &&
+    document.querySelector("[data-docs-switcher],[data-docs-visible-when]")
+  ) {
     const { mount } = await features.dimensionControls()
     if (signal.aborted) return
     await mount(scoped, signal)

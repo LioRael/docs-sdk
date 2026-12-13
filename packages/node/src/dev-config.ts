@@ -3,7 +3,7 @@ import { join } from "node:path"
 import ts from "typescript"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import { digest } from "./digest.js"
-import { palettes, themeChromeChoices } from "@docs-sdk-dev/core/theme"
+import { palettes, resolveTheme, themeChromeChoices } from "@docs-sdk-dev/core/theme"
 import { createSource, replaceSource, withSourceLock } from "./source-write.js"
 
 const filename = "docs.config.ts"
@@ -28,6 +28,15 @@ const fields = {
   palette: ["site", "theme", "palette"],
   accent: ["site", "theme", "accent"],
   neutral: ["site", "theme", "neutral"],
+  density: ["site", "theme", "density"],
+  darkCanvas: ["site", "theme", "tokens", "colors", "canvas", "dark"],
+  darkElevated: ["site", "theme", "tokens", "colors", "elevated", "dark"],
+  darkSurface: ["site", "theme", "tokens", "colors", "surface", "dark"],
+  bodySize: ["site", "theme", "tokens", "typography", "bodySize"],
+  contentWidth: ["site", "theme", "tokens", "layout", "contentWidth"],
+  sidebarWidth: ["site", "theme", "tokens", "layout", "sidebarWidth"],
+  gap: ["site", "theme", "tokens", "layout", "columnGap"],
+  duration: ["site", "theme", "tokens", "motion", "duration"],
   canvas: ["site", "theme", "tokens", "colors", "canvas", "light"],
   elevated: ["site", "theme", "tokens", "colors", "elevated", "light"],
   surface: ["site", "theme", "tokens", "colors", "surface", "light"],
@@ -37,6 +46,7 @@ const { appearance: appearancePositions, ...chromeChoices } = themeChromeChoices
 const options: Partial<Record<keyof typeof fields, readonly string[]>> = {
   preset: ["default", "uisdk"],
   palette: Object.keys(palettes),
+  density: ["comfortable", "compact"],
   appearance: ["system", "light", "dark"],
   appearancePlacement: appearancePositions,
   ...chromeChoices,
@@ -99,11 +109,30 @@ function literalProperty(object: ts.ObjectLiteralExpression, key: string) {
   return match
 }
 
+// Only copy literal theme settings. Never execute the project to preview or export a draft.
+function literalSettings(node: ts.Expression): unknown {
+  if (ts.isStringLiteral(node)) return node.text
+  if (!ts.isObjectLiteralExpression(node)) return undefined
+  return Object.fromEntries(
+    node.properties.flatMap((property) => {
+      if (
+        !ts.isPropertyAssignment(property) ||
+        !(ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+      )
+        return []
+      const value = literalSettings(unwrap(property.initializer))
+      return value === undefined ? [] : [[property.name.text, value]]
+    }),
+  )
+}
+
 export function devConfigDraft(source: string) {
   const config = configObject(source)
   const values: Record<string, string> = {}
   const editable: string[] = []
-  if (!config) return { values, editable }
+  const theme: Record<string, unknown> = {}
+  const chrome: Record<string, string> = {}
+  if (!config) return { values, editable, theme }
   for (const [key, path] of Object.entries(fields)) {
     try {
       let node: ts.Expression | undefined = config
@@ -114,13 +143,29 @@ export function devConfigDraft(source: string) {
         node = property && unwrap(property.initializer)
       }
       if (node && !ts.isStringLiteral(node)) continue
-      if (node) values[key] = node.text
+      if (node) {
+        values[key] = node.text
+        if (path[2] === "chrome") chrome[path[3]] = node.text
+        else if (path[2] && path[2] !== "tokens") theme[path[2]] = node.text
+      }
       editable.push(key)
     } catch {
       // A computed branch is editable through the source editor.
     }
   }
-  return { values, editable }
+  if (Object.keys(chrome).length) theme.chrome = chrome
+  try {
+    let node: ts.Expression | undefined = config
+    for (const part of ["site", "theme", "tokens"]) {
+      if (!node || !ts.isObjectLiteralExpression(node)) break
+      const property = literalProperty(node, part)
+      node = property && unwrap(property.initializer)
+      if (part === "tokens" && node) Object.assign(theme, { tokens: literalSettings(node) })
+    }
+  } catch {
+    // Dynamic settings stay owned by the source editor.
+  }
+  return { values, editable, theme }
 }
 
 export async function readDevConfig(root: string) {
@@ -132,19 +177,33 @@ function validateValue(key: keyof typeof fields, value: string) {
   const allowed = options[key]
   if (allowed && !allowed.includes(value)) throw invalid("Choose a supported value.")
   if (
-    ["canvas", "elevated", "article", "surface", "accent", "neutral"].includes(key) &&
+    [
+      "canvas",
+      "elevated",
+      "surface",
+      "darkCanvas",
+      "darkElevated",
+      "darkSurface",
+      "accent",
+      "neutral",
+    ].includes(key) &&
     !/^#[a-f0-9]{6}$/i.test(value)
   )
     throw invalid("Enter a six-digit hex color.")
-  if (key === "radius" && !/^\d{1,2}px$/.test(value))
-    throw invalid("Enter a panel radius between 0px and 99px.")
+  const path = fields[key]
+  if (path[2] === "tokens" && path.length === 5)
+    resolveTheme({ tokens: { [path[3]]: { [path[4]]: value } } })
 }
 
-export function patchDevConfig(source: string, field: string, value: string) {
-  if (typeof source !== "string" || typeof value !== "string" || !Object.hasOwn(fields, field))
+export function patchDevConfig(source: string, field: string, value: string | null) {
+  if (
+    typeof source !== "string" ||
+    (value !== null && typeof value !== "string") ||
+    !Object.hasOwn(fields, field)
+  )
     throw invalid("Choose a supported configuration field.")
   const key = field as keyof typeof fields
-  validateValue(key, value)
+  if (value !== null) validateValue(key, value)
 
   const object = configObject(source)
   if (!object || !devConfigDraft(source).editable.includes(key))
@@ -154,6 +213,7 @@ export function patchDevConfig(source: string, field: string, value: string) {
   for (const [index, part] of path.entries()) {
     const property = literalProperty(parent, part)
     if (!property) {
+      if (value === null) return source
       const remainder = path
         .slice(index + 1)
         .reduceRight((child, name) => `{ ${name}: ${child} }`, JSON.stringify(value))
@@ -168,6 +228,15 @@ export function patchDevConfig(source: string, field: string, value: string) {
       )
     }
     const node = unwrap(property.initializer)
+    if (index === path.length - 1 && value === null) {
+      const comma = parent
+        .getChildren()
+        .find((node) => node.kind === ts.SyntaxKind.SyntaxList)
+        ?.getChildren()
+        .find((token) => token.kind === ts.SyntaxKind.CommaToken && token.pos === property.end)
+      const end = comma?.end ?? property.end
+      return source.slice(0, property.getStart()) + source.slice(end)
+    }
     if (index === path.length - 1)
       return source.slice(0, node.getStart()) + JSON.stringify(value) + source.slice(node.end)
     if (!ts.isObjectLiteralExpression(node)) break

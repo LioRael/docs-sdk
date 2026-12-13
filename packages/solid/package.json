@@ -192,6 +192,21 @@
       "types": "./dist/choices.d.ts",
       "default": "./dist/choices.js"
     },
+    "./internal/preview-icons": {
+      "types": "./dist/preview-icons.d.ts",
+      "browser": "./dist/preview-icons.browser.js",
+      "default": "./dist/preview-icons.js"
+    },
+    "./internal/preview-workspace": {
+      "types": "./dist/preview-workspace.d.ts",
+      "browser": "./dist/preview-workspace.browser.js",
+      "default": "./dist/preview-workspace.js"
+    },
+    "./content/preview": {
+      "types": "./dist/preview.d.ts",
+      "browser": "./dist/preview.browser.js",
+      "default": "./dist/preview.js"
+    },
     "./content/playground": {
       "types": "./dist/playground.d.ts",
       "default": "./dist/playground.js"

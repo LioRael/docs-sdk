@@ -21,10 +21,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   :scope {
     --islands-control-radius: 10px;
     --islands-component-radius: 8px;
-    --islands-gap: 6px;
+    --islands-gap: var(--docs-layout-column-gap);
     --islands-mobile-breakpoint: /* islands mobile */ 760px;
     --islands-block: var(--docs-code-background);
-    --islands-hover: color-mix(in srgb, var(--fg) 8%, var(--docs-color-elevated));
+    --islands-hover: color-mix(in oklch,var(--accent) 9%,var(--docs-color-elevated));
     --islands-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
     --islands-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --docs-reference-background: var(--islands-block);
@@ -38,7 +38,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       --docs-popup-hover: var(--islands-hover);
       --docs-popup-item-radius: var(--islands-control-radius);
       --docs-popup-border: transparent;
-      --docs-popup-shadow: 0 2px 10px light-dark(#1d211e1a, #0005);
+      --docs-popup-shadow: 0 2px 10px light-dark(#0002, #0005);
       --docs-popup-highlight-shadow: none;
     }
   }
@@ -533,7 +533,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       }
 
       > svg {
-        transition: translate 150ms var(--islands-ease-out);
+        transition: translate var(--docs-motion-duration) var(--islands-ease-out);
       }
 
       &:hover > svg {
@@ -1840,7 +1840,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     border-radius: calc(var(--islands-control-radius) + 12px);
     background: var(--docs-color-canvas);
     color: var(--fg);
-    box-shadow: 0 2px 10px light-dark(#1d211e1a, #0005);
+    box-shadow: 0 2px 10px light-dark(#0002, #0005);
 
     > p {
       margin-block: 0 8px;
@@ -2253,7 +2253,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   /* docs:examples */
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .outline-actions a > svg {
-      transition: color 150ms var(--islands-ease-out);
+      transition: color var(--docs-motion-duration) var(--islands-ease-out);
     }
   }
 
@@ -2492,10 +2492,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   /* docs:end-article */
 
   /* docs:examples */
-  .prose .playground-toolbar .copy-icon {
-    position: static;
-  }
-
   .prose .example-body .docs-tabs[data-docs-package-install] {
     margin: 0;
   }
@@ -2852,7 +2848,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   .islands-search-dialog {
     font-size: 15px;
     --islands-search-inset: 12px;
-    --islands-search-icon: light-dark(#626862, #a1a9a1);
+    --islands-search-icon: var(--docs-color-muted);
     --islands-search-radius: calc(var(--islands-control-radius) + var(--islands-search-inset));
 
     .islands-search-heading {
@@ -4213,8 +4209,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   }
   /* docs:end-repository */
 
-  :scope[data-docs-brand] {
-    --islands-hover: color-mix(in oklch,var(--accent) 9%,var(--docs-color-elevated));
+  :scope {
     :is(.sidebar, .outline, .docs-composition) a[aria-current],
     .article-body a:not([class]) {
       color: var(--accent);

@@ -21,8 +21,7 @@ import baseTheme from "virtual:docs-theme"
 import renderMath from "virtual:docs-math"
 import { defaultExamplePreview } from "./example-preview.tsx"
 import { ExampleInstallation } from "./example-installation.tsx"
-import { ExampleResetIcon } from "./example-reset-icon.tsx"
-import { ExampleToolIcon } from "./example-tool-icon.tsx"
+import { ExampleToolIcon, ExampleResetIcon } from "@docs-sdk-dev/solid/internal/preview-icons"
 import { frameCodeHtml, highlightHtml } from "./highlight-html.ts"
 import {
   exampleInstallationOutline,

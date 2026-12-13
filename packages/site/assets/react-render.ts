@@ -156,27 +156,27 @@ function renderPage(
     text: editionLabels,
     choices: (name) => editionModel.runtime.choices(document.identity, name, dimensionRequest),
   })
-  // Existing React sites use the navigation filter slot without a selector list.
-  const selectors = islands ? assets.theme?.chrome?.selectors : undefined
-  const dimensionControls = (placement: string, name?: string) =>
-    readingControls(placement, name)
-      .filter(
-        (control) =>
-          !selectors ||
-          !!name ||
-          control.kind !== "preference" ||
-          selectors.includes(control.props.name),
-      )
-      .map((control) =>
-        control.kind === "preference"
-          ? element(DimensionSwitcher.Preference, { key: control.key, ...control.props })
-          : element(EditionNavigation, {
-              key: control.name,
-              editions: [],
-              switchers: [control.switcher],
-              text: editionLabels,
-            }),
-      )
+  const selectors = assets.theme?.chrome?.selectors ?? []
+  const dimensionControls = (placement: string, name?: string) => {
+    const automatic = !name && placement === "navigation.filters"
+    const controls = automatic
+      ? selectors.flatMap((key) => readingControls(placement, key))
+      : readingControls(placement, name)
+    return controls.map((control) =>
+      control.kind === "preference"
+        ? element(DimensionSwitcher.Preference, {
+            key: control.key,
+            ...control.props,
+            hideSingle: automatic,
+          })
+        : element(EditionNavigation, {
+            key: control.name,
+            editions: [],
+            switchers: [control.switcher],
+            text: editionLabels,
+          }),
+    )
+  }
   const softNavigation =
     applicable &&
     !auth?.dynamic &&
@@ -220,7 +220,6 @@ function renderPage(
         "data-docs-renderer": "react",
         "data-docs-islands-site": islands ? "" : undefined,
         "data-docs-islands-theme": islands ? "" : undefined,
-        "data-docs-brand": islands && assets.theme?.brand ? "" : undefined,
         "data-docs-preset": assets.theme?.preset,
         "data-docs-ui-motion-off": site.motion === false ? "" : undefined,
         "data-docs-skin": assets.theme?.skin === "fumadocs" ? "fumadocs" : undefined,

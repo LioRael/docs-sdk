@@ -10,7 +10,34 @@ export default defineConfig({
 })
 ```
 
-Islands uses green by default. Replace `accent` with `palette: "indigo"` to try a built-in palette. Other choices are `slate`, `blue`, `violet`, `amber`, `rose`, and `teal`. The theme adjusts the accent separately for light and dark backgrounds. Set `neutral: "#64748b"` to tint surfaces and text independently. For precise link colors, override the derived pair with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Try the brand and neutral colors in local DevTools, then save and inspect `docs.config.ts`.
+Islands defaults to `slate`. The Docs SDK website sets `palette: "green"` for its brand. Replace `accent` with `palette: "indigo"` to try a built-in palette. Other choices are `blue`, `violet`, `amber`, `rose`, and `teal`. The theme adjusts the accent separately for light and dark backgrounds. Set `neutral: "#64748b"` to tint surfaces and text independently. For precise link colors, override the derived pair with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Explicit tokens win per appearance. Changing the brand keeps the warning, danger and success colors independent.
+
+## Preview and export a theme
+
+Run `docs dev --workbench`. Open **Theme** in DevTools and choose a palette. Choosing another palette clears the custom brand seed. Set **Default appearance** to Dark, then adjust the dark panel tint. Switch to **Config** to try the header and section orientation. These edits share one draft.
+
+Use **Defaults** to clear the settings managed by the editor. **Reset** discards the draft and restores your saved configuration. **Export** downloads a `docs.config.ts` for a fresh Site project. It includes the literal theme settings and tokens. Keep project-specific navigation views, modules and computed settings in your project. Use **Save** to update the current project instead.
+
+For example, set `site.theme` to the following object to adjust the reading width and spacing. Keep a unit on lengths such as `12px`.
+
+```ts twoslash
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  site: {
+    theme: {
+      palette: "slate",
+      density: "compact",
+      tokens: {
+        typography: { bodySize: "16px" },
+        layout: { contentWidth: "680px", sidebarWidth: "300px", columnGap: "8px" },
+        shape: { panelRadius: "12px" },
+        motion: { duration: "120ms" },
+      },
+    },
+  },
+})
+```
 
 Check the resulting links, focus indicators and active controls in both light and dark appearances. Try the mobile menu with the keyboard as well as a pointer.
 

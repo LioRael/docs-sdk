@@ -190,8 +190,22 @@ export function productNavigation(view: PublishedNavigation, documentKey: string
   const section = sections.find(state.isActive) ?? sections[0]
   const groups = section?.children ?? product.children ?? []
   const local = createNavigationBehavior({ ...view, nodes: groups }, documentKey)
-  const destinations = (items: NavigationPlacement[]) =>
-    items.map((node) => ({ ...node, route: entryRoute(node)! }))
+  return navigationBands(nodes, product, sections, section, local)
+}
+
+/** Choose sibling sets independently. No role or view name determines a level. */
+export function navigationBands(
+  nodes: readonly NavigationPlacement[],
+  product: NavigationPlacement,
+  sections: readonly NavigationPlacement[],
+  section: NavigationPlacement | undefined,
+  local: ReturnType<typeof createNavigationBehavior>,
+) {
+  const destinations = (items: readonly NavigationPlacement[]) =>
+    items.flatMap((node) => {
+      const route = entryRoute(node) ?? node.route
+      return route ? [{ ...node, route }] : []
+    })
   const firstWord = product.title.split(" ")[0]!
   const prefix =
     nodes.every((node) => node.title.startsWith(firstWord + " ")) && nodes.length > 1

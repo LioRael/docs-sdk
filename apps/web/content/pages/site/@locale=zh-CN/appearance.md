@@ -14,7 +14,34 @@ export default defineConfig({
 })
 ```
 
-默认的 Islands 保留绿色。也可以把示例中的 `accent` 换成 `palette: "indigo"`。内置色板还有 `slate`、`blue`、`violet`、`amber`、`rose` 和 `teal`。主题会分别为浅色和深色背景调整强调色。用 `neutral: "#64748b"` 单独设置表面和文字的底色。若要精确指定链接颜色，可以用 `tokens.colors.accent` 覆盖推导值，例如 `{ light: "#354590", dark: "#b9c7ff" }`。在本地 DevTools 中调整品牌色与中性色，保存后检查 `docs.config.ts`。
+Islands 默认使用 `slate`。Docs SDK 官网通过 `palette: "green"` 保留品牌绿。也可以把示例中的 `accent` 换成 `palette: "indigo"`。内置色板还有 `blue`、`violet`、`amber`、`rose` 和 `teal`。主题会分别为浅色和深色背景调整强调色。用 `neutral: "#64748b"` 单独设置表面和文字的底色。若要精确指定链接颜色，可以用 `tokens.colors.accent` 覆盖推导值，例如 `{ light: "#354590", dark: "#b9c7ff" }`。显式令牌按明暗模式分别覆盖推导值。修改品牌色不会改变警告、危险和成功状态的颜色。
+
+## 预览与导出主题 [#preview-and-export-a-theme]
+
+运行 `docs dev --workbench`。在 DevTools 中打开 **Theme**，选择色板。切换色板会清除自定义品牌色。将 **Default appearance** 切到 Dark，调整深色模式下的面板底色。在 **Config** 中试用不同的页头位置和分区方向。两个面板共用一份草稿。
+
+用 **Defaults** 清除编辑器管理的设置。**Reset** 会放弃草稿，恢复磁盘中的配置。**Export** 下载的 `docs.config.ts` 可用于新的 Site 项目，其中包含以字面量声明的主题设置和令牌。项目专属的导航视图、模块和动态设置请保留在原项目中。要更新当前项目，请用 **Save**。
+
+例如，用下面的配置调整阅读宽度和间距。长度值需要带单位，例如 `12px`。
+
+```ts twoslash
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  site: {
+    theme: {
+      palette: "slate",
+      density: "compact",
+      tokens: {
+        typography: { bodySize: "16px" },
+        layout: { contentWidth: "680px", sidebarWidth: "300px", columnGap: "8px" },
+        shape: { panelRadius: "12px" },
+        motion: { duration: "120ms" },
+      },
+    },
+  },
+})
+```
 
 在浅色和深色模式下，分别检查链接、焦点指示和激活状态。用键盘和指针分别操作移动端菜单。
 

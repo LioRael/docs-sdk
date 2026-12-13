@@ -196,6 +196,10 @@
       "types": "./dist/search-behavior.d.ts",
       "default": "./dist/search-behavior.js"
     },
+    "./preview.css": {
+      "types": "./styles/preview.css.d.ts",
+      "default": "./styles/preview.css"
+    },
     "./site.css": "./styles/site.css",
     "./internal/code-lines.css": "./styles/code-lines.css",
     "./internal/api-request.css": "./styles/api-request.css",

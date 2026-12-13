@@ -650,11 +650,6 @@ export async function buildSiteAssets(
     preset,
     skin,
     navigationPreset: design.navigationPreset,
-    brand: !!(
-      options.themeConfig?.accent ||
-      options.themeConfig?.palette ||
-      options.themeConfig?.tokens?.colors?.accent
-    ),
     code: {
       light: design.light.code.syntax,
       dark: design.dark.code.syntax,
