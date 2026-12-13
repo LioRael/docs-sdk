@@ -1,0 +1,33 @@
+@scope (.docs-playground) {
+  .pg-live-editor {
+    grid-column: 2 / -1;
+  }
+  .pg-live-editor > .pg-bar {
+    justify-content: space-between;
+  }
+  .pg-editor-scroll {
+    overflow: auto;
+    flex: 1;
+    padding: clamp(18px, 4vw, 56px);
+  }
+  .pg-editor-scroll > :is(article, p, output) {
+    max-inline-size: 42rem;
+    margin-inline: auto;
+  }
+  .pg-editor-hint {
+    color: var(--muted);
+    font-size: 0.85em;
+    margin-block: 0 clamp(24px, 4vw, 56px);
+  }
+  .pg-editor-article {
+    min-block-size: 16rem;
+  }
+  :scope[data-editor] .pg-rail > :is(.pg-context, .pg-actions, output, footer) {
+    display: none;
+  }
+  @media (width <= 1040px) {
+    .pg-live-editor {
+      grid-column: 1 / -1;
+    }
+  }
+}

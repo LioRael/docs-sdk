@@ -23,7 +23,8 @@
     "./browser": "./src/edit-page.tsx",
     "./editor.css": "./src/editor.css",
     "./internal/headless": "./src/headless.ts",
-    "./internal/react": "./src/react.ts"
+    "./internal/react": "./src/react.ts",
+    "./internal/playground": "./src/playground.ts"
   },
   "dependencies": {
     "@solidjs/vite-plugin": "3.0.1",

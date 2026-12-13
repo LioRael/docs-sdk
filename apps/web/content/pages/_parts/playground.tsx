@@ -1,4 +1,5 @@
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, Loading, Show } from "solid-js"
+import { dynamic } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Textarea } from "@ui-sdk/solid/textarea"
 import { FileInput, FileInputTrigger } from "@ui-sdk/solid/file-input"
@@ -24,6 +25,10 @@ import {
   type View,
 } from "./playground-model"
 import "./playground.css"
+
+const EditorPlayground = dynamic(() =>
+  import("./playground-editor").then(({ PlaygroundEditor }) => PlaygroundEditor),
+)
 
 const icons = {
   // Kubai Line Icons 0.23.1, Rotate CCW at stroke width 2. MIT, (c) 2026 Kubai087 and the Kubai Icons contributors.
@@ -212,6 +217,7 @@ export function Playground(props: { language: Language }) {
   const [failure, setFailure] = createSignal("")
   const [ready, setReady] = createSignal(false)
   const [embed, setEmbed] = createSignal(false)
+  const [editor, setEditor] = createSignal(false)
   const [result, setResult] = createSignal<Publication>()
   const [busy, setBusy] = createSignal(false)
   const text = () => drafts()[source()]
@@ -350,7 +356,11 @@ export function Playground(props: { language: Language }) {
   }
 
   return (
-    <div class="docs-playground" data-embedded={embed() ? "true" : "false"}>
+    <div
+      class="docs-playground"
+      data-embedded={embed() ? "true" : "false"}
+      data-editor={editor() ? "" : undefined}
+    >
       <aside class="pg-rail">
         <header class="pg-header">
           <a href={home} aria-label="Docs SDK" target={embed() ? "_top" : undefined}>
@@ -359,6 +369,21 @@ export function Playground(props: { language: Language }) {
           </a>
           <h1>{zh ? "在线演练" : "Playground"}</h1>
         </header>
+        <Show when={ready() && !embed()}>
+          <Button
+            class="pg-editor-switch"
+            aria-pressed={editor() ? "true" : "false"}
+            onClick={() => setEditor(!editor())}
+          >
+            {editor()
+              ? zh
+                ? "返回源码演练"
+                : "Back to source playground"
+              : zh
+                ? "试用编辑器"
+                : "Try the editor"}
+          </Button>
+        </Show>
         <div class="pg-context">
           <div>
             <span>{zh ? "框架" : "Framework"}</span>
@@ -439,80 +464,99 @@ export function Playground(props: { language: Language }) {
           </a>
         </footer>
       </aside>
-      <section class="pg-source">
-        <div class="pg-bar">
-          <Choices
-            label={zh ? "源格式" : "Source format"}
-            items={sources}
-            labels={{ markdown: "Markdown", json: "JSON", template: zh ? "模板" : "Template" }}
-            value={source()}
-            choose={setSource}
-          />
-          <Button
-            aria-label={zh ? "重置" : "Reset"}
-            title={zh ? "重置" : "Reset"}
-            onClick={() => update(initial[source()])}
-            onPointerEnter={playIconHover}
-          >
-            <Icon name="reset" />
-          </Button>
-        </div>
-        <SourceEditor label={zh ? "源内容" : "Source text"} value={text()} update={update} />
-      </section>
-      <section class="pg-output" aria-label={zh ? "编译结果" : "Compiler output"}>
-        <div class="pg-bar">
-          <Choices
-            label={zh ? "输出视图" : "Output view"}
-            items={views}
-            labels={{
-              preview: zh ? "预览" : "Preview",
-              agent: "Agent",
-              semantic: zh ? "语义" : "Semantic",
-            }}
-            value={view()}
-            choose={setView}
-          />
-          <CopyCodeIcon
-            text={copyText()}
-            disabled={!result() || busy()}
-            label={copyLabel()}
-            copied={zh ? "已复制" : "Copied"}
-            failed={zh ? "复制失败" : "Copy failed"}
-          />
-        </div>
-        <div class="pg-scroll" aria-busy={busy() ? "true" : "false"}>
-          <Show when={!ready()}>
-            <p>
-              {zh
-                ? "启用 JavaScript 来编辑和编译文档。"
-                : "Enable JavaScript to edit and compile documents."}
-            </p>
-            <pre>{initial.markdown}</pre>
-          </Show>
-          <Show when={failure()}>
-            <p role="alert">{failure()}</p>
-          </Show>
-          <Show when={result()}>
-            {(output) => (
-              <Show when={view() !== "semantic"} fallback={<pre>{output().semantic}</pre>}>
-                <For each={output().pages}>
-                  {(page) => (
-                    <Show when={view() === "preview"} fallback={<pre>{page.markdown}</pre>}>
-                      <article class="prose">
-                        <h2 class="pg-title">{page.title}</h2>
-                        <div innerHTML={inertPreview(page.html, output().install)} />
-                      </article>
+      <Show
+        when={editor()}
+        fallback={
+          <>
+            <section class="pg-source">
+              <div class="pg-bar">
+                <Choices
+                  label={zh ? "源格式" : "Source format"}
+                  items={sources}
+                  labels={{
+                    markdown: "Markdown",
+                    json: "JSON",
+                    template: zh ? "模板" : "Template",
+                  }}
+                  value={source()}
+                  choose={setSource}
+                />
+                <Button
+                  aria-label={zh ? "重置" : "Reset"}
+                  title={zh ? "重置" : "Reset"}
+                  onClick={() => update(initial[source()])}
+                  onPointerEnter={playIconHover}
+                >
+                  <Icon name="reset" />
+                </Button>
+              </div>
+              <SourceEditor label={zh ? "源内容" : "Source text"} value={text()} update={update} />
+            </section>
+            <section class="pg-output" aria-label={zh ? "编译结果" : "Compiler output"}>
+              <div class="pg-bar">
+                <Choices
+                  label={zh ? "输出视图" : "Output view"}
+                  items={views}
+                  labels={{
+                    preview: zh ? "预览" : "Preview",
+                    agent: "Agent",
+                    semantic: zh ? "语义" : "Semantic",
+                  }}
+                  value={view()}
+                  choose={setView}
+                />
+                <CopyCodeIcon
+                  text={copyText()}
+                  disabled={!result() || busy()}
+                  label={copyLabel()}
+                  copied={zh ? "已复制" : "Copied"}
+                  failed={zh ? "复制失败" : "Copy failed"}
+                />
+              </div>
+              <div class="pg-scroll" aria-busy={busy() ? "true" : "false"}>
+                <Show when={!ready()}>
+                  <p>
+                    {zh
+                      ? "启用 JavaScript 来编辑和编译文档。"
+                      : "Enable JavaScript to edit and compile documents."}
+                  </p>
+                  <pre>{initial.markdown}</pre>
+                </Show>
+                <Show when={failure()}>
+                  <p role="alert">{failure()}</p>
+                </Show>
+                <Show when={result()}>
+                  {(output) => (
+                    <Show when={view() !== "semantic"} fallback={<pre>{output().semantic}</pre>}>
+                      <For each={output().pages}>
+                        {(page) => (
+                          <Show when={view() === "preview"} fallback={<pre>{page.markdown}</pre>}>
+                            <article class="prose">
+                              <h2 class="pg-title">{page.title}</h2>
+                              <div innerHTML={inertPreview(page.html, output().install)} />
+                            </article>
+                          </Show>
+                        )}
+                      </For>
                     </Show>
                   )}
-                </For>
-              </Show>
-            )}
-          </Show>
-          <Show when={view() === "preview" && source() !== "template" && !failure()}>
-            <Counter framework={framework()} />
-          </Show>
-        </div>
-      </section>
+                </Show>
+                <Show when={view() === "preview" && source() !== "template" && !failure()}>
+                  <Counter framework={framework()} />
+                </Show>
+              </div>
+            </section>
+          </>
+        }
+      >
+        <Loading
+          fallback={
+            <section class="pg-live-editor">{zh ? "正在加载编辑器…" : "Loading editor…"}</section>
+          }
+        >
+          <EditorPlayground zh={zh} />
+        </Loading>
+      </Show>
     </div>
   )
 }
