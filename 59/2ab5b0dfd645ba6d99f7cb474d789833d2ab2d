@@ -1,0 +1,25 @@
+packages/react/src/server.ts
+  s_88572ed025da8c::t_ff948de37f4812 447-470,562,589
+packages/web/styles/islands.css
+  s_88572ed025da8c::t_b9e414a5e8d4ed 7,148-156,805,808
+tests/site-navigation-composition.spec.ts
+  s_88572ed025da8c::t_c70e1167fcb654 278-279,283-294,302
+tests/site-renderers.spec.ts
+  s_88572ed025da8c::t_34d37b62b9b7dd 450
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "592ab5b0dfd645ba6d99f7cb474d789833d2ab2d",
+  "prompts": {},
+  "sessions": {
+    "s_88572ed025da8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a31-f260-7350-8c47-ec834a4cb9b4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
