@@ -1,0 +1,115 @@
+packages/node/docs/sdk/sources.md
+  s_8d22b912977cb2::t_daf6068aae14b2 26
+packages/core/src/skill-docs.ts
+  s_8d22b912977cb2::t_ab1dc5f6fdd8b7 603-606
+  s_8d22b912977cb2::t_ebf3ef3e01117a 462,489,499,505,547
+  s_8d22b912977cb2::t_5ddf3392f6ef95 46-47,664,674-677,801-803,805,807,913,976
+  s_8d22b912977cb2::t_f32ff4b58a8f6f 226-227,493,669-670,928
+  s_8d22b912977cb2::t_386e88ee7a1999 15-16
+  s_8d22b912977cb2::t_222b5e27ddb0df 706-707,709-711,713,731,897,915-916
+  s_8d22b912977cb2::t_6f9ae05797ff30 402-432,577-578,804,809,848-850
+  s_8d22b912977cb2::t_456824ef28b985 984-987
+  s_8d22b912977cb2::t_c78499e21552de 1-4,6-14,17-45,50-170,172-175,178-198,201-225,228-252,254-270,276-385,387-401,433-444,449-461,463-469,471,473-482,484,486-488,490-491,496-498,500-504,506-546,548-556,558-576,579-593,596-600,607-657,661-663,665-668,678-705,708,712,714-718,723-728,739-761,768-789,796-800,806,808,810-840,843-847,851-864,872-879,882-896,898-905,907-912,925-927,929-931,942-972,974-975,977-983,988,1002-1003
+  s_8d22b912977cb2::t_7ca579de88c37e 171,176
+  s_8d22b912977cb2::t_25c750bd10553f 470,472,483,485
+  s_8d22b912977cb2::t_8903a07c6ce296 557
+  s_8d22b912977cb2::t_a989896f1a6c92 199-200,253,271-275,386,445-448,492,494-495,601-602,658-660,671-673,719-722,729-730,732-738,762-767,790-795,841-842,865-871,880-881,914,917-924,932-941
+  s_8d22b912977cb2::t_71a95e12cd899e 177
+  s_8d22b912977cb2::t_315d90e402365a 5,48-49,594-595,906,973,989-992,998-1001
+  s_8d22b912977cb2::t_00e68127cb2cbb 993-997
+packages/node/src/project.ts
+  s_8d22b912977cb2::t_8c81c54fa0c47b 2129-2135
+examples/skill-docs/skills/release-notes/references/style.md
+  s_8d22b912977cb2::t_eb8dd254b81f53 1-7
+apps/web/content/pages/sdk/@locale=zh-CN/sources.md
+  s_8d22b912977cb2::t_b9bca0e03f44f6 30
+.changeset/skill-docs.md
+  s_8d22b912977cb2::t_7e144d2496ddc4 1-7
+apps/web/content/pages/site/skills.md
+  s_8d22b912977cb2::t_b9bca0e03f44f6 23-28
+  s_8d22b912977cb2::t_dfcb751607b77a 12,37-38,72-73
+  s_8d22b912977cb2::t_e71f56fbc6b11a 1-11,13-22,29-36,39-71,74-93,95-129
+  s_8d22b912977cb2::t_c94181c3183349 94
+packages/core/src/model.ts
+  s_8d22b912977cb2::t_8c81c54fa0c47b 167-168
+packages/node/src/load-config.ts
+  s_8d22b912977cb2::t_80f51f61c034d9 241-242,1294
+examples/skill-docs/docs.sources.json
+  s_8d22b912977cb2::t_eb8dd254b81f53 1-11
+tests/fixtures/framework-api.snapshot.json
+  s_8d22b912977cb2::t_ab1dc5f6fdd8b7 24
+  s_8d22b912977cb2::t_dfcb751607b77a 13,49
+packages/core/src/navigation-builder.ts
+  s_8d22b912977cb2::t_00e68127cb2cbb 318
+  s_8d22b912977cb2::t_fda577ebcbf03e 49-50,286,317,319-323,327,333,397-398
+examples/skill-docs/skills/release-notes/scripts/collect.sh
+  s_8d22b912977cb2::t_eb8dd254b81f53 1-2
+packages/node/docs/zh-CN/sdk/sources.md
+  s_8d22b912977cb2::t_daf6068aae14b2 26
+packages/core/src/presets.ts
+  s_8d22b912977cb2::t_a989896f1a6c92 36-48
+apps/web/content/pages/site/_meta.json
+  s_8d22b912977cb2::t_7e144d2496ddc4 9
+apps/web/docs.derivations.json
+  s_8d22b912977cb2::t_5f461fd5184fe0 1151-1152
+  s_8d22b912977cb2::t_576268a12a0493 1154-1155
+apps/web/content/products.navigation.ts
+  s_8d22b912977cb2::t_890df84545a034 34
+examples/skill-docs/docs.config.ts
+  s_8d22b912977cb2::t_eb8dd254b81f53 1-14
+packages/cli/src/diagnostics.ts
+  s_8d22b912977cb2::t_80f51f61c034d9 96
+  s_8d22b912977cb2::t_4398fe97df4ac8 92-95,97-98
+packages/core/src/template.ts
+  s_8d22b912977cb2::t_6bc0c061bc377d 1108,1110-1111,1116-1118
+  s_8d22b912977cb2::t_8c81c54fa0c47b 153-154,506-510,1396
+  s_8d22b912977cb2::t_a989896f1a6c92 1109,1393
+  s_8d22b912977cb2::t_cbf94d9ba4a53a 1864
+  s_8d22b912977cb2::t_e238c5c918e807 1083,1213
+packages/core/src/source.ts
+  s_8d22b912977cb2::t_cbf94d9ba4a53a 17
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_8d22b912977cb2::t_afea62d787a218 19922,19997-20269
+apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
+  s_8d22b912977cb2::t_c348855dc9a352 145-147,293
+apps/web/content/pages/sdk/sources.md
+  s_8d22b912977cb2::t_b9bca0e03f44f6 31
+apps/web/content/pages/reference/diagnostics.md
+  s_8d22b912977cb2::t_c348855dc9a352 294
+  s_8d22b912977cb2::t_d771534b4e7ae5 146-148
+examples/skill-docs/skills/release-notes/SKILL.md
+  s_8d22b912977cb2::t_eb8dd254b81f53 1-17
+apps/web/content/pages/site/@locale=zh-CN/skills.md
+  s_8d22b912977cb2::t_dfcb751607b77a 11,36-37,71-72
+  s_8d22b912977cb2::t_82f29902d22a18 1-10,12-21,28-35,38-70,73-128
+  s_8d22b912977cb2::t_b9bca0e03f44f6 22-27
+tests/skill-docs.test.ts
+  s_8d22b912977cb2::t_b9bca0e03f44f6 118-119,126-130
+  s_8d22b912977cb2::t_1b5b4d3e25f63b 1-117,120-125,131-140,142-147,150,153-164,167-261
+  s_8d22b912977cb2::t_f70a884ca0a943 141
+  s_8d22b912977cb2::t_ebf3ef3e01117a 165-166
+  s_8d22b912977cb2::t_26240bbd191359 148-149,151-152
+examples/skill-docs/anthropic-skills.git-lock.json
+  s_8d22b912977cb2::t_7e144d2496ddc4 1-53
+examples/skill-docs/README.md
+  s_8d22b912977cb2::t_b9bca0e03f44f6 16-23
+  s_8d22b912977cb2::t_ce33f27e0c2f51 1-15,24-25
+packages/node/src/source-session.ts
+  s_8d22b912977cb2::t_80f51f61c034d9 110-111,670,1006
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9afe40eafc5d93c5124beb90987225ce64384ddd",
+  "prompts": {},
+  "sessions": {
+    "s_8d22b912977cb2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0940edbb-801f-4a87-9b94-849e131cc99a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
