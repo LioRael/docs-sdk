@@ -1,0 +1,19 @@
+packages/react/src/search-dialog-enhanced.ts
+  s_88572ed025da8c::t_a6342d739f7dbf 66,71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c083daf7fec4df636453249bedf0cbbc032976b4",
+  "prompts": {},
+  "sessions": {
+    "s_88572ed025da8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a31-f260-7350-8c47-ec834a4cb9b4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
