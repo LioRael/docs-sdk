@@ -1,0 +1,23 @@
+packages/site/assets/dev-toolbar.css
+  s_237c5357fa0064::t_3bf2f77638e2f4 1211-1220
+packages/site/docs/site/navigation.md
+  s_237c5357fa0064::t_f06c2748888322 117
+packages/site/docs/zh-CN/site/navigation.md
+  s_237c5357fa0064::t_20366b4bd779f8 119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "211e167f8289ea6ad0f4e249be76a93c42d8638d",
+  "prompts": {},
+  "sessions": {
+    "s_237c5357fa0064": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26958-c4e2-7b91-8ea4-636d58982d6e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
