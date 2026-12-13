@@ -1,9 +1,10 @@
+import { watchVisibility } from "./dimension-visibility.ts"
 import { createElement } from "react"
 import { createRoot } from "react-dom/client"
 import { SearchDialog, SegmentedControl } from "@docs-sdk-dev/react/client"
 import { DimensionSelect } from "@docs-sdk-dev/react/dimension-picker"
 import { createDimensionSelectModel } from "@docs-sdk-dev/web/dimension"
-import { watchVisibility, scoped, watchPackageManager, withPageContext } from "./package-manager.ts"
+import { scoped, watchPackageManager, withPageContext } from "./package-manager.ts"
 
 export function mountSearch(
   search: HTMLElement,

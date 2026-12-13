@@ -1,5 +1,6 @@
+import { watchVisibility } from "./dimension-visibility.ts"
 import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
-import { watchPackageManager, watchVisibility } from "./package-manager.ts"
+import { watchPackageManager } from "./package-manager.ts"
 import type { loadScopedContext } from "./scoped-context.ts"
 
 const retained = new Map<HTMLElement, { controller: AbortController; refresh: () => void }>()

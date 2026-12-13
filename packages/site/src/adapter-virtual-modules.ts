@@ -481,7 +481,7 @@ export async function frameworkPlugins(root: string, components: WebComponentMod
  * Compile React component modules, and the local modules they import, with React's JSX runtime instead of Solid's.
  * It runs before the Solid compiler, which then finds no JSX left in them. React and react-dom come from the project.
  */
-export function reactIslandsPlugin(components: WebComponentModules): Plugin {
+export function reactIslandsPlugin(components: WebComponentModules, reactHost = false): Plugin {
   const entries = new Set(
     Object.values(components)
       .filter((item) => item.framework === "react")
@@ -502,7 +502,15 @@ export function reactIslandsPlugin(components: WebComponentModules): Plugin {
               .split(sep)
               .join("/")
           : undefined
-      const entry = fromRegistry || (file !== undefined && entries.has(file))
+      // A Solid example enables its compiler for the whole Vite build. Keep the React
+      // host's local theme, native views and their dependencies in the React JSX graph.
+      const fromHost =
+        reactHost &&
+        source.startsWith("/") &&
+        (importer === "\0virtual:docs-react-theme" ||
+          importer === "\0virtual:docs-react-native-pages" ||
+          importer === "\0virtual:docs-theme-client")
+      const entry = fromHost || fromRegistry || (file !== undefined && entries.has(file))
       if (!entry && !(importer && react.has(importer))) return
       if (!entry && !source.startsWith(".") && !source.startsWith("/")) return
       const found = await this.resolve(source, importer, { ...options, skipSelf: true })

@@ -1,8 +1,8 @@
-import type { ExampleModule } from "@docs-sdk-dev/core"
+import type { ExampleAsset, ExampleModule } from "@docs-sdk-dev/core"
 import type { ContextController } from "@docs-sdk-dev/core/context"
 import { createPlaygroundStore } from "./playground.js"
 import { renderIslandPreview } from "./island-preview.js"
-import { exampleModuleKey, webExampleVariants, type ExampleAsset } from "@docs-sdk-dev/core"
+import { exampleModuleKey, webExampleVariants } from "@docs-sdk-dev/core/internal/reading"
 export function previewHostAttributes(example: ExampleAsset, snapshotOnly = false) {
   const variants = webExampleVariants(example.variants)
   return {

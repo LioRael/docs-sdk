@@ -383,7 +383,7 @@ export async function buildSiteAssets(
       },
       plugins: [
         trackCss && cssDependencies(modules),
-        reactIslandsPlugin(options.components ?? {}),
+        reactIslandsPlugin(options.components ?? {}, react && useSolid),
         inputPlugin,
         nativePagePlugin(nativePages, "server", undefined, framework),
         examplePreviewsPlugin(examplePreviews),
@@ -423,7 +423,7 @@ export async function buildSiteAssets(
       base: "./",
       plugins: [
         trackCss && cssDependencies(modules),
-        reactIslandsPlugin(options.components ?? {}),
+        reactIslandsPlugin(options.components ?? {}, react && useSolid),
         nativePagePlugin(nativePages, "client"),
         inputPlugin,
         ...frameworks,

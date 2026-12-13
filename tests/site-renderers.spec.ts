@@ -321,7 +321,7 @@ for (const renderer of ["solid", "react"] as const) {
         import { nav } from "@docs-sdk-dev/core"
         export default {
           site: {
-            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "sidebar", chrome: { selectors: ${renderer === "react" ? '["runtime"]' : "[]"} } },
+            renderer: "${renderer}", url: "https://example.test/manual/", theme: { navigationPreset: "sidebar", chrome: { selectors: [] } },
             navigation: { views: { sidebar: [
               nav.group("Primary", [nav.document("reading/guide"), nav.document("reading/automatic", { icon: "compass" }), nav.document("reading/full"), nav.document("reading/cleared"), nav.document("reading/named")], { presentation: { theme: "primary", toc: false } }),
               nav.group("Secondary", [nav.document("reading/guide"), nav.document("reading/automatic"), nav.document("reading/disabled")], { presentation: { theme: "secondary" } }),
@@ -371,17 +371,15 @@ for (const renderer of ["solid", "react"] as const) {
           "# Automatic filters\n\n## One\n\nFirst option.\n\n## Two\n\nSecond option.",
         "automatic.theme.tsx": `export default { slots: {
           "article.actions": () => <a href="#two">Jump to the second option</a>,
-          ${renderer === "solid" ? '"header.dimensions": ({ dimensionControls }) => dimensionControls?.("header", "runtime"),' : ""}
+          "header.dimensions": ({ dimensionControls }) => dimensionControls?.("header", "runtime"),
           "navigation.drawer": ({ dimensionControls }) => <><a href="#one">Jump to the first option</a>
-            ${renderer === "solid" ? '{dimensionControls?.("drawer", "runtime")}' : ""}
+            {dimensionControls?.("drawer", "runtime")}
           </>,
         } }`,
         "full.md": "---\nlayout: full\n---\n\n# Full-width filters",
-        ...(renderer === "solid" && {
-          "full.theme.tsx": `export default { slots: { "navigation.filters": ({ dimensionControls }) =>
+        "full.theme.tsx": `export default { slots: { "navigation.filters": ({ dimensionControls }) =>
             dimensionControls?.("navigation.filters", "runtime")
           }}`,
-        }),
         "cleared.md": "---\ntheme: null\n---\n\n# Cleared theme",
         "named.md": "---\ntheme: secondary\n---\n\n# Selected theme",
         "cleared.theme.tsx":
@@ -419,6 +417,7 @@ for (const renderer of ["solid", "react"] as const) {
       const firstPopup = await firstRuntime.getAttribute("aria-controls")
       await page.keyboard.press("Escape")
       await expect(firstRuntime).toBeFocused()
+      await expect(page.getByRole("listbox")).toHaveCount(0)
       await secondRuntime.press("Enter")
       await expect(page.getByRole("listbox")).toBeVisible()
       const secondPopup = await secondRuntime.getAttribute("aria-controls")
@@ -427,6 +426,7 @@ for (const renderer of ["solid", "react"] as const) {
       expect(secondPopup).not.toBe(firstPopup)
       await page.keyboard.press("Escape")
       await expect(secondRuntime).toBeFocused()
+      await expect(page.getByRole("listbox")).toHaveCount(0)
       await firstRuntime.click()
       await page.getByRole("option", { name: "browser" }).click()
       await expect(page).toHaveURL(/[?&]ctx.runtime=browser/)

@@ -786,10 +786,11 @@ function documentShell({
                               Fragment,
                               null,
                               productSections(true),
+                              !islandsSite && productMenu(true),
                               createElement(
                                 "div",
                                 { className: "docs-mobile-switchers" },
-                                !docked && productMenu(true),
+                                islandsSite && !docked && productMenu(true),
                                 compose("brand", true),
                                 compose("primary", true),
                                 compose("actions", true),

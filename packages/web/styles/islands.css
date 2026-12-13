@@ -4081,22 +4081,68 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   }
 
   @media (width <= /* islands mobile */ 760px) {
+    :scope:not([data-docs-selector-style="group"])
+      .docs-drawer-dimensions
+      > :nth-child(2 of :where([data-docs-switcher]:not(.docs-language-picker))) {
+      align-self: start;
+      margin-block-start: calc(var(--drawer-preference-size, 36px) - 32px);
+    }
+
     .docs-drawer-dimensions {
       --docs-dimension-stack-display: grid;
-      grid-auto-rows: minmax(32px, auto);
-      row-gap: calc(var(--drawer-preference-size, 36px) - 32px);
+      --drawer-language-row: 0px;
+      --drawer-choice-1-row: 0px;
+      --drawer-choice-2-row: 0px;
+      grid-template-rows: var(--drawer-language-row) var(--drawer-choice-1-row) var(
+          --drawer-choice-2-row
+        );
       min-inline-size: 0;
       overflow: clip;
-      align-items: start;
+
       &:has(details[open]:not([hidden])) {
         z-index: 1;
         overflow: visible;
       }
-      @supports (interpolate-size: allow-keywords) {
-        @media (prefers-reduced-motion: no-preference) {
-          interpolate-size: allow-keywords;
-          transition: block-size 240ms var(--islands-ease-out);
+
+      &:has(> .docs-language-picker) {
+        --drawer-language-row: 32px;
+      }
+      &:has(
+        > :nth-child(1 of :where([data-docs-switcher]:not(.docs-language-picker))):not([hidden])
+      ) {
+        --drawer-choice-1-row: var(--drawer-preference-size, 36px);
+      }
+      &:has(
+        > :nth-child(2 of :where([data-docs-switcher]:not(.docs-language-picker))):not([hidden])
+      ) {
+        --drawer-choice-2-row: var(--drawer-preference-size, 36px);
+      }
+
+      > .docs-language-picker {
+        grid-row: 1;
+      }
+      > [data-docs-switcher] {
+        align-self: end;
+      }
+      > :nth-child(1 of :where([data-docs-switcher]:not(.docs-language-picker))) {
+        grid-row: 2;
+      }
+      > :nth-child(2 of :where([data-docs-switcher]:not(.docs-language-picker))) {
+        grid-row: 3;
+      }
+
+      /* Longer stacks flow in their authored order. */
+      &:has(> :nth-child(3 of :where([data-docs-switcher]:not(.docs-language-picker)))) {
+        grid-template-rows: none;
+        grid-auto-rows: var(--drawer-preference-size, 36px);
+
+        > * {
+          grid-row: auto;
         }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: grid-template-rows 240ms var(--islands-ease-out);
       }
     }
   }
