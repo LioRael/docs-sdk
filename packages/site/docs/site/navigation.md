@@ -116,6 +116,8 @@ A navigation placement can organize a document with pages from other scopes. Its
 
 In Solid Site Edit Mode, use **Add item** in the region or **Placement** from the header’s add control.
 
+### Configure regions in code
+
 In Solid Site and React Site, set `site.theme.chrome.selectors: ["platform"]` to show a picker for an existing preference. The name can refer to a site or page dimension. Its `when` determines availability and `persistence` determines how to remember a choice. Declaring a preference alone adds no global picker.
 
 Both Site renderers accept the same regions. Set `site.renderer` to `"react"` or `"solid"` without changing the navigation configuration. To keep the title and add a separate branch picker, place the brand item later in the array or give it a `when` condition. To replace the title, change the first brand item below to `{ view: "library", presentation: "brand" }` for the active branch switcher. Keep the single tab row in `primary` and the `tree`. Each can read a different depth without assigning product or section roles. Use `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` to show a link for one choice. Hiding a link does not restrict access to its destination.

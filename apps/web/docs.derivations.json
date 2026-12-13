@@ -1126,7 +1126,7 @@
         "variant": "document:site/navigation@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "8321aa52b754b061438050546430ac867d6fbce4be26a28c48e7371d0233c8c3"
+        "revision": "5d07c097a499c3a4912b59c772fe1f44ebde06b082753ba1638158b12968f95f"
       }
     },
     "document:site/playground@locale=zh-CN": {

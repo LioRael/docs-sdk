@@ -47,6 +47,14 @@ function installedMarkdown(
       return "](https://docs-sdk.dev" + route + fragment + ")"
     },
   )
+  if (path === "site/navigation.md" || path === "zh-CN/site/navigation.md") {
+    return markdown.replace(
+      /^### (?:Edit the layout in place|就地编辑页面布局)\n[\s\S]*?(?=^### )/m,
+      path.startsWith("zh-CN/")
+        ? "在 Solid Site 编辑模式中，点区域里的 **Add item**，或用页头加号的 **Placement** 选择区域。\n\n"
+        : "In Solid Site Edit Mode, use **Add item** in the region or **Placement** from the header’s add control.\n\n",
+    )
+  }
   if (path !== "site/appearance.md" && path !== "zh-CN/site/appearance.md") return markdown
 
   // Keep Site setup offline and point to the full server and app integration examples.

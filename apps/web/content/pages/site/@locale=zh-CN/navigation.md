@@ -120,9 +120,13 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 ## 按区域放置控件 [#place-controls-by-region]
 
+### 就地编辑页面布局
+
 在 Solid Site 的默认布局中运行 `docs dev --workbench`，进入编辑模式后，点区域里的 **Add item**。如果当前页面没有该区域的添加入口，点页头的加号，在 **Placement** 中选择。选择维度或导航视图后可指定展示样式，也可以直接填写链接。在条目之间拖拽可以排序，拖到另一区域的添加按钮可以移动。条目菜单也提供移动和移除命令。改动会写入 `site.theme.chrome.regions`，构建完成后回到编辑模式。修改布局前请先保存或丢弃正文草稿。通过代码组合的区域可直接编辑 `docs.config.ts`。
 
 用目录下方的 **Add item** 添加链接或页面操作。在 Solid Site 中，对应的 `regions.outlineActions` 数组支持链接，以及 `markdown`、`edit`、`back-to-top`、`copy`、`chatgpt`、`claude` 操作。显式设置空数组可隐藏内置操作。AI 助手操作需要公开页面，并配置 `site.url`。
+
+### 通过代码配置区域
 
 使用 Solid Site 或 React Site 时，要让读者切换已有偏好，可以设置 `site.theme.chrome.selectors: ["platform"]`。名称取自站点或当前页面的维度。维度的 `when` 决定它何时可用，`persistence` 决定如何记住选择。只声明偏好不会生成全局选择器。
 
