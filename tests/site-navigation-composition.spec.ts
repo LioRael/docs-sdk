@@ -303,3 +303,63 @@ test("React Site shares Islands controls across desktop, mobile and lazy search"
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("docked Islands aligns mobile actions and uses the site accent throughout the active outline", async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/docked-actions-"))
+  let server: Awaited<ReturnType<typeof servePreview>> | undefined
+  try {
+    await mkdir(join(root, "content"))
+    await writeFile(
+      join(root, "content/start.md"),
+      "# Start\n\n## Setup\n\nInstall.\n\n## Configure\n\nChoose a host.",
+    )
+    await writeFile(
+      join(root, "docs.config.ts"),
+      `export default {site:{theme:{
+      accent:"#753bee", navigationPreset:"sidebar",chrome:{header:"hidden"}
+    }}}`,
+    )
+    await buildSite(root)
+    server = await servePreview(root, { host: "127.0.0.1", port: 0 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.goto(new URL("/start/", server.url).href)
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 820 })
+      const toc = page.locator(width === 390 ? "[data-docs-compact-outline]" : ".outline")
+      if (width === 390) await toc.locator("summary").click()
+      const links = toc.locator("[data-docs-toc] a[data-viewport-active]")
+      await expect(links).toHaveCount(2)
+      const accent = await links.first().evaluate((link) => {
+        const probe = document.createElement("span")
+        probe.style.color = "var(--docs-color-accent)"
+        link.append(probe)
+        const color = getComputedStyle(probe).color
+        probe.remove()
+        return color
+      })
+      for (const link of await links.all()) await expect(link).toHaveCSS("color", accent)
+      await expect(toc.locator(".islands-outline-range")).toHaveCSS(
+        "background-image",
+        /linear-gradient.*0\.1\)/,
+      )
+      if (width === 390) await toc.locator("summary").click()
+    }
+    const menu = page.locator(".docs-mobile-menu-trigger")
+    const search = page.locator(".docs-docked .search button").first()
+    for (const expanded of [false, true]) {
+      await expect(menu).toHaveAttribute("aria-expanded", String(expanded))
+      await expect(search).toBeVisible()
+      const button = await menu.boundingBox()
+      const icon = await search.boundingBox()
+      expect(button!.y + button!.height / 2).toBeCloseTo(icon!.y + icon!.height / 2, 1)
+      await menu.click()
+    }
+  } finally {
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

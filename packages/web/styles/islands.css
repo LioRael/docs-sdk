@@ -2722,11 +2722,25 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
 
   .outline [data-docs-toc],
   .islands-compact-outline [data-docs-toc] {
-    --islands-outline-hover: linear-gradient(
-      var(--islands-outline-direction, to right),
-      color-mix(in srgb, var(--fg) 10%, transparent),
-      transparent
-    );
+    :is(
+      .islands-outline-range,
+      a[aria-current]:not([aria-current="false"]),
+      a[data-viewport-active]
+    ) {
+      --islands-outline-fill: var(--docs-color-accent);
+    }
+
+    a:is([aria-current]:not([aria-current="false"]), [data-viewport-active]) {
+      color: var(--docs-color-accent);
+    }
+
+    :is(a, .islands-outline-range) {
+      --islands-outline-hover: linear-gradient(
+        var(--islands-outline-direction, to right),
+        color-mix(in srgb, var(--islands-outline-fill, var(--fg)) 10%, transparent),
+        transparent
+      );
+    }
 
     a {
       text-decoration: none;
@@ -2747,10 +2761,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       background: none;
     }
 
-    a[data-viewport-active] {
-      color: var(--fg);
-    }
-
     a + a {
       margin-block-start: 4px;
     }
@@ -2758,7 +2768,11 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     a:active {
       background: linear-gradient(
         var(--islands-outline-direction),
-        color-mix(in srgb, var(--fg) var(--islands-outline-press, 14%), transparent),
+        color-mix(
+          in srgb,
+          var(--islands-outline-fill, var(--fg)) var(--islands-outline-press, 14%),
+          transparent
+        ),
         transparent
       );
     }
@@ -4761,13 +4775,16 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
   @media (width <= /* islands mobile */ 760px) {
     .docs-mobile-bar-space {
       flex: none;
-      block-size: var(--docs-layout-header-height);
+      block-size: var(--docs-mobile-header, var(--docs-layout-header-height));
     }
     .layout .docs-docked {
       position: absolute;
-      inset: calc(-1 * (var(--docs-layout-header-height) + var(--islands-gap))) 0 auto;
+      inset: calc(
+          -1 * (var(--docs-mobile-header, var(--docs-layout-header-height)) + var(--islands-gap))
+        )
+        0 auto;
       padding-inline: 16px 56px;
-      block-size: var(--docs-layout-header-height);
+      block-size: var(--docs-mobile-header, var(--docs-layout-header-height));
       background: var(--docs-color-elevated);
       border-radius: var(--docs-shape-panel-radius);
       z-index: 4;
