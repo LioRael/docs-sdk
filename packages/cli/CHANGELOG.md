@@ -11,6 +11,7 @@
 - 9575a70: Share region planning and preview controls across React Site and Solid Site. Register custom navigation actions through the theme, document typed Vue and Svelte entry points alongside React and Solid, and import grouped design tokens with local references.
 
   Pass the components option through docs init for either Site renderer.
+
 - Updated dependencies [aa1b0e9]
 - Updated dependencies [1ddfc28]
 - Updated dependencies [9575a70]

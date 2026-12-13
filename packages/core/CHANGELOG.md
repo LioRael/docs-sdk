@@ -9,6 +9,7 @@
 - 9575a70: Share region planning and preview controls across React Site and Solid Site. Register custom navigation actions through the theme, document typed Vue and Svelte entry points alongside React and Solid, and import grouped design tokens with local references.
 
   Pass the components option through docs init for either Site renderer.
+
 - b4b3422: Publish standard Agent Skills with `skillDocs()` from `@docs-sdk-dev/core/presets`. Each `SKILL.md` becomes a page with its install command, original instructions, references and source, local or pinned from a Git source. Skill text is displayed literally. `docs diagnostics` now also reports warnings from Sources that only Collections read.
 - 19973a4: Use Slate as the default palette for the Islands theme. Projects can still select a palette, set brand colors, or override individual tokens. The official Docs SDK site keeps its green theme.
 

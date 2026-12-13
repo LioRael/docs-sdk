@@ -9,6 +9,7 @@
 - 9575a70: Share region planning and preview controls across React Site and Solid Site. Register custom navigation actions through the theme, document typed Vue and Svelte entry points alongside React and Solid, and import grouped design tokens with local references.
 
   Pass the components option through docs init for either Site renderer.
+
 - 19973a4: Use Slate as the default palette for the Islands theme. Projects can still select a palette, set brand colors, or override individual tokens. The official Docs SDK site keeps its green theme.
 
 ### Patch Changes
