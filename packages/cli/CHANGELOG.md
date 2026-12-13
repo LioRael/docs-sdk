@@ -1,5 +1,20 @@
 # @docs-sdk-dev/cli
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies [33e67b0]
+- Updated dependencies [830cda9]
+- Updated dependencies [fadfc34]
+  - @docs-sdk-dev/core@0.10.0
+  - @docs-sdk-dev/node@0.10.0
+  - @docs-sdk-dev/site@0.10.0
+  - @docs-sdk-dev/typescript@0.10.0
+  - create-docs-sdk@0.10.0
+  - @docs-sdk-dev/linker@0.10.0
+  - @docs-sdk-dev/reader@0.10.0
+
 ## 0.9.0
 
 ### Minor Changes
