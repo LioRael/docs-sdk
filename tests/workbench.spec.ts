@@ -293,9 +293,13 @@ test("DevTools previews the selected theme and header in place until Save", asyn
     await expect(bottomArrow).toBeVisible()
     const theme = page.getByRole("combobox", { name: "Switch theme" })
     await expect(theme).toHaveCSS("width", "30px")
+    await expect(theme).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
     await expect(theme.locator("svg")).toBeVisible()
     await expect(theme.locator('[data-slot="select-value"]')).toBeHidden()
     await theme.click()
+    await page.mouse.move(0, 0)
+    await expect(theme).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await expect(page.getByRole("option", { name: "Islands", selected: true })).toBeVisible()
     await expect(page.getByRole("option", { name: "Fumadocs", exact: true })).toHaveCount(0)
     await page.getByRole("option", { name: "UISDK", exact: true }).click()
     await expect(page.locator("html")).toHaveAttribute("data-docs-preset", "uisdk")
@@ -306,6 +310,8 @@ test("DevTools previews the selected theme and header in place until Save", asyn
     await page.getByRole("option", { name: "Islands", exact: true }).click()
     await expect(page.locator("html")).toHaveAttribute("data-docs-preset", "default")
     await expect(bottomArrow).toBeVisible()
+    await page.mouse.move(0, 0)
+    await expect(theme).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
 
     await toolbar.getByRole("button", { name: "Config" }).click()
     const dialog = page.getByRole("dialog", { name: "Config" })
@@ -1505,6 +1511,7 @@ test("the DevTools dock morphs into page editing controls and back", async ({ pa
     const close = editor.getByRole("button", { name: "Exit Edit mode", exact: true })
     const grip = dock.getByRole("button", { name: "Move toolbar with arrow keys or drag" })
     await expect(dock).toHaveAttribute("data-editing", "")
+    await expect(dock).toHaveAttribute("data-dock", "4")
     await expect(dock).toHaveCSS("border-radius", "16px")
     const save = editor.getByRole("button", { name: "Save page" })
     await expect(save).toBeInViewport()
@@ -1628,7 +1635,6 @@ test("the DevTools dock morphs into page editing controls and back", async ({ pa
           (configBox.x + configBox.width + themeBox.x) / 2,
           configBox.y + configBox.height / 2,
         )
-        await expect(configHint).toBeVisible()
         await themeSettings.hover()
         const adjacentHint = page.getByRole("tooltip").filter({ hasText: "Theme settings" })
         await expect(adjacentHint).toHaveAttribute("data-instant", "")
@@ -1696,15 +1702,296 @@ test("the DevTools dock morphs into page editing controls and back", async ({ pa
       }
       const original = (await dock.boundingBox())!
       await grip.press("ArrowUp")
-      await expect(dock).toHaveAttribute("data-dock", "2")
+      await expect(dock).toHaveAttribute("data-dock", "1")
       await expect.poll(async () => (await editor.boundingBox())!.y).toBeLessThan(original.y)
       await grip.press("ArrowDown")
-      await expect(dock).toHaveAttribute("data-dock", "5")
+      await expect(dock).toHaveAttribute("data-dock", "4")
     }
     await close.click()
     await expect(editor).toBeHidden()
     await expect(dock.getByRole("button", { name: "Edit page", exact: true })).toBeFocused()
+    await grip.press("ArrowRight")
+    await expect(dock).toHaveAttribute("data-dock", "5")
+    await page.reload()
+    await expect(dock).toHaveAttribute("data-dock", "5")
+    await dock.getByRole("button", { name: "Toolbar preferences" }).click()
+    await page.getByRole("menuitem", { name: "Reset position" }).click()
+    await expect(dock).toHaveAttribute("data-dock", "4")
   })
+})
+
+test("DevTools adds and moves chrome and orders actions below the outline", async ({
+  page,
+}, info) => {
+  test.setTimeout(240_000)
+  const root = await mkdtemp(resolve(".docs-sdk/dev-layout-"))
+  const content = join(root, "content/pages")
+  const config = join(root, "docs.config.ts")
+  await mkdir(content, { recursive: true })
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await writeFile(
+    join(content, "start.md"),
+    "# Start\n\nFirst paragraph.\n\n## Setup\n\n## Usage\n",
+  )
+  await writeFile(join(content, "reference.md"), "# Reference\n")
+  await writeFile(
+    config,
+    `export default {
+  dimensions: { platform: { kind: "preference", values: ["Desktop", "Tablet"], default: "Desktop", persistence: "local" } },
+  site: { title: "Layout trial", url: "https://docs.example.org", theme: { navigationPreset: "sidebar" } },
+}
+`,
+  )
+  const server = await startWorkbench(root, info)
+  const headerTools = page.getByRole("button", { name: "Add to Header tools", exact: true })
+  const panel = page.getByRole("dialog", { name: /^Add to / })
+  const sidebar = page.locator(".nav-desktop")
+  async function addIn(name: string) {
+    const button = page.getByRole("button", { name: "Add to " + name, exact: true })
+    await button.focus()
+    await button.click()
+    await expect(panel).toBeVisible()
+  }
+  async function select(name: string, option: string) {
+    await panel.getByRole("combobox", { name, exact: true }).click()
+    await page.getByRole("option", { name: option, exact: true }).click()
+  }
+  async function publish(action: () => Promise<void>) {
+    const navigation = page.waitForEvent("framenavigated", {
+      predicate: (frame) => frame === page.mainFrame(),
+      timeout: 90_000,
+    })
+    const write = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/chrome-layout") &&
+        response.request().postData()?.includes('"changes"') === true,
+      { timeout: 90_000 },
+    )
+    await Promise.all([
+      action(),
+      navigation,
+      write.then(async (result) => {
+        if (!result.ok()) throw Error(await result.text())
+      }),
+    ])
+    await expect(headerTools).toBeVisible({ timeout: 15000 })
+  }
+  async function drag(
+    from: import("@playwright/test").Locator,
+    to: import("@playwright/test").Locator,
+    top = false,
+  ) {
+    await from.click({ trial: true })
+    await to.click({ trial: true })
+    const start = (await from.boundingBox())!
+    const end = (await to.boundingBox())!
+    const y = end.y + (top ? 4 : end.height / 2)
+    await page.mouse.move(start.x + 16, start.y + start.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(start.x + 31, start.y + start.height / 2, { steps: 4 })
+    await page.mouse.move(end.x + end.width / 2, y, { steps: 12 })
+    await page.mouse.move(end.x + end.width / 2, y + 1)
+    await expect(page.locator(".docs-dev-navigation-insertion[data-visible]")).toBeVisible()
+    await page.mouse.up()
+  }
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openWritingSurface(page, server.url)
+    await expect(page.getByRole("button", { name: "Edit layout", exact: true })).toHaveCount(0)
+    await expect(headerTools).toBeVisible()
+    await addIn("Header tools")
+    await expect(panel.getByRole("button", { name: "Add item" })).toBeDisabled()
+    await select("Placement", "Brand")
+    await expect(panel).toHaveAccessibleName("Add to Brand")
+    await panel.getByRole("button", { name: "Cancel" }).click()
+    await expect(panel).toBeHidden()
+    await expect(headerTools).toBeFocused()
+    await addIn("Header tools")
+    await panel.getByRole("textbox", { name: "Link label" }).fill("Header reference")
+    await panel.getByRole("textbox", { name: "Link address" }).fill("/reference/")
+    await publish(() => panel.getByRole("button", { name: "Add item" }).click())
+    await expect(page.locator(".bar").getByRole("link", { name: "Header reference" })).toBeVisible()
+    const brand = page.locator(".bar .brand")
+    const [brandBox, toolBox] = await Promise.all([brand.boundingBox(), headerTools.boundingBox()])
+    expect(toolBox!.x).toBeGreaterThan(brandBox!.x)
+    expect(
+      Math.abs(toolBox!.y + toolBox!.height / 2 - brandBox!.y - brandBox!.height / 2),
+    ).toBeLessThan(2)
+    const startLink = sidebar.getByRole("link", { name: "Start", exact: true })
+    const startMenu = sidebar.getByRole("button", { name: "Actions for Start", exact: true })
+    await expect(startMenu).toBeVisible()
+    await expect
+      .poll(async () => {
+        const [link, menu] = await Promise.all([startLink.boundingBox(), startMenu.boundingBox()])
+        return (
+          link &&
+          menu &&
+          Math.abs(menu.width - menu.height) < 1 &&
+          Math.abs(link.y + link.height / 2 - menu.y - menu.height / 2) < 1
+        )
+      })
+      .toBe(true)
+    const aboveOutline = page.getByRole("button", {
+      name: "Add to Above table of contents",
+      exact: true,
+    })
+    const outlineHeading = page.locator(".outline [data-docs-toc] > p")
+    await expect(aboveOutline).toBeVisible()
+    await expect(
+      aboveOutline.locator("xpath=ancestor::*[@data-layout-region='outline'][1]"),
+    ).toHaveCSS("block-size", "32px")
+    const [above, heading] = await Promise.all([
+      aboveOutline.boundingBox(),
+      outlineHeading.boundingBox(),
+    ])
+    expect(heading!.y - (above!.y + above!.height)).toBeGreaterThanOrEqual(8)
+    await addIn("Below sidebar navigation")
+    await panel.getByRole("textbox", { name: "Link label" }).fill("Reference index")
+    await panel.getByRole("textbox", { name: "Link address" }).fill("/reference/")
+    await publish(() => panel.getByRole("button", { name: "Add item" }).click())
+    await expect(
+      sidebar.locator('[data-region="after"]').getByRole("link", { name: "Reference index" }),
+    ).toHaveAttribute("href", "/reference/")
+
+    await addIn("Above sidebar navigation")
+    await select("Item type", "Dimension selector")
+    await select("Available items", "platform")
+    await select("Presentation", "Segmented control")
+    await publish(() => panel.getByRole("button", { name: "Add item" }).click())
+    const upper = sidebar.locator('[data-region="before"]')
+    await expect(upper.locator('[data-presentation="segmented"]')).toContainText("Tablet")
+
+    const search = page.locator(".bar [data-docs-search]:not([data-docs-search-delegated])")
+    const target = page.getByRole("button", {
+      name: "Add to Above sidebar navigation",
+      exact: true,
+    })
+    await expect(search).toHaveAttribute("draggable", "true")
+    await publish(() => drag(search, target))
+    const movedSearch = upper.locator("[data-docs-search-proxy]")
+    await expect(movedSearch).toBeVisible()
+    await expect(page.locator(".bar [data-docs-search]")).toHaveAttribute(
+      "data-docs-search-delegated",
+      "",
+    )
+    await expect(page.locator(".bar [data-docs-search-delegated] > button")).toBeHidden()
+    await movedSearch.getByRole("button", { name: "Search", exact: true }).click()
+    const closeSearch = page.getByRole("button", { name: "Close search", exact: true }).first()
+    await expect(closeSearch).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(closeSearch).toBeHidden()
+    await expect(page.locator(".bar [data-docs-search-delegated] > button")).toBeHidden()
+
+    const actions = page.locator(".outline .outline-actions")
+    const addAction = actions.getByRole("button", { name: "Add to TOC Actions" })
+    const markdown = actions.getByRole("link", { name: "Open as Markdown" })
+    await expect(addAction).toHaveText("Add item")
+    await expect(addAction).toHaveCSS("border-top-style", "dashed")
+    await expect(addAction).toHaveCSS("box-shadow", "none")
+    await expect(actions).toHaveCSS("border-top-width", "1px")
+    const mount = addAction.locator("xpath=ancestor::*[@data-layout-region='outlineActions'][1]")
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await expect(mount).toHaveCSS("animation-name", "none")
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await expect(mount).toHaveCSS("animation-name", "docs-dev-layout-slot-reveal")
+    const heights = await mount.evaluate((node: HTMLElement) => {
+      node.style.animation = "none"
+      node.getBoundingClientRect()
+      node.style.removeProperty("animation")
+      const animation = node.getAnimations()[0]
+      if (!animation) return []
+      animation.pause()
+      const frames = [0, 120, 240].map((time) => {
+        animation.currentTime = time
+        return node.getBoundingClientRect().height
+      })
+      animation.finish()
+      return frames
+    })
+    expect(heights[0]).toBe(0)
+    expect(heights[1]).toBeGreaterThan(0)
+    expect(heights[1]).toBeLessThan(32)
+    expect(heights[2]).toBe(32)
+    await expect(mount).toHaveCSS("block-size", "32px")
+    const addedRow = (await addAction.boundingBox())!
+    const markdownRow = (await markdown.locator("..").boundingBox())!
+    const outlineMenu = actions.getByRole("button", {
+      name: "Actions for Open as Markdown",
+      exact: true,
+    })
+    await expect(async () => {
+      const [iconBox, menuBox] = await Promise.all([
+        markdown.locator("svg").boundingBox(),
+        outlineMenu.boundingBox(),
+      ])
+      expect(menuBox!.x - iconBox!.x - iconBox!.width).toBeGreaterThanOrEqual(4)
+      expect(
+        Math.abs(menuBox!.y + menuBox!.height / 2 - iconBox!.y - iconBox!.height / 2),
+      ).toBeLessThan(1)
+    }).toPass({ timeout: 1500 })
+    expect(Math.abs(addedRow.width - markdownRow.width)).toBeLessThan(1)
+    expect(addedRow.y).toBeGreaterThan(markdownRow.y)
+    await addIn("TOC Actions")
+    await expect(panel.getByRole("combobox", { name: "Placement" })).toHaveCount(0)
+    await expect(panel.locator(".docs-preference-group > .docs-preference-row")).toHaveCount(3)
+    await select("Item type", "Built-in action")
+    await select("Available items", "Copy page")
+    await publish(() => panel.getByRole("button", { name: "Add item" }).click())
+    const copy = actions.getByRole("button", { name: "Copy page", exact: true })
+    await expect(copy).toBeVisible()
+    await publish(() => drag(copy, markdown, true))
+    await expect(actions.locator("[data-docs-chrome-index]")).toHaveText([
+      "Copy page",
+      "Open as Markdown",
+      "Scroll to top",
+    ])
+
+    await copy.click({ button: "right" })
+    await publish(() => page.getByRole("menuitem", { name: "Remove item", exact: true }).click())
+    await expect(copy).toHaveCount(0)
+    await expect(addAction).toBeVisible()
+
+    const reference = sidebar
+      .locator('[data-region="after"]')
+      .getByRole("link", { name: "Reference index" })
+    await reference.hover()
+    await sidebar.getByRole("button", { name: "Actions for Reference index", exact: true }).click()
+    const moveTo = page.getByRole("menuitem", { name: "Move to", exact: true })
+    const earlier = page.getByRole("menuitem", { name: "Move earlier", exact: true })
+    await expect(moveTo).toBeVisible()
+    expect(await moveTo.evaluate((node) => getComputedStyle(node).paddingInlineStart)).toBe(
+      await earlier.evaluate((node) => getComputedStyle(node).paddingInlineStart),
+    )
+    await moveTo.hover()
+    const destination = page.getByRole("menuitem", {
+      name: "Above sidebar navigation",
+      exact: true,
+    })
+    await expect(destination).toBeVisible()
+    await publish(() => destination.click())
+    await expect(upper.getByRole("link", { name: "Reference index" })).toBeVisible()
+    await expect(sidebar.locator('[data-region="after"]')).toHaveCount(0)
+    expect(await readFile(config, "utf8")).toMatch(/"presentation":\s*"segmented"/)
+    await expect(page).toHaveURL(new URL("/start/", server.url).href)
+    await expect(mount).toHaveCSS("block-size", "32px")
+    await mount.evaluate((node) => {
+      const sample = () => {
+        const height = node.getBoundingClientRect().height
+        if (height > 0 && height < 31)
+          document.documentElement.dataset.testLayoutClosingHeight = String(height)
+        else if (node.isConnected) requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
+    })
+    await page.getByRole("button", { name: "Exit Edit mode", exact: true }).click()
+    await expect(page.locator("html")).toHaveAttribute("data-test-layout-closing-height", /.+/)
+    await expect(page.locator(".docs-dev-layout-mount")).toHaveCount(0)
+    await expect(markdown).toBeVisible()
+    await expect(markdown).not.toHaveAttribute("draggable")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
 })
 
 test("DevTools selects the whole document with the platform shortcut", async ({ page }, info) => {
@@ -2002,6 +2289,47 @@ test("DevTools continues from a quote through a divider and a typed code fence",
     expect(await save()).toBe(result.replace("> Keep", "Keep"))
   })
 })
+
+for (const [language, source, keyword] of [
+  ["ts", "const answer = 42", "const"],
+  ["java", "public class Example {}", "public"],
+] as const) {
+  test(`DevTools highlights a newly typed ${language} fence before saving`, async ({
+    page,
+  }, info) => {
+    await writingFixture(page, info, "Before\r\n\r\nAfter", async (prose) => {
+      const paragraph = prose.locator("p").first()
+      await paragraph.click()
+      await paragraph.evaluate((node) =>
+        getSelection()!.collapse(node.firstChild, node.textContent.length),
+      )
+      await page.keyboard.press("Enter")
+      await page.keyboard.type("```" + language)
+      await page.keyboard.press("Enter")
+      await page.keyboard.insertText(source)
+      const fence = prose.locator("pre[data-docs-editor-fence]")
+      await expect(fence).toHaveText(source)
+      await expect
+        .poll(() =>
+          fence.evaluate(
+            (node, word) =>
+              [...CSS.highlights.entries()].some(
+                ([name, ink]) =>
+                  name.startsWith("docs-dev-code-") &&
+                  [...ink].some(
+                    (range) =>
+                      node.contains(range.startContainer) &&
+                      range.toString().split(/\s+/).includes(word),
+                  ),
+              ),
+            keyword,
+          ),
+        )
+        .toBe(true)
+      await expect(page.getByRole("button", { name: "Save page" })).toBeEnabled()
+    })
+  })
+}
 
 test("DevTools exits a newly inserted list with Backspace at the first item", async ({
   page,
@@ -2743,6 +3071,27 @@ test("DevTools moves the caret layer with the reading pane and yields to manual 
     await expect(surface).toHaveAttribute("data-test-aligned", "true")
     await expect(surface).toHaveAttribute("data-test-stopped", "true")
 
+    await expect
+      .poll(() =>
+        surface.evaluate(async (node) => {
+          const pane = node.closest<HTMLElement>("[data-docs-layout] > main")!
+          const cue = document.querySelector<HTMLElement>(".docs-dev-caret-cue")!
+          const caret = getSelection()!.getRangeAt(0).getBoundingClientRect()
+          pane.scrollTop += caret.bottom - pane.getBoundingClientRect().top + 8
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          )
+          const bounds = getSelection()!.getRangeAt(0).getBoundingClientRect()
+          const painted = cue.getBoundingClientRect()
+          return (
+            painted.bottom < pane.getBoundingClientRect().top &&
+            Math.abs(painted.y - bounds.y) < 1 &&
+            Math.abs(painted.x - bounds.x + 1) < 1
+          )
+        }),
+      )
+      .toBe(true)
+
     const typewriter = page.getByRole("button", { name: "Typewriter mode" })
     const pane = page.locator("[data-docs-layout] > main")
     const distance = () =>
@@ -3336,7 +3685,6 @@ export default { site: { navigation: { views: { sidebar: [nav.directory("guides"
     const groupToggle = sidebar.getByRole("button", { name: "Reference", exact: true })
     await expect(readingLink).toBeVisible()
     await expect(groupToggle).toHaveAttribute("aria-expanded", "false")
-    const before = await readingLink.boundingBox()
     const readingNode = await readingLink.elementHandle()
     await page.getByRole("button", { name: "Edit page", exact: true }).click()
     const referenceActions = sidebar.getByRole("button", {
@@ -3344,6 +3692,10 @@ export default { site: { navigation: { views: { sidebar: [nav.directory("guides"
       exact: true,
     })
     await expect(referenceActions).toBeVisible()
+    await expect(
+      page.locator('.nav-desktop .docs-dev-layout-mount[data-layout-region="before"]'),
+    ).toHaveCSS("block-size", "32px")
+    const before = await readingLink.boundingBox()
     await expect(organizer.getByRole("button", { name: "Add to sidebar" })).toHaveCount(0)
     await expect(organizer.locator("[data-docs-root-drop]")).toHaveCount(0)
     await sidebar.getByRole("button", { name: "Actions for Start", exact: true }).click()

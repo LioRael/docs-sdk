@@ -1,3 +1,4 @@
+import { observeSidebarRows } from "./sidebar-controls.js"
 import { Portal } from "@solidjs/web"
 import { subtreeEnd, type TreeReorderRow } from "@ui-sdk/core"
 import { Button } from "@ui-sdk/solid/button"
@@ -51,6 +52,7 @@ export function SidebarOrganizer(props: {
   let dragSource: string | undefined
   let dropTarget: HTMLElement | undefined
   let observer: MutationObserver | undefined
+  const rowAlignment = observeSidebarRows()
   const undoMoves: (() => void)[] = []
   const insertion = document.createElement("span")
   insertion.className = "docs-dev-navigation-insertion"
@@ -66,6 +68,7 @@ export function SidebarOrganizer(props: {
     lifetime.abort()
     toast.dismiss()
     observer?.disconnect()
+    rowAlignment.disconnect()
     clearDrop()
     restoreMoves()
     insertion.remove()
@@ -130,6 +133,7 @@ export function SidebarOrganizer(props: {
       for (const [element] of editableRows) if (!element.isConnected) editableRows.delete(element)
       for (const [element, control] of groupSlots) {
         if (element.isConnected) continue
+        rowAlignment.unobserve(element)
         control.mount.remove()
         groupSlots.delete(element)
       }
@@ -162,6 +166,7 @@ export function SidebarOrganizer(props: {
           register(label, row)
           const mount = document.createElement("span")
           mount.className = "docs-dev-sidebar-group-slot"
+          rowAlignment.observe(label, mount)
           label.after(mount)
           groupSlots.set(label, { key: row.key, title: row.title, mount })
         }

@@ -8,6 +8,7 @@ import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { createSignal, onCleanup, Show, untrack } from "solid-js"
 
+import { mountCodeHighlights } from "./code-highlights.ts"
 import { mountIslandsCaret } from "./caret-presentation.ts"
 import { mountDocumentSurface, type EditSource, type FormatState } from "./headless.ts"
 import { mountEditingHeadingDecoration } from "./heading-decoration.ts"
@@ -117,7 +118,8 @@ function PageEditor(props: {
   const [saving, setBusy] = createSignal(false)
   const [sidebarWriting, setSidebarWriting] = createSignal(false)
   const [sidebarDraft, setSidebarDraft] = createSignal(false)
-  const busy = () => saving() || sidebarWriting() || sidebarDraft()
+  const [layoutWriting, setLayoutWriting] = createSignal(false)
+  const busy = () => saving() || sidebarWriting() || sidebarDraft() || layoutWriting()
   const [editable, setEditable] = createSignal(false)
   const [cjk, setCjk] = createSignal(false)
   const [typewriter, setTypewriter] = createSignal<boolean>()
@@ -126,12 +128,14 @@ function PageEditor(props: {
   let media: ReturnType<typeof mountMediaFields>
   let caret: ReturnType<typeof mountIslandsCaret>
   let disposeHeadingDecoration: (() => void) | undefined
+  let disposeCodeHighlights: (() => void) | undefined
   let toolbar: ReturnType<typeof selectionToolbar> | undefined
   let closed = false
   onCleanup(() => {
     closed = true
     props.article.removeAttribute("data-docs-editor-cjk")
     toolbar?.dispose()
+    disposeCodeHighlights?.()
     caret?.dispose()
     disposeHeadingDecoration?.()
     surface?.dispose()
@@ -161,6 +165,7 @@ function PageEditor(props: {
         },
       })
       if (surface) {
+        disposeCodeHighlights = mountCodeHighlights(props.article)
         caret = mountIslandsCaret(props.article, setTypewriter)
         disposeHeadingDecoration = mountEditingHeadingDecoration(props.article, () => {
           caret?.reposition()
@@ -223,6 +228,20 @@ function PageEditor(props: {
   }
 
   const shortcuts = new AbortController()
+  window.addEventListener(
+    "docs:before-layout-write",
+    (event) => {
+      if (isDirty() || busy() || surface?.composing) event.preventDefault()
+    },
+    { signal: shortcuts.signal },
+  )
+  window.addEventListener(
+    "docs:layout-writing",
+    (event) => {
+      setLayoutWriting((event as CustomEvent<boolean>).detail === true)
+    },
+    { signal: shortcuts.signal },
+  )
   window.addEventListener(
     "docs:before-page-change",
     (event) => {

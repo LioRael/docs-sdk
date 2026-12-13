@@ -3,7 +3,12 @@ import { join } from "node:path"
 import ts from "typescript"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import { digest } from "./digest.js"
-import { palettes, resolveTheme, themeChromeChoices } from "@docs-sdk-dev/core/theme"
+import {
+  palettes,
+  resolveTheme,
+  themeChromeChoices,
+  type SiteThemeChrome,
+} from "@docs-sdk-dev/core/theme"
 import { createSource, replaceSource, withSourceLock } from "./source-write.js"
 
 const filename = "docs.config.ts"
@@ -208,8 +213,16 @@ export function patchDevConfig(source: string, field: string, value: string | nu
   const object = configObject(source)
   if (!object || !devConfigDraft(source).editable.includes(key))
     throw invalid("Use the source editor to edit this configuration.")
+  return patchLiteral(source, object, fields[key], value)
+}
+
+function patchLiteral(
+  source: string,
+  object: ts.ObjectLiteralExpression,
+  path: readonly string[],
+  value: unknown,
+) {
   let parent = object
-  const path = fields[key]
   for (const [index, part] of path.entries()) {
     const property = literalProperty(parent, part)
     if (!property) {
@@ -243,6 +256,77 @@ export function patchDevConfig(source: string, field: string, value: string | nu
     parent = node
   }
   throw invalid("Use the source editor to edit this configuration.")
+}
+
+const regionsPath = ["site", "theme", "chrome", "regions"] as const
+type ChromeRegions = NonNullable<SiteThemeChrome["regions"]>
+
+function regionLiteral(expression: ts.Expression): unknown {
+  const node = unwrap(expression)
+  if (ts.isStringLiteral(node)) return node.text
+  if (ts.isNumericLiteral(node)) return Number(node.text)
+  if (node.kind === ts.SyntaxKind.TrueKeyword) return true
+  if (node.kind === ts.SyntaxKind.FalseKeyword) return false
+  if (ts.isArrayLiteralExpression(node)) return node.elements.map(regionLiteral)
+  if (ts.isObjectLiteralExpression(node)) {
+    const values = new Map<string, unknown>()
+    for (const property of node.properties) {
+      if (
+        !ts.isPropertyAssignment(property) ||
+        !(ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) ||
+        values.has(property.name.text)
+      )
+        throw invalid("Use the source editor for computed layout settings.")
+      values.set(property.name.text, regionLiteral(property.initializer))
+    }
+    return Object.fromEntries(values)
+  }
+  throw invalid("Use the source editor for computed layout settings.")
+}
+
+function validateRegions(value: unknown): ChromeRegions {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    throw invalid("Expected a map of layout regions.")
+  const regions = value as ChromeRegions
+  resolveTheme({ chrome: { regions } })
+  return regions
+}
+
+function layoutRegions(source: string): ChromeRegions {
+  let node: ts.Expression | undefined = configObject(source)
+  if (!node) throw invalid("Use the source editor for computed layout settings.")
+  for (const part of regionsPath) {
+    if (!ts.isObjectLiteralExpression(node))
+      throw invalid("Use the source editor for computed layout settings.")
+    const property = literalProperty(node, part)
+    if (!property) return {}
+    node = unwrap(property.initializer)
+  }
+  return validateRegions(regionLiteral(node))
+}
+
+export async function readDevLayout(root: string) {
+  const { source, revision } = await currentConfig(root)
+  return { revision, regions: layoutRegions(source) }
+}
+
+export function saveDevLayout(root: string, expected: unknown, changes: unknown) {
+  return withSourceLock(root, async () => {
+    const current = await currentConfig(root)
+    if (expected !== current.revision)
+      throw invalid("The configuration changed on disk. Reload it before editing the layout.")
+    const patch = validateRegions(changes)
+    const regions = validateRegions({ ...layoutRegions(current.source), ...patch })
+    let candidate = current.source
+    for (const [name, items] of Object.entries(patch)) {
+      const object = configObject(candidate)!
+      candidate = patchLiteral(candidate, object, [...regionsPath, name], items)
+    }
+    if (current.revision === "missing") await createSource(current.path, candidate)
+    else if (candidate !== current.source)
+      await replaceSource(current.path, filename, current.revision, candidate)
+    return { revision: digest(candidate), regions }
+  })
 }
 
 async function review(root: string, { expected, candidate }: ConfigEdit) {

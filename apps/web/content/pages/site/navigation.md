@@ -119,6 +119,10 @@ A navigation placement can organize a document with pages from other scopes. Its
 
 ## Place controls by region
 
+In the default Solid Site layout, run `docs dev --workbench`, enter Edit mode, and use the region’s **Add item** control. Use **Edit layout** in DevTools to pick a region from the toolbar. Choose a dimension or navigation view and its presentation, or enter a link. Drag a control between rows to reorder it, or onto another region’s add control to move it there. The item menu also offers move and remove commands. Layout edits update `site.theme.chrome.regions` and reopen Edit mode after the site rebuilds. Save or discard text edits before changing the layout. For regions assembled in code, edit `docs.config.ts` directly.
+
+The **Add item** row below the table of contents adds links and page actions. The corresponding `regions.outlineActions` array accepts links and the action names `markdown`, `edit`, `back-to-top`, `copy`, `chatgpt`, and `claude`. An explicit empty array hides the built-in actions. Assistant actions need a public page and `site.url`.
+
 In Solid Site and React Site, set `site.theme.chrome.selectors: ["platform"]` to show a picker for an existing preference. The name can refer to a site or page dimension. Its `when` determines availability and `persistence` determines how to remember a choice. Declaring a preference alone adds no global picker.
 
 In Solid Site, change the first brand item below to `{ view: "library", presentation: "brand" }` to replace the site title with the active branch switcher. Keep the single tab row in `primary` and the `tree`. Each can read a different depth without assigning product or section roles. Use `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` to show a link for one choice. Hiding a link does not restrict access to its destination.

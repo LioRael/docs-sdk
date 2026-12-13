@@ -18,14 +18,12 @@
   overflow-wrap: anywhere;
   padding: 5px 0;
   margin-inline: var(--dev-dock-inset);
-  border-block-start: 1px solid var(--dev-divider);
   color: var(--dev-muted);
   font-size: 12px;
 }
 
 .docs-dev-dock:is([data-dock="3"], [data-dock="4"], [data-dock="5"]) .docs-dev-page-edit-notice {
   order: -1;
-  border-block: 0 1px solid var(--dev-divider);
 }
 
 .docs-dev-page-editor a {
@@ -50,9 +48,9 @@
 .docs-dev-tools .docs-dev-page-edit-actions button {
   appearance: none;
   min-block-size: 32px;
-  padding: 4px 8px;
+  padding: 4px 9px;
   box-shadow: none;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--dev-control-radius);
   background: transparent;
 }
@@ -60,7 +58,6 @@
 .docs-dev-tools .docs-dev-page-edit-actions > button[data-variant="solid"]:not(:disabled) {
   color: var(--dev-accent-text);
   background: var(--dev-accent);
-  border-color: var(--dev-accent);
 }
 
 .docs-dev-tools .docs-dev-page-edit-actions > button[data-variant="solid"]:hover:not(:disabled) {
@@ -73,7 +70,6 @@
 
 .docs-dev-tools .docs-dev-page-edit-actions button[data-variant="solid"] {
   background: var(--dev-control);
-  border-color: var(--dev-border);
 }
 
 .docs-dev-tools .docs-dev-page-edit-actions button:disabled {
@@ -92,7 +88,6 @@
 
 .docs-dev-page-edit-actions > .docs-dev-editor-format {
   padding-inline-end: 6px;
-  border-inline-end: 1px solid var(--dev-divider);
 }
 
 .docs-dev-tools .docs-dev-page-edit-actions .docs-dev-editor-format button,
@@ -142,9 +137,7 @@
   border-radius: calc(var(--dev-control-radius) + 4px);
   background: var(--dev-surface);
   color: var(--dev-ink);
-  box-shadow:
-    0 0 0 1px var(--dev-divider),
-    var(--dev-shadow);
+  box-shadow: var(--dev-shadow);
   opacity: 0;
   scale: 0.96;
   pointer-events: none;
@@ -191,7 +184,7 @@
 
 @media (forced-colors: active) {
   .docs-dev-tools .docs-dev-edit-popover {
-    outline: 1px solid CanvasText;
+    outline: 2px solid CanvasText;
   }
   .docs-dev-tools .docs-dev-edit-popover button[aria-pressed="true"] {
     outline: 2px solid Highlight;
@@ -199,7 +192,6 @@
 }
 
 .docs-dev-tools .docs-dev-page-edit-actions .docs-dev-editor-format button[aria-pressed="mixed"] {
-  border-color: var(--dev-border);
   background: color-mix(in srgb, var(--dev-control) 45%, transparent);
 }
 
@@ -299,6 +291,16 @@
   display: none !important;
 }
 
+.sidebar {
+  --docs-dev-sidebar-button-size: 26px;
+  --docs-dev-sidebar-button-inset: 4px;
+  --docs-dev-sidebar-button-gap: 4px;
+  --docs-dev-sidebar-two-controls: calc(
+    2 * var(--docs-dev-sidebar-button-size) + var(--docs-dev-sidebar-button-inset) + 3 *
+      var(--docs-dev-sidebar-button-gap)
+  );
+}
+
 .docs-dev-sidebar-anchor {
   position: relative;
   block-size: 0;
@@ -308,8 +310,9 @@
 .docs-dev-sidebar-rename button {
   display: grid;
   place-items: center;
-  inline-size: 26px;
-  block-size: 26px;
+  box-sizing: border-box;
+  inline-size: var(--docs-dev-sidebar-button-size, 26px);
+  block-size: var(--docs-dev-sidebar-button-size, 26px);
   min-block-size: 0;
   min-inline-size: 0;
   padding: 0;
@@ -323,8 +326,9 @@
 
 .docs-dev-sidebar-trigger {
   position: absolute;
-  inset-inline-end: 4px;
-  inset-block-end: 3px;
+  inset-inline-end: var(--docs-dev-sidebar-button-inset);
+  inset-block-start: var(--docs-dev-sidebar-row-center, -16px);
+  translate: 0 -50%;
 }
 
 :is(.docs-dev-sidebar-trigger, .docs-dev-sidebar-rename button):is(
@@ -351,10 +355,61 @@
 }
 
 @media (pointer: coarse) {
-  .docs-dev-sidebar-anchor .docs-dev-sidebar-trigger {
-    inline-size: 34px;
-    block-size: 32px;
-    inset-block-end: 0;
+  .sidebar {
+    --docs-dev-sidebar-button-size: 32px;
+  }
+}
+
+.docs-dev-sidebar-trigger-slot:not(:has(form)),
+.docs-dev-sidebar-group-slot {
+  margin-block-start: calc(-1 * var(--docs-dev-sidebar-slot-gap, 0px));
+}
+
+@media (width > 760px) {
+  html[data-docs-islands-site]
+    .layout
+    .nav-desktop
+    .nav-group
+    > :is(p:has(+ .docs-dev-sidebar-group-slot), p + .docs-dev-sidebar-group-slot) {
+    grid-area: 1 / 1;
+    margin-block-start: 0;
+  }
+}
+
+.layout .sidebar :is(.nav-desktop, .nav-mobile) a[data-docs-dev-sidebar-link],
+.layout .sidebar .nav-group p:has(+ .docs-dev-sidebar-group-slot),
+.layout
+  .sidebar
+  .nav-folder
+  :is(summary, [data-slot="collapsible-trigger"]):has(+ .docs-dev-sidebar-group-slot) {
+  --docs-dev-sidebar-editor-inset: calc(
+    var(--docs-dev-sidebar-button-size) + var(--docs-dev-sidebar-button-inset) + 2 *
+      var(--docs-dev-sidebar-button-gap)
+  );
+  padding-inline-end: calc(
+    var(--docs-dev-sidebar-reading-inset, 8px) * (1 - var(--docs-dev-layout-reveal, 1)) +
+      var(--docs-dev-sidebar-editor-inset) * var(--docs-dev-layout-reveal, 1)
+  );
+}
+
+.layout
+  .sidebar
+  :is(.nav-desktop, .nav-mobile)
+  a[data-docs-dev-sidebar-link]:has(+ .docs-dev-sidebar-trigger-slot .docs-dev-sidebar-new-page),
+.layout .sidebar .nav-group p:has(+ .docs-dev-sidebar-group-slot) {
+  --docs-dev-sidebar-editor-inset: var(--docs-dev-sidebar-two-controls);
+}
+
+.layout
+  .sidebar
+  .nav-folder
+  :is(summary, [data-slot="collapsible-trigger"]):has(+ .docs-dev-sidebar-group-slot) {
+  --docs-dev-sidebar-editor-inset: calc(var(--docs-dev-sidebar-two-controls) + 24px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-docs-motion-reduced]) [data-docs-sidebar-tools-aligned] {
+    animation: docs-dev-layout-reveal 240ms cubic-bezier(0.3, 0, 0.2, 1);
   }
 }
 
@@ -404,9 +459,9 @@
 }
 
 .docs-dev-sidebar-menu [data-slot="menu-separator"] {
-  block-size: 1px;
-  margin: 4px;
-  background: var(--docs-color-border);
+  block-size: 4px;
+  border: 0;
+  background: none;
 }
 
 .docs-dev-sidebar-menu [aria-disabled="true"] {
@@ -435,7 +490,7 @@
 .docs-dev-sidebar-inline[data-action="rename"] {
   margin: 0;
   padding: 0 2px 0 8px;
-  border: 1px solid var(--docs-color-border);
+  border: 0;
   border-radius: var(--docs-popup-item-radius, 6px);
   background: var(--docs-color-canvas);
   font-size: 13px;
@@ -449,7 +504,7 @@
 }
 
 .docs-dev-sidebar-inline:has(.docs-dev-sidebar-rename input:focus-visible) {
-  border-color: var(--docs-color-focus, Highlight);
+  outline: 2px solid var(--docs-color-focus, Highlight);
 }
 
 .docs-dev-sidebar-inline input {
@@ -484,7 +539,7 @@
 .docs-dev-sidebar-actions button {
   min-block-size: 28px;
   padding-inline: 8px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 5px;
   background: transparent;
   box-shadow: none;
@@ -499,7 +554,6 @@
 
 .docs-dev-sidebar-actions button[data-primary] {
   background: var(--docs-color-surface);
-  border-color: var(--docs-color-border);
   font-weight: 600;
 }
 
@@ -615,9 +669,7 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
     cursor: default;
   }
   &[data-docs-active-cell] {
-    background: color-mix(in srgb, var(--docs-color-focus, Highlight) 6%, transparent);
-    box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--docs-color-focus, Highlight) 45%, transparent);
+    background: color-mix(in srgb, var(--docs-color-focus, Highlight) 13%, transparent);
     border-radius: 5px;
   }
 }
@@ -684,7 +736,7 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
     background: var(--docs-color-surface, Canvas);
     padding: 7px 10px;
     border-radius: 8px;
-    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border: 0;
     box-shadow: none;
     caret-color: currentColor;
     &:focus {
@@ -795,7 +847,7 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
   min-inline-size: 0;
   inline-size: 100%;
   padding: 4px 6px;
-  border: 1px solid var(--docs-color-border);
+  border: 0;
   border-radius: 5px;
   background: var(--docs-color-canvas);
   color: inherit;
@@ -810,7 +862,7 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
 .docs-dev-navigation-destination input {
   inline-size: 100%;
   padding: 5px 7px;
-  border: 1px solid var(--docs-color-border);
+  border: 0;
   border-radius: 5px;
   background: var(--docs-color-canvas);
   color: inherit;
@@ -874,13 +926,16 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
 
 .docs-dev-sidebar-group-slot .docs-dev-sidebar-group-action {
   position: absolute;
-  inset-inline-end: 24px;
-  inset-block-end: 3px;
+  inset-inline-end: var(--docs-dev-sidebar-group-inset, var(--docs-dev-sidebar-button-inset));
+  inset-block-start: var(--docs-dev-sidebar-row-center, -12px);
+  translate: 0 -50%;
   display: grid;
   place-items: center;
-  inline-size: 26px;
-  block-size: 26px;
+  box-sizing: border-box;
+  inline-size: var(--docs-dev-sidebar-button-size);
+  block-size: var(--docs-dev-sidebar-button-size);
   min-block-size: 0;
+  min-inline-size: 0;
   padding: 0;
   border: 0;
   border-radius: var(--docs-popup-item-radius, 6px);
@@ -891,8 +946,15 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
 }
 
 .docs-dev-sidebar-group-slot .docs-dev-sidebar-group-add {
-  inset-inline-end: 51px;
+  inset-inline-end: calc(
+    var(--docs-dev-sidebar-group-inset, var(--docs-dev-sidebar-button-inset)) +
+      var(--docs-dev-sidebar-button-size) + var(--docs-dev-sidebar-button-gap)
+  );
   font-size: 17px;
+}
+
+:is(summary, [data-slot="collapsible-trigger"]) + .docs-dev-sidebar-group-slot {
+  --docs-dev-sidebar-group-inset: 28px;
 }
 
 .docs-dev-sidebar-group-action:is(:hover, :focus-visible, [aria-expanded="true"]) {
@@ -909,9 +971,17 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
   z-index: 80;
   block-size: 2px;
   margin-block-start: -1px;
-  background: var(--docs-color-focus, Highlight);
+  background: repeating-linear-gradient(
+    var(--docs-dev-insertion-angle, 90deg),
+    var(--docs-color-focus, Highlight) 0 5px,
+    transparent 5px 9px
+  );
   pointer-events: none;
   opacity: 0;
+}
+
+.docs-dev-navigation-insertion[data-inline-axis] {
+  --docs-dev-insertion-angle: 180deg;
 }
 
 .docs-dev-navigation-insertion[data-visible] {
@@ -966,63 +1036,16 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
 }
 
 .docs-dev-sidebar-anchor .docs-dev-sidebar-new-page {
-  inset-inline-end: 33px;
+  inset-inline-end: calc(
+    var(--docs-dev-sidebar-button-inset) + var(--docs-dev-sidebar-button-size) +
+      var(--docs-dev-sidebar-button-gap)
+  );
   opacity: 1;
 }
 
 .docs-dev-group-create.docs-control-menu {
-  inline-size: min(322px, calc(100vw - 24px));
   z-index: 75;
   pointer-events: auto;
-}
-
-.docs-dev-create-page .docs-preference-row {
-  font-size: 13px;
-}
-
-.docs-dev-create-page [data-slot="field-label"] {
-  margin: 0;
-  flex: none;
-}
-
-.docs-dev-create-page input[data-slot] {
-  box-sizing: border-box;
-  inline-size: min(12rem, 63%);
-  min-inline-size: 0;
-  min-block-size: 28px;
-  margin: 4px 0;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--docs-color-text) 7%, transparent);
-  color: inherit;
-  box-shadow: none;
-  font: inherit;
-}
-
-.docs-dev-create-page input[data-slot]:focus-visible {
-  background: var(--docs-color-elevated);
-  outline: 2px solid var(--docs-color-focus, Highlight);
-  outline-offset: -2px;
-}
-
-.docs-dev-create-page .docs-preference-actions {
-  gap: 4px;
-}
-
-.docs-dev-create-page .docs-preference-action[data-primary] {
-  background: var(--docs-color-surface);
-  color: var(--docs-color-text);
-}
-
-.docs-dev-create-page .docs-preference-action[data-primary]:hover:not(:disabled) {
-  background: var(--docs-popup-hover);
-}
-
-@media (pointer: coarse) {
-  .docs-dev-create-page input[data-slot] {
-    font-size: 16px;
-  }
 }
 
 .docs-dev-inline-guide {
@@ -1161,6 +1184,6 @@ html[data-docs-preset="uisdk"] .docs-dev-edit-ink {
 
 @media (forced-colors: active) {
   .docs-dev-inline-guide > kbd {
-    outline: 1px solid CanvasText;
+    outline: 2px solid CanvasText;
   }
 }

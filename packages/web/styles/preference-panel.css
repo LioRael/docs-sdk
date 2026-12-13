@@ -1,3 +1,7 @@
+.docs-control-menu.docs-preference-popover {
+  inline-size: min(322px, calc(100dvw - 24px), var(--available-width, 100dvw));
+}
+
 .docs-preference-heading {
   display: flex;
   justify-content: space-between;
@@ -59,4 +63,89 @@
   .docs-preference-row {
     min-block-size: 43px;
   }
+}
+.docs-preference-form .docs-preference-row {
+  font-size: 13px;
+}
+
+.docs-preference-form [data-slot="field-label"] {
+  margin: 0;
+  flex: none;
+}
+
+.docs-preference-form :is(input[data-slot], [data-slot="select-trigger"]) {
+  box-sizing: border-box;
+  inline-size: min(12rem, 63%);
+  min-inline-size: 0;
+  min-block-size: 28px;
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--docs-color-text) 7%, transparent);
+  color: inherit;
+  box-shadow: none;
+  font: inherit;
+}
+
+.docs-preference-form :is(input[data-slot], [data-slot="select-trigger"]):focus-visible {
+  background: var(--docs-color-elevated);
+  outline: 2px solid var(--docs-color-focus, Highlight);
+  outline-offset: -2px;
+}
+
+.docs-preference-form .docs-preference-actions {
+  gap: 4px;
+}
+
+.docs-preference-form .docs-preference-action[data-primary] {
+  background: var(--docs-color-surface);
+  color: var(--docs-color-text);
+}
+
+.docs-preference-form .docs-preference-action[data-primary]:hover:not(:disabled) {
+  background: var(--docs-popup-hover);
+}
+
+@media (pointer: coarse) {
+  .docs-preference-form input[data-slot] {
+    font-size: 16px;
+  }
+}
+
+.docs-preference-form [data-slot="select-trigger"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: start;
+}
+
+.docs-preference-form [data-slot="select-trigger"]::after {
+  content: "";
+  inline-size: 12px;
+  block-size: 12px;
+  flex: none;
+  border: 0;
+  background: currentColor;
+  mask: var(--islands-chevron) center / contain no-repeat;
+  translate: none;
+  rotate: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-preference-form [data-slot="select-trigger"]::after {
+    transition: rotate 160ms var(--islands-ease-out, ease-out);
+  }
+}
+
+.docs-preference-form [data-slot="select-trigger"][aria-expanded="true"]::after {
+  rotate: 180deg;
+}
+
+.docs-preference-form [data-slot="select-value"] {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

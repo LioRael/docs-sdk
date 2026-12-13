@@ -67,12 +67,14 @@ export function breakCodeLine(pre: HTMLElement, selection: Selection) {
 }
 
 /** Preserve the highlighter's spans. Only authored text and native line breaks are source. */
-function codeText(pre: HTMLElement) {
+export function codeText(pre: HTMLElement, visit?: (node: Text, offset: number) => void) {
   let value = ""
   function read(parent: Element) {
     for (const child of parent.childNodes) {
-      if (child.nodeType === Node.TEXT_NODE) value += child.textContent
-      else if (child instanceof Element && child.matches("br")) {
+      if (child instanceof Text) {
+        visit?.(child, value.length)
+        value += child.data
+      } else if (child instanceof Element && child.matches("br")) {
         // The last BR holds the caret on an otherwise empty line.
         if (child !== parent.lastChild || (parent !== pre && parent !== pre.firstElementChild))
           value += "\n"

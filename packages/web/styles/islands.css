@@ -4741,6 +4741,9 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       padding: 0 0 14px;
       border: 0;
       background: none;
+      > .brand {
+        padding-inline: 8px;
+      }
       .ui-header-actions {
         flex-basis: 100%;
         min-inline-size: 0;

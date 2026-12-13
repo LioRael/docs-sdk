@@ -1,3 +1,4 @@
+import { observeSidebarRows } from "./sidebar-controls.js"
 import { Portal } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
@@ -93,6 +94,7 @@ export function SidebarEditor(props: {
   const bindings = new Map<HTMLAnchorElement, Row>()
   const lifetime = new AbortController()
   let observer: MutationObserver | undefined
+  const rowAlignment = observeSidebarRows()
   const locked = () => busy() || props.blocked() || navigationDirty()
   function setSidebarDraft(dirty: boolean) {
     setNavigationDirty(dirty)
@@ -122,6 +124,7 @@ export function SidebarEditor(props: {
       function sync() {
         for (const [link, row] of bindings) {
           if (link.isConnected && link.nextElementSibling === row.slot) continue
+          rowAlignment.unobserve(link)
           row.slot.remove()
           link.removeAttribute("data-docs-dev-sidebar-link")
           bindings.delete(link)
@@ -136,6 +139,7 @@ export function SidebarEditor(props: {
             if (!page) continue
             const slot = document.createElement("div")
             slot.className = "docs-dev-sidebar-trigger-slot"
+            rowAlignment.observe(link, slot)
             link.setAttribute("data-docs-dev-sidebar-link", "")
             link.after(slot)
             bindings.set(link, { page, slot })
@@ -177,6 +181,7 @@ export function SidebarEditor(props: {
   onCleanup(() => {
     lifetime.abort()
     observer?.disconnect()
+    rowAlignment.disconnect()
     for (const mount of organizers()) mount.remove()
     for (const [link, row] of bindings) {
       row.slot.remove()
@@ -271,8 +276,8 @@ export function SidebarEditor(props: {
             ? "docs-dev-sidebar-inline"
             : action() === "create"
               ? form.row
-                ? "docs-dev-sidebar-inline docs-dev-create-page docs-control-menu docs-control-menu--panel"
-                : "docs-dev-create-page"
+                ? "docs-dev-sidebar-inline docs-preference-form docs-control-menu docs-control-menu--panel"
+                : "docs-preference-form"
               : "docs-dev-sidebar-inline docs-control-menu docs-control-menu--panel"
         }
         data-action={action()}
@@ -453,7 +458,7 @@ export function SidebarEditor(props: {
           aria-label="New page"
           align="end"
           sideOffset={4}
-          class="docs-control-menu docs-dev-group-create"
+          class="docs-control-menu docs-preference-popover docs-dev-group-create"
         >
           <PageForm />
         </PopoverContent>

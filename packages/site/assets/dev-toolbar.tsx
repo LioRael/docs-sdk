@@ -16,6 +16,7 @@ import {
   type SiteThemeChrome,
 } from "@docs-sdk-dev/core/theme"
 import { Select } from "./control-select.ts"
+import { LayoutEditor } from "./layout-editor.tsx"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 import { createSignal, For, onCleanup, Show, untrack } from "solid-js"
 import { render } from "@solidjs/web"
@@ -57,7 +58,7 @@ type Point = { x: number; y: number }
 
 const storageKey = "docs-sdk:dev-toolbar"
 const resumeEditorKey = "docs-sdk:resume-editor"
-const defaultDock = 5
+const defaultDock = 4
 const dockNames = [
   "Top left",
   "Top center",
@@ -439,10 +440,14 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     height: 480,
   })
   const [editingPage, setEditingPage] = createSignal(false)
+  const [inlineControlsMounted, setInlineControlsMounted] = createSignal(false)
   const [loadingEditor, setLoadingEditor] = createSignal(false)
   const [editorError, setEditorError] = createSignal("")
   let disposePageEditor: (() => void) | undefined
   let toolbarDisposed = false
+  let inlineMotion: Animation[] = []
+  let inertInlineControls: HTMLElement[] = []
+  let editHandoff = 0
   let editorHost!: HTMLDivElement
   let editButton: HTMLButtonElement | undefined
   const dockOpen = () => expanded() || editingPage()
@@ -457,7 +462,64 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     frame.style.setProperty("--dev-editor-height", `${height}px`)
   }
 
+  function resetInlineMotion() {
+    for (const animation of inlineMotion) animation.cancel()
+    inlineMotion = []
+    for (const control of inertInlineControls) control.inert = false
+    inertInlineControls = []
+    document.documentElement.removeAttribute("data-docs-edit-closing")
+  }
+
+  function animateInlineControls(open: boolean) {
+    const targets = document.querySelectorAll<HTMLElement>(
+      ".docs-dev-layout-mount, .outline-actions .docs-dev-layout-row, [data-docs-sidebar-tools-aligned]",
+    )
+    // Sample the current progress before replacing an in-flight motion.
+    const start = [...targets].map((node) => ({
+      node,
+      progress: getComputedStyle(node).getPropertyValue("--docs-dev-layout-reveal").trim() || "1",
+    }))
+    resetInlineMotion()
+    if (!open) {
+      document.documentElement.setAttribute("data-docs-edit-closing", "")
+      inertInlineControls = [
+        ...document.querySelectorAll<HTMLElement>(
+          ".docs-dev-layout-mount, .docs-dev-layout-item-tools, .docs-dev-sidebar-trigger-slot, .docs-dev-sidebar-group-slot",
+        ),
+      ].filter((node) => !node.inert)
+      for (const control of inertInlineControls) control.inert = true
+    }
+
+    if (prefersReducedMotion() || document.documentElement.hasAttribute("data-docs-motion-reduced"))
+      return
+    const end = open ? "1" : "0"
+    inlineMotion = start.flatMap(({ node, progress }) => {
+      if (progress === end) return []
+      const clip = node.matches(".docs-dev-layout-mount") ? { clipPath: "inset(0)" } : {}
+      return node.animate(
+        [
+          { ...clip, "--docs-dev-layout-reveal": progress },
+          { ...clip, "--docs-dev-layout-reveal": end },
+        ],
+        {
+          duration: 240 * Math.abs(Number(progress) - Number(end)),
+          easing: "cubic-bezier(0.3, 0, 0.2, 1)",
+          fill: "both",
+        },
+      )
+    })
+    if (open) {
+      const current = inlineMotion
+      void Promise.allSettled(current.map(({ finished }) => finished)).then(() => {
+        if (inlineMotion === current) resetInlineMotion()
+      })
+    }
+  }
+
   function showEditor() {
+    editHandoff++
+    if (untrack(inlineControlsMounted)) animateInlineControls(true)
+    setInlineControlsMounted(true)
     setView(undefined)
     frame.dataset.editHandoff = ""
     measureEditor()
@@ -470,21 +532,35 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     })
   }
 
+  function refreshEditedRoute(route: string) {
+    try {
+      sessionStorage.setItem(resumeEditorKey, route)
+    } catch {}
+    if (route === location.pathname) location.reload()
+    else location.assign(route)
+  }
+
   function leaveEditMode() {
     const ending = disposePageEditor
+    const handoff = ++editHandoff
+    animateInlineControls(false)
     setEditingPage(false)
     queueMicrotask(() => {
-      if (toolbarDisposed || disposePageEditor !== ending) return
+      if (toolbarDisposed || editHandoff !== handoff || disposePageEditor !== ending) return
       const control = untrack(expanded) ? editButton : launcher
       control?.focus({ preventScroll: true })
       // Keep the outgoing controls painted for the crossfade. They are already inert.
       const finish = () => {
-        if (disposePageEditor !== ending || untrack(editingPage)) return
+        if (editHandoff !== handoff || disposePageEditor !== ending || untrack(editingPage)) return
+        setInlineControlsMounted(false)
         disposePageEditor = undefined
         ending?.()
         delete frame.dataset.editHandoff
+        queueMicrotask(() => {
+          if (editHandoff === handoff) resetInlineMotion()
+        })
       }
-      const motion = [...editorHost.getAnimations(), ...frame.getAnimations()]
+      const motion = [...editorHost.getAnimations(), ...frame.getAnimations(), ...inlineMotion]
       void Promise.allSettled(motion.map(({ finished }) => finished)).then(finish)
     })
   }
@@ -532,13 +608,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
         request,
         leaveEditMode,
         editorHost,
-        (route) => {
-          try {
-            sessionStorage.setItem(resumeEditorKey, route)
-          } catch {}
-          if (route === location.pathname) location.reload()
-          else location.assign(route)
-        },
+        refreshEditedRoute,
         ready,
       )
       if (!disposePageEditor) return
@@ -848,6 +918,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   )
   onCleanup(() => {
     toolbarDisposed = true
+    resetInlineMotion()
     disposePageEditor?.()
     disposePageEditor = undefined
     disposed = true
@@ -1573,6 +1644,14 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
           inert={!editingPage()}
         />
       </div>
+      <Show
+        when={
+          inlineControlsMounted() &&
+          document.documentElement.hasAttribute("data-docs-chrome-layout")
+        }
+      >
+        <LayoutEditor request={request} refresh={() => refreshEditedRoute(location.pathname)} />
+      </Show>
       <Dialog
         open={view() !== undefined}
         modal={false}

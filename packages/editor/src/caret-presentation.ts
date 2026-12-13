@@ -98,11 +98,19 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
     )
       return native()
 
-    // Batch all geometry reads before touching either layer. If the caret is
-    // clipped or ambiguous, leave the native selection entirely intact.
+    // Keep one coordinate system as the line passes through a scroll edge.
+    // Clip the paint rather than switching to the native caret mid-scroll.
     const box = caretBox(doc, focus, selection.focusOffset)
-    if (!box || !article.contains(doc.elementFromPoint(box.x + 1, box.y + box.height / 2)))
-      return native()
+    if (!box) return native()
+    const paneBounds = pane?.getBoundingClientRect()
+    const center = box.y + box.height / 2
+    if (
+      (!paneBounds || (center > paneBounds.top && center < paneBounds.bottom)) &&
+      !article.contains(doc.elementFromPoint(box.x + 1, center))
+    ) {
+      const code = parent.closest("pre")?.getBoundingClientRect()
+      if (!code || (box.x >= code.left && box.x < code.right)) return native()
+    }
     const range = selection.getRangeAt(0)
     const rows = range.collapsed ? undefined : selectionLines(range)
     if (!range.collapsed && !rows) return native()
@@ -127,17 +135,20 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
     snap = layoutChanged = active = false
 
     plane.style.transform = "translateY(" + -top + "px)"
-    layer.style.clipPath = clip
-      ? "inset(" +
-        (clip.top + scroll - top) +
-        "px " +
-        (view.innerWidth - clip.right) +
-        "px " +
-        (view.innerHeight - clip.bottom + top - scroll) +
-        "px " +
-        clip.left +
-        "px)"
-      : ""
+    const shift = scroll - top
+    const upper = Math.max(0, paneBounds?.top ?? 0, clip ? clip.top + shift : 0)
+    const lower = Math.min(
+      view.innerHeight,
+      paneBounds?.bottom ?? view.innerHeight,
+      clip ? clip.bottom + shift : view.innerHeight,
+    )
+    const left = Math.max(0, paneBounds?.left ?? 0, clip?.left ?? 0)
+    const right = Math.min(
+      view.innerWidth,
+      paneBounds?.right ?? view.innerWidth,
+      clip?.right ?? view.innerWidth,
+    )
+    layer.style.clipPath = `inset(${upper}px ${view.innerWidth - right}px ${view.innerHeight - lower}px ${left}px)`
     if (rows) lines.paint(rows, immediate || followLayout)
     else lines.clear()
     caret.place(box, immediate || followLayout, now, geometryChangedAt ?? now)

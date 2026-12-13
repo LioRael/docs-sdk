@@ -157,7 +157,8 @@
   :is(
     .docs-header-menu .docs-header-menu-link,
     [data-slot="select-item"],
-    [data-slot="menu-item"]
+    [data-slot="menu-item"],
+    [role="menuitem"][aria-haspopup="menu"]
   ) {
   position: relative;
   display: flex;
@@ -174,9 +175,23 @@
 :where([data-docs-theme-scope], html[data-docs-preset])
   :is(
     .docs-header-menu .docs-header-menu-link:is(:hover, :focus-visible),
-    :is([data-slot="select-item"], [data-slot="menu-item"])[data-highlighted]
+    :is(
+      [data-slot="select-item"],
+      [data-slot="menu-item"],
+      [role="menuitem"][aria-haspopup="menu"]
+    )[data-highlighted]
   ) {
   background: var(--docs-popup-hover);
+}
+
+.docs-control-menu .docs-menu-submenu-chevron {
+  position: absolute;
+  inset-inline-end: 8px;
+  color: var(--docs-color-muted);
+}
+
+.docs-control-menu .docs-menu-submenu-chevron:dir(rtl) {
+  scale: -1 1;
 }
 
 :where([data-docs-theme-scope], html[data-docs-preset])

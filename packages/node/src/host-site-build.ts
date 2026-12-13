@@ -56,7 +56,9 @@ export {
   patchDevConfig,
   previewDevConfig,
   readDevConfig,
+  readDevLayout,
   saveDevConfig,
+  saveDevLayout,
 } from "./dev-config.js"
 
 export { createSidebarPage, organizeSidebar } from "./sidebar-organization.js"
