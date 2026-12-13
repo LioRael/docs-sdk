@@ -1,0 +1,41 @@
+tests/fixtures/framework-api.snapshot.json
+  s_cde5169ce7d830::t_f83c5d24ab5fa3 95
+tests/fixtures/site-resource-budgets.json
+  s_cde5169ce7d830::t_af7d461ba94f0d 12,21
+packages/reader/package.json
+  s_cde5169ce7d830::t_628e17912c9867 46-49
+packages/site/src/adapter-theme.ts
+  s_cde5169ce7d830::t_7cb1268bce3c9e 93,100,102
+packages/node/src/web-adapter.ts
+  s_cde5169ce7d830::t_7cb1268bce3c9e 57
+packages/site/assets/render.tsx
+  s_cde5169ce7d830::t_7cb1268bce3c9e 747
+packages/web/styles/islands.css
+  s_cde5169ce7d830::t_9dade0ef817045 2251-2253,2396
+apps/web/content/pages/reference/@locale=zh-CN/api.data.json
+  s_cde5169ce7d830::t_67619bf2f602a5 21371-21459
+packages/web/styles/default-theme.css
+  s_cde5169ce7d830::t_9dade0ef817045 1503,1694
+packages/site/assets/react-render.ts
+  s_cde5169ce7d830::t_4e8949931904dd 2,153-156
+packages/site/assets/page-resources.ts
+  s_cde5169ce7d830::t_7cb1268bce3c9e 19-20,45,55
+packages/core/src/theme.ts
+  s_cde5169ce7d830::t_628e17912c9867 4-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "df51f881f061bdb1d291939687446e24660c5c0b",
+  "prompts": {},
+  "sessions": {
+    "s_cde5169ce7d830": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cdcce49f-f22a-43cc-ae15-3faaae87b731",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
