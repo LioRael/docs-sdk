@@ -1,0 +1,39 @@
+.changeset/ecosystem-composition.md
+  s_88572ed025da8c::t_e63673dad53652 7
+packages/react/src/dimension-label.ts
+  s_88572ed025da8c::t_56b21208902029 1-26
+packages/react/src/dimension-picker.ts
+  s_88572ed025da8c::t_15f3ed9d5acf23 33,112,117,134-135
+packages/react/src/sidebar-preference.ts
+  s_88572ed025da8c::t_dcc2c9f5f18c3f 11
+packages/site/assets/react-controls.ts
+  s_88572ed025da8c::t_548938dfd1fb8e 65-67
+packages/web/styles/islands.css
+  s_237c5357fa0064::t_d0cb7d9ac0243b 131-141,3695,3713,4583-4640,4669-4672,4730-4731,4739-4742
+tests/site-navigation-composition.spec.ts
+  s_88572ed025da8c::t_cf398d53a17094 1,143-159,217-227,282-284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2eddbada4d75599ca4bfe26450121095faccb97f",
+  "prompts": {},
+  "sessions": {
+    "s_237c5357fa0064": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26958-c4e2-7b91-8ea4-636d58982d6e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_88572ed025da8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a31-f260-7350-8c47-ec834a4cb9b4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
