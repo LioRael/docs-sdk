@@ -116,6 +116,10 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 ## 按区域放置控件
 
+在 Solid Site 编辑模式中，点区域里的 **Add item**，或用页头加号的 **Placement** 选择区域。
+
+### 通过代码配置区域
+
 使用 Solid Site 或 React Site 时，要让读者切换已有偏好，可以设置 `site.theme.chrome.selectors: ["platform"]`。名称取自站点或当前页面的维度。维度的 `when` 决定它何时可用，`persistence` 决定如何记住选择。只声明偏好不会生成全局选择器。
 
 Solid Site 与 React Site 使用相同的区域配置。切换 `site.renderer` 时，导航配置可以原样保留。要保留站点标题并单独显示分支选择器，可以把品牌项放到数组首位之后，或为它设置 `when` 条件。把下例中 `brand` 的第一项改为 `{ view: "library", presentation: "brand" }`，即可用当前分支名称替换站点标题。保留 `primary` 中的单组标签和 `tree`。调整各自的 `depth`，无需给分组指定产品或章节角色。用 `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` 可让链接跟随读者的选择显示。隐藏链接不能限制文档访问。

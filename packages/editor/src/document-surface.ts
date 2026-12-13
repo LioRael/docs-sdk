@@ -13,16 +13,30 @@ import {
   draftList,
   exitList,
   inlineInput,
+  inlineAnchor,
   mountInlineHistory,
   listAttribute,
   listMarker,
   replaceBlock,
 } from "./markdown-input.ts"
+import { mountInlineGuide } from "./inline-guide.ts"
 import { mountListInput, taskInput } from "./list-input.ts"
 import { cjkPunctuation, convertPunctuation } from "./cjk-input.ts"
 import { mountPairDeletion, pairedInput } from "./paired-input.ts"
 import { mountSelectionScopes } from "./selection-scopes.ts"
 import { mountDraftOutline } from "./draft-outline.ts"
+import {
+  editorLink,
+  literal,
+  markupMessage,
+  readInline,
+  sameInline,
+  writeHeadingTitle,
+  writeInline,
+  type BoundLink,
+  type InlinePart,
+  type SourceInline,
+} from "./inline-markdown.ts"
 
 // Framework-neutral browser adapter. The editable root owns native selection,
 // history and composition; these spans only determine which source a draft may replace.
@@ -43,18 +57,6 @@ type Span = readonly [number, number]
 export type FormatAction = "bold" | "italic" | "strikeThrough"
 type InlineFormat = boolean | "mixed"
 export type FormatState = Readonly<Partial<Record<FormatAction, InlineFormat>>>
-type InlinePart = {
-  value: string
-  mark?: "strong" | "emphasis" | "delete" | "link" | "break" | "inlineCode"
-  linkId?: string
-}
-type SourceInline = InlinePart & { raw: string; linkSuffix?: string }
-type BoundLink = {
-  id: string
-  element: Element
-  href: string
-  source: SourceInline
-}
 type ProseTarget = {
   line: number
   range: Span
@@ -107,31 +109,15 @@ const atomMessage =
   "This selection crosses protected document content. Edit within the text or use Workbench."
 const linkBoundaryMessage =
   "Edit inside the link text. Selections that cross a link cannot change its destination."
-const markupMessage =
-  "This change cannot be saved without changing unsupported Markdown or layout. Use Undo or Workbench."
 const editableTag = /^(?:P|H[2-6]|BLOCKQUOTE)$/
 const editorField = "data-docs-editor-field"
 const editorBlock = "data-docs-editor-block"
-const editorLink = "data-docs-editor-inline-link"
 const editorHeadingLink = "data-docs-editor-heading-link"
 const generatedHeadingLink =
   ":scope > a[data-docs-heading-anchor]:not([data-docs-heading-permalink])"
 
 function dataText(value: string) {
   return value.replace(/\u00a0/g, " ").trim()
-}
-
-function literal(value: string) {
-  return (
-    value
-      .replace(/[\\`*_[\]<>#{}|~]/g, "\\$&")
-      .replace(/&(?=(?:[a-z][a-z\d]*|#(?:x[\da-f]+|\d+));)/gi, "\\&")
-      // A pasted line of hyphens is text, not a thematic break.
-      .replace(/^-(?=(?:[ \t]*-){2,}[ \t]*$)/, "\\-")
-      .replace(/^(?:[+\-=]|\d+[.)])(?=\s|$)/, (marker) =>
-        marker.length === 1 ? "\\" + marker : marker.slice(0, -1) + "\\" + marker.slice(-1),
-      )
-  )
 }
 
 function contains(range: Range, node: Node, offset: number) {
@@ -158,192 +144,6 @@ function matches(article: HTMLElement, key: "title" | "description", target: Fie
       node.textContent === target.value,
   )
   return found.length === 1 ? found[0] : undefined
-}
-
-function readInline(
-  node: Element,
-  reading = false,
-  heading = false,
-  links?: ReadonlyMap<string, BoundLink>,
-) {
-  const parts: InlinePart[] = []
-  function visit(parent: ParentNode, mark?: InlinePart["mark"]) {
-    for (const child of parent.childNodes) {
-      if (child.nodeType === 3) {
-        const text = child.textContent ?? ""
-        // The Markdown HTML renderer emits a formatting newline after <br>.
-        const value =
-          parent === node && parts.at(-1)?.mark === "break" && !mark
-            ? text.replace(/^\r?\n/, "")
-            : text
-        if (!value) continue
-        const previous = parts.at(-1)
-        if (previous && previous.mark === mark) previous.value += value
-        else parts.push({ value, mark })
-        continue
-      }
-      if (!(child instanceof Element)) throw new Error(markupMessage)
-      if (!reading && child.matches("br") && parent === node && child === node.lastChild) continue
-      if (
-        !heading &&
-        !mark &&
-        node.matches("p") &&
-        child.parentNode === node &&
-        child.matches("br") &&
-        !child.attributes.length
-      ) {
-        parts.push({ value: "\n", mark: "break" })
-        continue
-      }
-      if (!reading && child.matches("span[style]") && child.attributes.length === 1) {
-        // Chromium sometimes adds an inline paint wrapper when two blocks join.
-        visit(child, mark)
-      } else if (!reading && heading && child.matches('a[href^="#"]') && !child.children.length) {
-        visit(child, mark)
-      } else if (
-        !heading &&
-        !mark &&
-        child.matches("code") &&
-        !child.attributes.length &&
-        !child.children.length
-      ) {
-        parts.push({ value: child.textContent ?? "", mark: "inlineCode" })
-      } else if (
-        !heading &&
-        !mark &&
-        child.matches(reading ? "a[href]" : `a[${editorLink}]:not([href])`) &&
-        !child.children.length
-      ) {
-        const id = child.getAttribute(editorLink) ?? undefined
-        const bound = id ? links?.get(id) : undefined
-        if (!reading && !bound) throw new Error(markupMessage)
-        parts.push({ value: child.textContent ?? "", mark: "link", linkId: id })
-      } else if (
-        !heading &&
-        !mark &&
-        !child.attributes.length &&
-        child.matches("strong, b, em, i, del, strike, s")
-      ) {
-        visit(
-          child,
-          child.matches("del, strike, s")
-            ? "delete"
-            : child.matches("strong, b")
-              ? "strong"
-              : "emphasis",
-        )
-      } else throw new Error(markupMessage)
-    }
-  }
-  visit(node)
-  return parts
-}
-
-function sameInline(a: readonly InlinePart[], b: readonly InlinePart[]) {
-  return (
-    a.length === b.length &&
-    a.every((part, i) => part.value === b[i]?.value && part.mark === b[i]?.mark)
-  )
-}
-
-function inlineBoundary(value: string | undefined, atEnd: boolean) {
-  const character = Array.from(value ?? "").at(atEnd ? -1 : 0)
-  if (!character || /\s/.test(character)) return "space"
-  return /[\p{P}\p{S}]/u.test(character) ? "punctuation" : "word"
-}
-
-function writeCodeSpan(value: string, original?: SourceInline) {
-  if (!value.trim() || /[\r\n]/.test(value)) throw new Error(markupMessage)
-  if (original?.mark === "inlineCode" && original.value === value) return original.raw
-  // Reuse the author's delimiter when possible. CommonMark removes one
-  // surrounding space on both sides of a non-blank code span.
-  let length = original?.raw.match(/^`+/)?.[0].length ?? 1
-  for (const match of value.matchAll(/`+/g)) length = Math.max(length, match[0].length + 1)
-  const fence = "`".repeat(length)
-  const pad =
-    value.startsWith("`") || value.endsWith("`") || (value.startsWith(" ") && value.endsWith(" "))
-      ? " "
-      : ""
-  return fence + pad + value + pad + fence
-}
-
-function writeHeadingTitle(value: string) {
-  // The leading H1 is page metadata. Its reader takes the raw label, so
-  // escaping Markdown punctuation here would display literal backslashes.
-  if (/[`\r\n]|#$/.test(value))
-    throw new Error("Use a single line without backticks or a closing hash for the page title.")
-  return value
-}
-
-function writePlainText(value: string, original: SourceInline | undefined, eol: string) {
-  if (!value.includes("\n")) return literal(value)
-  const previous = original?.value.split("\n")
-  const raw = original?.raw.split(/\r?\n/)
-  return value
-    .split("\n")
-    .map((line, i, lines) => {
-      if (!original?.mark && raw && raw.length === previous?.length && previous[i] === line)
-        return raw[i]
-      // Keep the space before a following inline mark on the last line.
-      return literal(i === lines.length - 1 ? line : line.trimEnd())
-    })
-    .join(eol)
-}
-
-function writeInline(
-  parts: readonly InlinePart[],
-  original: ProseTarget["inline"],
-  links: ReadonlyMap<string, BoundLink>,
-  eol: string,
-) {
-  return parts
-    .map((part, index) => {
-      if (part.mark === "break")
-        return original?.[index]?.mark === "break" ? original[index].raw : "\\" + eol
-      if (part.mark === "link") {
-        const bound = part.linkId ? links.get(part.linkId) : undefined
-        if (!bound?.source.linkSuffix || !part.value.trim()) throw new Error(markupMessage)
-        if (part.value === bound.source.value) return bound.source.raw
-        return "[" + literal(part.value) + bound.source.linkSuffix
-      }
-      const existing = original?.[index]
-      if (part.mark === "inlineCode") {
-        if (parts[index - 1]?.mark === "inlineCode") throw new Error(markupMessage)
-        return writeCodeSpan(part.value, existing)
-      }
-      const left = inlineBoundary(parts[index - 1]?.value, true)
-      const right = inlineBoundary(parts[index + 1]?.value, false)
-      if (
-        part.value === existing?.value &&
-        part.mark === existing.mark &&
-        (!part.mark ||
-          (left === inlineBoundary(original?.[index - 1]?.value, true) &&
-            right === inlineBoundary(original?.[index + 1]?.value, false)))
-      )
-        return existing.raw
-      if (!part.mark) return writePlainText(part.value, existing, eol)
-      // Spaces selected at the edge of a mark belong outside the Markdown
-      // delimiters, otherwise the text comes back unstyled on the next render.
-      const text = part.value.trim()
-      if (!text) return part.value
-      const marker = part.mark === "strong" ? "**" : part.mark === "delete" ? "~~" : "*"
-      const before = part.value.slice(0, part.value.length - part.value.trimStart().length)
-      const after = part.value.slice(part.value.trimEnd().length)
-      const escaped = literal(text)
-      // Do not silently turn a style into visible asterisks when punctuation
-      // or touching marks make this delimiter sequence invalid or ambiguous.
-      if (
-        (!before &&
-          (parts[index - 1]?.mark ||
-            (left === "word" && inlineBoundary(escaped, false) === "punctuation"))) ||
-        (!after &&
-          (parts[index + 1]?.mark ||
-            (right === "word" && inlineBoundary(escaped, true) === "punctuation")))
-      )
-        throw new Error(markupMessage)
-      return before + marker + escaped + marker + after
-    })
-    .join("")
 }
 
 function bodyPlan(article: HTMLElement, source: EditSource) {
@@ -436,8 +236,11 @@ function bodyPlan(article: HTMLElement, source: EditSource) {
 // Normalize only the detached draft. The live nodes own native history and
 // the initial source binding still requires exact, unadorned Markdown tags.
 function stripBrowserPaint(fragment: DocumentFragment) {
-  for (const stop of fragment.querySelectorAll("span[data-docs-editor-stop]"))
+  for (const stop of fragment.querySelectorAll("span[data-docs-editor-stop]")) {
+    const first = stop.firstChild
+    if (first instanceof Text && first.data.startsWith(inlineAnchor)) first.deleteData(0, 1)
     stop.replaceWith(...Array.from(stop.childNodes))
+  }
   for (const node of fragment.querySelectorAll("span, font, strong, b, em, i, del, code")) {
     node.removeAttribute("style")
     if (node.matches("font")) {
@@ -467,6 +270,7 @@ function extractBlocks(
     for (const child of parent.childNodes) {
       if (child.nodeType === 8 || (child.nodeType === 3 && !child.textContent?.trim())) continue
       if (!(child instanceof Element)) throw new Error(markupMessage)
+      if (child.matches('[data-docs-editor-layout-control][contenteditable="false"]')) continue
       if (child.matches("section, .prose, .article-title")) {
         visit(child)
         continue
@@ -823,6 +627,7 @@ export function mountDocumentSurface(
   },
 ) {
   const doc = article.ownerDocument
+  const appleKeyboard = /^(Mac|iP)/.test(doc.defaultView?.navigator.platform ?? "")
   const bookmarks: Array<() => void> = []
   const wrappedQuotes = new Map<HTMLElement, HTMLParagraphElement>()
   const wrappedHeadings: Array<{ node: HTMLElement; anchor: HTMLAnchorElement }> = []
@@ -1102,6 +907,7 @@ export function mountDocumentSurface(
 
   let restoreSelection: (() => void) | undefined
   let executingCommand = false
+  let recentListConversion: HTMLElement | undefined
   let formatting = false
 
   function wholeInlineReplacement(edit: Range, value: string) {
@@ -1234,6 +1040,7 @@ export function mountDocumentSurface(
   // WebKit dispatches beforeinput during execCommand. Only admit the
   // synchronous native event for a command already checked by this surface.
   function runCommand(command: () => boolean) {
+    recentListConversion = undefined
     const previous = executingCommand
     executingCommand = true
     try {
@@ -1280,6 +1087,15 @@ export function mountDocumentSurface(
   }
   let lastRegion: Region | undefined
 
+  function inEditableBody(node: HTMLElement) {
+    return regions.some((region) => {
+      if (region.kind !== "body" || !region.start.isConnected || !region.end.isConnected)
+        return false
+      const range = regionRange(doc, region)
+      return contains(range, node, 0) && contains(range, node, node.childNodes.length)
+    })
+  }
+
   function guard(event: InputEvent) {
     if (event.target instanceof Element && event.target.closest("[data-docs-editor-media-fields]"))
       return
@@ -1290,6 +1106,8 @@ export function mountDocumentSurface(
       return
     if (options.busy()) return event.preventDefault()
     const selection = doc.getSelection()
+    const recentList = recentListConversion
+    recentListConversion = undefined
     if (/^history(?:Undo|Redo)$/.test(event.inputType)) {
       restoreSelection = blockHistory(selection)
       return
@@ -1382,23 +1200,68 @@ export function mountDocumentSurface(
       }
       return
     }
+    const list = selected && draftList(selected.startContainer)
+    const onlyItem = list?.firstElementChild
+    if (
+      selection &&
+      list &&
+      list.childElementCount === 1 &&
+      onlyItem?.matches("li") &&
+      !onlyItem.textContent.trim() &&
+      !onlyItem.querySelector(":not(br)") &&
+      selected?.collapsed &&
+      onlyItem.contains(selected.startContainer) &&
+      event.inputType === "deleteContentBackward" &&
+      !event.isComposing &&
+      !composing &&
+      inEditableBody(list)
+    )
+      return perform(event, () => {
+        // Firefox can leave a real line break before its filler BR after a
+        // join. Clear that blank line through the native edit history first.
+        if (onlyItem.querySelectorAll("br").length > 1) {
+          const blank = doc.createRange()
+          blank.setStart(onlyItem, 0)
+          blank.setEndBefore(onlyItem.lastElementChild!)
+          selection.removeAllRanges()
+          selection.addRange(blank)
+          doc.execCommand("delete")
+          if (!onlyItem.isConnected) return !list.isConnected
+          selection.collapse(onlyItem, 0)
+        }
+        return exitList(doc)
+      })
+    const firstItem = recentList?.firstElementChild
+    if (
+      selection &&
+      firstItem instanceof HTMLElement &&
+      !composing &&
+      !event.isComposing &&
+      event.inputType === "deleteContentBackward" &&
+      selected?.collapsed &&
+      firstItem.contains(selected.startContainer) &&
+      atRegionBoundary(firstItem, selected, event.inputType)
+    ) {
+      // Backspace immediately after the Markdown shortcut reverses its native
+      // transaction, without asking the browser to merge across the list edge.
+      const restore = blockHistory(selection)
+      return perform(event, () => {
+        const undone = doc.execCommand("undo")
+        if (undone) restore?.()
+        return undone
+      })
+    }
     if (selection && selected && !composing) {
       const change = blockInput(event, selected, source.file.endsWith(".md"))
       // Backspace at the first heading can target the preceding protected
       // node. Only replace a block entirely within one mapped body interval.
-      if (
-        change &&
-        regions.some((region) => {
-          if (region.kind !== "body" || !region.start.isConnected || !region.end.isConnected)
-            return false
-          const range = regionRange(doc, region)
-          return (
-            contains(range, change.block, 0) &&
-            contains(range, change.block, change.block.childNodes.length)
-          )
+      if (change && inEditableBody(change.block)) {
+        return perform(event, () => {
+          const replaced = replaceBlock(change, selection)
+          if (replaced && change.list && selection.focusNode)
+            recentListConversion = draftList(selection.focusNode) ?? undefined
+          return replaced
         })
-      ) {
-        return perform(event, () => replaceBlock(change, selection))
       }
       if (allowed?.kind === "body" && source.file.endsWith(".md")) {
         const inline = inlineInput(event, selected, leaveInline)
@@ -1407,7 +1270,6 @@ export function mountDocumentSurface(
     }
     const fence =
       allowed?.kind === "fence" ? allowed.node : selected && newFence(selected.startContainer)
-    const list = selected && draftList(selected.startContainer)
     const marker = list && listMarker(list.getAttribute(listAttribute)!)
     const draft = list && marker && { node: list, numbering: marker.numbering }
     if (
@@ -1626,6 +1488,7 @@ export function mountDocumentSurface(
     if (!isFormatAllowed(kind, paragraphs, range))
       return options.notice("Select plain text to change its formatting.")
     // Use the same native transaction for shortcuts and visible controls.
+    recentListConversion = undefined
     formatting = true
     try {
       doc.execCommand(kind)
@@ -1633,6 +1496,32 @@ export function mountDocumentSurface(
       formatting = false
       updateFormat()
     }
+  }
+
+  function selectDocument() {
+    const selection = doc.getSelection()
+    if (!selection) return false
+    let selected: Range | undefined
+    for (const region of regions) {
+      if (
+        region.kind === "body"
+          ? !article.contains(region.start) || !article.contains(region.end)
+          : !article.contains(region.node)
+      )
+        continue
+      const range = regionRange(doc, region)
+      if (!selected) selected = range
+      else {
+        if (selected.compareBoundaryPoints(Range.START_TO_START, range) > 0)
+          selected.setStart(range.startContainer, range.startOffset)
+        if (selected.compareBoundaryPoints(Range.END_TO_END, range) < 0)
+          selected.setEnd(range.endContainer, range.endOffset)
+      }
+    }
+    if (!selected) return false
+    selection.removeAllRanges()
+    selection.addRange(selected)
+    return true
   }
 
   article.addEventListener(
@@ -1644,6 +1533,21 @@ export function mountDocumentSurface(
       )
         return
       const key = event.key.toLowerCase()
+      if (
+        key === "a" &&
+        event.metaKey !== event.ctrlKey &&
+        (appleKeyboard ? event.metaKey : event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        !composing &&
+        doc.activeElement === article &&
+        selectDocument()
+      ) {
+        event.preventDefault()
+        return
+      }
       if (
         tables.length &&
         !event.defaultPrevented &&
@@ -1715,6 +1619,13 @@ export function mountDocumentSurface(
     doc.addEventListener("focusin", updateFormat, { signal })
   }
 
+  function endListShortcut() {
+    recentListConversion = undefined
+  }
+  article.addEventListener("pointerdown", endListShortcut, { signal })
+  article.addEventListener("blur", endListShortcut, { signal })
+  if (source.file.endsWith(".md"))
+    mountInlineGuide(article, signal, () => composing || options.busy(), perform, leaveInline)
   mountSelectionScopes(article, signal)
   article.addEventListener("beforeinput", guard, { signal })
   article.addEventListener(

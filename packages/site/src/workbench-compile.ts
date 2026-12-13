@@ -6,38 +6,39 @@ function projectRequire(root: string) {
   return createRequire(resolve(root, "package.json"))
 }
 
-function optionalEditorAsset(root: string, asset: "browser" | "editor.css") {
+export interface WorkbenchEditor {
+  browser: string
+  stylesheet: string
+}
+
+export function resolveWorkbenchEditor(root: string): WorkbenchEditor | undefined {
+  const require = projectRequire(root)
   try {
-    return projectRequire(root).resolve("@docs-sdk-dev/editor/" + asset)
+    return {
+      browser: require.resolve("@docs-sdk-dev/editor/browser"),
+      stylesheet: require.resolve("@docs-sdk-dev/editor/editor.css"),
+    }
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "MODULE_NOT_FOUND")
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error.code === "MODULE_NOT_FOUND" || error.code === "ERR_PACKAGE_PATH_NOT_EXPORTED")
+    ) {
       return
+    }
     throw error
   }
-}
-
-export function editorAvailable(root: string) {
-  return Boolean(optionalEditorAsset(root, "browser") && optionalEditorAsset(root, "editor.css"))
-}
-
-export function resolveEditorAsset(root: string, asset: "browser" | "editor.css") {
-  const file = optionalEditorAsset(root, asset)
-  if (!file) {
-    throw new Error(
-      "Inline editing requires the matching @docs-sdk-dev/editor as a project dev dependency.",
-    )
-  }
-  return file
 }
 
 export async function buildClient(
   entry: string,
   root: string,
-  preserveExports = false,
+  { editor, preserveExports = false }: { editor?: WorkbenchEditor; preserveExports?: boolean } = {},
 ): Promise<string> {
   // Resolve editor dependencies only on local authoring routes, not Site
   // import, package installation, or production builds.
-  const owner = optionalEditorAsset(root, "browser")
+  const owner = editor?.browser
   const resolveToolchain = owner ? createRequire(owner).resolve : projectRequire(root).resolve
   const [{ build }, { default: solid }] = await Promise.all([
     import("vite"),
@@ -61,7 +62,7 @@ export async function buildClient(
       rolldownOptions: {
         input: entry,
         // On-demand authoring modules have public entry points.
-        preserveEntrySignatures: entry === owner || preserveExports ? "strict" : false,
+        preserveEntrySignatures: preserveExports ? "strict" : false,
         output: { codeSplitting: false, entryFileNames: "client.js" },
       },
     },
@@ -74,6 +75,6 @@ export async function buildClient(
     chunk?.type !== "chunk" ||
     [...chunk.imports, ...chunk.dynamicImports].some((file) => file !== chunk.fileName)
   )
-    throw new Error("The local editor bundle must be self-contained.")
+    throw new Error("The Workbench client bundle must be self-contained: " + entry)
   return chunk.code
 }

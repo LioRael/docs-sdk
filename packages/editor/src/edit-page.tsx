@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipShortcut } from "@ui-sdk/solid/tooltip"
 import { TableBar } from "./table-bar.tsx"
 import { mountMediaFields } from "./media-fields.tsx"
 import { FormatBar } from "./format-bar.tsx"
@@ -7,13 +8,20 @@ import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { createSignal, onCleanup, Show, untrack } from "solid-js"
 
+import { mountCodeHighlights } from "./code-highlights.ts"
 import { mountIslandsCaret } from "./caret-presentation.ts"
 import { mountDocumentSurface, type EditSource, type FormatState } from "./headless.ts"
 import { mountEditingHeadingDecoration } from "./heading-decoration.ts"
 
 type Request = <T>(operation: string, payload: unknown) => Promise<T>
 
-export function openPageEditor(request: Request, close: () => void, host: HTMLElement) {
+export function openPageEditor(
+  request: Request,
+  close: () => void,
+  host: HTMLElement,
+  refreshSidebar = (route: string) => location.assign(route),
+  ready?: () => void,
+) {
   const main = document.querySelector<HTMLElement>("#main")
   if (!main) return
   // React's default layout wraps the authored sections in a semantic article
@@ -27,6 +35,12 @@ export function openPageEditor(request: Request, close: () => void, host: HTMLEl
   container.className = "docs-dev-page-edit"
   host.append(container)
   const dirty = { current: () => false }
+  let notify = ready
+  function notifyReady() {
+    const complete = notify
+    notify = undefined
+    complete?.()
+  }
   let deferred = false
   const guard = new AbortController()
   const { signal } = guard
@@ -65,6 +79,8 @@ export function openPageEditor(request: Request, close: () => void, host: HTMLEl
         request={request}
         route={route}
         dirty={dirty}
+        refreshSidebar={refreshSidebar}
+        ready={notifyReady}
         close={close}
         finish={(reload) => {
           if (reload || deferred) {
@@ -82,6 +98,7 @@ export function openPageEditor(request: Request, close: () => void, host: HTMLEl
     guard.abort()
     dispose()
     container.remove()
+    notifyReady()
   }
 }
 
@@ -91,12 +108,18 @@ function PageEditor(props: {
   route: string
   dirty: { current: () => boolean }
   close(): void
+  refreshSidebar(route: string): void
+  ready?(): void
   finish(reload?: boolean): void
 }) {
   const [source, setSource] = createSignal<EditSource>()
   const [isDirty, setDirty] = createSignal(false)
   const [status, setStatus] = createSignal("Loading local source…")
-  const [busy, setBusy] = createSignal(false)
+  const [saving, setBusy] = createSignal(false)
+  const [sidebarWriting, setSidebarWriting] = createSignal(false)
+  const [sidebarDraft, setSidebarDraft] = createSignal(false)
+  const [layoutWriting, setLayoutWriting] = createSignal(false)
+  const busy = () => saving() || sidebarWriting() || sidebarDraft() || layoutWriting()
   const [editable, setEditable] = createSignal(false)
   const [cjk, setCjk] = createSignal(false)
   const [typewriter, setTypewriter] = createSignal<boolean>()
@@ -105,24 +128,20 @@ function PageEditor(props: {
   let media: ReturnType<typeof mountMediaFields>
   let caret: ReturnType<typeof mountIslandsCaret>
   let disposeHeadingDecoration: (() => void) | undefined
+  let disposeCodeHighlights: (() => void) | undefined
   let toolbar: ReturnType<typeof selectionToolbar> | undefined
   let closed = false
   onCleanup(() => {
     closed = true
     props.article.removeAttribute("data-docs-editor-cjk")
     toolbar?.dispose()
+    disposeCodeHighlights?.()
     caret?.dispose()
     disposeHeadingDecoration?.()
     surface?.dispose()
     media?.dispose()
   })
   untrack(() => (props.dirty.current = isDirty))
-
-  function currentPageHint() {
-    return source()?.emptyBody && editable()
-      ? "Press Enter after the title to start writing."
-      : "Click text to edit. Complex blocks stay read-only."
-  }
 
   function failure(error: unknown) {
     setStatus(error instanceof Error ? error.message : String(error))
@@ -131,30 +150,34 @@ function PageEditor(props: {
   const loadSource = untrack(() =>
     props.request<EditSource>("inline-source", { route: props.route }),
   )
-  void loadSource.then((current) => {
-    if (closed) return
-    media = mountMediaFields(props.article, current, busy)
-    surface = mountDocumentSurface(props.article, current, {
-      mediaChanges: media?.changes,
-      change: setDirty,
-      notice: setStatus,
-      busy,
-      formatState(state) {
-        setFormats(state)
-        toolbar?.schedule()
-      },
-    })
-    if (surface) {
-      caret = mountIslandsCaret(props.article, setTypewriter)
-      disposeHeadingDecoration = mountEditingHeadingDecoration(props.article, () => {
-        caret?.reposition()
-        toolbar?.schedule()
+  void loadSource
+    .then((current) => {
+      if (closed) return
+      media = mountMediaFields(props.article, current, busy)
+      surface = mountDocumentSurface(props.article, current, {
+        mediaChanges: media?.changes,
+        change: setDirty,
+        notice: setStatus,
+        busy,
+        formatState(state) {
+          setFormats(state)
+          toolbar?.schedule()
+        },
       })
-    }
-    setEditable(!!surface)
-    setSource(current)
-    setStatus("")
-  }, failure)
+      if (surface) {
+        disposeCodeHighlights = mountCodeHighlights(props.article)
+        caret = mountIslandsCaret(props.article, setTypewriter)
+        disposeHeadingDecoration = mountEditingHeadingDecoration(props.article, () => {
+          caret?.reposition()
+          toolbar?.schedule()
+        })
+      }
+      setEditable(!!surface)
+      setSource(current)
+      setStatus("")
+    })
+    .catch(failure)
+    .finally(() => props.ready?.())
 
   async function save() {
     const current = source()
@@ -206,6 +229,20 @@ function PageEditor(props: {
 
   const shortcuts = new AbortController()
   window.addEventListener(
+    "docs:before-layout-write",
+    (event) => {
+      if (isDirty() || busy() || surface?.composing) event.preventDefault()
+    },
+    { signal: shortcuts.signal },
+  )
+  window.addEventListener(
+    "docs:layout-writing",
+    (event) => {
+      setLayoutWriting((event as CustomEvent<boolean>).detail === true)
+    },
+    { signal: shortcuts.signal },
+  )
+  window.addEventListener(
     "docs:before-page-change",
     (event) => {
       if (!isDirty() && !busy() && !surface?.composing) return props.close()
@@ -239,24 +276,43 @@ function PageEditor(props: {
 
   return (
     <section aria-label="Edit page" class="docs-dev-page-editor">
-      <div class="docs-dev-page-edit-summary">
-        <div class="docs-dev-page-edit-heading">
-          <span>Editing page</span>
-          <Show when={source()}>
-            <small>
-              {editable() ? currentPageHint() : "This page has no editable text."}{" "}
-              <Show when={!isDirty() && !editable()}>
-                <a href="/__docs/workbench"> Open Workbench</a>
-              </Show>
-            </small>
-          </Show>
-        </div>
-        <div class="docs-dev-page-edit-actions">
-          <Show when={typewriter() !== undefined}>
+      <Show when={status()}>
+        <p role="status" class="docs-dev-page-edit-notice">
+          {status()}
+        </p>
+      </Show>
+      <Show when={source() && !editable()}>
+        <p class="docs-dev-page-edit-notice">
+          This page has no editable text. <a href="/__docs/workbench">Open Workbench</a>
+        </p>
+      </Show>
+      <Show when={editable() && source()?.emptyBody && !isDirty() && !status()}>
+        <p class="docs-dev-page-edit-notice">Press Enter after the title to start writing.</p>
+      </Show>
+      <div class="docs-dev-page-edit-actions">
+        <Tooltip type="description" closeDelay={120}>
+          <Button
+            render={(trigger) => <TooltipTrigger {...trigger} />}
+            class="docs-dev-mode"
+            data-active=""
+            data-docs-finish-edit=""
+            aria-label={isDirty() ? "Discard" : "Exit Edit mode"}
+            disabled={busy()}
+            onClick={() => props.finish(isDirty())}
+          >
+            <span class="docs-dev-mode-indicator" aria-hidden="true" />
+            {isDirty() ? "Discard" : "Edit"}
+          </Button>
+          <TooltipContent sideOffset={8}>
+            {isDirty() ? "Discard changes and exit Edit mode" : "Exit Edit mode"}
+          </TooltipContent>
+        </Tooltip>
+        <Show when={typewriter() !== undefined}>
+          <Tooltip type="description" closeDelay={120}>
             <Button
+              render={(trigger) => <TooltipTrigger {...trigger} />}
               aria-label="Typewriter mode"
               aria-pressed={typewriter() ? "true" : "false"}
-              title="Typewriter mode · Keep the current line centered"
               disabled={busy()}
               onPointerDown={(event) => {
                 if (event.button === 0) event.preventDefault()
@@ -277,12 +333,17 @@ function PageEditor(props: {
                 <path d="M1 6.5 2.5 8 1 9.5M5 8h9" />
               </svg>
             </Button>
-          </Show>
-          <Show when={editable()}>
+            <TooltipContent sideOffset={8}>
+              Typewriter mode · Keep the current line centered
+            </TooltipContent>
+          </Tooltip>
+        </Show>
+        <Show when={editable()}>
+          <Tooltip type="description" closeDelay={120}>
             <Button
+              render={(trigger) => <TooltipTrigger {...trigger} />}
               aria-label="CJK typography"
               aria-pressed={cjk() ? "true" : "false"}
-              title="CJK typography · Use full-width punctuation and space mixed scripts"
               disabled={busy()}
               onPointerDown={(event) => {
                 if (event.button === 0) event.preventDefault()
@@ -294,56 +355,62 @@ function PageEditor(props: {
             >
               <span aria-hidden="true">文</span>
             </Button>
-            <div
-              ref={(element: HTMLDivElement) => {
-                toolbar = selectionToolbar(props.article, element)
-              }}
-              class="docs-dev-selection-tools docs-dev-edit-popover"
-              data-docs-editor-format=""
-              popover="manual"
-              role="group"
-              aria-label="Format selection"
-            >
-              <FormatBar
-                floating
-                state={formats()}
-                busy={busy()}
-                toggle={(kind) => surface?.toggleFormat(kind)}
-              />
-            </div>
-            <Show when={source()?.tables?.length}>
-              <TableBar
-                article={props.article}
-                busy={busy()}
-                edit={(cell, action) => surface?.editTable(cell, action)}
-              />
-            </Show>
+            <TooltipContent sideOffset={8}>
+              CJK typography · Full-width punctuation and spacing between scripts
+            </TooltipContent>
+          </Tooltip>
+          <div
+            ref={(element: HTMLDivElement) => {
+              toolbar = selectionToolbar(props.article, element)
+            }}
+            class="docs-dev-selection-tools docs-dev-edit-popover"
+            data-docs-editor-format=""
+            popover="manual"
+            role="group"
+            aria-label="Format selection"
+          >
             <FormatBar
+              floating
               state={formats()}
               busy={busy()}
               toggle={(kind) => surface?.toggleFormat(kind)}
             />
+          </div>
+          <Show when={source()?.tables?.length}>
+            <TableBar
+              article={props.article}
+              busy={busy()}
+              edit={(cell, action) => surface?.editTable(cell, action)}
+            />
           </Show>
-          <Button disabled={busy()} onClick={() => props.finish(isDirty())}>
-            {isDirty() ? "Discard" : "Close"}
+          <FormatBar
+            state={formats()}
+            busy={busy()}
+            toggle={(kind) => surface?.toggleFormat(kind)}
+          />
+        </Show>
+        <Tooltip type="description" closeDelay={120} shortcut="mod+s">
+          <Button
+            render={(trigger) => <TooltipTrigger {...trigger} />}
+            aria-label="Save page"
+            data-variant="solid"
+            disabled={busy() || !isDirty()}
+            onClick={() => void save()}
+          >
+            Save
           </Button>
-          <Button data-variant="solid" disabled={busy() || !isDirty()} onClick={() => void save()}>
-            Save page
-          </Button>
-        </div>
+          <TooltipContent sideOffset={8}>
+            Save page <TooltipShortcut />
+          </TooltipContent>
+        </Tooltip>
       </div>
-      <Show when={status()}>
-        <p role="status">{status()}</p>
-      </Show>
-      <Show
-        when={Array.from(document.querySelectorAll('[data-docs-nav="sidebar"]')).some((node) =>
-          node.querySelector('a[aria-current="page"]'),
-        )}
-      >
+      <Show when={source()}>
         <SidebarEditor
           request={props.request}
-          route={props.route}
-          rename={() => surface?.focusTitle() ?? false}
+          blocked={() => isDirty() || saving() || (surface?.composing ?? false)}
+          setWriting={setSidebarWriting}
+          setDrafting={setSidebarDraft}
+          refresh={props.refreshSidebar}
         />
       </Show>
     </section>

@@ -4,7 +4,7 @@ Edit a local Markdown or MDX page directly in a Docs Site. The editor uses the a
 
 ## Edit a page
 
-1. Add the matching version of `@docs-sdk-dev/editor` as a development dependency of the site.
+1. Use a checkout with the Editor and Site from the same revision. To try the Editor in a separate local project using that Site build, run `npm pack ./packages/editor` from the checkout and install the resulting tarball there with `npm install --save-dev /path/to/editor.tgz`. The Editor is currently a private workspace package.
 2. Start the site with `docs dev --workbench` in a trusted workspace. Open **Docs DevTools** and choose **Edit page**.
 3. Click the text to edit it. Drag across adjacent paragraphs or headings to replace a passage. Select plain paragraph text to open the formatting toolbar for bold, italic and strikethrough. Press Alt+F10 to focus the tools. Escape hides them and returns to the selection.
 4. Choose **Save page** or press ⌘S on macOS or Ctrl+S on Windows and Linux. The local server checks the draft against the current source and rebuilds the page and outline.
@@ -30,7 +30,8 @@ On an Islands desktop site, turn on **Typewriter mode** to keep the line you are
 - In a Markdown table, press Tab or Shift+Tab to move between plain cells. Enter moves down. Tab from the last cell adds a row. Use the table toolbar to add or delete rows and columns and change column alignment. Alt+Shift+an arrow key moves the current row or column. Cells with links, code or emphasis keep their markup and stay read-only.
 - Click a standalone Markdown image to edit its alt text and title without changing the destination. Click a rendered `math` block to edit TeX in place. While the expression is incomplete, the preview keeps the last valid formula. Escape closes the fields and keeps the draft.
 - Edit ordinary fenced code examples, including titled examples. Enter keeps the current indentation and adds one level after `{`, `[` or `(`. Between matching brackets, Enter puts the closing bracket on its own line. Saving preserves the language and title and expands the fence if pasted text would close it.
-- When the current page appears in a sidebar, use **Sidebar** to rename its title or review and create a sibling page. Renaming the title keeps the URL.
+- In edit mode, right-click a locally authored page in the sidebar or use its **Actions** button. Rename it in place, create a page in the same group, or hide the link from automatic navigation. Renaming keeps the URL. Hiding keeps both the source file and the route available.
+- Choose **+** on a sidebar group to create a page there. A page row's **New page** action creates a document beside that page's source. Use a row's menu to add a group, or a group menu to rename it or add a subgroup. Drag pages and groups directly in the sidebar. The **Move** menu also supports moving up or down and searching for a destination. Drop below the last row to move an item to the top level. Navigation edits save automatically to the content root's `navigation.json`. Use **Undo** in the confirmation to revert the last change. Moving entries preserves page files and URLs. Group management supports directory sidebars in projects without edition-specific or custom navigation rules.
 
 Generated content, component internals, decorated code, complex lists and ambiguous source mappings stay protected. Open `/__docs/workbench` for source edits.
 

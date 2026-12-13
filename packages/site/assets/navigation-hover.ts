@@ -1,10 +1,12 @@
 import "./navigation-hover.css"
 
-const menuSurfaceSelector = '[data-slot="select-content"][data-open] [data-slot="select-list"]'
+const menuSurfaceSelector =
+  ':is([data-slot="select-content"][data-open] [data-slot="select-list"], [data-slot="menu-content"].docs-control-menu--actions[data-open], .docs-dev-navigation-destination > ul)'
 const tabSurfaceSelector =
   ':is(.prose [data-docs-content-tabs], .prose .docs-tabs > [data-slot="tabs"]) > [role="tablist"]'
 const surfaceSelector = `:is(.bar [data-docs-nav="primary"], .sidebar .nav-desktop, .sidebar [data-docs-nav="mobile-sidebar"], .outline [data-docs-toc], .islands-compact-outline [data-docs-toc], .outline-actions), ${menuSurfaceSelector}, ${tabSurfaceSelector}`
-const menuItemSelector = '[data-slot="select-item"]'
+const menuItemSelector =
+  ':is([data-slot="select-item"], [data-slot="menu-item"], [data-docs-popup-option])'
 const itemSelector = `a[href], summary, [data-slot="collapsible-trigger"], .outline-actions button, ${menuItemSelector}, [role="tab"]`
 const maximumSlidingOptions = 6
 
@@ -100,7 +102,7 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
     item?.removeAttribute("data-hover-indicator-target")
     item = undefined
     marker.removeAttribute("data-visible")
-    if (surface?.matches('[data-slot="select-list"]')) delete marker.dataset.moving
+    if (surface?.matches(menuSurfaceSelector)) delete marker.dataset.moving
   }
 
   function dismiss() {
@@ -126,7 +128,8 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
       return
 
     if (surface.matches(menuSurfaceSelector)) {
-      const popup = surface.closest<HTMLElement>('[data-slot="select-content"]')!
+      const popup =
+        surface.closest<HTMLElement>('[data-slot="select-content"], .docs-control-menu') ?? surface
       if (
         surface.querySelectorAll(menuItemSelector).length > maximumSlidingOptions ||
         popup.scrollHeight > popup.clientHeight + 1 ||
@@ -195,10 +198,11 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
     { passive: true, signal },
   )
   document.addEventListener("keydown", dismiss, { signal })
+  document.addEventListener("dragstart", dismiss, { signal })
   document.addEventListener(
     "pointerdown",
     () => {
-      if (marker.parentElement?.matches('[data-slot="select-list"]')) hide()
+      if (marker.parentElement?.matches(menuSurfaceSelector)) hide()
     },
     { passive: true, signal },
   )
@@ -207,7 +211,7 @@ function mountNavigationHover(signal: AbortSignal, initial?: PointerEvent) {
     (event) => {
       const list = marker.parentElement
       if (
-        list?.matches('[data-slot="select-list"]') &&
+        list?.matches(menuSurfaceSelector) &&
         event.target instanceof Element &&
         event.target.contains(list)
       )

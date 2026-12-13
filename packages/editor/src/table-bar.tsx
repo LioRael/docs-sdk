@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip"
 import { Toolbar, ToolbarButton } from "@ui-sdk/solid/toolbar"
 import { createSignal, onCleanup } from "solid-js"
 import { tableCell, type TableAction } from "./table-input.ts"
@@ -106,31 +107,34 @@ export function TableBar(props: {
     >
       <Toolbar aria-label="Edit table" class="docs-dev-editor-format">
         {tools.map(([action, label, path]) => (
-          <ToolbarButton
-            aria-label={label}
-            title={label}
-            disabled={
-              props.busy ||
-              (action === "removeRow" && header()) ||
-              (action === "removeColumn" && single())
-            }
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => run(action)}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              stroke="currentColor"
-              fill="none"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.8"
+          <Tooltip type="description" closeDelay={120}>
+            <ToolbarButton
+              render={(trigger) => <TooltipTrigger {...trigger} />}
+              aria-label={label}
+              disabled={
+                props.busy ||
+                (action === "removeRow" && header()) ||
+                (action === "removeColumn" && single())
+              }
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => run(action)}
             >
-              <path d={path} />
-            </svg>
-          </ToolbarButton>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                stroke="currentColor"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.8"
+              >
+                <path d={path} />
+              </svg>
+            </ToolbarButton>
+            <TooltipContent sideOffset={8}>{label}</TooltipContent>
+          </Tooltip>
         ))}
       </Toolbar>
     </div>

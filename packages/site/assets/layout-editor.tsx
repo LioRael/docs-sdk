@@ -1,0 +1,819 @@
+import { Portal } from "@solidjs/web"
+import { Button } from "@ui-sdk/solid/button"
+import { Field, FieldLabel } from "@ui-sdk/solid/field"
+import { Input } from "@ui-sdk/solid/input"
+import {
+  createMenuController,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "@ui-sdk/solid/menu"
+import { Popover, PopoverContent, PopoverTitle } from "@ui-sdk/solid/popover"
+import { createSignal, For, onCleanup, Show, untrack } from "solid-js"
+import type { ChromeItem, ChromeRegion, SiteThemeChrome } from "@docs-sdk-dev/core/theme"
+import { Select } from "./control-select.ts"
+
+type Regions = NonNullable<SiteThemeChrome["regions"]>
+type Layout = {
+  revision: string
+  regions: Regions
+  dimensions: string[]
+  views: string[]
+}
+type Source = { region: ChromeRegion; index: number } | { item: ChromeItem }
+type RegionSource = Extract<Source, { region: ChromeRegion }>
+type ItemControl = {
+  source: RegionSource
+  item: ChromeItem
+  mount: HTMLElement
+  anchor: HTMLElement
+}
+type Destination = { region: ChromeRegion; index?: number; anchor: HTMLElement }
+
+const names = {
+  brand: "Brand",
+  primary: "Primary navigation",
+  actions: "Header tools",
+  before: "Above sidebar navigation",
+  after: "Below sidebar navigation",
+  article: "Article header",
+  outline: "Above table of contents",
+  outlineActions: "TOC Actions",
+} satisfies Record<ChromeRegion, string>
+const regionOptions = (Object.keys(names) as ChromeRegion[]).map((value) => ({
+  value,
+  label: names[value],
+}))
+const preferencePopup = { class: "docs-control-menu" }
+const defaultOutline: ChromeItem[] = [
+  { action: "markdown" },
+  { action: "edit" },
+  { action: "back-to-top" },
+]
+const actionNames = {
+  search: "Search",
+  repository: "Repository link",
+  quickstart: "Quickstart link",
+  markdown: "Open as Markdown",
+  edit: "Edit page link",
+  "back-to-top": "Back to top",
+  copy: "Copy page",
+  chatgpt: "Open in ChatGPT",
+  claude: "Open in Claude",
+}
+type Action = keyof typeof actionNames
+
+function itemName(item: ChromeItem) {
+  if ("action" in item)
+    return Object.hasOwn(actionNames, item.action)
+      ? actionNames[item.action as Action]
+      : item.action
+  if ("label" in item && item.label) return item.label
+  if ("dimension" in item) return item.dimension
+  if ("view" in item) return item.view
+  if ("component" in item) return item.component
+  return item.href
+}
+
+function supported(region: ChromeRegion, item: ChromeItem) {
+  if ("view" in item && item.presentation === "brand") return false
+  if (!("action" in item)) return region !== "outlineActions" || "href" in item
+  const pageAction =
+    Object.hasOwn(actionNames, item.action) &&
+    item.action !== "search" &&
+    item.action !== "repository" &&
+    item.action !== "quickstart"
+  return pageAction === (region === "outlineActions")
+}
+
+const rowRegions: readonly ChromeRegion[] = [
+  "before",
+  "after",
+  "article",
+  "outline",
+  "outlineActions",
+]
+
+export function LayoutEditor(props: {
+  request: <T>(operation: string, payload: unknown) => Promise<T>
+  refresh(): void
+}) {
+  const [layout, setLayout] = createSignal<Layout>()
+  const [region, setRegion] = createSignal<ChromeRegion>("actions")
+  const [anchor, setAnchor] = createSignal<HTMLElement>()
+  const [placements, setPlacements] = createSignal<typeof regionOptions>([])
+  const [busy, setBusy] = createSignal(false)
+  const [error, setError] = createSignal("")
+  const [kind, setKind] = createSignal("link")
+  const [choice, setChoice] = createSignal("")
+  const [presentation, setPresentation] = createSignal("picker")
+  const [label, setLabel] = createSignal("")
+  const [href, setHref] = createSignal("")
+  const [mounts, setMounts] = createSignal<{ region: ChromeRegion; node: HTMLElement }[]>([])
+  const [itemControls, setItemControls] = createSignal<ItemControl[]>([])
+  const [menuControl, setMenuControl] = createSignal<ItemControl>()
+  const itemMenu = createMenuController<ItemControl>()
+  let live = true
+  const lifetime = new AbortController()
+  const { signal } = lifetime
+  let articleLayout: ResizeObserver | undefined
+  const targets = new Map<HTMLElement, Destination>()
+  const sources = new Map<HTMLElement, Source>()
+  const draggable = new Map<HTMLElement, string | null>()
+  const wrapped = new Map<HTMLElement, HTMLElement>()
+  const controlByItem = new Map<HTMLElement, ItemControl>()
+  const marker = document.createElement("span")
+  marker.className = "docs-dev-navigation-insertion"
+  marker.setAttribute("aria-hidden", "true")
+  document.body.append(marker)
+  let drag: Source | undefined
+
+  onCleanup(() => {
+    live = false
+    lifetime.abort()
+    articleLayout?.disconnect()
+    clearDrag()
+    marker.remove()
+    for (const [node, before] of draggable) {
+      if (before === null) node.removeAttribute("draggable")
+      else node.setAttribute("draggable", before)
+      node.removeAttribute("data-docs-layout-drag")
+    }
+    for (const { mount } of itemControls()) mount.remove()
+    for (const [node, wrapper] of wrapped) {
+      wrapper.before(node)
+      wrapper.remove()
+    }
+    for (const { node } of mounts()) node.remove()
+  })
+
+  function items(name: ChromeRegion, regions = layout()?.regions): readonly ChromeItem[] {
+    return regions?.[name] ?? (name === "outlineActions" ? defaultOutline : [])
+  }
+
+  function selectRegion(name: ChromeRegion) {
+    setRegion(name)
+    setKind("link")
+    setChoice("")
+    setPresentation("picker")
+    setLabel("")
+    setHref("")
+    setError("")
+  }
+
+  function open(name: ChromeRegion, trigger: HTMLElement) {
+    setPlacements(
+      name === "actions"
+        ? regionOptions.filter(
+            ({ value }) =>
+              value === name ||
+              !mounts().some(
+                ({ region, node }) => region === value && node.getClientRects().length,
+              ),
+          )
+        : [],
+    )
+    selectRegion(name)
+    setAnchor(trigger)
+  }
+
+  function cancel() {
+    const trigger = anchor()
+    setAnchor(undefined)
+    trigger?.focus({ preventScroll: true })
+  }
+
+  async function save(changes: Regions, destination?: Destination) {
+    const current = layout()
+    if (!current || busy()) return
+    if (!window.dispatchEvent(new Event("docs:before-layout-write", { cancelable: true }))) {
+      if (destination && !anchor()) open(destination.region, destination.anchor)
+      setError("Save or discard the current page draft before changing its layout.")
+      return
+    }
+    setError("")
+    setBusy(true)
+    window.dispatchEvent(new CustomEvent("docs:layout-writing", { detail: true }))
+    try {
+      await props.request("chrome-layout", { revision: current.revision, changes })
+      if (live) props.refresh()
+    } catch (cause) {
+      if (!live) return
+      if (destination && !anchor()) open(destination.region, destination.anchor)
+      setError(cause instanceof Error ? cause.message : String(cause))
+      setBusy(false)
+    } finally {
+      window.dispatchEvent(new CustomEvent("docs:layout-writing", { detail: false }))
+    }
+  }
+
+  function sourceItem(source: Source) {
+    return "item" in source ? source.item : items(source.region)[source.index]
+  }
+
+  function move(source: Source, destination: Destination) {
+    const item = sourceItem(source)
+    if (!item || !supported(destination.region, item)) return
+    let index = destination.index ?? items(destination.region).length
+    const changes: Regions = {}
+    if ("region" in source) {
+      const from = [...items(source.region)]
+      from.splice(source.index, 1)
+      changes[source.region] = from
+      if (source.region === destination.region && source.index < index) index--
+    }
+    const to = [...(changes[destination.region] ?? items(destination.region))]
+    const first = to[0]
+    if (first && "view" in first && first.presentation === "brand") index = Math.max(1, index)
+    if ("region" in source && source.region === destination.region && source.index === index) return
+    to.splice(index, 0, item)
+    changes[destination.region] = to
+    void save(changes, destination)
+  }
+
+  function makeDraggable(node: HTMLElement, source: Source) {
+    draggable.set(node, node.getAttribute("draggable"))
+    node.draggable = true
+    node.dataset.docsLayoutDrag = ""
+    sources.set(node, source)
+  }
+
+  function bindRegions(regions: Regions) {
+    const controls: { region: ChromeRegion; node: HTMLElement }[] = []
+    const rows: ItemControl[] = []
+
+    function append(
+      region: ChromeRegion,
+      parent: HTMLElement,
+      before?: Element | null,
+      headerTools = false,
+    ) {
+      const node = document.createElement("span")
+      node.className = "docs-dev-layout-mount"
+      node.dataset.docsEditorLayoutControl = ""
+      node.dataset.layoutRegion = region
+      if (headerTools) node.dataset.headerTools = ""
+      const row = rowRegions.includes(region)
+      if (row) node.dataset.row = ""
+      if (!headerTools && parent.childElementCount) {
+        const style = getComputedStyle(parent)
+        const gap = row ? style.rowGap : style.columnGap
+        if (gap.endsWith("px")) node.style.setProperty("--docs-dev-layout-parent-gap", gap)
+      }
+      node.contentEditable = "false"
+      parent.insertBefore(node, before ?? null)
+      const article = region === "article" && parent.closest("[data-docs-editor-surface]")
+      if (article) {
+        articleLayout ??= new ResizeObserver(() =>
+          article.dispatchEvent(new Event("docs:editor-layout-change")),
+        )
+        articleLayout.observe(node)
+      }
+      targets.set(node, { region, anchor: node })
+      controls.push({ region, node })
+      return node
+    }
+
+    function register(node: HTMLElement, source: RegionSource, anchor: HTMLElement) {
+      const item = items(source.region, regions)[source.index]
+      if (!item || node.hidden || ("view" in item && item.presentation === "brand")) return
+      let surface = node
+      if (source.region === "outlineActions" || node.matches("a, button")) {
+        surface = document.createElement("div")
+        surface.className = "docs-dev-layout-row"
+        node.before(surface)
+        surface.append(node)
+        wrapped.set(node, surface)
+      }
+      const mount = document.createElement("span")
+      mount.className = "docs-dev-layout-item-tools"
+      mount.contentEditable = "false"
+      const control = { source, item, mount, anchor }
+      surface.append(mount)
+      controlByItem.set(surface, control)
+      makeDraggable(surface, source)
+      targets.set(surface, { ...source, anchor })
+      rows.push(control)
+    }
+
+    const header = document.querySelector<HTMLElement>(".bar")
+    const sidebarHeader =
+      header &&
+      document.querySelector(".ui-sidebar-rail") &&
+      document.documentElement.matches(
+        '[data-docs-islands-site]:not([data-docs-header="top"], [data-docs-skin="fumadocs"])',
+      )
+    const headerTools = header
+      ? sidebarHeader
+        ? append("actions", header, null, true)
+        : append("actions", header.querySelector<HTMLElement>(".ui-header-actions") ?? header)
+      : undefined
+    for (const region of Object.keys(names) as ChromeRegion[]) {
+      if (region === "outlineActions") continue
+      const selector = `.docs-composition[data-region="${region}"]`
+      const composed = [...document.querySelectorAll<HTMLElement>(selector)]
+      for (const surface of composed) {
+        const children = [...surface.children].filter(
+          (node): node is HTMLElement => node instanceof HTMLElement,
+        )
+        const anchor = (region === "actions" && headerTools) || append(region, surface)
+        const offset = Math.max(0, items(region, regions).length - children.length)
+        children.forEach((node, index) => register(node, { region, index: index + offset }, anchor))
+      }
+      if (composed.length) continue
+
+      const sidebars = document.querySelectorAll<HTMLElement>(".sidebar .nav-desktop")
+      if (region === "before" || region === "after") {
+        for (const sidebar of sidebars)
+          append(region, sidebar, region === "before" ? sidebar.firstElementChild : null)
+        const mobile = document.querySelector<HTMLElement>(
+          region === "before" ? ".docs-mobile-switchers" : ".nav-mobile .drawer-content",
+        )
+        if (mobile) append(region, mobile)
+      } else if (region === "article") {
+        const title = document.querySelector<HTMLElement>("#main .article-title")
+        if (title?.parentElement) append(region, title.parentElement, title.nextElementSibling)
+      } else if (region === "outline") {
+        for (const outline of document.querySelectorAll<HTMLElement>(
+          ".outline[data-slot=docs-outline]",
+        ))
+          append(region, outline, outline.firstElementChild)
+      } else if (region === "primary") {
+        const navigation = header?.querySelector<HTMLElement>("[data-docs-nav=primary]")
+        if (navigation?.parentElement)
+          append(region, navigation.parentElement, navigation.nextElementSibling)
+      }
+    }
+
+    for (const outline of document.querySelectorAll<HTMLElement>(
+      ".outline[data-slot=docs-outline], .islands-compact-outline > nav",
+    )) {
+      const actions = outline.querySelector<HTMLElement>(".outline-actions")
+      const anchor = append("outlineActions", actions ?? outline)
+      if (!actions) continue
+      if (regions.outlineActions) {
+        for (const node of actions.querySelectorAll<HTMLElement>("[data-docs-chrome-index]"))
+          register(
+            node,
+            { region: "outlineActions", index: Number(node.dataset.docsChromeIndex) },
+            anchor,
+          )
+      } else {
+        for (const [index, selector] of [
+          "[data-docs-open-markdown]",
+          ".edit",
+          "[data-docs-scroll-top-action]",
+        ].entries()) {
+          const row = actions.querySelector<HTMLElement>(selector)
+          if (row) register(row, { region: "outlineActions", index }, anchor)
+        }
+      }
+    }
+    for (const [action, selector] of [
+      ["search", ".bar [data-docs-search]:not([data-docs-search-delegated])"],
+      ["repository", ".bar .ui-repository"],
+      ["quickstart", ".bar .ui-quickstart"],
+    ] as const) {
+      for (const node of document.querySelectorAll<HTMLElement>(selector)) {
+        if (!node.closest(".docs-composition")) makeDraggable(node, { item: { action } })
+      }
+    }
+    setMounts(controls)
+    setItemControls(rows)
+  }
+
+  function dropTarget(event: DragEvent) {
+    if (!drag || busy() || !(event.target instanceof Element)) return
+    let element: Element | null = event.target
+    while (element && !(element instanceof HTMLElement && targets.has(element)))
+      element = element.parentElement
+    if (!(element instanceof HTMLElement)) return
+    const target = targets.get(element)!
+    const item = sourceItem(drag)
+    if (!item || !supported(target.region, item)) return
+    const rect = element.getBoundingClientRect()
+    const vertical = rowRegions.includes(target.region)
+    const before =
+      target.index === undefined ||
+      (vertical
+        ? event.clientY < rect.y + rect.height / 2
+        : event.clientX < rect.x + rect.width / 2)
+    const index = target.index === undefined ? undefined : target.index + (before ? 0 : 1)
+    return { target: { ...target, index }, rect, vertical, before }
+  }
+  function clearDrag() {
+    drag = undefined
+    delete marker.dataset.visible
+    for (const { node } of mounts()) delete node.dataset.dragging
+  }
+  document.addEventListener(
+    "dragstart",
+    (event) => {
+      if (busy() || !(event.target instanceof Element) || !event.dataTransfer) return
+      const node = event.target.closest<HTMLElement>("[data-docs-layout-drag]")
+      if (!node) return
+      drag = sources.get(node)
+      if (!drag) return
+      event.dataTransfer.setData("application/x-docs-layout", "item")
+      event.dataTransfer.effectAllowed = "move"
+      const item = sourceItem(drag)
+      for (const { region, node } of mounts())
+        if (item && supported(region, item)) node.dataset.dragging = ""
+    },
+    { signal },
+  )
+  document.addEventListener(
+    "dragover",
+    (event) => {
+      const drop = dropTarget(event)
+      if (!drop) {
+        delete marker.dataset.visible
+        return
+      }
+      event.preventDefault()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move"
+      const { rect, vertical, before } = drop
+      Object.assign(marker.style, {
+        left: `${vertical || before ? rect.left : rect.right}px`,
+        top: `${!vertical || before ? rect.top : rect.bottom}px`,
+        width: `${vertical ? rect.width : 2}px`,
+        height: `${vertical ? 2 : rect.height}px`,
+      })
+      marker.toggleAttribute("data-inline-axis", !vertical)
+      marker.dataset.visible = ""
+    },
+    { signal },
+  )
+  document.addEventListener(
+    "drop",
+    (event) => {
+      const drop = dropTarget(event)
+      const source = drag
+      clearDrag()
+      if (!drop || !source) return
+      event.preventDefault()
+      move(source, drop.target)
+    },
+    { signal },
+  )
+  document.addEventListener("dragend", clearDrag, { signal })
+
+  function openItemMenu(event: MouseEvent | KeyboardEvent) {
+    if (busy() || event.defaultPrevented || !(event.target instanceof Element)) return
+    if (
+      event instanceof KeyboardEvent &&
+      event.key !== "ContextMenu" &&
+      !(event.shiftKey && event.key === "F10")
+    )
+      return
+    const row = event.target.closest<HTMLElement>("[data-docs-layout-drag]")
+    const control = row && controlByItem.get(row)
+    if (!row || !control) return
+    event.preventDefault()
+    void itemMenu.open({
+      payload: control,
+      anchor:
+        event instanceof MouseEvent && (event.clientX || event.clientY)
+          ? { x: event.clientX, y: event.clientY }
+          : row,
+      event,
+      focus: "first",
+    })
+  }
+  document.addEventListener("contextmenu", openItemMenu, { signal })
+  document.addEventListener("keydown", openItemMenu, { signal })
+
+  void untrack(() => props.request<Layout>("chrome-layout", {})).then(
+    (data) => {
+      if (!live) return
+      setLayout(data)
+      bindRegions(data.regions)
+    },
+    (cause: unknown) => {
+      if (live) setError(cause instanceof Error ? cause.message : String(cause))
+    },
+  )
+
+  const allowedActions = () => {
+    const used = new Set(
+      [...Object.values(layout()?.regions ?? {}).flat(), ...items(region())].flatMap((item) =>
+        "action" in item ? [item.action] : [],
+      ),
+    )
+    return (Object.keys(actionNames) as Action[]).filter(
+      (action) => supported(region(), { action }) && !used.has(action),
+    )
+  }
+  const kinds = () => [
+    { value: "link", label: "Link" },
+    ...(region() === "outlineActions"
+      ? []
+      : [
+          ...(layout()?.dimensions.length
+            ? [{ value: "dimension", label: "Dimension selector" }]
+            : []),
+          ...(layout()?.views.length ? [{ value: "view", label: "Navigation view" }] : []),
+        ]),
+    ...(allowedActions().length ? [{ value: "action", label: "Built-in action" }] : []),
+  ]
+  const choices = () =>
+    kind() === "action"
+      ? allowedActions().map((action) => ({ value: action, label: actionNames[action] }))
+      : ((kind() === "dimension" ? layout()?.dimensions : layout()?.views) ?? []).map((value) => ({
+          value,
+          label: value,
+        }))
+  const presentations = () => [
+    ...(kind() === "view" ? [{ value: "tree", label: "Tree" }] : []),
+    { value: "picker", label: "Picker" },
+    { value: "links", label: "Links" },
+    { value: "tabs", label: "Tabs" },
+    { value: "segmented", label: "Segmented control" },
+    { value: "list", label: "List" },
+  ]
+  const canAdd = () => Boolean(kind() === "link" ? label().trim() && href().trim() : choice())
+
+  function add(event: SubmitEvent) {
+    event.preventDefault()
+    const name = region()
+    if (!canAdd()) return
+    const item = (
+      kind() === "link"
+        ? { href: href().trim(), label: label().trim() }
+        : kind() === "action"
+          ? { action: choice() }
+          : { [kind()]: choice(), presentation: presentation() }
+    ) as ChromeItem
+    void save({ [name]: [...items(name), item] })
+  }
+
+  function moveWithin(control: ItemControl, shift: -1 | 1) {
+    const { source, anchor } = control
+    move(source, { region: source.region, index: source.index + (shift < 0 ? -1 : 2), anchor })
+  }
+
+  function remove(control: ItemControl) {
+    const { source, anchor } = control
+    void save(
+      { [source.region]: items(source.region).filter((_, index) => index !== source.index) },
+      { region: source.region, anchor },
+    )
+  }
+
+  return (
+    <>
+      <For each={mounts()}>
+        {(control) => (
+          <Portal mount={control.node}>
+            <Button
+              class="docs-dev-layout-add"
+              aria-label={`Add to ${names[control.region]}`}
+              aria-haspopup="dialog"
+              aria-expanded={anchor() === control.node.querySelector("button") ? "true" : "false"}
+              disabled={busy()}
+              onClick={(event) => open(control.region, event.currentTarget)}
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M8 3.5v9m-4.5-4.5h9"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+              </svg>
+              {control.region === "article" ? (
+                <span aria-hidden="true" data-docs-layout-label="Add item" />
+              ) : (
+                <span>Add item</span>
+              )}
+            </Button>
+          </Portal>
+        )}
+      </For>
+      <For each={itemControls()}>
+        {(control) => (
+          <Portal mount={control.mount}>
+            <MenuTrigger
+              controller={itemMenu}
+              payload={control}
+              disabled={busy()}
+              class="docs-dev-layout-item-menu"
+              aria-label={`Actions for ${itemName(control.item)}`}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <circle cx="3.5" cy="8" r="1" />
+                <circle cx="8" cy="8" r="1" />
+                <circle cx="12.5" cy="8" r="1" />
+              </svg>
+            </MenuTrigger>
+          </Portal>
+        )}
+      </For>
+      <Menu
+        controller={itemMenu}
+        onPayloadChange={(payload) => setMenuControl(payload as ItemControl | undefined)}
+      >
+        <MenuContent
+          align="end"
+          sideOffset={4}
+          class="docs-control-menu docs-control-menu--actions docs-dev-layout-menu"
+        >
+          <Show when={menuControl()} keyed>
+            {(control) => {
+              const { source, item, anchor } = control
+              const destinations = regionOptions.filter(
+                ({ value }) => value !== source.region && supported(value, item),
+              )
+              return (
+                <>
+                  <MenuItem disabled={source.index === 0} onSelect={() => moveWithin(control, -1)}>
+                    Move earlier
+                  </MenuItem>
+                  <MenuItem
+                    disabled={source.index === items(source.region).length - 1}
+                    onSelect={() => moveWithin(control, 1)}
+                  >
+                    Move later
+                  </MenuItem>
+                  <Show when={destinations.length}>
+                    <MenuSub>
+                      <MenuSubTrigger data-docs-popup-option="">
+                        Move to
+                        <svg
+                          class="docs-menu-submenu-chevron"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="m6 4 4 4-4 4"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                        </svg>
+                      </MenuSubTrigger>
+                      <MenuSubContent class="docs-control-menu docs-control-menu--actions docs-dev-layout-menu">
+                        <For each={destinations}>
+                          {(destination) => (
+                            <MenuItem
+                              onSelect={() => move(source, { region: destination.value, anchor })}
+                            >
+                              {destination.label}
+                            </MenuItem>
+                          )}
+                        </For>
+                      </MenuSubContent>
+                    </MenuSub>
+                  </Show>
+                  <MenuItem class="docs-dev-layout-menu-remove" onSelect={() => remove(control)}>
+                    Remove item
+                  </MenuItem>
+                </>
+              )
+            }}
+          </Show>
+        </MenuContent>
+      </Menu>
+      <Popover
+        open={!!anchor()}
+        onOpenChange={(open, details) => {
+          if (open) return
+          if (busy()) details.cancel()
+          else setAnchor(undefined)
+        }}
+      >
+        <PopoverContent
+          anchor={anchor()}
+          align="end"
+          sideOffset={4}
+          class="docs-control-menu docs-preference-popover docs-dev-layout-popover"
+        >
+          <form class="docs-preference-form" aria-busy={busy() ? "true" : undefined} onSubmit={add}>
+            <div class="docs-preference-heading">
+              <PopoverTitle class="docs-preference-title">Add to {names[region()]}</PopoverTitle>
+            </div>
+            <div class="docs-preference-group">
+              <Show when={placements().length > 1}>
+                <div class="docs-preference-row">
+                  <Select
+                    label="Placement"
+                    showLabel
+                    popup={preferencePopup}
+                    items={placements()}
+                    value={region()}
+                    disabled={busy()}
+                    onValueChange={(value) => {
+                      if (value && Object.hasOwn(names, value)) selectRegion(value as ChromeRegion)
+                    }}
+                  />
+                </div>
+              </Show>
+              <div class="docs-preference-row">
+                <Select
+                  label="Item type"
+                  showLabel
+                  popup={preferencePopup}
+                  items={kinds()}
+                  value={kind()}
+                  disabled={busy()}
+                  onValueChange={(value) => {
+                    setKind(value ?? "link")
+                    setChoice("")
+                    setPresentation("picker")
+                  }}
+                />
+              </div>
+              <Show
+                when={kind() === "link"}
+                fallback={
+                  <>
+                    <div class="docs-preference-row">
+                      <Select
+                        label="Available items"
+                        showLabel
+                        popup={preferencePopup}
+                        items={choices()}
+                        value={choice() || null}
+                        disabled={busy()}
+                        onValueChange={(value) => setChoice(value ?? "")}
+                      />
+                    </div>
+                    <Show when={kind() === "dimension" || kind() === "view"}>
+                      <div class="docs-preference-row">
+                        <Select
+                          label="Presentation"
+                          showLabel
+                          popup={preferencePopup}
+                          items={presentations()}
+                          value={presentation()}
+                          disabled={busy()}
+                          onValueChange={(value) => setPresentation(value ?? "picker")}
+                        />
+                      </div>
+                    </Show>
+                  </>
+                }
+              >
+                <Field class="docs-preference-row" name="label">
+                  <FieldLabel>Link label</FieldLabel>
+                  <Input
+                    required
+                    value={label()}
+                    placeholder="Reference"
+                    readonly={busy()}
+                    onValueChange={setLabel}
+                  />
+                </Field>
+                <Field class="docs-preference-row" name="href">
+                  <FieldLabel>Link address</FieldLabel>
+                  <Input
+                    required
+                    value={href()}
+                    placeholder="/reference/"
+                    readonly={busy()}
+                    onValueChange={setHref}
+                  />
+                </Field>
+              </Show>
+            </div>
+            <Show when={error()}>
+              <p role="alert">{error()}</p>
+            </Show>
+            <div class="docs-preference-actions">
+              <Button
+                class="docs-preference-action"
+                type="button"
+                disabled={busy()}
+                onClick={cancel}
+              >
+                Cancel
+              </Button>
+              <Button
+                class="docs-preference-action"
+                type="submit"
+                data-primary=""
+                disabled={busy() || !canAdd()}
+              >
+                {busy() ? "Adding…" : "Add item"}
+              </Button>
+            </div>
+          </form>
+        </PopoverContent>
+      </Popover>
+    </>
+  )
+}

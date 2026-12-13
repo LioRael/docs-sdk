@@ -152,7 +152,7 @@ export const themeChromeChoices = {
 } as const
 
 export type ChromeRegion =
-  "brand" | "primary" | "actions" | "before" | "after" | "article" | "outline"
+  "brand" | "primary" | "actions" | "before" | "after" | "article" | "outline" | "outlineActions"
 export type ChromeItem = { when?: Readonly<Record<string, string>> } & (
   | {
       dimension: string
@@ -181,6 +181,7 @@ function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
     "after",
     "article",
     "outline",
+    "outlineActions",
   ])
   const actions = new Set<string>()
   for (const [region, items] of Object.entries(regions)) {
@@ -211,6 +212,8 @@ function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
       )
       if (keys.length !== 1) invalid(field, "expected exactly one source")
       const [key] = keys
+      if (region === "outlineActions" && key !== "action" && key !== "href")
+        invalid(field, "expected an outline action or link")
       const value: unknown = item[key!]
       if (typeof value !== "string" || !value.trim()) invalid(field, "expected a nonempty name")
       if (item.label !== undefined && typeof item.label !== "string")
@@ -227,7 +230,9 @@ function validateComposition(regions: NonNullable<SiteThemeChrome["regions"]>) {
           invalid(field, "expected an icon name")
       } else if (key === "action") {
         checkFields(item, field, ["when", "action"])
-        if (!/^[a-zA-Z][\w.-]*$/.test(value)) invalid(field, "expected an action name")
+        if (region === "outlineActions")
+          choice(value, ["markdown", "edit", "back-to-top", "copy", "chatgpt", "claude"], field)
+        else if (!/^[a-zA-Z][\w.-]*$/.test(value)) invalid(field, "expected an action name")
         if (actions.has(value)) invalid(field, "duplicate action")
         actions.add(value)
       } else if (key === "component") checkFields(item, field, ["when", "component"])

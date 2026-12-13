@@ -22,16 +22,42 @@ export function proseBlock(node: Node | null) {
 // the temporary span keeps insertHTML from dropping a trailing code element.
 // The stop contains no text, never reaches the draft and retires on input.
 const stopAttribute = "data-docs-editor-stop"
+export const inlineAnchor = "\u200b"
 
 export function mountInlineHistory(article: HTMLElement, signal: AbortSignal) {
   const doc = article.ownerDocument
   let stop: HTMLElement | undefined
   let redo: HTMLElement | undefined
-  function leave(edge: HTMLElement) {
-    edge.textContent = ""
+  function leave(edge: HTMLElement, anchor = false) {
     edge.removeAttribute("style")
     if (edge.previousElementSibling?.matches("strong, em, del, code"))
       edge.previousElementSibling.removeAttribute("style")
+    if (
+      anchor &&
+      edge.textContent &&
+      edge.textContent !== inlineAnchor &&
+      edge.textContent !== "\u00a0"
+    ) {
+      const text = edge.firstChild
+      if (text instanceof Text)
+        doc.getSelection()?.collapse(text, text.data.startsWith(inlineAnchor) ? 1 : 0)
+      else doc.getSelection()?.collapse(edge, 0)
+      return
+    }
+    if (
+      anchor &&
+      !edge.nextSibling &&
+      (!edge.textContent || edge.textContent === inlineAnchor || edge.textContent === "\u00a0")
+    ) {
+      // Safari otherwise inserts in the next paragraph when leaving a mark at
+      // the end of a line. The zero-width run keeps the native caret here.
+      edge.textContent = inlineAnchor
+      edge.removeAttribute("contenteditable")
+      doc.getSelection()?.collapse(edge.firstChild, 1)
+      stop = edge
+      return
+    }
+    edge.textContent = ""
     edge.contentEditable = "false"
     const point = doc.createRange()
     point.setStartAfter(edge)
@@ -95,17 +121,41 @@ export function inlineInput(event: InputEvent, edit: Range, leave: (edge: HTMLEl
     !(node instanceof Text)
   )
     return
+  const run = inlineRun(node, end, key)
+  return run && commitInline(run, leave)
+}
+
+export function inlineCompletion(node: Text, end: number) {
+  for (const closer of ["**", "__", "~~", "*", "_", "`"]) {
+    const run = inlineRun(node, end, closer)
+    if (run) return run
+  }
+}
+
+function inlineRun(node: Text, end: number, closer: string) {
   let parent = node.parentElement
-  while (parent?.matches("span[style]") && parent.attributes.length === 1)
+  while (
+    parent?.matches(`span[${stopAttribute}]`) ||
+    (parent?.matches("span[style]") && parent.attributes.length === 1)
+  )
     parent = parent.parentElement
   if (!parent?.matches(".prose > p, .prose > blockquote[data-docs-editor-block]")) return
-  const match = (key === "\x60" ? codePattern : inlinePattern).exec(node.data.slice(0, end) + key)
+  const match = (closer === "`" ? codePattern : inlinePattern).exec(
+    node.data.slice(0, end) + closer,
+  )
   if (!match) return
   const mark = match[1]!
   const value = match[2]!
   if (value.trim() !== value || value.includes("\\")) return
-  const start = end + 1 - value.length - 2 * mark.length
-  if (start === 0 && node.previousSibling) return
+  const start = end + closer.length - value.length - 2 * mark.length
+  if (start < 0 || (start === 0 && node.previousSibling)) return
+  return { node, start, end, mark, value, closer, parent }
+}
+
+export function commitInline(
+  { node, start, mark, value, closer, parent }: NonNullable<ReturnType<typeof inlineRun>>,
+  leave: (edge: HTMLElement) => void,
+) {
   const tag = mark === "\x60" ? "code" : mark === "~~" ? "del" : mark.length === 2 ? "strong" : "em"
   const doc = node.ownerDocument
   const inline = doc.createElement(tag)
@@ -113,10 +163,15 @@ export function inlineInput(event: InputEvent, edit: Range, leave: (edge: HTMLEl
   const surface = parent.closest<HTMLElement>("[data-docs-editor-surface]")
   return (selection: Selection) => {
     // Commit the literal closer first so one undo removes only the formatting.
-    if (!doc.execCommand("insertText", false, key)) return false
+    if (!doc.execCommand("insertText", false, closer)) return false
     const tail = selection.focusNode
-    if (!(tail instanceof Text) || tail !== node || selection.focusOffset !== end + 1) return true
-    selection.setBaseAndExtent(tail, start, tail, end + 1)
+    if (!tail || !parent.contains(tail) || !node.isConnected || start > node.length) return true
+    const replacement = doc.createRange()
+    replacement.setStart(node, start)
+    replacement.setEnd(tail, selection.focusOffset)
+    if (replacement.toString() !== mark + value + mark) return true
+    selection.removeAllRanges()
+    selection.addRange(replacement)
     const caret = surface?.style.caretColor
     const priority = surface?.style.getPropertyPriority("caret-color")
     try {

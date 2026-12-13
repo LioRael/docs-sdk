@@ -3,8 +3,7 @@ export type Box = { x: number; y: number; width: number; height: number }
 const still: Box = { x: 0, y: 0, width: 0, height: 0 }
 type Pose = { box: Box; speed: Box }
 
-// The analytic critically damped response lets a new key interrupt a glide
-// anywhere on its path without resetting the velocity or running a JS frame loop.
+// Sample a critically damped trajectory while preserving its incoming velocity.
 function sample(start: Pose, goal: Box, period: number, ms: number): Pose {
   const rate = (2 * Math.PI) / period
   const decay = Math.exp(-rate * ms)
@@ -77,7 +76,81 @@ export function movingBox(element: HTMLElement, period: number) {
     flight = { animation: element.animate(frames, { duration }), start }
   }
 
-  return { element, current, place, reset, onLine: (box: Box) => target?.y === box.y }
+  return {
+    element,
+    current,
+    place,
+    reset,
+    onLine: (box: Box) => target?.y === box.y,
+  }
+}
+
+export function movingCaret(element: HTMLElement, period: number) {
+  let target: Box | undefined
+  let pose: Pose | undefined
+  let time = 0
+  let moving = false
+  let baseHeight = 0
+
+  function paint(box: Box, height: number) {
+    if (baseHeight !== height) {
+      baseHeight = height
+      element.style.height = height + "px"
+    }
+    element.style.transform = `translate3d(${box.x}px,${box.y}px,0) scaleY(${box.height / height})`
+  }
+
+  function advance(now: number) {
+    if (!moving || !target || !pose) return
+    pose = sample(pose, target, period, Math.max(0, now - time))
+    time = now
+    const next = target
+    const { box, speed } = pose
+    moving = (["x", "y", "height"] as const).some(
+      (axis) => Math.abs(box[axis] - next[axis]) > 0.08 || Math.abs(speed[axis]) > 0.005,
+    )
+    if (!moving) pose = { box: target, speed: still }
+  }
+
+  function step(now: number) {
+    if (!moving || !target || !pose) return
+    advance(now)
+    paint(pose.box, target.height)
+  }
+
+  function place(box: Box, immediate: boolean, now: number, changedAt: number) {
+    const unchanged = target?.x === box.x && target.y === box.y && target.height === box.height
+    if (immediate || !target) {
+      if (unchanged && !moving) return
+      target = box
+      pose = { box, speed: still }
+      time = now
+      moving = false
+      paint(box, box.height)
+      return
+    }
+
+    if (unchanged) return step(now)
+
+    // Carry the pose and velocity through the event that changed the target,
+    // then use the time already available before this frame is painted.
+    const retargetAt = Math.min(now, Math.max(time, changedAt))
+    advance(retargetAt)
+    target = box
+    time = retargetAt
+    moving = true
+    step(now)
+  }
+
+  return {
+    moving: () => moving,
+    place,
+    step,
+    reset() {
+      moving = false
+      target = pose = undefined
+    },
+  }
 }
 
 // Browser selection endpoints at a paragraph boundary may point to the
@@ -90,24 +163,60 @@ export function textPoint(node: Node, offset: number) {
   if (edge instanceof Text) return { node: edge, offset: next ? 0 : edge.length }
 }
 
+// Use the browser's actual focus end, including a backwards selection. A
+// just-created paragraph may contain only the browser's placeholder BR.
+export function caretBox(doc: Document, node: Node, offset: number): Box | undefined {
+  const point = doc.createRange()
+  point.setStart(node, offset)
+  point.collapse(true)
+  let rect = point.getBoundingClientRect()
+  if (!rect.height && node instanceof Element) {
+    const br = node.childNodes.item(offset)
+    const stop = node.childNodes.item(offset - 1)
+    if (stop instanceof HTMLElement && stop.hasAttribute("data-docs-editor-stop")) {
+      const bounds = stop.getBoundingClientRect()
+      if (bounds.height)
+        return { x: bounds.left - 1, y: bounds.top, width: 2, height: bounds.height }
+    }
+    const edge = textPoint(node, offset)
+    if (br instanceof HTMLBRElement) point.selectNode(br)
+    else if (edge) {
+      point.setStart(edge.node, edge.offset)
+      point.collapse(true)
+    }
+    rect = point.getBoundingClientRect()
+  }
+  if (!rect.height || rect.width > 2) return
+  return { x: rect.x - 1, y: rect.y, width: 2, height: rect.height }
+}
+
 /** Paint text fragments only. Element range boxes also cover margins, link icons and whole paragraphs. */
 export function selectionLines(range: Range): Box[] | undefined {
-  const start = textPoint(range.startContainer, range.startOffset)
-  const end = textPoint(range.endContainer, range.endOffset)
-  if (!start || !end) return
-  const first = start.node
-  const last = end.node
-  const doc = first.ownerDocument
-  const walker = doc.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT)
-  walker.currentNode = first
+  const { startContainer, startOffset, endContainer, endOffset, commonAncestorContainer } = range
+  const doc = startContainer.ownerDocument!
+  // A boundary can be an empty paragraph or a BR. Walk only the text or
+  // protected elements the native range actually intersects.
+  const walker = doc.createTreeWalker(
+    commonAncestorContainer,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    (node) => {
+      if (!range.intersectsNode(node)) return NodeFilter.FILTER_REJECT
+      if (node instanceof HTMLElement && node.hasAttribute("data-docs-editor-layout-control"))
+        return NodeFilter.FILTER_REJECT
+      return node instanceof Text ||
+        (node instanceof Element && node.matches('[contenteditable="false"]'))
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_SKIP
+    },
+  )
   const piece = doc.createRange()
   const rows: Box[] = []
-  // Let the browser paint large selections and selections across protected content.
-  for (let count = 0; count < 96; count++) {
-    const text = walker.currentNode as Text
-    if (text.parentElement?.closest('[contenteditable="false"]')) return
-    piece.setStart(text, text === first ? start.offset : 0)
-    piece.setEnd(text, text === last ? end.offset : text.length)
+  let text: Node | null =
+    commonAncestorContainer instanceof Text ? commonAncestorContainer : walker.nextNode()
+  for (let count = 0; text && count < 96; count++, text = walker.nextNode()) {
+    if (!(text instanceof Text) || text.parentElement?.closest('[contenteditable="false"]')) return
+    piece.setStart(text, text === startContainer ? startOffset : 0)
+    piece.setEnd(text, text === endContainer ? endOffset : text.length)
     for (const rect of piece.getClientRects()) {
       if (rect.width <= 0 || rect.height <= 0) continue
       const row = rows.at(-1)
@@ -131,9 +240,9 @@ export function selectionLines(range: Range): Box[] | undefined {
         rows.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height })
       }
     }
-    if (text === last) return rows.length ? rows : undefined
-    if (!walker.nextNode()) return
+    if (text === endContainer) return rows.length ? rows : undefined
   }
+  return !text && rows.length ? rows : undefined
 }
 
 export function selectionInk(layer: HTMLElement) {

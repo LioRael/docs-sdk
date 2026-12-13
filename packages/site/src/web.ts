@@ -345,6 +345,12 @@ async function buildWeb(
       }
       if (dimensions || site?.context || access) features.add("contextBridge")
       if (theme?.skin === "fumadocs" || customMarkup) features.add("fumadocsToc")
+      if (
+        theme?.chrome?.regions?.outlineActions?.some(
+          (item) => "action" in item && item.action === "copy",
+        )
+      )
+        features.add("pageCopy")
       const markers = {
         accordions: "data-docs-accordions",
         tabs: /data-docs-(?:tabs|bound-case)/,

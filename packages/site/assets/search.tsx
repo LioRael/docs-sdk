@@ -78,6 +78,7 @@ function Search(props: {
   command?: SearchCommand
   draft?: SearchDraft
   islands: boolean
+  delegated: boolean
   onMount: (close: () => void) => void
 }) {
   const labels = readClientLabels()
@@ -278,6 +279,7 @@ function Search(props: {
           trigger = element
         }}
         shortcut={searchShortcut}
+        style={props.delegated ? { display: "none" } : undefined}
         onPointerEnter={prepareCommand}
         onFocus={prepareCommand}
         class={fumadocs ? "search-trigger" : undefined}
@@ -727,6 +729,7 @@ export async function mountSearch(
           command={command}
           draft={draft}
           islands={islands}
+          delegated={container.hasAttribute("data-docs-search-delegated")}
           onMount={(callback) => {
             close = callback
           }}

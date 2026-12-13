@@ -63,6 +63,8 @@ export type NavigationDefinition = NodeOptions &
         ref: Reference
         /** A heading or other anchor on the document, resolved in each edition that publishes it. */
         anchor?: string
+        /** Omit the document placement when the page opts out of navigation. */
+        omitWhenHidden?: boolean
       }
     | { kind: "link"; href: string; label: LocalizedText }
     | { kind: "separator"; label?: LocalizedText }
@@ -596,7 +598,9 @@ export function compileNavigationViews(
         if (node.kind === "document") {
           if (!subjects.has(ref!)) return fail("Unknown document " + ref)
           const page = selected.get(ref!)
-          return page ? [link(page, id, node.ref.section, node.anchor)] : []
+          return page && !(node.omitWhenHidden && page.navigationHidden)
+            ? [link(page, id, node.ref.section, node.anchor)]
+            : []
         }
         let pages: Document[]
         if (node.kind === "collection") {

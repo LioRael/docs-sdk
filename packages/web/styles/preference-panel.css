@@ -1,0 +1,151 @@
+.docs-control-menu.docs-preference-popover {
+  inline-size: min(322px, calc(100dvw - 24px), var(--available-width, 100dvw));
+}
+
+.docs-preference-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 9px 10px;
+}
+
+.docs-preference-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.docs-preference-group {
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--docs-color-surface) 76%, var(--docs-color-elevated));
+}
+
+.docs-preference-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-inline-size: 0;
+  min-block-size: 38px;
+  padding-inline: 10px 6px;
+}
+
+.docs-preference-group > .docs-preference-row + .docs-preference-row {
+  border-block-start: 1px solid color-mix(in srgb, var(--docs-color-text) 9%, transparent);
+}
+
+.docs-preference-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 2px 0;
+}
+
+.docs-preference-action[data-slot] {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--docs-color-muted);
+  box-shadow: none;
+  font: 550 12px/1 var(--docs-typography-body, system-ui);
+}
+
+.docs-preference-action[data-slot]:hover:not(:disabled) {
+  color: var(--docs-color-text);
+  background: var(--docs-color-surface);
+}
+
+@media (width <= 760px) {
+  .docs-preference-row {
+    min-block-size: 43px;
+  }
+}
+.docs-preference-form .docs-preference-row {
+  font-size: 13px;
+}
+
+.docs-preference-form [data-slot="field-label"] {
+  margin: 0;
+  flex: none;
+}
+
+.docs-preference-form :is(input[data-slot], [data-slot="select-trigger"]) {
+  box-sizing: border-box;
+  inline-size: min(12rem, 63%);
+  min-inline-size: 0;
+  min-block-size: 28px;
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--docs-color-text) 7%, transparent);
+  color: inherit;
+  box-shadow: none;
+  font: inherit;
+}
+
+.docs-preference-form :is(input[data-slot], [data-slot="select-trigger"]):focus-visible {
+  background: var(--docs-color-elevated);
+  outline: 2px solid var(--docs-color-focus, Highlight);
+  outline-offset: -2px;
+}
+
+.docs-preference-form .docs-preference-actions {
+  gap: 4px;
+}
+
+.docs-preference-form .docs-preference-action[data-primary] {
+  background: var(--docs-color-surface);
+  color: var(--docs-color-text);
+}
+
+.docs-preference-form .docs-preference-action[data-primary]:hover:not(:disabled) {
+  background: var(--docs-popup-hover);
+}
+
+@media (pointer: coarse) {
+  .docs-preference-form input[data-slot] {
+    font-size: 16px;
+  }
+}
+
+.docs-preference-form [data-slot="select-trigger"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: start;
+}
+
+.docs-preference-form [data-slot="select-trigger"]::after {
+  content: "";
+  inline-size: 12px;
+  block-size: 12px;
+  flex: none;
+  border: 0;
+  background: currentColor;
+  mask: var(--islands-chevron) center / contain no-repeat;
+  translate: none;
+  rotate: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-preference-form [data-slot="select-trigger"]::after {
+    transition: rotate 160ms var(--islands-ease-out, ease-out);
+  }
+}
+
+.docs-preference-form [data-slot="select-trigger"][aria-expanded="true"]::after {
+  rotate: 180deg;
+}
+
+.docs-preference-form [data-slot="select-value"] {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

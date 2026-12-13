@@ -117,11 +117,16 @@
   }
 
   .bar .docs-product-sections > .islands-hover-indicator,
-  [data-slot="select-list"] > .islands-hover-indicator:not([data-moving]) {
+  :is([data-slot="select-list"], .docs-control-menu--actions, .docs-dev-navigation-destination > ul)
+    > .islands-hover-indicator:not([data-moving]) {
     transition-property: opacity;
   }
 
-  [data-slot="select-content"]:is([data-closed], [data-ending-style], [data-modality="keyboard"])
+  :is([data-slot="select-content"], .docs-control-menu--actions):is(
+      [data-closed],
+      [data-ending-style],
+      [data-modality="keyboard"]
+    )
     .islands-hover-indicator {
     visibility: hidden;
   }

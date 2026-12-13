@@ -169,7 +169,11 @@ const fail = (
  * values all work. Errors name the line in the file.
  */
 export function parsePageFrontmatter(lines: string[], source: string) {
-  const { scalarRange: _scalarRange, ...frontmatter } = inspectPageFrontmatter(lines, source)
+  const {
+    scalarRange: _scalarRange,
+    withNavigationHidden: _hide,
+    ...frontmatter
+  } = inspectPageFrontmatter(lines, source)
   return frontmatter
 }
 

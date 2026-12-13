@@ -318,13 +318,22 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     const speed = prior && slopes.get(prior)?.()
     const from = typography(block)
     return () => {
-      if (block.isConnected) return resize?.()
       if (!parent.isConnected) return
       const next = previous ? previous.nextElementSibling : parent.firstElementChild
+      if (next === block) return resize?.()
+      if (!(next instanceof HTMLElement)) return
+      const after = next.nextElementSibling
+      const emptyBreak =
+        after?.matches("p") &&
+        after.getAttribute("data-docs-editor-block") ===
+          block.getAttribute("data-docs-editor-block") &&
+        (!after.firstChild || after.matches(":has(> br:only-child)")) &&
+        !after.textContent &&
+        next.contains(selection.focusNode)
       if (
-        !(next instanceof HTMLElement) ||
-        (next.nextElementSibling !== following &&
-          !(next.matches("hr") && next.nextElementSibling?.nextElementSibling === following)) ||
+        (block.isConnected && !(emptyBreak && after === block)) ||
+        (after !== following &&
+          !((emptyBreak || next.matches("hr")) && after?.nextElementSibling === following)) ||
         next.localName === block.localName ||
         (!next.matches("hr[data-docs-editor-rule]") && proseBlock(next) !== next)
       )
@@ -381,6 +390,20 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
     },
     { capture: true, signal },
   )
+  function complete() {
+    const finish = update
+    update = undefined
+    finish?.()
+  }
+  article.addEventListener(
+    "beforeinput",
+    (event) => {
+      // WebKit can dispatch input later for formatBlock. The outer event's
+      // handler already completed the native command before bubbling here.
+      if (event === previousBeforeInput && event.defaultPrevented) complete()
+    },
+    { signal },
+  )
   article.addEventListener(
     "input",
     (event) => {
@@ -388,8 +411,7 @@ export function mountEditingMotion(article: HTMLElement, signal: AbortSignal, al
       // would keep moving the restored text under a new pointer selection.
       // Capture above already sampled any heading transition to reverse.
       if (event.inputType === "historyUndo" || event.inputType === "historyRedo") stop()
-      update?.()
-      update = undefined
+      complete()
     },
     { signal },
   )

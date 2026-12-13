@@ -244,6 +244,10 @@ const client = (revision: string) => `<script type="module">
 let served = ${JSON.stringify(revision)}
 let latest
 let updating = false
+function reload() {
+  if (dispatchEvent(new Event("docs:before-dev-update-commit", { cancelable: true })))
+    location.reload()
+}
 async function update() {
   updating = true
   try {
@@ -259,12 +263,12 @@ async function update() {
       let applied
       const detail = { revision, done(promise) { applied = promise } }
       if (dispatchEvent(new CustomEvent("docs:dev-update", { cancelable: true, detail })) || !applied)
-        return location.reload()
+        return reload()
       served = (await applied) || revision
     }
   } catch (error) {
     console.error("Could not update the page in place.", error)
-    location.reload()
+    reload()
   } finally {
     updating = false
   }
@@ -297,7 +301,7 @@ events.addEventListener("message", event => {
   const message = JSON.parse(event.data)
   if (message.type === "built") {
     document.getElementById("docs-dev-error")?.remove()
-    if (!message.revision) return location.reload()
+    if (!message.revision) return reload()
     latest = message.revision
     if (!updating) void update()
     return
@@ -510,10 +514,12 @@ export async function serveDev(
     )
   }
 
-  const canEditPage =
-    liveWorkbench && (await import("./workbench-compile.js")).editorAvailable(root)
+  const editor = liveWorkbench
+    ? (await import("./workbench-compile.js")).resolveWorkbenchEditor(root)
+    : undefined
+  const canEditPage = Boolean(editor)
   const workbench = options.workbench
-    ? (await import("./workbench-http.js")).workbenchHandler(root, async () => {
+    ? (await import("./workbench-http.js")).workbenchHandler(root, editor, async () => {
         schedule()
         await running
       })

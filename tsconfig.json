@@ -15,7 +15,7 @@
   },
   "include": [
     "packages/site/assets",
-    "packages/editor/assets",
+    "packages/editor/src",
     "packages/node/island-runtimes/*.mjs",
     "examples/*/src",
     "examples/*/vite.config.ts",

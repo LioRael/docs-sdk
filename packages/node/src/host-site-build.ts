@@ -48,6 +48,7 @@ export {
   scaffoldWorkbenchSource,
   workbenchSource,
   inlineWorkbenchSource,
+  sidebarWorkbenchDraft,
 } from "./workbench.js"
 export { hasPassiveThemeSlots } from "./theme-markup-analysis.js"
 export {
@@ -55,5 +56,9 @@ export {
   patchDevConfig,
   previewDevConfig,
   readDevConfig,
+  readDevLayout,
   saveDevConfig,
+  saveDevLayout,
 } from "./dev-config.js"
+
+export { createSidebarPage, organizeSidebar } from "./sidebar-organization.js"

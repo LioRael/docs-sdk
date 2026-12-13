@@ -17,17 +17,18 @@
     "directory": "packages/editor"
   },
   "files": [
-    "assets"
+    "src"
   ],
   "exports": {
-    "./browser": "./assets/edit-page.tsx",
-    "./editor.css": "./assets/editor.css",
-    "./internal/headless": "./assets/headless.ts",
-    "./internal/react": "./assets/react.ts"
+    "./browser": "./src/edit-page.tsx",
+    "./editor.css": "./src/editor.css",
+    "./internal/headless": "./src/headless.ts",
+    "./internal/react": "./src/react.ts"
   },
   "dependencies": {
     "@solidjs/vite-plugin": "3.0.1",
     "@solidjs/web": "2.0.5",
+    "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/solid": "0.1.0-beta.24",
     "solid-js": "2.0.5"
   },

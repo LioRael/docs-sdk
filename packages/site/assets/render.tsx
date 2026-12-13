@@ -52,6 +52,7 @@ import {
   navigationIcon as renderIcon,
 } from "@docs-sdk-dev/solid/navigation"
 import { DimensionSwitcher } from "@docs-sdk-dev/solid/context"
+import { PageActions } from "@docs-sdk-dev/solid/page-actions"
 import { Outline as OutlineParts, OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
@@ -686,11 +687,12 @@ function defaultHtmlPage(
           : navigation.sections.some((section) => section.children.length > 0)))
   const outlineMarkdown = islandsSite && document.key === "404" ? undefined : markdownHref
   const outlineTop = toc && outline.length > 1
+  const authoredOutlineActions = composition.outlineActions
   const hasOutlineActions =
     showOutlineActions &&
-    (outlineMarkdown ||
-      outlineTop ||
-      edit ||
+    ((authoredOutlineActions
+      ? authoredOutlineActions.length > 0
+      : outlineMarkdown || outlineTop || edit) ||
       theme.OutlineActions ||
       theme.slots?.["outline.actions"])
   const hasOutlineRail = !full && !home && applicable && (!islandsSite || document.key !== "404")
@@ -945,6 +947,7 @@ function defaultHtmlPage(
             type="button"
             class={fumadocs ? "search-trigger" : undefined}
             data-slot="dialog-trigger"
+            style={!proxy && placed.has("search") ? { display: "none" } : undefined}
             aria-label={labels.search}
             disabled={!proxy}
           >
@@ -1790,65 +1793,110 @@ function defaultHtmlPage(
       )}
     </main>
   )
+  function outlineAction(item: ChromeItem, index?: number) {
+    const attributes = {
+      "data-docs-chrome-index": index,
+      "data-docs-visible-when": item.when ? JSON.stringify(item.when) : undefined,
+      hidden:
+        item.when && Object.entries(item.when).some(([name, value]) => reading[name] !== value),
+    }
+    const external = () => (
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M7 17 17 7M7 7h10v10" />
+      </svg>
+    )
+    if ("href" in item)
+      return (
+        <a {...attributes} href={item.href}>
+          {renderIcon(item.icon, navigationIcon)}
+          {item.label}
+        </a>
+      )
+    if (!("action" in item)) return null
+    if (item.action === "markdown" && outlineMarkdown)
+      return (
+        <a
+          {...attributes}
+          href={outlineMarkdown}
+          target="_blank"
+          rel="noreferrer"
+          data-docs-open-markdown
+        >
+          {labels.openAsMarkdown}
+          {external()}
+        </a>
+      )
+    if (item.action === "edit" && edit)
+      return (
+        <a {...attributes} class="edit" href={edit}>
+          {labels.editPage}
+          {external()}
+        </a>
+      )
+    if (item.action === "back-to-top" && outlineTop)
+      return (
+        <a
+          {...attributes}
+          class="back-to-top"
+          href="#"
+          data-docs-scroll-top-action
+          data-docs-scroll-to-top={scrollToTop}
+          inert={scrollToTop !== "on"}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V6m-5 5 5-5 5 5" />
+          </svg>
+          {labels.backToTop}
+        </a>
+      )
+    if (
+      (item.action === "copy" || item.action === "chatgpt" || item.action === "claude") &&
+      outlineMarkdown &&
+      !document.access
+    )
+      return (
+        <div {...attributes}>
+          <PageActions
+            document={document}
+            locale={pageLocale}
+            labels={labels}
+            options={{
+              placement: "outline",
+              markdown: () => outlineMarkdown,
+              url: site.root,
+              targets: [item.action],
+            }}
+          />
+        </div>
+      )
+    return null
+  }
   const outlineActions = () =>
     hasOutlineActions && (
       <div class="outline-actions">
         <Slot name="outline.actions">
           <OutlineActions {...region}>
-            {outlineMarkdown && (
-              <a href={outlineMarkdown} target="_blank" rel="noreferrer" data-docs-open-markdown>
-                {labels.openAsMarkdown}
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  aria-hidden="true"
-                >
-                  <path d="M7 17 17 7M7 7h10v10" />
-                </svg>
-              </a>
-            )}
-            {edit && (
-              <a class="edit" href={edit}>
-                {labels.editPage}
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  aria-hidden="true"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M7 7h10v10" />
-                </svg>
-              </a>
-            )}
-            {outlineTop && (
-              <a
-                class="back-to-top"
-                href="#"
-                data-docs-scroll-top-action
-                data-docs-scroll-to-top={scrollToTop}
-                inert={scrollToTop !== "on"}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  aria-hidden="true"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V6m-5 5 5-5 5 5" />
-                </svg>
-                {labels.backToTop}
-              </a>
-            )}
+            {authoredOutlineActions
+              ? authoredOutlineActions.map(outlineAction)
+              : (["markdown", "edit", "back-to-top"] as const).map((action) =>
+                  outlineAction({ action }),
+                )}
           </OutlineActions>
         </Slot>
       </div>
@@ -2104,6 +2152,7 @@ function defaultHtmlPage(
         dir={direction}
         data-docs-root="/"
         data-docs-islands-site={islandsSite ? "" : undefined}
+        data-docs-chrome-layout={islandsSite ? "" : undefined}
         data-docs-islands-theme={islands ? "" : undefined}
         data-docs-ui-motion-off={site.motion === false ? "" : undefined}
         {...themeChromeAttributes(chrome)}
