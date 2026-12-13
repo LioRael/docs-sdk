@@ -70,6 +70,7 @@ packages/core/src/source.ts
   s_8d22b912977cb2::t_cbf94d9ba4a53a 17
 apps/web/content/pages/reference/@locale=zh-CN/api.data.json
   s_8d22b912977cb2::t_afea62d787a218 19922,19997-20269
+  s_8d22b912977cb2::t_687c65d05ccc22 19996
 apps/web/content/pages/reference/@locale=zh-CN/diagnostics.md
   s_8d22b912977cb2::t_c348855dc9a352 145-147,293
 apps/web/content/pages/sdk/sources.md
