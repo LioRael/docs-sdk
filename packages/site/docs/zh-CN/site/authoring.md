@@ -16,7 +16,7 @@
 
 ## 从搜索和公开页面中隐藏草稿
 
-在 Markdown 或 MDX 文件开头添加 `draft: true`，本地预览仍可访问。
+在 Markdown 或 MDX 文件开头添加 `draft: true`，即可在公开构建和搜索中隐藏该页面，本地预览仍可访问。
 
 ```md
 ---

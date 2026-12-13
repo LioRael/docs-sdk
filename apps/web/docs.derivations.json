@@ -1054,7 +1054,7 @@
         "variant": "document:site/authoring@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "8c39debe520fa10572087a175498b6d2f6374518089c8a4485f59fa93afac339"
+        "revision": "eeb83c757922e015dd728c9091baee3a5ffeb32cd1a4ac2c6abf7d165ee2e870"
       }
     },
     "document:site/composition@locale=zh-CN": {
