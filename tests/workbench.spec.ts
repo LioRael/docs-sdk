@@ -229,6 +229,7 @@ test("DevTools previews the selected theme and header in place until Save", asyn
       await page.setViewportSize({ width, height: 800 })
       await expect(pane).toHaveCSS("overflow-y", "auto")
       const dock = page.locator(".docs-dev-dock")
+      await expect(dock).toHaveCSS("border-radius", "14px")
       const footer = page.locator("body > .site-footer")
       await expect
         .poll(async () => {
@@ -291,6 +292,9 @@ test("DevTools previews the selected theme and header in place until Save", asyn
     const bottomArrow = bottomNavigation.locator(".pager-arrow")
     await expect(bottomArrow).toBeVisible()
     const theme = page.getByRole("combobox", { name: "Switch theme" })
+    await expect(theme).toHaveCSS("width", "30px")
+    await expect(theme.locator("svg")).toBeVisible()
+    await expect(theme.locator('[data-slot="select-value"]')).toBeHidden()
     await theme.click()
     await expect(page.getByRole("option", { name: "Fumadocs", exact: true })).toHaveCount(0)
     await page.getByRole("option", { name: "UISDK", exact: true }).click()
@@ -547,7 +551,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await expect(title).toHaveText("First page")
     await expect(description).toHaveText("Original intro")
     expect(await geometry()).toEqual(beforeEdit)
-    await expect(page.getByRole("button", { name: "Close", exact: true })).toBeFocused()
+    await expect(page.getByRole("button", { name: "Exit Edit mode", exact: true })).toBeFocused()
     const paragraphAtStart = page.locator(".prose p", { hasText: "First paragraph." })
     const point = await paragraphAtStart.evaluate((node) => {
       const range = document.createRange()
@@ -1484,46 +1488,168 @@ test("the DevTools dock morphs into page editing controls and back", async ({ pa
   await writingFixture(page, info, "Start here.", async () => {
     const dock = page.locator(".docs-dev-dock")
     const editor = dock.getByRole("region", { name: "Edit page" })
-    const close = editor.getByRole("button", { name: "Close", exact: true })
+    const close = editor.getByRole("button", { name: "Exit Edit mode", exact: true })
     const grip = dock.getByRole("button", { name: "Move toolbar with arrow keys or drag" })
     await expect(dock).toHaveAttribute("data-editing", "")
-    await expect(editor.getByRole("button", { name: "Save page" })).toBeInViewport()
+    await expect(dock).toHaveCSS("border-radius", "16px")
+    const save = editor.getByRole("button", { name: "Save page" })
+    await expect(save).toBeInViewport()
+    await expect(save).toBeDisabled()
     await expect(page.getByRole("toolbar", { name: "Docs DevTools", exact: true })).toBeHidden()
 
-    const dockResize = () =>
-      dock.evaluate((frame) => {
-        return new Promise<string>((resolve) => {
-          const timer = window.setTimeout(() => {
-            frame.removeEventListener("transitionrun", detect)
-            resolve("none")
-          }, 1500)
-          const detect = (event: Event) => {
-            const { propertyName } = event as TransitionEvent
-            if (event.target !== frame || !["inline-size", "width"].includes(propertyName)) return
-            window.clearTimeout(timer)
-            frame.removeEventListener("transitionrun", detect)
-            resolve(propertyName)
-          }
-          frame.addEventListener("transitionrun", detect)
-        })
+    const dockResize = async () => {
+      await dock.evaluate((frame) => {
+        frame.removeAttribute("data-test-handoff")
+        const detect = (event: Event) => {
+          const { propertyName } = event as TransitionEvent
+          if (event.target !== frame || !["inline-size", "width"].includes(propertyName)) return
+          frame.removeEventListener("transitionrun", detect)
+          const tools = frame.querySelector(".docs-dev-expanded")!
+          const editor = frame.querySelector(".docs-dev-editor-host")!
+          requestAnimationFrame(() => {
+            const opacity =
+              Number(getComputedStyle(tools).opacity) + Number(getComputedStyle(editor).opacity)
+            const offset = Math.abs(
+              tools.getBoundingClientRect().left - editor.getBoundingClientRect().left,
+            )
+            frame.setAttribute("data-test-handoff", `${opacity} ${offset}`)
+          })
+        }
+        frame.addEventListener("transitionrun", detect)
       })
+      return async () => {
+        await expect(dock).toHaveAttribute("data-test-handoff", /.+/)
+        const [opacity, offset] = (await dock.getAttribute("data-test-handoff"))!
+          .split(" ")
+          .map(Number)
+        expect(opacity).toBeCloseTo(1, 2)
+        expect(offset).toBeLessThan(1)
+      }
+    }
     const edit = dock.getByRole("button", { name: "Edit page", exact: true })
+    const currentAppearance = (button: typeof edit) =>
+      button.evaluate(async (node) => {
+        await Promise.allSettled(node.getAnimations().map((animation) => animation.finished))
+        const { backgroundColor, borderRadius, boxShadow } = getComputedStyle(node)
+        return { backgroundColor, borderRadius, boxShadow }
+      })
 
-    const exitMotion = dockResize()
+    const exitMotion = await dockResize()
     await close.click()
-    expect(await exitMotion).toMatch(/inline-size|width/)
+    await exitMotion()
     await expect(edit).toBeFocused()
     await expect(editor).toBeHidden()
     await expect(page.getByRole("textbox", { name: "Edit document" })).toHaveCount(0)
-    const enterMotion = dockResize()
-    await edit.click()
-    expect(await enterMotion).toMatch(/inline-size|width/)
+    let release!: () => void
+    const delayed = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(
+      "**/__docs/workbench/inline-source",
+      async (request) => {
+        await delayed
+        await request.continue()
+      },
+      { times: 1 },
+    )
+    const requested = page.waitForRequest("**/__docs/workbench/inline-source")
+    let enterMotion
+    try {
+      await edit.click()
+      await requested
+      await expect(dock).not.toHaveAttribute("data-editing", "")
+      enterMotion = await dockResize()
+    } finally {
+      release()
+    }
+    await enterMotion()
     await expect(editor).toBeVisible()
     await expect(close).toBeFocused()
+    await expect(close).toHaveAttribute("data-active", "")
 
     await page.emulateMedia({ reducedMotion: "reduce" })
-    for (const width of [1440, 390, 320]) {
+    let desktopToolbarWidth = 0
+    for (const width of [1440, 390, 320, 280]) {
       await page.setViewportSize({ width, height: 800 })
+      await close.click()
+      const expanded = dock.locator(".docs-dev-expanded")
+      await expect(edit).toHaveCSS("border-radius", "10px")
+      let currentStyle: Awaited<ReturnType<typeof currentAppearance>> | undefined
+      await expect(edit).toBeFocused()
+      await expect
+        .poll(() =>
+          expanded.evaluate((panel) => {
+            const frame = panel.parentElement!.getBoundingClientRect()
+            const viewport = document.documentElement.clientWidth
+            return (
+              frame.left >= 0 &&
+              frame.right <= viewport &&
+              Array.from(panel.querySelectorAll("button")).every((button) => {
+                const rect = button.getBoundingClientRect()
+                return (
+                  rect.left >= frame.left &&
+                  rect.right <= frame.right &&
+                  rect.top >= frame.top &&
+                  rect.bottom <= frame.bottom
+                )
+              })
+            )
+          }),
+        )
+        .toBe(true)
+      const toolbarWidth = (await expanded.boundingBox())!.width
+      if (width === 1440) desktopToolbarWidth = toolbarWidth
+      else if (width >= 320) expect(toolbarWidth).toBeCloseTo(desktopToolbarWidth, 1)
+      const config = expanded.getByRole("button", { name: "Config", exact: true })
+      await expect(config).toHaveCSS("width", "30px")
+      await expect(config.locator("svg")).toBeVisible()
+      if (width === 320) {
+        const themeSettings = expanded.getByRole("button", { name: "Theme", exact: true })
+        await config.hover()
+        const configHint = page.getByRole("tooltip").filter({ hasText: "Site configuration" })
+        await expect(configHint).toBeVisible()
+        const configBox = (await config.boundingBox())!
+        const themeBox = (await themeSettings.boundingBox())!
+        await page.mouse.move(
+          (configBox.x + configBox.width + themeBox.x) / 2,
+          configBox.y + configBox.height / 2,
+        )
+        await expect(configHint).toBeVisible()
+        await themeSettings.hover()
+        const adjacentHint = page.getByRole("tooltip").filter({ hasText: "Theme settings" })
+        await expect(adjacentHint).toHaveAttribute("data-instant", "")
+        await expect(configHint).toBeHidden()
+        await themeSettings.click()
+        await expect(themeSettings).toHaveAttribute("data-current", "")
+        await expect(page.getByRole("dialog", { name: "Theme", exact: true })).toHaveCSS(
+          "border-radius",
+          "14px",
+        )
+        currentStyle = await currentAppearance(themeSettings)
+        await page.getByRole("button", { name: "Close DevTools settings" }).click()
+
+        await expanded.getByRole("button", { name: "Toolbar preferences" }).click()
+        const preferences = page.locator(".docs-dev-preferences")
+        await expect(preferences).toHaveCSS("border-radius", "15px")
+        await expect(
+          preferences.getByRole("menuitemcheckbox", { name: "Always show toolbar" }),
+        ).toHaveCSS("border-radius", "10px")
+        await page.keyboard.press("Escape")
+
+        const theme = expanded.getByRole("combobox", { name: "Switch theme" })
+        await expect(theme).toHaveCSS("width", "30px")
+        await expect(theme.locator("svg")).toBeVisible()
+        await theme.hover()
+        const hint = page.getByRole("tooltip").filter({ hasText: "Switch theme preset" })
+        await expect(hint).toBeVisible()
+        await expect(hint).toContainText("Islands")
+        await expect(hint).toBeInViewport({ ratio: 1 })
+        await theme.click()
+        await expect(hint).toBeHidden()
+        await expect(page.getByRole("option", { name: "Islands", exact: true })).toBeVisible()
+        await page.keyboard.press("Escape")
+      }
+      await edit.click()
       await expect
         .poll(async () => {
           const [editorBox, dockBox] = await Promise.all([editor.boundingBox(), dock.boundingBox()])
@@ -1537,6 +1663,23 @@ test("the DevTools dock morphs into page editing controls and back", async ({ pa
           )
         })
         .toBe(true)
+      await expect(editor.getByRole("button", { name: "Save page" })).toBeInViewport()
+      if (width === 320) {
+        const cjk = editor.getByRole("button", { name: "CJK typography" })
+        await expect(close).toBeFocused()
+        await cjk.focus()
+        await cjk.hover()
+        const hint = page.getByRole("tooltip").filter({ hasText: "Full-width punctuation" })
+        await expect(hint).toBeVisible()
+        await expect(hint).toBeInViewport({ ratio: 1 })
+        await expect(cjk).toHaveAccessibleDescription(/Full-width punctuation/)
+        await page.keyboard.press("Escape")
+        await expect(hint).toBeHidden()
+        await expect(cjk).toBeFocused()
+        await cjk.press("Space")
+        await expect(cjk).toHaveAttribute("aria-pressed", "true")
+        expect(await currentAppearance(cjk)).toEqual(currentStyle)
+      }
       const original = (await dock.boundingBox())!
       await grip.press("ArrowUp")
       await expect(dock).toHaveAttribute("data-dock", "2")
@@ -3869,7 +4012,7 @@ test("DevTools edits a highlighted fence in place and keeps pasted fences inside
     await expect(code.locator("[data-docs-token]").first()).toBeVisible()
     await page
       .locator(".docs-dev-page-editor")
-      .getByRole("button", { name: "Close", exact: true })
+      .getByRole("button", { name: "Exit Edit mode", exact: true })
       .click()
     await expect(blocks.first()).not.toHaveAttribute("data-docs-editor-field")
     expect(await code.innerHTML()).toBe(before)

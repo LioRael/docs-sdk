@@ -43,6 +43,7 @@ import {
 } from "@ui-sdk/solid/menu"
 import { Input } from "@ui-sdk/solid/input"
 import { Textarea } from "@ui-sdk/solid/textarea"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip"
 import { Toolbar, ToolbarButton } from "@ui-sdk/solid/toolbar"
 
 type Fields = { values: Record<string, string>; editable: string[] }
@@ -432,14 +433,26 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   }
 
   function measureEditor() {
-    const { offsetWidth, offsetHeight } = editorHost
-    frame.style.setProperty("--dev-editor-width", `${offsetWidth}px`)
-    frame.style.setProperty("--dev-editor-height", `${offsetHeight}px`)
+    const { width, height } = editorHost.getBoundingClientRect()
+    frame.style.setProperty("--dev-editor-width", `${width}px`)
+    frame.style.setProperty("--dev-editor-height", `${height}px`)
+  }
+
+  function showEditor() {
+    setView(undefined)
+    frame.dataset.editHandoff = ""
+    measureEditor()
+    setEditingPage(true)
+    queueMicrotask(() => {
+      if (!untrack(editingPage) || toolbarDisposed) return
+      editorHost
+        .querySelector<HTMLElement>("[data-docs-finish-edit]")
+        ?.focus({ preventScroll: true })
+    })
   }
 
   function leaveEditMode() {
     const ending = disposePageEditor
-    resizeDock()
     setEditingPage(false)
     queueMicrotask(() => {
       if (toolbarDisposed || disposePageEditor !== ending) return
@@ -447,21 +460,20 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       control?.focus({ preventScroll: true })
       // Keep the outgoing controls painted for the crossfade. They are already inert.
       const finish = () => {
-        if (disposePageEditor !== ending) return
+        if (disposePageEditor !== ending || untrack(editingPage)) return
         disposePageEditor = undefined
         ending?.()
+        delete frame.dataset.editHandoff
       }
-      const fade = editorHost.getAnimations()[0]
-      if (fade) void fade.finished.then(finish, finish)
-      else finish()
+      const motion = [...editorHost.getAnimations(), ...frame.getAnimations()]
+      void Promise.allSettled(motion.map(({ finished }) => finished)).then(finish)
     })
   }
   async function editPage() {
     if (editingPage() || loadingEditor()) return
     if (disposePageEditor) {
-      const ending = disposePageEditor
-      disposePageEditor = undefined
-      ending()
+      showEditor()
+      return
     }
     setEditorError("")
     setLoadingEditor(true)
@@ -487,30 +499,38 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
             close: () => void,
             host: HTMLElement,
             refreshSidebar: (route: string) => void,
+            ready: () => void,
           ): (() => void) | undefined
         }>,
         stylesheet,
       ])
       if (toolbarDisposed || !editorHost || location.href !== locationAtLaunch) return
-      setView(undefined)
-      disposePageEditor = editor.openPageEditor(request, leaveEditMode, editorHost, (route) => {
-        try {
-          sessionStorage.setItem(resumeEditorKey, route)
-        } catch {}
-        if (route === location.pathname) location.reload()
-        else location.assign(route)
+      let ready!: () => void
+      const settled = new Promise<void>((resolve) => {
+        ready = resolve
       })
-      if (disposePageEditor) {
-        measureEditor()
-        resizeDock()
-        setEditingPage(true)
-        queueMicrotask(() => {
-          if (!untrack(editingPage) || toolbarDisposed) return
-          editorHost
-            .querySelector<HTMLElement>("[data-docs-finish-edit]")
-            ?.focus({ preventScroll: true })
-        })
+      disposePageEditor = editor.openPageEditor(
+        request,
+        leaveEditMode,
+        editorHost,
+        (route) => {
+          try {
+            sessionStorage.setItem(resumeEditorKey, route)
+          } catch {}
+          if (route === location.pathname) location.reload()
+          else location.assign(route)
+        },
+        ready,
+      )
+      if (!disposePageEditor) return
+      await settled
+      if (toolbarDisposed || !disposePageEditor) return
+      if (location.href !== locationAtLaunch) {
+        disposePageEditor()
+        disposePageEditor = undefined
+        return
       }
+      showEditor()
     } catch (cause) {
       style?.remove()
       if (!toolbarDisposed) {
@@ -587,6 +607,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       ? viewport!.height
       : Math.min(viewport?.height ?? window.innerHeight, window.innerHeight)
     const edge = width > 760 ? 24 : 12
+    frame.style.setProperty("--dev-dock-available", `${Math.max(44, width - 2 * edge)}px`)
     const { width: w, height: h } = frame.getBoundingClientRect()
     const columns = [left + edge, left + (width - w) / 2, left + width - w - edge]
     const bottom = top + height
@@ -762,23 +783,19 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
         place()
       })
     }
-    const measure = new ResizeObserver(([entry]) => {
-      if (entry)
-        frame.style.setProperty(
-          "--dev-expanded-width",
-          `${entry.target.getBoundingClientRect().width}px`,
-        )
-    })
+    function measureExpanded() {
+      const { width, height } = expandedPanel.getBoundingClientRect()
+      frame.style.setProperty("--dev-expanded-width", `${width}px`)
+      frame.style.setProperty("--dev-expanded-height", `${height}px`)
+    }
+    const measure = new ResizeObserver(measureExpanded)
     window.addEventListener("resize", place)
     window.addEventListener("scroll", onScroll, { passive: true })
     window.addEventListener("docs:preview-settled", place)
     window.visualViewport?.addEventListener("resize", place)
     window.visualViewport?.addEventListener("scroll", place)
     window.addEventListener("docs:dev-build", buildStatus)
-    frame.style.setProperty(
-      "--dev-expanded-width",
-      `${expandedPanel.getBoundingClientRect().width}px`,
-    )
+    measureExpanded()
     measure.observe(expandedPanel)
     const measureEditing = new ResizeObserver(measureEditor)
     measureEditing.observe(editorHost)
@@ -1332,32 +1349,40 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
             delete event.currentTarget.dataset.resizing
         }}
       >
-        <Button
-          ref={(node) => {
-            launcher = node
-          }}
-          class="docs-dev-launch"
-          aria-label="Open Docs DevTools"
-          aria-hidden={dockOpen() ? "true" : undefined}
-          inert={dockOpen()}
-          onClick={(event) => {
-            if (event.detail === 0 || !draggedLauncher) toggle()
-          }}
-          onPointerDown={startDrag}
-          onKeyDown={moveByKey}
-        >
-          <Icon name="code" />
-        </Button>
-        <Button
-          class="docs-dev-grip"
-          aria-label="Move toolbar with arrow keys or drag"
-          aria-hidden={!dockOpen() ? "true" : undefined}
-          inert={!dockOpen()}
-          onPointerDown={startDrag}
-          onKeyDown={moveByKey}
-        >
-          <Icon name="grip" />
-        </Button>
+        <Tooltip type="description" closeDelay={120}>
+          <Button
+            render={(trigger) => <TooltipTrigger {...trigger} />}
+            ref={(node) => {
+              launcher = node
+            }}
+            class="docs-dev-launch"
+            aria-label="Open Docs DevTools"
+            aria-hidden={dockOpen() ? "true" : undefined}
+            inert={dockOpen()}
+            onClick={(event) => {
+              if (event.detail === 0 || !draggedLauncher) toggle()
+            }}
+            onPointerDown={startDrag}
+            onKeyDown={moveByKey}
+          >
+            <Icon name="code" />
+          </Button>
+          <TooltipContent sideOffset={8}>Open Docs DevTools</TooltipContent>
+        </Tooltip>
+        <Tooltip type="description" closeDelay={120}>
+          <Button
+            render={(trigger) => <TooltipTrigger {...trigger} />}
+            class="docs-dev-grip"
+            aria-label="Move toolbar with arrow keys or drag"
+            aria-hidden={!dockOpen() ? "true" : undefined}
+            inert={!dockOpen()}
+            onPointerDown={startDrag}
+            onKeyDown={moveByKey}
+          >
+            <Icon name="grip" />
+          </Button>
+          <TooltipContent sideOffset={8}>Drag to move · Use the arrow keys to dock</TooltipContent>
+        </Tooltip>
         <div
           ref={(node) => {
             expandedPanel = node
@@ -1366,65 +1391,98 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
           aria-hidden={!expanded() || editingPage() ? "true" : undefined}
           inert={!expanded() || editingPage()}
         >
-          <Toolbar aria-label="Docs DevTools" class="docs-dev-actions">
-            <ToolbarButton
-              data-current={view() === "configuration" || view() === "source" || undefined}
-              onClick={(event) => open("configuration", event.currentTarget)}
-            >
-              <Icon name="settings" /> <span>Config</span>
-            </ToolbarButton>
-            <ToolbarButton
-              ref={(node) => {
-                themeButton = node
-              }}
-              data-current={view() === "theme" || undefined}
-              onClick={(event) => open("theme", event.currentTarget)}
-            >
-              <Icon name="theme" /> <span>Theme</span>
-            </ToolbarButton>
-            <Show when={props.canEditPage}>
-              <ToolbarButton
+          <Show when={props.canEditPage}>
+            <Tooltip type="description" closeDelay={120}>
+              <Button
+                render={(trigger) => <TooltipTrigger {...trigger} />}
                 ref={(node) => {
                   editButton = node
                 }}
+                class="docs-dev-mode"
+                aria-label={loadingEditor() ? "Loading editor…" : "Edit page"}
+                aria-busy={loadingEditor() ? "true" : undefined}
                 aria-disabled={loadingEditor() ? "true" : undefined}
-                title={editorError() || undefined}
                 onClick={() => void editPage()}
               >
-                <Icon name="code" />{" "}
-                <span>{loadingEditor() ? "Loading editor…" : "Edit page"}</span>
-              </ToolbarButton>
-            </Show>
-            <Show when={props.canInspect}>
+                <span class="docs-dev-mode-indicator" aria-hidden="true" />
+                Edit
+              </Button>
+              <TooltipContent sideOffset={8}>{editorError() || "Edit page"}</TooltipContent>
+            </Tooltip>
+          </Show>
+          <Toolbar aria-label="Docs DevTools" class="docs-dev-actions">
+            <Tooltip type="description" closeDelay={120}>
               <ToolbarButton
-                class="docs-dev-inspect-icon"
-                data-current={view() === "inspection" || undefined}
-                onClick={(event) => void openInspection(event.currentTarget)}
-                aria-label="Inspect this page"
-                title="Inspect this page"
+                render={(trigger) => <TooltipTrigger {...trigger} />}
+                aria-label="Config"
+                data-current={view() === "configuration" || view() === "source" || undefined}
+                onClick={(event) => open("configuration", event.currentTarget)}
               >
-                <Icon name="inspect" />
+                <Icon name="settings" />
               </ToolbarButton>
+              <TooltipContent sideOffset={8}>Site configuration</TooltipContent>
+            </Tooltip>
+            <Tooltip type="description" closeDelay={120}>
+              <ToolbarButton
+                render={(trigger) => <TooltipTrigger {...trigger} />}
+                aria-label="Theme"
+                ref={(node) => {
+                  themeButton = node
+                }}
+                data-current={view() === "theme" || undefined}
+                onClick={(event) => open("theme", event.currentTarget)}
+              >
+                <Icon name="theme" />
+              </ToolbarButton>
+              <TooltipContent sideOffset={8}>Theme settings</TooltipContent>
+            </Tooltip>
+            <Show when={props.canInspect}>
+              <Tooltip type="description" closeDelay={120}>
+                <ToolbarButton
+                  render={(trigger) => <TooltipTrigger {...trigger} />}
+                  class="docs-dev-inspect-icon"
+                  data-current={view() === "inspection" || undefined}
+                  onClick={(event) => void openInspection(event.currentTarget)}
+                  aria-label="Inspect this page"
+                >
+                  <Icon name="inspect" />
+                </ToolbarButton>
+                <TooltipContent sideOffset={8}>Inspect this page</TooltipContent>
+              </Tooltip>
             </Show>
           </Toolbar>
-          <span class="docs-dev-divider" aria-hidden="true" />
-          <Select
-            label="Switch theme"
-            items={themes}
-            value={activeTheme()}
-            onValueChange={(value) => setField("preset", value)}
-            disabled={busy()}
-            triggerClass="docs-dev-quick-theme"
-            popup={{
-              class: "docs-control-menu docs-dev-theme-menu",
-              side: dock() < 3 ? "bottom" : "top",
-              sideOffset: 6,
-            }}
-          />
+          <Tooltip type="description" closeDelay={120}>
+            <Select
+              renderTrigger={(trigger) => <TooltipTrigger {...trigger} />}
+              label="Switch theme"
+              items={themes}
+              value={activeTheme()}
+              onValueChange={(value) => setField("preset", value)}
+              disabled={busy()}
+              triggerClass="docs-dev-quick-theme"
+              leading={<Icon name="layout" />}
+              popup={{
+                class: "docs-control-menu docs-dev-theme-menu",
+                side: dock() < 3 ? "bottom" : "top",
+                sideOffset: 6,
+              }}
+            />
+            <TooltipContent sideOffset={8}>
+              Switch theme preset ·{" "}
+              {themes.find((theme) => theme.value === activeTheme())?.label ?? activeTheme()}
+            </TooltipContent>
+          </Tooltip>
           <Menu>
-            <MenuTrigger aria-label="Toolbar preferences" class="docs-dev-icon">
-              <Icon name="more" />
-            </MenuTrigger>
+            <Tooltip type="description" closeDelay={120}>
+              <MenuTrigger
+                render={(trigger) => <TooltipTrigger {...trigger} />}
+                aria-label="Toolbar preferences"
+                class="docs-dev-icon"
+              >
+                <Icon name="more" />
+              </MenuTrigger>
+              <TooltipContent sideOffset={8}>Toolbar preferences</TooltipContent>
+            </Tooltip>
             <MenuContent
               class="docs-control-menu docs-dev-preferences"
               side={dock() < 3 ? "bottom" : "top"}
@@ -1486,14 +1544,18 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
               </MenuItem>
             </MenuContent>
           </Menu>
-          <Button
-            class="docs-dev-icon"
-            aria-label="Collapse DevTools"
-            disabled={pinned()}
-            onClick={toggle}
-          >
-            <Icon name="minus" />
-          </Button>
+          <Tooltip type="description" closeDelay={120}>
+            <Button
+              render={(trigger) => <TooltipTrigger {...trigger} />}
+              class="docs-dev-icon"
+              aria-label="Collapse DevTools"
+              disabled={pinned()}
+              onClick={toggle}
+            >
+              <Icon name="minus" />
+            </Button>
+            <TooltipContent sideOffset={8}>Collapse DevTools</TooltipContent>
+          </Tooltip>
         </div>
         <div
           ref={(node) => {

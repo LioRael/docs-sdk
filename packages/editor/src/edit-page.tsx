@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipShortcut } from "@ui-sdk/solid/tooltip"
 import { TableBar } from "./table-bar.tsx"
 import { mountMediaFields } from "./media-fields.tsx"
 import { FormatBar } from "./format-bar.tsx"
@@ -18,6 +19,7 @@ export function openPageEditor(
   close: () => void,
   host: HTMLElement,
   refreshSidebar = (route: string) => location.assign(route),
+  ready?: () => void,
 ) {
   const main = document.querySelector<HTMLElement>("#main")
   if (!main) return
@@ -32,6 +34,12 @@ export function openPageEditor(
   container.className = "docs-dev-page-edit"
   host.append(container)
   const dirty = { current: () => false }
+  let notify = ready
+  function notifyReady() {
+    const complete = notify
+    notify = undefined
+    complete?.()
+  }
   let deferred = false
   const guard = new AbortController()
   const { signal } = guard
@@ -71,6 +79,7 @@ export function openPageEditor(
         route={route}
         dirty={dirty}
         refreshSidebar={refreshSidebar}
+        ready={notifyReady}
         close={close}
         finish={(reload) => {
           if (reload || deferred) {
@@ -88,6 +97,7 @@ export function openPageEditor(
     guard.abort()
     dispose()
     container.remove()
+    notifyReady()
   }
 }
 
@@ -98,6 +108,7 @@ function PageEditor(props: {
   dirty: { current: () => boolean }
   close(): void
   refreshSidebar(route: string): void
+  ready?(): void
   finish(reload?: boolean): void
 }) {
   const [source, setSource] = createSignal<EditSource>()
@@ -135,30 +146,33 @@ function PageEditor(props: {
   const loadSource = untrack(() =>
     props.request<EditSource>("inline-source", { route: props.route }),
   )
-  void loadSource.then((current) => {
-    if (closed) return
-    media = mountMediaFields(props.article, current, busy)
-    surface = mountDocumentSurface(props.article, current, {
-      mediaChanges: media?.changes,
-      change: setDirty,
-      notice: setStatus,
-      busy,
-      formatState(state) {
-        setFormats(state)
-        toolbar?.schedule()
-      },
-    })
-    if (surface) {
-      caret = mountIslandsCaret(props.article, setTypewriter)
-      disposeHeadingDecoration = mountEditingHeadingDecoration(props.article, () => {
-        caret?.reposition()
-        toolbar?.schedule()
+  void loadSource
+    .then((current) => {
+      if (closed) return
+      media = mountMediaFields(props.article, current, busy)
+      surface = mountDocumentSurface(props.article, current, {
+        mediaChanges: media?.changes,
+        change: setDirty,
+        notice: setStatus,
+        busy,
+        formatState(state) {
+          setFormats(state)
+          toolbar?.schedule()
+        },
       })
-    }
-    setEditable(!!surface)
-    setSource(current)
-    setStatus("")
-  }, failure)
+      if (surface) {
+        caret = mountIslandsCaret(props.article, setTypewriter)
+        disposeHeadingDecoration = mountEditingHeadingDecoration(props.article, () => {
+          caret?.reposition()
+          toolbar?.schedule()
+        })
+      }
+      setEditable(!!surface)
+      setSource(current)
+      setStatus("")
+    })
+    .catch(failure)
+    .finally(() => props.ready?.())
 
   async function save() {
     const current = source()
@@ -257,48 +271,75 @@ function PageEditor(props: {
         <p class="docs-dev-page-edit-notice">Press Enter after the title to start writing.</p>
       </Show>
       <div class="docs-dev-page-edit-actions">
-        <Show when={typewriter() !== undefined}>
+        <Tooltip type="description" closeDelay={120}>
           <Button
-            aria-label="Typewriter mode"
-            aria-pressed={typewriter() ? "true" : "false"}
-            title="Typewriter mode · Keep the current line centered"
+            render={(trigger) => <TooltipTrigger {...trigger} />}
+            class="docs-dev-mode"
+            data-active=""
+            data-docs-finish-edit=""
+            aria-label={isDirty() ? "Discard" : "Exit Edit mode"}
             disabled={busy()}
-            onPointerDown={(event) => {
-              if (event.button === 0) event.preventDefault()
-            }}
-            onClick={() => caret?.toggleTypewriter()}
+            onClick={() => props.finish(isDirty())}
           >
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-width="1.5"
-              fill="none"
-            >
-              <path d="M4 3h8M4 13h8" opacity=".55" />
-              <path d="M1 6.5 2.5 8 1 9.5M5 8h9" />
-            </svg>
+            <span class="docs-dev-mode-indicator" aria-hidden="true" />
+            {isDirty() ? "Discard" : "Edit"}
           </Button>
+          <TooltipContent sideOffset={8}>
+            {isDirty() ? "Discard changes and exit Edit mode" : "Exit Edit mode"}
+          </TooltipContent>
+        </Tooltip>
+        <Show when={typewriter() !== undefined}>
+          <Tooltip type="description" closeDelay={120}>
+            <Button
+              render={(trigger) => <TooltipTrigger {...trigger} />}
+              aria-label="Typewriter mode"
+              aria-pressed={typewriter() ? "true" : "false"}
+              disabled={busy()}
+              onPointerDown={(event) => {
+                if (event.button === 0) event.preventDefault()
+              }}
+              onClick={() => caret?.toggleTypewriter()}
+            >
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-width="1.5"
+                fill="none"
+              >
+                <path d="M4 3h8M4 13h8" opacity=".55" />
+                <path d="M1 6.5 2.5 8 1 9.5M5 8h9" />
+              </svg>
+            </Button>
+            <TooltipContent sideOffset={8}>
+              Typewriter mode · Keep the current line centered
+            </TooltipContent>
+          </Tooltip>
         </Show>
         <Show when={editable()}>
-          <Button
-            aria-label="CJK typography"
-            aria-pressed={cjk() ? "true" : "false"}
-            title="CJK typography · Use full-width punctuation and space mixed scripts"
-            disabled={busy()}
-            onPointerDown={(event) => {
-              if (event.button === 0) event.preventDefault()
-            }}
-            onClick={() => {
-              setCjk(props.article.toggleAttribute("data-docs-editor-cjk"))
-              caret?.reposition()
-            }}
-          >
-            <span aria-hidden="true">文</span>
-          </Button>
+          <Tooltip type="description" closeDelay={120}>
+            <Button
+              render={(trigger) => <TooltipTrigger {...trigger} />}
+              aria-label="CJK typography"
+              aria-pressed={cjk() ? "true" : "false"}
+              disabled={busy()}
+              onPointerDown={(event) => {
+                if (event.button === 0) event.preventDefault()
+              }}
+              onClick={() => {
+                setCjk(props.article.toggleAttribute("data-docs-editor-cjk"))
+                caret?.reposition()
+              }}
+            >
+              <span aria-hidden="true">文</span>
+            </Button>
+            <TooltipContent sideOffset={8}>
+              CJK typography · Full-width punctuation and spacing between scripts
+            </TooltipContent>
+          </Tooltip>
           <div
             ref={(element: HTMLDivElement) => {
               toolbar = selectionToolbar(props.article, element)
@@ -329,12 +370,20 @@ function PageEditor(props: {
             toggle={(kind) => surface?.toggleFormat(kind)}
           />
         </Show>
-        <Button data-docs-finish-edit="" disabled={busy()} onClick={() => props.finish(isDirty())}>
-          {isDirty() ? "Discard" : "Close"}
-        </Button>
-        <Button data-variant="solid" disabled={busy() || !isDirty()} onClick={() => void save()}>
-          Save page
-        </Button>
+        <Tooltip type="description" closeDelay={120} shortcut="mod+s">
+          <Button
+            render={(trigger) => <TooltipTrigger {...trigger} />}
+            aria-label="Save page"
+            data-variant="solid"
+            disabled={busy() || !isDirty()}
+            onClick={() => void save()}
+          >
+            Save
+          </Button>
+          <TooltipContent sideOffset={8}>
+            Save page <TooltipShortcut />
+          </TooltipContent>
+        </Tooltip>
       </div>
       <Show when={source()}>
         <SidebarEditor

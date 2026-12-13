@@ -2,7 +2,11 @@
   display: contents;
   --dev-dock-radius: 10px;
   --dev-dock-inset: 6px;
+  --dev-panel-radius: 12px;
+  --dev-grip-space: 27px;
   --dev-control-radius: 8px;
+  --dev-menu-inset: 6px;
+  --dev-menu-item-radius: 5px;
   --dev-surface: var(--docs-color-elevated, light-dark(#fff, #202321));
   --dev-control: var(--docs-color-surface, light-dark(#eeefec, #2b2f2d));
   --dev-hover: var(--docs-popup-hover, light-dark(#e4e7e1, #383d39));
@@ -20,6 +24,20 @@
     sans-serif;
 }
 
+:where(
+    html[data-docs-preset="default"]:not([data-docs-reader-theme="uisdk"]):is(
+        [data-docs-islands-site],
+        :has([data-docs-islands-shell])
+      )
+  )
+  .docs-dev-tools {
+  --dev-panel-radius: var(--docs-shape-panel-radius, 12px);
+  --dev-control-radius: var(--islands-control-radius, 8px);
+  --dev-dock-radius: calc(var(--dev-control-radius) + var(--dev-dock-inset));
+  --dev-menu-inset: 5px;
+  --dev-menu-item-radius: var(--docs-popup-item-radius, var(--dev-control-radius));
+}
+
 .docs-dev-tools button,
 .docs-dev-tools input,
 .docs-dev-tools textarea {
@@ -33,6 +51,24 @@
   outline-offset: 2px;
 }
 
+.docs-dev-tools [data-slot="tooltip-content"] {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-docs-motion-reduced])
+    .docs-dev-tools
+    [data-slot="tooltip-content"][data-open]:not([data-instant]) {
+    animation: docs-dev-tooltip-in 120ms ease-out;
+  }
+}
+
+@keyframes docs-dev-tooltip-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .docs-dev-dock {
   --dev-morph-duration: 0ms;
   --dev-snap-duration: 0ms;
@@ -42,8 +78,9 @@
   inset: 0 auto auto 0;
   block-size: 44px;
   inline-size: 44px;
+  max-inline-size: var(--dev-dock-available, calc(100dvw - 24px));
   overflow: clip;
-  border-radius: calc(var(--dev-dock-radius) + 2px);
+  border-radius: var(--dev-panel-radius);
   background: var(--dev-surface);
   box-shadow: var(--dev-shadow);
   font-family: system-ui, sans-serif;
@@ -57,6 +94,7 @@
 }
 .docs-dev-dock[data-expanded] {
   inline-size: var(--dev-expanded-width, 44px);
+  block-size: var(--dev-expanded-height, 44px);
   border-radius: var(--dev-dock-radius);
 }
 .docs-dev-dock[data-editing] {
@@ -64,7 +102,7 @@
   block-size: var(--dev-editor-height, 44px);
 }
 .docs-dev-dock[data-resizing],
-.docs-dev-dock[data-editing] {
+.docs-dev-dock[data-edit-handoff] {
   --dev-morph-duration: 245ms;
 }
 .docs-dev-editor-host,
@@ -88,12 +126,17 @@
   inset-block: auto 0;
 }
 .docs-dev-expanded {
+  box-sizing: border-box;
   display: flex;
-  block-size: 44px;
+  flex-wrap: wrap;
+  min-block-size: 44px;
+  block-size: max-content;
   align-items: center;
-  gap: 4px;
-  padding-inline: calc(var(--dev-dock-inset) + 32px) var(--dev-dock-inset);
+  gap: 2px;
+  padding-block: 5px;
+  padding-inline: calc(var(--dev-dock-inset) + var(--dev-grip-space)) var(--dev-dock-inset);
   inline-size: max-content;
+  max-inline-size: var(--dev-dock-available, calc(100dvw - 24px));
   opacity: 0;
   pointer-events: none;
   transition: opacity 175ms ease-out;
@@ -107,7 +150,7 @@
 .docs-dev-editor-host {
   box-sizing: border-box;
   inline-size: max-content;
-  max-inline-size: calc(100vw - 24px);
+  max-inline-size: var(--dev-dock-available, calc(100dvw - 24px));
   block-size: max-content;
   opacity: 0;
   pointer-events: none;
@@ -118,15 +161,18 @@
   pointer-events: auto;
   transition: opacity 155ms var(--dev-morph-ease) 40ms;
 }
-.docs-dev-dock[data-dock]:not([data-editing]):has(> .docs-dev-editor-host > .docs-dev-page-edit)
-  .docs-dev-expanded:not([inert]) {
-  opacity: 1;
-  transition: opacity 145ms var(--dev-morph-ease) 55ms;
-}
 .docs-dev-dock[data-editing][data-dock] .docs-dev-expanded {
   opacity: 0;
   pointer-events: none;
   transition: opacity 90ms var(--dev-morph-ease);
+}
+.docs-dev-dock[data-dock][data-edit-handoff] > :is(.docs-dev-expanded, .docs-dev-editor-host) {
+  inset: 0 auto auto 0;
+  translate: none;
+}
+.docs-dev-dock[data-dock][data-edit-handoff]
+  > :is(.docs-dev-expanded, .docs-dev-editor-host, button.docs-dev-launch) {
+  transition: opacity var(--dev-morph-duration) var(--dev-morph-ease);
 }
 .docs-dev-dock[data-dock] .docs-dev-expanded[inert] {
   pointer-events: none;
@@ -229,8 +275,15 @@
 .docs-dev-dock button {
   border-radius: var(--dev-control-radius);
 }
-.docs-dev-actions button[data-current] {
+.docs-dev-tools
+  :is(
+    .docs-dev-actions,
+    .docs-dev-page-edit-actions,
+    .docs-dev-edit-popover .docs-dev-editor-format
+  )
+  button:is([data-current], [aria-pressed="true"]) {
   background: var(--dev-control);
+  color: var(--dev-ink);
 }
 .docs-dev-dock button:active,
 .docs-dev-tabs button:active,
@@ -242,7 +295,7 @@
   touch-action: none;
 }
 .docs-dev-dock button.docs-dev-grip {
-  inline-size: 28px;
+  inline-size: 24px;
   min-block-size: 34px;
   padding-inline: 0;
   color: var(--dev-muted);
@@ -297,14 +350,14 @@
   .docs-dev-dock:is([data-dock="2"], [data-dock="5"]) {
     --dev-content-direction: 1;
   }
-  .docs-dev-dock[data-dock]:not([data-editing]) .docs-dev-expanded {
+  .docs-dev-dock[data-dock]:not([data-edit-handoff]) .docs-dev-expanded {
     opacity: clamp(0, calc((var(--dev-morph-progress) - 0.08) / 0.43), 1);
     transform: translateX(
       calc(12px * var(--dev-content-direction) * (1 - var(--dev-morph-progress)))
     );
     transition: none;
   }
-  .docs-dev-dock[data-dock]:not([data-editing]) button.docs-dev-launch {
+  .docs-dev-dock[data-dock]:not([data-edit-handoff]) button.docs-dev-launch {
     opacity: clamp(0, calc((0.36 - var(--dev-morph-progress)) / 0.26), 1);
     transition: color 120ms ease;
 
@@ -317,44 +370,74 @@
 .docs-dev-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+}
+.docs-dev-tools .docs-dev-dock button.docs-dev-mode {
+  padding-inline: 4px;
+  font-weight: 600;
+}
+.docs-dev-mode-indicator {
+  flex: none;
+  display: inline-grid;
+  align-items: center;
+  inline-size: 23px;
+  block-size: 14px;
+  padding-inline: 2px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--dev-hover);
+  transition: background-color 140ms ease;
+}
+.docs-dev-mode-indicator::before {
+  content: "";
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--dev-muted);
+  transition: translate 140ms var(--dev-morph-ease);
+}
+.docs-dev-mode[data-active] .docs-dev-mode-indicator {
+  background: var(--dev-accent);
+}
+.docs-dev-mode[data-active] .docs-dev-mode-indicator::before {
+  translate: 9px;
+  background: var(--dev-accent-text);
+}
+.docs-dev-mode[data-active]:dir(rtl) .docs-dev-mode-indicator::before {
+  translate: -9px;
+}
+.docs-dev-mode[aria-busy="true"] .docs-dev-mode-indicator {
+  opacity: 0.55;
 }
 .docs-dev-actions button {
-  min-inline-size: 0;
+  inline-size: 30px;
+  min-inline-size: 30px;
+  padding-inline: 0;
 }
 .docs-dev-dock button.docs-dev-inspect-icon {
-  inline-size: 32px;
-  min-inline-size: 32px;
-  padding: 0;
   color: var(--dev-ink);
 }
 .docs-dev-actions svg,
 .docs-dev-icon svg {
   color: var(--dev-muted);
 }
-.docs-dev-divider {
-  flex: none;
-  inline-size: 1px;
-  block-size: 19px;
-  background: var(--dev-border);
-}
 .docs-dev-dock button.docs-dev-icon {
   inline-size: 30px;
   padding: 0;
 }
 .docs-dev-dock button.docs-dev-quick-theme {
-  inline-size: 86px;
-  justify-content: space-between;
+  inline-size: fit-content;
+  min-inline-size: 30px;
+  padding-inline: 7px;
   background: var(--dev-control);
   color: var(--dev-ink);
 }
 .docs-dev-dock button.docs-dev-quick-theme:disabled {
   opacity: 1;
 }
-.docs-dev-quick-theme [data-slot="select-value"] {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.docs-dev-quick-theme [data-slot="select-value"],
+.docs-dev-quick-theme::after {
+  display: none;
 }
 
 :root[data-docs-preview-transition] .docs-dev-dock {
@@ -431,7 +514,7 @@
 }
 .docs-dev-tools
   .docs-control-menu:not(:where(.docs-control-menu--actions, .docs-control-menu--panel)) {
-  padding: 6px;
+  padding: var(--dev-menu-inset);
 }
 .docs-dev-tools
   .docs-control-menu:not(:where(.docs-control-menu--actions, .docs-control-menu--panel))
@@ -447,7 +530,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  border-radius: 5px;
+  border-radius: var(--dev-menu-item-radius);
+  corner-shape: var(--docs-menu-corner-shape, round);
 }
 .docs-dev-tools
   .docs-control-menu:not(:where(.docs-control-menu--actions, .docs-control-menu--panel))
@@ -506,7 +590,7 @@
   flex-direction: column;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--dev-panel-radius);
   container-type: inline-size;
   background: var(--dev-surface);
   color: var(--dev-ink);
@@ -830,34 +914,31 @@
   .docs-dev-editor [data-slot="select-trigger"]:hover {
     background: var(--dev-hover);
   }
-  .docs-dev-dock:not([data-dragging]) button:not(.docs-dev-launch):hover,
+  .docs-dev-dock:not([data-dragging])
+    button:hover:not(.docs-dev-launch, [data-current], [aria-pressed="true"]),
   .docs-dev-tabs button:not([data-selected]):hover,
   .docs-dev-heading button:hover,
   .docs-dev-footer button:not([data-variant="solid"]):hover {
     background: var(--dev-hover);
   }
 }
-@media (width < 432px) {
-  .docs-dev-actions button {
-    min-inline-size: 32px;
-  }
-  .docs-dev-actions button span {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
+@media (prefers-reduced-motion: reduce) {
+  .docs-dev-mode-indicator,
+  .docs-dev-mode-indicator::before {
+    transition: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .docs-dev-dock[data-editing],
+  .docs-dev-dock[data-edit-handoff],
   .docs-dev-dock[data-resizing] {
     --dev-morph-duration: 0ms;
   }
 
   .docs-dev-dock .docs-dev-editor-host,
   .docs-dev-dock[data-editing] .docs-dev-editor-host,
-  .docs-dev-dock[data-editing][data-dock] .docs-dev-expanded {
+  .docs-dev-dock[data-editing][data-dock] .docs-dev-expanded,
+  .docs-dev-dock[data-dock][data-edit-handoff]
+    > :is(.docs-dev-expanded, .docs-dev-editor-host, button.docs-dev-launch) {
     transition: none;
   }
 }
@@ -873,6 +954,8 @@
   .docs-dev-dock .docs-dev-editor-host,
   .docs-dev-dock[data-editing] .docs-dev-editor-host,
   .docs-dev-dock[data-editing][data-dock] .docs-dev-expanded,
+  .docs-dev-dock[data-dock][data-edit-handoff]
+    > :is(.docs-dev-expanded, .docs-dev-editor-host, button.docs-dev-launch),
   .docs-dev-dock .docs-dev-expanded,
   .docs-dev-dock[data-expanded] .docs-dev-expanded,
   .docs-dev-dock button.docs-dev-launch,

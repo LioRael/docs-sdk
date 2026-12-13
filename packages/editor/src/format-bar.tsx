@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipShortcut } from "@ui-sdk/solid/tooltip"
 import { Toolbar, ToolbarButton } from "@ui-sdk/solid/toolbar"
 import type { FormatAction, FormatState } from "./document-surface.ts"
 
@@ -29,33 +30,44 @@ export function FormatBar(props: {
         const icon = formats[kind]
         const key = "key" in icon ? icon.key : undefined
         return (
-          <ToolbarButton
-            aria-label={icon.label + (props.floating ? " selection" : "")}
-            aria-keyshortcuts={key && "Meta+" + key + " Control+" + key}
-            title={key ? icon.label + " (⌘" + key + " / Ctrl+" + key + ")" : icon.label}
-            aria-pressed={
-              props.state[kind] === "mixed" ? "mixed" : props.state[kind] ? "true" : "false"
-            }
-            disabled={props.busy || props.state[kind] === undefined}
-            onPointerDown={(event) => {
-              if (event.button === 0) event.preventDefault()
-            }}
-            onClick={() => props.toggle(kind)}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="17"
-              height="17"
-              stroke="currentColor"
-              fill="none"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width={kind === "bold" ? "3" : "2.15"}
+          <Tooltip type="description" closeDelay={120} shortcut={key && "mod+" + key.toLowerCase()}>
+            <ToolbarButton
+              render={(trigger) => <TooltipTrigger {...trigger} />}
+              aria-label={icon.label + (props.floating ? " selection" : "")}
+              aria-keyshortcuts={key && "Meta+" + key + " Control+" + key}
+              aria-pressed={
+                props.state[kind] === "mixed" ? "mixed" : props.state[kind] ? "true" : "false"
+              }
+              disabled={props.busy || props.state[kind] === undefined}
+              onPointerDown={(event) => {
+                if (event.button === 0) event.preventDefault()
+              }}
+              onClick={() => props.toggle(kind)}
             >
-              <path d={icon.path} transform={kind === "bold" ? "translate(1 0.5)" : undefined} />
-            </svg>
-          </ToolbarButton>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                stroke="currentColor"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width={kind === "bold" ? "3" : "2.15"}
+              >
+                <path d={icon.path} transform={kind === "bold" ? "translate(1 0.5)" : undefined} />
+              </svg>
+            </ToolbarButton>
+            <TooltipContent sideOffset={8}>
+              {icon.label}
+              {key && (
+                <>
+                  {" "}
+                  <TooltipShortcut />
+                </>
+              )}
+            </TooltipContent>
+          </Tooltip>
         )
       })}
     </Toolbar>
