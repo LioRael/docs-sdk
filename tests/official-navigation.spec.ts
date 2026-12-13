@@ -2223,17 +2223,20 @@ test("the official playground edits an isolated document and discards it without
   const sourceValue = await source.inputValue()
   const output = page.getByRole("region", { name: "Compiler output" })
   const panels = page.locator(".docs-playground > :is(aside, section)")
-  const bounds = await panels.evaluateAll((nodes) =>
-    nodes.map((node) => node.getBoundingClientRect().toJSON()),
-  )
+  const panelBounds = () =>
+    panels.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect()
+        return { x, y, width, height }
+      }),
+    )
+  const bounds = await panelBounds()
   await launch.click()
   await expect(article).toHaveAttribute("contenteditable", "true")
   expect(editorAssets.length).toBeGreaterThan(0)
   await expect(source).toBeVisible()
   await expect(output).toBeVisible()
-  expect(
-    await panels.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON())),
-  ).toEqual(bounds)
+  expect(await panelBounds()).toEqual(bounds)
   await expect(article.getByRole("heading", { name: "Counter guide" })).toBeVisible()
 
   const last = article.getByText("Keep writing here.", { exact: true })
