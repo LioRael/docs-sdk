@@ -484,6 +484,7 @@ function renderPage(
               ),
               chrome,
               reading,
+              presentation: assets.theme?.presentation,
               navigationPreset:
                 assets.theme?.navigationPreset ??
                 theme.navigationPreset ??

@@ -1,4 +1,6 @@
 export { resolveDocumentPresentation } from "@docs-sdk-dev/reader"
+import { mergePresentationItems, type PresentationItems } from "@docs-sdk-dev/reader"
+import type { ResolvedPresentationItem } from "./presentation.js"
 import type { Labels } from "./labels-runtime.js"
 import type { Document } from "@docs-sdk-dev/core"
 import type { PageModel, RuntimeVisibility } from "./runtime.js"
@@ -113,6 +115,10 @@ export type DocsArticleProps<Node> = Omit<ThemeRegionProps<Node>, "children"> & 
   regions: Pick<DocsRegions<Node>, "content"> &
     Partial<Pick<DocsRegions<Node>, "articleHeader" | "pagination">> & {
       reading?: () => Node
+      /** Default children of the article.before slot, such as presentation items. */
+      before?: () => Node
+      /** Default children of the article.after slot, such as presentation items. */
+      after?: () => Node
     }
 }
 
@@ -163,6 +169,23 @@ export interface DocsLayoutProps<Node> {
   regions: DocsRegions<Node>
 }
 
+/** What a theme receives to render one document presentation item. */
+export interface PresentationItemProps<Node> {
+  item: ResolvedPresentationItem
+  document: ThemeRegionProps<Node>["document"]
+  locale: string
+  labels?: Labels
+  /** The built-in rendering of the item, or the section it stands for. */
+  children: Node
+}
+
+/** Default item placements and renderers contributed by a theme or an extension theme layer. */
+export interface ThemePresentation<Node> {
+  items?: PresentationItems
+  /** Renderers by variant name or item ID. A variant name wins over an item ID. */
+  renderers?: Readonly<Record<string, (props: PresentationItemProps<Node>) => Node>>
+}
+
 /** The recorded verification of one example on a page, for a theme's ExampleStatus. */
 export interface ExampleStatusProps {
   /** The example's ID, as `defineExample` declared it. */
@@ -188,6 +211,8 @@ export type NativeDocsTheme<Node> = Partial<
     FullLayout?(props: DocsLayoutProps<Node>): Node
     EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
     chromeComponents?: Record<string, (props: ThemeRegionProps<Node>) => Node>
+    /** Place and render document presentation items such as related links, metadata and source details. */
+    presentation?: ThemePresentation<Node>
     /** Render a named icon from the current navigation placement. */
     NavigationIcon?: ((props: { name: string }) => Node) | null
     /** Rendered after each example whose verification a verifier recorded. The default theme shows nothing. */
@@ -280,6 +305,14 @@ export function composeNativeTheme<Node>(
   const theme = composeTheme<Node, NativeDocsTheme<Node>>(parent, specified)
   if (overrides.chromeComponents)
     theme.chromeComponents = { ...parent?.chromeComponents, ...overrides.chromeComponents }
+  if (overrides.presentation) {
+    const items = mergePresentationItems(parent?.presentation?.items, overrides.presentation.items)
+    const renderers = { ...parent?.presentation?.renderers, ...overrides.presentation.renderers }
+    theme.presentation = {
+      ...(items && { items }),
+      ...(Object.keys(renderers).length && { renderers }),
+    }
+  }
   if (overrides.slots)
     theme.slots = {
       ...parent?.slots,

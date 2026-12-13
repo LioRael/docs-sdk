@@ -72,6 +72,19 @@ export function metadataLabel(value: unknown) {
 }
 
 export { documentAnchorId } from "./anchor-navigation.js"
+export {
+  defaultPresentationItems,
+  presentationHref,
+  presentationLinkHost,
+  resolvePresentationLayout,
+  type PresentationContent,
+  type PresentationDocument,
+  type PresentationLayout,
+  type PresentationLink,
+  type PresentationProperty,
+  type PresentationValue,
+  type ResolvedPresentationItem,
+} from "./presentation.js"
 
 type PortablePage = Manifest["documents"][number]
 

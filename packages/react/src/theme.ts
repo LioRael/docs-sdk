@@ -45,13 +45,23 @@ export function DocsArticle({ theme, regions, ...region }: DocsArticleProps): Re
   return createElement(
     Fragment,
     null,
-    DocsRegion({ ...region, theme, select: { slot: "article.before" }, children: undefined }),
+    DocsRegion({
+      ...region,
+      theme,
+      select: { slot: "article.before" },
+      children: regions.before?.(),
+    }),
     regions.articleHeader?.(),
     DocsRegion({ ...region, theme, select: { slot: "article.actions" }, children: undefined }),
     regions.reading?.(),
     regions.content(),
     regions.pagination?.(),
-    DocsRegion({ ...region, theme, select: { slot: "article.after" }, children: undefined }),
+    DocsRegion({
+      ...region,
+      theme,
+      select: { slot: "article.after" },
+      children: regions.after?.(),
+    }),
   )
 }
 

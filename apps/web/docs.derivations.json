@@ -265,6 +265,14 @@
         "revision": "a2e65ca3a65007bb15614868ca6515a8cd0181c37047122478954c768010e4f8"
       }
     },
+    "document:framework/components/disclosure/segmented-control@locale=zh-CN": {
+      "document:framework/components/disclosure/segmented-control@locale=en": {
+        "variant": "document:framework/components/disclosure/segmented-control@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "a161ea6252ca137a801c64cd0657207c9a255983f1d41946e6c7a8e739afad75"
+      }
+    },
     "document:framework/components/disclosure/tabs@locale=zh-CN": {
       "document:framework/components/disclosure/tabs@locale=en": {
         "variant": "document:framework/components/disclosure/tabs@locale=en",
@@ -1014,7 +1022,7 @@
         "variant": "document:sdk/sources@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "73c327cadab373117548d456a17bddd976d03558443b81e2c6212ab7dbdce8f0"
+        "revision": "8d7d29b3f1ae63a50c1c9898a288c74bf107d249ced62a485a7e8da9cb3eee65"
       }
     },
     "document:sdk/upgrade-guide@locale=zh-CN": {
@@ -1118,7 +1126,7 @@
         "variant": "document:site/metadata@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "314600fe4e034a9d2af4b8393fd8a873c2ef96f566627c83d837a0d7fc4a5a41"
+        "revision": "da08dadc990e1bab52113a7d0bef45e96c1609f97f7277a37d9d5518887fad86"
       }
     },
     "document:site/navigation@locale=zh-CN": {
@@ -1137,6 +1145,14 @@
         "revision": "8e02f3216cf9c326928d4d46361fab99ad0313f67d673d2ef9c1ebd841ca4a00"
       }
     },
+    "document:site/presentation@locale=zh-CN": {
+      "document:site/presentation@locale=en": {
+        "variant": "document:site/presentation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "3ac9dff54f132efa284b36ca4eca27e022b49fdc56452b0094b82a7e23cf4eef"
+      }
+    },
     "document:site/search@locale=zh-CN": {
       "document:site/search@locale=en": {
         "variant": "document:site/search@locale=en",
@@ -1150,7 +1166,7 @@
         "variant": "document:site/skills@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "62b5ed803704c74e5bded84b510a8f6d4e72e93d723c8ea5aa35f97e92b5e2ce"
+        "revision": "feded30d9671e11b2efeb77d285683bbfc99c0c6a5f8a2fba06100445797703a"
       }
     },
     "document:site/tokens/reference@locale=zh-CN": {

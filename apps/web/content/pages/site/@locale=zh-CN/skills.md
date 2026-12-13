@@ -125,4 +125,6 @@ export default defineConfig({
 
 未列入 `order` 的章节排在已列出章节之后。模板接收 `SkillPageData`，其中包含 Skill 的 frontmatter 字段、参考文件、安装命令和来源。传入一个完整的自定义模板即可替换整个页面；也可以从 `skillCatalogTemplate()` 开始，通过 `catalogTemplate` 替换目录页。
 
+在 Web 上，References 和 Source 章节作为 `references` 和 `source` [展示项](/site/presentation/)显示在大纲旁，指向仓库和原始 `SKILL.md` 的链接作为 `links` 显示在描述下方。发布的 Markdown 仍在原位置保留这两个章节。可以在 `site.theme.presentation` 中移动或隐藏它们，或在模板上设置 `presentation.items`，例如 `{ source: { region: "article.after" }, links: false }`。
+
 用 `install: (skill) => ...` 修改安装命令，或用 `install: false` 隐藏它。如果要把这些页面放进项目自己的导航，而不是使用生成的侧边栏，请设置 `navigation: false`。

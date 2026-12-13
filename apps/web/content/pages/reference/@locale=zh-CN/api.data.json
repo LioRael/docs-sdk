@@ -20267,6 +20267,1107 @@
       "path": ["descriptions", "symbol:reference/core-presets/skillTemplate"],
       "from": "The default Skill page: metadata, install command, original instructions, references and provenance.",
       "value": "默认 Skill 页面：元数据、安装命令、原始说明、参考文档和来源。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-authoring/DefinedExample::property:literal"],
+      "from": "Display the Markdown as written. Value tokens, includes and directives stay text, as for untrusted content.",
+      "value": "按原样显示 Markdown。值令牌、包含和指令保留为文本，与处理不受信任的内容相同。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/projectExample::property:().asset.literal"
+      ],
+      "from": "Display the Markdown as written. Value tokens, includes and directives stay text, as for untrusted content.",
+      "value": "按原样显示 Markdown。值令牌、包含和指令保留为文本，与处理不受信任的内容相同。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/Content::property:literal"],
+      "from": "Display the Markdown as written. Value tokens, includes and directives stay text, as for untrusted content.",
+      "value": "按原样显示 Markdown。值令牌、包含和指令保留为文本，与处理不受信任的内容相同。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/Contents::property:literal"],
+      "from": "Display the Markdown as written. Value tokens, includes and directives stay text, as for untrusted content.",
+      "value": "按原样显示 Markdown。值令牌、包含和指令保留为文本，与处理不受信任的内容相同。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/DefinedExample::property:literal"],
+      "from": "Display the Markdown as written. Value tokens, includes and directives stay text, as for untrusted content.",
+      "value": "按原样显示 Markdown。值令牌、包含和指令保留为文本，与处理不受信任的内容相同。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/Fragment::property:literal"],
+      "from": "Display the Markdown as written. Value tokens, includes and directives stay text, as for untrusted content.",
+      "value": "按原样显示 Markdown。值令牌、包含和指令保留为文本，与处理不受信任的内容相同。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/projectExample::property:().asset.literal"],
+      "from": "Display the Markdown as written. Value tokens, includes and directives stay text, as for untrusted content.",
+      "value": "按原样显示 Markdown。值令牌、包含和指令保留为文本，与处理不受信任的内容相同。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-authoring/Template::property:presentation"],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/TemplateDefinition::property:presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/defineTemplate::property:(1).declaration.presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/defineTemplate::property:(2).declaration.presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/defineTemplate::property:(3).declaration.presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/defineTemplate::property:(4).declaration.presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-authoring/extendTemplate::property:().base.presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-sources/designSystemTemplate::property:presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/Template::property:presentation"],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/TemplateDefinition::property:presentation"],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/resolveTemplateDefinition::property:().definition.presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/resolveTemplateDefinition::property:().resolveBase().base.presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/typescript-component-docs/componentDocsTemplate::property:presentation"
+      ],
+      "from": "Default presentation items for the template's pages. Directories and documents override them by item ID.",
+      "value": "该模板所生成页面的默认展示项。目录和文档按项 ID 覆盖这些设置。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/ReferenceDocsOptions::property:description"
+      ],
+      "from": "Introduction shown under the title.",
+      "value": "显示在标题下方的简介。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/configurationDocs::property:().options.description"
+      ],
+      "from": "Introduction shown under the title.",
+      "value": "显示在标题下方的简介。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/environmentDocs::property:().options.description"
+      ],
+      "from": "Introduction shown under the title.",
+      "value": "显示在标题下方的简介。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/ReferenceDocsOptions::property:instance"
+      ],
+      "from": "Stable name when the extension is enabled more than once.",
+      "value": "多次启用该扩展时使用的稳定名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/configurationDocs::property:().options.instance"
+      ],
+      "from": "Stable name when the extension is enabled more than once.",
+      "value": "多次启用该扩展时使用的稳定名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/environmentDocs::property:().options.instance"
+      ],
+      "from": "Stable name when the extension is enabled more than once.",
+      "value": "多次启用该扩展时使用的稳定名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/ReferenceDocsOptions::property:scope"
+      ],
+      "from": "Route scope and Collection ID.",
+      "value": "路由范围和 Collection ID。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/configurationDocs::property:().options.scope"
+      ],
+      "from": "Route scope and Collection ID.",
+      "value": "路由范围和 Collection ID。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/environmentDocs::property:().options.scope"
+      ],
+      "from": "Route scope and Collection ID.",
+      "value": "路由范围和 Collection ID。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/ReferenceDocsOptions::property:source"
+      ],
+      "from": "Project-relative JSON Schema, or for environment variables a `.env.example` file.",
+      "value": "相对于项目的 JSON Schema；对于环境变量，也可以是 `.env.example` 文件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/configurationDocs::property:().options.source"
+      ],
+      "from": "Project-relative JSON Schema, or for environment variables a `.env.example` file.",
+      "value": "相对于项目的 JSON Schema；对于环境变量，也可以是 `.env.example` 文件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/environmentDocs::property:().options.source"
+      ],
+      "from": "Project-relative JSON Schema, or for environment variables a `.env.example` file.",
+      "value": "相对于项目的 JSON Schema；对于环境变量，也可以是 `.env.example` 文件。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/ReferenceDocsOptions::property:template"
+      ],
+      "from": "Extend the default template or supply a complete replacement.",
+      "value": "继承默认模板，或提供完整的替代模板。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/configurationDocs::property:().options.template"
+      ],
+      "from": "Extend the default template or supply a complete replacement.",
+      "value": "继承默认模板，或提供完整的替代模板。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/environmentDocs::property:().options.template"
+      ],
+      "from": "Extend the default template or supply a complete replacement.",
+      "value": "继承默认模板，或提供完整的替代模板。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/ReferenceField"],
+      "from": "One documented setting: a configuration field or an environment variable.",
+      "value": "一项被记录的设置：配置字段或环境变量。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/ReferenceField::property:constraints"
+      ],
+      "from": "Declared limits and formats, such as `minimum: 1` or `format: uri`.",
+      "value": "声明的约束和格式，例如 `minimum: 1` 或 `format: uri`。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/ReferenceField::property:default"],
+      "from": "Declared default, as JSON. Absent when the source does not declare one.",
+      "value": "声明的默认值，以 JSON 表示。来源未声明时不存在。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/ReferenceField::property:example"],
+      "from": "The value shown in an example file. It is an example, not a default.",
+      "value": "示例文件中显示的值。它是示例，而不是默认值。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/ReferenceField::property:name"],
+      "from": "Dotted path for nested configuration fields, or the variable name.",
+      "value": "嵌套配置字段的点分路径，或变量名。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/ReferenceField::property:required"],
+      "from": "Declared by a JSON Schema `required` list. Absent when the source cannot say.",
+      "value": "由 JSON Schema 的 `required` 列表声明。来源无法说明时不存在。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/ReferenceField::property:type"],
+      "from": "Declared JSON Schema type, such as `string` or `string | number`. Absent when the source does not declare one.",
+      "value": "声明的 JSON Schema 类型，例如 `string` 或 `string | number`。来源未声明时不存在。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/ReferenceField::property:values"],
+      "from": "Allowed values from `enum` or `const`.",
+      "value": "来自 `enum` 或 `const` 的可选值。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/ReferencePageData::property:revision"
+      ],
+      "from": "Content digest of the source file.",
+      "value": "来源文件的内容摘要。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/ReferencePageData::property:source"],
+      "from": "Project-relative path of the schema or example file.",
+      "value": "schema 或示例文件相对于项目的路径。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/configurationDocs"],
+      "from": "Publish a configuration reference from a JSON Schema: fields, nested properties, types, defaults and limits.",
+      "value": "从 JSON Schema 发布配置参考：字段、嵌套属性、类型、默认值和约束。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/environmentDocs"],
+      "from": "Publish environment variables from a `.env.example` file or a public JSON Schema. Real `.env` files and the\nprocess environment are never read.",
+      "value": "从 `.env.example` 文件或公开的 JSON Schema 发布环境变量。从不读取真实的 `.env` 文件和进程环境变量。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/exampleFields"],
+      "from": "Read variables from an example file. Comment lines directly above a variable describe it. Values are examples:\nno type, default or required state is inferred from them.",
+      "value": "从示例文件读取变量。紧邻变量上方的注释行用作其描述。变量值只是示例，不会据此推断类型、默认值或必填状态。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/referenceTemplate"],
+      "from": "The default reference page: a table of fields with their declared facts.",
+      "value": "默认参考页：列出各字段及其声明信息的表格。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/schemaFields"],
+      "from": "Flatten JSON Schema properties into dotted fields. Local references resolve once per path, so cycles stop.",
+      "value": "把 JSON Schema 属性展开为点分字段。每条路径上的本地引用只解析一次，因此循环引用会停止。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-presets/skillPresentationMeta"],
+      "from": "Structured page metadata for presentation items: related links under the title and source details beside the\noutline. The References and Source sections keep the same facts in Markdown, Reader and agent output.",
+      "value": "供展示项使用的结构化页面元数据：标题下方的相关链接，以及大纲旁的来源信息。References 和 Source 章节在 Markdown、Reader 和 Agent 输出中保留相同的信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillPresentationMeta::property:().data.frontmatter"
+      ],
+      "from": "Every field of the original frontmatter, for templates that show non-standard keys.",
+      "value": "原始 frontmatter 的全部字段，供需要显示非标准键的模板使用。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillPresentationMeta::property:().data.raw"
+      ],
+      "from": "Site path of the original Markdown file.",
+      "value": "原始 Markdown 文件的站点路径。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-presets/skillPresentationMeta::property:().data.skill"
+      ],
+      "from": "For a reference document: its Skill page.",
+      "value": "对于参考文档：它所属的 Skill 页面。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-sources/sourceDocumentAccess::property:().page.literal"
+      ],
+      "from": "Display the body as written, without value tokens, includes or directives. Use for content the project did not author.",
+      "value": "按原样显示正文，不处理值令牌、包含或指令。用于非本项目编写的内容。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/PageInput::property:literal"],
+      "from": "Display the body as written, without value tokens, includes or directives. Use for content the project did not author.",
+      "value": "按原样显示正文，不处理值令牌、包含或指令。用于非本项目编写的内容。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core-theme/ThemeConfig::property:presentation"],
+      "from": "Site-wide placement and display of document presentation items such as links and metadata.",
+      "value": "全站范围内文档展示项（例如链接和元数据）的位置和展示方式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core-theme/resolveTheme::property:().config.presentation"
+      ],
+      "from": "Site-wide placement and display of document presentation items such as links and metadata.",
+      "value": "全站范围内文档展示项（例如链接和元数据）的位置和展示方式。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/node-config/ThemeConfig::property:presentation"],
+      "from": "Site-wide placement and display of document presentation items such as links and metadata.",
+      "value": "全站范围内文档展示项（例如链接和元数据）的位置和展示方式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/resolveTheme::property:().config.presentation"
+      ],
+      "from": "Site-wide placement and display of document presentation items such as links and metadata.",
+      "value": "全站范围内文档展示项（例如链接和元数据）的位置和展示方式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/resolveTheme::property:().config.presentation"
+      ],
+      "from": "Site-wide placement and display of document presentation items such as links and metadata.",
+      "value": "全站范围内文档展示项（例如链接和元数据）的位置和展示方式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-build/withWeb::property:().theme.presentation"
+      ],
+      "from": "Site-wide placement and display of document presentation items such as links and metadata.",
+      "value": "全站范围内文档展示项（例如链接和元数据）的位置和展示方式。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/site-config/ThemeConfig::property:presentation"],
+      "from": "Site-wide placement and display of document presentation items such as links and metadata.",
+      "value": "全站范围内文档展示项（例如链接和元数据）的位置和展示方式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/resolveTheme::property:().config.presentation"
+      ],
+      "from": "Site-wide placement and display of document presentation items such as links and metadata.",
+      "value": "全站范围内文档展示项（例如链接和元数据）的位置和展示方式。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/scopedTokenStyles::property:().config.presentation"
+      ],
+      "from": "Site-wide placement and display of document presentation items such as links and metadata.",
+      "value": "全站范围内文档展示项（例如链接和元数据）的位置和展示方式。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/Document::property:presentation.items"],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/cloneCompiledDocument::property:().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/documentMarkdown::property:().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/documentMarkdownTitle::property:().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/matchesMetadataSelector::property:().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/pageAnchors::property:().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/metadata/matchesMetadataSelector::property:().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/next-server/DocsPublication::property:hasNativeView().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/next-server/DocsPublication::property:readContext().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/next-server/DocsPublication::property:readDocument().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/next/DocsPublication::property:hasNativeView().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/next/DocsPublication::property:readContext().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/next/DocsPublication::property:readDocument().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-client/PublishedDocument::property:presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-document-client/DocumentContentProps::property:render().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-document-client/PublishedDocument::property:presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader/ManifestDocument::property:presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader/PublishedMarkdownRead::property:presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader/contextualSearch::property:().from.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-document/DocumentContentProps::property:render().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-document/PublishedDocument::property:presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid/RuntimeReader::property:hasNativeView().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid/RuntimeReader::property:readContext().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid/RuntimeReader::property:readDocument().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-dimension/DimensionBehaviorOptions::property:onSelect().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-dimension/DimensionBehaviorOptions::property:requested().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-document/anchoredMarkdown::property:().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-renderers/nativeViewAnchorContract::property:().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-resource-preview/resourcePreviewCandidates::property:().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-runtime/RuntimeReader::property:hasNativeView().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-runtime/RuntimeReader::property:readContext().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-runtime/RuntimeReader::property:readDocument().page.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-runtime/prepareRequestPage::property:().entry.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/createScopedThemes::property:()().document.presentation.items"
+      ],
+      "from": "Document presentation items by stable ID, merged from the template, directories and the document.",
+      "value": "按稳定 ID 组织的文档展示项，由模板、目录和文档合并而成。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/core/NavigationDefinition::property:indexTitles"],
+      "from": "Label each automatic subfolder with the title of its `index` document when folder metadata has no title.",
+      "value": "当文件夹元数据没有标题时，用每个自动子文件夹中 `index` 文档的标题作为其标签。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/core/nav::property:directory().options.indexTitles"
+      ],
+      "from": "Label each automatic subfolder with the title of its `index` document when folder metadata has no title.",
+      "value": "当文件夹元数据没有标题时，用每个自动子文件夹中 `index` 文档的标题作为其标签。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/node-config/nav::property:directory().options.indexTitles"
+      ],
+      "from": "Label each automatic subfolder with the title of its `index` document when folder metadata has no title.",
+      "value": "当文件夹元数据没有标题时，用每个自动子文件夹中 `index` 文档的标题作为其标签。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-config/nav::property:directory().options.indexTitles"
+      ],
+      "from": "Label each automatic subfolder with the title of its `index` document when folder metadata has no title.",
+      "value": "当文件夹元数据没有标题时，用每个自动子文件夹中 `index` 文档的标题作为其标签。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/node/project::property:().definition.sourceDiagnostics"
+      ],
+      "from": "Every loaded Source that reported diagnostics, including Sources read only by collections.",
+      "value": "所有报告了诊断信息的已加载 Source，包括只被 Collection 读取的 Source。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-navigation/TableOfContents::property:().__0.supplement"
+      ],
+      "from": "Supplemental content such as related links or source details, shown before the actions.",
+      "value": "补充内容，例如相关链接或来源信息，显示在操作之前。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/TableOfContents::property:().__0.supplement"
+      ],
+      "from": "Supplemental content such as related links or source details, shown before the actions.",
+      "value": "补充内容，例如相关链接或来源信息，显示在操作之前。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/DocsPage::property:().__0.presentation"
+      ],
+      "from": "Site-wide presentation item settings, as in `site.theme.presentation`.",
+      "value": "全站展示项设置，与 `site.theme.presentation` 相同。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/ReactDocsTheme::property:presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-server/defineTheme::property:().__0.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-server/uiSdkTheme::property:presentation"],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/ReactDocsTheme::property:presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/react-theme/defineTheme::property:().__0.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/react-theme/uiSdkTheme::property:presentation"],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/site-theme-plugins/composeSiteTheme::property:().base.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/SolidDocsTheme::property:presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-theme/defineTheme::property:().__0.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-theme/uiSdkTheme::property:presentation"],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-theme/NativeDocsTheme::property:presentation"],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/composeNativeTheme::property:().overrides.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/composeNativeTheme::property:().parent.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/createScopedThemes::property:().base.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/resolveCustomDocsLayout::property:().theme.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/resolveDocsLayout::property:().theme.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/themeSupportsSoftNavigation::property:().theme.presentation"
+      ],
+      "from": "Place and render document presentation items such as related links, metadata and source details.",
+      "value": "放置并渲染文档展示项，例如相关链接、元数据和来源信息。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationItemSetting"],
+      "from": "How and where one document presentation item is shown. Every field is optional and inherits from earlier layers.",
+      "value": "一个文档展示项的展示方式和位置。所有字段都是可选的，并继承前面层级的设置。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationItemSetting::property:after"],
+      "from": "With region `content`, the section the item follows.",
+      "value": "区域为 `content` 时，该项所跟随的章节。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationItemSetting::property:before"],
+      "from": "With region `content`, the section the item precedes.",
+      "value": "区域为 `content` 时，该项所位于其前的章节。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationItemSetting::property:field"],
+      "from": "The custom metadata field holding the item's data. Defaults to the item ID.",
+      "value": "保存该项数据的自定义元数据字段。默认为项 ID。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationItemSetting::property:label"],
+      "from": "A short heading shown above the item in outline regions.",
+      "value": "在大纲区域中显示在该项上方的简短标题。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationItemSetting::property:order"],
+      "from": "Position within the region. Items without an order follow ordered items in declaration order.",
+      "value": "在区域内的位置。没有顺序的项按声明顺序排在有顺序的项之后。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationItemSetting::property:region"],
+      "from": "Where the item appears. `content` places it before or after a named section.",
+      "value": "该项的展示位置。`content` 会把它放在指定章节之前或之后。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/reader/PresentationItemSetting::property:replaces"
+      ],
+      "from": "A document section this item stands for on the Web. The section stays in Markdown, Reader and agent output.",
+      "value": "该项在 Web 上代替显示的文档章节。该章节仍保留在 Markdown、Reader 和 Agent 输出中。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationItemSetting::property:variant"],
+      "from": "A built-in display (`buttons`, `list`, `inline`, `properties`, `tags`, `text`) or a theme renderer name.",
+      "value": "内置展示方式（`buttons`、`list`、`inline`、`properties`、`tags`、`text`）或主题渲染器名称。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationItems"],
+      "from": "Presentation items by stable ID. `false` hides an inherited item.",
+      "value": "按稳定 ID 组织的展示项。`false` 会隐藏继承的项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/PresentationRegion"],
+      "from": "Where a presentation item appears in a Web page. Published Markdown, Reader and agent output keep document content\nin reading order, so moving an item never removes content from them.",
+      "value": "展示项在 Web 页面中的位置。发布的 Markdown、Reader 和 Agent 输出按阅读顺序保留文档内容，因此移动展示项不会从中删除内容。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/mergePresentationItems"],
+      "from": "Merge presentation layers from broadest to most specific. Fields of the same item merge, `false` hides the item,\nand a later object after `false` starts again from the item's defaults.",
+      "value": "从最宽的层级到最具体的层级合并展示设置。同一项的字段会合并，`false` 会隐藏该项，`false` 之后出现的对象会从该项的默认值重新开始。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/reader/presentationItemProblem"],
+      "from": "Return why a presentation item setting is invalid, or undefined when it is valid.",
+      "value": "返回展示项设置无效的原因；设置有效时返回 undefined。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-document/Document::property:Presentation"],
+      "from": "Document presentation items placed in one region, such as related links under the title.",
+      "value": "放在某个区域中的文档展示项，例如标题下方的相关链接。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-document/PresentationRegion"],
+      "from": "Render the items of one region in order, or nothing when the region has none.",
+      "value": "按顺序渲染一个区域中的展示项；区域中没有项时不渲染任何内容。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-document/PresentationRenderOptions::property:icon"
+      ],
+      "from": "Resolve a named icon, such as a theme's NavigationIcon. Built-in names are used when it returns nothing.",
+      "value": "解析具名图标，例如主题的 NavigationIcon。它没有返回内容时使用内置名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-document/presentationContent::property:().options.icon"
+      ],
+      "from": "Resolve a named icon, such as a theme's NavigationIcon. Built-in names are used when it returns nothing.",
+      "value": "解析具名图标，例如主题的 NavigationIcon。它没有返回内容时使用内置名称。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-document/PresentationRenderOptions::property:section"
+      ],
+      "from": "Render a document section that an item stands for.",
+      "value": "渲染某个展示项所代替显示的文档章节。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-document/presentationContent::property:().options.section"
+      ],
+      "from": "Render a document section that an item stands for.",
+      "value": "渲染某个展示项所代替显示的文档章节。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/solid-document/presentationContent"],
+      "from": "The built-in rendering of one item: links, properties, tags, text or the section it stands for.",
+      "value": "单个展示项的内置渲染：链接、属性、标签、文本或它所代替显示的章节。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/solid-document/presentationContent::property:().item.value"
+      ],
+      "from": "The item's metadata value as published, for custom renderers.",
+      "value": "该项发布时的元数据值，供自定义渲染器使用。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-document/ResolvedPresentationItem::property:value"
+      ],
+      "from": "The item's metadata value as published, for custom renderers.",
+      "value": "该项发布时的元数据值，供自定义渲染器使用。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-document/PresentationLayout::property:around"],
+      "from": "Items placed directly before or after a document section.",
+      "value": "紧邻某个文档章节之前或之后放置的展示项。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-document/PresentationLayout::property:region"],
+      "from": "Items placed in a page region, in display order.",
+      "value": "放在某个页面区域中的展示项，按显示顺序排列。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-document/PresentationLayout::property:replaced"
+      ],
+      "from": "Sections the Web shows through an item instead of in the article body.",
+      "value": "Web 通过展示项而不是在文章正文中显示的章节。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-document/PresentationLayout::property:trailing"
+      ],
+      "from": "Items placed in the content region without a section position. They follow the last section.",
+      "value": "放在 content 区域但没有指定章节位置的展示项，排在最后一个章节之后。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-document/defaultPresentationItems"],
+      "from": "Built-in placements: related links and selected metadata sit under the page title.",
+      "value": "内置位置：相关链接和选定的元数据位于页面标题下方。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-document/presentationHref"],
+      "from": "Accept Web, mail and page-relative destinations. Script and data URLs never become links.",
+      "value": "接受 Web、邮件和相对于页面的目标地址。脚本和 data URL 永远不会成为链接。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-document/presentationLinkHost"],
+      "from": "A short, readable label for a link destination's host, such as github.com.",
+      "value": "链接目标主机的简短可读标签，例如 github.com。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-document/resolvePresentationLayout"],
+      "from": "Resolve where each presentation item appears. Layers go from broadest to most specific: built-in defaults, theme\nlayers, site configuration and finally the document's own merged settings. Items without data render nothing.",
+      "value": "解析每个展示项的位置。层级从最宽到最具体依次为：内置默认值、主题层、站点配置，最后是文档自身合并后的设置。没有数据的项不渲染任何内容。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-document/resolvePresentationLayout::property:().options.renderers"
+      ],
+      "from": "Names of theme renderers, so a custom variant receives data a built-in display cannot show.",
+      "value": "主题渲染器的名称，使自定义展示方式能收到内置展示无法呈现的数据。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-theme/PresentationItemProps"],
+      "from": "What a theme receives to render one document presentation item.",
+      "value": "主题渲染单个文档展示项时收到的内容。"
+    },
+    {
+      "path": [
+        "descriptions",
+        "symbol:reference/web-theme/PresentationItemProps::property:children"
+      ],
+      "from": "The built-in rendering of the item, or the section it stands for.",
+      "value": "该项的内置渲染结果，或它所代替显示的章节。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-theme/ThemePresentation"],
+      "from": "Default item placements and renderers contributed by a theme or an extension theme layer.",
+      "value": "由主题或扩展主题层提供的默认展示项位置和渲染器。"
+    },
+    {
+      "path": ["descriptions", "symbol:reference/web-theme/ThemePresentation::property:renderers"],
+      "from": "Renderers by variant name or item ID. A variant name wins over an item ID.",
+      "value": "按展示方式名称或项 ID 注册的渲染器。展示方式名称优先于项 ID。"
     }
   ]
 }

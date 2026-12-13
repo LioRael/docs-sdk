@@ -15,18 +15,18 @@
 
 ## 捕获远程和数据库输入
 
-| 输入                         | 用法                                                                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 本地 Markdown、MDX 或文档 JSON   | 使用 `@docs-sdk-dev/core/authoring` 的 `files(pattern, { exclude })`。                                                            |
-| HTTP JSON                  | 声明具名捕获，运行 `docs sources sync NAME` 并保存锁定记录。参阅 [HTTP 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/http-source)。  |
-| Git 或 GitHub 仓库            | 从 `@docs-sdk-dev/node/git-source` 使用 `pinGitSource`、`restoreGitSource` 和 `openGitSource` 固定到一个提交。                             |
-| 数据库                        | 通过确定性查询，将所需数据导出到经过验证的快照。参阅 [SQLite 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/database)。                      |
-| Notion、Contentful 和 Sanity | 从 `@docs-sdk-dev/core/sources` 用 `notionDocs`、`notionBlocks`、`contentfulEntries` 或 `sanityDocuments` 读取捕获的 JSON，按导出数据形状选择适配器。 |
-| GitHub Releases            | 用 `githubReleases({ file })` 读取捕获的发布 JSON。                                                                                    |
-| Agent Skills               | 用 `@docs-sdk-dev/core/presets` 中的 `skillDocs()` 发布本地或固定 Git 提交中的 `SKILL.md`。[Agent Skills 指南](https://docs-sdk.dev/site/skills/)                  |
-| 表格数据、schema 和注册表           | 用 `dataRecords` 读取捕获的 JSON 或 CSV，`configuration` 读取 JSON Schema 字段，`registry` 读取 Docs SDK 注册表目录。                              |
-| Storybook 与设计令牌            | 通过 `storybook` 或 `storybookCatalog` 读取索引条目，用 `designTokens` 或 `designTokenCatalog` 读取捕获的令牌定义。                                 |
-| 声明文件与 OpenAPI              | 将实际随版本分发的输入交给 [TypeScript 和 OpenAPI Source](https://docs-sdk.dev/zh-CN/framework/generation/)。                                                    |
+| 输入                         | 用法                                                                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 本地 Markdown、MDX 或文档 JSON   | 使用 `@docs-sdk-dev/core/authoring` 的 `files(pattern, { exclude })`。                                                                 |
+| HTTP JSON                  | 声明具名捕获，运行 `docs sources sync NAME` 并保存锁定记录。参阅 [HTTP 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/http-source)。       |
+| Git 或 GitHub 仓库            | 从 `@docs-sdk-dev/node/git-source` 使用 `pinGitSource`、`restoreGitSource` 和 `openGitSource` 固定到一个提交。                                  |
+| 数据库                        | 通过确定性查询，将所需数据导出到经过验证的快照。参阅 [SQLite 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/database)。                           |
+| Notion、Contentful 和 Sanity | 从 `@docs-sdk-dev/core/sources` 用 `notionDocs`、`notionBlocks`、`contentfulEntries` 或 `sanityDocuments` 读取捕获的 JSON，按导出数据形状选择适配器。      |
+| GitHub Releases            | 用 `githubReleases({ file })` 读取捕获的发布 JSON。                                                                                         |
+| Agent Skills               | 用 `@docs-sdk-dev/core/presets` 中的 `skillDocs()` 发布本地或固定 Git 提交中的 `SKILL.md`。[Agent Skills 指南](https://docs-sdk.dev/site/skills/)                       |
+| 表格数据、schema 和注册表           | 用 `dataRecords` 读取捕获的 JSON 或 CSV，`configuration` 读取 JSON Schema 字段，`registry` 读取 Docs SDK 注册表目录。[配置参考](#configuration-environment) |
+| Storybook 与设计令牌            | 通过 `storybook` 或 `storybookCatalog` 读取索引条目，用 `designTokens` 或 `designTokenCatalog` 读取捕获的令牌定义。                                      |
+| 声明文件与 OpenAPI              | 将实际随版本分发的输入交给 [TypeScript 和 OpenAPI Source](https://docs-sdk.dev/zh-CN/framework/generation/)。                                                         |
 
 保留锁定记录或输入修订版，使其他检出也能复现编译。需要身份验证的请求在同步过程中发出。构建读取已验证的快照，并执行来源授权。Reader 读取已发布的数据及其出处。
 
@@ -47,6 +47,26 @@
 [Storybook 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook)将抓取的 Storybook 索引组织成参考页。注册 `storybookCatalog({ scope, index, url }).source`，再在 `collections` 调用该目录的 `reference(entryIds)` 选择条目。未选条目仍会保留为事实。每个已选页面都链接到 Storybook 并记录输入修订。抓取文件提供元数据，配置的 URL 仍需能提供 Storybook 预览。
 
 若只处理一个文件，注册 `designTokenCatalog({ scope, source, title })` 返回的 `source`，再把它的 `reference()` 加到 `collections`。如果模板需要为每个令牌读取一条记录，使用 `designTokens({ source })`。
+
+## 发布配置和环境变量参考
+
+`@docs-sdk-dev/core/presets` 中的 `configurationDocs()` 和 `environmentDocs()` 各自发布一个参考页：
+
+```ts
+import { configurationDocs, environmentDocs } from "@docs-sdk-dev/core/presets"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  extensions: [
+    configurationDocs({ source: "content/app.schema.json" }),
+    environmentDocs({ source: ".env.example" }),
+  ],
+})
+```
+
+`/configuration/` 列出 JSON Schema 的每个属性，嵌套属性使用 `tls.cert` 这样的点分名称，并列出类型、是否必填、默认值、描述、可选值和约束。本地 `$ref` 会被解析。`/environment/` 列出示例文件中的每个变量，变量值作为示例显示，紧邻其上方的注释行作为描述。只有来源声明了某项信息时才显示对应列，因此示例文件不会显示类型、默认值或必填状态。如需说明这些信息，请为 `environmentDocs()` 传入 JSON Schema。
+
+`environmentDocs()` 只接受 `.env.example`、`.env.sample`、`.env.template`、`.env.defaults` 或 JSON 文件；遇到真实的 `.env` 文件会以 `DOCS_SOURCE_INVALID` 停止构建。它从不读取进程环境变量。两个页面都会在大纲旁以 `source` [展示项](https://docs-sdk.dev/site/presentation/)显示来源文件及其修订。可以修改 `scope`、`title` 和 `description`，或传入继承 `referenceTemplate()` 的 `template`。`configuration()` Source 仍会把每个属性发布为可查询的语义事实。
 
 ## 发布设计系统文档
 

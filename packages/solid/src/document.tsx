@@ -43,6 +43,13 @@ import {
 import { useDocument, type DocumentState } from "./runtime.js"
 import { DocumentSectionFrame } from "./document-section.js"
 import { Outline, ScrollSpy, type OutlineProjection } from "./outline.js"
+import { PresentationItem, PresentationRegion } from "./presentation.js"
+export {
+  PresentationItem,
+  PresentationRegion,
+  presentationContent,
+  type PresentationRenderOptions,
+} from "./presentation.js"
 
 type Exact = Extract<DocumentState, { status: "exact" }>
 export type PublishedDocument = Exact["document"]
@@ -542,6 +549,9 @@ export const Document = {
   Content,
   Section: DocumentSection,
   Metadata,
+  /** Document presentation items placed in one region, such as related links under the title. */
+  Presentation: PresentationRegion,
+  PresentationItem,
   Source,
   LastUpdated,
   EditLink,

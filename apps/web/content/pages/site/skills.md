@@ -126,4 +126,6 @@ export default defineConfig({
 
 Sections left out of `order` follow the listed ones. The template receives `SkillPageData`, which holds the Skill's frontmatter fields, references, install command and source. Pass a complete template of your own to replace the page, or replace the catalog with `catalogTemplate`, starting from `skillCatalogTemplate()`.
 
+On the Web, the References and Source sections appear beside the outline as the `references` and `source` [presentation items](/site/presentation/), and links to the repository and the original `SKILL.md` appear under the description as `links`. Published Markdown keeps both sections in place. Move or hide them in `site.theme.presentation`, or set `presentation.items` on your template, such as `{ source: { region: "article.after" }, links: false }`.
+
 Change the install command with `install: (skill) => ...`, or hide it with `install: false`. Use `navigation: false` to place the pages in your own navigation instead of the generated sidebar.

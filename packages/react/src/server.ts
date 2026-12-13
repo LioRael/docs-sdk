@@ -41,6 +41,9 @@ import {
   type NativePageDocument,
 } from "@docs-sdk-dev/web/renderers"
 import { defaultRenderers, type IslandPreviews } from "./content.js"
+import { PresentationRegion, type PresentationRenderOptions } from "./presentation.js"
+import { resolvePresentationLayout } from "@docs-sdk-dev/web/document"
+import type { PresentationRegion as PresentationRegionName } from "@docs-sdk-dev/reader"
 import {
   ArticleNeighbors,
   AdjacentPages,
@@ -109,13 +112,15 @@ const empty = () => null
 function CompactOutline({
   items,
   label,
+  supplement,
   actions,
 }: {
   items: readonly OutlineItem[]
   label: string
+  supplement?: ReactNode
   actions: ReactNode
 }) {
-  if (!items.length && !actions) return null
+  if (!items.length && !actions && !supplement) return null
   const icon = (path: string) =>
     createElement(
       "svg",
@@ -148,9 +153,24 @@ function CompactOutline({
           { "data-docs-toc": "", "data-docs-outline-range": items.length > 1 ? "" : undefined },
           links,
         ),
+      supplement,
       actions && createElement("div", { className: "outline-actions" }, actions),
     ),
   )
+}
+
+/** Drop outline entries of sections the Web shows through a presentation item, with their nested headings. */
+function withoutSections(items: readonly OutlineItem[], sections: ReadonlySet<string>) {
+  if (!sections.size) return items
+  const kept: OutlineItem[] = []
+  let hiddenLevel: number | undefined
+  for (const item of items) {
+    const level = "level" in item && typeof item.level === "number" ? item.level : 1
+    if (hiddenLevel !== undefined && level > hiddenLevel) continue
+    hiddenLevel = sections.has(item.anchor) ? level : undefined
+    if (hiddenLevel === undefined) kept.push(item)
+  }
+  return kept
 }
 
 function pageLayout(page: PresentedPage, theme: ReactDocsTheme, surface: "page" | "embedded") {
@@ -177,6 +197,8 @@ interface PageOptions {
   searchInLayout?: boolean
   chrome?: SiteThemeChrome
   navigationPreset?: ThemeConfig["navigationPreset"]
+  /** Site-wide presentation item settings, as in `site.theme.presentation`. */
+  presentation?: ThemeConfig["presentation"]
   reading?: Readonly<Record<string, string>>
   quickstart?: ReactNode
   headerActions?: ReactNode
@@ -226,6 +248,7 @@ function documentShell({
   searchInLayout,
   chrome,
   navigationPreset,
+  presentation: sitePresentation,
   reading,
   quickstart,
   headerActions,
@@ -249,7 +272,14 @@ function documentShell({
     outlineActions: showOutlineActions,
     sidebar: sidebarSetting,
   } = resolveDocumentPresentation(document, navigation)
-  const outline = !toc || (native && !document.nativeView?.semantic) ? [] : page.outline
+  const presentation = resolvePresentationLayout(document, {
+    layers: [theme.presentation?.items, sitePresentation?.items],
+    renderers: Object.keys(theme.presentation?.renderers ?? {}),
+  })
+  const outline =
+    !toc || (native && !document.nativeView?.semantic)
+      ? []
+      : withoutSections(page.outline, presentation.replaced)
   const rendererProfile = profile ?? documentRendererProfile(document)
   const windowSize =
     navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
@@ -440,7 +470,66 @@ function documentShell({
     DocsRegion({ ...region, theme, select: { name }, children })
   const namedSlot = (slot: ThemeSlot, children?: ReactNode) =>
     DocsRegion({ ...region, theme, select: { slot }, children })
-  const semantic = () =>
+  const presentationOptions: PresentationRenderOptions = {
+    document,
+    locale,
+    labels,
+    renderers: theme.presentation?.renderers,
+    section: (id) => {
+      const section = document.sections.find((candidate) => candidate.id === id)
+      return (
+        section &&
+        createElement(
+          "div",
+          { "data-docs-presentation-section": id },
+          sectionContent({ ...document, sections: [{ ...section, title: undefined }] }),
+        )
+      )
+    },
+  }
+  const presentationRegion = (
+    region: PresentationRegionName | "content",
+    items = region === "content" ? presentation.trailing : presentation.region(region),
+  ) =>
+    createElement(PresentationRegion, { key: region, region, items, options: presentationOptions })
+  // Body sections in reading order, with content items placed between them. Replaced sections appear only
+  // through their items on the Web.
+  const semantic = () => {
+    const sections = document.sections.filter((section) => !presentation.replaced.has(section.id))
+    const runs: { sections: typeof sections; before: ReactNode; after: ReactNode }[] = []
+    for (const section of sections) {
+      const before = presentation.around(section.id, "before")
+      const after = presentation.around(section.id, "after")
+      const current = runs.at(-1)
+      if (current && !before.length && !current.after) current.sections.push(section)
+      else
+        runs.push({
+          sections: [section],
+          before: before.length ? presentationRegion("content", before) : null,
+          after: null,
+        })
+      if (after.length) runs.at(-1)!.after = presentationRegion("content", after)
+    }
+    if (runs.length <= 1 && !runs[0]?.before && !runs[0]?.after && !presentation.trailing.length)
+      return sectionContent(
+        sections.length === document.sections.length ? document : { ...document, sections },
+      )
+    return createElement(
+      Fragment,
+      null,
+      runs.map((run, index) =>
+        createElement(
+          Fragment,
+          { key: index },
+          run.before,
+          sectionContent({ ...document, sections: run.sections }),
+          run.after,
+        ),
+      ),
+      presentationRegion("content"),
+    )
+  }
+  const sectionContent = (document: typeof page.document) =>
     createElement(Document.Content, {
       document,
       locale,
@@ -485,7 +574,7 @@ function documentShell({
           document,
           className: docsChrome.articleDescription.className,
         }),
-        createElement(Document.Metadata, { document }),
+        presentationRegion("article.header"),
       ),
     )
   const pagination = () =>
@@ -507,17 +596,30 @@ function documentShell({
     ? namedSlot("outline.actions", slot("OutlineActions", outlineActions))
     : null
   const hasRail = nativeLayout !== "full" && document.presentation?.layout !== "home"
+  // Supplemental items sit between the table of contents and its actions.
+  const hasOutlineAfter =
+    presentation.region("outline.after").length > 0 || !!theme.slots?.["outline.after"]
+  const hasSupplement = hasOutlineAfter || presentation.region("outline.before").length > 0
+  const supplement = (compact = false) =>
+    (compact ? hasSupplement : hasOutlineAfter) &&
+    createElement(
+      "div",
+      { className: "outline-supplement", "data-docs-outline-supplement": "" },
+      compact && presentationRegion("outline.before"),
+      namedSlot("outline.after", presentationRegion("outline.after")),
+    )
   const compact = () =>
     namedSlot(
       "outline.compact",
       createElement(CompactOutline, {
         items: hasRail ? outline : [],
         label: labels.onThisPage,
+        supplement: supplement(true),
         actions,
       }),
     )
   const desktopOutline = () => {
-    if (islandsSite && !hasRail && actions)
+    if (islandsSite && !hasRail && (actions || hasSupplement))
       return createElement(
         "div",
         { ...docsChrome.outlineRail, style: { display: "contents" } },
@@ -533,20 +635,21 @@ function documentShell({
       items: singleStatic ? [] : outline,
       rail: defaultOutline,
       label: labels.onThisPage,
+      supplement: supplement(),
       actions,
     })
     const regions = createElement(
       Fragment,
       null,
-      namedSlot("outline.before"),
+      namedSlot("outline.before", presentationRegion("outline.before")),
       compose("outline"),
       contents,
-      namedSlot("outline.after"),
     )
     return defaultOutline &&
       (outline.length ||
         composition.outline ||
         actions ||
+        hasSupplement ||
         theme.slots?.["outline.compact"] ||
         theme.slots?.["outline.before"] ||
         theme.slots?.["outline.after"] ||
@@ -714,15 +817,18 @@ function documentShell({
                       content,
                       reading: () => compose("article"),
                       pagination,
+                      before: () => presentationRegion("article.before"),
+                      after: () => presentationRegion("article.after"),
                     },
                   }),
                   islandsSite &&
                     !hasRail &&
-                    actions &&
+                    (actions || hasSupplement) &&
                     createElement(
                       "div",
                       { "data-docs-article-actions": "wide" },
-                      createElement("div", { className: "outline-actions" }, actions),
+                      supplement(true),
+                      actions && createElement("div", { className: "outline-actions" }, actions),
                     ),
                   appearanceSlot("article-end"),
                 ),

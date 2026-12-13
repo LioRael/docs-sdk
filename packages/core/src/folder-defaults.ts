@@ -1,4 +1,12 @@
-import { all, conditionReferences, pageReference, type Condition } from "@docs-sdk-dev/reader"
+import {
+  all,
+  conditionReferences,
+  mergePresentationItems,
+  pageReference,
+  presentationItemProblem,
+  type Condition,
+  type PresentationItems,
+} from "@docs-sdk-dev/reader"
 import {
   defineDimensions,
   validateOutlineSetting,
@@ -21,6 +29,28 @@ export interface PagePresentation {
   sidebar?: string | false
   outlineActions?: boolean
   motion?: NonNullable<Document["presentation"]>["motion"]
+  /** Presentation items by stable ID. Items merge field by field with inherited settings. */
+  items?: PresentationItems
+}
+
+/** Merge presentation settings, keeping each inherited item's fields unless the later layer changes them. */
+export function mergePagePresentation<T extends { items?: PresentationItems }>(
+  parent: T | undefined,
+  child: T | undefined,
+): T | undefined {
+  if (!parent || !child) return child ?? parent
+  const items = mergePresentationItems(parent.items, child.items)
+  return { ...parent, ...child, ...(items && { items }) }
+}
+
+/** Explain an invalid presentation items map, or return undefined. */
+export function presentationItemsProblem(items: unknown): string | undefined {
+  if (items === undefined) return
+  if (!object(items)) return "presentation.items maps item IDs to settings or false."
+  for (const [id, setting] of Object.entries(items)) {
+    const problem = presentationItemProblem(id, setting)
+    if (problem) return problem
+  }
 }
 
 export function validDocumentMotion(
@@ -127,8 +157,9 @@ export function validPresentation(setting: unknown): setting is PagePresentation
   return (
     object(setting) &&
     Object.keys(setting).every((field) =>
-      ["toc", "sidebar", "outlineActions", "motion"].includes(field),
+      ["toc", "sidebar", "outlineActions", "motion", "items"].includes(field),
     ) &&
+    !presentationItemsProblem(setting.items) &&
     (setting.toc === undefined || typeof setting.toc === "boolean") &&
     (setting.sidebar === undefined || setting.sidebar === false || text(setting.sidebar)) &&
     (setting.outlineActions === undefined || typeof setting.outlineActions === "boolean") &&
@@ -164,8 +195,11 @@ export function validateFolderDefaults(value: unknown, source: string): FolderDe
           return validName(setting)
         case "layout":
           return ["home", "docs", "full"].includes(setting as string)
-        case "presentation":
+        case "presentation": {
+          const problem = object(setting) && presentationItemsProblem(setting.items)
+          if (problem) invalid(source, field, problem)
           return validPresentation(setting)
+        }
         case "dimensions":
           return choices(setting)
         case "dimensionDefinitions":
@@ -245,10 +279,9 @@ export function resolveFolderDefaults(
           if (setting !== null) action = "merge"
           break
         case "presentation":
-          values.presentation = defaults.presentation && {
-            ...values.presentation,
-            ...defaults.presentation,
-          }
+          values.presentation =
+            defaults.presentation &&
+            mergePagePresentation(values.presentation ?? undefined, defaults.presentation)
           if (setting !== null) action = "merge"
           break
         case "context": {
@@ -324,10 +357,10 @@ export function applyFolderDefaults<
   const inheritedPresentation = values.presentation
   if (inheritedPresentation && record.meta?.presentation !== null)
     Object.assign(meta, {
-      presentation: {
-        ...inheritedPresentation,
-        ...(object(record.meta?.presentation) ? record.meta.presentation : {}),
-      },
+      presentation: mergePagePresentation<PagePresentation>(
+        inheritedPresentation,
+        object(record.meta?.presentation) ? (record.meta.presentation as PagePresentation) : {},
+      ),
     })
   return {
     ...record,

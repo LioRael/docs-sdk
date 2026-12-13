@@ -449,6 +449,67 @@ function linkList(items: readonly SkillReferenceLink[]) {
     .join("\n")
 }
 
+/**
+ * Structured page metadata for presentation items: related links under the title and source details beside the
+ * outline. The References and Source sections keep the same facts in Markdown, Reader and agent output.
+ */
+export function skillPresentationMeta(data: SkillPageData) {
+  const origin = data.source
+  const repository = origin.repository
+  const links = [
+    ...(repository
+      ? [
+          {
+            label: githubRepository(repository) ? "GitHub" : "Repository",
+            href: repository,
+            ...(githubRepository(repository) && { icon: "github" }),
+          },
+        ]
+      : []),
+    { label: basename(origin.path), href: data.raw },
+  ]
+  // Reference pages sit under the Skill page, one route segment per folder inside the reference directory.
+  const references = data.references.map((reference) => ({
+    label: reference.title,
+    href:
+      "./" +
+      reference.path
+        .replace(/\.(?:md|markdown)$/i, "")
+        .split("/")
+        .slice(1)
+        .filter(Boolean)
+        .map(slug)
+        .join("/") +
+      "/",
+    description: reference.path,
+  }))
+  // Short values keep the outline column to one line per fact; the full value stays in the tooltip and Markdown.
+  const shortLicense = data.license && data.license.length <= 24 ? data.license : undefined
+  const license = data.licenseFile
+    ? {
+        label: shortLicense ?? data.licenseFile.path,
+        href: data.licenseFile.url,
+        ...(data.license && { description: data.license }),
+      }
+    : data.license
+  const path = origin.path.split("/").slice(-2).join("/")
+  return {
+    links,
+    // `references` is a reserved page field, so the links publish as `skillReferences`.
+    ...(references.length && { skillReferences: references }),
+    source: {
+      ...(repository && {
+        Repository: { label: githubRepository(repository) ?? repository, href: repository },
+      }),
+      Path: origin.url
+        ? { label: path, href: origin.url, description: origin.path }
+        : { label: path, href: data.raw, description: origin.path },
+      Revision: origin.commit ? origin.commit.slice(0, 7) : origin.revision.slice(0, 8),
+      ...(license && { License: license }),
+    },
+  }
+}
+
 /** The default Skill page: metadata, install command, original instructions, references and provenance. */
 export function skillTemplate(): Template<SkillPageData> {
   const fragment = (markdown: string | undefined, source: string) =>
@@ -456,7 +517,25 @@ export function skillTemplate(): Template<SkillPageData> {
   return {
     id: "skill-docs.skill",
     source: templateSource,
-    revision: "1",
+    revision: "2",
+    // On the Web, references and provenance move beside the outline; the sections stay in Markdown.
+    presentation: {
+      items: {
+        references: {
+          field: "skillReferences",
+          region: "outline.after",
+          variant: "list",
+          label: "References",
+          replaces: "skill-references",
+        },
+        source: {
+          region: "outline.after",
+          variant: "properties",
+          label: "Source",
+          replaces: "skill-source",
+        },
+      },
+    },
     sections: [
       {
         id: "skill-overview",
@@ -630,7 +709,7 @@ export function skillDocs(options: SkillDocsOptions = {}): Extension {
 
   const source = defineSource<SkillPageData | SkillCatalogData>({
     sourceId: scope,
-    implementationRevision: JSON.stringify(["skill-docs", 1, scope, entries, referenceDirectories]),
+    implementationRevision: JSON.stringify(["skill-docs", 2, scope, entries, referenceDirectories]),
     async load(base) {
       const context = base as SourceAdapterContext
       const skills = await discover(context)
@@ -903,7 +982,12 @@ export function skillDocs(options: SkillDocsOptions = {}): Extension {
           sourceRevision: revision,
           ...(description && { description }),
           ...(provenance && { git: provenance }),
-          meta: { template: template.id, data: pageData, ...presentation },
+          meta: {
+            template: template.id,
+            data: pageData,
+            ...skillPresentationMeta(pageData),
+            ...presentation,
+          },
         })
         records.push({
           id: meta.name,

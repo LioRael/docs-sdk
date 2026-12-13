@@ -40,11 +40,15 @@ import {
   nativeViewAnchorContractAttribute,
 } from "@docs-sdk-dev/web/renderers"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
-import { outlineLayout, type OutlineLayout } from "@docs-sdk-dev/web/document"
+import {
+  outlineLayout,
+  resolvePresentationLayout,
+  type OutlineLayout,
+} from "@docs-sdk-dev/web/document"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
 import { DocumentSectionFrame } from "@docs-sdk-dev/solid/render"
-import { Document as DocumentParts } from "@docs-sdk-dev/solid/document"
+import { PresentationRegion, type PresentationRenderOptions } from "@docs-sdk-dev/solid/document"
 import {
   Breadcrumb,
   NavigationTree,
@@ -666,9 +670,21 @@ function defaultHtmlPage(
       }),
     }))
   const outlineView = document.outlineView === undefined ? site.outlineView : document.outlineView
+  // Sections shown through a presentation item leave the article body and its outline on the Web only.
+  const presentation = resolvePresentationLayout(document, {
+    layers: [theme.presentation?.items, assets.theme?.presentation?.items],
+    renderers: Object.keys(theme.presentation?.renderers ?? {}),
+  })
+  const bodySections = (sections: typeof document.sections) =>
+    presentation.replaced.size
+      ? sections.filter((section) => !presentation.replaced.has(section.id))
+      : sections
   const outline =
-    hasInstallation && outlineSections
-      ? pageOutline({ ...document, sections: outlineSections }, outlineView ?? undefined)
+    (hasInstallation && outlineSections) || presentation.replaced.size
+      ? pageOutline(
+          { ...document, sections: bodySections(outlineSections || document.sections) },
+          outlineView ?? undefined,
+        )
       : baseOutline
   const outlineRange = islandsSite && toc && outline.length > 1
   function hasDisclosure(nodes: readonly NavigationPlacement[]): boolean {
@@ -697,8 +713,16 @@ function defaultHtmlPage(
       theme.slots?.["outline.actions"])
   const hasOutlineRail = !full && !home && applicable && (!islandsSite || document.key !== "404")
   const hasCompactOutline = hasOutlineRail && toc && outline.length > 0
+  // Supplemental items (links, metadata, source) sit between the outline and its actions.
+  const hasOutlineAfter =
+    presentation.region("outline.after").length > 0 || !!theme.slots?.["outline.after"]
+  const hasOutlineSupplement = hasOutlineAfter || presentation.region("outline.before").length > 0
   const hasCompactActions =
-    islandsSite && applicable && document.key !== "404" && !hasCompactOutline && hasOutlineActions
+    islandsSite &&
+    applicable &&
+    document.key !== "404" &&
+    !hasCompactOutline &&
+    (hasOutlineActions || hasOutlineSupplement)
   const quickstartHref = uiSdk ? siteQuickstart(documents) : undefined
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
@@ -1499,7 +1523,7 @@ function defaultHtmlPage(
             {document.description && (
               <p class={fumadocs ? "intro" : "lead"}>{document.description}</p>
             )}
-            <DocumentParts.Metadata document={document} />
+            {presentationRegion("article.header")}
             {actions.length > 0 && (
               <div class="actions">
                 {actions.map((action, index) => (
@@ -1576,68 +1600,92 @@ function defaultHtmlPage(
                 {document.description}
               </p>
             )}
-            <DocumentParts.Metadata document={document} />
+            {presentationRegion("article.header")}
           </Heading>
         )}
       </ArticleHeader>
     </>
   )
+  type BodySection = (typeof document.sections)[number]
+  const sectionArtifacts = (section: BodySection) =>
+    section.artifacts.map((artifact, index) => {
+      const prepared = preparedExamples.get(artifact) ?? formatArtifact(artifact, section, index)
+      // Standalone examples need the same article scope as inline MDX, including
+      // their sibling setup section and the portable fallback before hydration.
+      const standalone = islandsSite && assets.script && artifact.example
+      const prose = () => (
+        <div
+          class={standalone ? undefined : "prose"}
+          data-docs-motion-block={
+            (document.presentation?.motion ?? site.motion) ? artifact.blockId : undefined
+          }
+          data-docs-example-fallback={artifact.example ? "" : undefined}
+          innerHTML={prepared.html}
+        ></div>
+      )
+      return (
+        <>
+          {standalone ? (
+            <div class="prose">{renderExample(standalone, prose, prepared.standaloneAnchor)}</div>
+          ) : assets.script && artifact.example ? (
+            renderExample(artifact.example, prose, prepared.standaloneAnchor)
+          ) : (
+            prose()
+          )}
+          {artifact.example &&
+            theme.ExampleStatus &&
+            site.exampleVerifications?.[artifact.example.id] &&
+            theme.ExampleStatus({
+              example: artifact.example.id,
+              verifications: site.exampleVerifications[artifact.example.id]!,
+              locale: lang,
+              labels,
+            })}
+        </>
+      )
+    })
+  const presentationOptions: PresentationRenderOptions = {
+    document,
+    locale: lang,
+    labels,
+    renderers: theme.presentation?.renderers,
+    icon: navigationIcon,
+    section: (id) => {
+      const section = document.sections.find((candidate) => candidate.id === id)
+      return section && <div data-docs-presentation-section={id}>{sectionArtifacts(section)}</div>
+    },
+  }
+  const presentationRegion = (
+    name: Parameters<typeof presentation.region>[0] | "content" | "content.end",
+    items = name === "content.end"
+      ? presentation.trailing
+      : name === "content"
+        ? []
+        : presentation.region(name),
+  ) => <PresentationRegion region={name} items={items} options={presentationOptions} />
   const semanticBody = () => (
     <>
-      {document.sections.map((section) => (
-        <DocumentSectionFrame
-          id={section.id}
-          title={section.title}
-          titleHref={islandsSite && section.title ? anchorHref(section.id) : undefined}
-          titleLinkEnabled={headingAnchors}
-          contextSection={site.context && section.id}
-          class={
-            fumadocs && section.artifacts.some((artifact) => artifact.example)
-              ? "doc-preview"
-              : undefined
-          }
-        >
-          {section.artifacts.map((artifact, index) => {
-            const prepared =
-              preparedExamples.get(artifact) ?? formatArtifact(artifact, section, index)
-            // Standalone examples need the same article scope as inline MDX, including
-            // their sibling setup section and the portable fallback before hydration.
-            const standalone = islandsSite && assets.script && artifact.example
-            const prose = () => (
-              <div
-                class={standalone ? undefined : "prose"}
-                data-docs-motion-block={
-                  (document.presentation?.motion ?? site.motion) ? artifact.blockId : undefined
-                }
-                data-docs-example-fallback={artifact.example ? "" : undefined}
-                innerHTML={prepared.html}
-              ></div>
-            )
-            return (
-              <>
-                {standalone ? (
-                  <div class="prose">
-                    {renderExample(standalone, prose, prepared.standaloneAnchor)}
-                  </div>
-                ) : assets.script && artifact.example ? (
-                  renderExample(artifact.example, prose, prepared.standaloneAnchor)
-                ) : (
-                  prose()
-                )}
-                {artifact.example &&
-                  theme.ExampleStatus &&
-                  site.exampleVerifications?.[artifact.example.id] &&
-                  theme.ExampleStatus({
-                    example: artifact.example.id,
-                    verifications: site.exampleVerifications[artifact.example.id]!,
-                    locale: lang,
-                    labels,
-                  })}
-              </>
-            )
-          })}
-        </DocumentSectionFrame>
+      {bodySections(document.sections).map((section) => (
+        <>
+          {presentationRegion("content", presentation.around(section.id, "before"))}
+          <DocumentSectionFrame
+            id={section.id}
+            title={section.title}
+            titleHref={islandsSite && section.title ? anchorHref(section.id) : undefined}
+            titleLinkEnabled={headingAnchors}
+            contextSection={site.context && section.id}
+            class={
+              fumadocs && section.artifacts.some((artifact) => artifact.example)
+                ? "doc-preview"
+                : undefined
+            }
+          >
+            {sectionArtifacts(section)}
+          </DocumentSectionFrame>
+          {presentationRegion("content", presentation.around(section.id, "after"))}
+        </>
       ))}
+      {presentationRegion("content.end")}
     </>
   )
   const nativeView =
@@ -1776,18 +1824,23 @@ function defaultHtmlPage(
           articleHeader: !native || native.view.bodyOnly ? articleHeader : undefined,
           content,
           pagination,
+          before: () => presentationRegion("article.before"),
+          after: () => presentationRegion("article.after"),
         }}
       />
       {islandsSite && (
         <>
-          {!hasCompactOutline && hasOutlineActions && (!hasCompactActions || !hasOutlineRail) && (
-            <div
-              data-docs-article-actions={hasCompactActions ? "wide" : ""}
-              style="margin-block-start:16px"
-            >
-              {outlineActions()}
-            </div>
-          )}
+          {!hasCompactOutline &&
+            (hasOutlineActions || hasOutlineSupplement) &&
+            (!hasCompactActions || !hasOutlineRail) && (
+              <div
+                data-docs-article-actions={hasCompactActions ? "wide" : ""}
+                style="margin-block-start:16px"
+              >
+                {outlineSupplement(true)}
+                {outlineActions()}
+              </div>
+            )}
           {appearanceSlot("article-end")}
         </>
       )}
@@ -1901,12 +1954,20 @@ function defaultHtmlPage(
         </Slot>
       </div>
     )
+  const outlineSupplement = (compact = false) =>
+    (compact ? hasOutlineSupplement : hasOutlineAfter) && (
+      <div class="outline-supplement" data-docs-outline-supplement="">
+        {compact && presentationRegion("outline.before")}
+        <Slot name="outline.after">{presentationRegion("outline.after")}</Slot>
+      </div>
+    )
   const compactOutline = () =>
     (hasCompactActions ||
       (hasCompactOutline && (islandsSite || theme.slots?.["outline.compact"]))) && (
       <Slot name="outline.compact">
         <IslandsOutline
           label={labels.onThisPage}
+          supplement={outlineSupplement(true)}
           actions={outlineActions()}
           viewportRange={outlineRange}
         >
@@ -1934,7 +1995,7 @@ function defaultHtmlPage(
           >
             {compactOutline()}
             <aside class="outline" data-slot="docs-outline">
-              <Slot name="outline.before" />
+              <Slot name="outline.before">{presentationRegion("outline.before")}</Slot>
               {compose("outline")}
               {toc && (outline.length > 1 || conditionalOutline) && (
                 <OutlineParts.Root
@@ -1950,8 +2011,8 @@ function defaultHtmlPage(
                   {outlineLinks()}
                 </OutlineParts.Root>
               )}
+              {outlineSupplement()}
               {outlineActions()}
-              <Slot name="outline.after" />
             </aside>
             {islandsSite && appearanceSlot("outline")}
           </div>
@@ -1961,6 +2022,7 @@ function defaultHtmlPage(
             data-slot="docs-outline"
             data-docs-page-region="outline"
           >
+            <Slot name="outline.before">{presentationRegion("outline.before")}</Slot>
             {fumadocs ? (
               toc &&
               fumaHeadings.length > 0 && (
@@ -1992,6 +2054,7 @@ function defaultHtmlPage(
                 {outlineLinks()}
               </nav>
             )}
+            {outlineSupplement()}
             {showOutlineActions && (
               <Slot name="outline.actions">
                 {!fumadocs && markdownHref && (
@@ -2006,7 +2069,6 @@ function defaultHtmlPage(
                 )}
               </Slot>
             )}
-            <Slot name="outline.after" />
           </aside>
         )}
       </Outline>
@@ -2122,7 +2184,7 @@ function defaultHtmlPage(
             outline: customLayout
               ? () => (
                   <Outline {...region}>
-                    <Slot name="outline.before" />
+                    <Slot name="outline.before">{presentationRegion("outline.before")}</Slot>
                     {toc && outline.length > 0 && (
                       <OutlineParts.Root data-slot="docs-outline" aria-label={labels.onThisPage}>
                         {grouped(outline) ? (
@@ -2136,8 +2198,8 @@ function defaultHtmlPage(
                         )}
                       </OutlineParts.Root>
                     )}
+                    {outlineSupplement()}
                     {outlineActions()}
-                    <Slot name="outline.after" />
                   </Outline>
                 )
               : desktopOutline,
