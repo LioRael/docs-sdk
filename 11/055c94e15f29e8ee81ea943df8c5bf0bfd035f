@@ -1,0 +1,29 @@
+packages/node/src/web-adapter.ts
+  s_88572ed025da8c::t_46ed4085d1aafc 44
+packages/site/assets/client.tsx
+  s_88572ed025da8c::t_4434c15abb07e4 202-213
+packages/site/assets/page-resources.ts
+  s_88572ed025da8c::t_ee461005121406 31,180-189
+packages/site/src/adapter-theme.ts
+  s_88572ed025da8c::t_8553d1b9b740aa 245-249
+tests/example-projections.spec.ts
+  s_88572ed025da8c::t_351666417b831e 9,103-104,112-113,116-117
+tests/site-island-resources.test.ts
+  s_88572ed025da8c::t_8e6b5ba504d659 128-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "11055c94e15f29e8ee81ea943df8c5bf0bfd035f",
+  "prompts": {},
+  "sessions": {
+    "s_88572ed025da8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a31-f260-7350-8c47-ec834a4cb9b4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
