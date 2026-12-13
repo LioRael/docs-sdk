@@ -5,63 +5,18 @@
 .reader-settings-panel[data-slot="popover-content"] {
   inline-size: 322px;
 }
-.reader-settings-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 8px 9px 10px;
-}
-.reader-settings-heading [data-slot="popover-title"] {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 650;
-}
 .reader-settings-heading [data-slot="popover-description"] {
   margin: 3px 0 0;
   font-size: 11px;
   color: var(--docs-color-muted);
 }
-.reader-settings-panel .reader-settings-close,
-.reader-settings-panel .reader-settings-reset {
-  display: inline-grid;
-  align-items: center;
-  justify-items: center;
-  padding: 0 8px;
-  min-block-size: 28px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--docs-color-muted);
-  box-shadow: none;
-  font: 550 12px/1 var(--docs-typography-body);
-}
 .reader-settings-panel .reader-settings-close {
   inline-size: 28px;
   padding: 0;
 }
-.reader-settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-inline-size: 0;
-  min-block-size: 38px;
-  padding-inline: 10px 6px;
-}
-.reader-settings-options,
-.reader-settings-theme {
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--docs-color-surface) 76%, var(--docs-color-elevated));
-}
 .reader-settings-options + .reader-settings-options,
 .reader-settings-theme + .reader-settings-options {
   margin-block-start: 5px;
-}
-:is(.reader-settings-options, .reader-settings-theme)
-  > .reader-settings-row
-  + .reader-settings-row {
-  border-block-start: 1px solid color-mix(in srgb, var(--docs-color-text) 9%, transparent);
 }
 .reader-settings-row [data-slot="switch"] {
   flex: none;
@@ -99,15 +54,6 @@
 .reader-settings-panel [data-slot="segmented-control-item"][data-checked] {
   color: var(--docs-color-text);
 }
-.reader-settings-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding: 4px 2px 0;
-}
-.reader-settings-panel :is(.reader-settings-close, .reader-settings-reset):hover {
-  color: var(--docs-color-text);
-  background: var(--docs-color-surface);
-}
 .reader-settings-panel :is(button, [role="radio"], [role="switch"]):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
@@ -118,9 +64,6 @@
     background: var(--islands-block);
     font-size: 14px;
     line-height: 20px;
-  }
-  .reader-settings-row {
-    min-block-size: 43px;
   }
   .reader-settings-panel .reader-settings-close {
     min-block-size: 34px;

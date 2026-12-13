@@ -79,12 +79,15 @@ export function openReaderPanel(
           align="start"
           sideOffset={4}
         >
-          <div class="reader-settings-heading">
+          <div class="reader-settings-heading docs-preference-heading">
             <div>
-              <PopoverTitle>{text.title}</PopoverTitle>
+              <PopoverTitle class="docs-preference-title">{text.title}</PopoverTitle>
               <PopoverDescription>{text.description}</PopoverDescription>
             </div>
-            <PopoverClose aria-label={text.close} class="reader-settings-close">
+            <PopoverClose
+              aria-label={text.close}
+              class="reader-settings-close docs-preference-action"
+            >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
                 <path
                   d="m5 5 6 6m0-6-6 6"
@@ -95,8 +98,8 @@ export function openReaderPanel(
               </svg>
             </PopoverClose>
           </div>
-          <div class="reader-settings-theme">
-            <div class="reader-settings-row">
+          <div class="reader-settings-theme docs-preference-group">
+            <div class="reader-settings-row docs-preference-row">
               <span>{text.scheme}</span>
               <SegmentedControl
                 aria-label={text.scheme}
@@ -109,14 +112,14 @@ export function openReaderPanel(
                 ))}
               </SegmentedControl>
             </div>
-            <div class="reader-settings-row">
+            <div class="reader-settings-row docs-preference-row">
               <span>{text.theme}</span>
               <ThemeChoice text={text} settings={settings} update={update} />
             </div>
           </div>
-          <div class="reader-settings-options">
+          <div class="reader-settings-options docs-preference-group">
             <Show when={!mobile()}>
-              <label class="reader-settings-row">
+              <label class="reader-settings-row docs-preference-row">
                 {text.header}
                 <Switch
                   checked={settings().pageHeader ?? initial[0] === "top"}
@@ -126,7 +129,7 @@ export function openReaderPanel(
                 </Switch>
               </label>
             </Show>
-            <label class="reader-settings-row">
+            <label class="reader-settings-row docs-preference-row">
               {text.footer}
               <Switch
                 checked={footerVisible()}
@@ -136,8 +139,8 @@ export function openReaderPanel(
               </Switch>
             </label>
           </div>
-          <div class="reader-settings-options">
-            <div class="reader-settings-row">
+          <div class="reader-settings-options docs-preference-group">
+            <div class="reader-settings-row docs-preference-row">
               <span>{text.sections}</span>
               <SegmentedControl
                 aria-label={text.sections}
@@ -154,7 +157,7 @@ export function openReaderPanel(
                 <SegmentedControlItem value="vertical">{text.vertical}</SegmentedControlItem>
               </SegmentedControl>
             </div>
-            <label class="reader-settings-row">
+            <label class="reader-settings-row docs-preference-row">
               {text.group}
               <Switch
                 checked={settings().group ?? initial[3] === "group"}
@@ -164,9 +167,9 @@ export function openReaderPanel(
               </Switch>
             </label>
           </div>
-          <div class="reader-settings-actions">
+          <div class="reader-settings-actions docs-preference-actions">
             <Button
-              class="reader-settings-reset"
+              class="reader-settings-reset docs-preference-action"
               onClick={() => {
                 scheme.set(scheme.defaultValue)
                 update({}, true)

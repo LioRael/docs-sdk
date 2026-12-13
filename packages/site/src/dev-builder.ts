@@ -1,4 +1,4 @@
-import { editorAvailable } from "./workbench-compile.js"
+import { resolveWorkbenchEditor } from "./workbench-compile.js"
 import { stat } from "node:fs/promises"
 import { join } from "node:path"
 import { siteAccessFile } from "@docs-sdk-dev/node/internal/site-build"
@@ -59,7 +59,7 @@ export function devStateRoot(root: string, ssr: boolean) {
 
 export function createDevBuilder(root: string, ssr = false, workbench = false) {
   const stateRoot = devStateRoot(root, ssr)
-  const editor = workbench && editorAvailable(root)
+  const editor = workbench && Boolean(resolveWorkbenchEditor(root))
   let caches: ReturnType<typeof openDevCaches> | undefined
   return async function build(): Promise<DevBuildReply> {
     try {

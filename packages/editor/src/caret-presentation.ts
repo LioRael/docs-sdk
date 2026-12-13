@@ -1,32 +1,5 @@
 import { editingViewport } from "./editing-viewport.ts"
-import { movingBox, selectionInk, selectionLines, textPoint, type Box } from "./selection-motion.ts"
-
-// Use the browser's actual focus end, including a backwards selection. A
-// just-created paragraph may contain only the browser's placeholder BR.
-function caretBox(doc: Document, node: Node, offset: number): Box | undefined {
-  const point = doc.createRange()
-  point.setStart(node, offset)
-  point.collapse(true)
-  let rect = point.getBoundingClientRect()
-  if (!rect.height && node instanceof Element) {
-    const br = node.childNodes.item(offset)
-    const stop = node.childNodes.item(offset - 1)
-    if (stop instanceof HTMLElement && stop.hasAttribute("data-docs-editor-stop")) {
-      const bounds = stop.getBoundingClientRect()
-      if (bounds.height)
-        return { x: bounds.left - 1, y: bounds.top, width: 2, height: bounds.height }
-    }
-    const edge = textPoint(node, offset)
-    if (br instanceof HTMLBRElement) point.selectNode(br)
-    else if (edge) {
-      point.setStart(edge.node, edge.offset)
-      point.collapse(true)
-    }
-    rect = point.getBoundingClientRect()
-  }
-  if (!rect.height || rect.width > 2) return
-  return { x: rect.x - 1, y: rect.y, width: 2, height: rect.height }
-}
+import { caretBox, movingCaret, selectionInk, selectionLines } from "./selection-motion.ts"
 
 /** Presentation only. Native selection, undo, IME and text layout all belong to the article. */
 export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?: boolean) => void) {
@@ -60,7 +33,7 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
     !root.hasAttribute("data-docs-motion-reduced") &&
     root.dataset.docsPreset !== "uisdk"
   doc.body.append(layer)
-  const caret = movingBox(cue, 105)
+  const caret = movingCaret(cue, 105)
   const lines = selectionInk(highlight)
   const pulse = bar.animate(
     [{ opacity: 1, easing: "ease-in-out" }, { opacity: 0, easing: "ease-in-out" }, { opacity: 1 }],
@@ -69,17 +42,24 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
   pulse.cancel()
 
   let frame: number | undefined
+  let changedAt: number | undefined
   let composing = false
   let dragging = false
+  let pressed: { id: number; x: number; y: number } | undefined
   let snap = false
+  let layoutChanged = false
+  let drawnFocus: Node | undefined
+  let drawnOffset = 0
   let active = false
   let reveal = false
 
   function native() {
     if (frame !== undefined) view.cancelAnimationFrame(frame)
     frame = undefined
+    changedAt = undefined
     viewport?.cancel()
-    snap = active = reveal = false
+    snap = layoutChanged = active = reveal = false
+    drawnFocus = undefined
     if (layer.hidden) return
     article.removeAttribute("data-docs-editor-ink")
     layer.hidden = true
@@ -90,6 +70,15 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
 
   function draw(now: number) {
     frame = undefined
+    // While only the caret is moving, use its last measured target and paint
+    // a transform. Selection and viewport work still share this frame clock.
+    const geometryChangedAt = changedAt
+    if (geometryChangedAt === undefined && !viewport?.moving()) {
+      caret.step(now)
+      if (caret.moving()) requestFrame()
+      return
+    }
+    changedAt = undefined
     const selection = doc.getSelection()
     const focus = selection?.focusNode
     const parent = focus instanceof Element ? focus : focus?.parentElement
@@ -127,9 +116,15 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
     // Spring targets stay in document coordinates while the pane moves.
     box.y += scroll
     if (rows) for (const row of rows) row.y += scroll
+    const sameFocus = focus === drawnFocus && selection.focusOffset === drawnOffset
+    // Follow reflow at rest. While the focus is moving, retarget the running
+    // spring so a heading resize cannot cut off a simultaneous caret glide.
+    const followLayout = layoutChanged && sameFocus && !caret.moving()
     const immediate = dragging || snap
     const wake = active || layer.hidden
-    snap = active = false
+    drawnFocus = focus
+    drawnOffset = selection.focusOffset
+    snap = layoutChanged = active = false
 
     plane.style.transform = "translateY(" + -top + "px)"
     layer.style.clipPath = clip
@@ -143,9 +138,9 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
         clip.left +
         "px)"
       : ""
-    if (rows) lines.paint(rows, immediate)
+    if (rows) lines.paint(rows, immediate || followLayout)
     else lines.clear()
-    caret.place(box, immediate)
+    caret.place(box, immediate || followLayout, now, geometryChangedAt ?? now)
     if (rows || dragging) pulse.cancel()
     else if (wake || pulse.playState === "idle") {
       pulse.currentTime = 0
@@ -155,12 +150,16 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
     const mode = rows ? "selection" : "caret"
     if (article.getAttribute("data-docs-editor-ink") !== mode)
       article.setAttribute("data-docs-editor-ink", mode)
-    if (viewport?.moving()) schedule()
+    if (viewport?.moving() || caret.moving()) requestFrame()
   }
 
-  function schedule() {
-    if (frame === undefined && !composing && motion.matches && doc.activeElement === article)
+  function requestFrame() {
+    if (frame === undefined && !composing && supported() && doc.activeElement === article)
       frame = view.requestAnimationFrame(draw)
+  }
+  function schedule() {
+    changedAt ??= view.performance.now()
+    requestFrame()
   }
   function activity() {
     active = true
@@ -172,6 +171,7 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
   }
   function interrupted() {
     dragging = false
+    pressed = undefined
     native()
   }
   function preference() {
@@ -187,16 +187,16 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
     (event) => {
       // Typing a matching closer can advance the native selection without
       // changing the text or emitting an input event.
-      if (event.defaultPrevented && event.inputType === "insertText") reposition()
+      if (event.defaultPrevented && event.inputType === "insertText") {
+        reveal = !composing
+        activity()
+      }
     },
     { signal },
   )
   article.addEventListener(
     "input",
     () => {
-      // A text mutation has already moved the native insertion point. Paint
-      // its new position on the same frame, even mid-glide from a previous click.
-      snap = true
       reveal = !composing
       activity()
     },
@@ -216,7 +216,9 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
   )
   article.addEventListener(
     "pointerdown",
-    () => {
+    (event) => {
+      if (event.isPrimary && event.button === 0)
+        pressed = { id: event.pointerId, x: event.clientX, y: event.clientY }
       reveal = false
       activity()
     },
@@ -244,14 +246,16 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
   doc.addEventListener(
     "pointermove",
     (event) => {
-      if (event.buttons & 1 && doc.activeElement === article) {
-        dragging = true
-        reposition()
-      }
+      if (pressed?.id !== event.pointerId || !(event.buttons & 1) || doc.activeElement !== article)
+        return
+      dragging ||= Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) >= 4
+      if (dragging) reposition()
     },
     { signal, passive: true },
   )
-  function release() {
+  function release(event: PointerEvent) {
+    if (pressed?.id !== event.pointerId) return
+    pressed = undefined
     if (dragging) {
       dragging = false
       reposition()
@@ -276,7 +280,8 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
       // A resize can clamp scrollTop before the next animation frame.
       // Rebase the fixed layer in this same rendering update.
       if (frame !== undefined) view.cancelAnimationFrame(frame)
-      draw(view.performance.now())
+      changedAt = view.performance.now()
+      draw(changedAt)
     },
     { signal, passive: true },
   )
@@ -296,7 +301,8 @@ export function mountIslandsCaret(article: HTMLElement, onTypewriter: (enabled?:
     reposition() {
       // Reflow can continue after a pointer gesture has stopped following.
       if (viewport?.following()) reveal = true
-      reposition()
+      layoutChanged = true
+      schedule()
     },
     toggleTypewriter() {
       if (!viewport || !supported() || composing) return

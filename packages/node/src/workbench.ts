@@ -136,6 +136,43 @@ export interface WorkbenchEdit {
   expected: string
   candidate: string
 }
+
+export async function sidebarWorkbenchDraft(
+  root: string,
+  file: string,
+  displayedTitle: string,
+  change: { kind: "rename"; title: string } | { kind: "hide" },
+): Promise<WorkbenchEdit> {
+  const { source, revision, title } = await inlineWorkbenchSource(root, file, displayedTitle)
+  let candidate: string
+  if (change.kind === "rename" && title) {
+    const [start, end] = title.range
+    candidate =
+      source.slice(0, start) +
+      (title.syntax === "yaml" ? JSON.stringify(change.title) : change.title) +
+      source.slice(end)
+  } else {
+    const lines = source.split("\n")
+    const metadata = inspectPageFrontmatter(lines, file)
+    const eol = source.includes("\r\n") ? "\r\n" : "\n"
+    const field = change.kind === "hide" ? "navigation" : "title"
+    if (metadata.end && !Object.hasOwn(metadata.values, field)) {
+      const close = lines.slice(0, metadata.end - 1).join("\n").length + 1
+      const entry =
+        change.kind === "hide"
+          ? "navigation: { hidden: true }"
+          : "title: " + JSON.stringify(change.title)
+      candidate = source.slice(0, close) + entry + eol + source.slice(close)
+    } else {
+      const body = source.slice(pageBodyOffset(source, file))
+      const frontmatter =
+        change.kind === "hide" ? metadata.withNavigationHidden() : metadata.withTitle(change.title)
+      candidate = frontmatter.replaceAll("\n", eol) + eol + (metadata.end ? "" : eol) + body
+    }
+  }
+  return { file, expected: revision, candidate }
+}
+
 function legacyReviewDigest(snapshot: string, edit: WorkbenchEdit) {
   return digest(canonicalJson(["workbench", snapshot, edit.file, edit.expected, edit.candidate]))
 }

@@ -41,6 +41,12 @@ function pairAt(text: string, index: number) {
 
 const plain = "p, h2, h3, h4, h5, h6, li, blockquote"
 
+function plainLine(start: HTMLElement | null) {
+  let line = start
+  while (line?.matches("span[data-docs-editor-stop]")) line = line.parentElement
+  return line?.matches(plain)
+}
+
 export function pairedInput(event: InputEvent, edit: Range, typed = event.data) {
   const key = event.inputType === "insertText" && typed
   if (!event.cancelable || event.isComposing || !key || (!pairs.has(key) && !closers.has(key)))
@@ -48,7 +54,7 @@ export function pairedInput(event: InputEvent, edit: Range, typed = event.data) 
   const { startContainer: node, startOffset: start, endOffset: end } = edit
   if (node !== edit.endContainer) return
   const line = node instanceof HTMLElement ? node : node.parentElement
-  if (!line?.matches(plain)) return
+  if (!line || !plainLine(line)) return
   // Keep the transaction inside one plain run. Never replace inline markup,
   // code, links or block boundaries with their textContent.
   if (!(node instanceof Text) && (line.textContent || !edit.collapsed || start !== 0)) return
@@ -155,7 +161,7 @@ export function mountPairDeletion(
       !event.cancelable ||
       !edit.collapsed ||
       !(node instanceof Text) ||
-      !node.parentElement?.matches(plain)
+      !plainLine(node.parentElement)
     )
       return
     const at = backward ? offset - 1 : offset

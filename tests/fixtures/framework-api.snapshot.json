@@ -10,7 +10,7 @@
   "@docs-sdk-dev/cli/example-verification": "SHA-256 96d6fcdb cec86d2b 3a66f35b 58fde5d5 4062c80d 9f62c1f8 cfc5b9ab 062b4a7f",
   "@docs-sdk-dev/cli/notion": "SHA-256 15b0bd58 8e5c7752 422cecaa 27ba3137 9c7bb32b dac17751 9101fb6c a6426520",
   "@docs-sdk-dev/cli/store": "SHA-256 f486aa24 484232ae f7b8683a 5ee7eb35 5d8f85d8 b74106af 11f9d5d6 1262121d",
-  "@docs-sdk-dev/core": "SHA-256 d7d17e77 6b2ab41d 7ac80f14 6234c78e f75e20d1 384e467e 67e507c9 93c56e6b",
+  "@docs-sdk-dev/core": "SHA-256 1b3fa18e d8edaffa 6b18a4cd e923ada6 8118cee8 e86da612 c814046e 31565a40",
   "@docs-sdk-dev/core/access": "SHA-256 bff35805 a5474ba4 c68445b3 846ad769 8389fd4f 32ba941c adcd09ba 87aa048c",
   "@docs-sdk-dev/core/authoring": "SHA-256 a050532a 1b9c3292 9e8d6130 e6f8a99a 7681900c c1ec4275 0e1612c1 2271c439",
   "@docs-sdk-dev/core/content": "SHA-256 7c334af7 068c09e6 8b89f89d 94cd35b5 3906b3f1 c2dddadd a1dfacbf 0a09e269",

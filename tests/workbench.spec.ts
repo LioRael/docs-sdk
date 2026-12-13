@@ -24,6 +24,36 @@ function workbenchDocumentReload(page: import("@playwright/test").Page) {
   return page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() })
 }
 
+test("DevTools keeps Workbench available when Editor exports are incomplete", async ({
+  page,
+}, info) => {
+  const root = await mkdtemp(resolve(".docs-sdk/workbench-editor-exports-"))
+  const content = join(root, "content/pages")
+  const editor = join(root, "node_modules/@docs-sdk-dev/editor")
+  await mkdir(content, { recursive: true })
+  await mkdir(editor, { recursive: true })
+  await writeFile(join(content, "start.md"), "# Start\n\nThe first page.\n")
+  await writeFile(
+    join(editor, "package.json"),
+    JSON.stringify({ exports: { "./browser": "./browser.ts" } }),
+  )
+  await writeFile(join(editor, "browser.ts"), 'throw new Error("Incomplete Editor was loaded")\n')
+  const server = await startWorkbench(root, info)
+  try {
+    await page.goto(new URL("/start/", server.url).href)
+    await page.getByRole("button", { name: "Open Docs DevTools" }).click()
+    await expect(page.getByRole("button", { name: "Config", exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Edit page", exact: true })).toHaveCount(0)
+    for (const file of ["editor.js", "editor.css"]) {
+      const response = await fetch(new URL("/__docs/workbench/" + file, server.url))
+      expect(response.status).toBe(404)
+    }
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("Workbench reviews, writes, restores and detects concurrent source edits", async ({
   page,
 }, info) => {
@@ -515,7 +545,7 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await expect(title).toHaveText("First page")
     await expect(description).toHaveText("Original intro")
     expect(await geometry()).toEqual(beforeEdit)
-    await expect(page.getByRole("button", { name: "Edit page", exact: true })).toBeFocused()
+    await expect(page.getByRole("button", { name: "Close", exact: true })).toBeFocused()
     const paragraphAtStart = page.locator(".prose p", { hasText: "First paragraph." })
     const point = await paragraphAtStart.evaluate((node) => {
       const range = document.createRange()
@@ -1302,47 +1332,41 @@ test("DevTools edits continuously from a section heading into prose", async ({ p
     })
     await page.mouse.click(points[0]!.x, points[0]!.y)
     await expect(caret).toBeVisible()
-    const freezeNextMotion = () =>
-      caret.evaluate((element) => {
-        const observer = new MutationObserver(() => {
-          const motion = element.getAnimations()[0]
-          if (!motion || motion.playState === "paused") return
-          observer.disconnect()
-          motion.pause()
-          motion.currentTime = 45
-          element.setAttribute("data-test-paused", "yes")
-        })
-        element.removeAttribute("data-test-paused")
-        observer.observe(element, { attributeFilter: ["style"] })
-      })
-    await freezeNextMotion()
-    await page.mouse.click(points[1]!.x, points[1]!.y)
-    await expect(caret).toHaveAttribute("data-test-paused", "yes")
+    const sample = await caret.evaluate(async (el) => {
+      const frame = () => new Promise(requestAnimationFrame)
+      const target = document.querySelector("#main .prose > p")!.firstChild!
+      const selection = getSelection()!
+      const first = el.getBoundingClientRect()
+      selection.collapse(target, 5)
+      let before = first
+      for (let i = 0; i < 12; i++) {
+        await frame()
+        before = el.getBoundingClientRect()
+        if (before.y > first.y + 1) break
+      }
+      selection.modify("move", "backward", "character")
+      let after = before
+      for (let i = 0; i < 4; i++) {
+        await frame()
+        after = el.getBoundingClientRect()
+        if (after.y > before.y) break
+      }
+      return { descent: before.y - first.y, carried: after.y - before.y }
+    })
+    expect(sample.descent).toBeGreaterThan(1)
+    expect(sample.carried).toBeGreaterThan(0)
     expect(
       await prose.first().evaluate((el) => el.contains(getSelection()?.anchorNode ?? null)),
     ).toBe(true)
-    const before = await caret.boundingBox()
-    await freezeNextMotion()
-    await page.keyboard.press("ArrowLeft")
-    await expect(caret).toHaveAttribute("data-test-paused", "yes")
-    const restart = await caret.evaluate((el) => {
-      const animation = el.getAnimations()[0]!
-      const frames = (animation.effect as KeyframeEffect).getKeyframes()
-      const first = new DOMMatrix(frames[0]!.transform as string)
-      const next = new DOMMatrix(frames[1]!.transform as string)
-      animation.finish()
-      return { x: first.m41, y: first.m42, down: next.m42 - first.m42 }
-    })
-    expect(Math.abs(restart.x - before!.x)).toBeLessThan(1)
-    expect(Math.abs(restart.y - before!.y)).toBeLessThan(1)
-    // The interrupted downward motion still has velocity even after a horizontal key.
-    expect(restart.down).toBeGreaterThan(0.05)
-    const landed = await caret.evaluate((el) => {
-      const target = getSelection()!.getRangeAt(0).getBoundingClientRect()
-      const drawn = el.getBoundingClientRect()
-      return Math.abs(drawn.x + drawn.width / 2 - target.x) + Math.abs(drawn.y - target.y)
-    })
-    expect(landed).toBeLessThan(0.5)
+    await expect
+      .poll(() =>
+        caret.evaluate((el) => {
+          const target = getSelection()!.getRangeAt(0).getBoundingClientRect()
+          const drawn = el.getBoundingClientRect()
+          return Math.abs(drawn.x + drawn.width / 2 - target.x) + Math.abs(drawn.y - target.y)
+        }),
+      )
+      .toBeLessThan(0.5)
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.mouse.click(points[0]!.x, points[0]!.y)
     await expect(caret).toBeHidden()
@@ -1454,6 +1478,298 @@ async function writingFixture(
   }
 }
 
+test("the DevTools dock morphs into page editing controls and back", async ({ page }, info) => {
+  await writingFixture(page, info, "Start here.", async () => {
+    const dock = page.locator(".docs-dev-dock")
+    const editor = dock.getByRole("region", { name: "Edit page" })
+    const close = editor.getByRole("button", { name: "Close", exact: true })
+    const grip = dock.getByRole("button", { name: "Move toolbar with arrow keys or drag" })
+    await expect(dock).toHaveAttribute("data-editing", "")
+    await expect(editor.getByRole("button", { name: "Save page" })).toBeInViewport()
+    await expect(page.getByRole("toolbar", { name: "Docs DevTools", exact: true })).toBeHidden()
+
+    const dockResize = () =>
+      dock.evaluate((frame) => {
+        return new Promise<string>((resolve) => {
+          const timer = window.setTimeout(() => {
+            frame.removeEventListener("transitionrun", detect)
+            resolve("none")
+          }, 1500)
+          const detect = (event: Event) => {
+            const { propertyName } = event as TransitionEvent
+            if (event.target !== frame || !["inline-size", "width"].includes(propertyName)) return
+            window.clearTimeout(timer)
+            frame.removeEventListener("transitionrun", detect)
+            resolve(propertyName)
+          }
+          frame.addEventListener("transitionrun", detect)
+        })
+      })
+    const edit = dock.getByRole("button", { name: "Edit page", exact: true })
+
+    const exitMotion = dockResize()
+    await close.click()
+    expect(await exitMotion).toMatch(/inline-size|width/)
+    await expect(edit).toBeFocused()
+    await expect(editor).toBeHidden()
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toHaveCount(0)
+    const enterMotion = dockResize()
+    await edit.click()
+    expect(await enterMotion).toMatch(/inline-size|width/)
+    await expect(editor).toBeVisible()
+    await expect(close).toBeFocused()
+
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect
+        .poll(async () => {
+          const [editorBox, dockBox] = await Promise.all([editor.boundingBox(), dock.boundingBox()])
+          return (
+            !!editorBox &&
+            !!dockBox &&
+            dockBox.x >= 0 &&
+            dockBox.x + dockBox.width <= width &&
+            editorBox.x >= dockBox.x - 1 &&
+            editorBox.x + editorBox.width <= dockBox.x + dockBox.width + 1
+          )
+        })
+        .toBe(true)
+      const original = (await dock.boundingBox())!
+      await grip.press("ArrowUp")
+      await expect(dock).toHaveAttribute("data-dock", "2")
+      await expect.poll(async () => (await editor.boundingBox())!.y).toBeLessThan(original.y)
+      await grip.press("ArrowDown")
+      await expect(dock).toHaveAttribute("data-dock", "5")
+    }
+    await close.click()
+    await expect(editor).toBeHidden()
+    await expect(dock.getByRole("button", { name: "Edit page", exact: true })).toBeFocused()
+  })
+})
+
+test("DevTools selects the whole document with the platform shortcut", async ({ page }, info) => {
+  await writingFixture(
+    page,
+    info,
+    "First paragraph.\r\n\r\n## Section\r\n\r\nLast paragraph.",
+    async (prose) => {
+      await prose.locator("p").first().click()
+      await page.keyboard.press("ControlOrMeta+a")
+      const selected = await page.evaluate(() => {
+        const selection = getSelection()!
+        const range = selection.getRangeAt(0)
+        return {
+          text: selection.toString().trim().replace(/\s+/g, " "),
+          chrome: range.intersectsNode(document.querySelector(".bar")!),
+        }
+      })
+      expect(selected).toEqual({
+        text: "Start First paragraph. Section Last paragraph.",
+        chrome: false,
+      })
+      await page.keyboard.press("ArrowRight")
+      expect(await page.evaluate(() => getSelection()?.isCollapsed)).toBe(true)
+    },
+  )
+})
+
+test("DevTools glides the caret across typing, line breaks, and joins", async ({ page }, info) => {
+  await writingFixture(page, info, "Type here first.\r\n\r\nA second paragraph.", async (prose) => {
+    const surface = page.getByRole("textbox", { name: "Edit document" })
+    const cue = page.locator(".docs-dev-caret-cue")
+    await prose.locator("p").first().click()
+    await expect(cue).toBeVisible()
+    await cue.evaluate((element) => {
+      const observer = new MutationObserver(() => {
+        const matrix = new DOMMatrixReadOnly((element as HTMLElement).style.transform)
+        const path = JSON.parse(element.getAttribute("data-test-caret-path") ?? "[]") as number[][]
+        path.push([matrix.m41, matrix.m42])
+        element.setAttribute("data-test-caret-path", JSON.stringify(path))
+      })
+      observer.observe(element, { attributes: true, attributeFilter: ["style"] })
+    })
+    const measure = async (move: () => Promise<void>, axis: 0 | 1, direction: number) => {
+      const before = await cue.evaluate(async (element) => {
+        const position = () => {
+          const transform = (element as HTMLElement).style.transform
+          const { m41, m42 } = new DOMMatrixReadOnly(transform)
+          return [m41, m42]
+        }
+        let prior = position()
+        for (let still = 0; still < 3;) {
+          await new Promise(requestAnimationFrame)
+          const next = position()
+          still = next[0] === prior[0] && next[1] === prior[1] ? still + 1 : 0
+          prior = next
+        }
+        element.removeAttribute("data-test-caret-path")
+        return prior
+      })
+      await move()
+      await expect
+        .poll(async () => {
+          const path = JSON.parse(
+            (await cue.getAttribute("data-test-caret-path")) ?? "[]",
+          ) as number[][]
+          return path.filter((point) => direction * (point[axis]! - before[axis]!) > 1).length
+        })
+        .toBeGreaterThan(2)
+    }
+
+    await measure(() => page.keyboard.type("X"), 0, 1)
+    await expect(prose).toContainText("X")
+    await measure(() => page.keyboard.press("Enter"), 1, 1)
+    expect(await surface.evaluate(() => getSelection()?.focusOffset)).toBe(0)
+    await measure(() => page.keyboard.press("Backspace"), 1, -1)
+    await expect(prose.locator("p")).toHaveCount(2)
+
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await expect(cue).toBeHidden()
+    await page.keyboard.type("Y")
+    await expect(prose).toContainText("XY")
+    await expect(cue).toBeHidden()
+  })
+})
+
+test("DevTools keeps painting the caret as its target changes every frame", async ({
+  page,
+}, info) => {
+  await writingFixture(page, info, "abcdefghijklmnopqrstuv", async (prose) => {
+    const paragraph = prose.locator("p").first()
+    await paragraph.click()
+    await expect(page.locator(".docs-dev-caret-cue")).toBeVisible()
+    const result = await paragraph.evaluate(async (node) => {
+      const cue = document.querySelector(".docs-dev-caret-cue")!
+      const selection = getSelection()!
+      const frame = () => new Promise(requestAnimationFrame)
+      const x = () => cue.getBoundingClientRect().left
+      selection.collapse(node.firstChild, 0)
+      for (let i = 0; i < 24; i++) await frame()
+
+      const samples = [x()]
+      let restarts = 0
+      for (let i = 1; i <= 18; i++) {
+        selection.collapse(node.firstChild, i)
+        await frame()
+        samples.push(x())
+        restarts += cue.getAnimations().length
+      }
+      const turn = x()
+      selection.collapse(node.firstChild, 2)
+      const reverse: number[] = []
+      for (let i = 0; i < 24; i++) {
+        await frame()
+        reverse.push(x())
+      }
+      return {
+        advances: samples.slice(2).filter((position, i) => position > samples[i + 1]!).length,
+        restarts,
+        turn,
+        reverseSteps: reverse.slice(1).filter((position, i) => position < reverse[i]!).length,
+        last: reverse.at(-1)!,
+      }
+    })
+    expect(result.advances).toBeGreaterThanOrEqual(15)
+    expect(result.restarts).toBe(0)
+    expect(result.reverseSteps).toBeGreaterThan(2)
+    expect(result.last).toBeLessThan(result.turn - 30)
+  })
+})
+
+test("DevTools keeps caret motion through a small pointer movement and an empty selection endpoint", async ({
+  page,
+}, info) => {
+  await writingFixture(page, info, "First text line.\r\n\r\nSecond text line.", async (prose) => {
+    const first = prose.locator("p").first()
+    const surface = page.getByRole("textbox", { name: "Edit document" })
+    await first.click({ position: { x: 5, y: 10 } })
+    const cue = page.locator(".docs-dev-caret-cue")
+    await expect(cue).toBeVisible()
+    const position = await first.evaluate((node) => {
+      const range = document.createRange()
+      range.setStart(node.firstChild!, node.textContent!.length)
+      range.collapse(true)
+      const rect = range.getBoundingClientRect()
+      return { x: rect.x, y: rect.y + rect.height / 2 }
+    })
+    await cue.evaluate((node) => {
+      let count = 0
+      new MutationObserver(() => node.setAttribute("data-test-frames", String(++count))).observe(
+        node,
+        { attributes: true, attributeFilter: ["style"] },
+      )
+    })
+    await page.mouse.move(position.x, position.y)
+    await page.mouse.down()
+    await page.mouse.move(position.x, position.y + 1)
+    await page.mouse.up()
+    await expect
+      .poll(async () => Number(await cue.getAttribute("data-test-frames")))
+      .toBeGreaterThan(2)
+
+    await first.evaluate((node) =>
+      getSelection()!.collapse(node.firstChild, node.textContent!.length),
+    )
+    await page.keyboard.press("Enter")
+    const empty = prose.locator("p").nth(1)
+    await expect(empty).toHaveText("")
+    await empty.evaluate((node) => {
+      const previous = node.previousElementSibling!.firstChild!
+      getSelection()!.setBaseAndExtent(node, 0, previous, previous.textContent!.length - 4)
+    })
+    await expect(surface).toHaveAttribute("data-docs-editor-ink", "selection")
+    await expect(cue).toBeVisible()
+    await page.keyboard.press("ArrowRight")
+    await expect(surface).toHaveAttribute("data-docs-editor-ink", "caret")
+  })
+})
+
+test("DevTools suggests Markdown closers and accepts them with Tab", async ({ page }, info) => {
+  await writingFixture(page, info, "Start here.\r\n\r\nNext paragraph.", async (prose, save) => {
+    const line = prose.locator("p").first()
+    await line.click()
+    await line.evaluate((node) =>
+      getSelection()!.collapse(node.firstChild, node.textContent!.length),
+    )
+    const guide = page.locator(".docs-dev-inline-guide")
+    await page.keyboard.type(" *")
+    await expect(guide).toBeHidden()
+    await page.keyboard.type("one")
+    await expect(guide).toHaveText("*Tab")
+    await expect(line.locator("em")).toHaveCount(0)
+    await page.keyboard.press("Tab")
+    await expect(line.locator("em")).toHaveText("one")
+    await expect(guide).toHaveText("Shift Tab")
+    await page.keyboard.press("Shift+Tab")
+    await page.keyboard.type("s")
+    await expect(line.locator("em")).toHaveText("ones")
+    await page.keyboard.press("Tab")
+    await page.keyboard.type(" **bold")
+    await expect(guide).toHaveText("**Tab")
+    await page.keyboard.press("Tab")
+    await expect(line.locator("strong")).toHaveText("bold")
+    await page.keyboard.type(" ~~old")
+    await expect(guide).toHaveText("~~Tab")
+    await page.keyboard.press("Tab")
+    await expect(line.locator("del")).toHaveText("old")
+    await page.keyboard.insertText(" `code")
+    await expect(guide).toHaveText("`Tab")
+    await page.keyboard.press("Tab")
+    await expect(line.locator("code")).toHaveText("code")
+    await page.keyboard.type(" (x")
+    await expect(guide).toHaveText("Tab")
+    await page.keyboard.press("Tab")
+    await page.keyboard.type(".")
+    expect((await line.textContent())?.replaceAll("\u200b", "").replaceAll("\u00a0", " ")).toBe(
+      "Start here. ones bold old code (x).",
+    )
+    expect(await save()).toBe(
+      "# Start\r\n\r\nStart here. *ones* **bold** ~~old~~ `code` (x).\r\n\r\nNext paragraph.\r\n",
+    )
+  })
+})
+
 test("DevTools closes inline marks immediately and formats a selection in place", async ({
   page,
 }, info) => {
@@ -1527,6 +1843,89 @@ test("DevTools continues from a quote through a divider and a typed code fence",
     expect(await save()).toBe(result.replace("> Keep", "Keep"))
   })
 })
+
+test("DevTools exits a newly inserted list with Backspace at the first item", async ({
+  page,
+}, info) => {
+  await writingFixture(page, info, "Keep this.\r\n\r\nAfter.", async (prose, save) => {
+    const first = prose.locator(":scope > :first-child")
+    await first.click()
+    await first.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
+    await page.keyboard.type("- ")
+    await expect(first).toHaveJSProperty("localName", "ul")
+    await page.keyboard.press("Backspace")
+    await expect(prose.locator("ul")).toHaveCount(0)
+    await expect(first).toHaveText(/^-?Keep this\.$/)
+    await expect(
+      page.getByText("This selection crosses protected document content.", { exact: false }),
+    ).toHaveCount(0)
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect(prose.locator("ul li")).toHaveText("Keep this.")
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(first).toHaveText(/^-?Keep this\.$/)
+    await first.evaluate((node) => {
+      getSelection()!.collapse(node.firstChild, node.textContent!.startsWith("-") ? 1 : 0)
+    })
+    if ((await first.textContent())?.startsWith("-")) await page.keyboard.press("Backspace")
+    await page.keyboard.insertText("Try ")
+    await expect(first).toHaveText("Try Keep this.")
+    expect(await save()).toBe("# Start\r\n\r\nTry Keep this.\r\n\r\nAfter.\r\n")
+  })
+})
+
+test("DevTools clears a bare list marker with one Backspace", async ({ page }, info) => {
+  await writingFixture(page, info, "Before.\r\n\r\nAfter.", async (prose, save) => {
+    const before = prose.getByText("Before.", { exact: true })
+    await before.click()
+    await before.evaluate((node) =>
+      getSelection()!.collapse(node.firstChild, node.firstChild!.textContent!.length),
+    )
+    await page.keyboard.press("Enter")
+    await page.keyboard.type("- ")
+    const list = prose.locator(":scope > ul")
+    await expect(list.locator("li")).toHaveText([""])
+    await page.keyboard.press("Backspace")
+    await expect(list).toHaveCount(0)
+    await expect(prose).not.toContainText("-")
+    await page.keyboard.insertText("Plain paragraph.")
+    expect(await save()).toBe("# Start\r\n\r\nBefore.\r\n\r\nPlain paragraph.\r\n\r\nAfter.\r\n")
+  })
+})
+
+for (const [tag, marker] of [
+  ["ul", "-"],
+  ["ol", "1."],
+] as const) {
+  test(`DevTools removes an emptied draft list one item at a time (${tag})`, async ({
+    page,
+  }, info) => {
+    await writingFixture(page, info, "Before.\r\n\r\nAfter.", async (prose, save) => {
+      const before = prose.getByText("Before.", { exact: true })
+      await before.click()
+      await before.evaluate((node) =>
+        getSelection()!.collapse(node.firstChild, node.firstChild!.textContent!.length),
+      )
+      await page.keyboard.press("Enter")
+      await page.keyboard.type(marker + " A")
+      await page.keyboard.press("Enter")
+      await page.keyboard.type("B")
+      await page.keyboard.press("Enter")
+      await page.keyboard.type("C")
+      const list = prose.locator(":scope > " + tag)
+      await expect(list.locator("li")).toHaveText(["A", "B", "C"])
+      for (const items of [["A", "B", ""], ["A", "B"], ["A", ""], ["A"], [""], []]) {
+        await page.keyboard.press("Backspace")
+        await expect(list.locator("li")).toHaveText(items)
+      }
+      await expect(list).toHaveCount(0)
+      await expect(
+        page.getByText("This selection crosses protected document content.", { exact: false }),
+      ).toHaveCount(0)
+      await page.keyboard.insertText("Replacement.")
+      expect(await save()).toBe("# Start\r\n\r\nBefore.\r\n\r\nReplacement.\r\n\r\nAfter.\r\n")
+    })
+  })
+}
 
 test("DevTools indents and toggles tasks across native undo and a reload", async ({
   page,
@@ -1639,10 +2038,13 @@ test("DevTools carries heading motion through reversals and closes a multi-parag
       const originalTop = await first.evaluate((node) => {
         getSelection()!.collapse(node.firstChild, 0)
         const parent = node.parentElement!
-        const observer = new MutationObserver(() => {
+        let seen: Animation | undefined
+        const surface = node.closest("[data-docs-editor-surface]")!
+        function inspect() {
           const line = parent.firstElementChild!
           const motion = line.getAnimations()[0]
-          if (!motion) return
+          if (!motion || seen === motion) return
+          seen = motion
           motion.pause()
           const size = (time: number) => {
             motion.currentTime = time
@@ -1652,6 +2054,7 @@ test("DevTools carries heading motion through reversals and closes a multi-parag
             parent.setAttribute("data-test-turn", String(size(34)))
           } else {
             observer.disconnect()
+            surface.removeEventListener("input", inspect)
             const atTurn = size(0)
             const nextFrame = size(1000 / 120)
             motion.finish()
@@ -1665,8 +2068,10 @@ test("DevTools carries heading motion through reversals and closes a multi-parag
               ),
             )
           }
-        })
+        }
+        const observer = new MutationObserver(inspect)
         observer.observe(parent, { childList: true })
+        surface.addEventListener("input", inspect)
         return parent.lastElementChild!.getBoundingClientRect().top
       })
       await page.keyboard.type("# ")
@@ -1674,7 +2079,7 @@ test("DevTools carries heading motion through reversals and closes a multi-parag
       await page.keyboard.press("Backspace")
       await expect(prose).toHaveAttribute("data-test-continuous", "true")
       await prose.evaluate((node) => {
-        const lines = node.querySelectorAll("p")
+        const lines = [...node.querySelectorAll("p")].filter((line) => line.textContent)
         getSelection()!.setBaseAndExtent(lines[0]!.firstChild!, 3, lines[2]!.firstChild!, 2)
         const after = lines[3]!
         node.closest("[data-docs-editor-surface]")!.addEventListener(
@@ -1727,28 +2132,18 @@ test("DevTools keeps typing in sync and resizes Markdown headings in the reading
     const first = page.locator("#main .prose > :first-child")
     await expect(first).toHaveAttribute("data-docs-editor-block")
     await first.click()
-    await first.evaluate((node) => {
-      getSelection()!.collapse(node.firstChild, 0)
-      const article = node.closest("[data-docs-editor-surface]")!
-      article.addEventListener(
-        "input",
-        () => {
-          requestAnimationFrame(() => {
-            const native = getSelection()!.getRangeAt(0).getBoundingClientRect()
-            const cue = document.querySelector(".docs-dev-caret-cue")!
-            const rect = cue.getBoundingClientRect()
-            const gap = Math.abs(rect.x + rect.width / 2 - native.x) + Math.abs(rect.y - native.y)
-            article.setAttribute(
-              "data-test-synced",
-              String(gap < 0.5 && !cue.getAnimations().length),
-            )
-          })
-        },
-        { once: true },
-      )
-    })
+    await first.evaluate((node) => getSelection()!.collapse(node.firstChild, 0))
     await page.keyboard.type("#")
-    await expect(page.locator("#main")).toHaveAttribute("data-test-synced", "true")
+    expect(await first.evaluate(() => getSelection()?.focusOffset)).toBe(1)
+    await expect
+      .poll(() =>
+        page.locator(".docs-dev-caret-cue").evaluate((cue) => {
+          const native = getSelection()!.getRangeAt(0).getBoundingClientRect()
+          const rect = cue.getBoundingClientRect()
+          return Math.abs(rect.x + rect.width / 2 - native.x) + Math.abs(rect.y - native.y)
+        }),
+      )
+      .toBeLessThan(0.5)
     await first.evaluate((node) => {
       const parent = node.parentElement!
       const watcher = new MutationObserver(() => {
@@ -2598,15 +2993,18 @@ for (const { markers, expected, tag, name, start } of [
     }
   })
 
-test("DevTools sidebar reviews and creates a sibling and renames its title without moving the URL", async ({
+test("DevTools manages pages from the sidebar while keeping edit mode active", async ({
   page,
 }, info) => {
+  test.setTimeout(90_000)
   const root = await mkdtemp(resolve(".docs-sdk/dev-sidebar-"))
   const dir = join(root, "content/pages/guides")
   const file = join(dir, "start.md")
   const sibling = join(dir, "walkthrough.md")
+  const original =
+    "---\r\ndescription: The first guide. # Keep this comment.\r\n---\r\n\r\n# `Start`\r\n\r\nStart here.\r\n"
   await mkdir(dir, { recursive: true })
-  await writeFile(file, "# Start\n")
+  await writeFile(file, original)
   await writeFile(
     join(root, "docs.config.ts"),
     `import { nav } from "@docs-sdk-dev/core"
@@ -2637,35 +3035,42 @@ export default { site: { navigation: { views: { sidebar: [nav.directory("guides"
     expect((await request("preview", payload, "https://example.test")).status()).toBe(403)
     await page.goto(origin + payload.route)
     await open()
-    const editor = page.getByRole("region", { name: "Edit sidebar" })
-    const sidebarTools = page.locator("summary").filter({ hasText: /^Sidebar$/ })
-    await sidebarTools.click()
-    await editor.getByRole("button", { name: "New page", exact: true }).click()
-    await editor.getByRole("textbox", { name: "New page title" }).fill(payload.title)
-    await editor.getByRole("textbox", { name: "Page URL name" }).fill(payload.slug)
-    await editor.getByRole("button", { name: "Review new page" }).click()
-    await expect(editor.getByText("content/pages/guides/walkthrough.md")).toBeVisible()
-    await expect(editor.getByText("/guides/walkthrough/")).toBeVisible()
+    const sidebar = page.locator('[data-docs-nav="sidebar"]').first()
+    const startLink = sidebar.getByRole("link", { name: "Start", exact: true })
+    await expect(sidebar.getByRole("button", { name: "Actions for Start" })).toBeVisible()
+    await startLink.click({ button: "right" })
+    await page.getByRole("menuitem", { name: "New page" }).click()
+    const creation = sidebar.getByRole("form", { name: "New page in this group" })
+    await creation.getByRole("textbox", { name: "Page title" }).fill(payload.title)
+    await expect(creation.getByRole("textbox", { name: "URL name" })).toHaveValue(payload.slug)
     await expect(readFile(sibling, "utf8")).rejects.toMatchObject({ code: "ENOENT" })
-    await editor.getByRole("button", { name: "Create page", exact: true }).click()
-    await expect(editor.getByRole("status")).toContainText("Page created")
+    await creation.getByRole("button", { name: "Create page", exact: true }).click()
+    await expect(page).toHaveURL(origin + "/guides/walkthrough/", { timeout: 20_000 })
     expect(await readFile(sibling, "utf8")).toBe("# Walkthrough\n")
     const duplicate = await request("preview", payload)
     expect(duplicate.status()).toBe(400)
     expect((await duplicate.json()).error).toContain("already exists")
 
-    await page.getByRole("button", { name: "Close", exact: true }).click()
-    const link = page.getByRole("link", { name: "Walkthrough", exact: true })
-    await expect(link).toBeVisible({ timeout: 20_000 })
-    await link.click()
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toBeVisible()
+    await sidebar.getByRole("button", { name: "Actions for Walkthrough" }).press("Enter")
+    await page.getByRole("menuitem", { name: "Rename" }).click()
+    const rename = sidebar.getByRole("form", { name: "Rename page" })
+    await expect(rename.getByRole("textbox")).toBeFocused()
+    await rename.getByRole("textbox").press("Escape")
+    await expect(sidebar.getByRole("button", { name: "Actions for Walkthrough" })).toBeFocused()
+    await sidebar.getByRole("button", { name: "Actions for Walkthrough" }).press("Enter")
+    await page.getByRole("menuitem", { name: "Rename" }).click()
+    await rename
+      .getByRole("textbox", { name: "Page title", exact: true })
+      .fill("First_walkthrough [v2]")
+    await rename.getByRole("button", { name: "Save title" }).click()
+    await expect(sidebar.getByRole("link", { name: "First_walkthrough [v2]" })).toBeVisible({
+      timeout: 20_000,
+    })
     await expect(page).toHaveURL(origin + "/guides/walkthrough/")
-    await open()
-    await sidebarTools.click()
-    await editor.getByRole("button", { name: "Rename title" }).click()
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toBeVisible()
     const title = page.locator('[data-docs-editor-field="title"]')
-    await expect(page.getByRole("textbox", { name: "Edit document" })).toBeFocused()
-    await title.selectText()
-    await page.keyboard.insertText("First_walkthrough [v2]")
+    await title.click()
     await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End")
     await page.keyboard.press("Enter")
     await page.keyboard.insertText("First paragraph.")
@@ -2683,7 +3088,7 @@ export default { site: { navigation: { views: { sidebar: [nav.directory("guides"
     )
     await expect(page).toHaveURL(origin + "/guides/walkthrough/")
     await expect(paragraphs.last()).toHaveText("Second paragraph.")
-    expect(await readFile(sibling, "utf8")).toBe("# Walkthrough\n")
+    expect(await readFile(sibling, "utf8")).toBe("# First_walkthrough [v2]\n")
     await page.getByRole("button", { name: "Save page" }).click()
     await expect(page.locator("[data-docs-editor-surface]")).toHaveCount(0, { timeout: 20_000 })
     await expect(page.getByRole("heading", { name: "First_walkthrough [v2]" })).toBeVisible({
@@ -2695,12 +3100,212 @@ export default { site: { navigation: { views: { sidebar: [nav.directory("guides"
     )
     await open()
     await expect(paragraphs.first()).toHaveAttribute("data-docs-editor-block")
-    await previous.click()
-    await expect(page).toHaveURL(origin + payload.route)
-    await expect(page.locator(".docs-dev-page-editor")).toHaveCount(0)
+    await expect(
+      sidebar.getByRole("button", { name: "Actions for Start", exact: true }),
+    ).toBeVisible()
+    await startLink.press("Shift+F10")
+    await page.getByRole("menuitem", { name: "Rename" }).click()
+    await rename.getByRole("textbox", { name: "Page title", exact: true }).fill("Getting started")
+    await rename.getByRole("button", { name: "Save title" }).click()
+    const renamedStart = sidebar.getByRole("link", { name: "Getting started", exact: true })
+    await expect(renamedStart).toHaveAttribute("href", payload.route, { timeout: 20_000 })
+    const renamedSource = original.replace("\r\n---", '\r\ntitle: "Getting started"\r\n---')
+    expect(await readFile(file, "utf8")).toBe(renamedSource)
+    await expect(sidebar.getByRole("button", { name: "Actions for Getting started" })).toBeVisible()
+    await renamedStart.press("Shift+F10")
+    await page.getByRole("menuitem", { name: "Hide from navigation" }).click()
+    const removal = sidebar.getByRole("form", { name: "Remove from automatic navigation" })
+    await expect(removal.getByText("The page and its URL stay available.")).toBeVisible()
+    await removal.getByRole("button", { name: "Hide link", exact: true }).click()
+    await expect(renamedStart).toHaveCount(0, { timeout: 20_000 })
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toBeVisible()
+    expect(await readFile(file, "utf8")).toBe(
+      renamedSource.replace("\r\n---", "\r\nnavigation: { hidden: true }\r\n---"),
+    )
+    expect((await page.request.get(origin + payload.route)).status()).toBe(200)
     const published = await readFile(join(root, "dist/site/guides/walkthrough/index.html"), "utf8")
-    expect(published).not.toContain("docs-dev-sidebar-edit")
+    expect(published).not.toContain("docs-dev-sidebar-trigger")
     expect(published).not.toContain("/__docs/workbench")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("DevTools organizes groups and moves pages without moving their source", async ({
+  page,
+}, info) => {
+  test.setTimeout(120_000)
+  const root = await mkdtemp(resolve(".docs-sdk/sidebar-organization-"))
+  const content = join(root, "content/pages")
+  const guide = join(content, "guides/start.md")
+  const reference = join(content, "reference/shortcuts.md")
+  await mkdir(join(content, "guides"), { recursive: true })
+  await mkdir(join(content, "reference"), { recursive: true })
+  await writeFile(guide, "# Start\n")
+  await writeFile(reference, "# Shortcuts\n")
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `import { nav } from "@docs-sdk-dev/core"
+export default { site: { navigation: { views: { sidebar: [nav.directory("guides"), nav.directory("reference")] } } } }`,
+  )
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const server = await startWorkbench(root, info)
+  const origin = new URL(server.url).origin
+  const organizer = page.getByRole("region", { name: "Navigation" })
+  const toast = page.locator(".docs-dev-navigation-toast")
+  const update = async (action: () => Promise<void>, message = "Navigation updated") => {
+    const [saved] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/sidebar-organize") &&
+          response.request().postData()?.includes('"revision"') === true,
+      ),
+      action(),
+    ])
+    expect(saved.ok()).toBe(true)
+    await expect(organizer).not.toHaveAttribute("aria-busy", "true")
+    await expect(toast.getByText(message, { exact: true })).toBeVisible()
+  }
+  try {
+    await page.goto(origin + "/guides/start/")
+    const launch = page.getByRole("button", { name: "Open Docs DevTools" })
+    await launch.click()
+    const sidebar = page.locator('[data-docs-nav="sidebar"]').first()
+    const readingLink = sidebar.getByRole("link", { name: "Start", exact: true })
+    const groupToggle = sidebar.getByRole("button", { name: "Reference", exact: true })
+    await expect(readingLink).toBeVisible()
+    await expect(groupToggle).toHaveAttribute("aria-expanded", "false")
+    const before = await readingLink.boundingBox()
+    const readingNode = await readingLink.elementHandle()
+    await page.getByRole("button", { name: "Edit page", exact: true }).click()
+    const referenceActions = sidebar.getByRole("button", {
+      name: "Actions for Reference",
+      exact: true,
+    })
+    await expect(referenceActions).toBeVisible()
+    await expect(organizer.getByRole("button", { name: "Add to sidebar" })).toHaveCount(0)
+    await expect(organizer.locator("[data-docs-root-drop]")).toHaveCount(0)
+    await sidebar.getByRole("button", { name: "Actions for Start", exact: true }).click()
+    await expect(page.getByRole("menuitem", { name: "New group at top level" })).toBeVisible()
+    await expect(page.getByRole("menuitem", { name: "Reorder navigation" })).toHaveCount(0)
+    await page.keyboard.press("Escape")
+    await expect(groupToggle).toHaveAttribute("aria-expanded", "false")
+    expect(await readingNode.evaluate((node) => node.isConnected)).toBe(true)
+    expect(await readingLink.boundingBox()).toEqual(before)
+    await sidebar.getByRole("button", { name: "Actions for Guides", exact: true }).click()
+    await page.getByRole("menuitem", { name: "Move", exact: true }).click()
+    const orderPicker = page.getByRole("dialog", { name: "Move to group" })
+    await update(() => orderPicker.getByRole("button", { name: "Move down", exact: true }).click())
+    await expect
+      .poll(() =>
+        sidebar
+          .getByRole("button", { name: /^Actions for (Guides|Reference)$/ })
+          .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label"))),
+      )
+      .toEqual(["Actions for Reference", "Actions for Guides"])
+    await update(
+      () => toast.getByRole("button", { name: "Undo", exact: true }).click(),
+      "Navigation change undone",
+    )
+    await referenceActions.click()
+    const createSubgroup = page.getByRole("menuitem", { name: "New subgroup", exact: true })
+    await createSubgroup.hover()
+    await expect(
+      page.getByRole("menu").locator(".islands-hover-indicator[data-visible]"),
+    ).toBeVisible()
+    await page.keyboard.press("Escape")
+    await update(() => readingLink.dragTo(groupToggle, { targetPosition: { x: 60, y: 16 } }))
+    await expect(groupToggle).toHaveAttribute("aria-expanded", "false")
+    const parentLabel = () =>
+      readingNode.evaluate(
+        (node) => node.closest("ul")?.closest("li")?.querySelector("button")?.textContent ?? null,
+      )
+    expect(await parentLabel()).toBe("Reference")
+    await groupToggle.click()
+    await expect(readingLink).toBeVisible()
+
+    const from = (await readingLink.boundingBox())!
+    await update(async () => {
+      await page.mouse.move(from.x + 35, from.y + 16)
+      await page.mouse.down()
+      await page.mouse.move(from.x + 45, from.y + 14, { steps: 4 })
+      const lane = organizer.locator("[data-docs-root-drop]")
+      await expect(lane).toBeVisible()
+      await expect(lane).toBeEmpty()
+      const to = (await lane.boundingBox())!
+      await page.mouse.move(to.x + 30, to.y + 16, { steps: 15 })
+      await expect(page.locator(".docs-dev-navigation-insertion[data-visible]")).toBeVisible()
+      await page.mouse.up()
+      await expect(lane).toHaveCount(0)
+    })
+    expect(await parentLabel()).toBeNull()
+    await update(
+      () => toast.getByRole("button", { name: "Undo", exact: true }).click(),
+      "Navigation change undone",
+    )
+    expect(await parentLabel()).toBe("Reference")
+
+    const guides = sidebar.getByRole("button", { name: "Guides", exact: true })
+    await update(() => readingLink.dragTo(guides, { targetPosition: { x: 60, y: 16 } }))
+    expect(await parentLabel()).toBe("Guides")
+    await groupToggle.click()
+    await expect(readingLink).toBeVisible()
+    await expect.poll(() => readingLink.boundingBox()).toEqual(before)
+    await referenceActions.click()
+    await page.getByRole("menuitem", { name: "New group at top level", exact: true }).click()
+    const newGroup = page.getByRole("dialog", { name: "New group" })
+    const groupName = newGroup.getByRole("textbox", { name: "Group name" })
+    await expect(groupName).toBeFocused()
+    await groupName.fill("Writing")
+    await update(() => newGroup.getByRole("button", { name: "Apply", exact: true }).click())
+
+    const writing = sidebar.getByRole("button", { name: "Actions for Writing", exact: true })
+    await expect(writing).toBeVisible()
+    await writing.click()
+    await page.getByRole("menuitem", { name: "Rename group" }).click()
+    const renameGroup = page.getByRole("dialog", { name: "Rename group" })
+    await renameGroup.getByRole("textbox", { name: "Group name" }).fill("Authoring")
+    await update(() => renameGroup.getByRole("button", { name: "Apply", exact: true }).click())
+    await expect(sidebar.getByRole("button", { name: "Actions for Authoring" })).toBeVisible()
+    expect(await readFile(guide, "utf8")).toBe("# Start\n")
+    expect(await readFile(reference, "utf8")).toBe("# Shortcuts\n")
+    expect(await readFile(join(content, "navigation.json"), "utf8")).toContain(
+      '"label": "Authoring"',
+    )
+    await expect(page).toHaveURL(origin + "/guides/start/")
+    await expect(organizer.getByRole("list", { name: "Navigation order" })).toHaveCount(0)
+    await sidebar.getByRole("button", { name: "New page in Authoring", exact: true }).click()
+    const create = page.getByRole("dialog", { name: "New page", exact: true })
+    await create.getByRole("textbox", { name: "Page title" }).fill("First article")
+    await create.getByRole("button", { name: "Create page", exact: true }).click()
+    await expect(page).toHaveURL(origin + "/first-article/", { timeout: 20_000 })
+    expect(await readFile(join(content, "first-article.md"), "utf8")).toBe("# First article\n")
+    const newLink = sidebar.getByRole("link", { name: "First article", exact: true })
+    await expect(newLink).toBeVisible()
+    expect(
+      await newLink.evaluate(
+        (node) => node.closest(".nav-folder")?.querySelector("button")?.textContent,
+      ),
+    ).toBe("Authoring")
+
+    await sidebar.getByRole("button", { name: "Reference", exact: true }).click()
+    await sidebar.getByRole("link", { name: "Shortcuts", exact: true }).click({ button: "right" })
+    await page.getByRole("menuitem", { name: "Move", exact: true }).click()
+    const move = page.getByRole("dialog", { name: "Move to group" })
+    await move.getByRole("textbox", { name: "Search groups" }).fill("Auth")
+    await expect(move.getByRole("button", { name: "Authoring", exact: true })).toBeVisible()
+    await expect(move.getByRole("button", { name: "Reference", exact: true })).toHaveCount(0)
+    await update(() => move.getByRole("button", { name: "Authoring", exact: true }).click())
+    await sidebar.getByRole("button", { name: "Guides", exact: true }).click()
+    await sidebar.getByRole("button", { name: "Actions for Start", exact: true }).click()
+    await page.getByRole("menuitem", { name: "Hide from navigation", exact: true }).click()
+    await sidebar.getByRole("button", { name: "Hide link", exact: true }).click()
+    await expect(sidebar.getByRole("link", { name: "Start", exact: true })).toHaveCount(0, {
+      timeout: 20_000,
+    })
+    await expect(page.getByRole("textbox", { name: "Edit document" })).toBeVisible()
+    expect((await page.request.get(origin + "/guides/start/")).status()).toBe(200)
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
@@ -2834,14 +3439,13 @@ test("the React adapter uses the same opt-in native document surface", async ({ 
   await mkdir(".docs-sdk", { recursive: true })
   const fixture = await mkdtemp(resolve(".docs-sdk/react-document-editor-"))
   try {
-    const headless = resolve("packages/editor/assets/react.ts")
     const entry = join(fixture, "adapter.ts")
     await writeFile(
       entry,
       String.raw`
 import { createElement as h, StrictMode, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { useDocumentSurface } from ${JSON.stringify(headless)}
+import { useDocumentSurface } from "@docs-sdk-dev/editor/internal/react"
 
 const first = "First paragraph."
 const second = "Second paragraph."

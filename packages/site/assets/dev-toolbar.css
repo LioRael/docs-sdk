@@ -51,6 +51,7 @@
   transition:
     transform var(--dev-snap-duration) cubic-bezier(0.2, 0.8, 0.2, 1),
     inline-size var(--dev-morph-duration) var(--dev-morph-ease),
+    block-size var(--dev-morph-duration) var(--dev-morph-ease),
     border-radius var(--dev-morph-duration) var(--dev-morph-ease),
     background-color 120ms ease;
 }
@@ -58,27 +59,40 @@
   inline-size: var(--dev-expanded-width, 44px);
   border-radius: var(--dev-dock-radius);
 }
-.docs-dev-dock[data-resizing] {
+.docs-dev-dock[data-editing] {
+  inline-size: var(--dev-editor-width, 44px);
+  block-size: var(--dev-editor-height, 44px);
+}
+.docs-dev-dock[data-resizing],
+.docs-dev-dock[data-editing] {
   --dev-morph-duration: 245ms;
 }
+.docs-dev-editor-host,
 .docs-dev-expanded,
 .docs-dev-dock button.docs-dev-launch {
   position: absolute;
   inset: 0 auto 0 0;
 }
-.docs-dev-dock:is([data-dock="2"], [data-dock="5"]) > :is(.docs-dev-expanded, .docs-dev-launch) {
+.docs-dev-dock:is([data-dock="2"], [data-dock="5"])
+  > :is(.docs-dev-expanded, .docs-dev-editor-host, .docs-dev-launch) {
   left: auto;
   right: 0;
 }
-.docs-dev-dock:is([data-dock="1"], [data-dock="4"]) > :is(.docs-dev-expanded, .docs-dev-launch) {
+.docs-dev-dock:is([data-dock="1"], [data-dock="4"])
+  > :is(.docs-dev-expanded, .docs-dev-editor-host, .docs-dev-launch) {
   left: 50%;
   translate: -50% 0;
 }
+.docs-dev-dock:is([data-dock="3"], [data-dock="4"], [data-dock="5"])
+  > :is(.docs-dev-expanded, .docs-dev-editor-host, .docs-dev-launch) {
+  inset-block: auto 0;
+}
 .docs-dev-expanded {
   display: flex;
+  block-size: 44px;
   align-items: center;
   gap: 4px;
-  padding-inline: var(--dev-dock-inset);
+  padding-inline: calc(var(--dev-dock-inset) + 32px) var(--dev-dock-inset);
   inline-size: max-content;
   opacity: 0;
   pointer-events: none;
@@ -88,6 +102,50 @@
   opacity: 1;
   pointer-events: auto;
   transition: opacity 145ms ease-out 40ms;
+}
+
+.docs-dev-editor-host {
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 24px);
+  block-size: max-content;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms var(--dev-morph-ease);
+}
+.docs-dev-dock[data-editing] .docs-dev-editor-host {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 155ms var(--dev-morph-ease) 40ms;
+}
+.docs-dev-dock[data-dock]:not([data-editing]):has(> .docs-dev-editor-host > .docs-dev-page-edit)
+  .docs-dev-expanded:not([inert]) {
+  opacity: 1;
+  transition: opacity 145ms var(--dev-morph-ease) 55ms;
+}
+.docs-dev-dock[data-editing][data-dock] .docs-dev-expanded {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 90ms var(--dev-morph-ease);
+}
+.docs-dev-dock[data-dock] .docs-dev-expanded[inert] {
+  pointer-events: none;
+}
+.docs-dev-dock[data-dock] > .docs-dev-grip {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: var(--dev-dock-inset);
+  inset-block-start: 5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 125ms var(--dev-morph-ease);
+}
+.docs-dev-dock:is([data-dock="3"], [data-dock="4"], [data-dock="5"]) > .docs-dev-grip {
+  inset-block: auto 5px;
+}
+.docs-dev-dock[data-expanded] > .docs-dev-grip {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .docs-dev-dock[style*="transform"] {
@@ -239,14 +297,14 @@
   .docs-dev-dock:is([data-dock="2"], [data-dock="5"]) {
     --dev-content-direction: 1;
   }
-  .docs-dev-dock[data-dock] .docs-dev-expanded {
+  .docs-dev-dock[data-dock]:not([data-editing]) .docs-dev-expanded {
     opacity: clamp(0, calc((var(--dev-morph-progress) - 0.08) / 0.43), 1);
     transform: translateX(
       calc(12px * var(--dev-content-direction) * (1 - var(--dev-morph-progress)))
     );
     transition: none;
   }
-  .docs-dev-dock[data-dock] button.docs-dev-launch {
+  .docs-dev-dock[data-dock]:not([data-editing]) button.docs-dev-launch {
     opacity: clamp(0, calc((0.36 - var(--dev-morph-progress)) / 0.26), 1);
     transition: color 120ms ease;
 
@@ -371,22 +429,30 @@
 .docs-dev-dock button.docs-dev-quick-theme:is(:hover, [data-open]) {
   background: var(--dev-hover);
 }
-.docs-dev-tools .docs-control-menu {
+.docs-dev-tools
+  .docs-control-menu:not(:where(.docs-control-menu--actions, .docs-control-menu--panel)) {
   padding: 6px;
 }
-.docs-dev-tools .docs-control-menu :is([data-slot="select-item"], [role^="menuitem"]) {
+.docs-dev-tools
+  .docs-control-menu:not(:where(.docs-control-menu--actions, .docs-control-menu--panel))
+  :is([data-slot="select-item"], [role^="menuitem"]) {
   gap: 8px;
   min-block-size: 34px;
   padding-inline: 8px 28px;
   cursor: default;
 }
-.docs-dev-tools .docs-control-menu [role^="menuitem"] {
+.docs-dev-tools
+  .docs-control-menu:not(:where(.docs-control-menu--actions, .docs-control-menu--panel))
+  [role^="menuitem"] {
   position: relative;
   display: flex;
   align-items: center;
   border-radius: 5px;
 }
-.docs-dev-tools .docs-control-menu [role^="menuitem"] svg,
+.docs-dev-tools
+  .docs-control-menu:not(:where(.docs-control-menu--actions, .docs-control-menu--panel))
+  [role^="menuitem"]
+  svg,
 .docs-dev-theme-menu [data-slot="select-item"] svg {
   flex: none;
   color: var(--dev-muted);
@@ -783,6 +849,19 @@
     overflow: hidden;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .docs-dev-dock[data-editing],
+  .docs-dev-dock[data-resizing] {
+    --dev-morph-duration: 0ms;
+  }
+
+  .docs-dev-dock .docs-dev-editor-host,
+  .docs-dev-dock[data-editing] .docs-dev-editor-host,
+  .docs-dev-dock[data-editing][data-dock] .docs-dev-expanded {
+    transition: none;
+  }
+}
+
 :root[data-docs-motion-reduced] {
   &[data-docs-preview-transition]::view-transition-old(root) {
     animation: none;
@@ -791,6 +870,9 @@
   .docs-dev-dock,
   .docs-dev-dock[data-snapping],
   .docs-dev-dock[data-resizing],
+  .docs-dev-dock .docs-dev-editor-host,
+  .docs-dev-dock[data-editing] .docs-dev-editor-host,
+  .docs-dev-dock[data-editing][data-dock] .docs-dev-expanded,
   .docs-dev-dock .docs-dev-expanded,
   .docs-dev-dock[data-expanded] .docs-dev-expanded,
   .docs-dev-dock button.docs-dev-launch,

@@ -54,6 +54,7 @@ type Inspection = { html: string } | { error: string }
 type Point = { x: number; y: number }
 
 const storageKey = "docs-sdk:dev-toolbar"
+const resumeEditorKey = "docs-sdk:resume-editor"
 const defaultDock = 5
 const dockNames = [
   "Top left",
@@ -422,15 +423,46 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   const [editorError, setEditorError] = createSignal("")
   let disposePageEditor: (() => void) | undefined
   let toolbarDisposed = false
-  let editorHost: HTMLDivElement | undefined
+  let editorHost!: HTMLDivElement
+  let editButton: HTMLButtonElement | undefined
+  const dockOpen = () => expanded() || editingPage()
+
+  function resizeDock() {
+    if (!prefersReducedMotion()) frame.dataset.resizing = ""
+  }
+
+  function measureEditor() {
+    const { offsetWidth, offsetHeight } = editorHost
+    frame.style.setProperty("--dev-editor-width", `${offsetWidth}px`)
+    frame.style.setProperty("--dev-editor-height", `${offsetHeight}px`)
+  }
+
+  function leaveEditMode() {
+    const ending = disposePageEditor
+    resizeDock()
+    setEditingPage(false)
+    queueMicrotask(() => {
+      if (toolbarDisposed || disposePageEditor !== ending) return
+      const control = untrack(expanded) ? editButton : launcher
+      control?.focus({ preventScroll: true })
+      // Keep the outgoing controls painted for the crossfade. They are already inert.
+      const finish = () => {
+        if (disposePageEditor !== ending) return
+        disposePageEditor = undefined
+        ending?.()
+      }
+      const fade = editorHost.getAnimations()[0]
+      if (fade) void fade.finished.then(finish, finish)
+      else finish()
+    })
+  }
   async function editPage() {
-    if (editingPage()) {
-      editorHost?.querySelector<HTMLElement>(".docs-dev-page-edit-actions button")?.focus({
-        preventScroll: true,
-      })
-      return
+    if (editingPage() || loadingEditor()) return
+    if (disposePageEditor) {
+      const ending = disposePageEditor
+      disposePageEditor = undefined
+      ending()
     }
-    if (loadingEditor()) return
     setEditorError("")
     setLoadingEditor(true)
     const locationAtLaunch = location.href
@@ -454,22 +486,31 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
             send: typeof request,
             close: () => void,
             host: HTMLElement,
+            refreshSidebar: (route: string) => void,
           ): (() => void) | undefined
         }>,
         stylesheet,
       ])
       if (toolbarDisposed || !editorHost || location.href !== locationAtLaunch) return
       setView(undefined)
-      disposePageEditor = editor.openPageEditor(
-        request,
-        () => {
-          disposePageEditor?.()
-          disposePageEditor = undefined
-          setEditingPage(false)
-        },
-        editorHost,
-      )
-      setEditingPage(disposePageEditor !== undefined)
+      disposePageEditor = editor.openPageEditor(request, leaveEditMode, editorHost, (route) => {
+        try {
+          sessionStorage.setItem(resumeEditorKey, route)
+        } catch {}
+        if (route === location.pathname) location.reload()
+        else location.assign(route)
+      })
+      if (disposePageEditor) {
+        measureEditor()
+        resizeDock()
+        setEditingPage(true)
+        queueMicrotask(() => {
+          if (!untrack(editingPage) || toolbarDisposed) return
+          editorHost
+            .querySelector<HTMLElement>("[data-docs-finish-edit]")
+            ?.focus({ preventScroll: true })
+        })
+      }
     } catch (cause) {
       style?.remove()
       if (!toolbarDisposed) {
@@ -552,8 +593,8 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     const footer = document.querySelector<HTMLElement>("body > .site-footer")
     const bounds = footer?.getBoundingClientRect()
     const footerVisible =
-      !footer?.inert && bounds && bounds.height >= h && bounds.bottom <= bottom + 1
-    const bottomRow = footerVisible ? bounds.top + (bounds.height - h) / 2 : bottom - h - edge
+      !footer?.inert && bounds && bounds.height >= 44 && bounds.bottom <= bottom + 1
+    const bottomRow = footerVisible ? bounds.top + (bounds.height + 44) / 2 - h : bottom - h - edge
     const bottomColumns = [...columns]
     const appearance = footer?.querySelector("[data-slot=select-trigger]")?.getBoundingClientRect()
     if (footerVisible && appearance?.width && bottomColumns[2]! + w > appearance.left) {
@@ -573,8 +614,10 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   }
   function move(point: Point, width: number, index: number) {
     const anchor = (index % 3) / 2
-    frame.style.translate = `${-anchor * 100}% 0`
-    frame.style.transform = `translate3d(${point.x + width * anchor}px,${point.y}px,0)`
+    const bottom = index >= 3
+    const y = point.y + (bottom ? frame.offsetHeight : 0)
+    frame.style.translate = `${-anchor * 100}% ${bottom ? "-100%" : "0px"}`
+    frame.style.transform = `translate3d(${point.x + width * anchor}px,${y}px,0)`
   }
   function place() {
     placeFor(view())
@@ -699,7 +742,7 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
   }
   function toggle() {
     const next = pinned() || !expanded()
-    if (!prefersReducedMotion()) frame.dataset.resizing = ""
+    resizeDock()
     setExpanded(next)
     remember(dock(), next)
     requestAnimationFrame(() => (next ? themeButton : launcher)?.focus({ preventScroll: true }))
@@ -737,10 +780,13 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
       `${expandedPanel.getBoundingClientRect().width}px`,
     )
     measure.observe(expandedPanel)
+    const measureEditing = new ResizeObserver(measureEditor)
+    measureEditing.observe(editorHost)
     untrack(place)
     return () => {
       resize.disconnect()
       measure.disconnect()
+      measureEditing.disconnect()
       window.removeEventListener("resize", place)
       window.removeEventListener("scroll", onScroll)
       cancelAnimationFrame(scrollFrame)
@@ -751,12 +797,23 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     }
   }
   let disposed = false
-  queueMicrotask(() => {
-    if (!disposed && frame && expandedPanel) disposeDock = observeDock()
-  })
+  queueMicrotask(() =>
+    untrack(() => {
+      if (disposed) return
+      if (frame && expandedPanel) disposeDock = observeDock()
+      if (!props.canEditPage) return
+      let route: string | null = null
+      try {
+        route = sessionStorage.getItem(resumeEditorKey)
+        sessionStorage.removeItem(resumeEditorKey)
+      } catch {}
+      if (route === location.pathname) void editPage()
+    }),
+  )
   onCleanup(() => {
     toolbarDisposed = true
     disposePageEditor?.()
+    disposePageEditor = undefined
     disposed = true
     inspectionRequest?.abort()
     clearTimeout(previewTimer)
@@ -1242,18 +1299,6 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
     <div class="docs-dev-tools">
       <div
         ref={(node) => {
-          editorHost = node
-        }}
-        class="docs-dev-editor-host"
-        hidden={!editingPage()}
-        data-dock-row={dock() < 3 ? "top" : "bottom"}
-        style={{
-          "--inspector-y": `${panelPosition().top}px`,
-          "--inspector-height": `${panelPosition().height}px`,
-        }}
-      />
-      <div
-        ref={(node) => {
           docking = node
         }}
         class="docs-dev-docking"
@@ -1278,11 +1323,12 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
           frame = node
         }}
         data-dock={dock()}
-        data-expanded={expanded() || undefined}
+        data-expanded={dockOpen() || undefined}
+        data-editing={editingPage() || undefined}
         onTransitionEnd={(event) => {
           if (event.target !== event.currentTarget) return
           if (event.propertyName === "transform") delete event.currentTarget.dataset.snapping
-          if (event.propertyName === "inline-size" || event.propertyName === "width")
+          if (["inline-size", "width", "block-size", "height"].includes(event.propertyName))
             delete event.currentTarget.dataset.resizing
         }}
       >
@@ -1292,8 +1338,8 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
           }}
           class="docs-dev-launch"
           aria-label="Open Docs DevTools"
-          aria-hidden={expanded() ? "true" : undefined}
-          inert={expanded()}
+          aria-hidden={dockOpen() ? "true" : undefined}
+          inert={dockOpen()}
           onClick={(event) => {
             if (event.detail === 0 || !draggedLauncher) toggle()
           }}
@@ -1302,22 +1348,24 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
         >
           <Icon name="code" />
         </Button>
+        <Button
+          class="docs-dev-grip"
+          aria-label="Move toolbar with arrow keys or drag"
+          aria-hidden={!dockOpen() ? "true" : undefined}
+          inert={!dockOpen()}
+          onPointerDown={startDrag}
+          onKeyDown={moveByKey}
+        >
+          <Icon name="grip" />
+        </Button>
         <div
           ref={(node) => {
             expandedPanel = node
           }}
           class="docs-dev-expanded"
-          aria-hidden={!expanded() ? "true" : undefined}
-          inert={!expanded()}
+          aria-hidden={!expanded() || editingPage() ? "true" : undefined}
+          inert={!expanded() || editingPage()}
         >
-          <Button
-            class="docs-dev-grip"
-            aria-label="Move toolbar with arrow keys or drag"
-            onPointerDown={startDrag}
-            onKeyDown={moveByKey}
-          >
-            <Icon name="grip" />
-          </Button>
           <Toolbar aria-label="Docs DevTools" class="docs-dev-actions">
             <ToolbarButton
               data-current={view() === "configuration" || view() === "source" || undefined}
@@ -1336,8 +1384,9 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
             </ToolbarButton>
             <Show when={props.canEditPage}>
               <ToolbarButton
-                data-current={editingPage() || undefined}
-                aria-pressed={editingPage() ? "true" : "false"}
+                ref={(node) => {
+                  editButton = node
+                }}
                 aria-disabled={loadingEditor() ? "true" : undefined}
                 title={editorError() || undefined}
                 onClick={() => void editPage()}
@@ -1446,6 +1495,14 @@ function DevToolbar(props: { canInspect: boolean; canEditPage: boolean }) {
             <Icon name="minus" />
           </Button>
         </div>
+        <div
+          ref={(node) => {
+            editorHost = node
+          }}
+          class="docs-dev-editor-host"
+          aria-hidden={!editingPage() ? "true" : undefined}
+          inert={!editingPage()}
+        />
       </div>
       <Dialog
         open={view() !== undefined}

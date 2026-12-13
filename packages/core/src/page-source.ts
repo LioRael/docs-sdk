@@ -48,6 +48,7 @@ export function inspectPageFrontmatter(lines: string[], source: string) {
       end: 0,
       line: () => undefined,
       scalarRange: (_key: string): readonly [number, number] | undefined => undefined,
+      withNavigationHidden: () => "---\nnavigation: { hidden: true }\n---",
       withTitle: (title: string) => `---\ntitle: ${JSON.stringify(title)}\n---`,
       withFields: (fields: Readonly<Record<string, string>>) =>
         "---\n" +
@@ -97,6 +98,13 @@ export function inspectPageFrontmatter(lines: string[], source: string) {
     },
     withTitle(title: string) {
       document.set("title", title)
+      return "---\n" + document.toString() + "---"
+    },
+    withNavigationHidden() {
+      const navigation = document.get("navigation")
+      if (navigation === undefined || navigation === null)
+        document.set("navigation", { hidden: true })
+      else document.setIn(["navigation", "hidden"], true)
       return "---\n" + document.toString() + "---"
     },
     withFields(fields: Readonly<Record<string, string>>) {

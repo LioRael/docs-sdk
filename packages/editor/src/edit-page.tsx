@@ -13,7 +13,12 @@ import { mountEditingHeadingDecoration } from "./heading-decoration.ts"
 
 type Request = <T>(operation: string, payload: unknown) => Promise<T>
 
-export function openPageEditor(request: Request, close: () => void, host: HTMLElement) {
+export function openPageEditor(
+  request: Request,
+  close: () => void,
+  host: HTMLElement,
+  refreshSidebar = (route: string) => location.assign(route),
+) {
   const main = document.querySelector<HTMLElement>("#main")
   if (!main) return
   // React's default layout wraps the authored sections in a semantic article
@@ -65,6 +70,7 @@ export function openPageEditor(request: Request, close: () => void, host: HTMLEl
         request={request}
         route={route}
         dirty={dirty}
+        refreshSidebar={refreshSidebar}
         close={close}
         finish={(reload) => {
           if (reload || deferred) {
@@ -91,12 +97,16 @@ function PageEditor(props: {
   route: string
   dirty: { current: () => boolean }
   close(): void
+  refreshSidebar(route: string): void
   finish(reload?: boolean): void
 }) {
   const [source, setSource] = createSignal<EditSource>()
   const [isDirty, setDirty] = createSignal(false)
   const [status, setStatus] = createSignal("Loading local source…")
-  const [busy, setBusy] = createSignal(false)
+  const [saving, setBusy] = createSignal(false)
+  const [sidebarWriting, setSidebarWriting] = createSignal(false)
+  const [sidebarDraft, setSidebarDraft] = createSignal(false)
+  const busy = () => saving() || sidebarWriting() || sidebarDraft()
   const [editable, setEditable] = createSignal(false)
   const [cjk, setCjk] = createSignal(false)
   const [typewriter, setTypewriter] = createSignal<boolean>()
@@ -117,12 +127,6 @@ function PageEditor(props: {
     media?.dispose()
   })
   untrack(() => (props.dirty.current = isDirty))
-
-  function currentPageHint() {
-    return source()?.emptyBody && editable()
-      ? "Press Enter after the title to start writing."
-      : "Click text to edit. Complex blocks stay read-only."
-  }
 
   function failure(error: unknown) {
     setStatus(error instanceof Error ? error.message : String(error))
@@ -239,111 +243,106 @@ function PageEditor(props: {
 
   return (
     <section aria-label="Edit page" class="docs-dev-page-editor">
-      <div class="docs-dev-page-edit-summary">
-        <div class="docs-dev-page-edit-heading">
-          <span>Editing page</span>
-          <Show when={source()}>
-            <small>
-              {editable() ? currentPageHint() : "This page has no editable text."}{" "}
-              <Show when={!isDirty() && !editable()}>
-                <a href="/__docs/workbench"> Open Workbench</a>
-              </Show>
-            </small>
-          </Show>
-        </div>
-        <div class="docs-dev-page-edit-actions">
-          <Show when={typewriter() !== undefined}>
-            <Button
-              aria-label="Typewriter mode"
-              aria-pressed={typewriter() ? "true" : "false"}
-              title="Typewriter mode · Keep the current line centered"
-              disabled={busy()}
-              onPointerDown={(event) => {
-                if (event.button === 0) event.preventDefault()
-              }}
-              onClick={() => caret?.toggleTypewriter()}
+      <Show when={status()}>
+        <p role="status" class="docs-dev-page-edit-notice">
+          {status()}
+        </p>
+      </Show>
+      <Show when={source() && !editable()}>
+        <p class="docs-dev-page-edit-notice">
+          This page has no editable text. <a href="/__docs/workbench">Open Workbench</a>
+        </p>
+      </Show>
+      <Show when={editable() && source()?.emptyBody && !isDirty() && !status()}>
+        <p class="docs-dev-page-edit-notice">Press Enter after the title to start writing.</p>
+      </Show>
+      <div class="docs-dev-page-edit-actions">
+        <Show when={typewriter() !== undefined}>
+          <Button
+            aria-label="Typewriter mode"
+            aria-pressed={typewriter() ? "true" : "false"}
+            title="Typewriter mode · Keep the current line centered"
+            disabled={busy()}
+            onPointerDown={(event) => {
+              if (event.button === 0) event.preventDefault()
+            }}
+            onClick={() => caret?.toggleTypewriter()}
+          >
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-width="1.5"
+              fill="none"
             >
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-width="1.5"
-                fill="none"
-              >
-                <path d="M4 3h8M4 13h8" opacity=".55" />
-                <path d="M1 6.5 2.5 8 1 9.5M5 8h9" />
-              </svg>
-            </Button>
-          </Show>
-          <Show when={editable()}>
-            <Button
-              aria-label="CJK typography"
-              aria-pressed={cjk() ? "true" : "false"}
-              title="CJK typography · Use full-width punctuation and space mixed scripts"
-              disabled={busy()}
-              onPointerDown={(event) => {
-                if (event.button === 0) event.preventDefault()
-              }}
-              onClick={() => {
-                setCjk(props.article.toggleAttribute("data-docs-editor-cjk"))
-                caret?.reposition()
-              }}
-            >
-              <span aria-hidden="true">文</span>
-            </Button>
-            <div
-              ref={(element: HTMLDivElement) => {
-                toolbar = selectionToolbar(props.article, element)
-              }}
-              class="docs-dev-selection-tools docs-dev-edit-popover"
-              data-docs-editor-format=""
-              popover="manual"
-              role="group"
-              aria-label="Format selection"
-            >
-              <FormatBar
-                floating
-                state={formats()}
-                busy={busy()}
-                toggle={(kind) => surface?.toggleFormat(kind)}
-              />
-            </div>
-            <Show when={source()?.tables?.length}>
-              <TableBar
-                article={props.article}
-                busy={busy()}
-                edit={(cell, action) => surface?.editTable(cell, action)}
-              />
-            </Show>
+              <path d="M4 3h8M4 13h8" opacity=".55" />
+              <path d="M1 6.5 2.5 8 1 9.5M5 8h9" />
+            </svg>
+          </Button>
+        </Show>
+        <Show when={editable()}>
+          <Button
+            aria-label="CJK typography"
+            aria-pressed={cjk() ? "true" : "false"}
+            title="CJK typography · Use full-width punctuation and space mixed scripts"
+            disabled={busy()}
+            onPointerDown={(event) => {
+              if (event.button === 0) event.preventDefault()
+            }}
+            onClick={() => {
+              setCjk(props.article.toggleAttribute("data-docs-editor-cjk"))
+              caret?.reposition()
+            }}
+          >
+            <span aria-hidden="true">文</span>
+          </Button>
+          <div
+            ref={(element: HTMLDivElement) => {
+              toolbar = selectionToolbar(props.article, element)
+            }}
+            class="docs-dev-selection-tools docs-dev-edit-popover"
+            data-docs-editor-format=""
+            popover="manual"
+            role="group"
+            aria-label="Format selection"
+          >
             <FormatBar
+              floating
               state={formats()}
               busy={busy()}
               toggle={(kind) => surface?.toggleFormat(kind)}
             />
+          </div>
+          <Show when={source()?.tables?.length}>
+            <TableBar
+              article={props.article}
+              busy={busy()}
+              edit={(cell, action) => surface?.editTable(cell, action)}
+            />
           </Show>
-          <Button disabled={busy()} onClick={() => props.finish(isDirty())}>
-            {isDirty() ? "Discard" : "Close"}
-          </Button>
-          <Button data-variant="solid" disabled={busy() || !isDirty()} onClick={() => void save()}>
-            Save page
-          </Button>
-        </div>
+          <FormatBar
+            state={formats()}
+            busy={busy()}
+            toggle={(kind) => surface?.toggleFormat(kind)}
+          />
+        </Show>
+        <Button data-docs-finish-edit="" disabled={busy()} onClick={() => props.finish(isDirty())}>
+          {isDirty() ? "Discard" : "Close"}
+        </Button>
+        <Button data-variant="solid" disabled={busy() || !isDirty()} onClick={() => void save()}>
+          Save page
+        </Button>
       </div>
-      <Show when={status()}>
-        <p role="status">{status()}</p>
-      </Show>
-      <Show
-        when={Array.from(document.querySelectorAll('[data-docs-nav="sidebar"]')).some((node) =>
-          node.querySelector('a[aria-current="page"]'),
-        )}
-      >
+      <Show when={source()}>
         <SidebarEditor
           request={props.request}
-          route={props.route}
-          rename={() => surface?.focusTitle() ?? false}
+          blocked={() => isDirty() || saving() || (surface?.composing ?? false)}
+          setWriting={setSidebarWriting}
+          setDrafting={setSidebarDraft}
+          refresh={props.refreshSidebar}
         />
       </Show>
     </section>

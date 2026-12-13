@@ -3,7 +3,7 @@ import test from "node:test"
 
 test("the neutral editor surface can be imported without a browser renderer", async () => {
   assert.equal(typeof globalThis.document, "undefined")
-  const { mountDocumentSurface } = await import("../packages/editor/assets/headless.ts")
+  const { mountDocumentSurface } = await import("@docs-sdk-dev/editor/internal/headless")
   assert.equal(typeof mountDocumentSurface, "function")
 })
 
@@ -86,7 +86,7 @@ test("only single-line quotes and literal list labels receive source ranges", as
 })
 
 test("pair scopes use native offsets and leave escaped or incomplete punctuation alone", async () => {
-  const { textPairs } = await import("../packages/editor/assets/paired-input.ts")
+  const { textPairs } = await import("../packages/editor/src/paired-input.ts")
   const scopes = (text: string) =>
     Array.from(textPairs(text), ([open, close]) => text.slice(open, close + 1))
   assert.deepEqual(scopes("📖《说明「a (b)」》"), ["(b)", "「a (b)」", "《说明「a (b)」》"])
@@ -95,7 +95,7 @@ test("pair scopes use native offsets and leave escaped or incomplete punctuation
 })
 
 test("CJK typing respects local script, incomplete code, URLs and numeric prefixes", async () => {
-  const { cjkPunctuation } = await import("../packages/editor/assets/cjk-input.ts")
+  const { cjkPunctuation } = await import("../packages/editor/src/cjk-input.ts")
   for (const [key, expected] of [
     [",", "，"],
     [".", "。"],
@@ -124,8 +124,8 @@ test("CJK typing respects local script, incomplete code, URLs and numeric prefix
 
 test("editor objects preserve raw destinations, literal cells and opening fences", async () => {
   const { pageEditorialSpans } = await import("@docs-sdk-dev/core/internal/page-source")
-  const { writeImage } = await import("../packages/editor/assets/media-source.ts")
-  const { writeFenceSource } = await import("../packages/editor/assets/fenced-code.ts")
+  const { writeImage } = await import("../packages/editor/src/media-source.ts")
+  const { writeFenceSource } = await import("../packages/editor/src/fenced-code.ts")
   const input = [
     "# Title",
     "",
