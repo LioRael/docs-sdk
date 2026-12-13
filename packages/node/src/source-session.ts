@@ -107,6 +107,8 @@ export function sourceSession(
       return declarations.get(path)
     })
   const receipts: SourceReceipt[] = []
+  // Receipts with Source diagnostics, kept whether or not the session observes inputs.
+  const reported: SourceReceipt[] = []
   type Loaded = {
     scope: string
     receipt: SourceReceipt
@@ -665,6 +667,7 @@ export function sourceSession(
           revision: createHash("sha256").update(asset.bytes).digest("hex"),
         }))
         receipt.diagnostics = output.diagnostics
+        if (output.diagnostics?.length && !reported.includes(receipt)) reported.push(receipt)
         if (!track) return output
         if (!cached && cacheKey && reliable && verifiableUpstream && portableData(output, true)) {
           try {
@@ -1000,6 +1003,7 @@ export function sourceSession(
     collect,
     publish,
     receipts,
+    reported,
     recordRules,
     registerCollections,
     async routeRecords(

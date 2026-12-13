@@ -89,7 +89,13 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
         ...documentationDiagnostics({
           findings,
           documents,
-          sources: definition.publishedSources,
+          // Collection Sources report their warnings too, not only the Sources the output publishes.
+          sources: [
+            ...new Set([
+              ...(definition.publishedSources ?? []),
+              ...(definition.sourceDiagnostics?.() ?? []),
+            ]),
+          ],
           semantic: diagnostics,
           errors,
         }),

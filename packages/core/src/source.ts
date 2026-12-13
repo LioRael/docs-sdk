@@ -14,7 +14,7 @@ export function sourceDocumentAccess(page: PageInput) {
     ...(page.inheritedAccess ?? []),
     ...Object.values(page.sectionAccess ?? {}).flatMap((rule) => accessRules(rule, page.file)),
   ]
-  if (page.text !== undefined)
+  if (page.text !== undefined && !page.literal)
     for (const part of markdownAccessSegments(page.text, page.file) ?? [])
       rules.push(...part.access)
   if (page.content)

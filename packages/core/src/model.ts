@@ -164,6 +164,8 @@ export interface Fragment {
   losses?: readonly ProjectionLoss[]
   markdown: string
   source?: string
+  /** Display the Markdown as written. Value tokens, includes and directives stay text, as for untrusted content. */
+  literal?: boolean
   /** Optional dimensions restrict when the browser can run this example. */
   example?: ExampleAsset
   /** A web-only widget shown after the fragment's content. The fragment still needs Markdown text of its own. */
