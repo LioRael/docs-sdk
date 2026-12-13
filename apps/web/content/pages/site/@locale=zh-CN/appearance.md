@@ -4,25 +4,7 @@ description: "设置强调色、添加样式表，或组合原生主题。"
 
 # 自定义阅读体验
 
-默认主题提供正文栏、导航、页内目录、搜索和外观控件。要为站点设置品牌色，可将六位十六进制色值赋给 `accent`。站内的链接和控件会共用这个设置。
-
-```ts twoslash
-import { defineConfig } from "@docs-sdk-dev/site/config"
-
-export default defineConfig({
-  site: { theme: { accent: "#4758ae" } },
-})
-```
-
-Islands 默认使用 `slate`。Docs SDK 官网通过 `palette: "green"` 保留品牌绿。也可以把示例中的 `accent` 换成 `palette: "indigo"`。内置色板还有 `blue`、`violet`、`amber`、`rose` 和 `teal`。主题会分别为浅色和深色背景调整强调色。用 `neutral: "#64748b"` 单独设置表面和文字的底色。若要精确指定链接颜色，可以用 `tokens.colors.accent` 覆盖推导值，例如 `{ light: "#354590", dark: "#b9c7ff" }`。显式令牌按明暗模式分别覆盖推导值。修改品牌色不会改变警告、危险和成功状态的颜色。
-
-## 预览与导出主题 [#preview-and-export-a-theme]
-
-运行 `docs dev --workbench`。在 DevTools 中打开 **Theme**，选择色板。切换色板会清除自定义品牌色。将 **Default appearance** 切到 Dark，调整深色模式下的面板底色。在 **Config** 中试用不同的页头位置和分区方向。两个面板共用一份草稿。
-
-用 **Defaults** 清除编辑器管理的设置。**Reset** 会放弃草稿，恢复磁盘中的配置。**Export** 下载的 `docs.config.ts` 可用于新的 Site 项目，其中包含以字面量声明的主题设置和令牌。项目专属的导航视图、模块和动态设置请保留在原项目中。要更新当前项目，请用 **Save**。
-
-例如，用下面的配置调整阅读宽度和间距。长度值需要带单位，例如 `12px`。
+Islands 默认使用 `slate`，官网用 `palette: "green"`。也可以选择 `blue`、`indigo`、`violet`、`amber`、`rose` 或 `teal`。用六位十六进制 `accent` 设置品牌色，`neutral` 控制底色。明暗模式独立派生，`tokens.colors.accent` 可逐项覆盖。警告、危险和成功状态沿用各自的颜色。
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
@@ -30,7 +12,8 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({
   site: {
     theme: {
-      palette: "slate",
+      accent: "#4758ae",
+      neutral: "#64748b",
       density: "compact",
       tokens: {
         typography: { bodySize: "16px" },
@@ -43,7 +26,11 @@ export default defineConfig({
 })
 ```
 
-在浅色和深色模式下，分别检查链接、焦点指示和激活状态。用键盘和指针分别操作移动端菜单。
+## 预览与导出主题 [#preview-and-export-a-theme]
+
+运行 `docs dev --workbench`。在 **Theme** 中切换色板会清除自定义品牌色。检查明暗模式下的链接和焦点，在 **Config** 中调整页头和栏目方向。
+
+**Defaults** 清除编辑器管理的设置，**Reset** 恢复磁盘配置，**Save** 保存更改。**Export** 下载包含字面量设置与令牌的 `docs.config.ts`。导航视图、模块和动态表达式留在原项目中。
 
 要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。Site 默认使用 Solid 2。自 0.5.0 起，可将 `site.renderer` 设为 `"react"`，再使用 React 主题入口。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](/zh-CN/reference/api/site-config/)。
 

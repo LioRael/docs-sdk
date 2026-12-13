@@ -286,6 +286,8 @@ function defaultHtmlPage(
     (navigationPreset === "products" && productsView
       ? productNavigation(productsView, document.key)
       : undefined)
+  const productScope = products?.product.kind === "product" ? products : undefined
+  const brandLabel = brand && "view" in brand ? brand.label : undefined
   const composition = { ...regions }
   if (composed) {
     if (composition.brand && composition.brand.length > 1)
@@ -994,12 +996,12 @@ function defaultHtmlPage(
         data-docs-search-filter-placement={
           chrome?.searchFilterPlacement && JSON.stringify(chrome.searchFilterPlacement)
         }
-        data-docs-search-product={products?.product.id}
-        data-docs-search-product-title={products?.product.title}
+        data-docs-search-product={productScope?.product.id}
+        data-docs-search-product-title={productScope?.product.title}
         data-docs-search-products={
-          uiSdk && products
+          uiSdk && productScope
             ? JSON.stringify(
-                products.products.map((product) => ({
+                productScope.products.map((product) => ({
                   value: product.id,
                   label: product.title,
                   description: product.description,
@@ -1064,7 +1066,10 @@ function defaultHtmlPage(
       >
         {mobile && (
           <p class="docs-mobile-menu-label">
-            {fill(labels.productNavigation, { name: "" }).trim()}
+            {brandLabel ??
+              (productScope
+                ? fill(labels.productNavigation, { name: "" }).trim()
+                : labels.primaryNavigation)}
           </p>
         )}
         {!mobile && products.prefix && (
@@ -1079,11 +1084,16 @@ function defaultHtmlPage(
         <details
           data-docs-header-menu={mobile ? "drawer" : ""}
           data-docs-products-fallback
-          data-docs-reading-choice="product"
+          data-docs-reading-choice={productScope ? "product" : undefined}
         >
           <summary
             class="docs-header-menu-trigger"
-            aria-label={fill(labels.productNavigation, { name: products.product.title })}
+            aria-label={
+              brandLabel ??
+              (productScope
+                ? fill(labels.productNavigation, { name: products.product.title })
+                : products.product.title)
+            }
             data-docs-product-prefix={!mobile ? products.prefix : undefined}
           >
             {!mobile && products.prefix
@@ -1095,7 +1105,7 @@ function defaultHtmlPage(
               <a
                 class="docs-header-menu-link"
                 href={option.route}
-                data-docs-product={option.id}
+                data-docs-product={productScope ? option.id : undefined}
                 data-docs-choice={option.id}
                 aria-current={option.id === products.product.id ? "true" : undefined}
               >

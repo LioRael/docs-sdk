@@ -141,9 +141,10 @@ export function createNavigationRenderer({
   const sidebarSections = scopedUiSidebar && activeSection ? [activeSection] : railSections
   const productSections = (placement: "header" | "drawer" | "sidebar" | "drawer-vertical") => {
     const vertical = placement === "sidebar" || placement === "drawer-vertical"
-    if (!products || (vertical && !products.sections.length)) return
+    if (!products) return
     return (
       <nav
+        hidden={!products.sections.length || undefined}
         aria-label={labels.documentationSections}
         class={
           vertical
@@ -210,7 +211,7 @@ export function createNavigationRenderer({
         <NavigationTree state={sidebarView} icon={icon} windowSize={windowed ? 20 : undefined} />
       </div>
     ) : !automatic ? (
-      !desktop && mobileSwitchers()
+      !desktop && <div data-docs-nav="mobile-sidebar">{mobileSwitchers()}</div>
     ) : (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
         {!desktop && mobileSwitchers()}

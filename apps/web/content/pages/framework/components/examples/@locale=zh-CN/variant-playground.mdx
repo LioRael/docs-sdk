@@ -115,13 +115,17 @@ export function showBadge(host: HTMLElement) {
 
 ## 自行渲染预览界面 [#headless-preview]
 
-保留上面的 `load` 和 `controls` 声明，用以下代码替换 Solid 导入、样式和 `showBadge`。传入专用容器和带标签的文本框，输入文字并确认徽标同步更新。离开页面时调用返回的函数，恢复容器原有的后备内容。
+保留上面的 `load` 和 `controls` 声明，用以下代码替换 Solid 导入、样式和 `showBadge`。用专用容器和带标签的文本框调用 `editBadge(host, input, { load, controls })`，输入文字并确认徽标同步更新。离开页面时调用返回的函数，恢复容器原有的后备内容。
 
 ```ts
 import { mountPlayground } from "@docs-sdk-dev/web/playground"
 
-export function editBadge(host: HTMLElement, input: HTMLInputElement) {
-  const badge = mountPlayground(host, { load, controls })
+export function editBadge(
+  host: HTMLElement,
+  input: HTMLInputElement,
+  options: Parameters<typeof mountPlayground>[1],
+) {
+  const badge = mountPlayground(host, options)
   input.value = String(badge.values().label)
   const edit = () => badge.set("label", input.value)
   input.addEventListener("input", edit)

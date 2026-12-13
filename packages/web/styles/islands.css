@@ -4716,7 +4716,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         align-items: stretch;
       }
     }
-    [data-presentation="tabs"] a {
+    :is([data-presentation="tabs"], [data-presentation="segmented"]) a {
       min-block-size: 28px;
       padding: 0 8px;
       border-radius: var(--islands-control-radius);
@@ -4789,6 +4789,14 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       background: var(--docs-color-elevated);
       border-radius: var(--docs-shape-panel-radius);
       z-index: 4;
+      > .docs-product-brand {
+        display: flex;
+        min-inline-size: 0;
+        white-space: nowrap;
+      }
+      > .docs-mobile-brand {
+        display: none;
+      }
     }
     .bar .docs-composition {
       display: none;

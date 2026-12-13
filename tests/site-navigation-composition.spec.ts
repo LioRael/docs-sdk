@@ -330,23 +330,27 @@ test("docked Islands aligns mobile actions and uses the site accent throughout t
   const root = await mkdtemp(resolve(".docs-sdk/docked-actions-"))
   let server: Awaited<ReturnType<typeof servePreview>> | undefined
   try {
-    await mkdir(join(root, "content"))
+    await mkdir(join(root, "content/guide"), { recursive: true })
+    await writeFile(join(root, "content/guide/other.md"), "# Other")
     await writeFile(
-      join(root, "content/start.md"),
+      join(root, "content/guide/start.md"),
       "# Start\n\n## Setup\n\nInstall.\n\n## Configure\n\nChoose a host.",
     )
     await writeFile(
       join(root, "docs.config.ts"),
-      `export default {site:{theme:{
-      accent:"#753bee", navigationPreset:"sidebar",chrome:{header:"hidden"}
+      `import {nav} from "@docs-sdk-dev/core"
+    export default { site:{navigation:{views:{catalog:[nav.group("Cloud",[nav.document("guide/start")]),nav.group("Local",[nav.document("guide/other")])]}},theme:{
+      accent:"#753bee",chrome:{header:"hidden",tree:{view:"catalog",depth:1},regions:{brand:[{view:"catalog",presentation:"brand",label:"Environment"}]}}
     }}}`,
     )
     await buildSite(root)
     server = await servePreview(root, { host: "127.0.0.1", port: 0 })
     await page.emulateMedia({ reducedMotion: "reduce" })
-    await page.goto(new URL("/start/", server.url).href)
+    await page.goto(new URL("/guide/start/", server.url).href)
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 820 })
+      await expect(page.getByRole("combobox", { name: "Environment" })).toBeVisible()
+      await expect(page.locator("[data-docs-search-product]")).toHaveCount(0)
       const toc = page.locator(width === 390 ? "[data-docs-compact-outline]" : ".outline")
       if (width === 390) await toc.locator("summary").click()
       const links = toc.locator("[data-docs-toc] a[data-viewport-active]")

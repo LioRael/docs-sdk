@@ -116,13 +116,17 @@ For real components, pass the selected variant’s trusted island loader as `loa
 
 ## Supply your own preview UI [#headless-preview]
 
-Keep the `load` and `controls` declarations above and replace the Solid import, styles and `showBadge` with the following code. Pass a dedicated container and a labeled text input. Type in the field and check that the badge changes. Call the returned function when leaving the page to restore the container’s original fallback.
+Keep the `load` and `controls` declarations above and replace the Solid import, styles and `showBadge` with the following code. Call `editBadge(host, input, { load, controls })` with a dedicated container and a labeled text input. Type in the field and check that the badge changes. Call the returned function when leaving the page to restore the container’s original fallback.
 
 ```ts
 import { mountPlayground } from "@docs-sdk-dev/web/playground"
 
-export function editBadge(host: HTMLElement, input: HTMLInputElement) {
-  const badge = mountPlayground(host, { load, controls })
+export function editBadge(
+  host: HTMLElement,
+  input: HTMLInputElement,
+  options: Parameters<typeof mountPlayground>[1],
+) {
+  const badge = mountPlayground(host, options)
   input.value = String(badge.values().label)
   const edit = () => badge.set("label", input.value)
   input.addEventListener("input", edit)

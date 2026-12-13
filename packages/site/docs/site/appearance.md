@@ -1,24 +1,6 @@
 # Customize the reading experience
 
-The default theme supplies a reading column, navigation, a page outline, search, and appearance controls. Set `accent` to your six-digit brand color. The same setting applies to links and controls throughout the site.
-
-```ts twoslash
-import { defineConfig } from "@docs-sdk-dev/site/config"
-
-export default defineConfig({
-  site: { theme: { accent: "#4758ae" } },
-})
-```
-
-Islands defaults to `slate`. The Docs SDK website sets `palette: "green"` for its brand. Replace `accent` with `palette: "indigo"` to try a built-in palette. Other choices are `blue`, `violet`, `amber`, `rose`, and `teal`. The theme adjusts the accent separately for light and dark backgrounds. Set `neutral: "#64748b"` to tint surfaces and text independently. For precise link colors, override the derived pair with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Explicit tokens win per appearance. Changing the brand keeps the warning, danger and success colors independent.
-
-## Preview and export a theme
-
-Run `docs dev --workbench`. Open **Theme** in DevTools and choose a palette. Choosing another palette clears the custom brand seed. Set **Default appearance** to Dark, then adjust the dark panel tint. Switch to **Config** to try the header and section orientation. These edits share one draft.
-
-Use **Defaults** to clear the settings managed by the editor. **Reset** discards the draft and restores your saved configuration. **Export** downloads a `docs.config.ts` for a fresh Site project. It includes the literal theme settings and tokens. Keep project-specific navigation views, modules and computed settings in your project. Use **Save** to update the current project instead.
-
-For example, set `site.theme` to the following object to adjust the reading width and spacing. Keep a unit on lengths such as `12px`.
+Islands defaults to `slate`. The official site uses `palette: "green"`. Other palettes are `blue`, `indigo`, `violet`, `amber`, `rose` and `teal`. Set a six-digit `accent` for links and controls and `neutral` for surfaces. Override either derived accent with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Warning, danger and success colors stay independent.
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
@@ -26,7 +8,8 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({
   site: {
     theme: {
-      palette: "slate",
+      accent: "#4758ae",
+      neutral: "#64748b",
       density: "compact",
       tokens: {
         typography: { bodySize: "16px" },
@@ -39,7 +22,11 @@ export default defineConfig({
 })
 ```
 
-Check the resulting links, focus indicators and active controls in both light and dark appearances. Try the mobile menu with the keyboard as well as a pointer.
+## Preview and export a theme
+
+Run `docs dev --workbench`. Choosing a palette in **Theme** clears the custom accent. Check links and focus in light and dark modes. Try header and section layouts in **Config**.
+
+**Defaults** clears editor settings. **Reset** restores the saved file. **Save** updates it. **Export** downloads literal settings and tokens as `docs.config.ts` for a fresh Site. Keep custom navigation views, modules and computed values in the original project.
 
 For a reusable set of tokens, export a preset with `defineTokens`. For structural changes, call `defineTheme` from the host’s Solid or React theme entry. The Site defaults to Solid 2. Set `site.renderer` to `"react"` to use the React theme entry in 0.5.0 or later. A custom theme can supply renderers and replace a layout while retaining the same manifest, navigation data, search and Markdown output. Consult the [configuration declarations](https://docs-sdk.dev/reference/api/site-config/) for the distinction between a preset and a complete theme.
 
@@ -234,21 +221,7 @@ const config = defineConfig({ site: { title: "Acme" } })
 
 Keyboard readers reach the types too. Tab moves to the first typed identifier in a block, the arrow keys, Home and End move between identifiers, and the focused identifier shows its type until Escape hides it. Blocks keep their line numbers when the site shows them, and the lines under a code line that show a type or error leave the gutter empty.
 
-React and Next hosts read the types from their publication, so they need no theme plugin. Pass the annotator to `buildPublication` and `buildNext`. Next then shows the types without running TypeScript on the server, and `devNext` takes the same options:
-
-```ts
-import { buildNext, buildPublication } from "@docs-sdk-dev/next/build"
-import { createTwoslashAnnotator } from "@docs-sdk-dev/typescript/twoslash"
-
-const output = ".docs-sdk/next-publication.json"
-const options = { annotateCode: createTwoslashAnnotator() }
-await buildPublication(process.cwd(), output, options)
-await buildNext(process.argv.slice(2), ".next", output, options)
-```
-
-Import `@docs-sdk-dev/react/twoslash.css` in the root layout to style the types and the tooltip.
-
-See the [TwoSlash Extension options](https://docs-sdk.dev/reference/api/site-plugin-twoslash/) for every option.
+[React · Next.js · TwoSlash](https://docs-sdk.dev/site/appearance/#show-types-in-code-blocks)
 
 ## Use the plugins in React and Next
 
