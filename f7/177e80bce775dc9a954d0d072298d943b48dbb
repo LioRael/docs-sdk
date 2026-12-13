@@ -1,0 +1,39 @@
+packages/site/assets/dimension-visibility.ts
+  s_88572ed025da8c::t_8cb0071698ce8a 16-59
+packages/site/assets/react-controls.ts
+  s_88572ed025da8c::t_8cb0071698ce8a 1,81-91,116-120
+packages/react/src/server.ts
+  s_88572ed025da8c::t_3e053e59b3392a 496
+  s_88572ed025da8c::t_c4e087e1ca8936 719-727
+packages/react/src/navigation.ts
+  s_88572ed025da8c::t_7f44da3ca9cddd 432-439
+  s_88572ed025da8c::t_3e053e59b3392a 356-376,401,411,421,425-426,440,448,454
+packages/site/assets/header-menu.tsx
+  s_88572ed025da8c::t_8cb0071698ce8a 1,7,70-71
+packages/web/styles/islands.css
+  s_88572ed025da8c::t_3e053e59b3392a 4644,4699
+packages/editor/assets/fenced-code.ts
+  s_88572ed025da8c::t_7f44da3ca9cddd 79-82
+packages/site/assets/mount-chrome.ts
+  s_88572ed025da8c::t_d056d2307e7294 1-5,11
+packages/site/assets/scroll-edges.ts
+  s_88572ed025da8c::t_31ea8145977c54 1-4,7,96-141
+tests/fixtures/framework-api.snapshot.json
+  s_88572ed025da8c::t_bc7cf39853d4b0 71,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f7177e80bce775dc9a954d0d072298d943b48dbb",
+  "prompts": {},
+  "sessions": {
+    "s_88572ed025da8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a31-f260-7350-8c47-ec834a4cb9b4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
