@@ -585,7 +585,11 @@ export function LayoutEditor(props: {
                   stroke-linecap="round"
                 />
               </svg>
-              <span>Add item</span>
+              {control.region === "article" ? (
+                <span aria-hidden="true" data-docs-layout-label="Add item" />
+              ) : (
+                <span>Add item</span>
+              )}
             </Button>
           </Portal>
         )}

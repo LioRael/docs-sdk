@@ -1105,6 +1105,11 @@
   display: none;
 }
 
+/* WebKit includes unselectable DOM text in ranges across the article. */
+.docs-dev-layout-add [data-docs-layout-label]::before {
+  content: attr(data-docs-layout-label);
+}
+
 .docs-dev-layout-mount .docs-dev-layout-add:is(:hover, :focus-visible, [aria-expanded="true"]) {
   background: var(--docs-popup-hover, ButtonFace);
   color: var(--docs-color-text, CanvasText);
