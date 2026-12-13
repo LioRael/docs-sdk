@@ -108,19 +108,29 @@ Use `@docs-sdk-dev/web/headless` to add documentation to an application that alr
 ```ts
 import { createHeadlessDocs } from "@docs-sdk-dev/web/headless"
 
-const docs = createHeadlessDocs({ reader: publication })
-const page = docs.resolvePage({ identity: "guide/install" })
+export function createDocsController(options: Parameters<typeof createHeadlessDocs>[0]) {
+  const docs = createHeadlessDocs(options)
 
-if (page.status === "exact" || page.status === "fallback") {
-  const document = await page.read()
-  const sidebar = page.navigation.groups
-  const editions = page.navigation.switchers
-  const outline = page.selectOutline()
-  const results = await docs.search("install", { page })
+  return {
+    async loadInstallPage() {
+      const page = docs.resolvePage({ identity: "guide/install" })
+      if (page.status !== "exact" && page.status !== "fallback") return null
+
+      return {
+        document: await page.read(),
+        sidebar: page.navigation.groups,
+        editions: page.navigation.switchers,
+        outline: page.selectOutline(),
+        results: await docs.search("install", { page }),
+      }
+    },
+    resolveRoute: docs.resolveRoute,
+    dispose: docs.dispose,
+  }
 }
 ```
 
-Render these values in the host's own components. Call `resolveRoute()` with a canonical publication route when the host opens a navigation or edition link. Keep the parent layout mounted and let the host router handle Back and Forward. Pass an already-authorized reader for protected content; the headless entry does not grant access on its own. Call `docs.dispose()` when the host removes this instance.
+Render these values in the host's own components. Call `resolveRoute()` with a canonical publication route when the host opens a navigation or edition link. Keep the parent layout mounted and let the host router handle Back and Forward. Pass an already-authorized reader for protected content; the headless entry does not grant access on its own. Call the controller's `dispose()` when the host removes this instance.
 
 ## Order reading controls [#order-reading-controls]
 

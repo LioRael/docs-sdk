@@ -107,19 +107,29 @@ Framework 宿主自行装配区域时，可以沿用相同的主题规则。从�
 ```ts
 import { createHeadlessDocs } from "@docs-sdk-dev/web/headless"
 
-const docs = createHeadlessDocs({ reader: publication })
-const page = docs.resolvePage({ identity: "guide/install" })
+export function createDocsController(options: Parameters<typeof createHeadlessDocs>[0]) {
+  const docs = createHeadlessDocs(options)
 
-if (page.status === "exact" || page.status === "fallback") {
-  const document = await page.read()
-  const sidebar = page.navigation.groups
-  const editions = page.navigation.switchers
-  const outline = page.selectOutline()
-  const results = await docs.search("install", { page })
+  return {
+    async loadInstallPage() {
+      const page = docs.resolvePage({ identity: "guide/install" })
+      if (page.status !== "exact" && page.status !== "fallback") return null
+
+      return {
+        document: await page.read(),
+        sidebar: page.navigation.groups,
+        editions: page.navigation.switchers,
+        outline: page.selectOutline(),
+        results: await docs.search("install", { page }),
+      }
+    },
+    resolveRoute: docs.resolveRoute,
+    dispose: docs.dispose,
+  }
 }
 ```
 
-用宿主自己的组件渲染这些值。打开导航或版本链接时，把发布清单中的规范路由传给 `resolveRoute()`。保留宿主布局，由宿主路由处理前进和后退。受保护内容需要传入已经授权的读取器；这个入口不会自行授予访问权限。卸载实例时调用 `docs.dispose()`。
+用宿主自己的组件渲染这些值。打开导航或版本链接时，把发布清单中的规范路由传给 `resolveRoute()`。保留宿主布局，由宿主路由处理前进和后退。受保护内容需要传入已经授权的读取器；这个入口不会自行授予访问权限。卸载实例时调用控制器的 `dispose()`。
 
 ## 排列阅读控件 [#order-reading-controls]
 
