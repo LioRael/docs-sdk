@@ -142,6 +142,9 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_NOTION_SOURCE`          | Notion 捕获的 ID、响应或数据格式无效。核对来源声明，并重新捕获目标页面或数据库。                                |
 | `DOCS_REGISTRY_PIN`           | 已安装的注册表资源与审查过的绑定不同。审查已安装条目，在重建前更新固定绑定。                                    |
 | `DOCS_REGISTRY_RESOURCE`      | 请求的注册表条目未知、不兼容或无效。检查注册表、资源 ID 和对应的已安装依赖。                                    |
+| `DOCS_SKILL_CONFLICT`         | 两个 Skill 或参考文件发布到同一路由。为一个来源设置 `namespace`，排除一个 Skill，或重命名参考文件。             |
+| `DOCS_SKILL_LICENSE`          | Git Skill 未声明许可，也无 `LICENSE` 或 `COPYING`。确认上游允许转载后，在来源条目设置 `license`。               |
+| `DOCS_SKILL_LINK`             | 相对链接离开 Skill 目录或指向缺失、隐藏、过大的文件，页面只显示文本。改为链接 Skill 内文件或完整 URL。          |
 | `DOCS_HOSTED_PAGE_URL`        | 提供站点相对路径，或不包含凭据的 HTTPS 绝对 URL。                                                               |
 | `DOCS_HOSTED_PAGE_PROJECTION` | 为托管页面的可移植投影提供一个已捕获的 Markdown 文件，扩展名为 `.md`。                                          |
 | `DOCS_SOURCE_INPUT`           | Source 读取了未声明的输入。将已捕获的路径加入输入声明，或修改读取逻辑。                                         |
@@ -287,7 +290,7 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_REMOTE_PUBLICATION_MISSING` | 远程 URL 没有提供产物清单。使用包含挂载路径的发布根地址，或恢复部署中的 artifacts.json。           |
 | `DOCS_REMOTE_URL`                 | Site URL 不适合远程读取。使用不带内嵌凭据、查询参数和片段的 HTTP 或 HTTPS 根地址。                 |
 | `DOCS_REVISION_CONFLICT`          | 条件写入前存储中的文档发生变化。重新读取当前修订版，审查差异后再提交。                             |
-| `DOCS_SKILL_INVALID`              | 已发布 Skill 的指令、名称或文件重复有误。提供带必需指令的命名 Skill，并使用唯一参考名。            |
+| `DOCS_SKILL_INVALID`              | Skill 或 `SKILL.md` 的指令、名称或文件有误。补齐必需字段，名称与目录一致，参考名唯一。             |
 | `DOCS_SKILL_PACKAGE`              | Skill 发布物缺少所属包名或版本。在生产端的包清单中补齐二者。                                       |
 | `DOCS_SKILL_REFERENCE`            | Skill 引用选择了不存在的文档版本或小节。使用完整的发布身份，并检查小节 ID。                        |
 | `DOCS_STORE_INTEGRITY`            | 固定读取、批量读取或发布读取返回了错误的内容或文档修订版。对照持久状态核查标识与修订版后再开放。   |

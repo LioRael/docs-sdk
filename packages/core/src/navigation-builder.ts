@@ -46,6 +46,8 @@ type DirectoryOptions = GroupOptions & {
   flatten?: boolean
   /** Omit automatic page IDs or subdirectories, relative to the selected directory. */
   exclude?: readonly string[]
+  /** Label each automatic subfolder with the title of its `index` document when folder metadata has no title. */
+  indexTitles?: boolean
   children?: readonly (NavigationDefinition | AutomaticPages)[]
 }
 export type NavigationDefinition = NodeOptions &
@@ -283,7 +285,7 @@ export function compileNavigationViews(
         auto: AutomaticPages,
         claimed: ReadonlySet<string>,
       ) {
-        const { path, flatten, exclude } = directory
+        const { path, flatten, exclude, indexTitles } = directory
         const { sections, rank } = directoryNodes()
         const relative = (item: string) => (path === "." ? item : item.slice(path.length + 1))
         const excluded = (item: string) => exclude?.includes(relative(item)) ?? false
@@ -314,16 +316,23 @@ export function compileNavigationViews(
           const items = children(folder)
           if (flatten || !items.length) return items
           const id = folder.scope.split("/").at(-1)!
+          const index =
+            indexTitles && folder.label === scopeLabel(folder.scope)
+              ? folder.items
+                  .map((item) => byRoute.get(item.route)!)
+                  .find((page) => page.identity.id === "index")
+              : undefined
+          const label = index?.title ?? folder.label
           return [
             {
               node: nav.group(
-                folder.label,
+                label,
                 items.map(({ node }) => node),
                 { id },
               ),
               rank: items[0]!.rank,
               path: id,
-              title: folder.label,
+              title: label,
             },
           ]
         }
@@ -387,6 +396,8 @@ export function compileNavigationViews(
             return fail("Expected an array of navigation directory children.")
           if (node.flatten !== undefined && typeof node.flatten !== "boolean")
             return fail("Expected a boolean navigation directory flatten setting.")
+          if (node.indexTitles !== undefined && typeof node.indexTitles !== "boolean")
+            return fail("Expected a boolean navigation directory indexTitles setting.")
           if (
             node.exclude !== undefined &&
             (!Array.isArray(node.exclude) ||

@@ -238,6 +238,8 @@ export type ProjectDefinition = Omit<
   configuredSources?: ReadonlyMap<string, SourceInstance<any>>
   publishedSources?: readonly import("@docs-sdk-dev/core/sources").SourceReceipt[]
   sourceReceipts?(): readonly import("@docs-sdk-dev/core/sources").SourceReceipt[]
+  /** Every loaded Source that reported diagnostics, including Sources read only by collections. */
+  sourceDiagnostics?(): readonly import("@docs-sdk-dev/core/sources").SourceReceipt[]
   privateFacts?: readonly EntityInput[]
   sourceAssets?: ReadonlyMap<string, Uint8Array>
   inheritedAssetAccess?: ReadonlyMap<string, AccessRules>
@@ -1289,6 +1291,7 @@ export async function loadConfig(
       }
     },
     sourceReceipts: () => prepared?.session.receipts ?? [],
+    sourceDiagnostics: () => prepared?.session.reported ?? [],
     async prepareSources(
       read,
       files,

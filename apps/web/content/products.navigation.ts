@@ -31,7 +31,7 @@ export default defineNavigation([
       section("authoring", { en: "Authoring", "zh-CN": "编写文档" }, [
         nav.group(
           { en: "Write content", "zh-CN": "撰写内容" },
-          pages("site/authoring", "site/content-components", "reference/syntax"),
+          pages("site/authoring", "site/content-components", "reference/syntax", "site/skills"),
         ),
         nav.group(
           { en: "Organize content", "zh-CN": "组织内容" },

@@ -16,7 +16,7 @@ Use `pageDiscovery` in a configured project to include, exclude or map project-r
 
 ## Hide a draft from search and public pages
 
-Add `draft: true` to the frontmatter of a Markdown or MDX page to keep it visible in local development.
+Add `draft: true` to the frontmatter of a Markdown or MDX page to hide it from public builds and search. The draft stays visible in local development.
 
 ```md
 ---
