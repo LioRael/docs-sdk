@@ -200,8 +200,14 @@ export function examplesPlugin(
   examples: readonly string[],
   sources: readonly string[],
   compiled: Set<string>,
+  components: WebComponentModules,
 ): Plugin {
-  const tracked = new Set([...examples, ...sources].map((file) => resolve(root, file)))
+  // Framework examples use the island loader. Count their executable modules once,
+  // without adding another import or treating raw source requests as compilations.
+  const islands = Object.entries(components).flatMap(([key, entry]) =>
+    key.startsWith("example:") ? [entry.module] : [],
+  )
+  const tracked = new Set([...examples, ...sources, ...islands].map((file) => resolve(root, file)))
   for (const file of examples) {
     if (file.startsWith("/") || file.split("/").includes("..") || !/\.[jt]sx?$/.test(file))
       throw new DocsError(

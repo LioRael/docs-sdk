@@ -4632,6 +4632,24 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
   }
 
+  .docs-composition [data-docs-chrome-action="search"] .search > button {
+    box-shadow: none;
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+    @media (width <= /* islands mobile */ 760px) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 32px;
+      min-inline-size: 32px;
+      block-size: 32px;
+      padding: 0;
+      border: 0;
+    }
+  }
+
   @media (width > /* islands mobile */ 760px) {
     :is(
         .docs-docked,
