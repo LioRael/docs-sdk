@@ -14,20 +14,20 @@ import "./playground-editor.css"
 function example(zh: boolean) {
   const rows = zh
     ? [
-        "## 一份周末路线",
-        "从江边出发，沿着老街走到山顶。",
+        "## 计数器指南",
+        "用一个按钮和一段状态实现计数器。",
         "",
-        "- 带上一瓶水",
-        "- 找一家喜欢的咖啡店",
+        "- 初始化计数状态",
+        "- 给按钮绑定点击事件",
         "",
         "在这里继续写。",
       ]
     : [
-        "## A weekend route",
-        "Start by the river, then follow the old road up the hill.",
+        "## Counter guide",
+        "Start with a button and a piece of state.",
         "",
-        "- Pack some water",
-        "- Find a good coffee shop",
+        "- Initialize the count",
+        "- Add a click handler",
         "",
         "Keep writing here.",
       ]
@@ -45,7 +45,7 @@ function example(zh: boolean) {
     }
   })
   return {
-    file: "weekend.md",
+    file: "counter.md",
     source: rows.join("\n") + "\n",
     revision,
     bodySections: ["body"],
@@ -102,19 +102,18 @@ export function PlaygroundEditor(props: { zh: boolean }) {
 
   return (
     <section class="pg-live-editor" aria-label={props.zh ? "编辑器试玩" : "Editor playground"}>
-      <div class="pg-bar">
-        <strong>{props.zh ? "编辑器试玩" : "Editor playground"}</strong>
-        <Button onClick={() => reset(true)}>{props.zh ? "重置示例" : "Reset example"}</Button>
-      </div>
-      <div class="pg-editor-scroll">
+      <div class="pg-editor-intro">
         <p class="pg-editor-hint">
           {props.zh
-            ? "直接编辑下面的文章。试试井号加空格、Tab / Shift+Tab，或选中文字。离开即清空。"
-            : "Edit the article below. Try # and a space, Tab / Shift+Tab, or select some text. Changes are discarded when you leave."}
+            ? "在示例中原位编辑，不会改动左侧源码。"
+            : "Edit the example in place. The source pane stays unchanged."}
         </p>
-        <article class="pg-editor-article" ref={article} />
-        <output role="status">{status()}</output>
+        <Button class="pg-editor-reset" onClick={() => reset(true)}>
+          {props.zh ? "重置示例" : "Reset example"}
+        </Button>
       </div>
+      <article class="pg-editor-article" ref={article} />
+      <output role="status">{status()}</output>
       <div hidden>
         <section ref={region}>
           <div class="prose">

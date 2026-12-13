@@ -2219,10 +2219,22 @@ test("the official playground edits an isolated document and discards it without
   const article = page.getByRole("region", { name: "Editor playground" }).locator("article")
   await expect(article).toHaveCount(0)
   expect(editorAssets).toEqual([])
+  const source = page.getByRole("textbox", { name: "Source text" })
+  const sourceValue = await source.inputValue()
+  const output = page.getByRole("region", { name: "Compiler output" })
+  const panels = page.locator(".docs-playground > :is(aside, section)")
+  const bounds = await panels.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().toJSON()),
+  )
   await launch.click()
   await expect(article).toHaveAttribute("contenteditable", "true")
   expect(editorAssets.length).toBeGreaterThan(0)
-  await expect(article.getByRole("heading", { name: "A weekend route" })).toBeVisible()
+  await expect(source).toBeVisible()
+  await expect(output).toBeVisible()
+  expect(
+    await panels.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON())),
+  ).toEqual(bounds)
+  await expect(article.getByRole("heading", { name: "Counter guide" })).toBeVisible()
 
   const last = article.getByText("Keep writing here.", { exact: true })
   await last.click()
@@ -2231,25 +2243,31 @@ test("the official playground edits an isolated document and discards it without
   await page.keyboard.type("## A new stop")
   await expect(article.getByRole("heading", { name: "A new stop" })).toBeVisible()
 
-  await article.getByText("Find a good coffee shop", { exact: true }).click()
+  await article.getByText("Add a click handler", { exact: true }).click()
   await page.keyboard.press("Tab")
-  await expect(article.locator("ul ul li")).toHaveText("Find a good coffee shop")
+  await expect(article.locator("ul ul li")).toHaveText("Add a click handler")
   await page.keyboard.press("Shift+Tab")
   await expect(article.locator("ul ul li")).toHaveCount(0)
 
-  const paragraph = article.getByText("Start by the river", { exact: false })
+  const paragraph = article.getByText("Start with a button", { exact: false })
   await paragraph.click()
   await paragraph.evaluate((node) =>
     getSelection()!.setBaseAndExtent(node.firstChild!, 0, node.firstChild!, 5),
   )
-  await page.getByRole("button", { name: "Bold selection" }).click()
+  const bold = page.getByRole("button", { name: "Bold selection" })
+  await bold.click()
+  await expect(bold).toHaveAttribute("aria-pressed", "true")
+  expect(
+    await bold.evaluate((node) => parseFloat(getComputedStyle(node).borderTopLeftRadius)),
+  ).toBeGreaterThan(0)
+  await expect(source).toHaveValue(sourceValue)
   await expect(paragraph.locator("strong, b")).toHaveText("Start")
 
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(article).toBeVisible()
   await page.getByRole("button", { name: "Reset example" }).click()
   await expect(article.getByRole("heading", { name: "A new stop" })).toHaveCount(0)
-  await page.getByRole("button", { name: "Back to source playground" }).click()
+  await page.getByRole("button", { name: "Back to preview" }).click()
   await expect(article).toHaveCount(0)
   await expect(page.getByRole("textbox", { name: "Source text" })).toBeVisible()
   expect(writes).toEqual([])
