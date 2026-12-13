@@ -275,10 +275,23 @@ test("React Site shares Islands controls across desktop, mobile and lazy search"
     server = await servePreview(root, { host: "127.0.0.1", port: 0 })
     await page.goto(new URL("/start/", server.url).href)
     const search = page.locator("[data-docs-react-search] button").first()
-    const selector = page.locator('[data-docs-react-dimension="platform"] button')
+    const selector = page.getByRole("combobox", { name: "Platform" })
+    const menu = page.locator(".nav-mobile > summary")
     await expect(page.locator('[data-docs-react-dimension="renderer"]')).toHaveCount(0)
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 820 })
+      if (width === 390) {
+        await expect(selector).toHaveCount(0)
+        const toc = page.locator(".islands-compact-outline")
+        await expect(toc).toBeVisible()
+        await toc.locator("summary").click()
+        await expect(toc.getByRole("link", { name: "Read" })).toBeVisible()
+        await toc.locator("summary").click()
+        await menu.click()
+        await expect(
+          page.locator(".nav-mobile").getByRole("combobox", { name: "Platform" }),
+        ).toBeVisible()
+      }
       await expect(selector.locator(".islands-dimension-label")).toBeVisible()
       await expect(selector.locator(".islands-dimension-label")).toHaveText("Platform")
       await expectFullWidth(selector)
@@ -286,6 +299,7 @@ test("React Site shares Islands controls across desktop, mobile and lazy search"
         await expect(control).toHaveCSS("border-radius", "10px")
         await expect(control).toHaveCSS("border-top-width", "0px")
       }
+      if (width === 390) await menu.click()
       await expect(page.locator("main")).toBeInViewport()
       expect((await page.locator("main").boundingBox())!.height).toBeGreaterThan(450)
     }

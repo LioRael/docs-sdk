@@ -444,6 +444,30 @@ function documentShell({
         )
       : slot("Outline", regions)
   }
+  const filters = (placement: "reading-filters" | "drawer-filters") =>
+    createElement(
+      "div",
+      { className: "docs-navigation-filters", "data-docs-nav": placement },
+      namedSlot(
+        "navigation.filters",
+        createElement(
+          Fragment,
+          null,
+          dimensionControls?.("navigation.filters"),
+          createElement(EditionNavigation, {
+            editions: navigation.editions,
+            switchers: dimensionControls ? undefined : navigation.switchers,
+            link: Link,
+            text: editionTextFor(labels),
+          }),
+        ),
+      ),
+    )
+  // Custom filter slots own their placement and may include unique element IDs.
+  const drawerFilters =
+    hostIslandsShell && dimensionControls && theme.slots?.["navigation.filters"] === undefined
+      ? filters("drawer-filters")
+      : null
   const sidebarRail = (children: ReactNode) =>
     hostIslandsShell && sidebarSetting !== false && nativeLayout !== "full"
       ? createElement(
@@ -535,24 +559,7 @@ function documentShell({
                     Fragment,
                     null,
                     namedSlot("navigation.before"),
-                    createElement(
-                      "div",
-                      { className: "docs-navigation-filters", "data-docs-nav": "reading-filters" },
-                      namedSlot(
-                        "navigation.filters",
-                        createElement(
-                          Fragment,
-                          null,
-                          dimensionControls?.("navigation.filters"),
-                          createElement(EditionNavigation, {
-                            editions: navigation.editions,
-                            switchers: dimensionControls ? undefined : navigation.switchers,
-                            link: Link,
-                            text: editionTextFor(labels),
-                          }),
-                        ),
-                      ),
-                    ),
+                    filters("reading-filters"),
                     sidebarSetting !== false &&
                       nativeLayout !== "full" &&
                       createElement(NavigationTree, {
@@ -579,6 +586,7 @@ function documentShell({
                           preferences.length > 0 &&
                             createElement(SidebarPreferences, { placement: "drawer", preferences }),
                           productSections(true),
+                          drawerFilters,
                         ),
                       }),
                     namedSlot("navigation.after"),

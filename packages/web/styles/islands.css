@@ -4,6 +4,7 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     display: contents;
   }
 
+  .nav-mobile .docs-navigation-filters,
   .islands-compact-outline {
     display: none;
   }
@@ -144,7 +145,15 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
     }
 
     @media (width <= /* islands mobile */ 760px) {
-      .layout:has(> .ui-sidebar-rail > .docs-navigation-filters > :not([hidden], :empty)) {
+      .ui-sidebar-rail:has(.nav-mobile .docs-navigation-filters) > .docs-navigation-filters {
+        display: none;
+      }
+      .nav-mobile .docs-navigation-filters {
+        margin-block-end: 16px;
+      }
+      .layout:has(> .ui-sidebar-rail > .docs-navigation-filters > :not([hidden], :empty)):not(
+          :has(.nav-mobile .docs-navigation-filters)
+        ) {
         grid-template-rows: auto minmax(0, 1fr);
         .docs-navigation-filters {
           grid-row: 1;
@@ -793,10 +802,10 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
         transform: translateY(3px);
       }
 
-      &[aria-expanded="true"]::before {
+      &:is([aria-expanded="true"], .nav-mobile[open] > summary)::before {
         transform: rotate(-45deg);
       }
-      &[aria-expanded="true"]::after {
+      &:is([aria-expanded="true"], .nav-mobile[open] > summary)::after {
         transform: rotate(45deg);
       }
     }
