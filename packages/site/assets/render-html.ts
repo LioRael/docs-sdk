@@ -32,7 +32,11 @@ export const escapeAttribute = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")
 
 /** Use published heading IDs for links without changing the article's anchor contract. */
-export function linkArticleHeadings(html: string, enabled: boolean) {
+export function linkArticleHeadings(
+  html: string,
+  enabled: boolean,
+  scope: "fragment" | "sections" = "fragment",
+) {
   if (!/<h[2-6]\b/i.test(html)) return html
   const fragment = parseFragment(html, { sourceCodeLocationInfo: true })
   const insertions: { offset: number; text: string }[] = []
@@ -50,17 +54,30 @@ export function linkArticleHeadings(html: string, enabled: boolean) {
     if ("value" in node) return node.value
     return "tagName" in node ? node.childNodes.map(headingText).join("") : ""
   }
-  function visit(parent: DefaultTreeAdapterTypes.ParentNode) {
+  function visit(parent: DefaultTreeAdapterTypes.ParentNode, inside = scope === "fragment") {
     for (const node of parent.childNodes) {
       if (!("tagName" in node)) continue
+      if (!inside) {
+        // React Site passes the page before preview markup is inserted. Only
+        // semantic sections own published headings, never the surrounding shell.
+        visit(
+          node,
+          node.attrs.some(({ name }) => name === "data-docs-context-section"),
+        )
+        continue
+      }
       const id = node.attrs.find(({ name }) => name === "id")?.value
       const start = node.sourceCodeLocation?.startTag?.endOffset
       const end = node.sourceCodeLocation?.endTag?.startOffset
       if (!id || start === undefined || end === undefined || !/^h[2-6]$/.test(node.tagName)) {
-        visit(node)
+        visit(node, true)
         continue
       }
-      const href = anchorHref(id)
+      const section =
+        scope === "sections" &&
+        "attrs" in parent &&
+        parent.attrs.find(({ name }) => name === "data-docs-context-section")?.value
+      const href = anchorHref(section && id === section + "-heading" ? section : id)
       const hasLink = (match: (element: DefaultTreeAdapterTypes.Element) => boolean) =>
         node.childNodes.some((child) => descendants(child, match))
       if (

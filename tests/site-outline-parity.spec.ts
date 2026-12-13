@@ -16,7 +16,7 @@ for (const renderer of ["solid", "react"] as const) {
         await mkdir(join(root, "content/guide"), { recursive: true })
         await writeFile(
           join(root, "docs.config.ts"),
-          `export default { site:{renderer:"${renderer}", editUrl:"https://example.com/edit/{path}", theme:{ chrome:{header:"hidden",appearance:"outline",footer:"scroll",footerAgentResources:"on"} } } }`,
+          `export default { site:{renderer:"${renderer}", editUrl:"https://example.com/edit/{path}", theme:{ navigationPreset:"sidebar", chrome:{header:"hidden",appearance:"outline",footer:"scroll",footerAgentResources:"on"} } } }`,
         )
         await writeFile(
           join(root, "content/guide/start.md"),
@@ -33,11 +33,19 @@ ${"Install the package.\n\n".repeat(30)}
           join(root, "content/guide/usage.md"),
           "# Usage\n\n## Reading\n\nText.\n\n## Writing\n\nMore.",
         )
+        await writeFile(join(root, "content/guide/index.md"), "# Guide catalog")
         await buildSite(root)
         server = await servePreview(root, { host: "127.0.0.1", port: 0 })
         await page.emulateMedia({ reducedMotion: "reduce" })
         await page.setViewportSize({ width: 1280, height: 800 })
         await page.goto(new URL("/guide/start/", server.url).href)
+        await expect(page.locator("main h2#installation a")).toHaveAttribute(
+          "href",
+          "#installation",
+        )
+        await expect(
+          page.locator(".sidebar [data-docs-group-link]:visible").first(),
+        ).toHaveAttribute("href", "/guide/")
         const appearance = page.getByRole("combobox", { name: "Appearance" })
         const location = (name: string) =>
           page.locator(`[data-docs-appearance-location="${name}"] [data-docs-appearance-select]`)

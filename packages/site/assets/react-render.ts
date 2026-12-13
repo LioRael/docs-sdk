@@ -43,7 +43,7 @@ export { loadPersistenceModules } from "virtual:docs-persistence"
 
 import { prepareReactCode } from "./react-code.ts"
 import { prepareReactExamples } from "./react-example-preview.ts"
-import { reconcileLayoutSearch } from "./render-html.ts"
+import { linkArticleHeadings, reconcileLayoutSearch } from "./render-html.ts"
 import { themeChangesMarkup } from "./theme-markup.ts"
 
 export const nativeThemeMarkup =
@@ -539,10 +539,14 @@ function renderPage(
       ),
     ),
   )
+  const article =
+    islands && !native
+      ? linkArticleHeadings(markup, chrome?.headingAnchors !== "off", "sections")
+      : markup
   const html =
     "<!doctype html>\n" +
     reconcileLayoutSearch(
-      prepareReactExamples(markup, assets, site, reading, labels, snapshot),
+      prepareReactExamples(article, assets, site, reading, labels, snapshot),
     ).replace("</head>", metadataHtml(metadata) + "</head>")
   if (native) checkRenderedDocumentAnchors(html)
   return html

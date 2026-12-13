@@ -152,6 +152,10 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
       grouped ? { className: "nav-groups" } : null,
       view(nodes, (node) => node.active).map((node, index) => {
         if (!node) return gap(index)
+        const landing = props.grouped
+          ? node.items.find((item) => item.entity === "document:" + node.scope + "/index")
+          : undefined
+        const items = landing ? node.items.filter((item) => item !== landing) : node.items
         const href =
           windowSize !== undefined && !node.active ? firstDirectoryRoute(node) : undefined
         if (href)
@@ -166,12 +170,23 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
             key: node.scope,
             ...(grouped ? { className: "nav-group", "data-docs-nav-key": node.scope } : {}),
           },
-          createElement(grouped ? "p" : "span", null, node.label),
-          !!node.items.length &&
+          createElement(
+            grouped || landing ? "p" : "span",
+            null,
+            landing
+              ? createElement(Link, {
+                  href: landing.route,
+                  "aria-current": landing.current ? "page" : undefined,
+                  ...{ "data-docs-group-link": "" },
+                  children: node.label,
+                })
+              : node.label,
+          ),
+          !!items.length &&
             createElement(
               "ul",
               null,
-              view(node.items, (item) => item.current).map((item, index) =>
+              view(items, (item) => item.current).map((item, index) =>
                 item
                   ? createElement(
                       "li",
