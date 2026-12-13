@@ -1,5 +1,20 @@
 # @docs-sdk-dev/react
 
+## 0.10.0
+
+### Minor Changes
+
+- 33e67b0: Compose Islands navigation from named views, reading choices, links and theme components. Use a palette or a brand color to derive both appearances. Sites using the products preset can list their preference controls in `site.theme.chrome.selectors`.
+
+  Publish a component catalog from public exports with `componentDocs`, or generate token references and downloadable assets with `designSystemDocs`. Configure live examples with preview layouts, isolated styles, shared controls and local framework choices.
+
+### Patch Changes
+
+- Updated dependencies [33e67b0]
+  - @docs-sdk-dev/core@0.10.0
+  - @docs-sdk-dev/web@0.10.0
+  - @docs-sdk-dev/reader@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes
