@@ -1,5 +1,29 @@
 # @docs-sdk-dev/site
 
+## 0.10.0
+
+### Minor Changes
+
+- 33e67b0: Compose Islands navigation from named views, reading choices, links and theme components. Use a palette or a brand color to derive both appearances. Sites using the products preset can list their preference controls in `site.theme.chrome.selectors`.
+
+  Publish a component catalog from public exports with `componentDocs`, or generate token references and downloadable assets with `designSystemDocs`. Configure live examples with preview layouts, isolated styles, shared controls and local framework choices.
+
+### Patch Changes
+
+- fadfc34: Keep navigation in place in the default Solid Site when a theme customizes the document-aware header and mobile drawer selectors. The built-in navigation regions update these slots without rebuilding the page shell. Shell slots still need `staticRegion` when their output is stable across pages.
+
+  Activate TwoSlash through the Site Extension catalog with `docs add twoslash`. The legacy Solid theme entry remains available for existing sites.
+- Updated dependencies [33e67b0]
+- Updated dependencies [830cda9]
+- Updated dependencies [fadfc34]
+  - @docs-sdk-dev/core@0.10.0
+  - @docs-sdk-dev/node@0.10.0
+  - @docs-sdk-dev/web@0.10.0
+  - @docs-sdk-dev/solid@0.10.0
+  - @docs-sdk-dev/react@0.10.0
+  - @docs-sdk-dev/typescript@0.10.0
+  - @docs-sdk-dev/reader@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes
