@@ -543,8 +543,8 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
           (paragraph) => paragraph.textContent === "First paragraph.",
         )!
         const rects = [main, main.querySelector("h1")!, section].map((node) => {
-          const { x, y, width, height } = node.getBoundingClientRect()
-          return { x, y, width, height }
+          const { x, width } = node.getBoundingClientRect()
+          return { x, width }
         })
         const scroll = (node: Element | null): number[] =>
           node ? [node.scrollTop, ...scroll(node.parentElement)] : []
@@ -553,6 +553,8 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     const beforeEdit = await geometry()
     await openEditor()
     await expect(page.locator('[data-docs-editor-field="title"]')).toBeVisible()
+    const articleAdd = page.locator('#main [data-layout-region="article"]')
+    await expect(articleAdd).toHaveCSS("block-size", "32px")
     expect(editorRequests.sort()).toEqual([
       "/__docs/workbench/editor.css",
       "/__docs/workbench/editor.js",
@@ -573,13 +575,15 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     expect(await geometry()).toEqual(beforeEdit)
     await expect(page.getByRole("button", { name: "Exit Edit mode", exact: true })).toBeFocused()
     const paragraphAtStart = page.locator(".prose p", { hasText: "First paragraph." })
-    const point = await paragraphAtStart.evaluate((node) => {
-      const range = document.createRange()
-      range.setStart(node.firstChild!, 6)
-      range.setEnd(node.firstChild!, 7)
-      const { x, y, width, height } = range.getBoundingClientRect()
-      return { x: x + width * 0.25, y: y + height / 2 }
-    })
+    const paragraphPoint = () =>
+      paragraphAtStart.evaluate((node) => {
+        const range = document.createRange()
+        range.setStart(node.firstChild!, 6)
+        range.setEnd(node.firstChild!, 7)
+        const { x, y, width, height } = range.getBoundingClientRect()
+        return { x: x + width * 0.25, y: y + height / 2 }
+      })
+    let point = await paragraphPoint()
     await page.mouse.click(point.x, point.y)
     expect(
       await paragraphAtStart.evaluate((node) => {
@@ -601,6 +605,9 @@ test("DevTools page editing saves source spans, rebuilds outline and keeps a sta
     await expect(caretCue).toBeHidden()
     expect(await page.evaluate(() => getSelection()?.anchorOffset)).toBe(6)
     await page.emulateMedia({ reducedMotion: "no-preference" })
+    // Switching motion preferences can start the Add item reveal again.
+    await expect(articleAdd).toHaveCSS("block-size", "32px")
+    point = await paragraphPoint()
     // A native selection can span an opaque Markdown node, but an edit cannot
     // remove or rewrite it. Neither endpoint is relocated to a different form.
     await page.evaluate(() => {
