@@ -1,0 +1,29 @@
+@scope (.docs-playground) {
+  .pg-editor-intro {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-block-end: 16px;
+  }
+  .pg-editor-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .pg-editor-reset {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border-radius: var(--islands-component-radius, 8px);
+    font-size: 12px;
+  }
+  .pg-editor-reset:hover {
+    background: var(--islands-block);
+  }
+  .pg-editor-article {
+    min-block-size: 12rem;
+  }
+  .pg-editor-tools {
+    --dev-control-radius: var(--docs-popup-item-radius, 8px);
+  }
+}

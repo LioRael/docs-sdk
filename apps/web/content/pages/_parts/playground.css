@@ -299,6 +299,21 @@
   .pg-scroll > * + :is(article, pre) {
     margin-block-start: 40px;
   }
+  .pg-output-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pg-bar button.pg-editor-switch[data-slot="button"] {
+    min-inline-size: auto;
+    padding-inline: 9px;
+    border-radius: var(--islands-component-radius, 8px);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .pg-bar .pg-editor-switch[aria-pressed="true"] {
+    background: var(--islands-block);
+  }
   .pg-scroll article .pg-title {
     margin: 0 0 12px;
     font: 600 clamp(30px, 3vw, 42px)/1.12 var(--docs-typography-heading);

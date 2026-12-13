@@ -61,6 +61,7 @@
       "dependencies": {
         "@docs-sdk-dev/cli": "workspace:*",
         "@docs-sdk-dev/core": "workspace:*",
+        "@docs-sdk-dev/editor": "workspace:*",
         "@docs-sdk-dev/linker": "workspace:*",
         "@docs-sdk-dev/next": "workspace:*",
         "@docs-sdk-dev/openapi": "workspace:*",
