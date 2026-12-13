@@ -1,18 +1,32 @@
 # 自定义阅读体验
 
-默认主题提供正文栏、导航、页内目录、搜索和外观控件。要为站点设置品牌色，可将六位十六进制色值赋给 `accent`。站内的链接和控件会共用这个设置。
+Islands 默认使用 `slate`，官网用 `palette: "green"`。也可以选择 `blue`、`indigo`、`violet`、`amber`、`rose` 或 `teal`。用六位十六进制 `accent` 设置品牌色，`neutral` 控制底色。明暗模式独立派生，`tokens.colors.accent` 可逐项覆盖。警告、危险和成功状态沿用各自的颜色。
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
-  site: { theme: { accent: "#4758ae" } },
+  site: {
+    theme: {
+      accent: "#4758ae",
+      neutral: "#64748b",
+      density: "compact",
+      tokens: {
+        typography: { bodySize: "16px" },
+        layout: { contentWidth: "680px", sidebarWidth: "300px", columnGap: "8px" },
+        shape: { panelRadius: "12px" },
+        motion: { duration: "120ms" },
+      },
+    },
+  },
 })
 ```
 
-Islands 默认使用 Slate 色板。也可以把示例中的 `accent` 换成 `palette: "indigo"`。内置色板还有 `blue`、`violet`、`amber`、`rose` 和 `teal`。主题会分别为浅色和深色背景调整强调色。用 `neutral: "#64748b"` 单独设置表面和文字的底色。若要精确指定链接颜色，可以用 `tokens.colors.accent` 覆盖推导值，例如 `{ light: "#354590", dark: "#b9c7ff" }`。在本地 DevTools 中调整品牌色与中性色，保存后检查 `docs.config.ts`。
+## 预览与导出主题
 
-在浅色和深色模式下，分别检查链接、焦点指示和激活状态。用键盘和指针分别操作移动端菜单。
+运行 `docs dev --workbench`。在 **Theme** 中切换色板会清除自定义品牌色。检查明暗模式下的链接和焦点，在 **Config** 中调整页头和栏目方向。
+
+**Defaults** 清除编辑器管理的设置，**Reset** 恢复磁盘配置，**Save** 保存更改。**Export** 下载包含字面量设置与令牌的 `docs.config.ts`。导航视图、模块和动态表达式留在原项目中。
 
 要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。Site 默认使用 Solid 2。自 0.5.0 起，可将 `site.renderer` 设为 `"react"`，再使用 React 主题入口。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](https://docs-sdk.dev/zh-CN/reference/api/site-config/)。
 
@@ -207,21 +221,7 @@ const config = defineConfig({ site: { title: "Acme" } })
 
 键盘用户也能查看类型。按 Tab 会移到代码块中第一个带类型的标识符，方向键、Home 和 End 在标识符之间移动；获得焦点的标识符会显示类型，按 Escape 隐藏。站点显示行号时，代码块会保留行号；代码行下方显示类型或错误的行，行号栏留空。
 
-React 和 Next 宿主从发布产物读取类型，因此不需要主题插件。把注解器传给 `buildPublication` 和 `buildNext`，Next 就能在服务端不运行 TypeScript 的情况下显示类型；`devNext` 接受同样的选项：
-
-```ts
-import { buildNext, buildPublication } from "@docs-sdk-dev/next/build"
-import { createTwoslashAnnotator } from "@docs-sdk-dev/typescript/twoslash"
-
-const output = ".docs-sdk/next-publication.json"
-const options = { annotateCode: createTwoslashAnnotator() }
-await buildPublication(process.cwd(), output, options)
-await buildNext(process.argv.slice(2), ".next", output, options)
-```
-
-在根布局中导入 `@docs-sdk-dev/react/twoslash.css`，为类型和提示框添加样式。
-
-所有选项见 [TwoSlash 扩展选项](https://docs-sdk.dev/reference/api/site-plugin-twoslash/)。
+[React · Next.js · TwoSlash](https://docs-sdk.dev/zh-CN/site/appearance/#show-types-in-code-blocks)
 
 ## 在 React 和 Next 中使用插件
 

@@ -57,9 +57,12 @@ export function mountDimensions(signal: AbortSignal) {
       const root = createRoot(host)
       const update = () => {
         const choices = context.choices(name)
-        host.hidden = choices.length === 0
+        host.hidden =
+          choices.length === 0 ||
+          (host.hasAttribute("data-docs-hide-single") &&
+            choices.filter((choice) => choice.available).length < 2)
         root.render(
-          choices.length
+          !host.hidden
             ? createElement(DimensionSelect, {
                 label,
                 sidebarDimension: host.closest("[data-docs-islands-site] .docs-navigation-filters")

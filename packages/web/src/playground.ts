@@ -101,3 +101,109 @@ export function createPlaygroundGroup() {
     return store
   }
 }
+
+/** Bind one trusted island to editable props. The host owns its fallback, controls and layout. */
+export function mountPlayground(
+  host: HTMLElement,
+  options: {
+    load: import("./island-adapter.js").IslandLoader
+    controls?: ExampleControls
+    store?: ReturnType<typeof createPlaygroundStore>
+    context?: import("@docs-sdk-dev/core/context").ContextController
+    onError?(error: unknown): void
+    onReady?(): void
+  },
+) {
+  const store = options.store ?? createPlaygroundStore(() => options.controls)
+  const fallback = Array.from(host.childNodes)
+  let disposed = false
+  let lifetime: AbortController | undefined
+  let instance: import("./island-adapter.js").IslandInstance | undefined
+  function inputs() {
+    const props: Record<string, import("@docs-sdk-dev/core").ComponentValue> = {
+      ...options.controls?.fixed,
+    }
+    for (const [name, value] of Object.entries(store.values())) {
+      if (value === undefined) delete props[name]
+      else props[name] = value
+    }
+    return props
+  }
+  function release() {
+    lifetime?.abort()
+    lifetime = undefined
+    instance?.dispose()
+    instance = undefined
+    host.replaceChildren(...fallback)
+  }
+  async function mount() {
+    if (disposed) return
+    if (lifetime) release()
+    lifetime = new AbortController()
+    const { signal } = lifetime
+    const target = host.ownerDocument.createElement("div")
+    try {
+      const activate = await options.load()
+      if (signal.aborted) return
+      if (options.load.connectedHost) {
+        target.hidden = true
+        host.append(target)
+      }
+      const snapshot = store.values()
+      const root = host.getRootNode()
+      const active = await activate({
+        host: target,
+        props: inputs(),
+        signal,
+        context: options.context,
+        portalRoot: root instanceof ShadowRoot ? root : undefined,
+        inline: false,
+        children: [],
+      })
+      const mounted = typeof active === "function" ? { dispose: active } : active
+      if (signal.aborted) {
+        mounted.dispose()
+        return
+      }
+      instance = mounted
+      if (snapshot !== store.values()) {
+        if (!mounted.update) {
+          void mount()
+          return
+        }
+        mounted.update(inputs())
+      }
+      target.hidden = false
+      host.replaceChildren(target)
+      options.onReady?.()
+    } catch (error) {
+      if (!signal.aborted) {
+        release()
+        options.onError?.(error)
+      }
+    }
+  }
+  const stop = store.subscribe(() => {
+    if (!instance) return
+    if (!instance.update) {
+      void mount()
+      return
+    }
+    try {
+      instance.update(inputs())
+    } catch (error) {
+      release()
+      options.onError?.(error)
+    }
+  })
+  void mount()
+  return {
+    ...store,
+    retry: mount,
+    dispose() {
+      disposed = true
+      stop()
+      if (lifetime) release()
+    },
+  }
+}

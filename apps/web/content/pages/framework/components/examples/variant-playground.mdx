@@ -65,6 +65,78 @@ Keep descriptions in the article. The interactive preview shows the example and 
 
 The Site workspace uses Solid controls even with a React Site renderer. Install the Site Solid dependencies when opting in there. In a custom host, use `createPlaygroundStore`, `createPlaygroundGroup` and `playgroundUsage` from `@docs-sdk-dev/web/playground` to supply your own view.
 
+## Embed the workspace in an app [#embedded-preview]
+
+Call `showBadge` with a dedicated element after it mounts. In a React or Next.js client effect, return the cleanup function from `showBadge`. In Solid, pass it to `onCleanup`. The workspace uses Solid 2, `@solidjs/web` and `@ui-sdk/solid` in any host. Import it only on routes that show examples. Include your usual theme styles or style the workspace yourself.
+
+```ts
+import type { ExampleControls } from "@docs-sdk-dev/core"
+import type { IslandLoader } from "@docs-sdk-dev/web/island-adapter"
+import { mountPreview } from "@docs-sdk-dev/solid/content/preview"
+import "@docs-sdk-dev/web/preview.css"
+
+const controls: ExampleControls = {
+  source: "badge.ts",
+  export: "Badge",
+  props: [{ name: "label", kind: "string", value: "Ready" }],
+}
+
+const load: IslandLoader =
+  async () =>
+  ({ host, props }) => {
+    host.textContent = String(props.label)
+    return {
+      update(next) {
+        host.textContent = String(next.label)
+      },
+      dispose() {
+        host.replaceChildren()
+      },
+    }
+  }
+
+export function showBadge(host: HTMLElement) {
+  return mountPreview(host, {
+    name: "badge",
+    load,
+    controls,
+    preview: { layout: "stack", tools: true, tokens: { inset: "1rem" } },
+    slots: {
+      workspace({ parts }) {
+        return [parts!.preview(), parts!.toolbar(), parts!.controls()]
+      },
+    },
+  })
+}
+```
+
+Open Props and edit `label`. The badge updates above the toolbar. A workspace slot can render `children` or compose individual `parts` once each. Use stack or split when arranging parts yourself. Other slots can call `selectPanel("props")`, `setMode("dark")`, `setNarrow(true)` and `toggleFullscreen()`.
+
+For real components, pass the selected variant’s trusted island loader as `load`. Resolve the variant in your host before mounting and dispose the previous instance on a change. Pass `files` as entries with a file name in `file` and an async `load(signal)` returning source text. To share edits, pass the same page-scoped `createPlaygroundGroup()` result as `group` and matching `preview.group` names.
+
+## Supply your own preview UI [#headless-preview]
+
+Keep the `load` and `controls` declarations above and replace the Solid import, styles and `showBadge` with the following code. Call `editBadge(host, input, { load, controls })` with a dedicated container and a labeled text input. Type in the field and check that the badge changes. Call the returned function when leaving the page to restore the container’s original fallback.
+
+```ts
+import { mountPlayground } from "@docs-sdk-dev/web/playground"
+
+export function editBadge(
+  host: HTMLElement,
+  input: HTMLInputElement,
+  options: Parameters<typeof mountPlayground>[1],
+) {
+  const badge = mountPlayground(host, options)
+  input.value = String(badge.values().label)
+  const edit = () => badge.set("label", input.value)
+  input.addEventListener("input", edit)
+  return () => {
+    input.removeEventListener("input", edit)
+    badge.dispose()
+  }
+}
+```
+
 ## Anatomy
 
 `VariantPlayground` is React's ready-made component. Its entries carry `id`, `context`, `controls`, `load`, and optional `preload` and resource hints. In Solid Site, a grouped registered `defineExample` renders the matching variant through the existing host.

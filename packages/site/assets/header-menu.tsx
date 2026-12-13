@@ -100,7 +100,7 @@ export async function mountHeaderMenus(signal: AbortSignal) {
     const focused = fallback.contains(document.activeElement)
     const container = document.createElement("div")
     fallback.after(container)
-    const product = dimension === "product"
+    const product = fallback.hasAttribute("data-docs-products-fallback")
     const labeled =
       dimension &&
       !product &&

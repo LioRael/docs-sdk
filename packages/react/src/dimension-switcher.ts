@@ -18,14 +18,25 @@ function DimensionOption({ part, link: Link }: { part: EditionPart; link?: DocsL
   return createElement("span", rest, part.text)
 }
 
-function Preference({ name, label, choices, valueLabel, available }: DimensionPreferenceProps) {
+function Preference({
+  name,
+  label,
+  choices,
+  valueLabel,
+  available,
+  hideSingle,
+}: DimensionPreferenceProps) {
   if (available === undefined && !choices.length) return null
   const value = choices.find(({ current }) => current)?.value
   return createElement(
     "nav",
     {
       "aria-label": label,
-      hidden: available === false || undefined,
+      hidden:
+        available === false ||
+        (hideSingle && choices.filter((c) => c.available !== false).length < 2) ||
+        undefined,
+      "data-docs-hide-single": hideSingle ? "" : undefined,
       "data-docs-react-dimension": name,
       "data-slot": "edition-dimension",
     },

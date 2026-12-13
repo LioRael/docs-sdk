@@ -473,3 +473,77 @@ test("diagnostic callback failures leave queued resource hints running", async (
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("a client host reuses the Site preview workspace or controls the same React adapter headlessly", async ({
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/embedded-preview-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0, hmr: false },
+    logLevel: "error",
+  })
+  try {
+    await writeFile(
+      resolve(root, "index.html"),
+      `<!doctype html><title>Preview</title>
+      <div id="workspace">Workspace fallback</div><div id="custom">Custom fallback</div>
+      <div id="source"></div><button id="reset">Reset</button><button id="dispose">Dispose</button>
+      <script type="module" src="/host.js"></script>`,
+    )
+    await writeFile(
+      resolve(root, "host.js"),
+      `
+      import { mountPreview } from "@docs-sdk-dev/solid/content/preview"
+      import { mountPlayground,createPlaygroundGroup } from "@docs-sdk-dev/web/playground"
+      import "@docs-sdk-dev/web/preview.css"
+      const group=createPlaygroundGroup()
+      const controls={source:"Tag.js",export:"Tag",props:[{name:"label",kind:"string",value:"Red"}]}
+      const load=async()=>{
+        const [{createElement},{createRoot}]=await Promise.all([import("react"),import("react-dom/client")])
+        return ({host,props})=>{
+          const root=createRoot(host)
+          function Tag({label}){return createElement("strong", null, label)}
+          const update=next=>root.render(createElement(Tag,next))
+          update(props)
+          return {update,dispose:()=>root.unmount()}
+        }
+      }
+      const unmount=mountPreview(document.querySelector("#workspace"), {
+        name:"Tags",load,controls,group,preview:{layout:"stack",tools:true,group:"shared",importFrom:"./Tag"},
+        slots:{workspace({parts}){return [parts.code(),parts.toolbar(),parts.preview(),parts.controls()]},toolbar(props){const button=document.createElement("button");button.textContent="Edit";button.onclick=()=>{props.set("label","Blue");props.setMode("dark");props.setNarrow(true)};return button}}
+      })
+      const code=mountPreview(document.querySelector("#source"),{name:"Code",load:async()=>{document.title="Unexpected activation";throw Error()},files:[{file:"tag.js",load:async()=>"// Tag source"}],preview:{layout:"code"}})
+      const custom=mountPlayground(document.querySelector("#custom"),{load,controls,store:group("shared",controls)})
+      document.querySelector("#reset").onclick=custom.reset
+      document.querySelector("#dispose").onclick=()=>{custom.dispose();unmount();code()}
+    `,
+    )
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    await expect(page.locator("#workspace .example-playground > :first-child")).toHaveClass(
+      "playground-code",
+    )
+    await expect(page.locator("#workspace strong")).toHaveText("Red")
+    await expect(page.locator("#custom strong")).toHaveText("Red")
+    await expect(page.locator("#source pre")).toContainText("// Tag source")
+    await page.getByRole("button", { name: "Edit", exact: true }).click()
+    await expect(page.locator("strong")).toHaveText(["Blue", "Blue"])
+    await expect(page.locator("#workspace pre")).toContainText('label={"Blue"}')
+    await expect(page.locator("[data-docs-preview-narrow]")).toHaveAttribute(
+      "data-docs-preview-mode",
+      "dark",
+    )
+    await page.locator("#reset").click()
+    await expect(page.locator("strong")).toHaveText(["Red", "Red"])
+    await page.locator("#dispose").click()
+    await expect(page.locator("#workspace")).toHaveText("Workspace fallback")
+    await expect(page.locator("#custom")).toHaveText("Custom fallback")
+    await expect(page).toHaveTitle("Preview")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

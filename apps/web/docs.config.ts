@@ -52,27 +52,14 @@ export default defineConfig({
   ),
   site: {
     theme: {
-      navigationPreset: "products",
-      // Keep the official site's existing Islands colors when the SDK default changes.
-      tokens: {
-        colors: {
-          canvas: { light: "#ffffff", dark: "#151715" },
-          surface: { light: "#e7e9e5", dark: "#323632" },
-          elevated: { light: "#f5f6f4", dark: "#202320" },
-          text: { light: "#1d211e", dark: "#f4f6f3" },
-          muted: { light: "#4d534e", dark: "#bec6be" },
-          border: { light: "#d7dad5", dark: "#424842" },
-          accent: { light: "#345344", dark: "#c5d9c8" },
-          focus: { light: "#204fd6", dark: "#a8bbff" },
-          onAccent: { light: "#ffffff", dark: "#151715" },
-        },
-        code: {
-          background: { light: "#edefea", dark: "#323632" },
-          header: { light: "#edefea", dark: "#323632" },
-          border: { light: "#edefea", dark: "#323632" },
-        },
-      },
+      palette: "green",
+      tokens: { colors: { focus: { light: "#204fd6", dark: "#a8bbff" } } },
       chrome: {
+        tree: { view: "products", depth: 2 },
+        regions: {
+          brand: [{ view: "products", presentation: "brand" }],
+          primary: [{ view: "products", depth: 1, presentation: "tabs" }],
+        },
         selectors: ["locale", "framework", "integration"],
         footer: "hidden",
         selectorStyle: defaultSelectorStyle,

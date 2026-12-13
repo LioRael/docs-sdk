@@ -116,7 +116,9 @@ Docs SDK 自动发现这个文件，并从文件名推导视图 ID `products`。
 
 ## 按区域放置控件
 
-使用默认的 Solid Site 时，要让读者切换已有偏好，可以设置 `site.theme.chrome.selectors: ["platform"]`。名称取自站点或当前页面的维度。维度的 `when` 决定它何时可用，`persistence` 决定如何记住选择。只声明偏好不会生成全局选择器。
+使用 Solid Site 或 React Site 时，要让读者切换已有偏好，可以设置 `site.theme.chrome.selectors: ["platform"]`。名称取自站点或当前页面的维度。维度的 `when` 决定它何时可用，`persistence` 决定如何记住选择。只声明偏好不会生成全局选择器。
+
+Solid Site 的品牌切换器也能使用任意命名的视图。把下例中 `brand` 的第一项改为 `{ view: "library", presentation: "brand" }`，即可用当前分支名称替换站点标题。保留 `primary` 中的单组标签和 `tree`。调整各自的 `depth`，无需给分组指定产品或章节角色。用 `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` 可让链接跟随读者的选择显示。隐藏链接不能限制文档访问。
 
 需要同时展示多个层级时，先在 `content/library.navigation.ts` 定义导航视图。假设它按环境、任务和文档分组，并且站点已有 `/community/` 页面。下面的配置把环境放在品牌旁，任务放在下方，侧栏树从当前任务的子项开始。
 

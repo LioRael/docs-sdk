@@ -79,9 +79,62 @@ A single JSX element with literal props can supply editable controls. A wrapped 
 
 Use `entry` globs with `exclude` for file selection. Use `select` for named exports, `classify` for factories and `map` for stable IDs and titles. Separate groups by scope, such as `components/forms` and `components/layout`, and set `catalog: false` on each to share a `componentCatalog("components")` view. For open-ended HTML attributes use `props: "local"` for project declarations or select specific names with `props: { Badge: ["label"] }`.
 
-Pass your own captured component source through `from`. Set `storybook: { index: "stories/index.json", url: "https://stories.example.org/" }` to link stories whose `componentPath` matches the declaration. Set `registry: "registry.json"` to show the owning shadcn item by file path. Neither input executes stories or installs components.
+Use `from` to supply a custom source. Keep `componentReference` for curated Solid collections with per-entry examples and accessibility guidance. Use `componentDocs` to discover public exports.
 
-Use `templateConfig` for shared section order, `overrides.Badge.sections` for one component, and `extendTemplate(componentDocsTemplate, …)` to add sections. Pass a replacement through `template`, or author the matching document in Markdown, JSON, TS or TSX. Build again after renaming or removing an export and check the catalog, Markdown and manifest for stale routes.
+## Share component identities across React and Solid
+
+When imports, props or examples vary by framework, declare an edition dimension and place its selector in the navigation. This example calls the dimension `renderer`.
+
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: { renderer: { values: ["solid", "react"], default: "solid" } },
+  site: { theme: { navigationPreset: "sidebar", chrome: { selectors: ["renderer"] } } },
+})
+```
+
+For workspace packages named `@kit/solid` and `@kit/react`, each with its own unambiguous runtime dependency or peer dependency, use `componentDocs({ framework: { dimension: "renderer" } })`. Matching package families, public subpaths and export names share an ID. Give each package its own `badge.example.tsx`. Switch editions in the catalog and check the installation command, props, example and source. A component available in only one framework gets only that edition.
+
+For unrelated package names or ambiguous dependencies, specify the public entries. This extension pairs React’s `StatusBadge` with Solid’s `Badge` under `badge` and adds the package name after the preview. Explicit entries pair matching IDs. Return distinct IDs in `map` for namesakes with different meanings.
+
+```ts title="content/extensions/components.extension.ts"
+import { markdown } from "@docs-sdk-dev/core"
+import { extendTemplate } from "@docs-sdk-dev/core/authoring"
+import { componentDocs, componentDocsTemplate } from "@docs-sdk-dev/typescript/component-docs"
+
+export default componentDocs({
+  framework: {
+    dimension: "renderer",
+    solid: { packageJson: "packages/solid/package.json" },
+    react: {
+      packageJson: "packages/react/package.json",
+      map: ({ name }) => (name === "StatusBadge" ? { id: "badge", title: "Badge" } : {}),
+      overrides: { StatusBadge: { sections: { usage: { title: "React import" } } } },
+    },
+  },
+  template: extendTemplate(componentDocsTemplate, {
+    id: "library",
+    source: "content/extensions/components.extension.ts",
+    order: ["preview", "support", "props"],
+    sections: [
+      {
+        id: "support",
+        title: "Package",
+        build: ({ data }) => (data.packageName ? markdown(data.packageName) : null),
+      },
+    ],
+  }),
+})
+```
+
+Use `templateConfig` for shared section order and `overrides.Badge.sections` for one component. Framework overrides take precedence over shared overrides, followed by overrides in `editions`. Replace the whole template through `template`, or author the matching document in Markdown, JSON, TS or TSX. Rebuild after renaming or removing an export and check the catalog, Markdown and manifest for stale routes.
+
+## Connect Storybook and shadcn
+
+Set `storybook: { index: "stories/index.json", url: "https://stories.example.org/", examples: { "badge--default": "badge-demo" } }` in `componentDocs`. Matching `componentPath` values link stories to the declaration. The optional `examples` map associates a story ID with a registered Docs SDK example. When one file exports several components, choose the example in the component’s `overrides` instead. The build never imports or runs story modules.
+
+Set `registry: "registry.json"` to show the owning item and its dependencies by file path. If you publish item JSON files in an HTTPS directory, use `registry: { index: "registry.json", url: "https://example.org/r/" }` to include the corresponding shadcn command. The build does not install items.
 
 ## Give repeated pages a structure
 

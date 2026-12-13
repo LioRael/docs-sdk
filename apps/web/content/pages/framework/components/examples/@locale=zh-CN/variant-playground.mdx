@@ -64,6 +64,78 @@ export const linkExample = defineExample({
 
 即使采用 React Site 渲染器，Site 预览工作区也使用 Solid 控件。启用时请安装 Site 的 Solid 相关依赖。自定义宿主可以使用 `@docs-sdk-dev/web/playground` 的 `createPlaygroundStore`、`createPlaygroundGroup` 和 `playgroundUsage` 自行渲染。
 
+## 在应用中嵌入预览工作区 [#embedded-preview]
+
+在专用容器挂载后调用 `showBadge`。React 或 Next.js 的客户端 Effect 可以直接返回 `showBadge` 的清理函数。Solid 中将该函数传给 `onCleanup`。各宿主的预览工作区都使用 Solid 2、`@solidjs/web` 和 `@ui-sdk/solid`，仅在需要示例的路由导入。可以加载常用主题样式，也可以自行设置工作区样式。
+
+```ts
+import type { ExampleControls } from "@docs-sdk-dev/core"
+import type { IslandLoader } from "@docs-sdk-dev/web/island-adapter"
+import { mountPreview } from "@docs-sdk-dev/solid/content/preview"
+import "@docs-sdk-dev/web/preview.css"
+
+const controls: ExampleControls = {
+  source: "badge.ts",
+  export: "Badge",
+  props: [{ name: "label", kind: "string", value: "Ready" }],
+}
+
+const load: IslandLoader =
+  async () =>
+  ({ host, props }) => {
+    host.textContent = String(props.label)
+    return {
+      update(next) {
+        host.textContent = String(next.label)
+      },
+      dispose() {
+        host.replaceChildren()
+      },
+    }
+  }
+
+export function showBadge(host: HTMLElement) {
+  return mountPreview(host, {
+    name: "badge",
+    load,
+    controls,
+    preview: { layout: "stack", tools: true, tokens: { inset: "1rem" } },
+    slots: {
+      workspace({ parts }) {
+        return [parts!.preview(), parts!.toolbar(), parts!.controls()]
+      },
+    },
+  })
+}
+```
+
+打开属性面板并编辑 `label`，工具栏上方的徽标会随之更新。工作区插槽可以返回 `children`，也可以组合 `parts` 中的部件，每个部件最多渲染一次。自行排列时建议使用堆叠或分栏布局。其他插槽可以调用 `selectPanel("props")`、`setMode("dark")`、`setNarrow(true)` 和 `toggleFullscreen()`。
+
+接入真实组件时，先在宿主中解析变体，将所选变体的可信岛屿加载器传入 `load`，切换时销毁旧实例。`files` 中的每项由文件名 `file` 和返回源码文本的异步函数 `load(signal)` 组成。要共享编辑状态，请将同一页面内的 `createPlaygroundGroup()` 返回值传入各实例的 `group`，并设定相同的 `preview.group` 名称。
+
+## 自行渲染预览界面 [#headless-preview]
+
+保留上面的 `load` 和 `controls` 声明，用以下代码替换 Solid 导入、样式和 `showBadge`。用专用容器和带标签的文本框调用 `editBadge(host, input, { load, controls })`，输入文字并确认徽标同步更新。离开页面时调用返回的函数，恢复容器原有的后备内容。
+
+```ts
+import { mountPlayground } from "@docs-sdk-dev/web/playground"
+
+export function editBadge(
+  host: HTMLElement,
+  input: HTMLInputElement,
+  options: Parameters<typeof mountPlayground>[1],
+) {
+  const badge = mountPlayground(host, options)
+  input.value = String(badge.values().label)
+  const edit = () => badge.set("label", input.value)
+  input.addEventListener("input", edit)
+  return () => {
+    input.removeEventListener("input", edit)
+    badge.dispose()
+  }
+}
+```
+
 ## 部件结构 [#anatomy]
 
 `VariantPlayground` 是 React 的现成组件。条目包含 `id`、`context`、`controls`、`load`，以及可选的 `preload` 和资源提示。在 Solid Site 中，分组注册的 `defineExample` 通过现有宿主渲染匹配的变体。

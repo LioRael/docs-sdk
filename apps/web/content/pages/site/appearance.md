@@ -5,19 +5,33 @@ description: "Set the accent, add a stylesheet, or compose a native theme."
 
 # Customize the reading experience
 
-The default theme supplies a reading column, navigation, a page outline, search, and appearance controls. Set `accent` to your six-digit brand color. The same setting applies to links and controls throughout the site.
+Islands defaults to `slate`. The official site uses `palette: "green"`. Other palettes are `blue`, `indigo`, `violet`, `amber`, `rose` and `teal`. Set a six-digit `accent` for links and controls and `neutral` for surfaces. Override either derived accent with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Warning, danger and success colors stay independent.
 
 ```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
-  site: { theme: { accent: "#4758ae" } },
+  site: {
+    theme: {
+      accent: "#4758ae",
+      neutral: "#64748b",
+      density: "compact",
+      tokens: {
+        typography: { bodySize: "16px" },
+        layout: { contentWidth: "680px", sidebarWidth: "300px", columnGap: "8px" },
+        shape: { panelRadius: "12px" },
+        motion: { duration: "120ms" },
+      },
+    },
+  },
 })
 ```
 
-Islands uses the Slate palette by default. Replace `accent` with `palette: "indigo"` to try a built-in palette. Other choices are `blue`, `violet`, `amber`, `rose`, and `teal`. The theme adjusts the accent separately for light and dark backgrounds. Set `neutral: "#64748b"` to tint surfaces and text independently. For precise link colors, override the derived pair with `tokens.colors.accent`, for example `{ light: "#354590", dark: "#b9c7ff" }`. Try the brand and neutral colors in local DevTools, then save and inspect `docs.config.ts`.
+## Preview and export a theme
 
-Check the resulting links, focus indicators and active controls in both light and dark appearances. Try the mobile menu with the keyboard as well as a pointer.
+Run `docs dev --workbench`. Choosing a palette in **Theme** clears the custom accent. Check links and focus in light and dark modes. Try header and section layouts in **Config**.
+
+**Defaults** clears editor settings. **Reset** restores the saved file. **Save** updates it. **Export** downloads literal settings and tokens as `docs.config.ts` for a fresh Site. Keep custom navigation views, modules and computed values in the original project.
 
 For a reusable set of tokens, export a preset with `defineTokens`. For structural changes, call `defineTheme` from the host’s Solid or React theme entry. The Site defaults to Solid 2. Set `site.renderer` to `"react"` to use the React theme entry in 0.5.0 or later. A custom theme can supply renderers and replace a layout while retaining the same manifest, navigation data, search and Markdown output. Consult the [configuration declarations](/reference/api/site-config/) for the distinction between a preset and a complete theme.
 

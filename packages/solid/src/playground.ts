@@ -26,6 +26,11 @@ export function createPlaygroundBehavior(
 export interface PreviewSlotProps {
   name: string
   children: import("@solidjs/web").JSX.Element
+  /** Workspace only. Render each part once instead of rendering children. */
+  parts?: Record<
+    "toolbar" | "preview" | "code" | "controls",
+    () => import("@solidjs/web").JSX.Element
+  >
   controls?: ExampleControls
   values(): Readonly<Record<string, PlaygroundValue>>
   set(name: string, value: PlaygroundValue): void
@@ -34,6 +39,14 @@ export interface PreviewSlotProps {
   file(): string | undefined
   selectFile(file: string): void
   code(): string | undefined
+  narrow(): boolean
+  setNarrow(value: boolean): void
+  mode(): "light" | "dark" | undefined
+  setMode(value: "light" | "dark" | undefined): void
+  fullscreen(): boolean
+  toggleFullscreen(): void
+  panel(): string | undefined
+  selectPanel(panel?: "props" | "trace"): void
   view(): string
   selectView(view: "code" | "preview"): void
 }

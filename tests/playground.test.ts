@@ -117,7 +117,14 @@ test("component docs follow workspace exports, declared examples and catalog met
     "packages/other/package.json": JSON.stringify({ private: true }),
     "packages/other/src/index.tsx": "export function Link(){return <a/>}",
     "registry.json": JSON.stringify({
-      items: [{ name: "status", files: [{ path: "packages/ui/src/badge.tsx" }] }],
+      items: [
+        {
+          name: "status",
+          dependencies: ["clsx"],
+          registryDependencies: ["button"],
+          files: [{ path: "packages/ui/src/badge.tsx" }],
+        },
+      ],
     }),
     "stories.json": JSON.stringify({
       v: 5,
@@ -156,9 +163,111 @@ test("component docs follow workspace exports, declared examples and catalog met
   assert.equal(example?.controls?.props[0]?.value, "Beta")
   assert.equal(example?.controls?.props[1]?.value, undefined)
   assert.equal(example?.preview?.importFrom, "@example/ui")
+  const {
+    collections: [linked],
+  } = componentDocs({
+    scope: "ui",
+    registry: { index: "registry.json", url: "https://example.org/r/" },
+    storybook: {
+      index: "stories.json",
+      url: "https://example.org/stories/",
+      examples: { "badge--default": "badge-demo" },
+    },
+  })
+  const badge = (await readCollection(linked, read, Object.keys(files))).find(
+    (item) => item.id === "badge",
+  )!
+  assert.equal(badge.data?.preview?.exampleRef, "badge-demo")
+  assert.deepEqual(badge.data?.registryItem, {
+    name: "status",
+    files: ["packages/ui/src/badge.tsx"],
+    dependencies: ["clsx"],
+    registryDependencies: ["button"],
+    install: "npx shadcn add https://example.org/r/status.json",
+  })
   delete files["packages/ui/src/badge.example.tsx"]
   assert.equal(
     (await readCollection(collection, read, Object.keys(files)))[0]!.data?.preview,
     undefined,
+  )
+})
+
+test("workspace implementations share identity while keeping their own props, previews and sources", async () => {
+  const { componentDocs } = await import("@docs-sdk-dev/typescript/component-docs")
+  const files: Record<string, string> = {}
+  for (const framework of ["solid", "react"]) {
+    const dir = "packages/" + framework + "/"
+    files[dir + "package.json"] = JSON.stringify({
+      name: "@kit/" + framework,
+      exports: "./index.ts",
+      peerDependencies: { [framework === "solid" ? "solid-js" : "react"]: "*" },
+    })
+    files[dir + "index.ts"] = 'export { Badge } from "./badge"'
+    files[dir + "badge.tsx"] =
+      "export function Badge(props:{label:string; " +
+      (framework === "react" ? "onPress?:()=>void" : "pill?:boolean") +
+      "}){return <b>{props.label}</b>}"
+    files[dir + "badge.example.tsx"] =
+      'import { Badge } from "./badge"\nexport default ()=><Badge label="' + framework + '" />'
+  }
+  const read = async (path: string) => ({ text: files[path]!, revision: files[path]! })
+  const {
+    collections: [collection],
+  } = componentDocs({
+    framework: { dimension: "renderer" },
+    editions: [{ dimensions: { locale: "en" } }, { dimensions: { locale: "fr" } }],
+  })
+  const load = () => readCollection(collection, read, Object.keys(files))
+  const records = await load()
+  assert.equal(records.length, 4)
+  for (const record of records) {
+    const framework = record.dimensions?.renderer
+    assert.ok(framework === "solid" || framework === "react")
+    assert.equal(record.data?.ids.component, "component:components/badge")
+    assert.equal(record.data?.packageName, "@kit/" + framework)
+    assert.equal(record.data?.framework, framework)
+    assert.deepEqual(record.when, { renderer: framework })
+    assert.equal(record.data?.component.props[1]?.name, framework === "react" ? "onPress" : "pill")
+    assert.ok(record.entities?.length)
+    for (const entity of record.entities!) assert.deepEqual(entity.context, record.dimensions)
+    const example = record.data?.preview?.example as ExampleModule
+    assert.equal(example.framework ?? "solid", framework)
+    assert.equal(example.controls?.props[0]?.value, framework)
+    assert.equal(example.source, "packages/" + framework + "/badge.example.tsx")
+  }
+  files["packages/solid/package.json"] = files["packages/solid/package.json"]!.replace(
+    "@kit/",
+    "@other/",
+  )
+  await assert.rejects(load(), /Cannot pair badge/)
+  files["packages/react/index.ts"] = 'export { Badge as Status } from "./badge"'
+  const {
+    collections: [paired],
+  } = componentDocs({
+    framework: {
+      dimension: "renderer",
+      react: {
+        packageJson: "packages/react/package.json",
+        map: ({ name }) => (name === "Status" ? { id: "badge", title: "Badge" } : {}),
+        overrides: { Status: { sections: { usage: { omit: true } } } },
+      },
+      solid: { packageJson: "packages/solid/package.json" },
+    },
+    overrides: { Status: { sections: { source: { title: "Declaration" } } } },
+  })
+  const variants = await readCollection(paired, read, Object.keys(files))
+  assert.deepEqual(
+    variants.map((record) => record.id),
+    ["badge", "badge"],
+  )
+  assert.deepEqual(variants.find((record) => record.dimensions?.renderer === "react")?.sections, {
+    usage: { omit: true },
+    source: { title: "Declaration" },
+  })
+  files["packages/react/index.ts"] = "export {}"
+  const remaining = await readCollection(paired, read, Object.keys(files))
+  assert.deepEqual(
+    remaining.map((record) => record.dimensions),
+    [{ renderer: "solid" }],
   )
 })

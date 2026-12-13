@@ -114,7 +114,9 @@ A navigation placement can organize a document with pages from other scopes. Its
 
 ## Place controls by region
 
-In the default Solid Site, set `site.theme.chrome.selectors: ["platform"]` to show a picker for an existing preference. The name can refer to a site or page dimension. Its `when` determines availability and `persistence` determines how to remember a choice. Declaring a preference alone adds no global picker.
+In Solid Site and React Site, set `site.theme.chrome.selectors: ["platform"]` to show a picker for an existing preference. The name can refer to a site or page dimension. Its `when` determines availability and `persistence` determines how to remember a choice. Declaring a preference alone adds no global picker.
+
+In Solid Site, change the first brand item below to `{ view: "library", presentation: "brand" }` to replace the site title with the active branch switcher. Keep the single tab row in `primary` and the `tree`. Each can read a different depth without assigning product or section roles. Use `{ href: "/tablet/", label: "Tablet", when: { platform: "Tablet" } }` to show a link for one choice. Hiding a link does not restrict access to its destination.
 
 For multiple levels, define a view in `content/library.navigation.ts`. Suppose it groups documents by environment, then task, and the site has a `/community/` page. This configuration places an environment picker beside the brand and task links below it. The sidebar tree starts at the current task’s children.
 

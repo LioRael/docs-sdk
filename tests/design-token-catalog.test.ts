@@ -242,3 +242,31 @@ test("token discovery reports conflicting names and equally specific edition fil
     },
   )
 })
+
+test("explicit token inputs share aliases, samples and provenance without evaluating CSS", async () => {
+  const files = ["base.css", "brand.tokens.ts", "other.theme"]
+  const { from } = designSystemDocs({
+    include: files,
+    adapter: ({ source }) =>
+      source.endsWith(".theme") ? { link: { $value: "{brand}" } } : undefined,
+  })
+  const load = (css: string) =>
+    from.load({
+      files,
+      scope: "tokens",
+      glob: (pattern) => [pattern],
+      stat: async () => undefined,
+      read: async () => ({ text: css, revision: "fixture" }),
+      readMetadataModule: async () => ({ brand: { $type: "color", $value: "#364859" } }),
+    })
+  const result = await load(
+    ":root { --accent: var(--brand); --radius: 8px; --unsafe: url(https://example.test); }",
+  )
+  const tokens = result.records[0]!.data!.tokens
+  assert.equal(tokens.find((t) => t.path === "accent")?.css, "#364859")
+  assert.equal(tokens.find((t) => t.path === "link")?.source, "other.theme")
+  assert.ok(tokens.find((t) => t.path === "radius")?.sample)
+  assert.equal(tokens.find((t) => t.path === "unsafe")?.css, undefined)
+  await assert.rejects(load(":root{--a:1;--a:2}"), /Duplicate CSS property/)
+  await assert.rejects(load(".dark{--a:1}"), /one :root block/)
+})
