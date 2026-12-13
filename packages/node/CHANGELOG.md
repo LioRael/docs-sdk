@@ -1,5 +1,28 @@
 # @docs-sdk-dev/node
 
+## 0.11.0
+
+### Minor Changes
+
+- aa1b0e9: Compose navigation from named views, publish framework editions of component references, embed preview workspaces and read design tokens from CSS and trusted modules. Use `site.theme.palette: "green"` to select the original Islands colors. React Site users should list global reading preferences in `site.theme.chrome.selectors`.
+- 1ddfc28: Support the optional local authoring integration in Site without loading it in production or requiring it at installation. The editor remains private and is not included in this npm release.
+- 9575a70: Share region planning and preview controls across React Site and Solid Site. Register custom navigation actions through the theme, document typed Vue and Svelte entry points alongside React and Solid, and import grouped design tokens with local references.
+
+  Pass the components option through docs init for either Site renderer.
+- b4b3422: Publish standard Agent Skills with `skillDocs()` from `@docs-sdk-dev/core/presets`. Each `SKILL.md` becomes a page with its install command, original instructions, references and source, local or pinned from a Git source. Skill text is displayed literally. `docs diagnostics` now also reports warnings from Sources that only Collections read.
+
+### Patch Changes
+
+- Updated dependencies [aa1b0e9]
+- Updated dependencies [1ddfc28]
+- Updated dependencies [9575a70]
+- Updated dependencies [b4b3422]
+- Updated dependencies [19973a4]
+  - @docs-sdk-dev/core@0.11.0
+  - @docs-sdk-dev/web@0.11.0
+  - @docs-sdk-dev/linker@0.11.0
+  - @docs-sdk-dev/reader@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes
