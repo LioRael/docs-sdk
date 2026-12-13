@@ -61,17 +61,7 @@ Use the same example for a chart, an animation or a component. Register it in `e
 
 For a custom toolbar, export `previewSlots` from `site/theme-client.ts`. The same hook accepts `preview`, `code`, `controls` and `workspace`. Return `props.children` to keep the default region or use the supplied values, setters, source and file selection to replace it.
 
-```ts
-import type { PreviewSlots } from "@docs-sdk-dev/solid/content/playground"
-
-export const previewSlots: PreviewSlots = {
-  toolbar(props) {
-    const caption = document.createElement("strong")
-    caption.textContent = props.name
-    return [caption, props.children]
-  },
-}
-```
+Keep descriptions in the article. The interactive preview shows the example and its controls. Readers without JavaScript can still read the example’s Markdown fallback.
 
 The Site workspace uses Solid controls even with a React Site renderer. Install the Site Solid dependencies when opting in there. In a custom host, use `createPlaygroundStore`, `createPlaygroundGroup` and `playgroundUsage` from `@docs-sdk-dev/web/playground` to supply your own view.
 

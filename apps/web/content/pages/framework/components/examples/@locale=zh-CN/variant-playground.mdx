@@ -60,17 +60,7 @@ export const linkExample = defineExample({
 
 在 `site/theme-client.ts` 中导出 `previewSlots` 即可定制工具栏。同样可传入 `preview`、`code`、`controls` 和 `workspace`。返回 `props.children` 保留默认区域，或用提供的属性值、修改函数、源码与文件选择能力替换该区域。
 
-```ts
-import type { PreviewSlots } from "@docs-sdk-dev/solid/content/playground"
-
-export const previewSlots: PreviewSlots = {
-  toolbar(props) {
-    const caption = document.createElement("strong")
-    caption.textContent = props.name
-    return [caption, props.children]
-  },
-}
-```
+把示例说明写在正文中。交互预览区只展示示例和控件。读者禁用 JavaScript 后仍能阅读示例的 Markdown 备用内容。
 
 即使采用 React Site 渲染器，Site 预览工作区也使用 Solid 控件。启用时请安装 Site 的 Solid 相关依赖。自定义宿主可以使用 `@docs-sdk-dev/web/playground` 的 `createPlaygroundStore`、`createPlaygroundGroup` 和 `playgroundUsage` 自行渲染。
 

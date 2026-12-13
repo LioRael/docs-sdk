@@ -69,7 +69,7 @@ test("Site paints registered Solid and React examples without a theme preview", 
       "site/shadow.css": ".isolated { color: rgb(11, 22, 33) }",
       "site/style.css": ".isolated {display:none!important}",
       "site/theme-client.ts":
-        'export const previewSlots = { toolbar(props) {return props.name === "chart" ? ["Weekly chart",props.children] : props.children} }',
+        "export const previewSlots = { toolbar(props) {document.documentElement.dataset.toolbar = props.name; return props.children} }",
       "content/pages/guide/sales.mdx":
         '# Weekly sales\n\n<Example ref="chart" />\n\n<Example ref="mirror" />\n\n<Example ref="code" />\n\n<Example ref="shadow" />',
       "site/react.tsx": `
@@ -141,7 +141,20 @@ test("Site paints registered Solid and React examples without a theme preview", 
     await page.goto(new URL("/guide/sales/", server.url).href)
     const chart = page.locator("[data-docs-example-frame]").first()
     const mirror = page.locator("[data-docs-example-frame]").nth(1)
-    await expect(chart.locator(".example-playground")).toContainText("Weekly chart")
+    await expect(chart.locator(".example-playground")).toBeVisible()
+    await expect(page.locator("html")).toHaveAttribute("data-toolbar", /chart|mirror|code|shadow/)
+    await expect(chart.getByText("Weekly chart", { exact: true })).toBeHidden()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect
+      .poll(() =>
+        chart.evaluate((frame) => {
+          const preview = frame.querySelector(".example-body")!.getBoundingClientRect()
+          const code = frame.querySelector(".playground-code")!.getBoundingClientRect()
+          return code.top - preview.bottom
+        }),
+      )
+      .toBeGreaterThanOrEqual(6)
+    await page.setViewportSize({ width: 1280, height: 820 })
     await chart.getByRole("button", { name: "Props", exact: true }).click()
     await chart.getByRole("textbox").fill("West")
     await expect(mirror.locator("strong")).toHaveText("West Solid")
@@ -160,6 +173,9 @@ test("Site paints registered Solid and React examples without a theme preview", 
       "Must not execute",
     )
     await expect(page.locator(".isolated")).toBeVisible()
+    await expect(
+      page.locator("[data-docs-example-frame] > [data-docs-example-fallback]:visible"),
+    ).toHaveCount(0)
     await expect(page.locator(".isolated")).toHaveCSS("color", "rgb(11, 22, 33)")
   } finally {
     await server?.close()
@@ -355,7 +371,9 @@ test("one registered example selects its native module and matching source acros
     await expect(page.getByRole("button", { name: "react 0", exact: true })).toBeVisible()
     await page.getByRole("main").getByRole("combobox", { name: "platform" }).selectOption("desktop")
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
-    await expect(page.getByText("Desktop preview.", { exact: true })).toBeVisible()
+    const desktopFallback = page.getByText("Desktop preview.", { exact: true })
+    await expect(desktopFallback).toHaveCount(1)
+    await expect(desktopFallback).toBeHidden()
     expect(page.url()).toBe(address("/guide/platform/"))
     const requested: Response[] = []
     page.on("response", (response) => {
@@ -391,7 +409,7 @@ test("one registered example selects its native module and matching source acros
     await page.getByRole("tab", { name: "Preview", exact: true }).click()
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     await expect(page.getByRole("button", { name: "react 0", exact: true })).toHaveCount(0)
-    await expect(page.getByText("Portable variant for vue.", { exact: true })).toBeVisible()
+    await expect(page.getByText("Portable variant for vue.", { exact: true })).toBeHidden()
     await expect(page.getByText("Portable variant for react.", { exact: true })).toHaveCount(0)
     expect(new URL(page.url()).pathname).toBe("/guide/variants/")
     for (const route of ["/guide/compare/", "/guide/scopes/", "/reference/compare/"]) {
@@ -408,11 +426,11 @@ test("one registered example selects its native module and matching source acros
       await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     }
     await page.goto(address("/guide/published/?pm=npm"))
-    await expect(page.getByText("Portable npm example.", { exact: true })).toBeVisible()
     await expect(page.getByRole("button", { name: "npm install widgets", exact: true })).toHaveCSS(
       "color",
       "rgb(17, 68, 119)",
     )
+    await expect(page.getByText("Portable npm example.", { exact: true })).toBeHidden()
     await page.getByRole("tab", { name: "Bun", exact: true }).click()
     await page.getByRole("button", { name: "bun add widgets", exact: true }).click()
     await expect(

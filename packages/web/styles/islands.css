@@ -1997,9 +1997,6 @@ html:not([data-docs-preset="default"]) [data-docs-islands-shell] {
       border: 0;
       background: transparent;
     }
-    > [data-docs-example-fallback]:has(~ [data-docs-example-variants] .example-playground) {
-      padding: 12px 14px 0;
-    }
     .playground-dimension:not(:empty) {
       padding: var(--islands-gap);
       border: 0;

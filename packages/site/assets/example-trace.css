@@ -35,9 +35,12 @@
 .example-playground[data-docs-preview-layout="split"] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
+  row-gap: var(--islands-gap, 0.5rem);
 }
 
+.example-playground[data-docs-preview-layout="stack"] > .playground-code {
+  margin-block-start: var(--islands-gap, 0.5rem);
+}
 .example-playground[data-docs-preview-layout="split"] > .playground-toolbar {
   grid-column: 1 / -1;
 }

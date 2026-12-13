@@ -1650,7 +1650,7 @@ function defaultHtmlPage(
                 data-docs-motion-block={
                   (document.presentation?.motion ?? site.motion) ? artifact.blockId : undefined
                 }
-                data-docs-example-fallback={artifact.example?.variants ? "" : undefined}
+                data-docs-example-fallback={artifact.example ? "" : undefined}
                 innerHTML={prepared.html}
               ></div>
             )

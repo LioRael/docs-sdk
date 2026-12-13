@@ -342,7 +342,7 @@
         "variant": "document:framework/components/examples/variant-playground@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "43d4b00983e498d99f4c9ac460e7a664ec82c2032fff91b219ca2540597f6c13"
+        "revision": "72a5af6082adcc9db5802e74de071f820312bc5324df233995d83530bc17e371"
       }
     },
     "document:framework/components/index@locale=zh-CN": {
